@@ -2,61 +2,46 @@
 /**
  * operations-reports.js — what the three reporting cards SHARE, and the one import they present.
  *
- * Owns: the failure/retry helper every card on the page uses, the page and document metadata both
- *   the Usage and App Speed cards read, the privacy footer they close on, and two formatters.
- * Does NOT own: any card. Error Log is `operations-errors.js`, Usage is `operations-usage.js`,
- *   App Speed is `operations-speed.js`, and each is imported DIRECTLY by `operations-app.js`.
+ * Owns: the failure/retry helper every card on the page uses, the page and document metadata the cards read
+ *   (and `metaFor`, the one lookup into it), the privacy footer, the month toggle and label, the one heading
+ *   builder, the relative-time formatter, and `staffPageIds` (which pages Usage lists at 0).
+ * Does NOT own: any card — `operations-errors.js`, `-usage.js` and `-speed.js`, each imported DIRECTLY by
+ *   `operations-app.js`. No re-export barrel: one the cards import from is a cycle (`import-graph.test.mjs`).
  *
- * There is deliberately no re-export barrel here: a barrel that re-exports the cards while the cards import
- * the shared helpers from it is a cycle, however tidily it reads (`import-graph.test.mjs` refuses it).
- *
- * ── WHY THE SPLIT ──────────────────────────────────────────────────────────────────────
- *
- * Three cards are three unrelated jobs, not a rule to extract — the maths already lives in `perf-stats.js`,
- * `usage-stats.js` and `client-errors.js`. Each card awaits `sessionReady`, reads Firestore, and renders into
- * its own card by id, and none touches coordinator state, which is why the shared surface below is four small
- * things and no logic.
+ * WHY THE SPLIT: three cards are three unrelated jobs, and the maths is already `perf-stats.js`,
+ * `usage-stats.js` and `client-errors.js`. What is here is what two cards would otherwise each spell their own
+ * way — a heading, a month, a page's name.
  */
 import { formatDayMonth, formatClock } from './date-format.js';
-import { NAV_PAGES, pageName } from './nav-destinations.js';
+import { NAV_PAGES, NAV_GUIDES, pageName } from './nav-destinations.js';
 import { CONFIG } from './roster-data.js';
 import { linkDesignerEnabled } from './auth-policy.js';
 
-/**
- * The privacy footer both reporting cards end on — ONE declaration, two consumers. It is the app's
- * most-repeated promise to staff, and a promise phrased differently each time it appears reads as
- * approximate. Exclusion first, anonymity last, so both cards close on the stronger claim.
- */
-// "while signed in as admin": both cards leave out only a SIGNED-IN admin, never a selected row
-// (usage-reporter.js header says why), so "your own opens" alone would promise more than either does.
+/** The privacy footer both reporting cards end on — ONE declaration, as a promise worded twice reads approximate.
+ *  Anonymity last, the stronger claim. "while signed in as admin": both leave out only a SIGNED-IN admin, never
+ *  a selected row (usage-reporter.js), so "your own opens" alone would promise more than either does. */
 const PRIVACY_FOOTER = 'Your own opens while signed in as admin are excluded. Anonymous — we never record who.';
 
 /**
- * Emoji + label for each page id — shared by the Usage and App Speed cards.
- *
- * ── READ FROM THE DRAWER, NOT KEPT BESIDE IT ──────────────────────────────────────
- *
- * A hand-kept table hides a missing entry until the page has traffic: both cards fall back to the raw id and
- * a generic 📄 (`overtime` once rendered lower-case beside six title-case names). Every emoji is already the
- * page's own nav pill (`NAV_PAGES`), so the table is read from there — a page with a pill has a row here. The
- * one name that differs is the Pay Calculator, whose pill is the short "Pay": its `name` says so.
- * `page-contract-parity.test.mjs` still fails when a served page has no entry.
+ * Emoji + label for each page id — the Usage, App Speed and Error Log cards'. READ FROM THE DRAWER, NOT KEPT
+ * BESIDE IT: a hand-kept table hides a missing entry until the page has traffic (raw id, generic 📄), so it is
+ * read from each page's nav pill (`NAV_PAGES`; the Pay Calculator's `name` gives its long name).
+ * `page-contract-parity.test.mjs` fails when a served page has no entry.
  * @type {Record<string, { emoji: string, label: string }>}
  */
 const PAGE_META = Object.fromEntries([
-    // A page taken out of the drawer still has counts in the months it was open, which the "Last month" view reads
-    // for a while after — so it keeps its name here, marked, rather than coming back as a raw id with a 📄.
-    ['overtime', { emoji: '⏱️', label: 'Overtime (archived)' }],   // archived 4 Dec 2026; remove once December 2026 has rolled off
+    // A page taken out of the drawer keeps its name, marked, while "Last month" can still read its counts. Overtime
+    // (archived 4 Dec 2026) last counted in December 2026, so this row may go from 1 FEBRUARY 2027, not before;
+    // MAINTENANCE_CALENDAR.md removes it with the Overtime purge, and usage-staff-pages.test.mjs pins it until then.
+    ['overtime', { emoji: '⏱️', label: 'Overtime (archived)' }],
     ...NAV_PAGES.map((page) => [page.id, { emoji: page.label.slice(0, page.label.indexOf(' ')), label: pageName(page) }]),
 ]);
 
 /**
- * The pages OPEN TO STAFF, whose row the Usage card shows even at 0 (owner, 28 Nov 2026: "Links Selector
- * should appear on the usage page") — an unopened page simply absent reads as "not counted" rather than
- * "nobody yet". Every drawer page but two kinds: the admin's own (Operations: its every open is an admin's,
- * never counted, so it would always say 0), and a page that is PAUSED or still the admin's beta, read from
- * the switch its drawer pill obeys — through auth-policy.js's one client reading of each pause
- * (`linkDesignerEnabled`), so its e2e seam reaches this list too.
+ * The pages OPEN TO STAFF, whose row Usage shows even at 0 (owner, 28 Nov 2026) — absent would read as "not
+ * counted", not "nobody yet". Every drawer page but the admin's own (Operations: never counted, always 0) and one
+ * PAUSED or still the admin's beta, read from the switch its pill obeys — through auth-policy.js's one reading
+ * of each pause (`linkDesignerEnabled`), so its e2e seam reaches this list too.
  * @param {{ linkDesigner?: boolean, selector?: boolean }} [switches] each defaults to the live switch
  * @returns {string[]}
  */
@@ -68,9 +53,8 @@ function staffPageIds({
         && !(p.selectorAudienceOnly && !selector)).map(p => p.id);
 }
 
-/**
- * A month's page views with every page open to staff listed: the counted ones as they came (busiest first), then each
- * one nobody has opened yet, at 0, in the drawer's order — so a quiet page reads as quiet, never as missing.
+/** A month's views with every page open to staff: the counted as they came, then each unopened one at 0, in
+ *  drawer order — a quiet page reads as quiet, never as missing.
  * @param {Array<{ page: string, count: number }>} counts busiest first
  * @param {ReadonlyArray<string>} ids `staffPageIds()`
  * @returns {Array<{ page: string, count: number }>}
@@ -80,55 +64,86 @@ function withEveryStaffPage(counts, ids) {
     return [...counts, ...ids.filter(id => !have.has(id)).map(page => ({ page, count: 0 }))];
 }
 
-/** Document/guide OPEN counters — share the pv_ counts map with the page ids above but
- *  render as their own "opens" group (an open is a different act from a page view). Emojis match
- *  each feature's in-app icon (nav drawer / notification signature).
+/** Document/guide OPEN counters — in the pv_ counts map with the page ids, drawn as their own "opens" group.
+ *  The three documents are written here (no list of them carries an id); every GUIDE is read from `NAV_GUIDES`
+ *  by the `openId` the drawer stamps on its link, for the reason `PAGE_META` reads `NAV_PAGES` — a hand copy
+ *  drifts, or is missing, until the guide has opens. `firestore-contract-parity.test.mjs` checks each id
+ *  against the rules' analytics allowlist.
  * @type {Record<string, { emoji: string, label: string }>}
  */
-const OPEN_META = {
-    'huddle':         { emoji: '📋', label: 'Daily Huddle' },
-    'circular':       { emoji: '📰', label: 'Weekly Retail Circular' },
-    'newsletter':     { emoji: '🗞️', label: 'Marylebone Newsletter' },
-    // Every guide, one per NAV_GUIDES entry: the Staff & Admin Guide and the Pay Calculator Guide are the two
-    // most likely to answer a question staff would otherwise ask a manager, and a partial set reads as "which
-    // guides are read" while answering less. Emojis match NAV_GUIDES.
-    'guide-staff':    { emoji: '📘', label: 'Staff & Admin Guide' },
-    'guide-paycalc':  { emoji: '💷', label: 'Pay Calculator Guide' },
-    'guide-railcard': { emoji: '🎫', label: 'Railcard Guide' },
-    'guide-fip':      { emoji: '🇪🇺', label: 'FIP Travel Guide' },
-    'guide-rangers':  { emoji: '🗺️', label: 'Rangers & Rovers Guide' },
-};
+const OPEN_META = Object.fromEntries([
+    ['huddle',     { emoji: '📋', label: 'Daily Huddle' }],
+    ['circular',   { emoji: '📰', label: 'Weekly Retail Circular' }],
+    ['newsletter', { emoji: '🗞️', label: 'Marylebone Newsletter' }],
+    ...NAV_GUIDES.map((guide) => [guide.openId, { emoji: guide.icon, label: guide.label }]),
+]);
 
 /**
- * Render a monitoring-card load failure with a "Try again" button that re-runs JUST this card: it clears the
- * card and re-invokes its own init function, so a transient failure costs one tap, not a whole-page reload
- * that re-runs every other card too.
- * @param {HTMLElement} content   the card's content container
- * @param {string} message        the failure message (no "reload" wording — the button IS the retry)
- * @param {() => void} retryFn     the card's own init function
+ * THE ONE LOOKUP into `PAGE_META` or `OPEN_META`: the table's OWN entry, or null. Every key reaching it was
+ * written by some signed-in session, and a bare `table['constructor']` is an inherited function. On null the
+ * caller draws the raw id — untrusted text — with a 📄.
+ * @param {Record<string, { emoji: string, label: string }>} table @param {string|null|undefined} id
+ * @returns {{ emoji: string, label: string } | null}
  */
-function _cardLoadError(content, message, retryFn) {
+function metaFor(table, id) {
+    return typeof id === 'string' && Object.hasOwn(table, id) ? table[id] : null;
+}
+
+/**
+ * THE ONE WAY a reporting card builds a heading: the emoji hidden from screen readers, the words their own span
+ * (a changing month is re-written through `.lastElementChild`), both set as TEXT — so an id any session can
+ * write needs no escaping. The caller states the RANK, the bug this exists to stop (hand-built, "By page" once
+ * announced itself as a peer of its parent): 3 is a section under the card's `h2`, 4 one rank down. `rule`
+ * draws the divider ABOVE — every section but a card's first.
+ * @param {3|4} rank @param {string} emoji @param {string} label plain text
+ * @param {{ rule?: boolean }} [opts]
+ * @returns {HTMLHeadingElement}
+ */
+function reportHeading(rank, emoji, label, { rule = false } = {}) {
+    const h = /** @type {HTMLHeadingElement} */ (document.createElement(rank === 4 ? 'h4' : 'h3'));
+    h.className = 'speed-subhead' + (rank === 4 ? ' speed-subhead--sub' : '') + (rule ? ' speed-subhead--rule' : '');
+    const icon = document.createElement('span');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = emoji;
+    const text = document.createElement('span');
+    text.textContent = label;
+    h.append(icon, text);
+    return h;
+}
+
+/**
+ * A card's load failure, with a "Try again" that re-runs JUST this card (one tap, not a page reload). FOCUS
+ * GOES TO THE CARD, NOT TO NOTHING: the button disabling, then the re-render removing it, would drop a keyboard
+ * user on `<body>`, so a press with the focus on it first moves it to the card's content, which survives.
+ * @param {HTMLElement} content the card's content @param {string} message no "reload" — the button IS the retry
+ * @param {() => void} retryFn the card's own init function
+ */
+function cardLoadError(content, message, retryFn) {
     content.innerHTML = '';
     const p = document.createElement('p');
-    p.className = 'auth-desc';
-    p.style.color = 'var(--error-text)';
+    // The error's words colour is the stylesheet's (`.card-load-error`, operations-accounts.css), not an inline style.
+    p.className = 'auth-desc card-load-error';
     p.textContent = message;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn-action btn-secondary card-retry-btn';
     btn.textContent = '↻ Try again';
-    btn.addEventListener('click', () => { btn.disabled = true; content.setAttribute('aria-busy', 'true'); retryFn(); });
-    content.appendChild(p);
-    content.appendChild(btn);
+    btn.addEventListener('click', () => {
+        if (document.activeElement === btn) {
+            content.tabIndex = -1;
+            content.focus({ preventScroll: true });
+        }
+        btn.disabled = true;
+        content.setAttribute('aria-busy', 'true');
+        retryFn();
+    });
+    content.append(p, btn);
 }
 
-/**
- * The "This month / Last month" pair the Usage and App Speed cards share: a labelled group of two buttons, each saying
- * whether it is pressed, starting on "This month".
- * @param {(which: 'this'|'last') => void} onChange called with the month newly pressed, never for the one already on
- * @returns {HTMLElement}
- */
-function _monthToggle(onChange) {
+/** The "This month / Last month" pair Usage and App Speed share — a labelled group, each button saying whether it is
+ *  pressed. @param {(which: 'this'|'last') => void} onChange the month newly pressed, never the one already on
+ *  @returns {HTMLElement} */
+function monthToggle(onChange) {
     const group = document.createElement('div');
     group.className = 'speed-toggle';
     group.setAttribute('role', 'group');
@@ -156,17 +171,17 @@ function _monthToggle(onChange) {
     return group;
 }
 
-/** "2026-06" → "June 2026" for the Usage card heading. */
-function _usageMonthLabel(/** @type {string} */ ym) {
+/** "2026-06" → "June 2026", or "June" with `{ year: false }`; anything else comes back as it was.
+ *  @param {string} ym @param {{ year?: boolean }} [opts] @returns {string} */
+function monthLabel(ym, { year = true } = {}) {
     const [y, m] = String(ym).split('-').map(Number);
     if (!y || !m) return ym;
-    return new Date(y, m - 1, 1).toLocaleString('en-GB', { month: 'long', year: 'numeric' });
+    return new Date(y, m - 1, 1).toLocaleString('en-GB', year ? { month: 'long', year: 'numeric' } : { month: 'long' });
 }
 
-/** Format a relative time string with the exact time appended, e.g. "3h ago · 22 Jun, 14:23".
- *  EXPORTED so the Password Reset Requests card in operations-accounts.js reads identically to the
- *  Error Log rows beside it — a second formatter would have drifted. */
-function _relativeTime(/** @type {Date} */ date) {
+/** "3h ago · 22 Jun, 14:23" — the Error Log's rows and operations-accounts.js's reset requests alike: one
+ *  formatter, as a second would drift. */
+function relativeTime(/** @type {Date} */ date) {
     const secs = Math.floor((Date.now() - date.getTime()) / 1000);
     const exact = `${formatDayMonth(date)}, ${formatClock(date)}`;
     let rel;
@@ -180,4 +195,4 @@ function _relativeTime(/** @type {Date} */ date) {
     return `${rel} · ${exact}`;
 }
 
-export { PRIVACY_FOOTER, PAGE_META, OPEN_META, staffPageIds, withEveryStaffPage, _cardLoadError, _monthToggle, _usageMonthLabel, _relativeTime };
+export { PRIVACY_FOOTER, PAGE_META, OPEN_META, metaFor, reportHeading, staffPageIds, withEveryStaffPage, cardLoadError, monthToggle, monthLabel, relativeTime };

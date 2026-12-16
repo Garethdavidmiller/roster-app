@@ -9,12 +9,14 @@
  *  - a timeout is not a failure: no Retry, and nothing may say the reset failed;
  *  - a refusal (4xx) names its reason and offers no Retry; markup is never shown as a reason;
  *  - a 503 or 500 the endpoint answered in a sentence is shown as written, beside Retry;
+ *  - any other failure — a dropped connection, a 502/504, a 5xx with no sentence — may have gone through, and says so
+ *    in the timeout's words, beside Retry (owner, 16 Dec 2026);
  *  - an answered reset is reported from its stages, and a ticked lost-phone box an older server ignored
  *    is said, never assumed to have run.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resetQuestion, resetFailure, resetOutcome, LOST_PHONE } from '../operations-reset.js';
+import { resetQuestion, resetFailure, resetOutcome, LOST_PHONE, endpointSentence, isMarkup } from '../operations-reset.js';
 import { FETCH_TIMEOUT_CODE } from '../fetch-timeout.js';
 import { buildAccountCalls } from '../account-calls.js';
 
@@ -107,15 +109,45 @@ test('a reset with no admin signed in on this device was never sent either: the 
     assert.doesNotMatch(note?.message ?? '', /signal|Retry/, 'not the renewal\'s cause or remedy');
 });
 
-test('a 5xx with no sentence, or a network failure, is a bare Retry with nothing to say', () => {
+// AN ANSWER NOBODY HAS SAYS WHAT THE TIMEOUT SAYS, BESIDE RETRY (owner, 16 Dec 2026 — the audit's 5a). A dropped
+// connection, a 502 or 504 from in front of the function, a 5xx with no sentence: the reset may have landed, exactly as
+// with a timeout, and a bare "Try again" implied nothing had happened. Resetting again is harmless, so Retry stays.
+test('a 5xx with no sentence, a 502/504 or a dropped connection may have gone through: it says so, beside Retry', () => {
+    const timeout = Object.assign(new Error('timed out'), { cause: Object.assign(new Error('timeout'), { code: FETCH_TIMEOUT_CODE }) });
+    const timedOutNote = resetFailure(NAME, timeout).note;
     for (const err of [
         answered(500, '<html><body>Internal error</body></html>'),
         answered(500, JSON.stringify({ error: '<b>broken</b>' })),
         answered(502, JSON.stringify({ error: 'Bad gateway' })),   // not one the endpoint writes
+        answered(504, '<html>upstream request timeout</html>'),
         answered(500, 'not json'),
-        new TypeError('Failed to fetch'),
+        new TypeError('Failed to fetch'),   // Chrome
+        new TypeError('Load failed'),       // Safari
     ]) {
-        assert.deepEqual(resetFailure(NAME, err), { retry: true, note: null }, String(err.message));
+        const { retry, note } = resetFailure(NAME, err);
+        assert.equal(retry, true, `resetting again is harmless, so Retry stays: ${err.message}`);
+        assert.equal(note.title, 'Couldn’t confirm the reset', err.message);
+        assert.match(note.message, /may have reached the server, but no answer came back that this page can read/, err.message);
+        assert.match(note.message, /It may still have gone through — their password may already be their surname/, err.message);
+        assert.match(note.message, /Resetting again is safe\.$/, err.message);
+        assert.doesNotMatch(note.message, /failed|<|Failed to fetch|Load failed|Bad gateway/i, `no raw words, and never "failed": ${err.message}`);
+        // The timeout's own words, after the first sentence: one wording for "nobody knows".
+        const tail = (/** @type {string} */ m) => m.slice(m.indexOf('It may still have gone through'));
+        assert.equal(tail(note.message), tail(timedOutNote.message), err.message);
+    }
+});
+
+// The page's ONE reading of an error body (the module's header, "A sentence, or markup"): Set up accounts and Document
+// links read theirs through these two, so the rule is held here once.
+test('endpointSentence shows the endpoint\'s own sentence and nothing else; isMarkup knows a page from a sentence', () => {
+    assert.equal(endpointSentence(JSON.stringify({ error: '  Could not record the reset.  ' })), 'Could not record the reset.');
+    for (const body of ['', 'not json', '<!doctype html><p>Error', JSON.stringify({ error: '<b>x</b>' }), JSON.stringify({ error: 42 }),
+        JSON.stringify({ message: 'no error field' }), 'null', /** @type {any} */ (undefined)]) {
+        assert.equal(endpointSentence(body), '', String(body));
+    }
+    for (const page of ['<!DOCTYPE html>', '<html>', '  <p>Server Error', 'Error: </body>', '<!-- x -->']) assert.equal(isMarkup(page), true, page);
+    for (const sentence of ['Nothing was changed.', 'a < b and 3<4', 'Use the <surname> default']) {
+        assert.equal(isMarkup(sentence), sentence === 'Use the <surname> default', sentence);
     }
 });
 

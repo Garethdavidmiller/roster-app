@@ -1,22 +1,17 @@
 /* Marylebone Roster — operations-reports.css, part 6 of the 6 files operations.css is served as:
-   the two reporting cards, Usage and App Speed, and the page's touch targets.
+   the two reporting cards, Usage and App Speed, the page's layout of the attention strip, and Satin —
+   every Operations rule Satin draws, at the end, so that it closes the cascade.
    operations.css's header names all 6 and says why their order is the cascade. */
 
 /* ── The two reporting cards (Usage + App Speed) ─────────────────────────────
-   They draw the SAME component — a labelled track with a count — and had drifted to two heights
-   (8px on Usage, 12px on App Speed). They sit in the same desktop column, one under the other, so
-   the difference read as two components rather than one. Declared once, used by both; the only bar
-   allowed to differ is the aggregate sign-in bar, which is deliberately taller because it is that
-   card's headline figure and has nothing beside it to be consistent with. */
-:root { --report-bar-h: 10px; }
+   They draw the SAME component — a labelled track with a count — so the tracks, the rows and the
+   headline figures are declared once, in Satin's block below, for both. What stays up here is layout
+   Satin does not restate: the grids, the wrapping and the measures. */
 
 /* ── Usage card ─────────────────────────────────────────────────────────────
-   Anonymous usage analytics (accounts active + page popularity). Uses the shared
-   surface/text/type tokens so it reads as part of the same card family. */
+   Anonymous usage analytics (accounts active + page popularity). */
 .usage-stats {
     display: flex;
-    gap: 12px;
-    margin-bottom: 16px;
 }
 .usage-stat {
     flex: 1;
@@ -24,27 +19,8 @@
     flex-direction: column;
     align-items: center;
     text-align: center;
-    padding: 12px 10px;
-    background: var(--surface-sunken);
-    border: 1px solid var(--border-light);
-    border-radius: var(--radius);
-}
-.usage-stat-num {
-    /* The other reporting card's headline figure (`.speed-verdict-num`) is `--type-xl`, and these
-       two sit one under the other in the same desktop column. This was the only literal font-size
-       in either card — 28px against 24px, which is close enough to look like a mistake rather than
-       a decision, and far enough to see. */
-    font-size: var(--type-xl);
-    font-weight: 700;
-    line-height: 1.1;
-    letter-spacing: -0.5px;
-    color: var(--primary-blue);
-    font-variant-numeric: tabular-nums;
 }
 .usage-stat-lbl {
-    font-size: var(--type-small);
-    color: var(--text-mid);
-    margin-top: 4px;
     /* Three boxes share a phone row, so a label can wrap: "never / signed in", never "never signed / in". */
     text-wrap: balance;
 }
@@ -52,21 +28,10 @@
    one rhythm, but its number is quiet: it is the yardstick for the figure next to it, not a third
    measure to read across. Colour, never opacity (css-tokens.md → "opacity on a group"). */
 .usage-stat--context .usage-stat-num { color: var(--text-mid); }
-/* The App Speed card's block eyebrow ("BY APP VERSION") still wears this class — `.speed-dim-label`
-   restyles it, and depends on the weight and the bottom margin set here. The Usage card's own
-   sections are `h3.speed-subhead` since v25.00 (`_sectionHeading`), so the two reporting cards share
-   one heading rank and one look rather than two that looked alike until somebody tuned one. */
-.usage-section-label {
-    font-size: var(--type-small);
-    font-weight: 700;
-    color: var(--text-mid);
-    margin: 0 0 8px;
-}
-/* The Usage card's sections — the sign-in counts and the addresses — are
-   wrappers with no rule of their own since v25.00: each opens on a heading that draws the divider
-   ABOVE it (`.speed-subhead--rule`), as App Speed's sections do. They used to draw it themselves,
-   top AND bottom, which put two rules between two sections wherever they met. */
-
+/* The App Speed card's block eyebrow ("By app version") wears `usage-section-label speed-dim-label`;
+   Satin's `.speed-dim-label` draws it whole. The Usage card's own sections are `h3.speed-subhead`
+   since v25.00 (`reportHeading`), so the two reporting cards share one heading rank and one look, and
+   each section opens on a heading that draws the divider ABOVE it (`.speed-subhead--rule`). */
 
 /* Stacked fill: the outer band is the share of accounts on this address, the solid inner band the
    share of THOSE accounts on the installed app. Nesting states the subset relationship that a
@@ -74,40 +39,29 @@
 .usage-origin-fill {
     display: block;
     height: 100%;
-    background: color-mix(in oklch, var(--primary-blue) 28%, white);
-    border-radius: var(--radius-pill);
 }
 .usage-origin-installed {
     display: block;
     height: 100%;
-    background: var(--primary-blue);
-    border-radius: var(--radius-pill);
 }
-/* The App Speed legend's size and spacing: a key to the bars above it is read before the
-   notes beneath it, so it is not set in the notes' smaller type. */
+/* The addresses' key: a key to the bars above it is read before the notes beneath it, so it is not
+   set in the notes' smaller type. */
 .usage-origin-legend {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 16px;
     font-size: var(--type-small);
     color: var(--text-mid);
-    margin: 10px 0 0;
 }
 .usage-origin-key {
     flex: none;
     width: 14px;
     height: 8px;
-    border-radius: var(--radius-pill);
 }
 .usage-origin-key--installed { background: var(--primary-blue); }
-.usage-origin-key--browser   { background: color-mix(in oklch, var(--primary-blue) 28%, white); }
 /* The installed figure as numbers, in bar order — the stacked bar shows the share, and the
    count is what says how many people a retired address would strand. */
 .usage-origin-installed-count {
-    font-size: var(--type-micro);
-    color: var(--text-mid);
-    margin: 6px 0 0;
     max-width: 64ch;
     font-variant-numeric: tabular-nums;
 }
@@ -118,17 +72,11 @@
    `word-break: break-word` because the old mirror address is 39 characters and must wrap rather
    than push the card sideways. */
 .usage-origin-addr {
-    list-style: none;
-    margin: 10px 0 0;
-    padding: 0;
-    font-size: var(--type-micro);
     line-height: 1.6;
-    color: var(--text-mid);
     word-break: break-word;
 }
-.usage-origin-addr b { font-weight: 600; color: var(--text-dark); }
+.usage-origin-addr b { font-weight: 600; }
 
-.usage-signin .usage-stats { margin-bottom: 8px; }
 .usage-signin .usage-note  { margin-bottom: 0; }
 /* The figures are not in yet (v25.00 — the section holds its place from the start). Dimmed by
    COLOUR, never opacity: a fade multiplies contrast (css-tokens.md → "opacity on a group"). */
@@ -137,7 +85,6 @@
 .usage-bars {
     display: flex;
     flex-direction: column;
-    gap: 8px;   /* the same gap as .speed-rows — see --report-bar-h */
 }
 .usage-bar-row {
     display: grid;
@@ -152,36 +99,25 @@
    on the narrowest phone; a name nobody can finish reading costs the row its meaning. Same answer
    the Account-status name row took in the same release. */
 .usage-bar-label {
-    font-size: var(--type-small);
-    color: var(--text-dark);
     overflow-wrap: anywhere;
     line-height: 1.3;
 }
 .usage-bar-track {
-    height: var(--report-bar-h);
-    background: var(--surface-sunken);
-    border: 1px solid var(--border-light);
     border-radius: var(--radius-pill);
     overflow: hidden;
 }
 .usage-bar-fill {
     display: block;
     height: 100%;
-    background: var(--primary-blue);
     border-radius: var(--radius-pill);
 }
 .usage-bar-count {
-    font-size: var(--type-small);
     font-weight: 700;
-    color: var(--primary-blue);
     font-variant-numeric: tabular-nums;
     min-width: 2.5ch;
     text-align: right;
 }
 .usage-note {
-    font-size: var(--type-micro);
-    color: var(--text-mid);
-    margin: 12px 0 0;
     /* The reading measure at EVERY width, as `.speed-note` has had since the App Speed polish:
        on a tablet the card is the page's full width and a note ran to ~120 characters a line. It
        cannot bind on a phone. Both cards close on this class, so both footers keep the measure. */
@@ -193,9 +129,6 @@
    is too small for the only thing a section holds, and the description's was louder than the section
    headings above it. */
 .usage-empty {
-    font-size: var(--type-small);
-    color: var(--text-mid);
-    margin: 0;
     max-width: 64ch;
     text-wrap: var(--wrap-prose);
 }
@@ -212,40 +145,18 @@
        band is STRIPED as well as red, in the bars and in the legend's key alike. */
     --speed-bad-fill: repeating-linear-gradient(135deg, var(--speed-bad) 0 3px, color-mix(in oklch, var(--speed-bad) 55%, white) 3px 5px);
 }
-/* ONE STEP PER RANK (polish pass, Oct 2026): section 13px → moment 12px → closer-look eyebrow 11px.
-   All three were 12px and told apart by weight and colour alone, so the uppercase eyebrows inside
-   "A closer look" read LOUDER than the section heading above them — capitals at the same size are
-   simply bigger letters. The card's own title is 13px too; it keeps its rank by its navy and its strip. */
+/* ONE STEP PER RANK (polish pass, Oct 2026): section → moment → closer-look eyebrow, each a step
+   below the last (Satin's sizes, below; e2e "one step per rank"). */
 .speed-subhead {
     display: flex;
     align-items: center;
-    gap: 6px;
-    font-size: var(--type-label);
-    font-weight: 700;
-    color: var(--text-dark);
-    margin: 16px 0 8px;
-}
-/* A card's opening heading sits near the top — but one that draws a divider keeps the divider's
-   spacing even when it is the first thing in its wrapper (the Usage card's sections, v25.00), or the
-   rule lands hard against the text above it. */
-.speed-subhead:first-child:not(.speed-subhead--rule) { margin-top: 2px; }
-.speed-verdict {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 12px 14px;
-    border-radius: var(--radius);
-    border: 1.5px solid var(--border-light);
-    margin-bottom: 14px;
 }
 /* ONE LEFT EDGE FOR EVERY PANEL'S SENTENCE: tabular digits make every two-digit figure one width (57px,
    measured), and the floor holds it for one digit and the dash. Only a rare "100%" is wider — sizing
    for it would take 15px from the sentence on a 320px phone. */
 .speed-verdict-num {
-    display: flex;
     flex-direction: column;
     align-items: center;
-    min-width: 58px;
     font-size: var(--type-xl);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -257,16 +168,13 @@
    "46% bad". Muted, not the tone colour: at this size the tone colours are not all clear of AA on
    their own tints, and the word is a caption, not a second figure. */
 .speed-verdict-cap {
-    font-size: var(--type-micro);
-    font-weight: 700;
-    color: var(--text-mid);
     margin-top: 4px;
 }
 /* `text-wrap: pretty` here, on `.speed-note` and on `.speed-row-expl`: no sentence on the card ends on a
    lone word ("longer.", "app is.", "watched it" were each a line of their own). An engine without it
    wraps as before. */
-.speed-verdict-text { font-size: var(--type-small); line-height: 1.4; color: var(--text-dark); text-wrap: var(--wrap-prose); }
-.speed-verdict-sub  { display: block; color: var(--text-mid); margin-top: 2px; }
+.speed-verdict-text { text-wrap: var(--wrap-prose); }
+.speed-verdict-sub  { display: block; }
 /* Each figure in the panel's line wraps WHOLE, and below 480px the count takes its own line (see
    `verdictBanner`): a phone used to start a line with "· 1,859 page opens", or split "this / month". */
 .speed-nowrap { white-space: nowrap; }
@@ -274,31 +182,19 @@
     .speed-verdict-count { display: block; }
     .speed-verdict-count > .speed-sep { display: none; }
 }
-/* Tone tints — green good / amber ok / red bad / neutral none. */
-.speed-verdict--good { background: var(--success-green-bg);                              border-color: var(--success-green-border); }
-.speed-verdict--good .speed-verdict-num { color: var(--success-green); }
-.speed-verdict--ok   { background: color-mix(in oklch, var(--warning-amber) 12%, white); border-color: color-mix(in oklch, var(--warning-amber) 45%, white); }
-.speed-verdict--ok   .speed-verdict-num { color: var(--warning-amber); }
-.speed-verdict--bad  { background: var(--error-bg);                                      border-color: color-mix(in oklch, var(--error-red) 35%, white); }
-.speed-verdict--bad  .speed-verdict-num { color: var(--error-text); }
-.speed-verdict--none .speed-verdict-num { color: var(--text-mid); }
+/* The tone tints — green good, orange ok, red bad, sunken none — are Satin's `--k` / `--ink-k`, below. */
 
 .speed-legend {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 16px;
-    margin-bottom: 12px;
-    font-size: var(--type-small);
-    color: var(--text-mid);
 }
-.speed-legend-item { display: inline-flex; align-items: center; gap: 6px; }
-.speed-legend-sub  { color: var(--text-light); }
+.speed-legend-item { display: inline-flex; align-items: center; }
 .speed-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .speed-dot--good { background: var(--speed-good); }
 .speed-dot--ok   { background: var(--speed-ok); }
 .speed-dot--bad  { background: var(--speed-bad-fill); }
 
-.speed-rows { display: flex; flex-direction: column; gap: 8px; }
+.speed-rows { display: flex; flex-direction: column; }
 .speed-row {
     display: grid;
     grid-template-columns: minmax(90px, 38%) 1fr auto;
@@ -314,8 +210,6 @@
    which is a label that cannot be read. So the name wraps onto a second line, and the marker drops
    beneath it whole when the two do not fit side by side. */
 .speed-row-label {
-    font-size: var(--type-small);
-    color: var(--text-dark);
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -332,41 +226,22 @@
    label: the label track is ~27% of a phone's card, and a sentence there would run five lines. */
 .speed-row-expl {
     grid-column: 1 / -1;
-    font-size: var(--type-micro);
-    color: var(--text-mid);
     line-height: 1.35;
     text-wrap: var(--wrap-prose);
 }
 .speed-bar {
     display: flex;
-    height: var(--report-bar-h);
     border-radius: var(--radius-pill);
     overflow: hidden;
-    background: var(--surface-sunken);
-    border: 1px solid var(--border-light);
 }
-/* The aggregate login bar: full-width, a touch taller than the per-page bars.
-   IT BELONGS TO THE PANEL ABOVE IT, so it sits closer to that panel than to anything below (polish
-   pass, Oct 2026). It was 10px under the panel and 10px over the next heading — measured — so each
-   bar floated between two moments and belonged to neither. Now 6px up (14px panel margin, -8px
-   here), and the heading that follows takes 18px, the gap the card already keeps before a section. */
-.speed-bar--overall { width: 100%; height: 14px; margin: -8px 0 0; }
-.speed-bar--overall + .speed-subhead { margin-top: 18px; }
-/* The one place a note follows the bar directly ("Usable" is counted only on…): with the bar's
-   2px and the note's zero top margin the sentence sat on the bar (polish pass). 10px is the gap the
-   same bar keeps above the next subhead. */
-.speed-bar--overall + .speed-note { margin-top: 10px; }
+/* The aggregate bar BELONGS TO THE PANEL ABOVE IT (polish pass, Oct 2026): Satin draws it inside the
+   verdict panel's foot. */
 .speed-seg { height: 100%; }
 .speed-seg--good { background: var(--speed-good); }
 .speed-seg--ok   { background: var(--speed-ok); }
 .speed-seg--bad  { background: var(--speed-bad-fill); }
-/* A hairline between bands, so two that meet are two shapes even where their colours are close. An
-   inset shadow, not a border: a band of width 0 draws nothing, where a border would draw 1px. */
-.speed-seg + .speed-seg { box-shadow: inset 1px 0 0 var(--surface); }
 .speed-row-count {
-    font-size: var(--type-small);
     font-weight: 700;
-    color: var(--primary-blue);
     font-variant-numeric: tabular-nums;
     min-width: 2.5ch;
     text-align: right;
@@ -385,8 +260,6 @@
    tracks; `auto` stays as the ceiling so a scaled-text row grows rather than clips. */
 .speed-row--why .speed-row-count { min-width: 4ch; }
 .speed-row-sub {
-    font-size: var(--type-small);
-    color: var(--text-mid);
     font-variant-numeric: tabular-nums;
     min-width: 4ch;
     text-align: right;
@@ -396,93 +269,28 @@
 /* A note that FOLLOWS a table needs air above it; flush, it read as the last row's caption. */
 .speed-rows + .speed-note { margin-top: 12px; }
 
-/* A divider above a section that starts a NEW subject. Without it the whole card is one continuous
-   scroll: "Opening pages" and "A closer look" are separate questions and nothing marked where either
-   began. */
-.speed-subhead--rule {
-    /* The divider above a section, on both reporting cards — the Usage card's sections wear this
-       class too since v25.00. 18/14, the value the Usage card's own rules always used; this was
-       20/16 for no reason anyone recorded. */
-    margin-top: 18px;
-    padding-top: 14px;
-    border-top: 1px solid var(--border-light);
-}
-
-/* Window toggle: This month / Last month. A simple segmented control. */
+/* Window toggle: This month / Last month — Pay's year track, in Satin's block below. */
 .speed-toggle {
-    display: inline-flex;
-    border: 1.5px solid var(--border-light);
-    border-radius: var(--radius-pill);
-    overflow: hidden;
     margin-bottom: 14px;
-    background: var(--surface-sunken);
 }
 .speed-toggle-btn {
-    border: none;
-    background: transparent;
-    padding: 6px 14px;
     font-family: inherit;
-    font-size: var(--type-small);
-    font-weight: 700;
-    color: var(--text-mid);
     cursor: pointer;
 }
-/* The ring goes INSIDE a segment (Nov 2026): the toggle clips to its pill and the buttons fill it
-   edge to edge, so the shared ring, drawn 2px outside, was cut away but for the seam. The end
-   segments take the pill's corners, so the inset ring follows the curve. */
+/* The ring goes INSIDE a segment (Nov 2026), where it follows the segment's own corner: a ring drawn
+   outside sat on the next segment. */
 .speed-toggle-btn:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
-.speed-toggle-btn:first-child { border-radius: var(--radius-pill) 0 0 var(--radius-pill); }
-.speed-toggle-btn:last-child  { border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
-/* The month it shows is a CHOICE, so it wears the page's colour (v25.20 — it was navy, the colour of a
-   button that does something, beside this page's orange chosen pills; the v25.16 sweep missed it because
-   its state is spelled `--on`, which page-identity-parity's walk did not read until then). */
-.speed-toggle-btn--on {
-    background: var(--page-accent);
-    color: var(--page-accent-ink);
-}
 
 /* The three "opening a page" moments (✨ First appears / 📦 Code loaded / ✅ Usable) and "By page" —
    lighter, under the "Opening pages" heading, so the hierarchy reads as section → moment. */
 .speed-subhead--sub {
-    margin: 10px 0 6px;
-    font-size: var(--type-small);
     font-weight: 600;
-    color: var(--text-mid);
 }
-/* A sub-heading that opens a new list under the same section (the Usage card's "Documents & guides
-   — opens", which shares Page popularity's month and scale) keeps the section rule's spacing.
-   Two classes, so it wins over `--sub`'s margin shorthand whatever order the rules sit in. */
-.speed-subhead--sub.speed-subhead--rule { margin-top: 18px; }
 /* The reading measure at EVERY width, not only from 1024px: on a tablet the card is the full page
    width and a note ran to ~115 characters a line (polish pass, Oct 2026). It cannot bind on a phone. */
 .speed-note {
-    font-size: var(--type-small);
-    color: var(--text-mid);
-    line-height: 1.4;
-    margin: 0 0 10px;
     max-width: 64ch;
     text-wrap: var(--wrap-prose);
-}
-/* Each dimension heading needs air ABOVE it: flush under the previous dimension's last row, "By how
-   it was opened" reads as that row's label rather than the start of a new group.
-   MUST stay after `.usage-section-label` — same specificity, and that rule's `margin` SHORTHAND
-   resets margin-top, so declared earlier this silently does nothing. */
-/* AND THEY ARE NESTED, so they must not look like "By page", their parent's sibling. Subordinated by
-   TREATMENT, not size: a smaller, quieter label reads as one under a heading. This class marks a block
-   nested inside "A closer look" and nothing else, so no wrapper is needed to scope it. */
-.speed-dim-label {
-    margin-top: 18px;
-    /* The THIRD rank under the section and the moment, so a step below both (e2e: "one step per rank");
-       12px like the app's other small labels would tie it with the moment's heading on a phone. */
-    font-size: var(--type-badge);
-    color: var(--text-mid);
-}
-
-/* The month's caveat when it was timed wholly or partly the older way (`timingNote`). A hairline,
-   not a box: it qualifies every figure below it, and a filled panel would read as one more figure. */
-.speed-note--transition {
-    border-left: 2px solid var(--border-light);
-    padding-left: 10px;
 }
 /* The record-size line once the month's record is three quarters full — the one note on the card
    that asks for something to be done. */
@@ -512,7 +320,6 @@
    because a page's three moments rest on three different totals (App Speed review, Oct 2026). */
 .speed-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .speed-cell-few {
-    font-size: var(--type-micro);
     color: var(--text-mid);
     text-align: center;
     line-height: 1;
@@ -524,12 +331,7 @@
     color: var(--text-light);
     font-size: var(--type-small);
 }
-.speed-dual-label {
-    font-size: var(--type-micro);
-    color: var(--text-light);
-    text-align: center;
-    text-transform: lowercase;
-}
+.speed-dual-label { text-align: center; }
 
 /* The attention strip spans both desktop columns — it indexes cards on each side, so it must not
    sit inside either. (Same breakpoint as the column grid above.) The grid's 12px gap spaces it from the
@@ -537,20 +339,6 @@
 .container > .attn-strip { margin-bottom: 0; }
 @media (min-width: 1024px) {
     body.auth-ready .container > .attn-strip { grid-column: 1 / -1; }
-}
-
-/* ═══ TOUCH TARGETS ═══════════════════════════════════════════════════════════════════════════════
-   Account status's row buttons measured 23px on a coarse pointer, under WCAG 2.2's 24px and the app's
-   36px compact tier. The rows are dense on purpose, so the REGION grows, not the pill: a transparent
-   pseudo-element (the `.btn-contact-remove` idiom), 6.5px each way — ~36px, with Reset and the email
-   target still ~1px apart. A lone control (reset-request Clear, App Speed's month switch) takes the
-   36px floor. At the END of the file: equal-specificity conflicts with the rules above would lose. */
-.btn-acct-reset, .email-set-btn { position: relative; }
-@media (pointer: coarse) {
-    .btn-acct-reset::after, .email-set-btn::after { content: ''; position: absolute; inset: -6.5px -2px; }
-    .btn-rr-clear { min-height: 36px; }
-    .email-set-save { min-height: 36px; }
-    .speed-toggle-btn { min-height: 36px; }
 }
 
 /* ══ THE NEW DESIGN (Satin) — Operations' own, since its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.5, 13 Dec 2026) ══
@@ -567,7 +355,7 @@
     body.satinops .group-label + .card .card-header-toggle { padding-top: 12px; }
     body.satinops #attentionStrip:not([hidden]) { margin: 12px 16px 4px; padding: 12px 14px; border: 0; border-radius: 14px; gap: 4px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-dark); font-size: var(--type-body); font-weight: 700; }
     body.satinops #attentionStrip[data-tone="todo"] { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
-    body.satinops #attentionStrip[data-tone="all-set"] { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
+    body.satinops #attentionStrip[data-tone="all-set"] { padding: 7px 12px; border-radius: 10px; background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
     body.satinops .huddle-upload-btn, body.satinops .btn-action.btn-primary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; opacity: 1; background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; }
     body.satinops .huddle-upload-btn:disabled, body.satinops .btn-action.btn-primary:disabled { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); }
     body.satinops .huddle-file-label, body.satinops .btn-action.btn-secondary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
@@ -576,19 +364,24 @@
         body.satinops .ops-left-column, body.satinops .ops-right-column { gap: 0; }
     }
     body.satinops .huddle-file-label:has(+ .visually-hidden-file:focus-visible) { outline: var(--focus-outline); outline-offset: 2px; }
-    body.satinops .huddle-filename.visible { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 10px; align-items: center; margin: 2px 0 12px; padding: 8px 12px 8px 8px; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-dark); font-size: var(--type-body); font-weight: 600; line-height: 1.3; }
-    body.satinops .huddle-filename.visible::before { content: '📄'; content: '📄' / ''; grid-row: 1 / 3; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 14%, white); }
-    body.satinops .huddle-filename.visible::after { content: 'Choose again to change it'; content: 'Choose again to change it' / ''; grid-column: 2; color: var(--text-mid); font-size: var(--type-small); font-weight: 400; }
+    /* A CHOSEN FILE IS A ROW: the 📄 tile, the name, and "Choose again to change it" under it. The hint is the markup's
+       (`.huddle-filename-hint`, operations.html), not CSS `content`, so its words are the page's to check and select; it
+       is aria-hidden, as the drawn words were, so the name is still the only thing the live line says. The row shows
+       once the page marks the name `.visible` (operations.css hides it until then, and outweighs `display: grid` here). */
+    body.satinops .huddle-file-chosen { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 10px; align-items: center; margin: 2px 0 12px; padding: 8px 12px 8px 8px; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinops .huddle-file-chosen::before { content: '📄'; content: '📄' / ''; grid-row: 1 / 3; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 14%, white); }
+    body.satinops .huddle-file-chosen > .huddle-filename.visible { display: block; margin: 0; line-height: 1.3; color: var(--text-dark); font-size: var(--type-body); font-weight: 600; }
+    body.satinops .huddle-file-chosen > .huddle-filename-hint { grid-column: 2; margin: 0; line-height: 1.3; color: var(--text-mid); font-size: var(--type-small); font-weight: 400; }
     body.satinops .acct-status-list { gap: 0; }
-    body.satinops .acct-row { padding: 10px 0; background: none; border: 0; border-top: 1px solid var(--border-light); border-radius: 0; }
+    body.satinops .acct-row { gap: 14px; padding: 10px 0; background: none; border: 0; border-top: 1px solid var(--border-light); border-radius: 0; }
     body.satinops .acct-row:first-child { border-top: 0; }
     body.satinops .acct-row-email { border-top: 0; padding-top: 0; }
-    body.satinops .acct-pw { padding: 0 7px; line-height: 18px; border: 0; border-radius: var(--radius-pill); font-size: var(--type-small); font-weight: 700; background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); color: var(--success-text); }
+    body.satinops .acct-pw { padding: 0 7px; line-height: var(--ops-pill-lh); border: 0; border-radius: var(--radius-pill); font-size: var(--type-small); font-weight: 700; background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); color: var(--success-text); }
     body.satinops .acct-pw--warn { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
     body.satinops .email-count-done { color: var(--success-text); }
-    body.satinops .acct-stat { padding: 0 9px; line-height: 26px; border: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-small); }
+    body.satinops .acct-stat { padding: 4px 9px; line-height: var(--ops-pill-lh); border: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-small); }
     body.satinops .acct-email--none { font-style: normal; }
-    body.satinops .btn-acct-reset, body.satinops .email-set-btn { position: relative; min-height: 30px; padding: 0 12px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; line-height: 30px; }
+    body.satinops .btn-acct-reset, body.satinops .email-set-btn { position: relative; min-height: 30px; padding: 0 12px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; line-height: max(30px, 1.3em); }
     body.satinops .btn-acct-reset::before, body.satinops .email-set-btn::before { content: ''; position: absolute; inset: -7px -3px; }
     body.satinops .email-set-btn--remove { color: var(--error-text); background: color-mix(in oklab, var(--error-red) 7%, white); }
     body.satinops .speed-toggle { display: inline-grid; grid-auto-flow: column; gap: 2px; padding: 3px; border: 0; overflow: visible; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
@@ -597,41 +390,33 @@
        (today's `overflow: hidden` cut the reach to the tray's 3px padding: CI's phone run at the move, 2.5). */
     body.satinops .speed-toggle-btn::before { content: ''; position: absolute; inset: -6px -1px; }
     body.satinops .speed-toggle-btn--on { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
-    body.satinops .usage-stat, body.satinops .speed-verdict { border: 0; border-radius: var(--radius); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .usage-stat-num { color: var(--primary-blue); letter-spacing: -0.02em; }
-    body.satinops .speed-verdict--good { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
-    body.satinops .speed-verdict--ok { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
-    body.satinops .speed-verdict--bad { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); }
     body.satinops { --conflict-strong: var(--orange-text); --al-confirm-bg: color-mix(in oklab, var(--orange) 10%, white); }
+    /* A PILL'S LINE GROWS WITH ITS WORDS (B9, 16 Dec 2026). The pills were a fixed 18px line (22 and 26 for the taller
+       ones, by padding), so at 1.5× text their words stood taller than their tint and at 2× the leave sheet's chips
+       overlapped the next line of them. 18px stays the floor, so a phone and a computer at the normal size draw exactly
+       what they drew (a computer's 14px words included); past it the line is 1.25 times the words. The row's small acts (Reset, Set email, Clear, Skip all, Copy details)
+       take the same answer on their 30px line: `max(30px, 1.3em)`. */
+    body.satinops { --ops-pill-lh: max(18px, 1.25em); }
     body.satinops #attentionStrip .attn-items { display: block; list-style: none; margin: 2px 0 -12px; padding: 0; }
     body.satinops #attentionStrip .attn-items li { margin: 0; }
     body.satinops #attentionStrip .attn-items li + li { border-top: 1px solid color-mix(in oklab, var(--orange) 26%, white); }
-    body.satinops #attentionStrip .attn-item { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; transform: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
+    body.satinops #attentionStrip .attn-item { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-inline: -8px; padding: 0 8px; border: 0; border-radius: 10px; background: none; box-shadow: none; transform: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
     body.satinops #attentionStrip .attn-item::after { content: '›'; color: var(--orange-text); font-size: 20px; font-weight: 600; line-height: 1; }
-    body.satinops #attentionStrip .attn-count { margin: 0 0 0 auto; padding: 0 7px; line-height: 18px; border: 0; border-radius: var(--radius-pill); box-shadow: none; background: color-mix(in oklab, var(--orange) 16%, white); color: var(--orange-text); font-size: var(--type-small); font-weight: 700; }
+    body.satinops #attentionStrip .attn-count { margin: 0 0 0 auto; padding: 0 7px; line-height: var(--ops-pill-lh); border: 0; border-radius: var(--radius-pill); box-shadow: none; background: color-mix(in oklab, var(--orange) 16%, white); color: var(--orange-text); font-size: var(--type-small); font-weight: 700; }
     body.satinops #attentionStrip .attn-count--unchecked { background: var(--surface-sunken); color: var(--text-mid); }
     body.satinops #attentionStrip .status-strip-line { margin: 0; font-size: var(--type-body); font-weight: 700; }
     body.satinops .rr-row { border: 0; }
     body.satinops .rr-main strong { color: var(--text-dark); }
     body.satinops .rr-when { color: var(--text-mid); }
-    body.satinops .btn-rr-clear, body.satinops .roster-skip-all-btn { position: relative; min-height: 30px; padding: 0 12px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; line-height: 30px; }
+    body.satinops .btn-rr-clear, body.satinops .roster-skip-all-btn { position: relative; min-height: 30px; padding: 0 12px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; line-height: max(30px, 1.3em); }
     body.satinops .btn-rr-clear::before, body.satinops .roster-skip-all-btn::before { content: ''; position: absolute; inset: -7px -3px; }
     body.satinops .rr-row .btn-rr-clear { background: white; }
     body.satinops .error-group-label { margin: 2px 0 8px; color: var(--text-mid); font-size: var(--type-label); font-weight: 700; font-variant-numeric: tabular-nums; }
     body.satinops .error-group-label--resolved { margin-top: 18px; }
     body.satinops .error-row { --k: var(--primary-blue); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0 0 10px; padding: 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--orange) 6%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 34%, white), var(--shadow-1); }
-    body.satinops .error-row:not(.error-row--resolved) { border-left: 0; }
     body.satinops .error-row--diagnostic { background: color-mix(in oklab, var(--primary-blue) 3%, white); box-shadow: inset 0 0 0 1px var(--border-light), var(--shadow-1); }
     body.satinops .error-row--resolved { padding-left: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satinops .error-row[data-page="calendar"] { --k: var(--accent-gold); }
-    body.satinops .error-row[data-page="paycalc"] { --k: var(--green); }
-    body.satinops .error-row[data-page="operations"] { --k: var(--orange); }
-    body.satinops .error-row[data-page="trains"] { --k: var(--raspberry); }
-    body.satinops .error-row[data-page="newlink"] { --k: var(--al); }
-    body.satinops .error-row[data-page="selector"] { --k: var(--blue-sky); }
-    body.satinops .error-row[data-page="links"] { --k: var(--purple); }
-    body.satinops .error-row[data-page="settings"] { --k: var(--indigo); }
-    body.satinops .error-row[data-page="other"] { --k: var(--text-mid); }
     body.satinops .error-summary { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 12px; margin: 0; }
     body.satinops .error-tile { flex: 0 0 36px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 42%, white); font-size: var(--type-large); line-height: 1; }
     body.satinops .error-row--diagnostic .error-tile { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); }
@@ -647,7 +432,7 @@
     body.satinops .error-who { color: var(--text-mid); font-size: var(--type-small); }
     body.satinops .error-member { color: var(--text-dark); font-size: inherit; font-weight: 600; }
     body.satinops .error-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding-left: 48px; }
-    body.satinops .error-chip { padding: 0 9px; border-radius: var(--radius-pill); line-height: 22px; white-space: nowrap; background: white; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-dark); font-size: var(--type-small); font-weight: 600; }
+    body.satinops .error-chip { padding: 2px 9px; border-radius: var(--radius-pill); line-height: var(--ops-pill-lh); white-space: nowrap; background: white; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-dark); font-size: var(--type-small); font-weight: 600; }
     body.satinops .error-chip--seen { background: color-mix(in oklab, var(--orange) 16%, white); box-shadow: none; color: var(--orange-text); font-weight: 700; }
     body.satinops .error-chip--context, body.satinops .error-chip--diagnostic { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); }
     body.satinops .error-chip--resolved, body.satinops .error-chip--update { background: color-mix(in oklab, var(--green) 12%, white); box-shadow: none; color: var(--success-text); }
@@ -666,7 +451,7 @@
     body.satinops .error-stack { margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); max-width: 100%; overflow-x: auto; color: var(--text-dark); font-size: var(--type-badge); line-height: 1.5; }
     body.satinops .error-row--resolved .error-stack { background: white; }
     body.satinops .error-actions { margin: 0; padding-left: 48px; }
-    body.satinops .error-actions .btn-action.btn-secondary { width: auto; min-height: 30px; margin: 0; padding: 0 12px; border-radius: 10px; position: relative; background: white; font-size: var(--type-label); line-height: 30px; }
+    body.satinops .error-actions .btn-action.btn-secondary { width: auto; min-height: 30px; margin: 0; padding: 0 12px; border-radius: 10px; position: relative; background: white; font-size: var(--type-label); line-height: max(30px, 1.3em); }
     body.satinops .error-actions .btn-action.btn-secondary::before { content: ''; position: absolute; inset: -7px -3px; }
     @media (max-width: 359px) {
         body.satinops .error-chips, body.satinops .error-stack-details, body.satinops .error-actions { padding-left: 0; }
@@ -674,9 +459,9 @@
     body.satinops .note-box.note-box--amber { border: 0; border-radius: 14px; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--text-dark); }
     body.satinops .roster-person-header { padding: 4px 0; background: none; border-radius: 0; }
     body.satinops .roster-person-name { color: var(--text-dark); font-size: var(--type-body); }
-    body.satinops .roster-change-badge { padding: 0 7px; line-height: 18px; border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--text-dark); font-size: var(--type-small); }
+    body.satinops .roster-change-badge { padding: 0 7px; line-height: var(--ops-pill-lh); border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--text-dark); font-size: var(--type-small); }
     body.satinops .section-skipped .roster-skip-all-btn { background: color-mix(in oklab, var(--primary-blue) 12%, white); color: var(--primary-blue); font-weight: 700; }
-    body.satinops .roster-change-row { border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinops .roster-change-row { padding: 9px 12px; border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .roster-change-row.roster-change-conflict, body.satinops .roster-change-row.roster-change-unreadable { border-left: 0; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
     body.satinops .roster-change-row.roster-change-guarded { border-left: 0; background: var(--surface-sunken); }
     body.satinops .roster-change-row.is-skipped, body.satinops .section-skipped .roster-change-row, body.satinops .roster-blocked .roster-change-row { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
@@ -684,23 +469,23 @@
     body.satinops .roster-day-date { color: var(--text-mid); }
     body.satinops .roster-tick { position: relative; border-radius: var(--radius-xs); border-color: var(--primary-blue); background: var(--primary-blue); }
     body.satinops .roster-tick.off { border-color: var(--border-mid); background: white; }
-    body.satinops .roster-tick::before { content: ''; position: absolute; }
-    body.satinops .roster-act { padding: 0 7px; line-height: 18px; border: 0; border-radius: var(--radius-pill); font-size: var(--type-small); font-weight: 700; }
+    body.satinops .roster-tick::before { content: ''; position: absolute; inset: -12px; }
+    body.satinops .roster-act { padding: 0 7px; line-height: var(--ops-pill-lh); border: 0; border-radius: var(--radius-pill); font-size: var(--type-small); font-weight: 700; }
     body.satinops .roster-act.act-update { background: color-mix(in oklab, var(--primary-blue) 9%, white); color: var(--primary-blue); }
     body.satinops .roster-act.act-clear { background: var(--surface-sunken); color: var(--text-mid); }
     body.satinops .roster-change-conflict .act-choice, body.satinops .roster-change-unreadable .act-read { border: 0; background: white; color: var(--orange-text); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
     body.satinops .roster-cb-lab { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
     body.satinops .roster-change-row .shift-badge { border: 0; border-radius: 7px; padding: 2px 7px; background: color-mix(in oklab, var(--k, var(--border-mid)) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k, var(--border-mid)) 46%, white); color: var(--ink, var(--text-mid)); font-weight: 700; }
     body.satinops .roster-change-row .shift-badge.badge-rest { background: white; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
-    body.satinops .roster-pick { padding: 3px; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satinops .roster-choice-btn, body.satinops .roster-choice-btn--skip { min-height: 40px; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+    body.satinops .roster-pick { gap: 12px 4px; padding: 3px; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); font-size: var(--type-badge); }
+    body.satinops .roster-choice-btn { position: relative; min-height: 32px; padding-block: 4px; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
     body.satinops .roster-choice-btn.is-chosen, body.satinops .roster-choice-btn--skip.is-chosen, body.satinops .roster-choice-btn[data-swap].is-chosen { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
     body.satinops .roster-blocked .roster-choice-btn.is-chosen, body.satinops .roster-blocked .roster-choice-btn--skip.is-chosen, body.satinops .roster-blocked .roster-choice-btn[data-swap].is-chosen { background: none; box-shadow: none; color: var(--text-mid); font-weight: 600; }
     body.satinops .roster-choice-btn[data-swap].is-chosen { color: var(--al-text); }
     body.satinops .roster-cancel-btn { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
     body.satinops .roster-cancel-btn--primary { background: var(--primary-blue); color: white; }
     body.satinops .roster-download-pdf { border: 0; }
-    body.satinops .al-sheet-chip { padding: 0 7px; line-height: 18px; font-size: var(--type-small); }
+    body.satinops .al-sheet-chip { padding: 0 7px; line-height: var(--ops-pill-lh); font-size: var(--type-small); }
     body.satinops .al-sheet-person { border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .al-sheet-summary { gap: 8px; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .al-sheet-overall { color: var(--primary-blue); letter-spacing: -0.01em; }
@@ -715,13 +500,14 @@
     body.satinops .al-sheet-day { padding: 9px 12px; border-left: 0; border-radius: 10px; background: color-mix(in oklab, var(--al-sheet-ink, var(--border-mid)) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al-sheet-ink, var(--border-mid)) 40%, white); }
     body.satinops .al-sheet-day.al-sheet-day--match, body.satinops .al-sheet-day.al-sheet-day--carried { background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .al-sheet-date { color: var(--primary-blue); }
-    body.satinops .al-sheet-answer { display: grid; grid-template-columns: repeat(auto-fit, minmax(15em, 1fr)); gap: 6px; margin-top: 8px; }
+    body.satinops .al-sheet-answer { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15em), 1fr)); gap: 6px; margin-top: 8px; }
     body.satinops .al-sheet-answer label, body.satinops .al-sheet-confirm { min-height: 44px; padding: 0 12px; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .al-sheet-answer label:has(> input:checked), body.satinops .al-sheet-confirm:has(> input:checked) { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-weight: 700; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 30%, white); }
     body.satinops .al-sheet-confirm { align-self: stretch; }
     body.satinops .al-sheet-save { align-items: stretch; padding: 12px 14px; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satinops .al-sheet-names { display: flex; flex-wrap: wrap; gap: 4px; font-size: 0; }
-    body.satinops .al-sheet-names > .al-sheet-whole { padding: 0 7px; line-height: 22px; border-radius: 7px; background: var(--surface-sunken); color: var(--text-dark); font-size: var(--type-small); font-weight: 600; }
+    /* 8px between two names: the space the zero-size comma once took between two 4px gaps, now kept by the gap itself. */
+    body.satinops .al-sheet-names { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+    body.satinops .al-sheet-names > .al-sheet-whole { padding: 2px 7px; line-height: var(--ops-pill-lh); border-radius: 7px; background: var(--surface-sunken); color: var(--text-dark); font-size: var(--type-small); font-weight: 600; }
     body.satinops .huddle-feedback--ok:not(:empty) { border-radius: 14px; background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
     body.satinops .huddle-feedback--err:not(:empty) { border-radius: 14px; background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); }
     body.satinops .huddle-feedback--err:not(:empty):not(:has(> p))::before, body.satinops .huddle-feedback--err > p:first-child::before { content: '⚠ '; content: '⚠ ' / ''; }
@@ -731,12 +517,9 @@
     body.satinops .acct-row:last-child { padding-bottom: 0; }
     body.satinops .email-set-error:empty { display: none; }
     body.satinops #alSheetResult > h3.al-sheet-heading { margin-top: 0; }
-    body.satinops .al-sheet-count, body.satinops .al-sheet-grade { padding: 0 7px; line-height: 18px; border: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; }
+    body.satinops .al-sheet-count, body.satinops .al-sheet-grade { padding: 0 7px; line-height: var(--ops-pill-lh); border: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; }
     body.satinops .roster-choicebox > .roster-choice-btn--enter, body.satinops .roster-change-unreadable > .roster-choice-btn--enter { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); min-height: 40px; }
-    body.satinops .acct-row { gap: 14px; }
-    body.satinops .roster-choice-btn { position: relative; }
-    body.satinops .roster-choice-btn::before { content: ''; position: absolute; }
-    body.satinops .roster-tick::before { inset: -12px; }
+    body.satinops .roster-choice-btn::before { content: ''; position: absolute; inset: -6px -1px; }
     body.satinops .roster-from-val .shift-badge { font-size: var(--type-badge); }
     body.satinops .roster-entry { border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .roster-entry-q { font-size: var(--type-label); }
@@ -750,7 +533,6 @@
     body.satinops .roster-entry-pill.is-on[data-entry-type] { background: var(--k); color: white; box-shadow: none; }
     body.satinops .roster-entry-pill.is-on[data-entry-type="correction"] { background: var(--orange-deep); }
     body.satinops .roster-entry-swap-btn { min-height: 40px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
-    body.satinops .roster-pick { font-size: var(--type-badge); }
     body.satinops .roster-change-row.roster-change-diff:has(.roster-to-val .badge-early) { --k: var(--orange); }
     body.satinops .roster-change-row.roster-change-diff:has(.roster-to-val .badge-late) { --k: var(--blue-sky); }
     body.satinops .roster-change-row.roster-change-diff:has(.roster-to-val .badge-night) { --k: var(--night); }
@@ -761,46 +543,46 @@
     body.satinops .roster-change-row.roster-change-diff:has(.roster-to-val .badge-other) { --k: var(--other); }
     body.satinops .roster-change-row.roster-change-diff:not(.is-skipped):has(.roster-to-val .shift-badge:not(.badge-rest)) { background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     body.satinops .roster-change-row.roster-change-diff:not(.is-skipped):has(.roster-to-val .badge-rest) { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
-    body.satinops .section-skipped .roster-change-row.roster-change-diff { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .roster-change-row .shift-badge:not(.badge-rest) { background: white; }
     body.satinops .roster-change-diff .roster-day-abbr { color: var(--primary-blue); }
     body.satinops .roster-change-diff:not(.is-skipped) .roster-act.act-update { background: white; }
-    body.satinops .roster-change-row { padding: 9px 12px; }
     body.satinops .roster-change-diff .roster-from-val { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 0; }
     body.satinops .roster-change-row.roster-change-diff { column-gap: 8px; padding-inline: 10px; }
-    body.satinops .card-header h2 > span[aria-hidden="true"] { --k: var(--primary-blue); display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 8px; border-radius: 10px; font-size: var(--type-body); vertical-align: middle; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
+    body.satinops .card-header h2 > span[aria-hidden="true"] { --k: var(--primary-blue); display: inline-grid; place-items: center; width: 28px; height: 28px; margin-block: -6px; margin-right: 8px; border-radius: 10px; font-size: var(--type-body); vertical-align: middle; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
     body.satinops #resetRequestsCard:has(.email-count-done) .card-header h2 > span[aria-hidden="true"], body.satinops #errorLogCard:has(.email-count-done) .card-header h2 > span[aria-hidden="true"], body.satinops #authSetupCard:has(.auth-gap-ok) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     body.satinops #resetRequestsCard:has(#resetRequestsCountChip:not(:empty)) .card-header h2 > span[aria-hidden="true"], body.satinops #errorLogCard:has(#errorLogCountChip:not(:empty)) .card-header h2 > span[aria-hidden="true"], body.satinops #authSetupCard:has(.auth-gap-fix) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     body.satinops:has(.attn-item[href="#reset-requests"] .attn-count--unchecked) #resetRequestsCard .card-header h2 > span[aria-hidden="true"], body.satinops:has(.attn-item[href="#error-log"] .attn-count--unchecked) #errorLogCard .card-header h2 > span[aria-hidden="true"], body.satinops #authSetupCard:has(.auth-gap-unknown) .card-header h2 > span[aria-hidden="true"] { --k: var(--text-mid); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satinops .usage-bar-track { border: 0; background: var(--surface-sunken); }
-    body.satinops .usage-bar-row { --k: var(--primary-blue); }
-    body.satinops .usage-bar-row[data-page="calendar"] { --k: var(--accent-gold); }
-    body.satinops .usage-bar-row[data-page="paycalc"] { --k: var(--green); }
-    body.satinops .usage-bar-row[data-page="trains"] { --k: var(--raspberry); }
-    body.satinops .usage-bar-row[data-page="newlink"] { --k: var(--al); }
-    body.satinops .usage-bar-row[data-page="selector"] { --k: var(--blue-sky); }
-    body.satinops .usage-bar-row[data-page="links"] { --k: var(--purple); }
-    body.satinops .usage-bar-row[data-page="settings"] { --k: var(--indigo); }
+    body.satinops .usage-bar-track { height: 8px; border: 0; background: var(--surface-sunken); }
+    body.satinops .usage-bar-row { --k: var(--primary-blue); min-height: 36px; padding: 3px 0; }
+    /* ONE PAGE-COLOUR MAP for the Error Log's page tiles and Page popularity's bars: each page's menu colour (§3.4,
+       "A page"), keyed by its NAV_PAGES id; a document, a guide or a page nobody knows keeps the row's navy. */
+    body.satinops :is(.error-row, .usage-bar-row)[data-page="calendar"] { --k: var(--accent-gold); }
+    body.satinops :is(.error-row, .usage-bar-row)[data-page="paycalc"] { --k: var(--green); }
+    body.satinops :is(.error-row, .usage-bar-row)[data-page="operations"] { --k: var(--orange); }
+    body.satinops :is(.error-row, .usage-bar-row)[data-page="trains"] { --k: var(--raspberry); }
+    body.satinops :is(.error-row, .usage-bar-row)[data-page="newlink"] { --k: var(--al); }
+    body.satinops :is(.error-row, .usage-bar-row)[data-page="selector"] { --k: var(--blue-sky); }
+    body.satinops :is(.error-row, .usage-bar-row)[data-page="links"] { --k: var(--purple); }
+    body.satinops :is(.error-row, .usage-bar-row)[data-page="settings"] { --k: var(--indigo); }
+    body.satinops :is(.error-row, .usage-bar-row)[data-page="other"] { --k: var(--text-mid); }
     body.satinops .usage-bar-row .usage-bar-fill { background: var(--k); }
     body.satinops #attentionStrip[data-tone="todo"] .status-strip-line { color: var(--orange-text); }
     body.satinops .review-shift-unreadable, body.satinops .ro-read .ro-k { color: var(--orange-text); }
-    body.satinops .roster-outcome { border: 0; border-radius: 14px; }
-    body.satinops .card-header h2 > span[aria-hidden="true"] { margin-block: -6px; }
     body.satinops .card-year-chip.ops-status-chip { color: var(--text-mid); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .card-year-chip.ops-status-chip.ops-chip--ok { color: var(--success-text); background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); }
     body.satinops .card-year-chip.ops-status-chip.ops-chip--warn { color: var(--orange-text); background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
     body.satinops .card-year-chip.ops-status-chip:empty { display: none; }
+    /* At Android's largest text "2 not set up · 1 leaver active" was wider than a 320–360px phone's card and ran off
+       it (shared .card-year-chip is nowrap). The chip may wrap inside itself; it is an inline-block, whose width is
+       still its words' own wherever they fit on a line, so the normal size is not changed. */
+    body.satinops .sp-hintline > .card-year-chip.ops-status-chip { white-space: normal; text-wrap: balance; }
     body.satinops .card-year-chip.errorlog-count-chip { color: var(--orange-text); background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
     body.satinops .speed-cell-few { font-size: var(--type-badge); }
-    @media (forced-colors: active) {
-        body.satinops .huddle-row .date-trigger, body.satinops .huddle-row .fieldpick, body.satinops .huddle-row .huddle-file-label { border: 1px solid ButtonText; }
-    }
-    body.satinops #attentionStrip[data-tone="all-set"] { padding: 7px 12px; border-radius: 10px; }
     body.satinops #attentionStrip[data-tone="all-set"] .status-strip-line { font-size: var(--type-label); line-height: 1.4; }
-    body.satinops .roster-outcome { background: none; box-shadow: none; padding: 0; display: grid; gap: 6px; }
+    body.satinops .roster-outcome { display: grid; gap: 6px; padding: 0; border: 0; border-radius: 14px; background: none; box-shadow: none; }
     body.satinops .roster-outcome[hidden] { display: none; }
     body.satinops .roster-outcome .ro-h { margin: 0 0 2px; color: var(--text-mid); font-size: var(--type-small); font-weight: 700; }
-    body.satinops .roster-outcome .ro-line { --k: var(--green); --ink-k: var(--success-text); display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: 8px; align-items: baseline; margin: 0; padding: 9px 12px; border-radius: 10px; background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
+    body.satinops .roster-outcome .ro-line { --k: var(--green); --ink-k: var(--success-text); display: grid; grid-template-columns: 1.4em minmax(0, 1fr); column-gap: 8px; align-items: baseline; margin: 0; padding: 9px 12px; border-radius: 10px; background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
     body.satinops .roster-outcome .ro-line.ro-choice, body.satinops .roster-outcome .ro-line.ro-read { --k: var(--orange); --ink-k: var(--orange-text); }
     body.satinops .roster-outcome .ro-k { color: var(--ink-k); font-weight: 700; text-align: center; }
     body.satinops .roster-outcome .ro-hint { margin: 2px 0 0; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
@@ -810,9 +592,6 @@
     body.satinops .roster-download-pdf .rdp-file { grid-column: 2; grid-row: 2; align-self: start; min-width: 0; overflow-wrap: anywhere; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.4; }
     body.satinops .roster-download-pdf .rdp-file::before, body.satinops .roster-download-pdf .rdp-file::after { content: none; }
     body.satinops .roster-download-pdf::after { content: '↓'; content: '↓' / ''; grid-column: 3; grid-row: 1 / span 2; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; }
-    body.satinops .roster-pick { gap: 12px 4px; }
-    body.satinops .roster-choice-btn { min-height: 32px; padding-block: 4px; }
-    body.satinops .roster-choice-btn::before { inset: -6px -1px; }
     body.satinops #usageContent, body.satinops #pageSpeedContent { --rep-gap: 10px; }
     body.satinops .speed-subhead { gap: 8px; margin: 14px 0 8px; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; line-height: 1.25; }
     body.satinops .speed-subhead > span[aria-hidden="true"]:first-child { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 9px; font-size: var(--type-body); background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
@@ -821,7 +600,7 @@
     body.satinops .speed-subhead--sub { margin: 12px 0 4px; color: var(--text-dark); font-size: var(--type-label); }
     body.satinops .speed-subhead--sub > span[aria-hidden="true"]:first-child { width: auto; height: auto; border-radius: 0; background: none; box-shadow: none; font-size: var(--type-label); }
     body.satinops .speed-subhead--sub.speed-subhead--rule { margin-top: 14px; padding-top: 12px; }
-    body.satinops .speed-dim-label { margin: 14px 0 4px; color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0.02em; }
+    body.satinops .speed-dim-label { margin: 14px 0 4px; color: var(--text-mid); font-size: var(--type-small); font-weight: 700; }
     body.satinops .speed-note, body.satinops .usage-note, body.satinops .usage-empty { color: var(--text-mid); font-size: var(--type-small); line-height: 1.45; margin: 0 0 8px; }
     body.satinops .speed-note:last-child, body.satinops .usage-note:last-child { margin-bottom: 0; }
     body.satinops .speed-legend { gap: 6px; margin: 0 0 var(--rep-gap); color: var(--text-dark); font-size: var(--type-small); font-weight: 600; }
@@ -833,17 +612,35 @@
     body.satinops .speed-verdict--good { --k: var(--green); --ink-k: var(--success-text); }
     body.satinops .speed-verdict--ok { --k: var(--orange); --ink-k: var(--orange-text); }
     body.satinops .speed-verdict--bad { --k: var(--error-red); --ink-k: var(--error-text); }
-    body.satinops .speed-verdict--none { padding-bottom: 12px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinops .speed-verdict--none { margin-bottom: 14px; padding: 10px 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .speed-verdict-num { display: grid; justify-items: center; min-width: 64px; color: var(--ink-k); }
+    /* AT ANDROID'S LARGEST TEXT the figure and the sentence cannot share a 320–360px phone's panel: the sentence had
+       ~150px for "1,609 page opens" and ran past the panel. Asked of the card in em (§8), below what a phone measures at
+       up to 1.5× text (13em at 320 × 1.5), so only the largest text sizes change: the figure stands over its sentence. */
+    body.satinops #pageSpeedContent { container: speed-card / inline-size; }
+    @container speed-card (width < 12.5em) {
+        body.satinops .speed-verdict { grid-template-columns: minmax(0, 1fr); }
+        body.satinops .speed-verdict-num { justify-items: start; }
+    }
     body.satinops .speed-verdict-figure { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; font-variant-numeric: tabular-nums; }
     body.satinops .speed-verdict-cap { color: var(--ink-k); font-size: var(--type-small); font-weight: 700; }
     body.satinops .speed-verdict-text { color: var(--text-dark); font-size: var(--type-label); font-weight: 600; line-height: 1.35; }
     body.satinops .speed-verdict-sub { margin-top: 3px; color: var(--text-mid); font-size: var(--type-small); font-weight: 400; }
-    body.satinops .speed-verdict + .speed-bar--overall { position: relative; z-index: 1; width: calc(100% - 28px); height: 8px; margin: -20px 14px 12px; border: 0; background: color-mix(in oklab, var(--text-mid) 14%, white); }
+    body.satinops .speed-verdict + .speed-bar--overall { position: relative; z-index: 1; width: calc(100% - 28px); height: 8px; margin: -20px 14px 26px; border: 0; background: color-mix(in oklab, var(--text-mid) 14%, white); }
     body.satinops .speed-verdict + .speed-bar--overall + .speed-subhead { margin-top: 12px; }
     body.satinops .speed-bar { height: 8px; border: 0; background: var(--surface-sunken); }
     body.satinops .speed-seg + .speed-seg { box-shadow: inset 1.5px 0 0 white; }
-    body.satinops .speed-rows { gap: 0; }
+    body.satinops .speed-rows { gap: 0; container: speed-rows / inline-size; }
+    /* "BY PAGE" AT LARGER TEXT (B4, 16 Dec 2026). A page name, three bars and the count in one row needed 337px for
+       its column heads at 1.3× text, and a 320px phone's card gives 282: the heads' words ("first appears") would not
+       shrink, the row ran out of the card and "opens" was cut at its edge. Asked of the box in em (§8), below what a
+       320px phone measures at the normal size (20em), so the normal page is unchanged: where the row is narrow FOR
+       ITS TEXT, the page's name takes a line of its own over its bars, and the three bars and the count share the
+       whole width. e2e/operations-drawing.spec.js measures it at 320 × 1.3 and 360 × 1.5. */
+    @container speed-rows (width < 19em) {
+        body.satinops .speed-row--dual { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(5ch, auto); }
+        body.satinops .speed-row--dual > :first-child { grid-column: 1 / -1; }
+    }
     body.satinops .speed-row { padding: 7px 0; }
     body.satinops .speed-row + .speed-row { border-top: 1px solid color-mix(in oklab, var(--border-light) 70%, white); }
     body.satinops .speed-dual-head { padding: 0 0 4px; }
@@ -854,20 +651,18 @@
     body.satinops .speed-row-sub { color: var(--text-mid); font-size: var(--type-small); }
     body.satinops .speed-row-expl { color: var(--text-mid); font-size: var(--type-badge); }
     body.satinops .usage-stats { gap: 8px; margin-bottom: var(--rep-gap); }
-    body.satinops .usage-stat { padding: 10px 8px 9px; border-radius: 14px; background: white; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
-    body.satinops .usage-stat-num { font-size: 26px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+    body.satinops .usage-stat { padding: 10px 8px 9px; border: 0; border-radius: 14px; background: white; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
+    body.satinops .usage-stat-num { font-size: 28px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
     body.satinops .usage-stat-lbl { margin-top: 3px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
     body.satinops .usage-stat--context { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .usage-signin .usage-stats { margin-bottom: 6px; }
     body.satinops .usage-bars { gap: 0; }
-    body.satinops .usage-bar-row { min-height: 36px; padding: 3px 0; }
     body.satinops .usage-bar-row + .usage-bar-row { border-top: 1px solid color-mix(in oklab, var(--border-light) 70%, white); }
     body.satinops .usage-bar-label { display: flex; align-items: center; gap: 8px; color: var(--text-dark); font-size: var(--type-label); font-weight: 600; }
     body.satinops .usage-bar-label > span[aria-hidden="true"] { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: var(--radius-sm); font-size: var(--type-label); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
-    body.satinops .usage-bar-track { height: 8px; }
     body.satinops .usage-bar-count { color: var(--primary-blue); font-size: var(--type-label); }
-    body.satinops .usage-bar-row:has(.usage-bar-fill[style*="width:0%"]) .usage-bar-label, body.satinops .usage-bar-row:has(.usage-bar-fill[style*="width:0%"]) .usage-bar-count { color: var(--text-mid); font-weight: 400; }
-    body.satinops .usage-bar-row:has(.usage-bar-fill[style*="width:0%"]) .usage-bar-label > span[aria-hidden="true"] { opacity: 0.55; }
+    body.satinops .usage-bar-row[data-count="0"] .usage-bar-label, body.satinops .usage-bar-row[data-count="0"] .usage-bar-count { color: var(--text-mid); font-weight: 400; }
+    body.satinops .usage-bar-row[data-count="0"] .usage-bar-label > span[aria-hidden="true"] { opacity: 0.55; }
     body.satinops .usage-origins .usage-bar-row { --k: var(--primary-blue); }
     body.satinops .usage-origin-fill { border-radius: var(--radius-pill); background: color-mix(in oklab, var(--primary-blue) 26%, white); }
     body.satinops .usage-origin-installed { border-radius: var(--radius-pill); background: var(--primary-blue); }
@@ -878,22 +673,25 @@
     body.satinops .usage-origin-installed-count { margin: 0 0 6px; color: var(--text-dark); font-size: var(--type-small); }
     body.satinops .usage-origin-addr { display: grid; gap: 2px; margin: 0 0 8px; padding: 8px 10px; border-radius: 10px; list-style: none; background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-small); }
     body.satinops .usage-origin-addr b { color: var(--primary-blue); }
-    body.satinops .speed-verdict + .speed-bar--overall { margin-bottom: 26px; }
     body.satinops .speed-verdict + .speed-bar--overall + .speed-subhead, body.satinops .speed-verdict + .speed-bar--overall + .speed-note { margin-top: 0; }
     body.satinops .speed-verdict + .speed-bar--overall + .speed-subhead--rule { margin-top: 0; }
-    body.satinops .speed-verdict--none { padding: 10px 14px; margin-bottom: 14px; }
     body.satinops .speed-verdict--none:has(+ .speed-bar--overall) { padding-bottom: 30px; margin-bottom: 0; }
     body.satinops .speed-verdict--none .speed-verdict-num { min-width: 24px; font-size: var(--type-body); }
     body.satinops .speed-verdict--none .speed-verdict-text { font-weight: 600; }
     body.satinops .speed-verdict--none + .speed-subhead, body.satinops .speed-verdict--none + .speed-note { margin-top: 0; }
     body.satinops #huddleUploadCard .card-body > .huddle-row, body.satinops #circularUploadCard .card-body > .huddle-row, body.satinops #newsletterUploadCard .card-body > .huddle-row, body.satinops #alSheetCard .card-body > .huddle-row, body.satinops #rosterUploadForm > .huddle-row { gap: 8px; padding: 8px; border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops #rosterUploadForm > .huddle-row .huddle-row { gap: 8px; padding: 0; background: none; box-shadow: none; }
-    body.satinops .huddle-row .huddle-file-label { flex: 1 1 auto; justify-content: flex-start; gap: 10px; min-height: 44px; padding: 0 14px 0 6px; background: white; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); color: var(--primary-blue); }
-    body.satinops .huddle-row .huddle-file-label::before { content: '📎'; content: '📎' / ''; display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 10px; font-size: var(--type-body); background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 14%, white); }
-    body.satinops .huddle-row .date-trigger { background: white; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
-    body.satinops #huddleUploadCard .huddle-filename.visible, body.satinops #circularUploadCard .huddle-filename.visible, body.satinops #newsletterUploadCard .huddle-filename.visible, body.satinops #rosterUploadForm .huddle-filename.visible { margin-top: 8px; }
+    /* THE DATE BESIDE "Choose file" FROM 360px (operations.md; B5, 16 Dec 2026). A 360px phone gives the well's row
+       306px; the widest short date ("Wed 20 May 2026") is 172px where the emoji are Noto's (Android, and Windows through
+       the app's own set) and the gap 8, so the button may take 126. At v29.22 it took 139 (a 32px tile, a 10px gap, 14px
+       at its end) and every upload card stacked at 360, a regression nobody saw because responsive.spec.js had been
+       loosened with it. Now a 28px tile (the card titles' own), 6px between it and the words, and 6px at each end:
+       124px, beside the date with 2px to spare. responsive.spec.js holds it at 360, 375 and 393. */
+    body.satinops .huddle-row .huddle-file-label { flex: 1 1 auto; justify-content: flex-start; gap: 6px; min-height: 44px; padding: 0 6px; background: white; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); color: var(--primary-blue); }
+    body.satinops .huddle-row .huddle-file-label::before { content: '📎'; content: '📎' / ''; display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 10px; font-size: var(--type-body); background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 14%, white); }
+    body.satinops .huddle-row .date-trigger { border: 0; background: white; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
+    body.satinops #huddleUploadCard .huddle-file-chosen, body.satinops #circularUploadCard .huddle-file-chosen, body.satinops #newsletterUploadCard .huddle-file-chosen, body.satinops #rosterUploadForm .huddle-file-chosen { margin-top: 8px; }
     body.satinops #huddleUploadCard .huddle-upload-btn, body.satinops #circularUploadCard .huddle-upload-btn, body.satinops #newsletterUploadCard .huddle-upload-btn, body.satinops #rosterParseBtn { margin-top: 8px; width: 100%; }
-    body.satinops .huddle-row .date-trigger { border: 0; }
     body.satinops #rosterUploadForm > .huddle-row > .fieldpick { border: 0; background-color: white; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
     body.satinops .huddle-row .date-trigger:focus-visible, body.satinops #rosterUploadForm > .huddle-row > .fieldpick:focus-visible { box-shadow: var(--shadow-1), var(--focus-ring); }
     body.satinops .rr-list { gap: 0; padding: 2px 12px; border-radius: 14px; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
@@ -921,4 +719,54 @@
     body.satinops .roster-entry-other { padding: 10px 0 0; border-left: 0; border-top: 1px solid color-mix(in oklab, var(--other) 18%, white); }
     body.satinops .roster-entry-flavour { border: 0; border-radius: var(--radius-pill); position: relative; background: color-mix(in oklab, var(--other) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--other) 46%, white); color: var(--other-text); font-weight: 700; }
     body.satinops .roster-entry-flavour.is-on { background: var(--other); color: white; box-shadow: none; }
+    /* ── A MOUSE GETS HOVER (B3, 16 Dec 2026) ─────────────────────────────────────────────────────────────────────
+       "The thing's own colour a shade deeper, never a new one" (SATIN_DESIGN_LANGUAGE.md §8). Every control above
+       restyles at `body.satinops .x` (0,2,1), which outranks a bare `.x:hover` (0,2,0), so the page's hovers had all
+       stopped answering when Satin arrived (v28.56; for everyone from v28.77). They are restated here, at Satin's
+       weight and after it: the navy acts go to the darker navy; a navy-tinted act deepens its tint 7% → 12%; a white
+       control on a well or a row takes a breath of navy (4%). A CHOSEN control is never repainted: Skip all once
+       pressed, a chosen month and a chosen answer keep the look their choice gave them. The tips `?` and the fold
+       chevron are the card pages' shared parts and answer on the header row (shared-cards.css). Held by
+       e2e/operations-drawing.spec.js → "a mouse gets hover". */
+    @media (hover: hover) and (pointer: fine) {
+        body.satinops :is(.huddle-upload-btn, .btn-action.btn-primary, .email-set-save, .roster-cancel-btn--primary):hover:not(:disabled) { background: var(--primary-blue-dark); }
+        body.satinops :is(.huddle-file-label, .btn-action.btn-secondary, .btn-acct-reset, .email-set-btn:not(.email-set-btn--remove), .btn-rr-clear, .roster-cancel-btn:not(.roster-cancel-btn--primary)):hover:not(:disabled),
+        body.satinops .roster-skip-all-btn:not([aria-pressed="true"]):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+        body.satinops .email-set-btn--remove:hover:not(:disabled) { background: color-mix(in oklab, var(--error-red) 12%, white); }
+        body.satinops :is(.huddle-row .huddle-file-label, .huddle-row .date-trigger, #rosterUploadForm > .huddle-row > .fieldpick, .rr-row .btn-rr-clear, .error-actions .btn-action.btn-secondary, .roster-download-pdf):hover:not(:disabled) { background-color: color-mix(in oklab, var(--primary-blue) 4%, white); }
+        body.satinops .speed-toggle-btn:not(.speed-toggle-btn--on):hover { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); color: var(--primary-blue); }
+        body.satinops #attentionStrip[data-tone="todo"] .attn-item:hover { background: color-mix(in oklab, var(--orange) 18%, white); }
+        body.satinops #attentionStrip[data-tone="todo"] .attn-item:hover .attn-count { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
+    }
+
+    /* ── WINDOWS HIGH CONTRAST (B1, B2; 16 Dec 2026) ──────────────────────────────────────────────────────────────
+       A forced-colours theme repaints every background as Canvas and drops every box-shadow, and nearly every
+       control above is drawn by those two alone with `border: 0` — so on a station PC with a High Contrast theme the
+       page's buttons were bare words and its date fields had no box. Satin's `border: 0` rules also outrank the card
+       pages' shared forced-colours border (shared-cards.css), which is why it is restated here, at the end, at
+       Satin's weight: an act in the theme's ButtonText, a field in its CanvasText, as the shared recipe draws them.
+       The page's first version of this rule sat BEFORE the `border: 0` it answered and never applied (v28.82–v29.44).
+       THE BARS: every Usage and App Speed fill is a background or a gradient, so the theme left blank tracks. They
+       opt out of the theme and are drawn in its own CanvasText on Canvas, as the Trains grid's dots are: a page's
+       count and "quick" solid, "a moment" a hatch, "slow" a cross-hatch, an address's browser share a light hatch
+       round its solid installed share — each a SHAPE, since the theme has taken the colour; the track gets an edge
+       (an inset shadow, which a theme keeps only on what has opted out, so the track opts out too, on the theme's Canvas).
+       System colours only (native-surface-parity contract 14). Held by e2e/forced-colors.spec.js → "Operations". */
+    @media (forced-colors: active) {
+        /* The list's weight is its heaviest member's (`:is()`), the Save's id: above every `border: 0` on this page. */
+        body.satinops :is(#rosterApplyBtn, .huddle-upload-btn, .btn-action, .huddle-file-label, .btn-acct-reset, .email-set-btn, .email-set-save, .btn-rr-clear,
+            .roster-cancel-btn, .roster-download-pdf, .roster-entry-swap-btn) { border: 2px solid ButtonText; }
+        /* A control that can be CHOSEN takes a 1px edge: chosen, the shared ring (shared-base.css, 2px of Highlight drawn
+           2px inside) covers it, so a choice reads by its weight as well as its colour — at 2px the two edges were one
+           shape, and only the theme's colours told them apart. */
+        body.satinops :is(.roster-skip-all-btn, .roster-choice-btn, .roster-entry-pill, .roster-entry-flavour, .speed-toggle-btn) { border: 1px solid ButtonText; }
+        body.satinops :is(.huddle-row .date-trigger, #rosterUploadForm > .huddle-row > .fieldpick) { border: 1px solid CanvasText; }
+        body.satinops :is(.usage-bar-track, .speed-bar, .speed-verdict + .speed-bar--overall) { forced-color-adjust: none; background: Canvas; box-shadow: inset 0 0 0 1px CanvasText; }
+        body.satinops :is(.usage-bar-row .usage-bar-fill, .usage-origin-installed, .usage-origin-key--installed, .speed-seg--good, .speed-dot--good) { forced-color-adjust: none; background: CanvasText; }
+        body.satinops :is(.usage-origin-fill, .usage-origin-key--browser) { forced-color-adjust: none; background-color: Canvas; background-image: repeating-linear-gradient(135deg, CanvasText 0 1px, transparent 1px 4px); }
+        body.satinops :is(.speed-seg--ok, .speed-dot--ok) { forced-color-adjust: none; background-color: Canvas; background-image: repeating-linear-gradient(135deg, CanvasText 0 2px, transparent 2px 4px); }
+        body.satinops :is(.speed-seg--bad, .speed-dot--bad) { forced-color-adjust: none; background-color: Canvas; background-image: repeating-linear-gradient(45deg, CanvasText 0 1.5px, transparent 1.5px 4px), repeating-linear-gradient(135deg, CanvasText 0 1.5px, transparent 1.5px 4px); }
+        body.satinops .speed-seg + .speed-seg { box-shadow: inset 2px 0 0 Canvas; }
+        body.satinops :is(.speed-dot, .usage-origin-key) { box-shadow: inset 0 0 0 1px CanvasText; }
+    }
 }

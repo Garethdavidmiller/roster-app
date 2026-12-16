@@ -14,6 +14,10 @@
  *  - Staff Login Accounts: the audit's own counts (operations-account-setup.js), the ones the Needs-attention strip
  *    shows — green "All set up", or orange with what is outstanding.
  *  - Password Reset Requests and the Error Log already carry their counts (operations-accounts.js, operations-errors.js).
+ *  - Usage and App Speed paint their own, from the read their card already makes — this month's active accounts, a
+ *    plain fact (operations-usage.js, `usageStatusChip`); and this month's "Usable" quick share, green when its verdict
+ *    is good, orange when slow, a plain fact between, and blank until there are Usable timings (operations-speed.js, `pageSpeedStatusChip`). Neither is a
+ *    second read, so neither is here.
  *  - The Weekly Roster and the Annual Leave sheet get NONE: the page reads nothing that says how far the roster runs or
  *    when the sheet was last checked, and a chip is never a guess.
  *
@@ -24,8 +28,15 @@
  * reads keep what they learn exactly as the Calendar's do (`recordDocDate`, `recordLatestNewsletter`), so the ☰ menu
  * on this page agrees with the chips.
  *
- * Wired by operations-app.js only when Satin is on: today's design keeps its headers as they are. The reads are handed
- * in, so the module is tested with fakes (operations-status-chips.test.mjs) and through the page (e2e/satin-pages.spec.js).
+ * A CHIP IS TRUE OF NOW, NOT OF THE LOAD (an audit, 16 Dec 2026). A chip's green is a question about today — the
+ * Huddle for today, the circular for this Friday's week — so a chip painted once went on saying yesterday's Huddle was
+ * current the next morning on a page left open, which the installed app resumes without a reload; and a Huddle the
+ * flow delivered overnight was never shown. `refresh()` repaints every chip against the clock at once and reads the
+ * three again (a cached answer refused, as at load); the page calls it on a return to the tab. Only the read asked
+ * LAST for a kind may record what it heard, so an earlier answer landing late cannot step a date back.
+ *
+ * Wired by operations-app.js. The reads are handed in, so the module is tested with fakes
+ * (operations-status-chips.test.mjs) and through the page (e2e/satin-pages.spec.js).
  */
 import { docDate, docDateLabel, recordDocDate, recordHuddleForm, huddleForDate } from './doc-dates.js';
 import { recordLatestNewsletter } from './newsletter-recency.js';
@@ -93,13 +104,14 @@ function paintChip(el, chip) {
 }
 
 /**
- * Read the three latest documents once, and paint every chip as its answer arrives.
+ * Read the three latest documents, and paint every chip as its answer arrives — at load, and again on `refresh()`.
  * @param {{
  *   ready: Promise<any>,
  *   fetchLatest: { huddle: () => Promise<any>, circular: () => Promise<any>, newsletter: () => Promise<any> },
  *   doc?: Document, now?: () => Date,
  * }} deps
- * @returns {{ uploaded: (kind: 'huddle'|'circular'|'newsletter') => void, accounts: (counts: {setUp: number, leavers: number}|null) => void, settled: Promise<void> }}
+ * @returns {{ uploaded: (kind: 'huddle'|'circular'|'newsletter') => void, accounts: (counts: {setUp: number, leavers: number}|null) => void,
+ *   refresh: () => Promise<void>, settled: Promise<void> }}  `settled` is the load's reads; `refresh` resolves when its own have
  */
 export function initStatusChips({ ready, fetchLatest, doc = document, now = () => new Date() }) {
     /** @type {Set<string>} */
@@ -115,22 +127,31 @@ export function initStatusChips({ ready, fetchLatest, doc = document, now = () =
         circular:   l => recordDocDate('circular', l?.date ?? null),
         newsletter: l => recordLatestNewsletter(l?.date ?? null),
     };
-    const settled = Promise.all(Object.keys(DOC_CHIP_IDS).map(async kind => {
+    /** The read asked last, by kind: only it may record (the header). @type {Record<string, number>} */
+    const asked = {};
+    /** Read every kind, and paint each chip as its answer arrives. @returns {Promise<void>} */
+    const readAll = () => Promise.all(Object.keys(DOC_CHIP_IDS).map(async kind => {
+        const mine = asked[kind] = (asked[kind] ?? 0) + 1;
         try {
             await ready;
             const latest = await /** @type {Record<string, () => Promise<any>>} */ (fetchLatest)[kind]();
+            if (mine !== asked[kind]) return;   // a later read is on its way: it has the last word
             if (latest?.fromCache) return;   // the device's copy, not the server's: say nothing
             keep[kind](latest);
             heard.add(kind);
             paint();
         } catch (err) {
-            console.warn(`[ops] could not read the latest ${kind}; its row shows no date`, /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? err);
+            // A failed re-read leaves what was heard: the chip still says the date it last heard, judged against NOW.
+            console.warn(`[ops] could not read the latest ${kind}; its row keeps what it last heard`, /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? err);
         }
     })).then(() => {});
+    const settled = readAll();
     return {
         // The card has just recorded its own upload (doc-dates.js / newsletter-recency.js): that date is heard.
         uploaded(kind) { heard.add(kind); paint(); },
         accounts(counts) { paintChip(doc.getElementById(ACCOUNTS_CHIP_ID), accountsChip(counts)); },
+        // Repaint against the clock NOW — yesterday's Huddle is grey this morning even if the read fails — then read again.
+        refresh() { paint(); return readAll(); },
         settled,
     };
 }

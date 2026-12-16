@@ -685,6 +685,33 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
             .toEqual([]);
     });
 
+    // THE ERROR LOG WITH A STACK OPEN, AND THE ROSTER OUTCOME'S HEADING (drawing audit, 16 Dec 2026). The every-card
+    // scan above runs with an empty Error Log, so it never met an open stack — which scrolls in its own box and was out
+    // of a keyboard's reach (`scrollable-region-focusable`, serious) — and `heading-order`, which caught the outcome's
+    // h4 straight under the card's h2, is best-practice, outside WCAG_TAGS: both are asked for BY NAME here.
+    test('operations — the Error Log with a stack open, and the roster outcome\'s heading order', async ({ page }) => {
+        await seedSession(page, 'G. Miller');
+        await page.addInitScript(() => {
+            const w = /** @type {any} */ (window);
+            w.__E2E = { ...(w.__E2E || {}), authUser: true, docs: [{ id: 'e1', memberName: 'X. Tester', page: 'admin.html', message: 'TypeError',
+                stack: `at save (admin.js:12)${'\n    at HTMLButtonElement.<anonymous> (admin.js:99) at a very long frame that will not fit'.repeat(12)}`,
+                appVersion: '29.40', userAgent: 'Mozilla/5.0 (Linux; Android 14)', timestamp: Date.now(), resolved: false }] };
+        });
+        await page.goto('/operations.html');
+        await page.locator('#errorLogCard .card-header-toggle').click();
+        await page.locator('#errorLogCard .error-stack-details > summary').first().click();
+        const stack = page.locator('#errorLogCard pre.error-stack').first();
+        await expect(stack).toBeVisible();
+        expect(await stack.evaluate(e => e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight), 'premise: the stack scrolls').toBe(true);
+        const stacks = await new AxeBuilder({ page }).include('#errorLogCard').withRules(['scrollable-region-focusable']).analyze();
+        expect(stacks.violations.length, report(stacks.violations)).toBe(0);
+
+        await openRosterReview(page);
+        await expect(page.locator('#rosterOutcome .ro-h')).toBeVisible();
+        const order = await new AxeBuilder({ page }).include('#rosterUploadCard').withRules(['heading-order']).analyze();
+        expect(order.violations.length, report(order.violations)).toBe(0);
+    });
+
     test('settings (signed in)', async ({ page }) => {
         await seedSession(page);
         await page.goto('/settings.html');

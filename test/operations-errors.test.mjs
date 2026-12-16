@@ -1,11 +1,16 @@
 // @ts-check
 // @lane unit
 /**
- * operations-errors.js — the Error Log card: two reads that overlap paint only the NEWEST.
+ * operations-errors.js — the Error Log card: two reads that overlap paint only the NEWEST; a cut list with no
+ * counted error shown leaves the header chip BLANK, never "0+"; and one row's Resolve says what it resolved in
+ * the row's own words and hands the keyboard's focus on rather than dropping it.
  *
  * A notification tap, the retry button and the refresh after "Resolve all shown" each start a read,
  * and nothing stopped an older one landing last and repainting the card, its header chip and the
- * Needs-attention strip with entries since resolved (whole-app review, 24 Nov 2026).
+ * Needs-attention strip with entries since resolved (whole-app review, 24 Nov 2026). The chip and the Resolve
+ * tests are the Operations audit's (16 Dec 2026): "0+" on a folded card, "Error from unknown", a slow-save
+ * diagnostic announced as an "Error", and focus left on <body> after a keyboard Resolve. The stack is a named,
+ * focusable region, because it scrolls in its own box (drawing audit B7).
  *
  * Driven through a small fake DOM, with the Firebase boundary mocked: the read is a promise the test
  * resolves by hand, in the order it chooses.
@@ -21,47 +26,81 @@ mock.module('../session.js', { namedExports: { sessionReady: Promise.resolve() }
 mock.module('../firebase-client.js', { namedExports: {
     withClaimRetry: (/** @type {() => any} */ fn) => fn(),
     getClientErrors: () => new Promise((resolve, reject) => { reads.push({ resolve, reject }); }),
-    resolveClientError: async () => {},
+    resolveClientError: async (/** @type {string} */ id) => { if (refuse.has(id)) throw new Error('denied'); },
 } });
+/** Ids whose resolve the fake server refuses. @type {Set<string>} */
+const refuse = new Set();
+const PAGE_META = { admin: { emoji: '🛠️', label: 'Admin' } };
 mock.module('../operations-reports.js', { namedExports: {
-    _cardLoadError: (/** @type {any} */ content, /** @type {string} */ message) => {
+    cardLoadError: (/** @type {any} */ content, /** @type {string} */ message) => {
         content.innerHTML = '';
         content.appendChild(Object.assign(fakeEl('p'), { textContent: message }));
     },
-    _relativeTime: () => 'just now',
+    relativeTime: () => 'just now',
+    PAGE_META,
+    metaFor: (/** @type {any} */ t, /** @type {any} */ id) => (typeof id === 'string' && Object.hasOwn(t, id) ? t[id] : null),
 } });
 mock.module('../slow-save.js', { namedExports: { withSlowSaveNotice: (/** @type {any} */ p) => p } });
 
-/** A stand-in element: enough of the DOM for the card to render into. @param {string} tag */
+/** A stand-in element: enough of the DOM for the card to render into, click and move focus through.
+ *  A disabled control that holds the focus drops it to <body>, as a browser's focus fix-up does.
+ *  @param {string} tag */
 function fakeEl(tag) {
     /** @type {any} */
     const el = {
         tagName: tag.toUpperCase(), children: /** @type {any[]} */ ([]), attrs: /** @type {Record<string,string>} */ ({}),
-        className: '', textContent: '', disabled: false,
-        set innerHTML(/** @type {string} */ _v) { el.children = []; },
-        appendChild(/** @type {any} */ c) { el.children.push(c); return c; },
-        append(/** @type {any[]} */ ...cs) { el.children.push(...cs); },
+        className: '', textContent: '', parent: null,
+        // A browser's own default: a control is in the Tab order, anything else is not until code puts it there.
+        tabIndex: /^(BUTTON|A|INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(tag.toUpperCase()) ? 0 : -1, get ownerDocument() { return doc; }, listeners: /** @type {Record<string, Function[]>} */ ({}),
+        _disabled: false,
+        get disabled() { return el._disabled; },
+        set disabled(/** @type {boolean} */ v) { el._disabled = v; if (v && doc.activeElement === el) doc.activeElement = doc.body; },
+        set innerHTML(/** @type {string} */ _v) { el.children.forEach((/** @type {any} */ c) => { c.parent = null; }); el.children = []; },
+        appendChild(/** @type {any} */ c) { if (typeof c === 'object' && c) c.parent = el; el.children.push(c); return c; },
+        append(/** @type {any[]} */ ...cs) { cs.forEach(c => el.appendChild(c)); },
         setAttribute(/** @type {string} */ k, /** @type {string} */ v) { el.attrs[k] = String(v); },
         removeAttribute(/** @type {string} */ k) { delete el.attrs[k]; },
-        addEventListener() {},
-        querySelector() { return null; },
-        remove() {},
-        classList: { add() {}, remove() {} },
+        addEventListener(/** @type {string} */ type, /** @type {Function} */ fn) { (el.listeners[type] ||= []).push(fn); },
+        click() { return Promise.all((el.listeners.click || []).map((/** @type {Function} */ fn) => fn())); },
+        focus() { doc.activeElement = el; },
+        get nextElementSibling() {
+            const sibs = el.parent?.children.filter((/** @type {any} */ c) => typeof c === 'object') ?? [];
+            return sibs[sibs.indexOf(el) + 1] ?? null;
+        },
+        querySelector(/** @type {string} */ sel) {
+            // Only the selector the card asks of a row: a Resolve button that is not disabled.
+            if (sel !== '.error-resolve-btn:not(:disabled)') return null;
+            return all(el).find(c => c !== el && /\berror-resolve-btn\b/.test(c.className) && !c.disabled) ?? null;
+        },
+        remove() {
+            if (doc.activeElement === el) doc.activeElement = doc.body;
+            if (el.parent) el.parent.children = el.parent.children.filter((/** @type {any} */ c) => c !== el);
+            el.parent = null;
+        },
+        classList: { add(/** @type {string} */ c) { el.className += ` ${c}`; }, remove() {} },
     };
     return el;
 }
+/** Every element in a subtree. @param {any} el @returns {any[]} */
+const all = (el) => [el, ...el.children.filter((/** @type {any} */ c) => typeof c === 'object').flatMap(all)];
 /** Every text in a subtree, flattened. @param {any} el @returns {string[]} */
 const texts = (el) => [el.textContent, ...el.children.flatMap(texts)].filter(Boolean);
 
-const content = fakeEl('div');
-const chip = fakeEl('span');
-/** @type {any} */ (globalThis).document = {
+/** @type {any} */
+const doc = {
+    body: { tagName: 'BODY' },
+    activeElement: null,
     getElementById: (/** @type {string} */ id) => ({ errorLogContent: content, errorLogCountChip: chip })[id] ?? null,
     createElement: fakeEl,
+    createTextNode: (/** @type {string} */ text) => text,
 };
+doc.activeElement = doc.body;
+const content = fakeEl('div');
+const chip = fakeEl('span');
+/** @type {any} */ (globalThis).document = doc;
 /** @type {any} */ (globalThis).window = { addEventListener() {} };
 
-const { initErrorLog } = await import('../operations-errors.js');
+const { initErrorLog, errorChipText, resolvedLine } = await import('../operations-errors.js');
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const entry = (/** @type {string} */ id, /** @type {string} */ message) => ({ id, message, resolved: false, memberName: 'A. Member', page: 'admin.html' });
@@ -100,4 +139,102 @@ test('an older read that FAILS last does not wipe the newer card or withdraw its
     assert.ok(texts(content).join(' | ').includes('fresh entry'));
     assert.equal(chip.textContent, '2');
     assert.deepEqual(strip, [2]);
+});
+
+/** Every element of a class, in document order. @param {string} cls */
+const byClass = (cls) => all(content).filter(c => new RegExp(`\\b${cls}\\b`).test(c.className));
+/** Load the card with these entries and wait for it to paint. @param {object} got @param {object} [opts] */
+async function load(got, opts = {}) {
+    reads.length = 0;
+    const done = initErrorLog(opts);
+    await flush();
+    reads[0].resolve(got);
+    await done;
+}
+const statusText = () => all(content).find(c => c.attrs?.role === 'status')?.textContent;
+
+test('the chip is attentionBadge\'s spelling, but BLANK for a cut list with no counted error shown — never "0+"', () => {
+    assert.equal(errorChipText(3, true), '3+');
+    assert.equal(errorChipText(2, false), '2');
+    assert.equal(errorChipText(0, false), '');
+    assert.equal(errorChipText(0, true), '', 'a zero that is only a floor is blank on the chip; the strip says it in words');
+});
+
+test('through the card: 100 slow-save diagnostics and more to load — the chip is blank, the strip still told it was cut', async () => {
+    /** @type {any[]} */ const told = [];
+    const diag = Array.from({ length: 100 }, (_, i) => ({ id: `d${i}`, message: `Slow save (diagnostic) — row ${i}`, resolved: false, memberName: 'A. Member', page: 'admin.html' }));
+    await load({ errors: diag, truncated: true }, { onAttention: (/** @type {number} */ n, /** @type {any} */ extra) => told.push([n, extra.truncated]) });
+    assert.equal(chip.textContent, '', `the chip read "${chip.textContent}"`);
+    assert.deepEqual(told, [[0, true]], 'the strip hears the count AND that the list was cut, and words it itself');
+});
+
+test('one row\'s Resolve: the next waiting row\'s Resolve takes the focus, the group count drops, the tile ticks, the row is named', async () => {
+    refuse.clear();
+    await load({ errors: [entry('a', 'first fault'), entry('b', 'second fault')] });
+    const [first, second] = byClass('error-resolve-btn');
+    const label = byClass('error-group-label--open')[0];
+    assert.equal(label.textContent, 'Waiting on you · 2');
+    first.focus();
+    await first.click();
+    assert.equal(doc.activeElement, second, 'focus went to the next row\'s Resolve, not to <body>');
+    assert.equal(label.textContent, 'Waiting on you · 1', 'the group count follows the row');
+    assert.equal(byClass('error-tile')[0].textContent, '✓');
+    assert.equal(statusText(), 'Error from A. Member marked resolved');
+    // The last one waiting: the focus goes to the list itself.
+    await second.click();
+    assert.equal(doc.activeElement, content, 'with nothing left waiting, the list takes the focus');
+    assert.equal(content.tabIndex, -1, 'focusable from code only');
+    assert.equal(label.textContent, 'Waiting on you · 0');
+});
+
+test('a Resolve pressed without the focus on it moves nobody\'s focus', async () => {
+    await load({ errors: [entry('a', 'first fault'), entry('b', 'second fault')] });
+    const elsewhere = fakeEl('input');
+    elsewhere.focus();
+    await byClass('error-resolve-btn')[0].click();
+    assert.equal(doc.activeElement, elsewhere);
+});
+
+test('a tap with no focus on the button (Safari never focuses one on a click) leaves the focus where it was', async () => {
+    await load({ errors: [entry('a', 'first fault'), entry('b', 'second fault')] });
+    doc.activeElement = doc.body;
+    await byClass('error-resolve-btn')[0].click();
+    assert.equal(doc.activeElement, doc.body, 'a pointer tap is not moved on to the next row');
+});
+
+test('a Resolve that fails gives the focus back to its own button, to try again', async () => {
+    refuse.add('a');
+    try {
+        await load({ errors: [entry('a', 'first fault')] });
+        const btn = byClass('error-resolve-btn')[0];
+        btn.focus();
+        await btn.click();
+        assert.equal(doc.activeElement, btn);
+        assert.equal(btn.disabled, false);
+    } finally { refuse.clear(); }
+});
+
+test('the announcement says the row\'s own words: a slow save is not an "Error", and nobody named is "name not known"', async () => {
+    await load({ errors: [{ id: 'd', message: 'Slow save (diagnostic) — a write took 12s', resolved: false, memberName: 'unknown', page: 'admin.html' }] });
+    await byClass('error-resolve-btn')[0].click();
+    assert.equal(statusText(), 'Slow save marked resolved — name not known');
+    assert.equal(resolvedLine({ count: 1, diagnostic: false, name: null }), 'Error marked resolved — name not known');
+    assert.equal(resolvedLine({ count: 3, diagnostic: true, name: 'A. Member' }), '3 reports of this slow save marked resolved');
+    assert.equal(resolvedLine({ count: 2, diagnostic: false, name: null }), '2 reports of this error marked resolved');
+});
+
+test('a row names its page from PAGE_META — the reports\' one table — with its emoji on the tile', async () => {
+    await load({ errors: [entry('a', 'a fault')] });
+    assert.equal(byClass('error-tile')[0].textContent, '🛠️');
+    assert.equal(byClass('error-page')[0].textContent, 'Admin');
+});
+
+test('a stack, which scrolls in its own box, is a named region a keyboard can reach (axe scrollable-region-focusable)', async () => {
+    await load({ errors: [{ ...entry('a', 'a fault'), stack: 'at save (admin.js:12)' }, entry('b', 'no stack')] });
+    const stacks = byClass('error-stack').filter(c => c.className === 'error-stack');
+    assert.equal(stacks.length, 1, 'premise: one row has a stack, the other none');
+    assert.equal(stacks[0].tagName, 'PRE');
+    assert.equal(stacks[0].tabIndex, 0, 'in the Tab order');
+    assert.equal(stacks[0].attrs.role, 'region');
+    assert.equal(stacks[0].attrs['aria-label'], 'Technical details');
 });

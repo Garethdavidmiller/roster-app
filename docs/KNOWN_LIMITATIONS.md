@@ -756,9 +756,10 @@ What it leaves open — the admin's own look at each person before confirming is
 - **The carry-over is matched by count, not by day** (earliest moved-back January days first), so a
   carry the app has not moved, or more moved days than carried, shows as a difference.
 - **An old copy is compared, not saved**: past 14 days, with no save date, or a sheet for a year before
-  last (every Save deletes those years' records, so its own record would go at once).
+  last (the records of Saves that protect its first January are no longer kept).
 - **An update waits** while an answer is on screen or answers wait unsaved; Clear lets it in. A
-  notification tap waits only for an unsaved confirmation or "Yes, swapped — uses a leave day", or a running Save/Undo.
+  notification tap waits only for an unsaved confirmation or an answer that writes ("Use a leave day", "Yes,
+  leave — uses a leave day", "Yes, remove it"), or a running Save/Undo.
 - **The seal catches a hand edit, not a forgery** — the digest is public code. Using a file needs the
   admin's own sign-in.
 

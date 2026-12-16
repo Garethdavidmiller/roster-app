@@ -90,6 +90,15 @@ export * from './own-writes.js';
 import { SIGNED_OUT_CODE, signedOutLine, UNCONFIRMED_CODE, UNCONFIRMED_LINE, unconfirmedWriteLine } from './write-gate.js';
 
 /**
+ * The Firestore codes that mean the write never reached a server that answered — no network, or no answer in time —
+ * as distinct from a refusal. One list for every batched writer that tells "nothing may have landed" from "refused"
+ * (admin-override-store.js, roster-import-save.js, al-leave-save.js): three copies could drift apart.
+ * Asked with an error's code, which may be missing.
+ * @type {ReadonlySet<string|undefined>}
+ */
+export const NO_SERVER_CODES = new Set(['unavailable', 'deadline-exceeded']);
+
+/**
  * What a failed Admin save tells the person who pressed Save. Three causes, three instructions: an
  * account that went mid-save (the change may still send once they sign back in, so it is called
  * unconfirmed, never lost), a refusal, and everything else.

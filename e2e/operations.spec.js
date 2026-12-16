@@ -7,7 +7,8 @@
 import { test, expect, isoDaysAgo, withOtherStaff } from './fixtures.js';
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
 import AxeBuilder from '@axe-core/playwright';
-import { collectFatalErrors, seedSession, seedMember, openRosterReview, stubPerfReads, perfSamples, stubUsageReads, usageStats, ROSTER_REVIEW_DATES, ROSTER_REVIEW_PARSE, isTouchProject, pastDoubleTap } from './helpers.js';
+import { collectFatalErrors, seedSession, seedMember, openRosterReview, stubPerfReads, perfSamples, stubUsageReads, usageStats, ROSTER_REVIEW_DATES, ROSTER_REVIEW_PARSE, isTouchProject, pastDoubleTap,
+    patchAnalyticsClient } from './helpers.js';
 import { teamMembers, getBaseShift, signInMembers } from '../roster-data.js';
 import { LOST_PHONE } from '../operations-reset.js';
 import { alSheetFixture, findDay, isTimed } from './al-sheet-fixture.js';
@@ -1018,8 +1019,9 @@ test('operations usage: the sign-in section holds its place while the figures lo
 // the shared focus ring — drawn 2px OUTSIDE a button — was cut away but for a hairline at the seam: a
 // keyboard user on "Last month" saw almost nothing. Geometry, because a focus state is in no
 // screenshot baseline. Satin only since 2.5: the tray no longer clips at all (each month reaches 6px past
-// it for a thumb, operations-reports.css), so the ring is whole wherever it is drawn — and if a clip ever
-// comes back, the ring must lie inside it, as before.
+// it for a thumb, operations-reports.css). The ring is still held INSIDE its segment, whatever the tray's
+// `overflow`: "clips: visible OR inside" passed on its first half alone, so the ring's own measure was never
+// asserted (drawing audit, 16 Dec 2026), and a clip that came back with an outward ring would have cut it.
 test('operations usage: the month toggle\'s focus ring is never cut away by the tray', async ({ page }) => {
     const card = await openUsageCard(page);
     for (const label of ['This month', 'Last month']) {
@@ -1040,7 +1042,7 @@ test('operations usage: the month toggle\'s focus ring is never cut away by the 
             };
         });
         expect(g.ring, `${label}: a keyboard focus draws a ring`).toBe(true);
-        expect(g.clips === 'visible' || g.inside, `${label}: the tray clips (${g.clips}) and the focus ring is drawn where it cuts it away`).toBe(true);
+        expect(g.inside, `${label}: the focus ring reaches past its segment (outline-offset), where the tray's edge can cut it (the tray's overflow is ${g.clips})`).toBe(true);
     }
 });
 
@@ -1563,6 +1565,49 @@ test('operations account status: a reset out during a redraw stays "Resetting…
     await expect(reset).toBeEnabled();
 });
 
+// AN ANSWER IS NEVER SAID TO A ROW THAT HAS GONE (an audit, 16 Dec 2026): a reset that failed while the grade filter hid
+// the member said "Try again" on a button no longer on the page, and back on All grades the row read plain "Reset", as
+// if nothing had been pressed. The answer is kept by member (operations-account-row.js → createRowLedger): the note
+// under the counts says whose answer is waiting, and the row says it when it is back.
+test('operations account status: a reset that fails while the filter hides the member says so when the row is back', async ({ page }) => {
+    await page.addInitScript(() => {
+        /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [], passwordStatus: [], resetRequests: [] } };
+    });
+    await page.route(/getAccountSetupGaps|getSignInStats/, route => route.abort('failed'));   // hermetic
+    /** @type {(() => void)|null} */ let fail = null;
+    await page.route('**/resetMemberPassword', route => { fail = () => route.abort('failed'); });
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    const filter = page.locator('#acctGradeFilter');
+    /** The grade filter chosen as its sheet chooses it: the value, then `change`. @param {string} grade */
+    const choose = (grade) => filter.evaluate((el, g) => {
+        /** @type {HTMLSelectElement} */ (el).value = g; el.dispatchEvent(new Event('change'));
+    }, grade);
+    await choose('CES');
+    const ces = await page.locator('.acct-row').evaluateAll(rs => rs.map(r => /** @type {HTMLElement} */ (r).dataset.member));
+    await choose('');
+    const name = await page.locator('.acct-row').evaluateAll((rs, inCes) => rs.map(r => /** @type {HTMLElement} */ (r).dataset.member)
+        .find(n => !inCes.includes(n)), ces);
+    expect(name, 'premise: somebody All grades lists and CES does not').toBeTruthy();
+    const reset = page.locator(`.acct-row[data-member="${name}"] .btn-acct-reset`);
+    await reset.click();
+    await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
+    await expect(reset).toHaveText('Resetting…');
+    await expect.poll(() => fail !== null, { message: 'premise: the reset was sent' }).toBe(true);
+    await choose('CES');
+    await expect(reset, 'premise: the grade does not list them').toHaveCount(0);
+    /** @type {any} */ (fail)();
+    await expect(page.locator('.lb-overlay.open .dialog-title')).toHaveText('Couldn’t confirm the reset');
+    await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
+    const note = page.locator('.acct-parked-note');
+    await expect(note, 'nothing on the page said an answer had come').toContainText(`The answer for ${name} is waiting on their row`);
+    await choose('');
+    await expect(reset, 'the row was drawn plain, as if nothing had been pressed').toHaveText('Try again');
+    await expect(reset).toBeEnabled();
+    await expect(note).toBeHidden();
+});
+
 // WCAG 2.5.3 again: each file input's name must hold the words of the label that stands for it on
 // screen ("Choose file" on the four upload cards, "Choose leave file"). They were "Choose huddle PDF or Word
 // document" and the like, so "click Choose file" reached nothing. axe does not test inputs for this,
@@ -1699,7 +1744,8 @@ test('operations attention: a retry after a failed load still reaches the strip'
 
 /**
  * Serve the Error Log its rows from the page, and optionally hold or refuse each Resolve — by patching
- * analytics-client.js as it is served, the shape `stubUsageReads` (helpers.js) uses. The harness's
+ * analytics-client.js as it is served, through the one route `stubUsageReads` and `stubPerfReads` share
+ * (helpers.js → `patchAnalyticsClient`). The harness's
  * getDocs cannot do either: it answers BOTH of getClientErrors' queries with the same rows and ignores
  * the cap, so it can neither keep resolved and unresolved apart nor say "truncated", and every write
  * it makes lands at once. LOUD on a missing anchor, so a renamed function fails here, not silently.
@@ -1707,8 +1753,8 @@ test('operations attention: a retry after a failed load still reaches the strip'
  * Resolve's write, so a test can hold one open or make it fail. No stub Firebase user: neither card
  * needs one, and without it the account audit and the sign-in counts stop before they fetch anything.
  * @param {import('@playwright/test').Page} page
- * @param {Array<{id: string, message: string, resolved?: boolean}>} rows
- * @param {{ truncated?: boolean }} [o]
+ * @param {Array<{id: string, message: string, resolved?: boolean, memberName?: string, page?: string, context?: string}>} rows
+ * @param {{ truncated?: boolean, resolvedTruncated?: boolean }} [o]
  */
 async function stubErrorLog(page, rows, { truncated = false, resolvedTruncated = undefined } = {}) {
     await page.addInitScript(({ rows, truncated, resolvedTruncated }) => {
@@ -1721,38 +1767,33 @@ async function stubErrorLog(page, rows, { truncated = false, resolvedTruncated =
                     memberName: 'A. Hared', page: 'calendar', appVersion: '25.64', resolved: false, ...r,
                     timestamp: ts(Date.now() - (i + 1) * 60_000) })) }) };
     }, { rows, truncated, resolvedTruncated });
-    await page.route('**/analytics-client.js', async route => {
-        const res = await route.fetch();
-        let src = await res.text();
-        for (const [anchor, inject] of [
-            ['    async function getClientErrors() {', ' return globalThis.__E2E.errorLog();'],
-            ['    async function resolveClientError(id) {', ' if (globalThis.__E2E.resolveGate) await globalThis.__E2E.resolveGate(id);'],
-        ]) {
-            if (!src.includes(anchor)) throw new Error(`error-log fixture anchor no longer matches — "${anchor}" in analytics-client.js`);
-            src = src.replace(anchor, anchor + inject);
-        }
-        await route.fulfill({ response: res, body: src, contentType: 'text/javascript' });
-    });
+    // Through helpers.js's one analytics-client.js route, so it composes with the Usage and App Speed stubs.
+    await patchAnalyticsClient(page, 'error-log', '    async function getClientErrors() {', ' return globalThis.__E2E.errorLog();');
+    await patchAnalyticsClient(page, 'error-log-resolve', '    async function resolveClientError(id) {',
+        ' if (globalThis.__E2E.resolveGate) await globalThis.__E2E.resolveGate(id);');
 }
 
 // ── A CAPPED ERROR LOG COUNTS WHAT IT SAW, AS A FLOOR (Nov 2026 review) ─────────────────────────
 // Slow-save diagnostics are listed and never counted, but they take places in the 100-row cap like
 // anything else. The chip and the strip both read "100+" over two real errors, and over a cap holding
-// none the chip was EMPTY while the strip still said "100+" — two voices, two answers. Both are now
-// spelled by attentionBadge from one pair: how many errors were seen, and "+" for entries not loaded.
+// none the chip was EMPTY while the strip still said "100+" — two voices, two answers. Both are spelled
+// from one pair: how many errors were seen, and whether entries were left unloaded.
+// NONE SEEN, MORE NOT LOADED (owner's call, 16 Dec 2026): "0+" read as nonsense on a folded card, so the
+// chip is BLANK (operations-errors.js → errorChipText) and the strip says it in words, "more to load"
+// (operations-attention.js → attentionBadge). Blank on the chip is not "all clear": the strip still lists it.
 // Each its own message: the log folds the SAME fault into one row (v28.79), and three slow saves are three readings.
 const DIAG = (/** @type {string} */ id) => ({ id, message: `Slow save (diagnostic) — 9s, token 40ms (${id})` });
-for (const [label, rows, badge] of [
-    ['two errors among the diagnostics read "2+", not "100+"', [DIAG('d1'), { id: 'e1', message: 'boom one' }, DIAG('d2'), { id: 'e2', message: 'boom two' }, DIAG('d3')], '2+'],
-    ['a cap of diagnostics alone reads "0+" in both voices, not an empty chip under "100+"', [DIAG('d1'), DIAG('d2'), DIAG('d3')], '0+'],
-]) {
+for (const [label, rows, badge, strip] of /** @type {Array<[string, any[], string, RegExp]>} */ ([
+    ['two errors among the diagnostics read "2+", not "100+"', [DIAG('d1'), { id: 'e1', message: 'boom one' }, DIAG('d2'), { id: 'e2', message: 'boom two' }, DIAG('d3')], '2+', /Unresolved errors\s*2\+/],
+    ['a cap of diagnostics alone leaves the chip blank, and the strip says there are more to load', [DIAG('d1'), DIAG('d2'), DIAG('d3')], '', /Unresolved errors\s*more to load/],
+])) {
     test(`operations attention: ${label}`, async ({ page }) => {
-        await stubErrorLog(page, /** @type {any} */ (rows), { truncated: true });
+        await stubErrorLog(page, rows, { truncated: true });
         await seedSession(page, 'G. Miller');
         await page.goto('/operations.html#error-log');
         await expect(page.locator('#errorLogContent .error-truncation-note')).toContainText('3 of them slow-save diagnostics');
         await expect(page.locator('#errorLogCountChip')).toHaveText(badge);
-        await expect(page.locator('#attentionStrip .attn-item')).toHaveText(new RegExp(`Unresolved errors\\s*${badge.replace('+', '\\+')}`));
+        await expect(page.locator('#attentionStrip .attn-item')).toHaveText(strip);
     });
 }
 
@@ -1781,6 +1822,100 @@ for (const [label, rows, flag, order] of /** @type {const} */ ([
             .toHaveText('More than 200 resolved errors — the resolved entries shown may not be the most recent.');
     });
 }
+
+// ── ONE ROW'S RESOLVE HANDS THE FOCUS ON, AND SAYS THE ROW'S OWN WORDS (an audit, 16 Dec 2026) ─────────────
+// A keyboard Resolve disabled the focused button, so the focus fell to <body> and the admin started again from the
+// top of the page; the live region said "Error from unknown"; and "Waiting on you · 2" went on saying 2 until the
+// next read. Now the focus moves to the next Resolve still waiting, else to the list itself; a session that named
+// nobody is "name not known", as the row says; and the group's count goes down at once (operations-errors.js).
+test('operations error log: a keyboard Resolve moves the focus to the next Resolve and says whose it was', async ({ page }) => {
+    await stubErrorLog(page, [{ id: 'e1', message: 'boom one', memberName: 'unknown' }, { id: 'e2', message: 'boom two' }]);
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html#error-log');
+    const rows = page.locator('#errorLogContent .error-row');
+    await expect(rows).toHaveCount(2);
+    await expect(page.locator('#errorLogContent .error-group-label--open')).toHaveText('Waiting on you · 2');
+    await rows.nth(0).locator('.error-resolve-btn').focus();
+    await page.keyboard.press('Enter');
+    await expect(rows.nth(0)).toHaveClass(/error-row--resolved/);
+    await expect(rows.nth(1).locator('.error-resolve-btn'), 'on to the next fault still waiting, not back to the top').toBeFocused();
+    await expect(page.locator('#errorLogContent [role="status"]').first(), 'the row\'s own words, never "Error from unknown"')
+        .toHaveText('Error marked resolved — name not known');
+    await expect(page.locator('#errorLogContent .error-group-label--open'), 'the group counts down at once').toHaveText('Waiting on you · 1');
+    await page.keyboard.press('Enter');
+    await expect(rows.nth(1)).toHaveClass(/error-row--resolved/);
+    await expect(page.locator('#errorLogContent'), 'nothing left waiting: the list itself').toBeFocused();
+    await expect(page.locator('#errorLogContent [role="status"]').first()).toHaveText('Error from A. Hared marked resolved');
+});
+
+// ── RETURNING TO THE TAB READS THE ERROR LOG AGAIN (owner's call, 16 Dec 2026 — O3) ─────────────────────────
+// The installed app resumes a page left open for days without a reload, so the Error Log's count — and the
+// strip's, which it feeds — was whatever it was when the page was opened. A return to the tab now reads it again
+// through the same options as the first read, so the strip follows (operations-app.js → visibilitychange).
+test('operations error log: returning to the tab reads the log again, and the strip follows', async ({ page }) => {
+    await stubErrorLog(page, [{ id: 'e1', message: 'boom one' }]);
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    await expect(page.locator('#errorLogCountChip')).toHaveText('1');
+    await expect(page.locator('#attentionStrip a[href="#error-log"]')).toContainText('1');
+    await page.evaluate(() => {
+        /** @type {any} */ (window).__E2E.errorRows = [{ id: 'e1', message: 'boom one' }, { id: 'e2', message: 'boom two' }];
+        Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect(page.locator('#errorLogCountChip'), 'read again on the return').toHaveText('2');
+    await expect(page.locator('#attentionStrip a[href="#error-log"]'), 'and the strip with it').toContainText('2');
+});
+
+// …AND THE DATE CHIPS ARE TRUE OF NOW (an audit, 16 Dec 2026). A Huddle chip painted green at load went on saying
+// yesterday's Huddle was today's the next morning, on a page the installed app resumed without a reload. A return to
+// the tab repaints every chip against the clock (operations-status-chips.js → refresh), so it goes grey.
+test('operations: a return to the tab the next day repaints the Huddle chip — yesterday’s is no longer green', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(2026, 11, 10, 21, 0));
+    await page.addInitScript((u) => {
+        const w = /** @type {any} */ (window);
+        w.__E2E = { ...(w.__E2E || {}), docsByQuery: { huddles: [{ id: '2026-12-10', date: '2026-12-10', fileType: 'pdf', storageUrl: u }] } };
+    }, 'https://firebasestorage.googleapis.com/v0/b/myb-roster.appspot.com/o/huddles%2F2026-12-10.pdf?alt=media');
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    const chip = page.locator('#huddleDateChip');
+    await expect(chip).toHaveText('for Thu 10 Dec');
+    await expect(chip, 'premise: today’s Huddle is up, so green').toHaveClass(/ops-chip--ok/);
+    await page.clock.setFixedTime(new Date(2026, 11, 11, 9, 0));   // the page left open overnight
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(chip, 'yesterday’s Huddle is a plain fact now').not.toHaveClass(/ops-chip--ok/);
+    await expect(chip).toHaveText('for Thu 10 Dec');
+});
+
+// USAGE AND APP SPEED RECOVER THROUGH THEIR OWN TRY AGAIN, AND A KEYBOARD PRESS KEEPS ITS PLACE (an audit, 16 Dec 2026).
+// Nothing drove either card's Try again: the shared helper (operations-reports.js → cardLoadError) was only ever seen
+// failing. And a keyboard press disabled the focused button, so the focus fell to <body> and the redrawn card was
+// somewhere above the admin. Both cards fail at load; turning the failure off before each press lets that retry draw
+// the card — the fixtures, through the one shared route (helpers.js → patchAnalyticsClient), the month toggle and all.
+test('operations: Usage and App Speed recover through their own Try again, and a keyboard press keeps the focus on the card', async ({ page }) => {
+    await stubUsageReads(page);
+    await stubPerfReads(page);
+    // Added after the fixtures, so each runs FIRST at its anchor: while the flag is up, the read throws.
+    await patchAnalyticsClient(page, 'fail-usage', '    async function getUsageStats() {', ' if (globalThis.__failReports) throw new Error("offline");');
+    await patchAnalyticsClient(page, 'fail-perf', '    async function getPerfStats() {', ' if (globalThis.__failReports) throw new Error("offline");');
+    await page.addInitScript(() => { /** @type {any} */ (window).__failReports = true; });
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    for (const [card, words] of [['usage', 'Couldn’t load usage'], ['pageSpeed', 'Couldn’t load app speed']]) {
+        const id = `#${card}Content`;
+        await page.evaluate((c) => {                                   // opened as the admin opens it, by its header
+            const b = document.getElementById(`${c}Body`);
+            if (b && !b.classList.contains('open')) document.getElementById(`${c}ToggleHeader`)?.click();
+        }, card);
+        await expect(page.locator(id)).toContainText(words);
+        await page.evaluate(() => { /** @type {any} */ (window).__failReports = false; });
+        await page.locator(`${id} .card-retry-btn`).focus();
+        await page.keyboard.press('Enter');
+        await expect(page.locator(`${id} .speed-toggle`), `${id}: the card drew, month toggle and all`).toBeVisible();
+        await expect(page.locator(id), `${id}: the focus stays on the card, not dropped to the page`).toBeFocused();
+        await page.evaluate(() => { /** @type {any} */ (window).__failReports = true; });
+    }
+});
 
 /** Hold every Resolve before its write; `window.__E2E.calls` lists them, oldest first, each with
  *  `res()` / `rej(err)` to land it. @param {import('@playwright/test').Page} page */
@@ -2273,10 +2408,13 @@ test('operations: a notification tap leaves an open question open, and takes its
 // A 500 SAYS WHAT THE SERVER SAID (sign-in audit, Nov 2026): the endpoint's 500 now carries a sentence — that it is not known
 // whether the password changed, or that nothing did — and it is shown as written, as the 503's has been, under a title
 // that claims neither. A page from in front of the function is still not a reason.
+// …AND A 500 WITH NO SENTENCE IS NEVER SILENT (an audit, 16 Dec 2026): a web page, or markup where the sentence should be,
+// left a bare "Try again" and no word on whether the password had changed. Nobody knows whether it landed, so it says so
+// as a timeout does — beside Try again, because resetting again is harmless (operations-reset.js → resetFailure).
 for (const [what, o, shown] of /** @type {Array<[string, any, boolean]>} */ ([
     ['its sentence', { status: 500, answer: { error: 'It isn’t known whether the password changed — resetting again is safe.' } }, true],
-    ['nothing, when the answer is a web page', { status: 500, body: '<!DOCTYPE html><title>Error 500</title><p>Server Error' }, false],
-    ['nothing, when its sentence is markup', { status: 500, answer: { error: '<p>Internal Server Error</p>' } }, false],
+    ['the unknown note, when the answer is a web page', { status: 500, body: '<!DOCTYPE html><title>Error 500</title><p>Server Error' }, false],
+    ['the unknown note, when its sentence is markup', { status: 500, answer: { error: '<p>Internal Server Error</p>' } }, false],
 ])) {
     test(`operations: a reset the server answered 500 shows ${what}, beside Try again`, async ({ page }) => {
         const { row } = await openForReset(page, o);
@@ -2287,9 +2425,12 @@ for (const [what, o, shown] of /** @type {Array<[string, any, boolean]>} */ ([
             await expect(dialog.locator('.dialog-title')).toHaveText('The reset ran into a problem');
             await expect(dialog.locator('.dialog-message')).toHaveText(o.answer.error);
         } else {
-            // "Retry" and a dialog are written in the same task, so once the one is seen the other would exist — any
-            // dialog but the question itself, which is still fading out.
-            await expect(page.locator('.dialog-overlay').filter({ hasNotText: 'Reset password?' })).toHaveCount(0);
+            // No sentence it can show: nobody knows whether it landed, so it says so as a timeout does, beside Try again.
+            const dialog = page.locator('.lb-overlay.open');
+            await expect(dialog.locator('.dialog-title')).toHaveText('Couldn’t confirm the reset');
+            await expect(dialog.locator('.dialog-message')).toContainText('may have reached the server, but no answer came back that this page can read');
+            await expect(dialog.locator('.dialog-message')).toContainText('Resetting again is safe.');
+            await expect(dialog.locator('.dialog-message'), 'the markup is never shown').not.toContainText('<');
         }
     });
 }
@@ -2868,6 +3009,85 @@ test('operations: a refused roster Save keeps a skipped person skipped, and Rest
     await expect(save).toHaveText(/Save 4 changes/);
 });
 
+// A ROSTER REVIEW ON SCREEN ASKS BEFORE EVERY WAY OFF THE PAGE (owner's call, 16 Dec 2026 — O1 of the audit). Only the
+// leave sheet's answers were asked about, so the drawer, the header logo, sign-out and closing the tab each threw away
+// a review the admin had spent minutes ticking, without a word. One question now covers both cards
+// (operations-app.js → workUnsaved, which asks operations-roster-upload.js → rosterUploadBusy), and each way off asks
+// it ONCE: a second wiring opened two dialogs, which `.dialog-message` matching twice would fail.
+test('operations: a roster review on screen asks before the drawer, the logo, sign-out and the tab take it away', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });   // a phone's header: from 1200px Satin's rail replaces the logo's way off
+    await seedSession(page, 'G. Miller');
+    await openRosterReview(page);
+    await expect(page.locator('#rosterReviewSection')).toHaveClass(/visible/);
+    await expect(page.locator('#rosterApplyBtn'), 'premise: the review holds changes a Save would write').toHaveText(/Save 3 changes/);
+    // Closing the tab: the browser's own question is armed (its dialog cannot be scripted; its contract can).
+    const armed = () => page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+    expect(await armed(), 'a review on screen arms the leave-page warning').toBe(true);
+    // A drawer link asks, once, and a Cancel stays.
+    if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
+    await page.locator('.nav-panel-pill--calendar').click();
+    await expect(page.locator('.lb-overlay.open .dialog-message')).toHaveText('Your unsaved changes on this page will be lost.');
+    await page.locator('.lb-overlay.open .dialog-btn-cancel').click();
+    await expect(page).toHaveURL(/operations\.html/);
+    // Sign-out asks; a Cancel keeps the session and the review.
+    if (!(await page.locator('#navSignOutBtn').isVisible())) await page.locator('#navMenuBtn').click();
+    await page.locator('#navSignOutBtn').click();
+    await expect(page.locator('.lb-overlay.open .dialog-message')).toHaveText('You have unsaved changes. If you sign out now they will be lost.');
+    await page.locator('.lb-overlay.open .dialog-btn-cancel').click();
+    expect(await page.evaluate(() => localStorage.getItem('myb_admin_session')), 'a declined sign-out keeps the session').not.toBeNull();
+    if (await page.locator('#navPanelClose').isVisible()) await page.locator('#navPanelClose').click();
+    // The header logo asks too.
+    await page.locator('#appIcon').click();
+    await expect(page.locator('.lb-overlay.open .dialog-message')).toHaveText('Your unsaved changes on this page will be lost.');
+    await page.locator('.lb-overlay.open .dialog-btn-cancel').click();
+    await expect(page).toHaveURL(/operations\.html/);
+    await expect(page.locator('#rosterReviewSection'), 'every Cancel keeps the review').toHaveClass(/visible/);
+    await expect(page.locator('#rosterApplyBtn')).toHaveText(/Save 3 changes/);
+});
+
+// O1 (owner, 16 Dec 2026): a person on a second roster, only their Saturday read. Their blank Sunday must not be a
+// ticked "→ Rest" over the worked Sunday their main sheet gave them: with part of the row unread, a Sunday rest day
+// that would remove work is ASKED (roster-review-states.js → computeCellStates), and writes nothing unanswered.
+// G. Miller's base that week: Sunday 07:15-15:45, Saturday 13:30-21:00, so the Saturday read matches and is not drawn.
+test('operations: a partly read row’s Sunday rest day over a worked Sunday is asked, never a ticked change', async ({ page }) => {
+    await seedSession(page, 'G. Miller');
+    const blank = (/** @type {string} */ d) => `UNKNOWN|no ${d} cell was read — check the PDF`;
+    await openRosterReview(page, { ...ROSTER_REVIEW_PARSE, choices: {}, parsed: [{ memberName: 'G. Miller', shifts: {
+        '2026-08-02': 'RD', '2026-08-03': blank('Monday'), '2026-08-04': blank('Tuesday'), '2026-08-05': blank('Wednesday'),
+        '2026-08-06': blank('Thursday'), '2026-08-07': blank('Friday'), '2026-08-08': '13:30-21:00' } }] }, { noSavedEntries: true });
+    const sunday = page.locator('.roster-change-row[data-key="G. Miller|2026-08-02"]');
+    await expect(sunday).toContainText('part of this row wasn’t read');
+    await expect(sunday.locator('.roster-tick'), 'a question, never a ticked change').toHaveCount(0);
+    await expect(page.locator('#rosterApplyBtn'), 'unanswered, it writes nothing').toHaveText('Nothing to save');
+});
+
+// B3 of the audit (16 Dec 2026): a refused Save redraws the review, and an unreadable row answered in place came back
+// tinted as a cell nobody had answered — the entry still stood and would be written, but the row said "Couldn’t
+// read". The redraw now paints each row's tag from its state (roster-entry-control.js → unreadableTag).
+test('operations: an unreadable row answered in place still reads as answered after a refused Save redraws it', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await seedSession(page, 'G. Miller');
+    await openRosterReview(page);
+    const garbled = page.locator('.roster-change-row', { hasText: 'XZ9 GARBLED' });
+    await garbled.locator('.roster-choice-btn--enter').click();
+    await garbled.locator('.roster-entry-pill', { hasText: /^Shift$/ }).click();
+    await garbled.locator('.roster-entry-time[data-part="from"]').fill('06:00');
+    await garbled.locator('.roster-entry-time[data-part="to"]').fill('14:00');
+    await expect(garbled.locator('.roster-act')).toHaveText('Your entry');
+    await page.evaluate(() => {                                        // a manager rewrites Tuesday on the server
+        const e2e = /** @type {any} */ (window).__E2E;
+        Object.assign(e2e.docs.find((/** @type {any} */ r) => r.id === 'm1'), { value: '14:00-22:00' });
+        e2e.txDocs = e2e.docs;
+    });
+    await page.locator('.roster-change-row[data-key="G. Miller|2026-08-04"] .roster-choice-btn[data-pick="pdf"]').click();
+    await page.locator('#rosterApplyBtn').click();
+    await expect(page.locator('#rosterApplyFeedback')).toContainText('Nothing was saved');
+    // Redrawn whole: the entry stands, and the row says so — not tinted as a cell nobody answered.
+    await expect(garbled.locator('.roster-act')).toHaveText('Your entry');
+    await expect(garbled.locator('.roster-act')).toHaveClass(/act-choice/);
+    await expect(garbled).not.toHaveClass(/roster-change-unreadable/);
+});
+
 // v25.94: a part of the Save that DELETES is a transaction, which no device holds — so its slow notice
 // asks the admin to keep the page open and never says the change is held and will send by itself. A
 // part that only adds is still held offline, and still says so (the second test): both directions pinned.
@@ -3363,15 +3583,18 @@ test('operations offline: a re-read the cache answers says "couldn’t check" on
     await expect(item, 'an unknown count says it could not check').toHaveAccessibleName('Password resets: couldn’t check');
     await expect(item.locator('.attn-count')).toHaveText('couldn’t check');
     await expect(item.locator('.attn-count'), 'not the count\'s alarm red').toHaveClass(/attn-count--unchecked/);
-    // …and the class does what it says: the PAINTED colour is not a count's red. (The class alone
-    // proves nothing if the rule that recolours it loses to .errorlog-count-chip.)
+    // …and the class does what it says: the PAINTED colour is not a count's. (The class alone proves nothing
+    // if the rule that recolours it loses to the counted chip's.) The alarm is a counted chip IN the strip.
     const painted = await item.locator('.attn-count').evaluate((el) => getComputedStyle(el).color);
     const alarm = await page.evaluate(() => {
-        const s = document.createElement('span');
-        s.className = 'card-year-chip errorlog-count-chip attn-count';
-        document.body.append(s);
+        const li = document.createElement('li'), a = document.createElement('a'), s = document.createElement('span');
+        a.className = 'attn-item';
+        s.className = 'card-year-chip attn-count';
+        a.append(s);
+        li.append(a);
+        /** @type {Element} */ (document.querySelector('#attentionStrip .attn-items')).append(li);
         const c = getComputedStyle(s).color;
-        s.remove();
+        li.remove();
         return c;
     });
     expect(painted, 'a failed check is painted in the count\'s alarm red').not.toBe(alarm);
@@ -4576,6 +4799,11 @@ test('operations: a re-audit that cannot answer takes the account counts off the
     await expect(strip, 'the strip still stood behind counts the card can no longer vouch for').toBeHidden();
 });
 
+/** The leaver sweep's Confirm. It has no id since the audit of 16 Dec 2026: the handler holds the button it built, so no
+ *  lookup by id can reach another preview's — found by its words, as the admin finds it.
+ *  @param {import('@playwright/test').Page} page */
+const confirmLeavers = (page) => page.locator('#authSetupResult').getByRole('button', { name: /^Confirm — disable/ });
+
 // CONFIRMING THE LEAVER DISABLE KEEPS THE FIRST RUN'S REPORT (whole-app review, Oct 2026). The
 // confirm re-rendered the result box, wiping the "reset — tell them" names that only the admin
 // can act on. The confirm's own outcome is APPENDED, without the re-run's whole-roster "already
@@ -4606,11 +4834,12 @@ test('operations: confirming the leaver disable keeps the first run\'s report', 
     // Not "Taken back": `reclaimed` also names a disabled account re-enabled — a returning leaver —
     // from whom nothing was taken (functions-core, 10 Nov 2026).
     await expect(result).toContainText('Reset to the default password and signed out (1): S. Silva');
-    await page.locator('#authConfirmOrphans').click();
+    await confirmLeavers(page).click();
     await expect(result).toContainText('Disabled leavers (1): B. Khalil');
     await expect(result, 'the names only the admin can act on must survive the confirm').toContainText('S. Silva — tell them their password is their surname');
     await expect(result.locator('text=Already existed'), 'the re-run lists the whole roster again; it is not appended').toHaveCount(1);
-    await expect(page.locator('#authConfirmOrphans')).toHaveCount(0);
+    // Gone, not left reading "Disabling…" (which the words above would no longer match).
+    await expect(page.locator('#authSetupResult').getByRole('button', { name: /^(Confirm — disable|Disabling…)/ })).toHaveCount(0);
     // The preview asks, and only the confirm disables — exactly the accounts the admin was shown.
     expect(sent, 'a preview that asks to disable nothing, then a confirm naming the previewed account').toEqual([
         { removeOrphans: true },
@@ -4646,7 +4875,7 @@ test('operations: Set up accounts names who lost access, and counts a disabled l
     const result = page.locator('#authSetupResult');
     await expect(result).toContainText('Access reduced and signed out of every device (1): S. Silva — they sign back in with the password they already use');
     await expect(result, 'nothing was switched off yet: the dry run releases nothing').not.toContainText('Notifications switched off');
-    await page.locator('#authConfirmOrphans').click();
+    await confirmLeavers(page).click();
     await expect(result).toContainText('Notifications switched off on 2 devices of leavers disabled earlier');
     await expect(result, 'the first run\'s names survive the confirm').toContainText('S. Silva — they sign back in');
 
@@ -4682,6 +4911,25 @@ test.describe('operations: the roster read, cut off', () => {
         await page.locator('#rosterParseBtn').click();
         await expect(page.locator('#rosterParseFeedback')).toHaveText(
             'Reading the PDF — this takes about 15 seconds. Keep this screen open until it finishes.');
+    });
+
+    // …and leaving while it reads asks first (owner's call, 16 Dec 2026 — O1 of the audit): the read takes 15 to 130
+    // seconds, and a drawer link or a closed tab threw it away unasked (operations-roster-upload.js → rosterUploadBusy).
+    test('while it reads, the drawer and closing the tab ask before leaving', async ({ page }) => {
+        await seedSession(page, 'G. Miller');
+        await page.route('**/parseRosterPDF*', () => { /* never answered: the read is still running */ });
+        await page.goto('/operations.html');
+        await choosePdf(page);
+        const armed = () => page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+        expect(await armed(), 'premise: nothing read yet, nothing to lose').toBe(false);
+        await page.locator('#rosterParseBtn').click();
+        await expect(page.locator('#rosterParseBtn')).toBeDisabled();
+        expect(await armed(), 'a read under way arms the leave-page warning').toBe(true);
+        if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();   // a computer's rail is the menu already
+        await page.locator('.nav-panel-pill--calendar').click();
+        await expect(page.locator('.lb-overlay.open .dialog-message')).toHaveText('Your unsaved changes on this page will be lost.');
+        await page.locator('.lb-overlay.open .dialog-btn-cancel').click();
+        await expect(page).toHaveURL(/operations\.html/);
     });
 
     // THE LOCK COVERS THE WEEK (import-client-12). The read disables the week-ending field, but the field
@@ -5240,6 +5488,11 @@ test('operations annual leave sheet, in Satin: each day a tile of its kind, the 
     expect(await chip.evaluate(e => { const c = getComputedStyle(e); return { pad: c.paddingLeft, ground: c.backgroundColor }; }),
         'each name a chip').toEqual({ pad: '7px', ground: expect.not.stringMatching(/^rgba\(0, 0, 0, 0\)/) });
     await expect(result.locator('.al-sheet-names'), 'the commas stay, for a screen reader').toContainText(', ');
+    // …and they are drawn nowhere, by being elements of their own rather than by shrinking the whole list's text to
+    // nothing (drawing audit, 16 Dec 2026): any plain words added to the list would have vanished with them.
+    expect(await result.locator('.al-sheet-names').first().evaluate(e => getComputedStyle(e).fontSize), 'the list keeps a size').not.toBe('0px');
+    expect(await result.locator('.al-sheet-names > .al-sheet-sep').first().evaluate(e => e.getBoundingClientRect().width), 'a comma is not drawn')
+        .toBeLessThanOrEqual(1);
 });
 
 test('operations annual leave sheet: a hand-edited file is refused by its seal before anything is read', async ({ page }) => {
@@ -5621,14 +5874,16 @@ async function confirmA(page, fx, answer = 'swapped') {
 test('operations annual leave sheet: the Save adds a confirmed person’s missing days and an answered rest day, records itself, and can be undone', async ({ page }) => {
     const errors = collectFatalErrors(page);
     const fx = await alSheetFixture();
-    // Two earlier years' logs: the Save keeps last year's and this year's, and clears anything older
-    // (al-leave-save.js → pruneUploadLogs). Neither can refuse this file: both copies are older than it.
+    // Three earlier years' logs. The Save keeps every year the oldest saveable sheet's check reads (al-leave-log.js →
+    // oldestKeptLogYear) and clears anything older (al-leave-save.js → pruneUploadLogs): in January last year's sheet
+    // can still be saved, and its check reads the year before's logs too (an audit, 16 Dec 2026: the prune took
+    // those). None of them can refuse this file: every copy is older than it.
     const thisYear = new Date().getFullYear();
     const oldLog = (/** @type {string} */ id, /** @type {number} */ year) => ({ id, year, fileDigest: `sha256:${'a'.repeat(64)}`,
         workbookSha256: 'a'.repeat(64), clerksLastSaved: '2000-01-03T09:00:00Z', lastSavedByClerk: true,
         savedAt: Date.now() - 400 * 86_400_000, savedBy: 'G. Miller', appVersion: 'e2e', inLine: [], added: [] });
     await openAlSheet(page, fx.records, { writesLand: true, docsByQuery: { overrides: fx.records,
-        alUploads: [oldLog('log-too-old', thisYear - 2), oldLog('log-last-year', thisYear - 1)] } });
+        alUploads: [oldLog('log-too-old', thisYear - 3), oldLog('log-year-before-last', thisYear - 2), oldLog('log-last-year', thisYear - 1)] } });
     await chooseLeaveFile(page, fx.text);
     await page.locator('#alSheetCheckBtn').click();
     const save = page.locator('#alSheetSaveBtn');
@@ -5684,8 +5939,9 @@ test('operations annual leave sheet: the Save adds a confirmed person’s missin
     expect(await tapIsHeld(page), 'saved: nothing unsaved holds a tap').toBe(false);
     // Housekeeping, off the Save's path (it never holds the receipt — its own test is below).
     const pruned = () => page.evaluate(() => /** @type {any} */ (window).__E2E.batchDeletes || []);
-    await expect.poll(pruned, 'a log from before last year is cleared').toContain('alUploads/log-too-old');
+    await expect.poll(pruned, 'a log from before the year before last is cleared').toContain('alUploads/log-too-old');
     expect(await pruned(), 'last year’s is kept: a January check of last year’s sheet still needs it').not.toContain('alUploads/log-last-year');
+    expect(await pruned(), 'and the year before last’s, which that January check reads too (audit, 16 Dec 2026)').not.toContain('alUploads/log-year-before-last');
 
     // Undo asks first, and a Cancel removes nothing.
     await page.locator('.al-sheet-undo').click();
@@ -6036,6 +6292,27 @@ test('operations annual leave sheet: a person whose every question is answered N
     expect(await tapIsHeld(page), '"No" writes nothing, so nothing is unsaved').toBe(false);
     expect(await writtenTo(page, 'overrides'), 'nothing written').toEqual([]);
     expect(errors).toEqual([]);
+});
+
+// "REST DAY — NOTHING RECORDED" OVER LEAVE ALREADY THERE (an audit, 16 Dec 2026 — B4). The answer leaves the leave as it
+// is, costing nothing, and the Calendar shows leave on that day; the receipt said so (leftFreeWords), but the panel
+// before the Save said the day "stays a rest day". It now names the leave that stays (al-leave-words.js → answeredNoWords,
+// `leftFreeHeld`). A's missing day is an absence answered No, so nothing is left to confirm and the panel names both.
+test('operations annual leave sheet: "Rest day — nothing recorded" over leave already recorded says the leave stays, never that the day stays a rest day', async ({ page }) => {
+    const fx = await alSheetFixture();
+    const day = fx.dates.missing, rest = fx.dates.restDay;
+    const stored = (/** @type {string} */ date, /** @type {string} */ type, /** @type {string} */ value) => ({ id: manualOverrideId(fx.A.name, date),
+        memberName: fx.A.name, date, type, value, note: '', source: 'manual', changedBy: 'E. Manager', createdAt: 1_770_000_000_000 });
+    await openAlSheet(page, [...fx.records, stored(day, 'sick', 'SICK'), stored(rest, 'annual_leave', 'AL')], { writesLand: true });
+    await chooseLeaveFile(page, fx.text);
+    await page.locator('#alSheetCheckBtn').click();
+    const a = personRow(page, fx.A.name);
+    await a.locator('.al-sheet-person-head').click();
+    await a.getByRole('radiogroup', { name: absenceQuestionWords(day) }).getByRole('radio', { name: SAVE_WORDS.absence }).check();
+    await a.getByRole('radiogroup', { name: questionWords(rest) }).getByRole('radio', { name: SAVE_WORDS.free }).check();
+    const said = a.locator('.al-sheet-save-person .al-sheet-answered-no');
+    await expect(said).toHaveText(answeredNoWords({ leftFree: [rest], leftFreeHeld: [rest], keptAbsence: [day] }));
+    await expect(said).not.toContainText('stays a rest day');
 });
 
 // ANSWERS CARRY ONLY TO THE SAME QUESTION (30 Nov 2026): "Yes, leave" given to an absence is not kept by the next check
@@ -6691,9 +6968,32 @@ test('operations annual leave sheet: a Save that cannot load what it writes with
     const a = await confirmA(page, fx);
     await page.locator('#alSheetSaveBtn').click();
     const feedback = page.locator('#alSheetFeedback');
-    await expect(feedback).toContainText(SAVE_WORDS.notStarted);
+    // Exactly one line (an audit, 16 Dec 2026): "Nothing was saved." was said a second time under it.
+    await expect(feedback.locator('p'), 'one line: it never started, so nothing was saved — said once').toHaveText([SAVE_WORDS.notStarted]);
     expect(await writtenTo(page, 'overrides')).toEqual([]);
     await expect(a.getByRole('checkbox', { name: confirmWords({ name: fx.A.name, add: 2, swap: 0 }) }), 'the review stays').toBeChecked();
+});
+
+// THE COPY'S AGE IS ASKED AGAIN WHEN SAVE IS PRESSED (an audit, 16 Dec 2026 — B5). The review keeps the day it was
+// checked, and an answer on screen holds an update's reload, so the card can sit open overnight: a copy one day inside
+// the age limit at the check was saved days after it had passed it. Now Save asks again (operations-al-save.js →
+// runSave); a copy that can no longer be saved sends nothing and is checked again, a check only.
+test('operations annual leave sheet: a Save pressed on a later day, once the copy has passed its age limit, saves nothing and checks again', async ({ page }) => {
+    const now = Date.now();
+    await page.clock.setFixedTime(now);
+    const fx = await alSheetFixture({ savedDaysAgo: LEAVE_FILE_MAX_AGE_DAYS - 1, today: new Date(now) });
+    await openAlSheet(page, fx.records, { writesLand: true });
+    await confirmA(page, fx);
+    await page.clock.setFixedTime(now + 3 * 86_400_000);   // the card left open: three days on, the copy is past its limit
+    await page.locator('#alSheetSaveBtn').click();
+    const feedback = page.locator('#alSheetFeedback');
+    await expect(feedback).toContainText(SAVE_WORDS.dayChanged);
+    expect(await writtenTo(page, 'overrides'), 'nothing was sent').toEqual([]);
+    expect(await writtenTo(page, 'alUploads'), 'and nothing recorded').toEqual([]);
+    await expect(page.locator('.al-sheet-summary'), 'checked again: refused for its age, in the refusal’s own words')
+        .toContainText(refusalWords('too-old', { maxAge: LEAVE_FILE_MAX_AGE_DAYS }));
+    await expect(page.locator('#alSheetSaveBtn'), 'a check only now').toHaveCount(0);
+    for (const id of ['#alSheetCheckBtn', '#alSheetFileInput', '#alSheetPaste']) await expect(page.locator(id), `${id} unlocked`).toBeEnabled();
 });
 
 test('operations annual leave sheet: a person whose only leave is undated over-quota days is never said to have none', async ({ page }) => {
@@ -6792,7 +7092,8 @@ test('operations annual leave sheet: clearing out old records never holds the Sa
     // Housekeeping (al-leave-save.js → pruneUploadLogs) deletes in a batch, and a batch with no answer
     // waits for the connection. Awaited inside the Save, it kept the card locked on "Saving…".
     const fx = await alSheetFixture();
-    const old = { id: 'log-too-old', year: new Date().getFullYear() - 2, fileDigest: `sha256:${'a'.repeat(64)}`, workbookSha256: 'a'.repeat(64),
+    // Three years back: the year before last is kept now (al-leave-log.js → oldestKeptLogYear), so it would not be cleared.
+    const old = { id: 'log-too-old', year: new Date().getFullYear() - 3, fileDigest: `sha256:${'a'.repeat(64)}`, workbookSha256: 'a'.repeat(64),
         clerksLastSaved: '2000-01-03T09:00:00Z', lastSavedByClerk: true, savedAt: Date.now() - 800 * 86_400_000,
         savedBy: 'G. Miller', appVersion: 'e2e', inLine: [], added: [] };
     await openAlSheet(page, fx.records, { writesLand: true, docsByQuery: { overrides: fx.records, alUploads: [old] } });

@@ -1,0 +1,419 @@
+// @lane unit
+/**
+ * operations-accounts.test.mjs — Operations → Account status and the reset-request queue (operations-accounts.js),
+ * AS THE CARDS RUN THEM, with one member's row drawn by operations-account-row.js.
+ * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/operations-accounts.test.mjs   (part of `test:unit`)
+ *
+ * ── WHAT THIS HOLDS ─────────────────────────────────────────────────────────────────────────────
+ *
+ *  - AN ANSWER IS NEVER SAID TO A ROW THAT HAS GONE (an audit, 16 Dec 2026). A Reset or a Remove whose answer landed
+ *    while the grade filter hid the member wrote "Try again", "Reset ✓" or "Couldn't remove" onto a row no longer on
+ *    the page; back on All grades the row was drawn plain, as if nothing had been pressed. The row module's ledger
+ *    keeps the answer, every drawing of the row says it, and the note under the counts names whose is waiting.
+ *  - WHAT IS STILL OUT IS DRAWN AS OUT (a slow-save audit, 14 Dec 2026): a redraw mid-reset draws "Resetting…", never
+ *    a Reset ready for a second press; and the page's re-read does not redraw under a reset still on its way.
+ *  - THE RESET-REQUEST QUEUE: a reload asked for mid-load is queued with the strongest open it stood in for, each
+ *    request's remedy is chosen from what the server knows of the account, and a queue that could not be read says
+ *    "couldn't check" to the strip rather than nothing.
+ *
+ * Faked only at the edges: Firebase, the dialogs, the session and the two-tap timer. The DOM is a small fake of its
+ * own, enough for the selectors the cards ask. The member is picked by position from `signInMembers()`, never written
+ * down (public-data-classification.test.mjs).
+ */
+import { test, describe, mock, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+
+// ── A DOM, just enough ──────────────────────────────────────────────────────────────────────────
+/** Does one simple selector (`tag.a.b`, `:disabled`, `:not(.c)`, `:not([data-x])`) match? @param {any} el @param {string} sel */
+function matches(el, sel) {
+    const m = /^([a-z]*)((?:\.[\w-]+)*)(:disabled)?(?::not\(\.([\w-]+)\))?(?::not\(\[data-([\w-]+)\]\))?$/i.exec(sel.trim());
+    if (!m) throw new Error(`the fake DOM cannot read the selector "${sel}"`);
+    const [, tag, cls, dis, not, notData] = m;
+    const have = String(el.className).split(/\s+/);
+    if (tag && el.tag !== tag) return false;
+    if (cls && !cls.split('.').filter(Boolean).every(c => have.includes(c))) return false;
+    if (not && have.includes(not)) return false;
+    if (notData && notData.replace(/-(\w)/g, (_, c) => c.toUpperCase()) in el.dataset) return false;
+    return !dis || el.disabled === true;
+}
+/** @type {any} */ let root = null;
+/** @param {string} [tag] @returns {any} */
+function el(tag = 'div') {
+    /** @type {any} */
+    const e = {
+        tag, id: '', className: '', dataset: {}, style: {}, disabled: false, hidden: false, value: '', type: '',
+        attrs: /** @type {Record<string, string>} */ ({}), children: /** @type {any[]} */ ([]),
+        listeners: /** @type {Record<string, Function[]>} */ ({}), _text: '', _parent: null,
+        set textContent(v) { this._text = String(v); this.children = []; },
+        get textContent() { return this._text + this.children.map((/** @type {any} */ c) => (typeof c === 'string' ? c : c.textContent)).join(''); },
+        set innerHTML(v) { this._text = String(v); this.children = []; },
+        get innerHTML() { return this.textContent; },
+        append(/** @type {any[]} */ ...kids) { for (const k of kids) if (k && typeof k === 'object') { k.remove?.(); k._parent = this; } this.children.push(...kids); },
+        appendChild(/** @type {any} */ k) { this.append(k); return k; },
+        remove() { if (this._parent) { this._parent.children = this._parent.children.filter((/** @type {any} */ c) => c !== this); this._parent = null; } },
+        replaceWith(/** @type {any} */ n) { const s = this._parent.children; s[s.indexOf(this)] = n; n._parent = this._parent; this._parent = null; },
+        contains(/** @type {any} */ n) { for (let x = n; x; x = x._parent) if (x === this) return true; return false; },
+        closest(/** @type {string} */ sel) { for (let x = this; x; x = x._parent) if (matches(x, sel)) return x; return null; },
+        get isConnected() { let x = this; while (x._parent) x = x._parent; return x === root; },
+        after(/** @type {any} */ k) { k.remove?.(); const s = this._parent.children; s.splice(s.indexOf(this) + 1, 0, k); k._parent = this._parent; },
+        setAttribute(/** @type {string} */ k, /** @type {string} */ v) { this.attrs[k] = String(v); },
+        removeAttribute(/** @type {string} */ k) { delete this.attrs[k]; },
+        getAttribute(/** @type {string} */ k) { return this.attrs[k] ?? null; },
+        addEventListener(/** @type {string} */ ev, /** @type {Function} */ fn) { (this.listeners[ev] ||= []).push(fn); },
+        fire(/** @type {string} */ ev) { return Promise.all((this.listeners[ev] || []).map(fn => fn({}))); },
+        focus() {}, select() {},
+        /** @param {string} sel */
+        querySelectorAll(sel) {
+            const parts = sel.split(',');
+            /** @type {any[]} */ const out = [];
+            (function walk(/** @type {any} */ n) {
+                for (const c of n.children) { if (typeof c === 'string') continue; if (parts.some(p => matches(c, p))) out.push(c); walk(c); }
+            })(this);
+            return out;
+        },
+        /** @param {string} sel */
+        querySelector(sel) { return this.querySelectorAll(sel)[0] ?? null; },
+        classList: { add() {}, remove() {}, contains() { return false; }, toggle() {} },
+    };
+    return e;
+}
+/** @type {Record<string, any>} */ let byId = {};
+globalThis.document = /** @type {any} */ ({
+    getElementById: (/** @type {string} */ id) => byId[id] ?? null,
+    createElement: (/** @type {string} */ tag) => el(tag),
+    activeElement: null, body: null,
+});
+
+// ── THE REST OF THE APP ─────────────────────────────────────────────────────────────────────────
+/** A promise the test settles by hand. @returns {{ promise: Promise<any>, resolve: (v?: any) => void, reject: (e: any) => void }} */
+function deferred() {
+    /** @type {any} */ let resolve, reject;
+    const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+    return { promise, resolve, reject };
+}
+/** @type {any[]} */ let contacts = [];
+/** @type {any} */ let statuses = [];
+let statusReads = 0;
+/** What the next reset / removal / save does: a deferred to settle, or null to answer at once. @type {any} */
+let resetNext = null, removeNext = null;
+/** @type {any[]} */ let dialogs = [];
+/** @type {any} */ let requestsNext = [];
+let requestReads = 0;
+
+mock.module('../firebase-client.js', { namedExports: {
+    withClaimRetry: (/** @type {Function} */ fn) => fn(),
+    getAllStaffContacts: async () => contacts,
+    getAllPasswordStatus: async () => { statusReads += 1; if (statuses instanceof Error) throw statuses; return statuses; },
+    saveStaffContact: async () => {},
+    deleteStaffContact: () => (removeNext ? removeNext.promise : Promise.resolve()),
+    resetMemberPassword: () => (resetNext ? resetNext.promise : Promise.resolve({ revoked: true, stamped: true, notified: true })),
+    getResetRequests: async () => { requestReads += 1; const r = typeof requestsNext === 'function' ? requestsNext() : requestsNext; if (r instanceof Error) throw r; return r; },
+    clearResetRequest: async () => {},
+} });
+mock.module('../select-sheet.js', { namedExports: { enhanceSelect: () => {} } });
+mock.module('../overlay.js', { namedExports: {
+    confirmDialog: async (/** @type {any} */ o) => { dialogs.push(o); return true; },
+    confirmWithOption: async () => ({ confirmed: true, option: false }),
+    createLightbox: () => ({}),
+} });
+mock.module('../session.js', { namedExports: { sessionReady: Promise.resolve() } });
+mock.module('../two-tap.js', { namedExports: { twoTap: () => true, disarmConfirm: () => {} } });
+mock.module('../slow-save.js', { namedExports: { withSlowSaveNotice: (/** @type {Promise<any>} */ p) => p } });
+// Another card's module: only its failure panel and its clock words are borrowed.
+mock.module('../operations-reports.js', { namedExports: {
+    cardLoadError: (/** @type {any} */ content, /** @type {string} */ msg) => { content.textContent = msg; },
+    relativeTime: () => '5 minutes ago',
+} });
+
+const { signInMembers, getMembersForGrade, CONFIG } = await import('../roster-data.js');
+const { initAccountStatus, createResetRequests } = await import('../operations-accounts.js');
+const { createRowLedger, buildAccountRow, paintReset } = await import('../operations-account-row.js');
+
+const WHO = signInMembers()[0].name;
+/** A grade whose filter does not list WHO. */
+const OTHER_GRADE = CONFIG.GRADE_ORDER.find((/** @type {string} */ g) => !getMembersForGrade(g).some(m => m.name === WHO));
+const EMAIL = 'someone@chilternrailways.co.uk';
+
+/** Let the card's promise chains settle. */
+async function drain() { for (let i = 0; i < 20; i++) await Promise.resolve(); }
+/** WHO's row as the list holds it now. @returns {any} */
+const rowOf = (/** @type {string} */ name = WHO) => root.querySelectorAll('.acct-row').find((/** @type {any} */ r) => r.dataset.member === name) ?? null;
+/** Choose a grade in the filter, as the admin would. @param {string} grade */
+async function chooseGrade(grade) { const s = root.querySelector('select'); s.value = grade; await s.fire('change'); }
+/** The note under the counts. @returns {any} */
+const note = () => root.querySelector('.acct-parked-note');
+
+beforeEach(() => {
+    root = el('div');
+    byId = { accountStatusContent: root };
+    contacts = [{ memberName: WHO, workEmail: EMAIL }];
+    statuses = [];
+    statusReads = 0;
+    resetNext = null; removeNext = null;
+    dialogs = [];
+    assert.ok(OTHER_GRADE, 'premise: some grade does not list the member');
+});
+
+describe('an answer that lands while the grade filter hides the member is said when their row is back', () => {
+    test('a Reset whose connection dropped: "Try again" on their row, and the note names them meanwhile', async () => {
+        await initAccountStatus();
+        resetNext = deferred();
+        const pressed = rowOf().querySelector('.btn-acct-reset').fire('click');
+        await drain();
+        assert.equal(rowOf().querySelector('.btn-acct-reset').textContent, 'Resetting…', 'premise: the reset is out');
+        await chooseGrade(OTHER_GRADE);
+        assert.equal(rowOf(), null, 'premise: the filter hides them');
+        resetNext.reject(new TypeError('Failed to fetch'));
+        await pressed; await drain();
+        assert.equal(note().hidden, false, 'nothing on the page said an answer had come');
+        assert.match(note().textContent, new RegExp(`The answer for ${WHO.replace('.', '\\.')} is waiting on their row\\. Choose All grades to see it\\.`));
+        assert.equal(dialogs.at(-1)?.title, 'Couldn’t confirm the reset', 'the dialog said it may have gone through');
+        await chooseGrade('');
+        const btn = rowOf().querySelector('.btn-acct-reset');
+        assert.equal(btn.textContent, 'Try again', 'the row was drawn plain, as if nothing had been pressed');
+        assert.equal(btn.disabled, false);
+        assert.match(btn.getAttribute('aria-label'), /^Try again: reset /);
+        assert.equal(note().hidden, true, 'seen now: the note has nothing waiting');
+    });
+
+    test('a Reset that landed: "Reset ✓" on their row when it is back', async () => {
+        await initAccountStatus();
+        resetNext = deferred();
+        const pressed = rowOf().querySelector('.btn-acct-reset').fire('click');
+        await drain();
+        await chooseGrade(OTHER_GRADE);
+        resetNext.resolve({ revoked: true, stamped: true, notified: true });
+        await pressed; await drain();
+        assert.match(note().textContent, /is waiting on their row/);
+        await chooseGrade('');
+        assert.equal(rowOf().querySelector('.btn-acct-reset').textContent, 'Reset ✓');
+        // …and it stays through a later redraw, until the button is next pressed.
+        await chooseGrade('');
+        assert.equal(rowOf().querySelector('.btn-acct-reset').textContent, 'Reset ✓');
+    });
+
+    test('a Remove that failed: its line on their row when it is back, and the Remove still off for an unknown outcome', async () => {
+        await initAccountStatus();
+        removeNext = deferred();
+        const pressed = rowOf().querySelector('.email-set-btn--remove').fire('click');
+        await drain();
+        assert.equal(rowOf().querySelector('.email-set-btn--remove').textContent, 'Removing…', 'premise: the removal is out');
+        await chooseGrade(OTHER_GRADE);
+        removeNext.reject(Object.assign(new Error('signed out'), { code: 'auth/signed-out-during-request' }));
+        await pressed; await drain();
+        assert.match(note().textContent, /is waiting on their row/);
+        await chooseGrade('');
+        const lines = rowOf().querySelectorAll('.email-set-error');
+        assert.equal(lines.length, 1, 'the failed removal was said nowhere');
+        assert.equal(lines[0].getAttribute('role'), 'alert');
+        assert.equal(rowOf().querySelector('.email-set-btn--remove').disabled, true, 'an unknown outcome stays off (AUTH_AND_SESSIONS 21/22)');
+    });
+
+    test('a Remove that failed with the row on the page says it there, once, and a second press takes the line away', async () => {
+        await initAccountStatus();
+        removeNext = deferred();
+        const pressed = rowOf().querySelector('.email-set-btn--remove').fire('click');
+        await drain();
+        removeNext.reject(Object.assign(new Error('offline'), { code: 'unavailable' }));
+        await pressed; await drain();
+        assert.equal(rowOf().querySelectorAll('.email-set-error').length, 1);
+        assert.match(rowOf().querySelector('.email-set-error').textContent, /^Couldn’t remove/);
+        assert.equal(note().hidden, true, 'said on the row, so nothing is waiting');
+        removeNext = deferred();
+        const again = rowOf().querySelector('.email-set-btn--remove').fire('click');
+        await drain();
+        assert.equal(rowOf().querySelectorAll('.email-set-error').length, 0, 'the old line stood beside a removal under way');
+        removeNext.resolve();
+        await again; await drain();
+        assert.equal(rowOf().querySelector('.email-set-btn--remove'), null, 'premise: removed');
+    });
+
+    test('a Reset pressed again takes away what the last one said', async () => {
+        await initAccountStatus();
+        resetNext = deferred();
+        let pressed = rowOf().querySelector('.btn-acct-reset').fire('click');
+        await drain();
+        resetNext.reject(new TypeError('Failed to fetch'));
+        await pressed; await drain();
+        assert.equal(rowOf().querySelector('.btn-acct-reset').textContent, 'Try again');
+        resetNext = deferred();
+        pressed = rowOf().querySelector('.btn-acct-reset').fire('click');
+        await drain();
+        assert.equal(rowOf().querySelector('.btn-acct-reset').textContent, 'Resetting…');
+        await chooseGrade('');
+        assert.equal(rowOf().querySelector('.btn-acct-reset').textContent, 'Resetting…', 'a redraw mid-reset drew a Reset ready to press');
+        assert.equal(rowOf().querySelector('.btn-acct-reset').disabled, true);
+        resetNext.resolve({ revoked: true, stamped: true, notified: true });
+        await pressed; await drain();
+        assert.equal(rowOf().querySelector('.btn-acct-reset').textContent, 'Reset ✓');
+    });
+});
+
+describe('the page\'s re-read waits for what is still out', () => {
+    const stamp = (/** @type {number} */ ms) => ({ toMillis: () => ms });
+    const OWN = [{ memberName: WHO, passwordSetAt: stamp(2000) }];
+    const RESET = [{ memberName: WHO, passwordSetAt: stamp(2000), resetAt: stamp(3000) }];
+
+    test('a refresh during a reset does not redraw under it; the next draw shows the new map', async () => {
+        statuses = OWN;
+        const card = await initAccountStatus();
+        resetNext = deferred();
+        const pressed = rowOf().querySelector('.btn-acct-reset').fire('click');
+        await drain();
+        const before = rowOf();
+        statuses = RESET;
+        await card.refresh();
+        assert.equal(rowOf(), before, 'the list was redrawn under a reset still being sent');
+        assert.match(rowOf().querySelector('.acct-pw').textContent, /Own/);
+        resetNext.resolve({ revoked: true, stamped: true, notified: true });
+        await pressed; await drain();
+        assert.equal(rowOf().querySelector('.acct-pw').textContent, 'Default');
+    });
+
+    test('a Remove whose outcome is unknown does not stop every later re-read', async () => {
+        statuses = OWN;
+        const card = await initAccountStatus();
+        removeNext = deferred();
+        const pressed = rowOf().querySelector('.email-set-btn--remove').fire('click');
+        await drain();
+        removeNext.reject(Object.assign(new Error('signed out'), { code: 'auth/signed-out-during-request' }));
+        await pressed; await drain();
+        assert.equal(rowOf().querySelector('.email-set-btn--remove').disabled, true, 'premise: the Remove stays off');
+        statuses = RESET;
+        await card.refresh();
+        assert.equal(rowOf().querySelector('.acct-pw').textContent, 'Default', 'a disabled button was read as "something is out", for good');
+        assert.equal(rowOf().querySelector('.email-set-btn--remove').disabled, true, 'and the redraw kept it off, with its line');
+        assert.equal(rowOf().querySelectorAll('.email-set-error').length, 1);
+    });
+
+    test('a saved email supersedes a removal that failed', async () => {
+        await initAccountStatus();
+        removeNext = deferred();
+        const pressed = rowOf().querySelector('.email-set-btn--remove').fire('click');
+        await drain();
+        removeNext.reject(Object.assign(new Error('offline'), { code: 'unavailable' }));
+        await pressed; await drain();
+        assert.equal(rowOf().querySelectorAll('.email-set-error').length, 1, 'premise');
+        await rowOf().querySelector('.email-set-btn').fire('click');                 // Edit
+        const form = rowOf().querySelector('.email-set-form');
+        form.querySelector('input').value = EMAIL;
+        await form.querySelector('.email-set-save').fire('click');
+        await drain();
+        assert.equal(rowOf().querySelectorAll('.email-set-error').length, 0, 'an old "Couldn’t remove" stood under the address just saved');
+    });
+});
+
+describe('one row, drawn from the ledger alone (operations-account-row.js)', () => {
+    /** @param {ReturnType<typeof createRowLedger>} ledger @param {string|undefined} email */
+    const draw = (ledger, email = EMAIL) => buildAccountRow({ name: 'A. Test' }, {
+        ownPassword: false, email, ledger, onReset: () => {}, onEmail: () => {}, onRemove: () => {},
+    });
+
+    test('busy draws busy; the last answer draws until it is superseded; a name always leads with the words', () => {
+        const ledger = createRowLedger();
+        ledger.setBusy('A. Test', 'reset', true);
+        ledger.setBusy('A. Test', 'remove', true);
+        let row = draw(ledger);
+        assert.equal(row.querySelector('.btn-acct-reset').textContent, 'Resetting…');
+        assert.equal(row.querySelector('.btn-acct-reset').disabled, true);
+        assert.equal(row.querySelector('.email-set-btn--remove').textContent, 'Removing…');
+        ledger.setBusy('A. Test', 'reset', false);
+        ledger.setBusy('A. Test', 'remove', false);
+        assert.equal(ledger.anyBusy(), false);
+        ledger.setSaid('A. Test', { reset: 'done', removeError: 'Couldn’t remove — x', removeUnknown: true, unseen: true });
+        assert.deepEqual(ledger.unseen(), ['A. Test']);
+        row = draw(ledger);
+        assert.deepEqual(ledger.unseen(), [], 'drawing it is seeing it');
+        assert.equal(row.querySelector('.btn-acct-reset').textContent, 'Reset ✓');
+        assert.equal(row.querySelector('.email-set-btn--remove').disabled, true);
+        assert.equal(row.querySelector('.email-set-error').textContent, 'Couldn’t remove — x');
+        assert.equal(row.querySelector('.btn-acct-reset').getAttribute('aria-label'), 'Reset done for A. Test — press to reset their password again');
+        ledger.setSaid('A. Test', { reset: undefined, removeError: undefined, removeUnknown: undefined });
+        row = draw(ledger);
+        assert.equal(row.querySelector('.btn-acct-reset').textContent, 'Reset');
+        assert.equal(row.querySelectorAll('.email-set-error').length, 0);
+        assert.equal(row.querySelector('.email-set-btn--remove').disabled, false);
+    });
+
+    test('paintReset puts the ledger on a button already drawn', () => {
+        const ledger = createRowLedger();
+        const btn = /** @type {any} */ (el('button'));
+        ledger.setSaid('A. Test', { reset: 'retry' });
+        paintReset(btn, 'A. Test', ledger);
+        assert.equal(btn.textContent, 'Try again');
+        assert.equal(btn.getAttribute('aria-label'), 'Try again: reset A. Test’s password');
+    });
+});
+
+// ── THE RESET-REQUEST QUEUE ─────────────────────────────────────────────────────────────────────
+describe('the reset-request queue', () => {
+    /** @type {any} */ let content, chip;
+    /** @type {Array<[string, number]>} */ let reported;
+    /** @type {string[]} */ let unchecked;
+    /** @type {boolean[]} */ let opened;
+    beforeEach(() => {
+        content = el('div'); chip = el('span');
+        byId = { resetRequestsContent: content, resetRequestsCountChip: chip };
+        reported = []; unchecked = []; opened = []; requestReads = 0;
+    });
+    const make = () => createResetRequests({
+        attention: { report: (item, n) => reported.push([item, n]), unchecked: (item) => unchecked.push(item) },
+        card: { setOpen: (o) => opened.push(o) },
+    });
+
+    test('each request\'s remedy comes from what the server knows of the account — and none is guessed', async () => {
+        requestsNext = [
+            { memberName: 'A. None', provisioned: false },
+            { memberName: 'B. Off', provisioned: true, disabled: true },
+            { memberName: 'C. Ready', provisioned: true },
+            { memberName: 'D. Unknown' },
+        ];
+        await make()();
+        const html = content.innerHTML;
+        const remedyOf = (/** @type {string} */ name) => html.slice(html.indexOf(name)).match(/class="rr-remedy[^"]*">([^<]*)</)?.[1];
+        assert.equal(remedyOf('A. None'), 'No account yet — run Set up accounts');
+        assert.equal(remedyOf('B. Off'), 'Account disabled — run Set up accounts', 'a disabled account, which a reset refuses');
+        assert.equal(remedyOf('C. Ready'), 'Reset below in Account status');
+        assert.equal(remedyOf('D. Unknown'), 'Check the account below', 'an absent `provisioned` is unknown: no guess');
+        assert.deepEqual(reported, [['resets', 4]]);
+        assert.equal(chip.textContent, '4');
+        assert.deepEqual(opened, [true], 'something to action opens the card');
+    });
+
+    test('a name is escaped, in the text and in the Clear it targets', async () => {
+        requestsNext = [{ memberName: 'X" onclick="y', provisioned: true }];
+        await make()();
+        assert.doesNotMatch(content.innerHTML, /data-member="X" onclick/);
+        assert.match(content.innerHTML, /data-member="X&quot; onclick=&quot;y"/);
+    });
+
+    test('a reload asked for mid-load is queued, never raced, and keeps the strongest open it stood in for', async () => {
+        const first = deferred(), second = deferred();
+        const answers = [first.promise, second.promise];
+        requestsNext = () => answers.shift();
+        const load = make();
+        const a = load({ autoOpen: false });
+        await drain();
+        load({ autoOpen: true });                        // a deep link while the first is out…
+        load({ autoOpen: false });                       // …and a return to the tab
+        await drain();
+        assert.equal(requestReads, 1, 'a second read raced the first');
+        first.resolve([]);                               // the first finds nothing…
+        await a; await drain();
+        assert.equal(requestReads, 2, 'the queued reload never ran');
+        second.resolve([{ memberName: 'A. Late', provisioned: true }]);   // …the one queued behind it finds a request
+        await drain();
+        assert.deepEqual(reported, [['resets', 0], ['resets', 1]], 'the last word belongs to the load started last');
+        assert.deepEqual(opened, [true], 'the deep link\'s open was dropped by the quieter ask after it');
+    });
+
+    test('a queue that could not be read says "couldn\'t check" to the strip, and drops a stale count', async () => {
+        chip.textContent = '3';
+        requestsNext = new Error('permission-denied');
+        await make()();
+        assert.deepEqual(unchecked, ['resets']);
+        assert.deepEqual(reported, [], 'a failed load is never a reassuring zero');
+        assert.equal(chip.textContent, '');
+        assert.match(content.textContent, /Couldn’t load the password reset requests/);
+    });
+});

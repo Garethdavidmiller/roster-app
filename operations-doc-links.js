@@ -51,6 +51,7 @@
  * (e2e/operations.spec.js).
  */
 import { fetchWithTimeout, serverRefusal } from './fetch-timeout.js';
+import { isMarkup } from './operations-reset.js';
 import { functionUrl } from './function-url.js';
 
 /** Admin-only Cloud Function — a preview unless the body says `rotate: true`. */
@@ -255,10 +256,11 @@ function answerOf(err) {
 
 /**
  * A refusal's reason, fit to show. The endpoint's own refusals are sentences; the platform's (a 404
- * before the function is deployed, say) are web pages, and a page is not a reason.
+ * before the function is deployed, say) are web pages, and a page is not a reason — the page's one test
+ * for that is operations-reset.js's `isMarkup`.
  * @param {{ status: number, reason: string }} refused
  */
-const reasonOf = (refused) => (/^\s*</.test(refused.reason) ? `the server answered ${refused.status}` : refused.reason);
+const reasonOf = (refused) => (isMarkup(refused.reason) ? `the server answered ${refused.status}` : refused.reason);
 
 /** Why a CHECK failed. Nothing changes on a check, so there is no unknown to report. @param {any} err */
 export function checkFailure(err) {

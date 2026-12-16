@@ -9,11 +9,10 @@
 import { sessionReady } from './session.js';
 import { formatDayMonth, formatDayMonthYear, formatClock } from './date-format.js';
 import { withClaimRetry, getClientErrors, resolveClientError } from './firebase-client.js';
-import { _cardLoadError, _relativeTime } from './operations-reports.js';
+import { cardLoadError, relativeTime, PAGE_META, metaFor } from './operations-reports.js';
 
 import { setStatus } from './status-text.js';
 import { isDiagnosticEntry, DIAGNOSTIC_PREFIX, groupClientErrors, groupSeenLine, errorPageId, deviceLabel, parseErrorContext } from './client-errors.js';
-import { NAV_PAGES, pageName } from './nav-destinations.js';
 import { attentionBadge } from './operations-attention.js';
 import { unconfirmedWriteLine } from './claim-retry.js';
 import { withSlowSaveNotice } from './slow-save.js';
@@ -119,7 +118,8 @@ async function initErrorLog(opts = {}) {
         // next batch.
         let unresolvedShown = errors.filter(e => !e.resolved);
         // Header count chip: the unresolved backlog at a glance while the card is collapsed.
-        // A floor ("2+") when the query cap hid entries; empty (→ :empty hides it) at a known zero.
+        // A floor ("2+") when the query cap hid entries; empty (→ :empty hides it) at a known zero — AND at a zero
+        // that is only a floor (`errorChipText`), which the strip says in words.
         // Re-set on every render (resolve-all does a full refresh) and on each per-row resolve (via
         // _syncResolveAllBtn below), so it never goes stale.
         const _countChip = document.getElementById('errorLogCountChip');
@@ -129,7 +129,7 @@ async function initErrorLog(opts = {}) {
             if (superseded()) return;
             // Diagnostics are listed and resolvable, but never COUNTED as errors.
             const n = unresolvedShown.filter(e => !isDiagnosticEntry(e)).length;
-            if (_countChip) _countChip.textContent = attentionBadge(n, truncated);
+            if (_countChip) _countChip.textContent = errorChipText(n, truncated);
             onAttention?.(n, { truncated });
         };
         _setCountChip();
@@ -217,10 +217,14 @@ async function initErrorLog(opts = {}) {
         // groupClientErrors). A resolved fault that comes back is a new row: "it came back" is the finding.
         /** The heading over each run of rows — what is waiting, then what was resolved. */
         let labelled = '';
+        /** "Waiting on you · N", kept, so a row resolved in this list takes its count down at once. */
+        /** @type {HTMLElement|null} */ let openLabel = null;
+        let openCount = 0;
         const sayLabel = (/** @type {'open'|'resolved'} */ state, /** @type {number} */ n) => {
             const h = document.createElement('p');
             h.className = `error-group-label error-group-label--${state}`;
             h.textContent = state === 'open' ? `Waiting on you · ${n}` : `Resolved recently · ${n}`;
+            if (state === 'open') { openLabel = h; openCount = n; }
             content.appendChild(h);
             labelled = state;
         };
@@ -233,7 +237,8 @@ async function initErrorLog(opts = {}) {
             if (err.resolved && !resolvedCapSaid) sayResolvedCap();
             const diagnostic = isDiagnosticEntry(err);
             const pageId = errorPageId(err.page);
-            const navPage = pageId ? NAV_PAGES.find(p => p.id === pageId) : null;
+            // The page's emoji and name from the one table both other reporting cards read (operations-reports.js).
+            const pageMeta = metaFor(PAGE_META, pageId);
 
             const row = document.createElement('div');
             row.className = 'error-row' + (err.resolved ? ' error-row--resolved' : '') + (diagnostic ? ' error-row--diagnostic' : '');
@@ -245,7 +250,7 @@ async function initErrorLog(opts = {}) {
             const tile = document.createElement('span');
             tile.className = 'error-tile';
             tile.setAttribute('aria-hidden', 'true');
-            tile.textContent = err.resolved ? '✓' : diagnostic ? '⏱' : (navPage ? navPage.label.split(' ')[0] : '⚠');
+            tile.textContent = err.resolved ? '✓' : diagnostic ? '⏱' : (pageMeta ? pageMeta.emoji : '⚠');
             const head = document.createElement('div');
             head.className = 'error-head';
             const addSpan = (/** @type {HTMLElement} */ into, /** @type {string} */ cls, /** @type {string} */ text) => {
@@ -261,9 +266,9 @@ async function initErrorLog(opts = {}) {
             addSpan(head, 'error-msg', diagnostic ? title.charAt(0).toUpperCase() + title.slice(1) : title);
             const meta = document.createElement('span');
             meta.className = 'error-meta';
-            addSpan(meta, 'error-page', navPage ? pageName(navPage) : (err.page ?? '—'));
+            addSpan(meta, 'error-page', pageMeta ? pageMeta.label : (err.page ?? '—'));
             addSpan(meta, 'error-version', `v${err.appVersion ?? '—'}`);
-            addSpan(meta, 'error-when', err.timestamp?.toDate ? _relativeTime(err.timestamp.toDate()) : '—');
+            addSpan(meta, 'error-when', err.timestamp?.toDate ? relativeTime(err.timestamp.toDate()) : '—');
             head.appendChild(meta);
             const who = document.createElement('span');
             who.className = 'error-who';
@@ -292,7 +297,7 @@ async function initErrorLog(opts = {}) {
             // A browser refusing to link two scripts: a new version took over while the page was still loading, and the
             // reload that follows an update cured it (client-errors.js → isMidLoadUpdateError). Said, so it is not chased.
             if (ctx.some(c => c.midLoad)) chip('Update arrived mid-load', 'update');
-            if (err.resolved && err.resolvedAt?.toDate) chip(`Resolved ${_relativeTime(err.resolvedAt.toDate()).split(' · ')[0]}`, 'resolved');
+            if (err.resolved && err.resolvedAt?.toDate) chip(`Resolved ${relativeTime(err.resolvedAt.toDate()).split(' · ')[0]}`, 'resolved');
             if (chips.children.length) row.appendChild(chips);
 
             // Everything else, folded: each report's time, device and version, and the stack.
@@ -316,6 +321,12 @@ async function initErrorLog(opts = {}) {
             if (err.stack) {
                 const pre = document.createElement('pre');
                 pre.className = 'error-stack';
+                // The stack scrolls inside its own box (Satin §6.9), so a keyboard must be able to reach it:
+                // a named region in the Tab order (axe: scrollable-region-focusable; drawing audit B7). Its
+                // ring is the page's `.error-stack:focus-visible` (operations-accounts.css).
+                pre.tabIndex = 0;
+                pre.setAttribute('role', 'region');
+                pre.setAttribute('aria-label', 'Technical details');
                 pre.textContent = err.stack;
                 details.appendChild(pre);
             }
@@ -355,6 +366,8 @@ async function initErrorLog(opts = {}) {
                 resolveBtn.className = 'btn-action btn-secondary error-resolve-btn';
                 resolveBtn.textContent = label;
                 resolveBtn.addEventListener('click', async () => {
+                    // Read BEFORE the button is disabled: disabling a focused control drops the focus to <body>.
+                    const hadFocus = document.activeElement === resolveBtn;
                     resolveBtn.disabled = true;
                     // Every report of the fault at once. withSlowSaveNotice: a write the server has not answered
                     // says so, as Admin's and Settings' do, rather than sitting on a disabled button.
@@ -367,10 +380,15 @@ async function initErrorLog(opts = {}) {
                     const failed = results.filter(r => r.status === 'rejected');
                     if (!failed.length) {
                         row.classList.add('error-row--resolved');
+                        tile.textContent = '✓';
+                        // The group's count, now, rather than at the next read: the row stays where it is.
+                        openCount = Math.max(0, openCount - 1);
+                        if (openLabel) openLabel.textContent = `Waiting on you · ${openCount}`;
+                        // Focus moves on BEFORE the button goes — to the next fault still waiting, else to the
+                        // list — so a keyboard user carries on from here rather than from the top of the page.
+                        if (hadFocus && focusDropped(resolveBtn)) focusAfterResolve(content, row);
                         resolveBtn.remove();
-                        errStatus.textContent = g.count > 1
-                            ? `${g.count} reports of this error marked resolved`
-                            : `Error from ${err.memberName ?? 'unknown'} marked resolved`;
+                        errStatus.textContent = resolvedLine({ count: g.count, diagnostic, name: named ? err.memberName : null });
                         return;
                     }
                     // An UNKNOWN outcome is not a failure (AUTH_AND_SESSIONS 22): the write may still land, and
@@ -382,6 +400,7 @@ async function initErrorLog(opts = {}) {
                     // Only the ones that failed are tried again.
                     g.ids = g.ids.filter(id => !okIds.includes(id));
                     resolveBtn.disabled = false;
+                    if (hadFocus && focusDropped(resolveBtn)) resolveBtn.focus();
                     resolveBtn.textContent = '✗ Failed — try again';
                     setTimeout(() => { resolveBtn.textContent = g.ids.length > 1 ? `✓ Resolve all ${g.ids.length}` : '✓ Resolve'; }, 3000);
                 });
@@ -402,10 +421,59 @@ async function initErrorLog(opts = {}) {
         const _chip = document.getElementById('errorLogCountChip');
         if (_chip) _chip.textContent = '';
         opts.onWithdraw?.();   // …and the strip with it — one fact, two voices
-        _cardLoadError(content, 'Couldn’t load error log — check your connection.', () => initErrorLog(opts));
+        cardLoadError(content, 'Couldn’t load error log — check your connection.', () => initErrorLog(opts));
     } finally {
         if (!superseded()) content.removeAttribute('aria-busy');
     }
+}
+
+/**
+ * The header chip's text. `attentionBadge`'s spelling — "3", or "3+" when the read was cut — with one
+ * exception (owner's call, 16 Dec 2026): a cut list in which no SHOWN entry is a counted error (all slow-save
+ * diagnostics, or every error shown already resolved one by one) is BLANK, never "0+", which read as nonsense
+ * on a folded card. The card's amber note says the rest are still to load, and the strip says it in words.
+ * @param {number} n counted errors shown and unresolved @param {boolean} truncated the read was cut
+ * @returns {string}
+ */
+function errorChipText(n, truncated) {
+    return n > 0 ? attentionBadge(n, truncated) : '';
+}
+
+/**
+ * What the live region says when one row's Resolve lands — the row's own words: a slow-save diagnostic is
+ * not called an error (as "Resolve all shown" says), and a session that named nobody is "name not known",
+ * as the row says, never "Error from unknown".
+ * @param {{ count: number, diagnostic: boolean, name: string|null }} what
+ * @returns {string}
+ */
+function resolvedLine({ count, diagnostic, name }) {
+    const kind = diagnostic ? 'slow save' : 'error';
+    if (count > 1) return `${count} reports of this ${kind} marked resolved`;
+    const Kind = kind.charAt(0).toUpperCase() + kind.slice(1);
+    return name ? `${Kind} from ${name} marked resolved` : `${Kind} marked resolved — name not known`;
+}
+
+/** Has a just-disabled control lost the focus to nowhere — still on it, or fallen to <body>? Anywhere else,
+ *  the admin moved it while the write ran, and it is theirs. @param {HTMLElement} btn */
+function focusDropped(btn) {
+    const at = document.activeElement;
+    return !at || at === btn || at === document.body;
+}
+
+/**
+ * After a row's Resolve: the next row's Resolve still waiting, else the list itself (focusable from code
+ * only), which is where the next thing to read is.
+ * @param {HTMLElement} content the card's list @param {HTMLElement} row the row just resolved
+ */
+function focusAfterResolve(content, row) {
+    /** @type {Element|null} */ let next = row.nextElementSibling;
+    while (next) {
+        const btn = /** @type {HTMLButtonElement|null} */ (next.querySelector?.('.error-resolve-btn:not(:disabled)') ?? null);
+        if (btn) { btn.focus(); return; }
+        next = next.nextElementSibling;
+    }
+    content.tabIndex = -1;
+    content.focus({ preventScroll: true });
 }
 
 /**
@@ -433,4 +501,4 @@ function _formatForClaude(/** @type {any} */ err, /** @type {{ count: number, pe
     ].join('\n');
 }
 
-export { initErrorLog };
+export { initErrorLog, errorChipText, resolvedLine };

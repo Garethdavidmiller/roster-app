@@ -23,7 +23,8 @@ import { readFileSync } from 'node:fs';
 import { ANSWERS, ABSENCE_ANSWERS, SHIFT_ANSWERS, isShiftQuestion, REPLACED_ANSWERS, isReplacedQuestion, dayKey, parseDayKey, writableDate, questionsFor, planPerson,
     writesFor, saveTotals, recordsAfter, saveRefusal, oldestSaveableYear,
     questionKinds, carryAnswers, ANSWERS_BY_KIND, removableDate, saveParts } from '../al-leave-plan.js';
-import { LOG_MAX_DAYS, LOG_MAX_ALLOWANCES, HELD_STATES, judgeUploads, logLists, logFields, planUndo, landedWrites, changedDays } from '../al-leave-log.js';
+import { LOG_MAX_DAYS, LOG_MAX_ALLOWANCES, HELD_STATES, judgeUploads, logLists, logFields, planUndo, landedWrites, changedDays, logCounts,
+    logBegan, uploadLogYears, oldestKeptLogYear } from '../al-leave-log.js';
 import { receiptWords, savedCounts } from '../al-leave-words.js';
 import { comparePerson, DAY_STATES } from '../al-leave-compare.js';
 import { getBaseShift, parseISODate, isSunday, isBankHoliday } from '../roster-data.js';
@@ -146,6 +147,16 @@ describe('what a Save writes, day by day', () => {
         const after = recordsAfter([], answered);
         assert.equal(consumesEntitlement(CEA, REST2, winnersByDate(after, CEA.name)), true);
         assert.equal(stateOf(compare(CEA, [leave(CEA, REST2)], after), REST2), 'match');
+    });
+
+    test('"free" over a day that already holds leave is named apart: the leave stays, costing nothing (audit, 16 Dec 2026)', () => {
+        const stored = AL(CEA, REST, { id: manualOverrideId(CEA.name, REST) });
+        const person = compare(CEA, [leave(CEA, REST), leave(CEA, REST2)], [stored]);
+        assert.deepEqual([stateOf(person, REST), stateOf(person, REST2)], ['free-in-app', 'rest-day'], 'premise');
+        const p = plan(person, [stored], { answers: new Map([[REST, 'free'], [REST2, 'free']]) });
+        assert.deepEqual(p.leftFree, [REST, REST2]);
+        assert.deepEqual(p.leftFreeHeld, [REST], 'only the day that holds leave');
+        assert.deepEqual(p.writes, []);
     });
 
     test('free-in-app: "swapped" rewrites the stored leave with the swap recorded; the stored record is what must still be there', () => {
@@ -751,6 +762,17 @@ describe('the Save button and the "after" figures', () => {
         assert.deepEqual(saveTotals(/** @type {any} */ (plans)), { days: 11, people: 1, added: 3, swapped: 1, overAbsence: 2, overShift: 4, rewritten: 1, removed: 0, allowances: 0 });
     });
 
+    test('recordsAfter: a removal takes only its leave rows — a record at its fixed id that is not leave stays, as it does in the Save (audit, 16 Dec 2026)', () => {
+        // A legacy manual leave at a random id beats an older shift at the fixed id: the day is app-only leave,
+        // and the removal deletes the leave row alone (al-leave-save.js → the fill). The "after" figures dropped
+        // the shift too.
+        const fixedShift = rec(CEA, WORK, 'shift', '06:00-14:00', { id: manualOverrideId(CEA.name, WORK) });
+        const legacy = AL(CEA, WORK, { id: 'legacy-random' });
+        const p = plan(compare(CEA, [], [fixedShift, legacy], CLERKS_SAVED), [fixedShift, legacy]);
+        assert.deepEqual(p.writes.map(w => [w.kind, w.replaces.map(r => r.id)]), [['remove', ['legacy-random']]], 'premise: a removal of the leave row');
+        assert.deepEqual(recordsAfter([fixedShift, legacy], p).map(r => r.id), [fixedShift.id]);
+    });
+
     test('recordsAfter keeps the replaced type and the leave year, and drops what the write replaces', () => {
         const legacy = AL(CEA, REST, { id: 'legacy-random' });
         const person = compare(CEA, [leave(CEA, REST)], [legacy]);
@@ -788,16 +810,38 @@ describe('what the logs already written say about a new file', () => {
         const j = judgeUploads({ logs: [other, log({ fileDigest: 'sha256:' + 'c'.repeat(64) })], file: file('2026-11-06T10:00:00Z') });
         assert.equal(j.older, false, 'a later save time on last year’s log does not make this year’s copy older');
         assert.equal(j.newest?.year, YEAR, 'nor is it this year’s newest');
-        assert.equal(j.sameFile, true);
         assert.equal(j.protectedKeys.has(`A. Example|${YEAR}-01-05`), true);
     });
 
-    test('a sheet for a year before last is a check only: its log would be cleared by the Save that wrote it', () => {
+    test('a sheet for a year before last is a check only: the logs that protect its first January are no longer kept', () => {
         assert.equal(oldestSaveableYear(TODAY), Number(TODAY.slice(0, 4)) - 1);
         const judged = judgeUploads({ logs: [], file: file('2026-11-06T10:00:00Z') });
         const old = { ...file('2026-11-06T10:00:00Z'), year: Number(TODAY.slice(0, 4)) - 2 };
         assert.equal(saveRefusal({ file: old, todayStr: TODAY, judged }), 'old-year');
         assert.equal(saveRefusal({ file: { ...old, year: Number(TODAY.slice(0, 4)) - 1 }, todayStr: TODAY, judged }), null, 'last year’s may still be saved');
+    });
+
+    // THE FIRST SAVE OF A NEW YEAR DELETED THE LOGS LAST YEAR'S SHEET STILL NEEDS (audit, 16 Dec 2026). In
+    // January last year's sheet can still be saved, and its check reads the year before's logs, which protect
+    // its first January days; the prune kept only the saveable years, so a day cancelled in the app came back.
+    describe('the logs every Save keeps are the ones the oldest saveable sheet reads', () => {
+        test('on every day of a year, nothing the oldest saveable sheet’s check reads is pruned', () => {
+            for (const today of ['2027-01-01', '2027-01-10', '2027-06-30', '2027-12-31']) {
+                const oldest = oldestSaveableYear(today);
+                assert.deepEqual(uploadLogYears(oldest), [oldest - 1, oldest], 'premise: a check reads its year and the year before');
+                assert.ok(uploadLogYears(oldest).every(y => y >= oldestKeptLogYear(today)), `${today}: every year it reads is kept`);
+                assert.equal(oldestKeptLogYear(today), oldest - 1, 'and nothing older is');
+            }
+        });
+
+        test('the case it broke: last year’s sheet, saved in January, still protects a January day the year before’s log brought into line', () => {
+            const today = '2027-01-10';
+            const sheet = { year: 2026, digest: 'sha256:' + 'c'.repeat(64), source: { clerksLastSaved: '2027-01-08T10:00:00Z' } };
+            const before = log({ year: 2025, clerksLastSaved: '2026-01-20T10:00:00Z', savedAt: { seconds: 100 }, inLine: ['A. Example|2026-01-14'] });
+            assert.equal(oldestSaveableYear(today), 2026, 'premise: the 2026 sheet can still be saved');
+            assert.ok(before.year >= oldestKeptLogYear(today), 'the 2025 log is kept by a Save made today');
+            assert.deepEqual([...judgeUploads({ logs: [before], file: /** @type {any} */ (sheet) }).protectedKeys], ['A. Example|2026-01-14']);
+        });
     });
 
     test('the protected days are every log’s days in line, less what its own undo took back', () => {
@@ -854,6 +898,63 @@ describe('what the logs already written say about a new file', () => {
         test('…but a log written AFTER the undo keeps its claim', () => {
             const undone = { ...A, undoneAt: { seconds: 150 }, undone: ['A. Example|2026-03-03'] };
             assert.equal(judge([undone, B]).protectedKeys.has('A. Example|2026-03-03'), true, 'B brought it back into line after the undo');
+        });
+    });
+
+    // A SAVE LOGGED LATE TOOK THE UNDO AWAY FROM A LATER SAVE (audit, 16 Dec 2026). Save A lands but its read
+    // after fails, so its log is written by the next check, stamped then; Save B, made in between, is logged
+    // at once. Ordered by `savedAt` alone, A read as the latest: its Undo was offered instead of B's, and once
+    // A was undone B's was never offered. Every comparison of a log's time now goes by when its Save BEGAN.
+    describe('a Save whose log was written late, by a later check', () => {
+        const at = (/** @type {number} */ seconds) => ({ seconds });
+        const A = log({ id: 'A', startedAt: at(1000), savedAt: at(1300), inLine: ['X. Example|2026-03-03'], added: ['X. Example|2026-03-03'] });
+        const B = log({ id: 'B', startedAt: at(1100), savedAt: at(1110), inLine: ['Y. Example|2026-04-07'], added: ['Y. Example|2026-04-07'] });
+        const judge = (/** @type {any[]} */ logs) => judgeUploads({ logs, file: file('2026-11-06T10:00:00Z') });
+
+        test('premise: A’s log was written after B’s, though A was saved first', () => {
+            assert.ok(A.savedAt.seconds > B.savedAt.seconds && A.startedAt.seconds < B.startedAt.seconds);
+        });
+
+        test('the Save made last is the one offered, and named the newest', () => {
+            for (const logs of [[A, B], [B, A]]) {
+                assert.equal(judge(logs).undoable?.id, 'B');
+                assert.equal(judge(logs).newest?.id, 'B');
+            }
+        });
+
+        test('one Undo: once B is undone nothing earlier is offered — and A undone first never hides B', () => {
+            assert.equal(judge([A, { ...B, undoneAt: at(1400), undone: B.added }]).undoable, null);
+            // The case that broke: A (offered by mistake) was undone, and B was never offered again.
+            assert.equal(judge([B, { ...A, undoneAt: at(1400), undone: A.added }]).undoable?.id, 'B');
+        });
+
+        test('an undo made between A’s Save and its late log takes A’s claim too', () => {
+            // Z, an earlier Save, is undone at 1200: after A was saved (1000), before its log (1300). A's day in
+            // line was read after the undo, but judged by when A's log was stamped it kept the day protected.
+            const Z = log({ id: 'Z', startedAt: at(500), savedAt: at(510), inLine: ['X. Example|2026-03-03'], added: ['X. Example|2026-03-03'],
+                undoneAt: at(1200), undone: ['X. Example|2026-03-03'] });
+            assert.equal(judge([Z, A]).protectedKeys.has('X. Example|2026-03-03'), false);
+        });
+
+        test('a removal made by a Save logged late is judged from when it began', () => {
+            // R removed the day at 1000 and was logged at 1300; L brought it back into line at 1150. L's claim stands.
+            const R = log({ id: 'R', startedAt: at(1000), savedAt: at(1300), removed: ['X. Example|2026-03-03'] });
+            const L = log({ id: 'L', startedAt: at(1150), savedAt: at(1160), inLine: ['X. Example|2026-03-03'] });
+            assert.equal(judge([R, L]).protectedKeys.has('X. Example|2026-03-03'), true);
+        });
+
+        test('logBegan: the earlier of the two, never a fast clock’s later one, and `savedAt` alone without a start', () => {
+            assert.equal(logBegan(A), 1_000_000);
+            assert.equal(logBegan({ startedAt: at(2000), savedAt: at(1300) }), 1_300_000, 'a start after the stamp changes nothing');
+            assert.equal(logBegan({ savedAt: at(1300) }), 1_300_000);
+            assert.equal(logBegan({ startedAt: at(1000) }), 0, 'no stamp, no time');
+        });
+
+        test('logCounts counts each list once, and changedDays is their sum', () => {
+            const l = { added: ['a', 'b'], removed: ['c'], allowances: ['d', 'e', 'f'] };
+            assert.deepEqual(logCounts(l), { added: 2, removed: 1, allowances: 3 });
+            assert.equal(changedDays(l), 6);
+            assert.deepEqual(logCounts(null), { added: 0, removed: 0, allowances: 0 });
         });
     });
 

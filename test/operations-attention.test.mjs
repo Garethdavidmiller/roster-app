@@ -61,9 +61,11 @@ test('a truncated count says how many errors were SEEN, with "+" — never "100+
     const [two] = buildAttentionItems({ errors: { count: 2, truncated: true } });
     assert.equal(two.badge, '2+');
     assert.equal(two.text, 'Unresolved errors: 2+');
-    // None seen, more not loaded: still an item, because absence would read as "nothing to do".
+    // None seen, more not loaded: still an item, because absence would read as "nothing to do" — and said in
+    // words, not "0+", which read as a typo (owner, 16 Dec 2026 — O2).
     const [none] = buildAttentionItems({ errors: { count: 0, truncated: true } });
-    assert.equal(none?.badge, '0+', 'a cap full of diagnostics is not a clean bill');
+    assert.equal(none?.badge, 'more to load', 'a cap full of diagnostics is not a clean bill');
+    assert.equal(none?.text, 'Unresolved errors: more to load');
 });
 
 // The chip on the Error Log's header is spelled by the same function (operations-errors.js), so the
@@ -71,7 +73,7 @@ test('a truncated count says how many errors were SEEN, with "+" — never "100+
 test('attentionBadge: empty only when known clean, a floor whenever entries were hidden', () => {
     assert.equal(attentionBadge(0), '');
     assert.equal(attentionBadge(3), '3');
-    assert.equal(attentionBadge(0, true), '0+');
+    assert.equal(attentionBadge(0, true), 'more to load', 'never "0+"');
     assert.equal(attentionBadge(2, true), '2+');
     assert.equal(attentionBadge(100, true), '100+');
     for (const [count, truncated] of [[0, false], [3, false], [0, true], [2, true]]) {
@@ -227,6 +229,8 @@ test('unchecked(): the item stays and says "couldn’t check" in neutral; a good
     const [link] = linksOf(container);
     const count = () => link.children.find((c) => typeof c === 'object' && c.tag === 'span' && c.className.includes('attn-count'));
     assert.equal(count().classList.contains('attn-count--unchecked'), false, 'premise: a real count wears the red');
+    // The strip's own name: the Error Log header's `errorlog-count-chip` would tie the two looks together.
+    assert.deepEqual(count().className.split(/\s+/).filter(Boolean).sort(), ['attn-count', 'card-year-chip']);
 
     strip.unchecked('resets');
     assert.equal(container.hidden, false, 'a failed check must not look like a clean queue');

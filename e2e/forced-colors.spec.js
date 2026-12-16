@@ -39,7 +39,8 @@
  * the pair whose fill is identical by design.
  */
 import { test, expect } from './fixtures.js';
-import { seedSession } from './helpers.js';
+import { seedSession, stubPerfReads, stubUsageReads, openRosterReview } from './helpers.js';
+import { CONFIG } from '../roster-data.js';
 import zlib from 'node:zlib';
 
 /** Decode a small 8-bit PNG to its raw pixels. */
@@ -494,5 +495,123 @@ test.describe('Windows High Contrast — the Trains stopping grid keeps its dots
             }
         }
         expect(drawn, 'premise: the grid draws full and half marks').toEqual({ stops: 4, some: 4 });
+    });
+});
+
+// ── OPERATIONS UNDER HIGH CONTRAST (drawing audit B1 and B2, 16 Dec 2026) ─────────────────────────────────────────────
+// The admin works Operations at a station PC, and Windows is where High Contrast lives. Satin draws nearly every
+// Operations control with a background and an inset shadow on `border: 0`: the theme repaints the one as Canvas and
+// drops the other, so "Upload Huddle", "Set up accounts", Reset, Set email, Skip all, the date fields and the rest
+// were bare words (measured: 0 px of edge each). And every Usage and App Speed bar is a background or a gradient, so
+// the theme left blank tracks — "By page" had nothing to compare. The page's first forced-colours rule (v28.82) sat
+// before the `border: 0` it answered and never applied, which is why this reads PIXELS: a rule can be present,
+// correct and beaten. operations-reports.css → "WINDOWS HIGH CONTRAST" has the recipe.
+
+/** Operations as the admin, every card open, with something in each. @param {import('@playwright/test').Page} page */
+async function opsEveryCardOpen(page) {
+    const now = Date.parse('2026-12-16T04:00:00Z');
+    await page.clock.setFixedTime(now);
+    await page.addInitScript(t => {
+        const w = /** @type {any} */ (window);
+        w.__E2E = Object.assign(w.__E2E || {}, { authUser: true,
+            docsByPath: { resetRequests: [{ id: 'S. Silva', memberName: 'S. Silva', requestedAt: t - 3600e3, count: 2, provisioned: true }] },
+            docs: [{ id: 'e1', memberName: 'X. Tester', page: 'admin.html', message: 'TypeError', stack: 'at save (admin.js:12)', appVersion: '29.40',
+                userAgent: 'Mozilla/5.0 (Linux; Android 14)', timestamp: t - 7200e3, resolved: false }] });
+    }, now);
+    await page.route(/getAccountSetupGaps|getSignInStats/, route => route.abort('failed'));   // hermetic
+    await seedSession(page, CONFIG.ADMIN_NAMES[0]);
+    await stubPerfReads(page);
+    await stubUsageReads(page);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('/operations.html');
+    expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
+        'the emulation did not take — this test would pass by not testing').toBe(true);
+    await expect(page.locator('#resetRequestsCountChip')).toHaveText('1');
+    await page.evaluate(() => {
+        for (const c of document.querySelectorAll('.card')) {
+            const body = c.querySelector('.card-collapsible-body');
+            if (body && !body.classList.contains('open')) /** @type {HTMLElement|null} */ (c.querySelector('.card-header-toggle'))?.click();
+        }
+    });
+    await expect(page.locator('#accountStatusContent .btn-acct-reset').first()).toBeVisible();
+    await expect(page.locator('#pageSpeedContent .speed-seg').first()).toBeVisible();
+    await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
+}
+
+test.describe('Windows High Contrast — Operations', () => {
+    test.skip(({ browserName }) => browserName !== 'chromium', 'forced-colors emulation is Chromium-only');
+
+    test('every act and every field keeps its edge', async ({ page }) => {
+        await opsEveryCardOpen(page);
+        await page.locator('#huddleFileInput').setInputFiles({ name: 'huddle.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 x') });
+        await stillPage(page);
+        const faults = [];
+        for (const sel of ['#huddleUploadBtn', '#huddleUploadCard .huddle-file-label', '#huddleUploadCard .date-trigger', '#rosterTypeTrigger', '#docLinksCheckBtn',
+            '#authSetupBtn', '#accountStatusContent .btn-acct-reset', '#accountStatusContent .email-set-btn', '#resetRequestsContent .btn-rr-clear',
+            '.error-actions .btn-action', '#pageSpeedContent .speed-toggle-btn:not(.speed-toggle-btn--on)']) {
+            const loc = page.locator(sel).first();
+            await expect(loc, `premise: "${sel}" is on screen`).toBeVisible();
+            const n = await edgePixels(page, loc);
+            if (n <= 100) faults.push(`${sel}: ${n} px of edge`);
+        }
+        expect(faults, `under forced colours these read as bare words:\n  ${faults.join('\n  ')}`).toEqual([]);
+    });
+
+    test('a chosen month still reads as chosen beside its edged neighbour', async ({ page }) => {
+        await opsEveryCardOpen(page);
+        await expectRings(page, [['App Speed\'s month', page.locator('#pageSpeedContent .speed-toggle-btn--on'),
+            page.locator('#pageSpeedContent .speed-toggle-btn:not(.speed-toggle-btn--on)')]]);
+    });
+
+    test('the roster review\'s acts keep their edge too', async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 812 });
+        await seedSession(page, CONFIG.ADMIN_NAMES[0]);
+        await openRosterReview(page);
+        await page.emulateMedia({ forcedColors: 'active' });
+        await stillPage(page);
+        const faults = [];
+        for (const sel of ['.roster-skip-all-btn', '.roster-download-pdf', '.roster-choice-btn:not(.is-chosen)', '#rosterApplyBtn', '.roster-cancel-btn']) {
+            const loc = page.locator(sel).first();
+            await expect(loc, `premise: "${sel}" is on screen`).toBeVisible();
+            const n = await edgePixels(page, loc);
+            if (n <= 100) faults.push(`${sel}: ${n} px of edge`);
+        }
+        expect(faults, `under forced colours these read as bare words:\n  ${faults.join('\n  ')}`).toEqual([]);
+    });
+
+    test('the Usage and App Speed bars keep their ink, and quick, a moment and slow are three shapes', async ({ page }) => {
+        await opsEveryCardOpen(page);
+        await stillPage(page);
+        /** The share of a box's pixels that are the theme's ink (CanvasText: far from Canvas). @param {import('@playwright/test').Locator} loc */
+        const inkShare = async loc => {
+            await loc.scrollIntoViewIfNeeded();
+            const { w, h, bpp, px } = decodePNG(await loc.screenshot({ scale: 'css' }));
+            const canvas = await page.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'background:Canvas'; document.body.append(d);
+                const c = getComputedStyle(d).backgroundColor.match(/\d+/g)?.map(Number) || [255, 255, 255]; d.remove(); return c; });
+            let n = 0;
+            for (let i = 0; i < w * h * bpp; i += bpp) if ([0, 1, 2].some(c => Math.abs(px[i + c] - canvas[c]) > 100)) n++;
+            return n / (w * h);
+        };
+        const usage = await inkShare(page.locator('#usageContent .usage-bar-row .usage-bar-fill').first());
+        expect(usage, `a Usage bar is ${Math.round(usage * 100)}% ink — blank under forced colours`).toBeGreaterThan(0.6);
+        const faults = [];
+        /** @type {Record<string, string>} */ const paint = {};
+        for (const tone of ['good', 'ok', 'bad']) {
+            const seg = page.locator(`#pageSpeedContent .speed-seg--${tone}`).filter({ visible: true }).first();
+            await expect(seg, `premise: App Speed draws a "${tone}" band`).toBeVisible();
+            const share = await inkShare(seg);
+            paint[tone] = share.toFixed(2);
+            if (share < 0.2) faults.push(`the "${tone}" band is ${Math.round(share * 100)}% ink`);
+            const key = page.locator(`#pageSpeedContent .speed-dot--${tone}`).first();
+            if (await key.count()) {
+                const k = await inkShare(key);
+                if (k < 0.2) faults.push(`the legend's "${tone}" dot is ${Math.round(k * 100)}% ink`);
+            }
+        }
+        expect(faults, faults.join('\n')).toEqual([]);
+        // Three SHAPES: solid, a hatch, a cross-hatch — told apart by how much of each is ink, the theme having taken the colour.
+        expect(new Set(Object.values(paint)).size, `the three bands paint alike: ${JSON.stringify(paint)}`).toBe(3);
+        expect(Number(paint.good), 'quick is the solid one').toBeGreaterThan(Number(paint.ok));
     });
 });

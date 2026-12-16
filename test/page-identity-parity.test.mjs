@@ -272,13 +272,8 @@ const MEANING = {
         'an answer about ANNUAL LEAVE (was this day swapped?), in leave\'s own colour, as on Admin': [
             '.roster-entry-swap-btn.is-on', '.roster-choice-btn[data-swap].is-chosen',
         ],
-        'an Other flavour: a kind of day, coloured as that kind of day': ['.roster-entry-flavour.is-on'],
-        'enter or skip an unreadable cell: green for the one that writes, grey for the one that does not': [
-            '.roster-choice-btn.is-chosen', '.roster-choice-btn--skip.is-chosen',
-        ],
-        'a choice the review has BLOCKED: sunken, because it cannot be acted on': [
-            '.roster-blocked .roster-choice-btn.is-chosen', '.roster-blocked .roster-choice-btn[data-swap].is-chosen',
-        ],
+        // The legacy fills of an Other flavour, an answer and a blocked answer went on 16 Dec 2026 (the Operations
+        // drawing audit): Satin's rules below restated every one of them, so none had painted anything since 2.5.
         // Satin's own since 2.5 (SATIN_ONLY_PLAN.md), at the end of operations-reports.css: the same meanings, said Satin's way.
         'Satin: a reading or a period you picked is RAISED PAPER in a sunken track, as the grade tabs — a leave answer\'s words in leave\'s colour': [
             'body.satinops .speed-toggle-btn--on', 'body.satinops .roster-choice-btn.is-chosen',

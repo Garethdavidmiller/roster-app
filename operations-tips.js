@@ -234,11 +234,12 @@ export const CARD_TIPS = {
                 { icon: '⎘', html: 'Use <strong>⎘ Copy details</strong> on any error to copy it formatted for diagnosis — the message, the page, the app version, the device and the time. It leaves out <strong>the name of the member it happened to</strong>: this card shows it, because unlike the Usage and App Speed cards it is not anonymous, but what you paste somewhere else does not need it.' },
             ]},
             { heading: 'Resolving errors', items: [
-                { icon: '✓', html: '<strong>Resolve</strong> marks an error as reviewed. It <strong>stays in the list</strong>, dimmed and below the unresolved ones, so you can see what you have already been through — up to 30 of them. It is not deleted immediately either: resolved errors are kept for 90 days, then deleted automatically.' },
+                { icon: '✓', html: '<strong>Resolve</strong> marks an error as reviewed. It <strong>stays in the list</strong>, dimmed — and moves below the unresolved ones the next time the card loads — so you can see what you have already been through — up to 30 of them. It is not deleted immediately either: resolved errors are kept for 90 days, then deleted automatically.' },
                 // operations-errors.js: the toolbar button re-reads and pulls the next batch; a single row's Resolve does not.
                 { icon: '☑️', html: '<strong>✓ Resolve all shown</strong> resolves every entry in the list at once, then loads the next batch — useful after a bad release.' },
                 { icon: '🔄', html: 'You don’t need to manually clean up the log — resolved errors expire on their own.' },
-                { icon: '➕', html: 'A count ending in <strong>+</strong> means more than 100 entries are unresolved, so not all of them have loaded. <strong>✓ Resolve all shown</strong> loads the rest; resolving one at a time does not.' },
+                // operations-errors.js `errorChipText`: a cut list with no counted error shown has no count (never "0+").
+                { icon: '➕', html: 'A count ending in <strong>+</strong> means more than 100 entries are unresolved, so not all of them have loaded. If none of those shown is an error, the card shows no count until the rest load. <strong>✓ Resolve all shown</strong> loads the rest; resolving one at a time does not.' },
             ]},
             { heading: 'What to act on', items: [
                 { icon: '⚠️', html: '<strong>Worth investigating:</strong> the same error from multiple people, or new errors appearing after a deployment.' },

@@ -62,12 +62,11 @@ import { isRdwEncoded, stripRdw } from './roster-review-states.js';
 import { parseISODate } from './roster-data.js';
 import { formatWeekdayDate } from './date-format.js';
 import { withSlowSaveNotice } from './slow-save.js';
+import { NO_SERVER_CODES as NO_SERVER } from './claim-retry.js';
 
 /** The code a Save refused for a day that changed since the read throws with. Its `days` name them. */
 export const IMPORT_CHANGED_CODE = 'roster-import/changed';
 
-/** How a transaction ends when it never reached the server. */
-const NO_SERVER = new Set(['unavailable', 'deadline-exceeded']);
 
 /** What the admin reads, after "Couldn't save — ", when this device's earlier saves have not reached
  *  the server in time and the part that deletes was never started (v25.95). */
