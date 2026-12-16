@@ -22,10 +22,10 @@ import { readSavedPeriod, hppEstKey, hppActualKey, hppModeKey, ytdSrcKey } from 
 import { parseSmartFloat } from './roster-data.js';
 import { fmt, fdList, fdLong } from './paycalc-format.js';
 import { skippedAdvice, unreadNote } from './paycalc-unread.js';
-import { hppPaidInTaxYear, periodsInTaxYear } from './paycalc-hpp-schedule.js';
+import { hppPaidInTaxYear, periodsInTaxYear, januaryPayslipInTaxYear } from './paycalc-hpp-schedule.js';
 import { paidInPeriodNum, _awardBackdateDate, awardLumpNonPremium, awardWindow } from './paycalc-backpay-accrual.js';
 import { resolveAuthoritativeRates } from './paycalc-backpay-state.js';
-import { resolveHppForPeriod, savedPeriodPension, readHppState, _hoursEstimate, premiumStillToEstimate } from './paycalc-hpp-reads.js';
+import { resolveHppForPeriod, savedPeriodPension, readHppState, _hoursEstimate, premiumStillToEstimate, estimateToStore } from './paycalc-hpp-reads.js';
 import { updatePriorHpp } from './paycalc-hpp-prior.js';
 /** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
 /** @typedef {import('./paycalc-periods.js').Period} Period */
@@ -55,8 +55,9 @@ export function hppFromYtdTaxable(taxablePayYtd, nonPremiumYtd) {
 
 /**
  * Non-premium LUMPS inside a Year to Date Taxable Pay figure that the app itself holds exactly —
- * otherwise the 'ytd' estimate takes 7.69% of each. Three are known: peer-training pay (extra BASIC — 2h per day at the period rate, the same
- * `peerDays × 2 × rate` computeGross uses); last year's Holiday Pay Premium, which lands on this
+ * otherwise the 'ytd' estimate takes 7.69% of each. Four are known: peer-training pay (extra BASIC — 2h per day at the period rate, the same
+ * `peerDays × 2 × rate` computeGross uses); a positive "Any other payslip adjustment" (its saved
+ * `otherAdj`, which is taxed pay and not premium — a negative one stays in); last year's Holiday Pay Premium, which lands on this
  * year's January payslip (`hppCarrier`); and the pay award's back-pay lump (`awardCarrier`). Each
  * of the two lumps is inside the figure only once the payslip carrying it is covered.
  *
@@ -74,8 +75,15 @@ export function hppFromYtdTaxable(taxablePayYtd, nonPremiumYtd) {
 export function knownYtdLumps({ covered, readSaved, rateFor, hppCarrier, priorHppAmount, awardCarrier = null, awardNonPremium = 0 }) {
   let sum = 0;
   for (const p of covered) {
-    const peer = Number(readSaved(p.num)?.data?.peer) || 0;
+    const data = readSaved(p.num)?.data;
+    const peer = Number(data?.peer) || 0;
     if (peer > 0) sum += peer * 2 * rateFor(p);
+    // "Any other payslip adjustment": added to pay and taxed, so it is inside Taxable Pay — and it is not
+    // premium pay (the card's own explainer: "expenses and bonuses are not included"; the hours route never
+    // counts it). A POSITIVE one comes out, or 7.69% was paid on a bonus or a refund; a NEGATIVE one stays
+    // in, because taking it out would ADD premium pay nobody earned (owner, 16 Dec 2026; extras audit O1).
+    const adj = Number(data?.otherAdj) || 0;
+    if (adj > 0) sum += adj;
   }
   if (hppCarrier && covered.some(p => p.num === hppCarrier.num)) sum += Math.max(0, priorHppAmount || 0);
   if (awardCarrier && covered.some(p => p.num === awardCarrier.num)) sum += Math.max(0, awardNonPremium || 0);
@@ -151,7 +159,9 @@ function _expectedNonPremiumYtd(ty) {
   // so it cannot come out. Nor can a year ON record whose premium the member has not recorded (no
   // confirmed figure and no estimate) — read as £0, it went uncaveated. A member with no payslip in
   // that year (premiumStillToEstimate's 'none') had none to record.
-  const _jan = covered.find(/** @param {Period} p */ p => p.payday.getMonth() === 0);
+  // This year's January payslip, from the one schedule (invariant 4) — inside the figure only once covered.
+  const _janOfYear = januaryPayslipInTaxYear(ty, getPeriods());
+  const _jan = _janOfYear && covered.some(/** @param {Period} p */ p => p.num === _janOfYear.num) ? _janOfYear : null;
   const _priorKnown = !!_paid && (!!_prior?.hasActual || (_prior?.amount ?? 0) > 0 || premiumStillToEstimate(_paid.taxYear) === 'none');
   const unrecordedPremium = (_jan && !_priorKnown && getProRateFactor(_jan) > 0) ? _jan : null;
   return { nonPremium, count: covered.length, upTo, unpricedAward, unrecordedPremium, unpriced: null, early: false };
@@ -265,6 +275,13 @@ function _hppNoteHtml(ty) {
   return `<strong>How it’s calculated (confirmed by Chiltern payroll):</strong> Your pay above basic — all your overtime, Rest Day Working, Sunday, Bank Holiday Overtime and Boxing Day pay, and the extra quarter on rostered Saturdays and bank holidays — × 7.69% (that’s 4 weeks' leave out of 52). Basic pay, London Allowance, peer training, expenses and bonuses are not included. This estimate covers the <strong>tax year ${ty.label}</strong> — Chiltern will pay it in <strong>January ${ty.hppPaidJan}</strong>, and it shows as <strong>Holiday Pay Premium</strong> on that payslip. The more of your payslips you enter above, the closer this gets to the full-year figure.`;
 }
 
+/** Store this year's estimate, or delete it when it rounds to nothing (`estimateToStore`, the one test) —
+ *  through the write gate, which refuses while anything is unread. @param {TaxYear} ty @param {number} hpp */
+function _keepEstimate(ty, hpp) {
+  const v = estimateToStore(hpp);
+  if (v != null) paySet(hppEstKey(ty), v); else payDel(hppEstKey(ty));
+}
+
 /** Render the current-year card from a NON-hours source and persist its figure to hppEstKey, used by the
  *  take-home and rollover like the hours figure; deleted at zero so an emptied source leaves no stale one.
  *  - 'ytd'   : derive a ROUGH premium figure from the Year to Date card's Taxable Pay (#ytdPay).
@@ -275,7 +292,7 @@ function _renderHppManual(ty, mode, { ytdRead = true } = {}) {
   const amountEl = document.getElementById('hppAmount');
   const basisEl  = document.getElementById('hppBasis');
   /** Store the figure, or delete it at zero — through the write gate, which refuses while anything is unread. @param {number} hpp */
-  const keep = (hpp) => { if (Math.round(hpp * 100) > 0) paySet(hppEstKey(ty), hpp.toFixed(2)); else payDel(hppEstKey(ty)); };
+  const keep = (hpp) => _keepEstimate(ty, hpp);
 
   if (mode === 'ytd') {
     // The Taxable Pay box is blank because its read failed: no figure, and never "fill in" the card.
@@ -341,7 +358,7 @@ function _renderHppManual(ty, mode, { ytdRead = true } = {}) {
   // 'exact' — the member's own figure.
   const exactEl = /** @type {HTMLInputElement|null} */ (document.getElementById('hppExactAmt'));
   const hpp     = Math.max(0, parseSmartFloat(exactEl?.value ?? '') || 0);
-  if (hpp > 0) paySet(hppEstKey(ty), hpp.toFixed(2)); else payDel(hppEstKey(ty));
+  keep(hpp);
   if (amountEl) amountEl.textContent = hpp > 0 ? fmt(hpp) : '£–';
   if (basisEl)  basisEl.textContent  = hpp > 0
     ? `Entered by you · due January ${ty.hppPaidJan}`
@@ -414,8 +431,7 @@ export function calcHPP({ hold = false, ytdRead = true } = {}) {
   // nobody chose, and the stored figure may be the member's own.
   const _choiceLost = _hppChoiceUnreadable.has(ty.label);
   if (_skipped.length === 0 && !_choiceLost) {
-    if (hpp > 0) paySet(hppEstKey(ty), hpp.toFixed(2));
-    else payDel(hppEstKey(ty));
+    _keepEstimate(ty, hpp);
   }
 
   // The status-word label ("Estimated" / self-contained form) was set up front via _hppLabelText.

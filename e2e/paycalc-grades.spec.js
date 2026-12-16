@@ -6,7 +6,7 @@
  * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows these tests sign
  * in as, which are chosen by shape and never written down (payroll-anonymity.test.mjs).
  */
-import { test, expect, withRosterRows } from './fixtures.js';
+import { test, expect, withRosterRows, appTab } from './fixtures.js';
 import { collectFatalErrors, seedSession, clickInView, isTouchProject } from './helpers.js';
 // The REAL pay tables, imported rather than restated: the unsupported-role block below asserts that
 // a CES is priced as a CES, and a literal rate there would go stale on the next award — or, worse,
@@ -530,4 +530,72 @@ test('paycalc: a CES period before the 2025 award says the rate before it is not
     // the member's rate today is 2026/27's (5 Dec 2026).
     await expect(page.locator('#rateYearLabel')).toContainText('2025/26 · post-rise rate');
     await expect(page.locator('#rateStepNote')).toBeHidden();
+});
+
+// ── WHAT FOLLOWS THE GRADE WITHOUT A SAVE (shell audit B3/B4, 16 Dec 2026) ─────────────────────────────────
+// A grade chosen in Settings re-prices the payslip at once (`_onGradeChange`), but two things on screen stayed on the
+// old grade until the payslip changed: the Settings header's £/hr, and the line saying a CES payslip pays the CEA
+// pension figure. A year the member has checked, so the header quotes a rate.
+test('paycalc: choosing CES by hand repaints the Settings header\'s £/hr and the CES pension note', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await page.clock.setFixedTime(new Date('2026-12-20T09:00:00Z'));
+    await seedSession(page, LONG_SERVING);
+    await page.addInitScript(({ pc }) => {
+        localStorage.setItem('myb_pc_ns_migrated', '1');
+        localStorage.setItem(`${pc}setup`, '1');
+        localStorage.setItem(`${pc}setup_2026_27`, '1');
+    }, { pc: LONG_SERVING_PC });
+    await page.goto('/paycalc.html?payday=2026-10-23');
+    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+    const cea = AWARD_RATES.cea['2026/27'].rate.toFixed(2), ces = AWARD_RATES.ces['2026/27'].rate.toFixed(2);
+    await expect(page.locator('#settingsHint'), 'premise: the header quotes the CEA rate').toHaveText(`✓ 2026/27 — £${cea}/hr`);
+    await expect(page.locator('#pensionCesNote'), 'premise: a CEA payslip has no CES note').toBeHidden();
+    await page.locator('#settingsToggle .collapse-chevron').click();
+    await page.locator('#gradeSelect').selectOption('ces');
+    await expect(page.locator('#hourlyRate'), 'premise: the payslip is re-priced').toHaveValue(ces);
+    await expect(page.locator('#settingsHint'), 'the header quoted the old grade’s rate over a CES payslip').toHaveText(`✓ 2026/27 — £${ces}/hr`);
+    await expect(page.locator('#pensionCesNote'), 'the CES payslip did not say its pension is the CEA figure').toBeVisible();
+    await page.locator('#gradeSelect').selectOption('roster');
+    await expect(page.locator('#settingsHint')).toHaveText(`✓ 2026/27 — £${cea}/hr`);
+    await expect(page.locator('#pensionCesNote'), 'a stale CES note stayed over a CEA payslip').toBeHidden();
+    expect(errors).toHaveLength(0);
+});
+
+// ── THE REFUSAL CARD'S DRAWER HAS A SESSION TO READ WITH (shell audit, technical debt) ─────────────────────
+// `_showUnsupportedRole` wired the drawer with no `authReady`, and with `establish: false` nothing started the
+// member's Firebase session on that path, so the drawer's Circular and Newsletter reads ran with no claim.
+test('paycalc: the unsupported-role card starts the member\'s session for the drawer\'s reads', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await seedSession(page, 'D. Minto');
+    await page.goto('/paycalc.html');
+    await expect(page.locator('#unsupportedGradeBanner')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => (/** @type {any} */ (window).__E2E?.signIns ?? []).map((/** @type {any} */ s) => s.email)),
+        { message: 'nothing signed the member in, so the drawer read with no claim' }).toContain('d.minto@myb-roster.local');
+    expect(errors).toHaveLength(0);
+});
+
+// ── ANOTHER TAB'S CHOICE OF GRADE IS READ HERE, AND ASKS NOTHING MID-VISIT (shell audit, technical debt) ────
+// The settings re-read on another tab's change ran as a first look, so it raised the grade question under the
+// member's finger part-way through a visit. It reads the grade — this payslip is re-priced — and asks nothing.
+test('paycalc: a grade chosen in another tab re-prices this one without raising the grade question', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await page.clock.setFixedTime(new Date('2026-12-20T09:00:00Z'));
+    await seedSession(page, LONG_SERVING);
+    await page.addInitScript(({ pc }) => {
+        localStorage.setItem('myb_pc_ns_migrated', '1');
+        localStorage.setItem(`${pc}setup`, '1');
+    }, { pc: LONG_SERVING_PC });
+    await page.goto('/paycalc.html?payday=2026-10-23');
+    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+    const pNum = await page.locator('#periodSelect').inputValue();
+    await expect(page.locator('#gradePrompt'), 'premise: the roster decides, nothing to ask').toBeHidden();
+    const b = await appTab(page.context());
+    await b.goto('/paycalc-guide.html');                           // any page of the app's: storage is shared
+    await b.evaluate(({ pc, n }) => {                              // another tab: CES from the payslip on screen
+        localStorage.setItem(`${pc}grade_from`, n);
+        localStorage.setItem(`${pc}grade`, 'ces');
+    }, { pc: LONG_SERVING_PC, n: pNum });
+    await expect(page.locator('#hourlyRate'), 'premise: this tab read the other tab’s grade').toHaveValue(AWARD_RATES.ces['2026/27'].rate.toFixed(2));
+    await expect(page.locator('#gradePrompt'), 'the question came up mid-visit, under the member’s finger').toBeHidden();
+    expect(errors).toHaveLength(0);
 });

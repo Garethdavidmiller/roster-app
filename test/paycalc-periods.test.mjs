@@ -685,12 +685,8 @@ describe('_bpAwardTaxYear', () => {
     test('returns 2026/27 for P62 (last period, offset 14)', () => {
         assert.equal(_bpAwardTaxYear(62).label, '2026/27');
     });
-
-    test('falls back to currentPeriodNum when fromPNum is 0', () => {
-        // Stub DOM so currentPeriodNum() returns P48 (2025/26)
-        global.document = { getElementById: () => ({ value: '48' }) };
-        assert.equal(_bpAwardTaxYear(0).label, '2025/26');
-    });
+    // (Its fallback to the viewed payslip for a falsy period number was dead in every card flow and
+    // went, with the case that pinned it — extras audit D8. The card asks `viewedAwardTaxYear`.)
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

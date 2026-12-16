@@ -43,7 +43,7 @@ import { payCalculatorPrices } from './pay-audience.js';
 import {
   getEffectiveContr, getLoggedMember, getPensionDefault,
   applyPensionOptOutUI, wirePensionControls, periodDefaultPension,
-  updateRateForPeriod, updateYtdForTaxYear, paintSettingsForYear,
+  updateRateForPeriod, updateYtdForTaxYear, paintSettingsForYear, paintSettingsHint,
   saveSettings, confirmSettings, loadSettings, settingsRead, wireSettingsCard,
 } from './paycalc-settings.js';
 import {
@@ -55,7 +55,8 @@ import { restoreHppState } from './paycalc-hpp.js';
 import { onBackPayChange, runCalcBackPay, refreshBackPayCard, syncBackPayForViewedYear } from './paycalc-backpay.js';
 import { initNavPanel } from './nav-panel.js';
 import { initCardCollapse, createLightbox, openCardNamedByHash, confirmDialog } from './overlay.js';
-import { registerServiceWorker } from './sw-register.js';
+import { registerServiceWorker, reloadWhenNotBusy } from './sw-register.js';
+import { writesInFlight } from './slow-save.js';
 import { initErrorReporter } from './error-reporter.js';
 import { initPasswordForce } from './password-force.js';
 import { recordUsage } from './usage-reporter.js';
@@ -65,7 +66,7 @@ import { initPaycalcLightboxes, initPaycalcAbout } from './paycalc-lightboxes.js
 import { minutesFieldText } from './paycalc-format.js';
 import { paintPayslipHeader, buildTyTabs, stampPaycalcPrintLine, periodFace, drawNowDot } from './paycalc-payslip-header.js';
 import { initYearCard } from './paycalc-year-card.js';
-import { hhmmDec, clampMins, _decHintEl, decPreview, wireIosTap, commitFocusedField, hoursTextToHM } from './paycalc-inputs.js';
+import { hhmmDec, clampMins, _decHintEl, decPreview, wireIosTap, commitFocusedField, hoursTextToHM, paintHoursWarning } from './paycalc-inputs.js';
 import { emptyPeriodData, readFormData, writeFormData, planSettingWrite } from './paycalc-form-data.js';
 import { planPeriodSave, periodSaveQuestion, fieldsOfUnits, formChangedSince } from './paycalc-period-merge.js';
 import { initTransferCard } from './paycalc-transfer-card.js';
@@ -92,6 +93,20 @@ import { setDisclosure, toggleHoursExtra, toggleHppNote, toggleBD, toggleActualM
 const paycalcDocsGate = (name) => () => !!name && getSession()?.name === name;
 
 /**
+ * IS THERE WORK ON SCREEN ONLY? Asked by a release's reload and by a notification tap (sw-register.js), as the
+ * other write pages ask theirs — Pay held neither, so either could throw away figures the device had refused
+ * (owner's call O1 on the shell audit, 16 Dec 2026). Pay saves on every keystroke, so a normal visit is NEVER
+ * busy; only these are: "⚠ Not saved" is up (the typed figures are on screen only — `_commit`), a merge
+ * question is open, or a merge answer is held for Try again (`_held`). An unread line with nothing held is
+ * not: nothing typed is waiting there, and a reload is the fresh read its Try again offers.
+ * MODULE-LEVEL, late-bound: the service worker is registered before the sign-in gate, and an in-place sign-in
+ * runs init() a second time, whose `registerServiceWorker` does nothing — so the first registration must ask
+ * whichever init() is current. Set past the gate (`init`).
+ * @type {() => boolean}
+ */
+let _payBusy = () => false;
+
+/**
  * Withhold the calculator from a role it has no confirmed rates for, and say why (`gradeForRole`'s
  * JSDoc): withheld, not captioned — a confident £ gets used. The drawer is wired, as a way out.
  * @param {any} member the signed-in teamMembers entry
@@ -106,6 +121,9 @@ function _showUnsupportedRole(member) {
     // About and the header logo, as on every page.
     const openAboutLightbox = initPaycalcAbout();
     initNavPanel({
+        // The drawer's Circular/Newsletter read needs the member's Firebase session, and with `establish: false`
+        // nothing else starts one on this path — so start it, as the allow path does (`_initErrorReporting`).
+        authReady: member?.name ? ensureNamedSession(member.name).catch(() => false) : Promise.resolve(),
         currentPage: 'paycalc',
         memberName:  member?.name || null,
         canReadDocuments: paycalcDocsGate(member?.name),
@@ -125,7 +143,14 @@ export function init() {
     // in-place sign-in runs: it starts once.
     import('./satin-dress-cards.js').then(m => m.startSatinPage('pay')).catch(err => console.error('[satin] could not start:', err));
 
-    registerServiceWorker();   // BEFORE the sign-in gate, as Operations/Link Designer: a signed-out view must still take an update
+    // BEFORE the sign-in gate, as Operations/Link Designer: a signed-out view must still take an update. Held while
+    // `_payBusy`, or while a write is on its way to the server (`writesInFlight` — the forced password change can
+    // open here); a field that commits only on leaving (the prior-year premium) is let go of first.
+    registerServiceWorker({
+        beforeReload: () => reloadWhenNotBusy(() => _payBusy() || writesInFlight() > 0,
+            () => { commitFocusedField(); window.location.reload(); }),
+        isBusy: () => _payBusy() || writesInFlight() > 0,
+    });
     // Tear down a lingering privileged Firebase identity whose local session has expired — BEFORE the
     // session guard's early return, as the expired path is exactly where one lingers. Fire-and-forget
     // and login-safe: a no-op on a valid session, and it stands down if a sign-in supersedes it.
@@ -337,6 +362,7 @@ export function init() {
      *  checked says to reload; a question is open) and the live region that speaks it — the rules are
      *  paycalc-save-line.js's. */
     const _line = createSaveLine();
+    _payBusy = () => _asking || !!_held || (!!_line.text && !unreadNow());   // the module's note says why
     const NOT_SAVED = '⚠ Not saved — try again';
     const NOT_SAVED_ASK = '⚠ Not saved — this payslip was also changed in another tab';
     /**
@@ -443,18 +469,40 @@ export function init() {
       calculate();
     }
 
-    // Another tab saved: bring this form up to its figures now, where nothing this tab changed is in
-    // the way. Only a prompt — `_savePeriod` checks storage itself, as a tab can miss the event.
+    // ── ANOTHER TAB WROTE (one listener, routed on the key — two each ran on another tab's clear(), `key: null`).
+    //
+    // A SETTING, or this year's Year to Date figures or their payslip: read them again, as Try again does (4 Dec
+    // 2026). Every settings save writes EVERY setting from this tab's screen (`saveSettings`), so a tab left open
+    // since the morning wrote its old tax code and old figures over the new ones at its next keystroke in any
+    // setting, and every payslip was priced on them. `again`: no grade question raised mid-visit (`loadSettings`).
+    // NOT while anything is unread: Try again is then the only read (`_loadAgain`, which reads the settings too),
+    // so a payslip nobody has read stays locked until it is pressed. AND NOT WHILE THE "NOT SAVED" LINE IS UP (5
+    // Dec 2026): the read reloads the whole payslip, and a write that failed keeps the typed work on screen only
+    // (`_commit`), so the figures under "⚠ Not saved" were thrown away, line and all, whenever another tab merely
+    // opened the page (it stamps a Year to Date source). The line's own Retry, or the next edit, saves and merges
+    // as `_savePeriod` does. A re-read also reloads the payslip, so nothing more is done for it.
+    //
+    // THE PAYSLIP ON SCREEN: bring this form up to its figures now, where nothing this tab changed is in the way.
+    // Only a prompt — `_savePeriod` checks storage itself, as a tab can miss the event.
     window.addEventListener('storage', (e) => {
-      const pNum = currentPeriodNum();
-      if (_asking || (e.key !== null && e.key !== periodKey(pNum))) return;
+      if (_asking) return;
+      const pNum = currentPeriodNum(), p = periodByNum(pNum);
+      const ty = p ? taxYearForPeriod(p) : null;
+      const watched = [...Object.values(SK), ...(ty ? [ytdPayKey(ty), ytdTaxKey(ty), ytdSrcKey(ty)] : [])];
+      if ((e.key === null || watched.includes(e.key)) && !unreadNow() && !_line.text) {
+        if (loadSettings({ again: true })) for (const repaint of Object.values(_sheets)) repaint();
+        onPeriodChange();
+        return;
+      }
+      if (e.key !== null && e.key !== periodKey(pNum)) return;
       const disk = lsGetChecked(periodKey(pNum));
       if (!disk.ok) return;                 // unread is not "cleared": the next save reads again
       const diskRaw = disk.value;
       if (diskRaw === _base.raw) return;
       const form = _readForm(pNum, diskRaw), suggested = _goldFields();
       const plan = planPeriodSave({ base: _base, diskRaw, form, suggested });
-      if (plan.kind === 'cleared' && !formChangedSince(_base, form, suggested)) { loadPeriodData(pNum); return; }
+      // Cleared elsewhere: the lump accrues from SAVED hours, so it re-prices as the write path below does.
+      if (plan.kind === 'cleared' && !formChangedSince(_base, form, suggested)) { loadPeriodData(pNum); runCalcBackPay(); return; }
       if (plan.kind !== 'write') return;   // a conflict, a clear over edits, or damage: the next save asks
       _base = { raw: diskRaw };
       _applyFromDisk(plan.data, plan.fromDisk);
@@ -462,23 +510,6 @@ export function init() {
       runCalcBackPay();
       calculate();
       updateRosterHint();
-    });
-    // Another tab changed a SETTING, or this year's Year to Date figures or their payslip: read them again, as Try
-    // again does (4 Dec 2026). Every settings save writes EVERY setting from this tab's screen
-    // (`saveSettings`), so a tab left open since the morning wrote its old tax code and old figures over the new ones
-    // at its next keystroke in any setting, and every payslip was priced on them. NOT while anything is unread: Try
-    // again is then the only read (`_loadAgain`, which reads the settings too), so a payslip nobody has read stays
-    // locked until it is pressed. AND NOT WHILE THE "NOT SAVED" LINE IS UP (5 Dec 2026): the read reloads the whole
-    // payslip, and a write that failed keeps the typed work on screen only (`_commit`), so the figures under
-    // "⚠ Not saved" were thrown away, line and all, whenever another tab merely opened the page (it stamps a Year to
-    // Date source). The line's own Retry, or the next edit, saves and merges as `_savePeriod` does.
-    window.addEventListener('storage', (e) => {
-      const p = periodByNum(currentPeriodNum());
-      const ty = p ? taxYearForPeriod(p) : null;
-      const watched = [...Object.values(SK), ...(ty ? [ytdPayKey(ty), ytdTaxKey(ty), ytdSrcKey(ty)] : [])];
-      if (_asking || unreadNow() || _line.text || (e.key !== null && !watched.includes(e.key))) return;
-      if (loadSettings()) for (const repaint of Object.values(_sheets)) repaint();
-      onPeriodChange();
     });
     /** A SETTING changed: carry only `fields` into this payslip's saved entries, then re-price (`autosave`
      *  would save the calendar's suggestion too). A CHECKED read, as `_savePeriod`'s. A write that reads back
@@ -624,11 +655,14 @@ export function init() {
     // ── CALCULATION ENGINE ── paycalc-calculate.js: the ONE price-and-paint pass for the payslip on screen. It is
     // handed what only this coordinator holds — the adjustment's sign, whether the Year to Date figures were read,
     // and the page's answer to a read refused while pricing — and applies no rule of its own.
-    const calculate = createCalculate({
+    const _priceAndPaint = createCalculate({
       adjNegative: () => _adjNegative,
       ytdRead: () => _ytdRead,
       becomeUnread: _becomeUnread,
     });
+    // Each hours box's "needs a number" line first (paycalc-inputs.js → `paintHoursWarning`): before EVERY price, so a
+    // payslip loaded, cleared or filled over an unreadable box takes its line down with it.
+    const calculate = () => { for (const { hId } of HM_PAIRS) paintHoursWarning(hId); _priceAndPaint(); };
 
     // ── PEER STEPPER ──────────────────────────────────────────────────────────────
     /** @param {number} delta */
@@ -781,6 +815,9 @@ export function init() {
       // The hourly rate is fixed by grade and read-only: reload the new grade's rate for this payslip.
       if (_gP) updateRateForPeriod(taxYearForPeriod(_gP), _gP);
       if (_pa && penUntouched) _pa.value = periodDefaultPension(_gP).toFixed(2);
+      // What else follows the grade on screen without a Save (shell audit B3/B4, 16 Dec 2026): the Settings header's
+      // £/hr, and the note that a CES payslip pays the CEA pension figure — each was left on the old grade's.
+      if (_gP) { paintSettingsHint(taxYearForPeriod(_gP), _gP); applyPensionOptOutUI(_gP); }
       // Recompute back pay for the NEW grade: its blob holds the old grade's award rates (calcBackPay re-enforces).
       runCalcBackPay();
       calculate();

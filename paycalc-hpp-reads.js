@@ -7,7 +7,8 @@
  *   pension a saved payslip is priced with (savedPeriodPension), the "from my payslips" estimate
  *   (_hoursEstimate), which premium a January payslip carries (resolveHppForPeriod, readPayslipHpp — read
  *   CHECKED, paycalc-unread.js rule 1), a year's saved amount source (readHppState, _sourceOf,
- *   _typedByMember), what a confirmed prior-year figure is stored AS (priorHppToStore), and whether a
+ *   _typedByMember), what an estimate and a confirmed prior-year figure are stored AS (estimateToStore,
+ *   priorHppToStore), and whether a
  *   year's premium is still the member's to estimate (premiumStillToEstimate — the January notice's reader).
  * Does NOT own: the card — what it shows, and when a figure is stored or deleted (paycalc-hpp.js →
  *   calcHPP; last year's block, paycalc-hpp-prior.js), or which payslip carries a year's premium
@@ -215,6 +216,17 @@ export function _hoursEstimate(ty, allPeriods) {
   });
 
   return { hpp: totalVar * HPP_FRACTION, totalVar, pCount, paidCount, usingActuals, skipped, unread, total: periods.length, missingPaid };
+}
+
+/**
+ * What an ESTIMATE of a year's premium (`hppEstKey`) is stored as: its 2dp figure, or null when it rounds to
+ * nothing — and a null means "store nothing" (this year's card deletes the key; last year's block keeps what
+ * it has). ONE test for "is there a premium", for every writer: this year's card asked `> 0` in its hours
+ * route and `Math.round(× 100) > 0` in its Year to Date route, so an estimate of £0.004 was stored as
+ * "0.00" by one and not the other (extras audit D5). @param {number} hpp @returns {string|null}
+ */
+export function estimateToStore(hpp) {
+  return Math.round(hpp * 100) > 0 ? hpp.toFixed(2) : null;
 }
 
 /**

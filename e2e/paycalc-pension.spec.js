@@ -82,6 +82,24 @@ test('paycalc: the pension opt-out holds across payslips and reloads', async ({ 
 // £0.00 — the lock ran after calculate(), with no recalc. The page read "£0.00 pension" over a
 // take-home that had taken one off, until the next keystroke silently corrected it. Probed by effect:
 // a recompute that changes nothing on screen must not move the £.
+// A PENSION OVER THE PAY IS FLAGGED UNDER THE BOX (pay audit G2, 16 Dec 2026): calculate() toggles
+// #pensionWarn, and no browser test held it.
+test('paycalc: a pension typed above the payslip\'s total pay shows the warning, and a normal one clears it', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await seedSession(page);
+    await seedMember(page);
+    await page.goto('/paycalc.html');
+    const amt = page.locator('#pensionAmt'), warn = page.locator('#pensionWarn');
+    await expect(amt).toBeVisible();
+    await expect(warn).toBeHidden();
+    await amt.fill('99999');
+    await expect(warn).toBeVisible();
+    await expect(warn).toContainText('The pension is more than this payslip’s total pay');
+    await amt.fill('150');
+    await expect(warn).toBeHidden();
+    expect(errors, 'Uncaught JS exceptions on the Pay Calculator').toHaveLength(0);
+});
+
 test('paycalc: an opted-out payslip with an old saved pension is priced at the £0 its field shows', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await seedSession(page);

@@ -65,6 +65,8 @@ test('buildSummaryRows: plain period → Total pay, tax, NI, take-home; no Regul
     assert.deepEqual(netRow(html), { label: 'Estimated take-home pay', val: '£1,550.00' });
     assert.ok(!html.includes('Regular pay'), 'no Regular pay row without bp/hpp');
     assert.ok(!html.includes('Pension contribution'), 'no pension row when pension = 0');
+    // …and no "Pay after pension deduction" either: with nothing taken it would repeat Total pay (pay audit G5).
+    assert.ok(!html.includes('Pay after pension deduction'), 'no pay-after-pension row when pension = 0');
 });
 
 test('buildSummaryRows: an over-collected year says a refund may be due — never a bare £0 tax', () => {
@@ -77,6 +79,12 @@ test('buildSummaryRows: an over-collected year says a refund may be due — neve
     for (const quiet of [{}, { taxRefund: 0 }, { taxRefund: 0.004 }]) {
         assert.ok(!/refund/.test(buildSummaryRows({ ...SUM_BASE, ...quiet })), 'no refund → no line');
     }
+    // A refund of pennies is still said (pay audit G4, 16 Dec 2026): the line's threshold is half a
+    // penny, not a pound — 50p over-collected is money the member is owed.
+    assert.match(buildSummaryRows({ ...SUM_BASE, usingCumulative: true, tax: 0, taxRefund: 0.5 }),
+        /tax refund of about £0\.50 may be due/);
+    assert.match(buildSummaryRows({ ...SUM_BASE, usingCumulative: true, tax: 0, taxRefund: 0.005 }),
+        /tax refund of about £0\.01 may be due/, 'half a penny is the threshold, and it rounds to a penny shown');
 });
 
 test('buildSummaryRows: pension present adds the deduction + pay-after-pension rows', () => {
@@ -271,6 +279,13 @@ describe('buildLoanLines', () => {
             zeroRow('Postgraduate Loan — no deduction: your repayment is under £1 this period (pay only just exceeds the Postgraduate Loan threshold, £1,615.38)'));
     });
 
+    test('pay EXACTLY at the threshold is not over it (pay audit G5, 16 Dec 2026)', () => {
+        // computeSL takes nothing on pay that only equals the threshold, so the row must not say the pay
+        // "exceeds" it. £2,260.38 is the penny-floored Plan 2 figure the row prints.
+        assert.equal(buildLoanLines({ ...LOAN, sacGross: 2260.38 }),
+            zeroRow('Student Loan — no deduction: pay after pension is under the Plan 2 threshold (£2,260.38 per period)'));
+    });
+
     test('Plan 5 before 2026/27 is named as not repayable yet — the table, not the label, decides', () => {
         const y25 = { ...LOAN, plan: 'plan5', planLabel: 'Plan 5', sl: getThresholds('2025/26').sl, tyLabel: '2025/26' };
         assert.equal(buildLoanLines(y25), zeroRow('Student Loan — Plan 5 is not repayable in 2025/26 (repayments begin April 2026)'));
@@ -440,6 +455,19 @@ test('buildActualCheck: quiet when empty; band boundaries; direction named', () 
     assert.match(far, /£100\.00 less/, 'direction: payslip pays less');
     assert.match(far, /absence, back pay, a payroll correction, or a student loan deduction that isn’t on the payslip/);
     assert.ok(!/check-ok/.test(far), 'a large gap is not a green line');
+});
+
+// THE BANDS' EDGES ARE INCLUSIVE (pay audit G5, 16 Dec 2026): exactly £2.00 out is still payroll
+// rounding, and exactly £25.00 out is still "Close". Both are whole pennies in floating point.
+test('buildActualCheck: £2.00 exactly is rounding, £25.00 exactly is close — the edges belong to the band below', () => {
+    assert.match(buildActualCheck(2902, 2900), /check-ok/, '£2.00 out is inside the rounding band');
+    assert.match(buildActualCheck(2902, 2900), /within £2\.00/);
+    assert.match(buildActualCheck(2902.01, 2900), /check-near/, 'a penny past it is not');
+    assert.match(buildActualCheck(2925, 2900), /^<div class="check-actual-line check-near">Close — /, '£25.00 out is close');
+    assert.doesNotMatch(buildActualCheck(2925.01, 2900), /Close — /, 'a penny past it is not');
+    // The same edge on the unrecognised-code branch.
+    assert.match(buildActualCheck(2925, 2900, { taxCode: 'OT', recognised: false, pension: 0 }), /Close — /);
+    assert.doesNotMatch(buildActualCheck(2925.01, 2900, { taxCode: 'OT', recognised: false, pension: 0 }), /Close — /);
 });
 
 // THE ESTIMATE'S OWN SETTINGS COME FIRST (v24.87). A colleague's estimate ran £111.51 over her
@@ -652,5 +680,21 @@ describe('buildActualCheck quotes the tax code as the payslip prints it (v24.96)
         assert.match(buildActualCheck(2800, 2993.40, { taxCode: '1257L', recognised: true, pension: 0 }), /<strong>1257L<\/strong>/);
         assert.match(buildActualCheck(2800, 2993.40, { taxCode: 'BR', recognised: true, pension: 0 }), /<strong>BR<\/strong>/);
         assert.doesNotMatch(buildActualCheck(2800, 2993.40, { taxCode: '<b>1257L</b>', recognised: true, pension: 0 }), /<b>/);
+    });
+    // THE SLASH, DASH AND BRACKETS A PAYSLIP PRINTS are read by readTaxCode on purpose, and were never
+    // quoted back (pay audit, 16 Dec 2026): "1257L/M1" fell to "the tax code in Your Settings".
+    test('a marker after a slash, a dash or in brackets is quoted as its own word', () => {
+        assert.match(buildActualCheck(2800, 2993.40, { taxCode: '1257L/M1', recognised: true, pension: 0 }), /<strong>1257L M1<\/strong>/);
+        assert.match(buildActualCheck(2800, 2993.40, { taxCode: '1257L-W1', recognised: true, pension: 0 }), /<strong>1257L W1<\/strong>/);
+        assert.match(buildActualCheck(2800, 2993.40, { taxCode: '1257L(MONTH1)', recognised: true, pension: 0 }), /<strong>1257L \(MONTH1\)<\/strong>/);
+        assert.doesNotMatch(buildActualCheck(2800, 2993.40, { taxCode: '1257L/<b>', recognised: true, pension: 0 }), /<b>/,
+            'a slash lets no markup through');
+        assert.doesNotMatch(buildActualCheck(2800, 2993.40, { taxCode: '1257L/"X', recognised: true, pension: 0 }), /"X/);
+    });
+    test('the zero-not-O and ends-in-a-letter hints read the code, not its marker', () => {
+        assert.doesNotMatch(taxCodeNotRecognised('1182/MONTH1').row, /letter O/, 'the O of MONTH is no typo for 0T');
+        assert.match(taxCodeNotRecognised('1182/MONTH1').row, /ends in a letter/);
+        assert.match(taxCodeNotRecognised('OT/M1').row, /<strong>OT M1<\/strong>.*letter O/);
+        assert.doesNotMatch(buildActualCheck(2800, 3033.40, { taxCode: '1182/MONTH1', recognised: false, pension: 0 }), /letter O/);
     });
 });

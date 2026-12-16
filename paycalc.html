@@ -373,7 +373,7 @@
         <!-- On a payslip worked as a CES only (applyPensionOptOutUI, paycalc-settings.js): the figure is
              the CEA one, because no CES payslip's pension line is on record (VAL-PAY-007). -->
         <div class="field-hint" id="pensionCesNote" hidden>The app hasn&rsquo;t seen a CES payslip&rsquo;s pension yet, so this starts at the CEA figure. If the &ldquo;Smart RPS CR Scheme&rdquo; line on your payslip is different, type that here &mdash; it&rsquo;s kept for this payslip.</div>
-        <div id="pensionWarn" class="val-warn" role="alert" aria-live="polite"><span aria-hidden="true">⚠</span> The pension is more than this payslip’s total pay — check the amount</div>
+        <div id="pensionWarn" class="val-warn" role="alert"><span aria-hidden="true">⚠</span> The pension is more than this payslip’s total pay — check the amount</div>
         <label class="toggle-row">
           <input type="checkbox" id="pensionOptOutCheck">
           <span class="toggle-row-text">I’m <strong>not in the pension scheme</strong></span>
@@ -717,6 +717,7 @@
           <button type="button" id="peerMinus" aria-label="Decrease peer-training days">−</button>
           <div class="stepper-val" id="peerVal" role="status" aria-live="polite" aria-label="Peer-training days">0</div>
           <button type="button" id="peerPlus"  aria-label="Increase peer-training days">+</button>
+          <span class="stepper-unit" aria-hidden="true">days</span>
         </div>
       </div>
 
@@ -931,7 +932,7 @@
            v18.50 re-adds it PERIOD-GATED): calculate() unhides it only while the viewed payslip
            is the January one that carries HPP (_hppTy) — as a permanent paragraph it read wrong
            on every other payslip (owner, Jul 2026). -->
-      <div class="field-hint" id="ytdJanHppHint" hidden style="padding-top:4px">This is the January payslip your <strong>Holiday Pay Premium</strong> lands on — enter the confirmed figure from it in the <strong>Holiday Pay Premium</strong> card.</div>
+      <div class="field-hint field-hint--gap" id="ytdJanHppHint" hidden>This is the January payslip your <strong>Holiday Pay Premium</strong> lands on — enter the confirmed figure from it in the <strong>Holiday Pay Premium</strong> card.</div>
 
     </div>
   </div>
@@ -964,7 +965,7 @@
           <div class="hpp-amount" id="priorHppAmt">£–</div>
           <div class="hpp-basis" id="priorHppBasis"></div>
         </div>
-        <div class="field" style="margin-bottom:12px">
+        <div class="field field--gap">
           <label for="priorHppActualInput">Confirmed amount — January payslip</label>
           <div class="pfx">
             <span class="pfx-sym">£</span>
@@ -983,8 +984,8 @@
            Figures card, or a figure the member enters themselves. Mirrors the back-pay card's
            compute/enter toggle. -->
       <div class="field" id="hppModeRow">
-        <label>Where should this year’s estimate come from?</label>
-        <div class="hpp-mode-toggle" role="radiogroup" aria-label="Holiday Pay Premium amount source">
+        <label id="hppModeName">Where should this year’s estimate come from?</label>
+        <div class="hpp-mode-toggle" role="radiogroup" aria-labelledby="hppModeName">
           <!-- Each option shows its CURRENT figure on the right (v18.40 — filled by calcHPP via
                _updateModeAmounts on every recompute) so the choice is informed, not blind. -->
           <label class="hpp-mode-opt"><input type="radio" name="hppMode" id="hppModeHours" value="hours" checked> <span class="hpp-mode-text">From your payslips in the calculator — most accurate</span> <span class="hpp-mode-amt" id="hppModeHoursAmt"></span></label>
@@ -1045,8 +1046,8 @@
       <!-- Amount source (v17.86): compute the lump from your hours, OR enter the actual figure from
            your payslip (the default for a prior, already-paid year). -->
       <div class="field" id="bpModeRow" hidden>
-        <label>Where should this figure come from?</label>
-        <div class="bp-mode-toggle" role="radiogroup" aria-label="Back pay amount source">
+        <label id="bpModeName">Where should this figure come from?</label>
+        <div class="bp-mode-toggle" role="radiogroup" aria-labelledby="bpModeName">
           <label class="bp-mode-opt"><input type="radio" name="bpMode" id="bpModeCompute" value="compute"> Work it out from your hours</label>
           <!-- The manual option is DISABLED while the paid-in payslip is still in the future
                (v18.48) — there is no printed figure to copy until it exists; calcBackPay owns the
@@ -1081,8 +1082,8 @@
       <div class="field-hint" id="bpRatesLine" style="display:none"></div>
 
       <div class="field" id="bpRateField">
-        <label>Hourly rate</label>
-        <div class="field-pair">
+        <label id="bpRateName">Hourly rate</label>
+        <div class="field-pair" role="group" aria-labelledby="bpRateName">
           <div class="pfx field-col">
             <span class="pfx-sym">£</span>
             <input type="text" id="oldRate" aria-label="Old hourly rate" placeholder="Old" inputmode="decimal" autocomplete="off" enterkeyhint="done">
@@ -1096,8 +1097,8 @@
       </div>
 
       <div class="field" id="bpLondonField">
-        <label>London Allowance <span class="note">a payslip</span></label>
-        <div class="field-pair">
+        <label id="bpLondonName">London Allowance <span class="note">a payslip</span></label>
+        <div class="field-pair" role="group" aria-labelledby="bpLondonName">
           <div class="pfx field-col">
             <span class="pfx-sym">£</span>
             <input type="text" id="oldLondon" aria-label="Old London Allowance" placeholder="Old" inputmode="decimal" autocomplete="off" enterkeyhint="done">
@@ -1109,9 +1110,10 @@
           </div>
         </div>
       </div>
-      <!-- Shown when an Old/New pair is inverted (likely swapped boxes) — otherwise the card
-           would silently show nothing, with no clue why -->
-      <div class="field-hint" id="bpOrderWarn" style="display:none" role="status">The New figure should be higher than the Old figure — check the boxes aren’t swapped.</div>
+      <!-- Shown when the London Allowance pair is inverted (likely swapped boxes) and the rate pair
+           is not: the lump is then priced without its London part, and nothing else says so. An
+           inverted RATE pair is said by the story and the notice (calcBackPay's 'rate-order'). -->
+      <div class="field-hint" id="bpOrderWarn" style="display:none" role="status">The new London Allowance should be higher than the old one — check the two boxes aren’t swapped. Until then, the London Allowance part is left out of the lump sum.</div>
       </div><!-- /bpComputeFields -->
       <!-- Total shown first — it's the headline figure (the lump sum on one payslip) -->
       <div class="hpp-result" id="backPayTotal" style="display:none">
@@ -1120,7 +1122,7 @@
         <div class="hpp-basis" id="backPayTotalBasis"></div>
       </div>
       <!-- Period selector — appears once total is calculated -->
-      <div class="field" id="backPayPeriodWrap" style="display:none;margin:0 0 12px">
+      <div class="field field--gap" id="backPayPeriodWrap" style="display:none">
         <label for="backPayPeriod">Which payslip carries this lump sum?</label>
         <select id="backPayPeriod">
           <option value="">— select when the lump sum will land —</option>

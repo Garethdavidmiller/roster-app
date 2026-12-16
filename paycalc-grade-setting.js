@@ -329,9 +329,11 @@ function renderGradeRosterLine() {
  * on its days. Only while the roster decides (a grade chosen by hand is the grade prompt's business)
  * and only for a member the page prices. Painted on load; "OK" remembers the change on this device
  * (SK.gradeNote) and gives way to a line saying where the dates live, which takes focus — the button
- * just pressed is gone, as with the grade prompt's answers.
+ * just pressed is gone, as with the grade prompt's answers. `mayShow` as the grade prompt's: a re-read part-way
+ * through a visit (another tab changed a setting) may take the note down, never put it up.
+ * @param {boolean} [mayShow]
  */
-function renderGradeNote() {
+function renderGradeNote(mayShow = true) {
   const box = document.getElementById('gradeNote');
   if (!box?.dataset || box.dataset.answered) return;
   const m = getLoggedMember();
@@ -339,6 +341,7 @@ function renderGradeNote() {
     ? gradeChangeNote(rosterStretchesOnScreen(), new Date())
     : null;
   if (!note || lsGet(SK.gradeNote) === note.key) { box.hidden = true; return; }
+  if (!mayShow && box.hidden) return;
   const text = document.getElementById('gradeNoteText');
   const ok = document.getElementById('gradeNoteOk');
   const done = document.getElementById('gradeNoteDone');
@@ -365,8 +368,12 @@ function renderGradeNote() {
 /**
  * Build (and set) the "from which payslip?" control under the Grade box — the pension opt-out's
  * shape, because it is the same kind of question. Shown only while a grade is chosen by hand: the
- * roster needs no date, it has its own. Re-opening Settings shows the payslip ON RECORD (never
- * before the first one the member can see); otherwise it names the payslip on screen, or before the
+ * roster needs no date, it has its own. Re-opening Settings shows the payslip ON RECORD — one before
+ * the first the member can see included, offered ahead of the list as the opt-out's and the loan stop's
+ * are (`offerRecordedPayslip`), so it is KEPT by the next save, one rule for every dated setting. It was
+ * clamped to the first payslip on the list, and the next settings save re-dated the grade to it (shell
+ * audit, owner's call O3, 16 Dec 2026). A grade with no date yet (saved before grades had dates, until
+ * `loadGradeSetting` converts it) names the first payslip on the list. Otherwise it names the payslip on screen, or before the
  * selector exists the one being earned today. That last is what a page LOAD builds it with, because
  * loadSettings runs before the payslip selector exists — so a grade chosen for the first time
  * rebuilds it at the moment of choosing (`saveGradeSetting`), when the payslip on screen is known.
@@ -379,7 +386,7 @@ function buildGradeFromSelect(setting) {
   sel.innerHTML = '';
   appendPayslipOptions(sel, vis);
   const chosen = setting.grade !== FROM_ROSTER && !!GRADES[setting.grade];
-  const recorded = chosen ? Math.max(setting.from || 0, vis[0]?.num ?? 0) : null;
+  const recorded = chosen ? (setting.from || vis[0]?.num || null) : null;
   offerRecordedPayslip(sel, recorded);
   sel.value = String(recorded ?? (currentPeriodNum() || todaysPeriodNum()));
   gradeFromShown();
@@ -450,10 +457,13 @@ export function saveGradeSetting(pNum) {
  *
  * A grade the member CHOSE outranks the roster, so one the roster disagrees with is ASKED about here (owner,
  * 10 Nov 2026) — the only moment the prompt may appear. With the roster deciding, a change of grade on it is
- * SAID, once, instead: there is nothing to ask.
+ * SAID, once, instead: there is nothing to ask. `mayAsk: false` is a re-read part-way through a visit (another
+ * tab changed a setting — paycalc-settings.js → `loadSettings`'s `again`), which may take either down but
+ * never raises one under the member's finger.
+ * @param {{ mayAsk?: boolean }} [o]
  * @returns {boolean} false when storage refused a read — nothing was converted or painted
  */
-export function loadGradeSetting() {
+export function loadGradeSetting({ mayAsk = true } = {}) {
   // A load reads storage afresh: the cache is only ever a copy of what was last loaded or saved.
   invalidateGrade();
   // CHECKED reads (paycalc-unread.js): a refused read of the date took a dated grade for an undated one
@@ -487,7 +497,7 @@ export function loadGradeSetting() {
   /** @type {HTMLSelectElement} */ (document.getElementById('gradeSelect')).value = setting.grade;
   buildGradeFromSelect(setting);
   renderGradeRosterLine();
-  renderGradePrompt(true);
-  renderGradeNote();
+  renderGradePrompt(mayAsk);
+  renderGradeNote(mayAsk);
   return true;
 }

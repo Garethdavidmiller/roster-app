@@ -158,7 +158,10 @@ describe('constants', () => {
     assert.equal(awardRatesFor('cea', '2025/26').pre, 20.06);
     assert.equal(awardRatesFor('cea', '2099/00'), null);        // unknown year
     assert.equal(awardRatesFor('ces', '2025/26').pre, null);    // CES 2024/25 rate not on record
-    assert.equal(awardRatesFor('zzz', '2025/26').rate, 20.74);  // unknown grade → CEA, never throws
+    // An unknown grade has no rates — never CEA's in its place (invariant 13; pay audit, 16 Dec 2026).
+    assert.equal(awardRatesFor('zzz', '2025/26'), null);
+    assert.equal(awardRatesFor('constructor', '2025/26'), null, 'an inherited name is not a grade');
+    assert.equal(awardRatesFor('cea', 'toString'), null, 'nor an inherited name a year');
   });
 
   test('getRateForPeriod: CEA 2025/26 mid-year step at 24 Oct 2025 (£20.06 → £20.74)', () => {
@@ -556,6 +559,43 @@ describe('computeSL', () => {
     assert.equal(computeSL(gross, 'plan1', T25.sl), 100);
   });
 
+  // ── A WHOLE-POUND DEDUCTION IS NOT LOST TO FLOATING POINT (pay audit B1, 16 Dec 2026) ──────────
+  //
+  // When pay after the pension is EXACTLY a whole £100 over the threshold, 9% of the excess is a
+  // whole pound — and the subtraction lands a hair below it (4169.23 − 2069.23 is
+  // 2099.9999999999995), so a bare Math.floor took £1 too little. Pinned through `pricePayslip`,
+  // the one pipeline both the payslip on screen and the year so far use, on the auditor's boundary
+  // sweep: 5 pensions × 40 whole-£100 excesses × every undergraduate plan × both years, of which 330
+  // came out £1 low before the fix.
+  test('a deduction that is exactly a whole pound is taken in full — computeSL', () => {
+    assert.equal(computeSL(4169.23, 'plan1', T26.sl), 189, '£2,100.00 over £2,069.23 at 9% is £189');
+  });
+
+  test('…and through pricePayslip, on every whole-£100 boundary', () => {
+    const wrong = [];
+    for (const label of ['2025/26', '2026/27']) {
+      const th = getThresholds(label);
+      for (const [plan, { t, r }] of Object.entries(/** @type {Record<string, {t:number, r:number}>} */ (th.sl))) {
+        if (plan === 'postgrad') continue;
+        const thP = Math.floor(t * 100);
+        for (const pensionP of [0, 14736, 15074, 15186, 15477]) for (let k = 1; k <= 40; k++) {
+          const sacP = thP + k * 10000;           // exactly k × £100 over
+          const gross = (sacP + pensionP) / 100, pension = pensionP / 100;
+          const want = Math.round(k * 100 * r); // 9% (or 6%) of a whole £100 is a whole pound
+          const got = pricePayslip({ gross, pension, taxCode: '1257L', thresholds: th, plan, pgLoan: false }).sl;
+          if (got !== want) wrong.push(`${label} ${plan} gross £${gross.toFixed(2)} pension £${pension.toFixed(2)}: £${got}, want £${want}`);
+        }
+      }
+    }
+    assert.deepEqual(wrong.slice(0, 5), [], `${wrong.length} boundary payslips lost £1 to floating point`);
+  });
+
+  test('a named case on the pipeline: £2,719.97 less £150.74 pension, Plan 1 in 2026/27, takes £45', () => {
+    // £2,569.23 after the pension is £500.00 over £2,069.23; 9% of that is £45 — a bare floor took £44.
+    const r = pricePayslip({ gross: 2719.97, pension: 150.74, taxCode: '1257L', thresholds: T26, plan: 'plan1', pgLoan: false });
+    assert.equal(r.sl, 45);
+  });
+
 });
 
 // ── WHAT THE PAYSLIP ON SCREEN IS PRICED ON: takeHomeInputs, then pricePayslip (test audit, 7 Nov 2026)
@@ -727,15 +767,19 @@ describe('takeHomeInputs — what the payslip on screen is priced on, and the pr
   // the rollover note in paycalc-periods.js says why a year may leave it — calculate() read "still
   // deducted" and priced the loan back onto every payslip, with nothing on screen to say so.
   test('the student-loan stop is read from storage when the select cannot show it', () => {
-    const stop = (/** @type {string|undefined} */ shown, /** @type {string|null} */ stored, /** @type {number} */ num) => {
+    const stop = (/** @type {string|null|undefined} */ shown, /** @type {string|null} */ stored, /** @type {number} */ num) => {
       const r = inputs({ p: { num }, slStopShown: shown, slStopStored: stored });
       assert.equal(r.pricing.slPaidOff, r.slPaidOff, 'the pricing is handed the stop worked out here');
       return { slStopFrom: r.slStopFrom, slPaidOff: r.slPaidOff };
     };
     assert.deepEqual(stop('57', '57', 58), { slStopFrom: 57, slPaidOff: true }, 'the ordinary case');
-    assert.deepEqual(stop('', '47', 58), { slStopFrom: 47, slPaidOff: true },
-      'a stop the list no longer offers is still in force');
+    assert.deepEqual(stop(null, '47', 58), { slStopFrom: 47, slPaidOff: true },
+      'a stop the list no longer offers (the select holds no choice) is still in force');
     assert.deepEqual(stop('', '', 58), { slStopFrom: 0, slPaidOff: false }, '"No — still deducted"');
+    // A CHOSEN "No" is an answer, not a blank (pay audit, 16 Dec 2026): when saving it is refused the
+    // record still holds the old stop, and the price must follow the screen, not the record.
+    assert.deepEqual(stop('', '47', 58), { slStopFrom: 0, slPaidOff: false },
+      '"No — still deducted" on screen wins over a stored stop');
     assert.deepEqual(stop('57', null, 58), { slStopFrom: 57, slPaidOff: true },
       'a browser that cannot store still follows the select');
     assert.deepEqual(stop(undefined, '57', 58), { slStopFrom: 57, slPaidOff: true }, 'a page with no select follows the record');
@@ -937,6 +981,23 @@ describe('computeTax', () => {
     approx(tax, 3020.00, '0T additional-rate boundary');
   });
 
+  // THE WHOLE-POUND FLOOR ON TAXABLE PAY IS NOT LOST TO FLOATING POINT (pay audit B1, 16 Dec 2026). On a
+  // code whose allowance is whole pounds (0T, S0T), gross £2,048.14 less pension £48.14 is stored as
+  // 1999.9999999999998: a bare floor made it £1,999 taxable and £399.80 tax, where HMRC takes £400.00.
+  // The three pairs are every whole-£100 case from £1,000 to £2,800, with a pension under £200, that
+  // floating point stores short.
+  // Through pricePayslip, the pipeline the payslip and the year so far share.
+  test('0T: taxable pay that is a whole pound is not floored a pound short', () => {
+    for (const [gross, pension, want] of [[2048.14, 48.14, 400], [1024.07, 24.07, 200], [2048.16, 148.16, 380]]) {
+      const r = pricePayslip({ gross, pension, taxCode: '0T', thresholds: T26, plan: 'none', pgLoan: false });
+      assert.equal(r.tax, want, `0T on £${gross} less £${pension}`);
+    }
+    // The Scottish route floors the same taxable figure: S0T's starter band (19%) on £2,000.00 must not
+    // read £1,999 either — it equals the S0T tax on a clean £2,000.
+    const s = pricePayslip({ gross: 2048.14, pension: 48.14, taxCode: 'S0T', thresholds: T26, plan: 'none', pgLoan: false });
+    assert.equal(s.tax, computeTax(2000, 'S0T', T26).tax);
+  });
+
   test('0T past the additional-rate boundary: the 45% band is reached, at TAXABLE £125,140', () => {
     // The third branch of the rUK bands, which no other case reaches. £10,000 of taxable pay on 0T:
     //   basic   £37,700 ÷ 13             = £2,900.00         × 20% = £580.00
@@ -969,6 +1030,19 @@ describe('computeTax', () => {
     //   £1,498.619231 to the Higher top, + (£9,626.153846 − £4,802.307692) × 45% = £2,170.730769,
     //   + (£10,000 − £9,626.153846) × 48% = £179.446154 → £3,848.796154 → £3,848.79
     assert.equal(computeTax(10000, 'S0T', T26).tax, 3848.79);
+  });
+
+  // S0T HAS NO TAX-FREE PAY ON THE CUMULATIVE PATH TOO (pay audit G3, 16 Dec 2026). "S0T" also reads as
+  // a numeric code (S, 0, T), so without its own line in resolvePA the cumulative path grants it the
+  // (code × 10) + 9 rule's £9 a year. The expected figure is built from the bands alone, never through
+  // computeTax, so a wrong allowance cannot move both sides.
+  test('S0T cumulative: the year is taxed on all of its pay, with no £9 of tax-free pay', () => {
+    const B = T26.scottishTax.bands;
+    const paid = Math.floor(calcBandedTax(2600 * 11, B, 11) * 100) / 100;     // £6,310.15 by payslip 11
+    const r = computeTax(2600, 'S0T', T26, { ytdPay: 2600 * 11, ytdTax: paid, periodN: 12 });
+    assert.equal(r.usingCumulative, true, 'the premise: figures that fit, so the cumulative path ran');
+    assert.equal(r.tax, Math.floor((calcBandedTax(2600 * 12, B, 12) - paid) * 100 + 1e-6) / 100);
+    assert.equal(r.tax, 573.65);
   });
 
   test('1257L: sacGross below PA → 0 tax', () => {
@@ -1383,6 +1457,22 @@ describe('computeTax', () => {
       // The wrong answer, named: the whole year's tax against nothing collected, which the period's
       // pay then bounds — a plausible-looking four-figure deduction.
       assert.ok(r.tax < PAY * 0.5, `tax ${r.tax.toFixed(2)} is the whole year's, charged in one period`);
+      // Half a pair is not a misfit either: the fit check must never run on it, or the line under
+      // Income Tax would quote "not £0.00" for a Tax Paid the member never typed (pay audit G1).
+      assert.equal(r.ytdMisfit, null, 'half a pair reported as figures that do not fit the code');
+    });
+
+    // THE K CODE IS WHERE THE GATE ALONE STANDS (pay audit G1, 16 Dec 2026). On 1257L the fit check
+    // masks a weakened gate: a blank Tax Paid read as £0 is "under the code", so the payslip falls back
+    // to being taxed on its own. K codes are exempt from the under-the-code check (the 50% limit leaves
+    // their Tax Paid short by design), so on K100 nothing but the `&&` stops the whole year's tax being
+    // charged against nothing collected — £1,300.00 (the 50% limit) where £535.20 is right.
+    test('K100, Taxable Pay typed, Tax Paid blank → taxed on its own, not the whole year', () => {
+      const r = computeTax(PAY, 'K100', T25, { ytdPay: PAY * (N - 1), ytdTax: null, periodN: N });
+      assert.equal(r.usingCumulative, false, 'half a pair is not a year-to-date position');
+      assert.equal(r.tax, computeTax(PAY, 'K100', T25).tax, 'half a pair must compute exactly as no pair does');
+      assert.equal(r.tax, 535.2);
+      assert.equal(r.ytdMisfit, null);
     });
 
     test('Tax Paid typed, Taxable Pay blank → non-cumulative too', () => {

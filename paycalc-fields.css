@@ -326,7 +326,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay .period-link-note { margin: 8px 0 0; }
     body.satinpay .pm-range { color: var(--text-dark); font-size: var(--type-body); font-weight: 600; }
     body.satinpay .pm-sub { color: var(--text-mid); font-size: var(--type-label); }
-    body.satinpay .period-badge { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border: 0; border-radius: var(--radius-pill); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; padding: 0 7px; line-height: 18px; }
+    body.satinpay .period-badge { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border: 0; border-radius: var(--radius-pill); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; padding: 0 7px; line-height: 1.5; }
     body.satinpay .save-status { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
     body.satinpay .save-status.saved { color: var(--success-text); }
     body.satinpay .save-status.corrupt, body.satinpay .save-status.failed { color: var(--orange-text); }
@@ -334,7 +334,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay .roster-view-link { color: var(--primary-blue); }
     body.satinpay .roster-card { margin: 4px 0 14px; padding: 12px 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
     body.satinpay .roster-card-title { color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; }
-    body.satinpay .roster-state-badge { background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white); border: 0; color: var(--success-text); font-size: var(--type-small); font-weight: 700; padding: 0 7px; line-height: 18px; }
+    body.satinpay .roster-state-badge { background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white); border: 0; color: var(--success-text); font-size: var(--type-small); font-weight: 700; padding: 0 7px; line-height: 1.5; }
     body.satinpay .roster-rows { gap: 0; margin: 8px 0 4px; }
     body.satinpay .roster-row { margin: 0; padding: 10px 31px 10px 2px; border: 0; border-radius: 0; background: none; box-shadow: none; min-height: 44px; border-top: 1px solid color-mix(in oklab, var(--primary-blue) 13%, white); }
     body.satinpay .roster-row:hover { background: none; }
@@ -377,7 +377,10 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay .rate-badge.badge-ot { --k: var(--ot); color: var(--ot-text); }
     body.satinpay .rate-badge.badge-peer { --k: var(--other); color: var(--other-text); }
     body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]) { border: var(--field-border); border-radius: var(--radius-field); background-color: var(--field-bg); box-shadow: none; color: var(--text-dark); font-weight: 400; letter-spacing: normal; font-variant-numeric: tabular-nums; }
-    body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]).roster-suggested:not(:focus-visible) { border: var(--field-border); background-color: var(--field-bg); }
+    /* A FIGURE THE CALENDAR SUGGESTED IS GOLD (owner, 16 Dec 2026; drawing audit B1): drawn as the plain field, "the
+       calendar's, not saved" (invariant 11) looked like "mine, saved", and the ? panel and the guide said "filled fields
+       turn gold". A gold ground and a deeper gold edge; the figure keeps the field's dark ink; focused, it turns white. */
+    body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]).roster-suggested:not(:focus-visible) { border: var(--field-border); border-color: color-mix(in oklab, var(--accent-gold) 60%, var(--gold-text)); background-color: color-mix(in oklab, var(--accent-gold) 16%, white); }
     body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"])::placeholder { color: var(--text-light); }
     body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]):focus-visible { outline: var(--focus-outline); outline-offset: 1px; border-color: var(--primary-blue); background-color: white; box-shadow: var(--focus-ring); }
     body.satinpay .hhmm-lbl { color: var(--text-light); font-size: var(--type-badge); font-weight: 600; letter-spacing: normal; }
@@ -408,7 +411,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay .net-hint, body.satinpay .net-ytd, body.satinpay .net-unpriced { margin: 10px 0 0; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; text-align: left; opacity: 1; }
     body.satinpay .net-ytd-btn { color: var(--primary-blue); font-weight: 600; }
     body.satinpay .prov-chips { justify-content: flex-start; margin: 10px 0 0; }
-    body.satinpay .prov-chip { border: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; padding: 0 7px; line-height: 18px; }
+    body.satinpay .prov-chip { border: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; padding: 0 7px; line-height: 1.5; }
     body.satinpay .prov-chip--add { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); }
     body.satinpay #payBreakBar { margin: 14px 0 0; height: 10px; border-radius: var(--radius-pill); overflow: clip; gap: 2px; background: none; }
     body.satinpay .pbb-seg { border-radius: 0; }
@@ -445,7 +448,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay .ytd-yearso { margin: 0; padding: 14px 16px; border: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--border-light); }
     body.satinpay .yearso-head { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 8px; row-gap: 6px; }
     body.satinpay .yearso-head .yearso-count { float: none; }
-    body.satinpay .yearso-count { padding: 0 7px; line-height: 18px; border-radius: var(--radius-pill); font-size: var(--type-small); font-weight: 700; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
+    body.satinpay .yearso-count { padding: 0 7px; line-height: 1.5; border-radius: var(--radius-pill); font-size: var(--type-small); font-weight: 700; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
     body.satinpay .ytd-yearso button { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
     body.satinpay .guide-footer-link { margin: 0; padding: 0 16px; border-top: 1px solid var(--border-light); background: none; text-align: left; }
     body.satinpay .guide-footer-link a { display: flex; align-items: center; gap: 8px; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; text-decoration: none; opacity: 1; }
@@ -469,7 +472,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay .btn-action.btn-primary { min-height: 44px; border-radius: var(--radius-button); }
     body.satinpay .card-body .sec-hd.first { margin-top: 4px; }
     body.satinpay .pt-inventory li::marker { color: var(--text-light); }
-    body.satinpay #rosterStateBadge { font-size: var(--type-small); padding: 0 7px; line-height: 18px; }
+    body.satinpay #rosterStateBadge { font-size: var(--type-small); padding: 0 7px; line-height: 1.5; }
     body.satinpay #rosterDaysToggle { min-height: 44px; padding-block: 0; display: inline-flex; align-items: center; }
     body.satinpay #stickyTotal { min-height: 52px; box-sizing: border-box; align-items: center; }
     body.satinpay #stickyTotal { gap: 12px; }
@@ -587,6 +590,57 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay .roster-day-date { width: 76px; }
     body.satinpay #pensionAmt:disabled, body.satinpay .field input.bp-rate-locked:not([type="checkbox"]):not([type="radio"]) { background: var(--surface-sunken); }
     body.satinpay .save-retry, body.satinpay .hours-save-blocked { color: var(--orange-text); }
+
+    /* ── THE DRAWING AUDIT'S FIXES (16 Dec 2026; the owner's calls O1–O3): base rules that mattered and lost to a Satin
+       restyle above, or states Satin never drew. Each has a test in e2e/paycalc-layout.spec.js that fails without it. */
+    /* "⚠ Usual pattern only" is a warning, not a pass (B7): Satin's green chip out-ranked `.base-only`. */
+    body.satinpay .roster-state-badge.base-only { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
+    /* The ± set to DEDUCT keeps its tint (B8, O2): it decides whether money is added or taken off. Clear's error tint. */
+    body.satinpay .adj-sign-btn.negative { background: color-mix(in oklab, var(--error-red) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 34%, white); color: var(--error-text); }
+    /* 2× TEXT AT 320px IS SUPPORTED (O3). A container query in em asks "is the sheet narrow FOR ITS TEXT?" (css-tokens.md),
+       so the normal size cannot change: the sheet is 22em at 320px and 1×, 17em at 1.3×, 11–13em only at 2× to 360px. */
+    body.satinpay main { container: pc-sheet / inline-size; }
+    @container pc-sheet (max-width: 13em) {
+        /* The take-home tile runs to the sheet's edges (B3): at 60px "£2,904.72" is 293px of ink, and it had 254. */
+        body.satinpay .result-card { margin-inline: 0; padding-inline: 10px; }
+        body.satinpay .result-net { margin-inline: -10px; padding-inline: 10px; border-radius: 0; }
+        body.satinpay .net-amount { letter-spacing: -0.03em; }
+        /* A summary figure wraps under its label, right-aligned, never off the screen (B3), and never within itself. */
+        body.satinpay .sum-row { flex-wrap: wrap; row-gap: 2px; }
+        body.satinpay .sum-row .val { margin-left: auto; }
+    }
+    /* The take-home bar (B4): the label's longest word is its least width, so the £ drops under the words only when that
+       word and the £ cannot share a line ("Estimated" ran 10px under the £); a label that fits still fills the line, so
+       nothing moves at 1×. The foot reserves the bar's MEASURED height (paycalc-panels.css, paycalc-sticky-total.js). */
+    body.satinpay #stickyTotal { flex-wrap: wrap; row-gap: 2px; }
+    body.satinpay #stickyTotal .sticky-label { flex: 1 1 0; min-width: auto; }
+    body.satinpay #stickyTotal .sticky-amount { margin-left: auto; }
+    /* The calendar's state chip wraps in its card (B11: at 2× it ended at 391px); the chips' line heights above are em. */
+    body.satinpay #rosterStateBadge { white-space: normal; max-width: 100%; text-wrap: balance; }
+    /* A setting's picker shows its whole answer on two lines, as the sign-in card's does (B13: "None (or paid by…"). */
+    body.satinpay .field .fieldpick-face { white-space: normal; overflow: visible; text-overflow: clip; }
+    /* The refusal is the page's only card (B12): like the sign-in card, it stands on the canvas, not on the sheet. */
+    body.satinpay.role-unsupported main { background: none; box-shadow: none; }
+    /* A MOUSE GETS HOVER — the thing's own colour a shade deeper (SATIN_DESIGN_LANGUAGE.md §8; B9): each base `:hover`
+       lost to Satin's resting rule. The quiet acts' 7% navy to 12%, as Trains'; the navy acts to the darker navy; a white
+       row to the sunken ground. A chosen source row keeps its look. */
+    @media (hover: hover) and (pointer: fine) {
+        body.satinpay :is(.show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .btn-action.btn-secondary, .ytd-yearso button, .stepper button, .adj-sign-btn:not(.negative)):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+        body.satinpay .adj-sign-btn.negative:hover { background: color-mix(in oklab, var(--error-red) 14%, white); }
+        body.satinpay .fill-roster-btn:hover:not(:disabled) { background: var(--primary-blue-dark); }
+        body.satinpay #prevBtn:hover:not(:disabled), body.satinpay #nextBtn:hover:not(:disabled) { background: var(--primary-blue-dark); }
+        body.satinpay :is(.hpp-mode-opt, .bp-mode-opt):not(:has(input:checked)):not(:has(input:disabled)):hover { background: var(--surface-sunken); }
+        body.satinpay :is(.guide-footer-link a, .roster-view-link):hover { background: var(--surface-sunken); }
+    }
+    /* …and a press answers too (the base `:active`s lost the same way): the quiet acts a shade deeper again. */
+    body.satinpay :is(.show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .btn-action.btn-secondary, .ytd-yearso button, .stepper button, .adj-sign-btn:not(.negative)):active:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 16%, white); }
+    /* UNDER WINDOWS HIGH CONTRAST A FILLED BUTTON KEEPS ITS SHAPE (v25.71; B6): the theme paints fills as the page, and
+       Satin's `border: 0` out-ranked shared-cards.css's ButtonText edge. System colours only (native-surface-parity 14). */
+    @media (forced-colors: active) {
+        body.satinpay :is(.btn-action.btn-secondary, .btn-action, .ytd-yearso button, .fill-roster-btn, .show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .adj-sign-btn, .stepper button, .roster-row--matched, .roster-row--differs) { border: 2px solid ButtonText; }
+        body.satinpay #prevBtn, body.satinpay #nextBtn { border: 2px solid ButtonText; }
+        body.satinpay #prevBtn:disabled, body.satinpay #nextBtn:disabled, body.satinpay .fill-roster-btn:disabled { border-color: GrayText; }
+    }
 }
 
 /* The pay estimate on paper: a ledger, not a form (was design/satin/paycalc/print.css).
@@ -711,15 +765,23 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay #hoursCard .hhmm-wrap { justify-content: flex-end !important; gap: 1px !important; }
     body.satinpay #hoursCard .hhmm-field { flex-direction: row !important; align-items: baseline; gap: 0 !important; }
     body.satinpay #hoursCard .hhmm-field input:not([type="checkbox"]):not([type="radio"]) { font-size: 11pt !important; text-align: right !important; font-variant-numeric: tabular-nums; color: var(--pr-ink) !important; }
-    body.satinpay #hoursCard .hhmm-lbl { display: none !important; }
-    body.satinpay #hoursCard :is(.hhmm-field:first-child input)::after { content: "h"; }
-    body.satinpay #hoursCard .hhmm-sep { font-size: 11pt !important; color: var(--pr-ink) !important; }
-    body.satinpay #hoursCard .stepper-val { font-size: 11pt !important; }
+    /* The hours print WITH their units, "16 hrs 50 mins", never "16 : 50" like a clock time, its colon lifted by its
+       screen foot (drawing audit B10; an input takes no `::after`). Peer training's count prints right, with its unit. */
+    body.satinpay #hoursCard .hhmm-lbl { display: inline !important; margin: 0 6px 0 2px; font-size: 8pt !important; font-weight: 600; color: var(--pr-quiet) !important; }
+    body.satinpay #hoursCard .hhmm-field:last-child .hhmm-lbl { margin-right: 0; }
+    body.satinpay #hoursCard .hhmm-sep { display: none !important; }
+    body.satinpay #hoursCard .stepper { justify-content: flex-end !important; align-items: baseline !important; }
+    body.satinpay #hoursCard .stepper-val { font-size: 11pt !important; min-width: 0 !important; }
+    body.satinpay #hoursCard .stepper-unit { display: inline !important; margin-left: 2px; font-size: 8pt; font-weight: 600; color: var(--pr-quiet); }
     /* The adjustment prints as its signed amount: the +/− and the £ beside the figure, no box. */
     body.satinpay #hoursCard .adj-controls { display: flex !important; align-items: baseline; justify-content: flex-end; gap: 2px; }
     body.satinpay #hoursCard :is(.adj-sign-btn, .pfx--adj, .pfx--adj input:not([type="checkbox"]):not([type="radio"])) { border: 0 !important; background: none !important; box-shadow: none !important; padding: 0 !important; min-width: 0 !important; min-height: 0 !important; width: auto !important; }
     body.satinpay #hoursCard :is(.adj-sign-btn, .pfx-sym, .pfx--adj input:not([type="checkbox"]):not([type="radio"])) { font-size: 11pt !important; font-weight: 700 !important; color: var(--pr-ink) !important; font-variant-numeric: tabular-nums; }
     body.satinpay #hoursCard .pfx--adj input:not([type="checkbox"]):not([type="radio"]) { field-sizing: content; text-align: right !important; }
+    /* The £ sits BESIDE the figure (drawing audit B2): absolutely placed over a box whose padding paper zeroes, 125.50
+       printed "+12£5.50". As Settings' boxes do (paycalc-layouts.css, `#settingsBody .pfx-sym`). */
+    body.satinpay .pfx--adj { display: inline-flex !important; align-items: baseline; }
+    body.satinpay .pfx--adj .pfx-sym { position: static !important; transform: none !important; padding: 0 1px 0 0 !important; }
 
     /* The caveats: the whole disclaimer, an information line under the hours. */
     body.satinpay .disclaimer {

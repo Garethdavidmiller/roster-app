@@ -152,6 +152,16 @@ Nobody is told in any of these; the later save simply stands.
   an import is never treated as a duplicate. On the capped All-staff list an old day may not be loaded,
   so select the member first. None has been counted (see "Duplicate Firestore override documents").
 
+## Admin's Save may miss the first tap after typing a time — seen only under iPhone emulation
+
+**What was seen (16 Dec 2026).** In Playwright's iPhone emulation (WebKit, touch), a tap on Save while a
+Change a Shift time box still has focus never reaches the button: no message, no write. A second tap, or
+leaving the box first, works. Desktop Safari and both Chrome projects are unaffected, and it reproduces
+on the code before that day's Admin release, so it is not new. **Not yet seen on a real iPhone** — the
+owner to try: type a row's times, then tap Save with the keyboard still up. `e2e/admin-week-grid.spec.js`
+("a 13-hour shift…") leaves the box first, and says why. If a real phone shows it, the fix belongs in the
+time boxes' `focusout` handling (`admin-time-inputs.js`), with a WebKit test that taps straight from a box.
+
 ## Admin saves are slow on iPhones — one cause found, others still being measured
 
 **What goes wrong.** An Admin save sits on "Saving…" past the 8-second notice with full signal, then

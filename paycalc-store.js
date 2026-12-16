@@ -24,7 +24,9 @@
  *    named, argued exemptions (a migration, a load's one-time conversion, a restore).
  * 2. WHILE ANYTHING IS UNREAD, NOTHING IS WRITTEN — and the answer says so. A refused write returns what the
  *    ls.js helper returns for a write that did not land (`false`), so a caller that already handles "not
- *    kept" handles a refusal the same way, and one that ignored the answer still writes nothing.
+ *    kept" handles a refusal the same way, and one that ignored the answer still writes nothing. The other
+ *    way round is NOT symmetric: a true from `paySet`/`payDel` means "not refused", never "read back", so no
+ *    caller says "saved" on it — anything a member is told was kept goes through a Verified writer.
  * 3. A REFUSAL IS REPORTED, never silent: once per key while the page stays unread, on the console (a
  *    re-price runs on every keystroke). What the MEMBER is told stays the page's: the status line already
  *    says what could not be loaded, with Try again beside it.

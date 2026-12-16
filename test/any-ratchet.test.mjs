@@ -158,7 +158,7 @@ const ANY_CEILINGS = {
     'paycalc-migrations.js':              1,
     'paycalc-period-merge.js':            2,
     'paycalc-result-headline.js':         2,
-    'paycalc-roster-hint.js':             8,
+    'paycalc-roster-hint.js':             4,
     'paycalc-store.js':                   2,
     'paycalc-transfer.js':                1,
     'paycalc-year-card.js':               4,

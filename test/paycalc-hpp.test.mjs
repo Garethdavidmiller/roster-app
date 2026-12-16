@@ -37,6 +37,10 @@ let _grade             = 'cea';
 let _viewPNum          = 48;
 /** The settled rate the settings module would derive (its real rule: AWARD_RATES by grade). */
 let _settledRate = (/** @type {any} */ ty) => awardRatesFor(_grade, ty?.label)?.rate ?? 20.74;
+/** The new-starter clamp (`isTaxYearVisible`): every year visible unless a case says otherwise. @type {(ty: any) => boolean} */
+let _visible = () => true;
+/** The signed-in member (`getLoggedMember`) — only the developer-actuals case names one. @type {any} */
+let _logged = null;
 
 // The real period module, so the grid, the tax years and the in-hand rule are the app's own. It no
 // longer reaches Firebase (bhsForYear moved into it, Nov 2026), so nothing stands in for anything.
@@ -50,7 +54,7 @@ mock.module('../paycalc-periods.js', {
         periodByNum:      _realPeriods.periodByNum,
         currentPeriodNum: () => _viewPNum,
         todaysPeriodNum:  () => _realPeriods.todaysPeriodNum(),
-        isTaxYearVisible: () => true,   // new-starter clamp — default visible; updatePriorHpp gates on it
+        isTaxYearVisible: (/** @type {any} */ ty) => _visible(ty),   // new-starter clamp — default visible; updatePriorHpp gates on it
         payslipMayBeInHand: _realPeriods.payslipMayBeInHand,
         YTD_SRC_EARLY:    _realPeriods.YTD_SRC_EARLY,
         CONFIG:           _realPeriods.CONFIG,
@@ -66,7 +70,7 @@ mock.module('../paycalc-settings.js', {
         periodRate:        (/** @type {any} */ ty, /** @type {any} */ p) => ({
             rate: _rateForPeriod(p, _grade, ty.label, _settledRate(ty)), preAward: _preAward(p, _grade, ty.label) }),
         settledRateFor:    (/** @type {any} */ p, /** @type {any} */ ty) => _settledRate(ty ?? _tyOf(p)),
-        getLoggedMember:   () => null,
+        getLoggedMember:   () => _logged,
         getEffectiveContr: () => 140,
         // CONTROLLABLE (test audit, 7 Nov 2026). It was a constant 1, so multiplying any premium in
         // _varPayForPeriod by the joiner's factor was invisible — and invariant 7 (HPP is never
@@ -168,6 +172,8 @@ function reset() {
     _proRate           = 1;
     _grade             = 'cea';
     _viewPNum          = 48;
+    _visible           = () => true;
+    _logged            = null;
     _resetDom();
 }
 
@@ -1317,5 +1323,201 @@ describe('a calculation held by an unread read stores and deletes no premium', (
         _fail.clear();
         assert.deepEqual(readPayslipHpp(P(58)), { ok: true, ty: null, amount: 0, isEstimate: false, hasActual: false, included: false },
             'a payslip carrying no premium reads nothing');
+    });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// THE LINE-BY-LINE CHECK (extras audit, 16 Dec 2026)
+// ─────────────────────────────────────────────────────────────────────────────
+// Each case is a guard the audit mutated with every paycalc suite staying green; each names the
+// mutation it kills.
+
+const { commitPriorHppActual } = await import('../paycalc-hpp-prior.js');
+const { estimateToStore, _hoursEstimate } = await import('../paycalc-hpp-reads.js');
+const { writePayslipActuals } = await import('../paycalc-migrations.js');
+const NOV10 = new Date(2026, 10, 10, 10);
+
+// "ANY OTHER PAYSLIP ADJUSTMENT" IS NOT PREMIUM PAY (O1, owner 16 Dec 2026). It is added to pay and taxed,
+// so it is inside Taxable Pay; the hours route never counts it, and the card says "expenses and bonuses are
+// not included". A positive one comes out of the rough route; a negative one stays in.
+describe('the rough Year to Date premium takes a positive "Any other payslip adjustment" out (O1)', () => {
+    beforeEach(reset);
+
+    test('knownYtdLumps: a positive adjustment comes out; a negative one stays in', () => {
+        const saved = /** @type {Record<number, any>} */ ({ 50: { data: { otherAdj: 120 } }, 51: { data: { otherAdj: -40 } },
+            52: { data: { otherAdj: '75.50' } } });   // text, as a backup made elsewhere can hold it
+        const got = knownYtdLumps({ covered: [{ num: 50 }, { num: 51 }, { num: 52 }],
+            readSaved: (/** @type {number} */ n) => saved[n] ?? { data: null }, rateFor: () => 20, hppCarrier: null, priorHppAmount: 0 });
+        assertPounds(got, 120 + 75.5, 'the positive adjustments, and only those');
+    });
+
+    test('the card: £500 of adjustment with no premium pay is £0.00, never 7.69% of it (it read £38.46)', (t) => {
+        const { carrier } = award(TY26);
+        const covered = getPeriods().filter((/** @type {any} */ p) => p.num >= 48 + TY26.first && p.num < carrier.num);
+        saveHours(covered[1].num, { otherAdj: 500 });
+        const taxable = covered.reduce((/** @type {number} */ s, /** @type {any} */ p) => s + plainPay(TY26, p), 0) + 500;
+        runYtd(t, carrier.num, String(carrier.num - 1), taxable);
+        assert.equal(_els.hppAmount.textContent, '£0.00', 'the adjustment was priced as premium pay');
+        assert.equal(_ls.has(hppEstKey(TY26)), false);
+    });
+});
+
+// THE FLOATING-POINT TOLERANCE ON "LOOKS LOWER" (M36). A Taxable Pay figure is typed to the penny; the
+// expected plain pay it is set against need not be (a joining payslip's London and pension are a share).
+// A figure a fraction of a penny under it is the same pay, not a refusal.
+describe('a Taxable Pay figure a fraction of a penny under the expected pay is not "lower" (M36)', () => {
+    beforeEach(reset);
+
+    test('it reads £0.00, never "looks lower"', (t) => {
+        const { carrier } = award(TY26);
+        const covered = getPeriods().filter((/** @type {any} */ p) => p.num >= 48 + TY26.first && p.num < carrier.num);
+        const third = covered[1].num;
+        _proRate = (/** @type {any} */ p) => (p.num === third ? 1 / 3 : 1);
+        const plain = covered.reduce((/** @type {number} */ s, /** @type {any} */ p) => s
+            + 140 * getRateForPeriod(p, _grade, TY26.label, _settledRate(TY26))
+            + (getLondonAllowanceForPeriod(p, TY26) - 147.36) * (p.num === third ? 1 / 3 : 1), 0);
+        const typed = Math.floor(plain * 100) / 100;
+        assert.ok(plain - typed > 0.0005 && plain - typed < 0.005, `premise: the typed figure is a fraction of a penny under (£${plain})`);
+        runYtd(t, carrier.num, String(carrier.num - 1), typed);
+        assert.doesNotMatch(_els.hppBasis.textContent, /looks lower/);
+        assert.equal(_els.hppAmount.textContent, '£0.00');
+    });
+});
+
+// A YEAR WITH NO PAID PAYSLIP YET (M37): reachable once next year is in TAX_YEARS ahead of April.
+describe('the rough route refuses a year with no paid payslip, rather than price all of Taxable Pay', () => {
+    beforeEach(reset);
+
+    test('no figure, nothing stored, and the card says why', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 2, 1, 10) });   // 1 Mar 2026: 2026/27 not yet paid
+        _viewPNum = 48 + TY26.first;
+        _ls.set(hppEstKey(TY26), '42.00');
+        _els.ytdPay.value = '5000.00';
+        _els.hppModeYtd.checked = true;
+        calcHPP();
+        assert.equal(_els.hppAmount.textContent, '£–');
+        assert.match(_els.hppBasis.textContent, /No 2026\/27 payslips have been paid yet/);
+        assert.equal(_ls.has(hppEstKey(TY26)), false);
+    });
+});
+
+// AN UNREADABLE PAYSLIP UNDER-STATES THE HOURS ESTIMATE (M33, M41): the figure is shown with a warning,
+// and the stored one — what the January take-home adds — is neither overwritten nor deleted.
+describe('this year\'s hours estimate with a payslip it could not read keeps the stored figure, and says so', () => {
+    beforeEach(reset);
+
+    test('stored figure kept; "may be too low" on the card', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: NOV10 });
+        _viewPNum = 58;
+        _ls.set(hppEstKey(TY26), '999.00');
+        saveHours(56, { otH: 10, otM: 0 });
+        _ls.set(periodKey(55), 'not json{');
+        calcHPP();
+        assert.match(_els.hppAmount.textContent, /^£\d/, 'premise: the readable payslips still estimate');
+        assert.equal(_ls.get(hppEstKey(TY26)), '999.00', 'an under-stated estimate replaced the stored figure');
+        assert.match(_els.hppBasis.innerHTML, /Couldn’t read 1 saved payslip, so this may be too low/);
+    });
+});
+
+// THE SAME FOR LAST YEAR'S BLOCK (M43).
+describe('last year\'s block with a payslip it could not read stores nothing', () => {
+    beforeEach(reset);
+
+    test('the partial figure is shown with its warning, and never stored', (t) => {
+        saveHours(45, { sunH: 10, sunM: 0 });
+        _ls.set(periodKey(44), 'not json{');
+        paintAt(t, NOV10, 58);
+        assert.match(_els.priorHppAmt.textContent, /^£\d/, 'premise: the readable payslip estimates');
+        assert.equal(_ls.has(hppEstKey(TY25)), false, 'an under-stated figure was stored for the January payslip');
+        assert.match(_els.priorHppBasis.innerHTML, /may be too low/);
+    });
+});
+
+// EMPTYING "ENTER THE FIGURE YOURSELF" (M40): the old figure must not stay stored and reach January.
+describe('"Enter the figure yourself" emptied deletes the stored figure', () => {
+    beforeEach(reset);
+
+    test('no figure on the card, none stored', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: NOV10 });
+        _viewPNum = 58;
+        _ls.set(hppEstKey(TY26), '500.00');
+        _els.hppModeExact.checked = true;
+        _els.hppExactAmt.value = '';
+        calcHPP();
+        assert.equal(_els.hppAmount.textContent, '£–');
+        assert.equal(_ls.has(hppEstKey(TY26)), false, 'the emptied figure still reached the January payslip');
+    });
+});
+
+// ONE TEST FOR "IS THERE A PREMIUM" (D5): every writer asks `estimateToStore`.
+describe('estimateToStore — one rule for what an estimate is stored as (D5)', () => {
+    test('a figure that rounds to nothing stores nothing; anything else is stored to the penny', () => {
+        assert.equal(estimateToStore(0), null);
+        assert.equal(estimateToStore(0.004), null);
+        assert.equal(estimateToStore(0.005), '0.01');
+        assert.equal(estimateToStore(123.456), '123.46');
+    });
+});
+
+// THE NEW-STARTER CLAMP ON LAST YEAR'S BLOCK (M45): a member who joined this tax year earns no prior premium.
+describe('last year\'s block is hidden for a member who joined this tax year', () => {
+    beforeEach(reset);
+
+    test('a prior year the member cannot see shows no block', (t) => {
+        _visible = (/** @type {any} */ ty) => ty.label !== TY25.label;
+        saveHours(45, { sunH: 10, sunM: 0 });
+        paintAt(t, NOV10, 58);
+        assert.equal(_els.priorHppSection.classList.contains('hidden'), true);
+        assert.equal(_ls.has(hppEstKey(TY25)), false, 'a year before they joined was estimated and stored');
+    });
+});
+
+// THE FIRST YEAR ON RECORD HAS NO PRIOR YEAR (M47).
+describe('a confirmed prior-year figure on the first year on record goes nowhere', () => {
+    beforeEach(reset);
+
+    test('nothing is written, and nothing throws', () => {
+        const first = PERIOD_CONFIG.TAX_YEARS[0];
+        _viewPNum = 48 + first.first;
+        assert.doesNotThrow(() => commitPriorHppActual(first, '100'));
+        assert.deepEqual([..._ls.keys()].filter(k => /hpp_actual/.test(k)), [], 'a figure was stored for a year before the first');
+    });
+});
+
+// THE "DUE" BADGE (M44): on the January payslip that carries last year's premium, until it is confirmed.
+describe('the due badge shows on the carrying payslip until the figure is confirmed', () => {
+    beforeEach(reset);
+
+    test('on the carrier, unconfirmed: shown', (t) => {
+        paintAt(t, new Date(JAN.payday.getTime() + HOUR));
+        assert.equal(_els.priorHppDueBadge.classList.contains('hidden'), false);
+    });
+    test('on any other payslip: hidden', (t) => {
+        paintAt(t, NOV10, 58);
+        assert.equal(_els.priorHppDueBadge.classList.contains('hidden'), true);
+    });
+    test('on the carrier, confirmed: hidden', (t) => {
+        _ls.set(hppActualKey(TY25), '321.00');
+        paintAt(t, new Date(JAN.payday.getTime() + HOUR));
+        assert.equal(_els.priorHppDueBadge.classList.contains('hidden'), true);
+    });
+});
+
+// THE DEVELOPER'S DEVICE-LOCAL ACTUALS (M32): a payslip priced from its actuals still counts as paid or
+// upcoming by its payday, like one priced from hours.
+describe('the developer\'s payslip actuals count paid and upcoming payslips by payday', () => {
+    beforeEach(reset);
+
+    test('one paid, one upcoming', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: NOV10 });
+        _logged = { name: 'G. Miller' };
+        const paid = P(56), upcoming = P(60);
+        assert.ok(paid.payday <= NOV10 && upcoming.payday > NOV10, 'premise: one each side of today');
+        const iso = (/** @type {Date} */ d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        assert.equal(writePayslipActuals({ [iso(paid.payday)]: { varPay: 100 }, [iso(upcoming.payday)]: { varPay: 50 } }), true);
+        const h = _hoursEstimate(TY26, getPeriods());
+        assert.equal(h.usingActuals, true, 'premise: the actuals were read');
+        assert.equal(h.pCount, 2);
+        assert.equal(h.paidCount, 1, 'an upcoming payslip was counted as paid');
     });
 });

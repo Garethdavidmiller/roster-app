@@ -28,7 +28,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { headlineLabels, renderResultHeadline, renderYtdLine, renderUnpricedPayslip } from '../paycalc-result-headline.js';
+import { headlineLabels, renderResultHeadline, renderYtdLine, renderUnpricedPayslip, renderActualCheck } from '../paycalc-result-headline.js';
 
 const PAYDAY = new Date(2026, 8, 25);          // Fri 25 Sep 2026
 const ACTUAL = { gross: 4200, tax: 700, ni: 300, sl: 0, net: 3200 };
@@ -303,5 +303,49 @@ describe('the Year to Date line under the figure', () => {
         globalThis.document = /** @type {any} */ ({ getElementById: () => null });
         assert.doesNotThrow(() => renderYtdLine({ payday: new Date(2026, 9, 23, 12) }));
         assert.doesNotThrow(() => renderYtdLine(null));
+    });
+});
+
+// ── "CHECK AGAINST YOUR PAYSLIP" NEVER TURNS UNREADABLE TEXT INTO £0 (pay audit B5, 16 Dec 2026) ──
+// The boxes are type="text", so "-", "." or "abc" can be in one. parseSmartFloat reads those as 0,
+// which drew a "Payslip £0.00" row whose difference was the whole estimate. Through the real
+// renderer, against fake boxes, reading the table it writes.
+describe('Check against your payslip — an unreadable box is not a £0 figure', () => {
+    /** @param {Record<string, string>} values the boxes' text, by id */
+    const checkDom = values => {
+        const wrap = { hidden: true }, verdict = { innerHTML: '' }, cmp = { innerHTML: '' };
+        globalThis.document = /** @type {any} */ ({
+            getElementById: (/** @type {string} */ id) => ({ checkActualWrap: wrap, actualVerdict: verdict, actualCompare: cmp })[id]
+                ?? (id in values ? { value: values[id] } : null),
+        });
+        return { cmp };
+    };
+    const ESTIMATE = { gross: 3000, pension: 150, tax: 400, ni: 200, net: 2250 };
+    const run = () => renderActualCheck({ inHand: true, net: 2250, taxCode: '1257L', recognised: true, deducted: 150,
+        ytdFrom: '', estimate: ESTIMATE });
+
+    for (const junk of ['-', '.', 'abc']) {
+        test(`"${junk}" in the Income Tax box draws no Income Tax row`, () => {
+            const { cmp } = checkDom({ actualNetInput: '2250', actualGrossInput: '2850', actualPensionInput: '',
+                actualTaxInput: junk, actualNiInput: '' });
+            run();
+            assert.match(cmp.innerHTML, /Taxable Pay/, 'the readable figure still has its row');
+            assert.doesNotMatch(cmp.innerHTML, /Income Tax/, `"${junk}" became a figure`);
+            assert.doesNotMatch(cmp.innerHTML, /£0\.00/, 'a phantom £0 row');
+        });
+    }
+
+    test('a box holding only unreadable text is as good as blank — no table at all', () => {
+        const { cmp } = checkDom({ actualNetInput: '2250', actualGrossInput: 'abc', actualPensionInput: '-',
+            actualTaxInput: '.', actualNiInput: '' });
+        run();
+        assert.equal(cmp.innerHTML, '');
+    });
+
+    test('a typed £0 IS a figure (the positive control)', () => {
+        const { cmp } = checkDom({ actualNetInput: '2250', actualGrossInput: '', actualPensionInput: '0',
+            actualTaxInput: '', actualNiInput: '' });
+        run();
+        assert.match(cmp.innerHTML, /Pension contribution/);
     });
 });
