@@ -420,6 +420,32 @@ test.describe('Windows High Contrast — a filled button keeps its shape', () =>
     });
 });
 
+// A GUIDE KEEPS ITS EDGES (guides check, 16 Dec 2026). Satin draws every edge on the guides as an inset box-shadow over
+// `border: 0`, and the theme removes every box-shadow: the section chips were bare words, the ⤓ had no outline, and every
+// card, box and pill lost its edge, the cards running into each other. guide-shell.css now gives each a thin border in the
+// theme's own colours. Counted as the filled buttons above are: the control's outer band against the colour just outside.
+test.describe('Windows High Contrast — a guide keeps its edges', () => {
+    test.skip(({ browserName }) => browserName !== 'chromium',
+        'forced-colors emulation is Chromium-only');
+
+    test('an unchosen section chip, the ⤓ and a card', async ({ page }) => {
+        await page.emulateMedia({ forcedColors: 'active' });
+        await page.setViewportSize({ width: 390, height: 900 });
+        await page.goto('/railcard-guide.html');
+        expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
+            'the emulation did not take — this test would pass by not testing').toBe(true);
+        await stillPage(page);
+        for (const [name, loc, least] of /** @type {Array<[string, import('@playwright/test').Locator, number]>} */ ([
+            ['an unchosen section chip', page.locator('.chip-bar .chip:not([aria-current])').first(), 60],
+            ['the ⤓', page.locator('.sp-gdoor .btn-pdf'), 60],
+            ['a railcard card', page.locator('#rc-1617'), 200],
+        ])) {
+            const n = await edgePixels(page, loc);
+            expect(n, `${name} has ${n} px of edge under forced colours — it runs into what is round it`).toBeGreaterThan(least);
+        }
+    });
+});
+
 // THE TRAINS GRID KEEPS ITS DOTS (Trains review, 22 Nov 2026). The stopping-pattern grid says everything with dots — a
 // stop, a stop in some hours, a new stop, a stop that ends — and every one of them was a background or a box-shadow.
 // A forced-colours theme repaints a background as Canvas, drops a gradient and drops a box-shadow, so under Windows

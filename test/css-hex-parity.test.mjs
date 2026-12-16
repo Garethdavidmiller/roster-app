@@ -156,7 +156,9 @@ const RGB_BASELINE = /** @type {Record<string, number>} */ ({ 'link-designer.css
     'index-viewers.css': 1, 'shared-overlays.css': 1,
     // Railcard 8 → 0, Rangers 10 → 0 and FIP 5 → 1 (Nov 2026): the card shadow is guide-shell.css's
     // `--shadow-card` token now, a definition (exemption 1).
-    'fip-guide.css': 1, 'guide-doc.css': 2, 'guide-shell.css': 2, 'paycalc-guide.css': 1, 'staff-guide.css': 4 });
+    // 16 Dec 2026: guide-shell.css 2 → 1, the dead pre-Satin chip hover's shadow (guides check). staff-guide.css went
+    // 5 → 4 at 2.11, the Calendar buttons' shadow, which the bar does not draw.
+    'fip-guide.css': 1, 'guide-doc.css': 2, 'guide-shell.css': 1, 'paycalc-guide.css': 1, 'staff-guide.css': 4 });
 
 /** Blank out comments, keeping every byte and newline so offsets and line numbers still hold. */
 const blankComments = (/** @type {string} */ src) =>

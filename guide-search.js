@@ -13,8 +13,8 @@
  *      "⚠ source conflict" into an ordinary row would launder doubt the page itself declares, as
  *      somebody decides at a gateline. Results carry the index's evidence list VERBATIM — never
  *      summarised into a worst state, never dropped under a display cap.
- *   2. ONE TOKENISER, SHARED. The index generator (scripts/generate-guide-index.mjs) imports
- *      `tokeniseText` from HERE: tokenised differently, a term would be in the index and unfindable
+ *   2. ONE TOKENISER, SHARED. The index's extractor (scripts/guide-index-lib.mjs, which
+ *      scripts/generate-guide-index.mjs runs) imports `tokeniseText` from HERE: tokenised differently, a term would be in the index and unfindable
  *      by the box, with nothing failing anywhere.
  *   3. A CARD BEATS ITS OWN SECTION. Cards (a railcard, a rover, a country) sit inside an h2 section
  *      the index also carries, so both match; the section row is the vaguer answer and buries the
@@ -68,6 +68,8 @@ export function tokeniseText(text) {
  * @property {string} tt    title tokens, space-joined
  * @property {string} k     body tokens, space-joined
  * @property {string[]} e   provisional evidence states declared by the page ([] when none)
+ * @property {string[]} [c] the states in `e` declared ONLY by a claim-level marker — one rule in a card, not the card
+ *                          (scripts/guide-index-lib.mjs → CLAIM_MARKERS); absent or [] when none
  * @property {string|null} p enclosing section id, for parent suppression
  */
 
@@ -84,6 +86,7 @@ const LEADING_EMOJI = /^(?:\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?
  * @property {string} id
  * @property {string} title     the heading's words, its own leading emoji left out (LEADING_EMOJI)
  * @property {string[]} evidence  verbatim from the index — see rule 1 in the header
+ * @property {string[]} claim     the index's `c`, verbatim: which of those states belong to one claim, not the whole unit
  * @property {number} score
  */
 
@@ -117,6 +120,7 @@ export function searchGuideIndex(index, query, { limit = 12 } = {}) {
         hits.push({
             page: unit.page, id: unit.id, title: unit.t.replace(LEADING_EMOJI, ''),
             evidence: Array.isArray(unit.e) ? unit.e.slice() : [],
+            claim: Array.isArray(unit.c) ? unit.c.slice() : [],
             score, p: unit.p ?? null, order,
         });
     });

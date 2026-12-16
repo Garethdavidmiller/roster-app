@@ -1,10 +1,10 @@
-/* MYB Roster — Pay Calculator Guide page styles (paycalc-guide.html).
+/* Marylebone Roster — Pay Calculator Guide page styles (paycalc-guide.html).
    Shared document-guide styles (print, banner, steps, table, info, footer,
    two-column layout, shift-badge chips, palette) live in guide-doc.css,
    linked BEFORE this file. Only paycalc-guide.html-specific rules below. */
 
-/* Single-page guide — hide the in-document banner on screen (the sticky
-   page-header carries identity); it still prints. */
+/* Single-page guide — hide the in-document banner on screen (the door, `.sp-gdoor`,
+   carries the guide's title there); it still prints. */
 @media screen { .guide-header { display: none; } }
 
 /* ── Pay-type reference grid ─────────────────────────── */
@@ -101,4 +101,7 @@
     .pay-desc { font-size: var(--type-label); }
     .pay-slip, .pay-slip code { font-size: var(--type-small); }
     .guide-disc-list li { font-size: var(--type-body); color: var(--text); }
+    /* Under Android's largest text (2×) the result table's longest words ran it 7px past a 320px phone (16 Dec 2026).
+       A word there may break, but only where a line cannot hold it. */
+    .cols td { overflow-wrap: anywhere; }
 }

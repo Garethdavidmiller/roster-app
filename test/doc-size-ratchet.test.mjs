@@ -69,7 +69,7 @@ const CAPS = {
     '.claude/rules/admin.md':                11_000,
     '.claude/rules/calendar.md':             17_000,
     '.claude/rules/css-tokens.md':           60_200,   // 7 Dec 2026: the chosen-fill rule narrowed to SOLID navy (a named tint allowed)
-    '.claude/rules/guide-pages.md':          52_000,
+    '.claude/rules/guide-pages.md':          63_000,   // guides check 16 Dec 2026: new rules (2× text, forced colours, the back route, Railcard/Rangers/FIP owner's calls)
     '.claude/rules/link-designer.md':         21_000,
     '.claude/rules/nav-drawer.md':           12_000,
     '.claude/rules/notifications.md':        22_000,
@@ -95,7 +95,7 @@ const CAPS = {
     'docs/DATA_MODEL.md':                    59_000,   // 30 Nov 2026: the alAllowances collection and alUploads.allowances
     'docs/DECISIONS.md':                    36_000,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/
     'docs/FILE_INDEX.md':                   221_000,   // 2 Dec 2026: the ONE catalogue (AI_MAP.md + exports merged; was 124,500 + 89,000). 11 Dec 2026: 2 new modules (print-notice.js, warm-connections.js) with their tests and export lines
-    'docs/GUIDE_SOURCES.md':                127_000,
+    'docs/GUIDE_SOURCES.md':                144_000,   // guides check 16 Dec 2026: 14 new sourced register rows, and many re-read rows' findings
     'docs/IPHONE_RELEASE_CHECKLIST.md':      12_000,
     'docs/KNOWN_LIMITATIONS.md':             84_300,   // 15 Dec 2026: lowered, the Link Designer's specs fixed (v29.33) and their entry gone
     'docs/LATENCY.md':                       3_000,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/

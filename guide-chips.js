@@ -214,6 +214,10 @@
     /**
      * The chip of the section an element sits in: the last chipped heading at or before it in the page.
      * A link can name a card or a sub-heading inside a section; one before the first section has none.
+     * An element that WRAPS a chipped heading (a block with an id round a section's heading) is that section's:
+     * the heading reads such a wrapper as PRECEDING-and-CONTAINING, not following, and the loop broke one chip
+     * early (guides check, 16 Dec 2026 — no guide has one today). Relies on the chips being in document order,
+     * which page-contract-parity.test.mjs pins.
      * @param {Element} el
      */
     function chipFor(el) {
@@ -221,7 +225,9 @@
         var found = null;
         for (var i = 0; i < chipTargets.length; i++) {
             var heading = /** @type {HTMLElement} */ (chipTargets[i].section);
-            if (heading !== el && !(heading.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) break;
+            var pos = heading.compareDocumentPosition(el);
+            if (heading !== el && (pos & Node.DOCUMENT_POSITION_CONTAINS)) return chipTargets[i].chip;
+            if (heading !== el && !(pos & Node.DOCUMENT_POSITION_FOLLOWING)) break;
             found = chipTargets[i].chip;
         }
         return found;

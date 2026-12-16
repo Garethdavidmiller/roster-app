@@ -276,6 +276,17 @@ test('a guide in a home-screen app on iOS 27 explains instead of printing, and o
     // A second tap does not stack a second notice.
     await page.locator('.btn-print').click();
     await expect(page.locator('.print-unavailable')).toHaveCount(1);
+    // HEARD AND SEEN (guides check, 16 Dec 2026). Focus lands on the button, so the button carries the words: a live
+    // region inserted already filled is often not announced. And the strip sits under the door that holds the ⤓, clear
+    // of the 24px navy corners Satin hangs under the header, which drew over its first line straight under it.
+    await expect(notice.getByRole('button', { name: 'Open in Safari' })).toHaveAccessibleDescription(/Open this page in Safari/);
+    const at = await page.evaluate(() => ({
+        corners: /** @type {HTMLElement} */ (document.querySelector('.page-header')).getBoundingClientRect().bottom + 24,
+        door: /** @type {HTMLElement} */ (document.querySelector('.sp-gdoor')).getBoundingClientRect().bottom,
+        strip: /** @type {HTMLElement} */ (document.getElementById('printUnavailable')).getBoundingClientRect().top,
+    }));
+    expect(at.strip, 'the strip follows the door').toBeGreaterThanOrEqual(at.door - 0.5);
+    expect(at.strip, 'the strip clears the header\'s corners').toBeGreaterThanOrEqual(at.corners - 0.5);
 });
 // The strip's button is where focus goes when the strip appears, so its ring is the first thing a keyboard or switch
 // user is shown — and it was gold on the strip's pale blue: 1.45:1 against the 3:1 a focus ring needs (whole-app
@@ -464,8 +475,10 @@ test('the FIP print button prints the countries on screen, not all of them @prin
     // …and a SIGHTED reader is told too (v23.31). The accessible name above is announced on focus;
     // a traveller filtering to one country never focuses the button before pressing it, so until
     // now nothing on screen said the ⤓ PDF would follow the filter — which is the entire point of
-    // the behaviour this test pins. The cue lives on the finder's own count line.
-    await expect(page.locator('#countryCount')).toContainText('the PDF saves these, with what to carry and the key rules');
+    // the behaviour this test pins. The cue lives on the finder's own count line, and it names the
+    // control as drawn and where it is: since v29.24 a bare ⤓ in the door at the top (guides audit,
+    // 16 Dec 2026 — it said "the PDF", a word on no button any more).
+    await expect(page.locator('#countryCount')).toContainText('the ⤓ button at the top saves these, with what to carry and the key rules');
 
     await page.locator('#countryClear').click();
     await expect(page.locator('.btn-print')).toHaveAttribute('aria-label', /whole FIP guide/);

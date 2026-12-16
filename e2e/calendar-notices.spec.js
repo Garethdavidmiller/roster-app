@@ -628,34 +628,42 @@ for (const [width, height] of [[360, 740], [375, 667]]) {
         expect(errors).toHaveLength(0);
     });
 
-    // The GitHub Pages copy closes in January (owner, 9 Dec 2026): SECOND, behind the day's timetable notice, on the
-    // mirror only. Its order and its audience are block 15 of calendar-notices.test.mjs; here, the real page on the
-    // mirror: once the timetable notice is answered, this one comes before every other notice owed, with the pay line
-    // for a CEA, fitting the phone.
-    test(`Pages copy closing: on the mirror it follows the timetable notice, says January, and fits a ${width}x${height} phone`, async ({ page }) => {
-        const errors = collectFatalErrors(page);
-        await page.setViewportSize({ width, height });
-        await page.clock.setFixedTime(new Date('2026-12-14T09:00:00Z'));
-        await asMirror(page);
-        await seedMemberSession(page);
-        // Every Calendar notice owed but the day's timetable notice, answered on an earlier load (the first load, where
-        // the timetable notice opens, is 'Timetable notices: first of every notice owed' above).
-        await clearNoticeFlags(page, CALENDAR_NOTICE_FLAGS.filter(k => k !== 'myb_notice_timetable_launch_2026_done'));
-        await page.goto('/');
-        const notice = page.locator('#moveNoticeLb');
-        await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        await expect(page.getByRole('dialog', { name: 'This copy of the app closes in January' })).toBeVisible();
-        await expect(notice).toContainText('It closes in January 2027, so move before then.');
-        await expect(page.locator('#moveNoticePay')).toBeVisible();
-        await expect(page.locator('#moveNoticePay')).toContainText('Before this copy closes, save a copy here');
-        await waitForOverlayAtRest(page.locator('#moveNoticeContent'));
-        const fit = await page.locator('#moveNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight);
-        expect(fit, 'it fits without scrolling').toBeLessThanOrEqual(0);
-        await page.locator('#moveNoticeClose').click();
-        await expect(notice).not.toHaveClass(/\bopen\b/);
-        expect(await page.evaluate(() => localStorage.getItem('myb_notice_mirror_closing_2026_done'))).toBe('1');
-        expect(errors).toHaveLength(0);
-    });
+    // The GitHub Pages copy closes at the end of Thursday 17 December (owner, 16 Dec 2026): on the mirror only, on EVERY
+    // Calendar load on the 16th and the 17th ("The app notice must appear every calendar open today for those affected").
+    // Its order, its audience and its days are block 15 of calendar-notices.test.mjs; here, the real page on the mirror,
+    // the clock pinned to each day: the day's title names the dialog, the pay line shows for a CEA, nothing runs off the
+    // side of the phone, the link to the main address can be scrolled to, and once closed it is back on the next load.
+    for (const [iso, title, when] of /** @type {const} */ ([
+        ['2026-12-16T09:00:00Z', 'This copy of the app closes tomorrow', 'tomorrow, Thursday 17 December'],
+        ['2026-12-17T09:00:00Z', 'This copy of the app closes today', 'at the end of today, Thursday 17 December']])) {
+        test(`Pages copy closing on ${iso.slice(0, 10)}: on the mirror, "${title}", the pay line, on a ${width}x${height} phone`, async ({ page }) => {
+            const errors = collectFatalErrors(page);
+            await page.setViewportSize({ width, height });
+            await page.clock.setFixedTime(new Date(iso));
+            await asMirror(page);
+            await seedMemberSession(page);
+            await clearNoticeFlags(page, ['myb_notice_mirror_closes_17dec_2026_done']);
+            await page.goto('/');
+            const notice = page.locator('#moveNoticeLb');
+            await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
+            await expect(page.getByRole('dialog', { name: title })).toBeVisible();
+            await expect(page.locator('#moveNoticeWhen')).toHaveText(when);
+            await expect(page.locator('#moveNoticePay')).toBeVisible();
+            await expect(page.locator('#moveNoticePay')).toContainText('Your Pay Calculator figures don’t move by themselves.');
+            await waitForOverlayAtRest(page.locator('#moveNoticeContent'));
+            const across = await page.locator('#moveNoticeContent').evaluate(el => el.scrollWidth - el.clientWidth);
+            expect(across, 'nothing runs off the side').toBeLessThanOrEqual(0);
+            const go = page.locator('#moveNoticeGo');
+            await go.scrollIntoViewIfNeeded();
+            await expect(go, 'the link to the main address, after scrolling the notice').toBeInViewport();
+            await page.locator('#moveNoticeClose').click();
+            await expect(notice).not.toHaveClass(/\bopen\b/);
+            expect(await page.evaluate(() => localStorage.getItem('myb_notice_mirror_closes_17dec_2026_done')), 'closing marks nothing seen').toBeNull();
+            await page.reload();
+            await expect(notice, 'the next Calendar load opens it again').toHaveClass(/\bopen\b/, { timeout: 15_000 });
+            expect(errors).toHaveLength(0);
+        });
+    }
 }
 
 // ── The Links Selector notice: what the page is, with a link to it, 28 November – 11 December (owner, 28 Nov 2026) ──

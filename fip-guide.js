@@ -3,11 +3,11 @@
 //
 // Three jobs, all progressive enhancement (CSP blocks inline scripts, so this is a `defer`-loaded external
 // file; with JS off every country is visible):
-//   1. Country finder: a search box live-filters the country cards AND the A–Z jump list by country name or
-//      operator/train text.
+//   1. Country finder: a search box live-filters the country cards AND the country jump list by country name
+//      or operator/train text.
 //   2. Open-on-jump: a bare anchor-scroll to a native <details> leaves it COLLAPSED, so we open the target on
-//      a deep link and on every in-page jump — and, if it was filtered out, clear the search first so the
-//      jump lands (C1).
+//      a deep link, on every in-page jump and on Back/Forward — and, if it was filtered out, clear the search
+//      first so the jump lands (C1).
 //   3. Print: open every country for the PDF, print what the finder is showing, and the per-country "⤓ Print
 //      <country>" buttons; guide-print.js does the printing.
 //
@@ -39,7 +39,7 @@ var noMatchEl    = document.getElementById('countryNoMatch');
 // use no hyphen — countrySearch/countryClear/… — so they never match this selector.) They are CARDS, and the
 // count says so: one is Lake Constance's ferries, not a country.
 var countryCards = Array.prototype.slice.call(document.querySelectorAll('[id^="country-"]'));
-// A–Z jump chips, kept in lockstep with their target card's visibility.
+// The country jump list's chips (in card order, not A–Z), kept in lockstep with their target card's visibility.
 var jumpChips = Array.prototype.slice.call(document.querySelectorAll('.country-jump a[href^="#country-"]'));
 
 /**
@@ -59,16 +59,24 @@ function foldWords(s) {
         .split(/[^a-z0-9]+/).filter(Boolean);
 }
 // Each card's words, read once: the cards are static, and the filter runs on every keystroke.
-var cardWords = countryCards.map(function (card) { return foldWords(card.textContent || ''); });
+// WITHOUT ITS "✓ Checked" LINE (guides audit, 16 Dec 2026). Every card ends "✓ Checked <Mon> <Year> against Rail
+// Staff Travel", so "rail", "staff", "travel", "checked" and the month each matched every card, and a reader who
+// typed "rail" was shown every card, counted, which reads as a broken filter. The line is evidence ABOUT the
+// card, not what it says. (The "⤓ Print <country>" buttons are not read either: they are added further down.)
+var cardWords = countryCards.map(function (card) {
+    var copy = /** @type {Element} */ (card.cloneNode(true));
+    copy.querySelectorAll('.country-reviewed').forEach(function (line) { line.remove(); });
+    return foldWords(copy.textContent || '');
+});
 
 var printBtn = document.querySelector('.btn-print');
 /**
- * Say what the ⤓ PDF button will actually print, now that it prints what is on screen.
+ * Say what the ⤓ button will actually print, now that it prints what is on screen.
  *
- * The VISIBLE label stays "⤓ PDF" (the shared `.btn-print`; a label that changed length would move the header
- * as the reader types). The scope goes in the accessible name, which costs the layout nothing. It STARTS with
- * "PDF", the word on the button: WCAG 2.5.3 (Label in Name) needs that word inside the name — axe checks it
- * from 4.14.
+ * The VISIBLE label is the glyph alone (since v29.24 the button sits in the guide's door, `.sp-gdoor`, beside the
+ * title — not in the sticky header, so it scrolls away with the door). A glyph carries no word for WCAG 2.5.3
+ * (Label in Name) to require, so the scope goes in the accessible name, which costs the layout nothing; the name
+ * still opens with "PDF", the word a reader hears for this control on every guide.
  *
  * No page count: it would rot in a string.
  * @param {number|null} shown — how many country cards the filter is showing, or null when unfiltered.
@@ -90,7 +98,7 @@ describePrintScope(null);
 function applyCountryFilter(/** @type {string} */ raw) {
     var terms = foldWords(raw);
     // FILTERING MEANS A WORD WAS TYPED, not that the box holds something. Only punctuation or an emoji has no
-    // words and matches every card, so it must not show the ✕, a count, or turn ⤓ PDF into a print of the
+    // words and matches every card, so it must not show the ✕, a count, or turn ⤓ into a print of the
     // cards alone. filterShowsCards (print) asks the same question.
     var q = terms.length > 0;
     var shown = 0;
@@ -114,10 +122,13 @@ function applyCountryFilter(/** @type {string} */ raw) {
         var showCount = !!q && shown > 0;
         countEl.hidden = !showCount;
         // The second clause is the VISIBLE half of describePrintScope: a sighted reader filtering to one
-        // country needs to see that ⤓ PDF follows their filter. It states the RULE, not the number, so it
-        // reads correctly at one country and at twelve.
+        // country needs to see that ⤓ follows their filter. It states the RULE, not the number, so it
+        // reads correctly at one country and at twelve. It NAMES THE CONTROL AS IT IS DRAWN, and where
+        // (guides audit, 16 Dec 2026): since v29.24 the button is a bare ⤓ in the door at the top of the
+        // page, out of sight while the reader filters far below it, and "the PDF" named a button that no
+        // longer says PDF.
         countEl.textContent = showCount
-            ? ('Showing ' + shown + ' of ' + countryCards.length + ' cards · the PDF saves these, with what to carry and the key rules')
+            ? ('Showing ' + shown + ' of ' + countryCards.length + ' cards · the ⤓ button at the top saves these, with what to carry and the key rules')
             : '';
     }
     if (noMatchEl) {
@@ -148,27 +159,42 @@ if (clearBtn && searchInput) {
 
 // ── Open-on-jump ──────────────────────────────────────────────────────────────────────────────
 
-/** Open whatever the current URL hash points at (deep links + back/forward navigation). */
+/**
+ * Make a jump to `id` land: if the finder has hidden its card, clear the search first, then open it.
+ * Idempotent — a second call finds the card shown and open, and does nothing.
+ * @param {string} id
+ * @returns {HTMLElement|null} the card, when it had to be revealed; otherwise null
+ */
+function revealAndOpen(id) {
+    var target = id ? document.getElementById(id) : null;
+    var revealed = null;
+    if (target && target.hidden && searchInput && searchInput.value) {
+        searchInput.value = '';
+        applyCountryFilter('');   // reveal all so the jump lands on the now-visible card
+        revealed = target;
+    }
+    openDetails(id);
+    return revealed;
+}
+
+/** Open whatever the current URL hash points at (deep links + back/forward navigation). A Back to a country the
+ *  finder has since hidden cleared nothing until 16 Dec 2026 (guides audit), so the page went nowhere. The
+ *  browser has already tried to scroll by the time `hashchange` arrives — to a card that was hidden — so a card
+ *  revealed here is scrolled to; a link's click (below) reveals BEFORE its own scroll, and needs no help. */
 function openHashTarget() {
-    openDetails(safeDecode(location.hash.slice(1)));
+    var revealed = revealAndOpen(safeDecode(location.hash.slice(1)));
+    if (revealed) revealed.scrollIntoView();
 }
 
 window.addEventListener('hashchange', openHashTarget);
 
-// Delegated click for EVERY country jump link (A–Z chips, popular shortcuts, in-body links): re-tapping a
-// link whose hash is already current fires no hashchange. If the target is filtered OUT, clear the search
-// first so the jump reveals it. Idempotent with the hashchange handler.
+// Delegated click for EVERY country jump link (the jump list, popular shortcuts, in-body links): re-tapping a
+// link whose hash is already current fires no hashchange. Idempotent with the hashchange handler.
 document.addEventListener('click', function (e) {
     var a = /** @type {HTMLAnchorElement|null} */ (
         /** @type {Element} */ (e.target).closest && /** @type {Element} */ (e.target).closest('a[href^="#country-"]'));
     if (!a) return;
-    var id = safeDecode((a.getAttribute('href') || '').slice(1));
-    var target = document.getElementById(id);
-    if (target && target.hidden && searchInput && searchInput.value) {
-        searchInput.value = '';
-        applyCountryFilter('');   // reveal all so the jump lands on the now-visible card
-    }
-    openDetails(id);
+    revealAndOpen(safeDecode((a.getAttribute('href') || '').slice(1)));
 });
 
 openHashTarget();   // first load: honour a deep link (defer → the DOM is already parsed)
@@ -183,8 +209,8 @@ openHashTarget();   // first load: honour a deep link (defer → the DOM is alre
 // which it will do, from the finder's count.
 //
 // PREPARE ON THE BUTTON, NOT ONLY ON `beforeprint`: iOS Safari does not fire beforeprint for AirPrint
-// (calendar-app.js records the same), and two thirds of the guide's pages exist only because the handler ran
-// (measured: 8 pages against 24) — with nothing on the paper to say it was incomplete. So ⤓ PDF prepares
+// (calendar-app.js records the same), and most of the guide's pages exist only because the handler ran (it
+// opens every country) — with nothing on the paper to say it was incomplete. So ⤓ prepares
 // SYNCHRONOUSLY, in the capture phase, before `guide-print.js` reaches `window.print()`; `beforeprint` stays
 // as the fallback for the browser's own menu.
 //

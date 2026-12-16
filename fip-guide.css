@@ -1,8 +1,25 @@
-/* MYB Roster — FIP Travel Guide page styles. Linked by fip-guide.html after guide-shell.css. */
+/* Marylebone Roster — FIP Travel Guide page styles. Linked by fip-guide.html after guide-shell.css. */
 
 :root {
     /* The palette — greys, grounds, the green/amber/red families — is guide-shell.css's, one set for every
-       guide (Nov 2026: this page's copy had drifted, --light #666666 and --red-bdr #f5c0c0). This page's own: */
+       guide (Nov 2026: this page's copy had drifted, --light #666666 and --red-bdr #f5c0c0). This page's own
+       LITERALS are here; its NAMES FOR THE SHELL'S TOKENS are on `body`, below. */
+    --blue-text:  #1565c0;
+    --blue-bdr:   #d6e2f7;   /* = guide-doc.css --info-border */
+    /* The finder is the app's field (css-tokens.md → "Corners — a field and the button under it share one"). */
+    --field-bg:     #f0f3f7;   /* = the app's --surface-sunken */
+    --field-border: #cccccc;   /* = the app's --border-mid */
+    --focus-ring:   0 0 0 4px rgba(0, 30, 60, 0.18);   /* = the app's --focus-ring */
+    --warn-text:  #7a5500;
+}
+
+/* AN ALIAS OF A SHELL TOKEN IS DECLARED ON `body`, NEVER ON `:root` (guides audit, 16 Dec 2026). A custom property
+   is resolved where it is declared, so `--green-text: var(--green)` on :root took the PRE-Satin #2e7d32 for good:
+   Satin re-points --green, --red, --amber-bg and --info-bg on `body.satinguide` (guide-shell.css), below :root.
+   The "FIP Card 75%" tag came out at 4.49:1, Satin's green fill under the old green ink — the trap
+   rangers-guide.css documents beside .pill-checked. Declared on body, each alias reads Satin's value on screen
+   and the shell's own on paper, where Satin's tokens do not apply. */
+body {
     --green-text: var(--green);   /* this page's names for the shell's status colours */
     --red-text:   var(--red);
     /* THE NOTES TAKE THE GUIDE FAMILY'S TINTS (v25.84): the amber of the Railcard and Rangers guides' notes
@@ -11,14 +28,6 @@
     --yellow-bg:  var(--amber-bg);
     --yellow-bdr: color-mix(in srgb, var(--amber) 30%, transparent);   /* the Rangers note's edge, before v25.84 */
     --blue-bg:    var(--info-bg);   /* guide-shell.css: the document guides' info blue */
-    --blue-text:  #1565c0;
-    --blue-bdr:   #d6e2f7;   /* = guide-doc.css --info-border */
-    /* The finder is the app's field (css-tokens.md → "Corners — a field and the button under it share one"). */
-    --field-bg:     #f0f3f7;   /* = the app's --surface-sunken */
-    --field-border: #cccccc;   /* = the app's --border-mid */
-    --focus-ring:   0 0 0 4px rgba(0, 30, 60, 0.18);   /* = the app's --focus-ring */
-    --warn-text:  #7a5500;
-    --hover-tint: #f7f9fc;   /* summary/desktop hover fill (v18.79) — a breath above --bg */
 }
 
 /* Shell chrome (* reset, .page-header, .btn-back, .btn-pdf, print)
@@ -52,8 +61,7 @@ a[href^="tel:"]:not([class]) { white-space: nowrap; }
    chip-bar. guide-chips.js refines this to the measured height; this is the pre-JS / JS-off fallback. */
 .section-label[id], details[id], div[id] { scroll-margin-top: 100px; }
 
-/* Section chip-bar (.chip-bar / .chip, incl. .chip[aria-current]) is defined in
-   guide-shell.css (shared v17.72 — the fip variant is the canonical one). */
+/* The section chip bar (.chip-bar / .chip) is guide-shell.css's, one bar for all five guides. */
 
 /* ── Plain card ──────────────────────────── */
 .card {
@@ -119,6 +127,11 @@ a[href^="tel:"]:not([class]) { white-space: nowrap; }
 .steps li > strong { display: block; font-size: 14px; font-weight: 700; margin-bottom: 2px; }
 .steps li span { font-size: 13px; color: var(--mid); }
 .steps li span strong { color: var(--text); }
+/* A LONG ADDRESS BREAKS RATHER THAN WIDENS THE PAGE (guides audit, 16 Dec 2026). Under Android's largest text (2×) on a
+   360px phone "rail@ffestiniogtravel.com" ran 27px past the edge and the whole page scrolled sideways. An emphasised
+   run is where an address or a long name sits; `anywhere` breaks it only when it cannot fit a line, so at the
+   ordinary size nothing moves. */
+.steps li span b, .detail-body b { overflow-wrap: anywhere; }
 
 /* ── Info / warning boxes ────────────────── */
 .box {
@@ -276,9 +289,10 @@ summary {
 }
 summary::-webkit-details-marker { display: none; }
 /* Desktop affordance (v18.79) — the row is a button but gave a mouse no feedback at all.
-   Colour fade only, no transform. --hover-tint defined in :root below the shell tokens. */
+   Colour fade only, no transform. Satin's hover tint, a breath of navy (guides audit, 16 Dec 2026: the old
+   #f7f9fc on white was about 1.05:1, so the hover was barely there). */
 @media (hover: hover) and (pointer: fine) {
-    summary:hover { background: var(--hover-tint); }
+    summary:hover { background: color-mix(in oklab, var(--navy) 5%, white); }
 }
 summary .chevron {
     font-size: 11px;
@@ -306,8 +320,9 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
 }
 .detail-body p { margin-bottom: 8px; }
 .detail-body p:last-child { margin-bottom: 0; }
-/* Per-country "last checked" footer (v18.58) — surfaces each high-use country's own review date
-   (its GUIDE_SOURCES row) so freshness is visible at the point of use. Muted, set off by a hairline. */
+/* Per-card "last checked" footer (v18.58) — every country and ferry card's own review date (the oldest
+   Reviewed of the GUIDE_SOURCES rows it cites; guide-sources.test.mjs holds the two equal), so freshness is
+   visible at the point of use. Muted, set off by a hairline. */
 .country-reviewed {
     margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--border);
     font-size: 12px; color: var(--light);
@@ -376,6 +391,12 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     font-weight: 700;
 }
 .btn-primary:active { background: var(--navy-dark); }
+/* THE CALL AND BOOK BUTTONS ANSWER A MOUSE (guides audit, 16 Dec 2026): they declared a transition and had no
+   hover, so under a mouse nothing changed. Fine pointers only, where a hover cannot stick after a tap. */
+@media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover   { background: var(--navy-dark); }
+    .btn-secondary:hover { background: color-mix(in oklab, var(--navy) 7%, white); }
+}
 .btn-primary:focus-visible  { outline: 2px solid var(--navy); outline-offset: 2px; }
 .btn-secondary:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 .btn-secondary {
@@ -405,9 +426,6 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     min-height: 44px;
 }
 
-/* ── Divider ─────────────────────────────── */
-hr { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
-
 /* ── Utility ─────────────────────────────── */
 /* "Not part of FIP" countries (e.g. Sweden, Finland) are de-emphasised via a muted name colour +
    the ✗ NO tag — NOT an opacity wash (v17.51). Opacity dimming can't meet WCAG AA contrast, and
@@ -419,7 +437,6 @@ hr { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
 .page-intro     { font-size: 14px; line-height: 1.6; margin-bottom: 16px; }
 .sub-label      { font-size: 11px; font-weight: 700;
                   color: var(--light); margin: 0 0 8px; }
-.sub-label + .sub-label { margin-top: 14px; }
 .mb-0  { margin-bottom: 0; }
 .mb-8  { margin-bottom: 8px; }
 .mb-12 { margin-bottom: 12px; }
@@ -514,7 +531,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
     .cf-popular a:hover, .country-jump a:hover { border-color: var(--navy); box-shadow: 0 1px 4px rgba(0, 30, 60, 0.12); }
 }
 .cf-popular a:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
-/* "No country card matches" IS A STATUS, NOT A NOTE (Nov 2026). It sat after the 35 country chips, ~350px
+/* "No country card matches" IS A STATUS, NOT A NOTE (Nov 2026). It sat after every country chip, ~350px
    under the field — behind a phone's keyboard while the reader was still typing — and in the amber of the
    "compare public fares" advice box below it, so it read as part of that advice. It now answers straight
    under the field, in the info blue of the page's other "here is where you are" boxes (full outline, as
@@ -532,7 +549,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
     gap: 5px;
     margin-bottom: 14px;
 }
-.country-jump a { padding: 8px 12px; }   /* the chip above; a little larger, as a list of ~35 is tapped often */
+.country-jump a { padding: 8px 12px; }   /* the chip above; a little larger, as a list of every card is tapped often */
 .country-jump a:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 .country-jump a.not-fip { color: var(--mid); font-weight: 400; }
 
@@ -597,7 +614,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
     }
 
     /* ── PRINT THIS COUNTRY (v24.06) ──────────────────────────────────────────────────────
-       The print review of 7 Sep 2026, item 1. One country's card instead of the 27-sheet book, because that is
+       The print review of 7 Sep 2026, item 1. One country's card instead of the whole book, because that is
        what a traveller checking a coupon before a trip is after.
 
        A CSS STATE rather than a DOM edit: `fip-guide.js` marks the chosen card and stamps
@@ -613,7 +630,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
 
        ONE RULE OVER EVERY CHILD, not a list of the things to hide. `.content` is a flat run of
        ~90 mixed children — intros, section labels, cards, boxes, two-ups, a general <details>
-       that is not a country, and the 32 country cards — so a list of classes to suppress is a
+       that is not a country, and every country card — so a list of classes to suppress is a
        hand-maintained inventory that silently lets a new kind of block through. The first cut
        of this was exactly that list and it printed SIX sheets instead of one. Saying "keep the
        target, hide its siblings" cannot go stale as the guide grows.
@@ -641,13 +658,13 @@ hr { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
 
     /* Expand every <details> the reader can see — and only those. The ⤓ PDF prints what is on
        screen (fip-guide.js), and an author `display` outranks the browser's own [hidden] rule, so
-       without :not([hidden]) this, and a second rule that un-hid every country card, put all 32
-       countries on the paper of a filtered guide (whole-app review, 10 Nov 2026). */
+       without :not([hidden]) this, and a second rule that un-hid every country card, put every
+       country on the paper of a filtered guide (whole-app review, 10 Nov 2026). */
     details:not([hidden]) { display: block !important; box-shadow: none; border: 1px solid var(--border); }
     .detail-body { display: block !important; }
 
     /* EVERY CARD IS NAMED ON PAPER (decided 10 Nov 2026). The summary is the only place a card says
-       which country it is, and the full print hid every one: thirty country cards share one section
+       which country it is, and the full print hid every one: every country card shares one section
        label, "European destinations", so France's card began at its tag row and Belgium's read
        "Operator: SNCB/NMBS". The one-country sheet had been fixed for exactly that reason first. The
        summary prints as the card's heading; the chevron, a disclosure affordance, does not. */
@@ -670,11 +687,12 @@ hr { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
        This was `details, .card { break-inside: avoid }` — applied to everything, including the one
        thing on the page that cannot honour it. Switzerland's card is 1,210px against a 1,024px A4
        column, so the rule is unsatisfiable there and Chromium breaks the card anyway.
-       What it cost was MEASURED, not reasoned about: three full renders, text-extracted and
-       compared word for word. Nothing was ever clipped — the price was blank-bottomed pages, 27
-       against the 24 the same content takes with no avoid at all, on a guide a traveller prints at
-       a station before a trip. This lands at 25: two pages back, and the third deliberately spent
-       on the orphan rules below. Naming every card on paper (10 Nov 2026) costs two more: 27.
+       What it cost was MEASURED, not reasoned about (v23.27): three full renders, text-extracted and
+       compared word for word. Nothing was ever clipped — the price was blank-bottomed pages, three more
+       than the same content takes with no avoid at all, on a guide a traveller prints at a station
+       before a trip. This rule won two of them back, and spent the third on the orphan rules below.
+       The sheet count itself is not kept here: it moves with every card (naming each card on paper,
+       10 Nov 2026, added two), and a figure in a comment is a claim nobody re-measures.
        So a COUNTRY may break (a reference entry running over a page is how every reference book
        works), while the small blocks that read as one unit — a callout, a summary card, a table
        row — still may not. `break-after: avoid` on the summary is what keeps that honest: a country
@@ -686,8 +704,6 @@ hr { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
 
     /* Section headings start a new block but don't orphan */
     .section-label { break-after: avoid; margin-top: 16px; }
-
-    hr { border-top-color: var(--border); margin: 12px 0; }
 }
 
 /* Footer disclaimer text */
@@ -723,7 +739,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
 .btn-print-country:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 
 /* ── 44px UNDER A FINGER (Nov 2026) ───────────────────────────────────────────────────────────────
-   Measured on a touch phone: the "Popular from Marylebone" chips 33px tall, the A–Z country chips 37px,
+   Measured on a touch phone: the "Popular from Marylebone" chips 33px tall, the country jump list's chips 37px,
    the finder's ✕ 30×30 and "Print this country" 36px — every one under the 44px target, on the page's
    most-tapped controls. The chips and the button GROW to 44px: they wrap in rows only 5px apart, so an
    invisible hit area would overlap the row below. The ✕ cannot grow without crowding the field, so it
@@ -732,7 +748,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
 @media (pointer: coarse) {
     /* Flex centres the words in the taller chip; a flex row drops the space after the flag, so the gap puts
        back its width (a space in Inter is about a quarter of an em). `:not([hidden])`, because an author
-       `display` outranks the browser's own [hidden] rule, and the finder hides the A–Z chip of every
+       `display` outranks the browser's own [hidden] rule, and the finder hides the jump-list chip of every
        country it hides (the `.cf-clear[hidden]` note above). */
     .cf-popular a:not([hidden]), .country-jump a:not([hidden]) { display: inline-flex; align-items: center; gap: 0.25em; min-height: 44px; }
     .btn-print-country { min-height: 44px; }   /* a <button> centres its words in its own height */

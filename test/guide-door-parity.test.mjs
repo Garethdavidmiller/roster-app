@@ -6,7 +6,7 @@
  * Until the guides moved, satin-dress-guides.js built each guide's door at run time from `NAV_GUIDES` (nav-destinations.js):
  * the tile the menu shows, the title it names, and the question it answers as the door's quiet line, so the two could
  * never say different things. The door is markup now, a copy in each guide's HTML, and a copy drifts. This holds each
- * guide's door to the menu's own row, and holds the masthead and the paper banner to the shape guide-shell.css styles.
+ * guide's door to the menu's own row, and holds the masthead and, on the three card guides, the paper banner to the shape guide-shell.css styles.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -45,6 +45,12 @@ for (const g of guides) {
         assert.match(hdr[1], /class="btn-back" aria-label="[^"]+">‹<\/a>/, `${file}: back keeps its label`);
         assert.match(hdr[1], /<div class="sp-gbrand" aria-hidden="true"><img src="\.\/icon-v2-192\.png" alt=""><span class="sp-gname"><span class="sp-w1">Marylebone<\/span> <span class="sp-w2">Roster<\/span><\/span><\/div>/,
             `${file}: the app's icon and its name in two words`);
+        // The two DOCUMENT guides mark this header `no-print` and print their own `.guide-header` banner, so a paper copy
+        // here would never show anywhere; it was removed (guides check, 16 Dec 2026), and does not come back.
+        if (/<header class="page-header no-print">/.test(html)) {
+            assert.doesNotMatch(hdr[1], /sp-gprint/, `${file}: a no-print header carries a paper banner nobody can see`);
+            return;
+        }
         const paper = hdr[1].match(/<div class="sp-gprint" aria-hidden="true">([\s\S]*?)<\/div>\s*$/);
         assert.ok(paper, `${file}: the paper banner closes the header`);
         assert.ok(decode(paper[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')).includes(g.label), `${file}: the paper banner names the guide`);

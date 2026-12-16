@@ -390,10 +390,8 @@ test('every FIP country and ferry card states its evidence state', () => {
         `these FIP cards show an evidence line but cite no register row: ${unanchored.join(', ')}`);
 });
 
-// The FIP country finder also states a GUIDE-LEVEL review date, because the 16 lower-use country
-// cards carry no date of their own (they sit under the sampled `fip-carrier-accept` row). Same
-// hazard, same guard: it must equal the newest Reviewed date across the rows that back the COUNTRY
-// cards, so it can never claim the guide is fresher than any review behind it.
+// The FIP country finder note makes NO guide-level review claim (the test below). The history of the
+// guard it replaced, which compared a page-wide date with the register:
 //
 // ── WHY "COUNTRY CARDS" AND NOT "EVERY fip ROW" (v19.96) ────────────────────────────────────────
 // It was every fip row, and that made the guard demand a false statement. Reviewing the FERRY cards
@@ -821,10 +819,20 @@ test('rangers: a Marylebone-valid card explains WHAT KIND of validity it is', ()
 
 test('rangers: status is carried by WORDS, not colour alone', () => {
     // A gateline copy may be printed in monochrome, and a screen reader gets no colour at all.
+    // READ INSIDE THE BADGE ITSELF (guides audit, 16 Dec 2026). This searched the whole card for the word, and every card
+    // says "Valid" somewhere else, so All Line's badge emptied to a bare "✓" passed. Each badge's own words, glyph first,
+    // are now read from the badge, on both sides, and they must be the state the card declares.
+    const WORDS = /** @type {Record<string, RegExp>} */ ({ yes: /✓ (?:Valid|Area only)$/, no: /⊘ Not valid$/,
+        conflict: /⚠ Conflict$/, unconfirmed: /⚠ Check$/ });
     for (const c of validityCards()) {
-        const want = { yes: 'Valid', no: 'Not valid', conflict: 'Conflict', unconfirmed: 'Check' }[c.myb];
-        assert.ok(c.block.includes(want) || c.block.includes(want.toLowerCase()),
-            `${c.id}: the Marylebone status must read as the word "${want}", not a colour`);
+        for (const [side, state] of /** @type {const} */ ([['myb', c.myb], ['ch', c.ch]])) {
+            const badge = c.block.match(new RegExp(`<span class="${side}-status ${side}-status--([a-z]+)">([^<]*)</span>`));
+            assert.ok(badge, `${c.id}: no ${side === 'myb' ? 'Marylebone' : 'Chiltern'} badge was found on the card`);
+            assert.equal(badge[1], state, `${c.id}: the ${side}-status badge's class says "${badge[1]}", the card declares "${state}"`);
+            const words = badge[2].replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+            assert.match(words, WORDS[state], `${c.id}: the ${side === 'myb' ? 'Marylebone' : 'Chiltern'} badge reads "${words}" — ` +
+                `a "${state}" badge must say so in its own words, glyph first`);
+        }
     }
 });
 
@@ -845,6 +853,9 @@ test('rangers: the known operational conclusions are pinned', () => {
         //                                     of its three named applicable operators. v20.37 had it as
         //                                     unconfirmed on a sitemap audit that found no entry — which was
         //                                     a fact about the catalogue, not about the page.
+        // THE NEAR-MISSES, pinned too (guides audit, 16 Dec 2026): Cotswolds to "yes" passed every suite.
+        'rr-cotswolds':     ['no', 'no'],   // GWR only (ce1), though Oxford is in its area
+        'rr-severn-solent': ['no', 'no'],   // TfW, CrossCountry, GWR and South Western (s37)
     };
     for (const [id, [myb, ch]] of Object.entries(EXPECT)) {
         assert.ok(by[id], `card ${id} is missing`);
@@ -938,13 +949,155 @@ test('rangers: the Thames 7-Day conflict never leaks onto the 3-Day product', ()
 test('rangers: a break-of-journey conflict does not make the whole product look doubtful', () => {
     // The claim-level evidence model, asserted end to end: the Shakespeare card must NOT carry the
     // whole-card conflict marker, while its break-of-journey callout must.
-    const card = RR_HTML.slice(RR_HTML.indexOf('id="rr-shakespeare"'));
-    const open = card.slice(0, card.indexOf('>'));
+    // The WHOLE opening tag (guides audit, 16 Dec 2026): this sliced from `id=` to the first `>`, and the card's class
+    // comes BEFORE its id, so `rr-card--conflict` added to it passed.
+    const open = RR_HTML.match(/<div\b[^>]*\bid="rr-shakespeare"[^>]*>/)?.[0] ?? '';
+    assert.match(open, /\bclass="[^"]*\brr-card\b/, 'premise: the Shakespeare card\'s opening tag was read');
+    const card = RR_HTML.slice(RR_HTML.indexOf(open));
     assert.ok(!open.includes('rr-card--conflict'),
         'the Shakespeare card carries a whole-card conflict marker again — one unresolved secondary ' +
         'condition must not make its basic validity read as doubtful');
     assert.match(card.slice(0, card.indexOf('<h2')), /rr-unresolved[^>]*data-guide-source="rr-shakespeare-boj"|data-guide-source="rr-shakespeare-boj"[^>]*rr-unresolved/,
         'the break-of-journey conflict must be carried by its own claim-level callout');
+});
+
+// ── RANGERS: WHAT THE GUIDES AUDIT FOUND UNGUARDED (16 Dec 2026) ─────────────────────────────────────────────
+// Each test below was written after a mutation of the page passed every suite: the stripe, the tokens, the gateline
+// facts and the conflict callout's colour were all free to change. They are concepts, not sentences.
+
+/** A card's visible words: comments, tags and the page's entities gone. @param {string} html */
+const rrText = (html) => html.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ').replace(/&mdash;/g, '—').replace(/&ndash;/g, '–').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+/** The card (or near-miss) with this id, as `{ attrs, block, text }`. @param {string} id */
+const rrCard = (id) => {
+    const c = validityCards().find(v => v.id === id);
+    assert.ok(c, `card ${id} is missing`);
+    const block = c.block.replace(/<[^>]*$/, '');   // the block ends inside the NEXT card's opening tag
+    return { ...c, block, text: rrText(block) };
+};
+
+// THE STRIPE IS THE MON–FRI TIME RULE (B2). The Shakespeare Explorer was green — "any time" — over a before-10:00
+// Mon–Fri return bar. A card with a ⊘ time row is amber; a green card says it is clear in a ✓ row and has no ⊘.
+test('rangers: a card\'s stripe follows its time rows — green has no Mon–Fri bar, a bar makes it amber', () => {
+    const cards = validityCards().filter(c => /\bclass="[^"]*\brr-card\b/.test(c.attrs));
+    assert.ok(cards.length >= 8, `found ${cards.length} product cards — the scan is wrong`);
+    for (const c of cards) {
+        const stripe = ['rr-green', 'rr-amber'].filter(k => new RegExp(`\\b${k}\\b`).test(c.attrs));
+        assert.equal(stripe.length, 1, `${c.id}: a card wears exactly one stripe, green or amber — it wears ${stripe.join(' + ') || 'none'}`);
+        const barred = /class="rr-cutoff no"/.test(c.block);
+        if (stripe[0] === 'rr-green') {
+            assert.ok(!barred, `${c.id}: a green ("any time") card carries a ⊘ time row — the stripe must be amber`);
+            assert.match(c.block, /class="rr-cutoff ok"/, `${c.id}: a green card has no ✓ time row saying it is clear`);
+        } else {
+            assert.ok(barred, `${c.id}: an amber card with no ⊘ time row — what is its morning bar?`);
+        }
+    }
+});
+
+// A TOKEN MEANS WHAT THE KEY SAYS (B1). The Shakespeare return bar wore ⚠, the key's mark for a source that contradicts
+// itself, on the card with a real conflict. Every token on the page is one the key defines, with its glyph.
+test('rangers: every ✓/⊘ token on a card is one the key defines, glyph and class together', () => {
+    const html = RR_HTML.replace(/<!--[\s\S]*?-->/g, ' ');
+    const key = html.match(/<div class="key"[^>]*>([\s\S]*?)<\/div>/);
+    assert.ok(key, 'the Rangers key was not found');
+    const keyed = new Map([...key[1].matchAll(/<span class="tok (tok-[a-z]+)">([^<]+)<\/span>/g)].map(m => [m[1], m[2]]));
+    assert.ok(keyed.size >= 2, `the key defines ${keyed.size} tokens — the scan is wrong`);
+    const worn = [...html.replace(key[0], ' ').matchAll(/<span class="(tok[^"]*)">([^<]*)<\/span>/g)];
+    assert.ok(worn.length >= 10, `only ${worn.length} tokens were read on the cards — the scan is wrong`);
+    for (const [, cls, glyph] of worn) {
+        const kind = cls.split(/\s+/).find(k => k.startsWith('tok-'));
+        assert.ok(kind && keyed.has(kind), `a card wears a token "${glyph}" of class "${cls}", which the key does not define`);
+        assert.equal(glyph, keyed.get(kind), `a .${kind} token reads "${glyph}"; the key gives it "${keyed.get(kind)}"`);
+    }
+    // And a time row's colour and token agree: a ⊘ row is a "no" row, a ✓ row an "ok" row.
+    for (const m of html.matchAll(/<span class="rr-cutoff ?([a-z]*)"><span class="tok ?([a-z-]*)">/g)) {
+        assert.equal(`tok-${m[1]}`, m[2], `a time row "rr-cutoff ${m[1]}" carries a "${m[2] || 'bare'}" token`);
+    }
+});
+
+// THE GATELINE FACTS THEMSELVES (M5–M7). Only the validity pairs were pinned; each of these was reversed in a mutation
+// and every suite stayed green.
+test('rangers: the boundaries a gateline acts on are pinned — Banbury, Oxford Parkway, Bicester North', () => {
+    /** Every mention of `name` in `text` has a "not" beside it. @param {string} text @param {string} name */
+    const negated = (text, name) => [...text.matchAll(new RegExp(name, 'g'))]
+        .every(m => /\bnot\b|\boutside\b/.test(text.slice(Math.max(0, (m.index ?? 0) - 45), (m.index ?? 0) + name.length + 45)));
+    for (const id of ['rr-wmdr', 'rr-wmfdr']) {
+        const { text } = rrCard(id);
+        assert.match(text, /Banbury/, `${id}: the card no longer names Banbury, the station a London passenger reaches first`);
+        assert.ok(negated(text, 'Banbury'), `${id}: Banbury is mentioned without being outside the West Midlands area: "${text}"`);
+    }
+    for (const [id, names] of /** @type {const} */ ([['rr-oxon', ['Oxford Parkway', 'Bicester North']],
+        ['rr-heart', ['Oxford Parkway', 'Bicester North', 'Bicester Village']]])) {
+        const { text } = rrCard(id);
+        for (const n of names) {
+            assert.match(text, new RegExp(n), `${id}: the near-miss ${n} is no longer named`);
+            assert.ok(negated(text, n), `${id}: ${n} is mentioned without being outside the area`);
+        }
+    }
+    // The Thames 7-Day's station list (its Area row) holds neither near-miss, and says Marylebone is not in it.
+    const thames = rrCard('rr-thames').text;
+    const area = thames.match(/Area (Thames Valley[^]*?)(?= When | $)/)?.[1] ?? thames.match(/Area ([^]*)$/)?.[1] ?? '';
+    assert.match(area, /Banbury.*Oxford/, 'rr-thames: the Area row no longer lists its Chiltern stations');
+    assert.doesNotMatch(area, /Oxford Parkway|Bicester North/, 'rr-thames: a near-miss station has entered its station list');
+    assert.match(area, /Marylebone is not/, 'rr-thames: the Area row no longer says Marylebone is not in it');
+});
+
+test('rangers: the times and the gates a gateline acts on are pinned — All Line\'s 04:29, FF\'s gates, Shakespeare\'s bar', () => {
+    const allLine = rrCard('rr-allline').text;
+    assert.match(allLine, /04:29 the morning after the expiry date/, 'rr-allline: the 04:29 rule has gone or changed');
+    const ff = rrCard('rr-chiltern-ff').text;
+    assert.match(ff, /does not operate the automatic gates/, 'rr-chiltern-ff: the card no longer says the e-ticket will not open the gates');
+    assert.doesNotMatch(ff, /opens? the (?:automatic )?gates/, 'rr-chiltern-ff: the card says the e-ticket opens the gates');
+    const back = rrCard('rr-shakespeare').block.match(/<span class="rr-lbl">Back<\/span>[\s\S]*?<\/div>/)?.[0] ?? '';
+    assert.match(back, /class="rr-cutoff no"/, 'rr-shakespeare: the return is no longer barred');
+    assert.match(rrText(back), /arrive London before 10:00, Mon–Fri/, 'rr-shakespeare: the return bar is no longer "arrive London before 10:00, Mon–Fri"');
+});
+
+// A CALLOUT THAT SAYS "SOURCE CONFLICT" IS RED (M3). Dropping `rr-unresolved` from the Thames operator callout passed,
+// because the card's own marker satisfied the register test; the callout then turned amber, which on this page means
+// "here is the answer, act on it".
+test('rangers: every callout labelled "source conflict" is drawn as unresolved', () => {
+    const html = RR_HTML.replace(/<!--[\s\S]*?-->/g, ' ');
+    const callouts = [...html.matchAll(/<div class="([^"]*\brr-chiltern\b[^"]*)"[^>]*>\s*<span class="ct-label">([^<]*)<\/span>/g)];
+    const disputed = callouts.filter(m => /source conflict/i.test(m[2].replace(/&mdash;/g, '—')));
+    assert.ok(disputed.length >= 2, `found ${disputed.length} "source conflict" callouts — Shakespeare and Thames each carry one`);
+    for (const m of disputed) {
+        assert.match(m[1], /\brr-unresolved\b/, `the callout "${m[2]}" says source conflict but is drawn as an ordinary (amber) note`);
+    }
+});
+
+// NO PROVISIONAL MARKER ON A SETTLED BLOCK — the other direction of "a provisional register row is declared on the
+// page it certifies" (M1, generalised). A Conflict or Draft marker on a block whose rows are all settled tells a reader
+// to distrust facts that were read and agree.
+test('a block whose register rows are all settled wears no provisional marker', () => {
+    const classOf = new Map(rows.map(r => [r.ID, r.Class]));
+    const markers = Object.values(PROVISIONAL).flat();
+    for (const file of Object.values(GUIDE_FILES)) {
+        const html = readFileSync(new URL(`./${file}`, REPO_ROOT_URL), 'utf8').replace(/<!--[\s\S]*?-->/g, ' ');
+        for (const m of html.matchAll(/<[a-z]+\b[^>]*\bdata-guide-source="([^"]+)"[^>]*>/g)) {
+            const ids = m[1].trim().split(/\s+/);
+            if (ids.some(id => Object.keys(PROVISIONAL).includes(classOf.get(id) ?? ''))) continue;
+            const cls = (m[0].match(/\bclass="([^"]*)"/)?.[1] ?? '').split(/\s+/);
+            const worn = markers.filter(mk => cls.includes(mk));
+            assert.deepEqual(worn, [], `${file}: the block citing ${ids.join(' ')} — every row settled — wears ${worn.join(', ')}`);
+        }
+    }
+});
+
+// THE ADVANCE-SALE LIMIT IS TWO ROVERS', NOT EVERY ROVER'S (B3). The note said "a Rover may not be issued more than 3
+// days ahead … a Rover rule, not one product's", and the Shakespeare Explorer — "A Rover ticket" on sh1 — states no
+// limit at all ("Pre-booking Requirement: None"). A clerk following the note refused a sale the product allows.
+test('rangers: the 3-day advance-sale limit is stated for the Rovers whose pages say it, never for every Rover', () => {
+    const note = RR_HTML.match(/<div\b[^>]*data-guide-source="rr-advance-sale"[^>]*>([\s\S]*?)<\/div>/)?.[1];
+    assert.ok(note, 'the advance-sale note was not found');
+    const text = rrText(note);
+    assert.match(text, /3 days ahead/, 'the advance-sale note no longer states the 3-day limit');
+    for (const product of ['Heart of England', 'Freedom of Severn & Solent']) {
+        assert.ok(text.includes(product), `the advance-sale note no longer names the ${product} Rover, whose page states the limit`);
+    }
+    assert.doesNotMatch(text, /\bA Rover (?:may|must|cannot)\b|Rover rule, not one product|every Rover|all Rovers/i,
+        'the advance-sale note states the limit for every Rover again — sh1 (Shakespeare Explorer) sets none');
+    assert.match(text, /Shakespeare Explorer[^.]*no limit/, 'the advance-sale note no longer says the Shakespeare Explorer sets no limit');
 });
 
 test('rangers: absence from the page is never presented as invalidity', () => {
@@ -981,6 +1134,24 @@ const RC_TEXT_LIVE = RC_HTML
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/<div class="rc-chiltern rc-correction">[\s\S]*?<\/div>/g, ' ')
     .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
+/* ONE CARD, BOUNDED BY ITSELF (audit, 16 Dec 2026). The card guards below read a fixed 3000- or
+ * 4000-character slice from a card's id, and that slice ran into the NEXT card: the Two Together guard
+ * found its "09:30" in GroupSave, ~3900 characters on, so a broken Two Together window passed; and
+ * deleting Disabled Persons' Class row passed, on the next card's. A card ends where the next card or
+ * section heading starts — its own markup, and no other card's. */
+const RC_CARD_START = /<div class="rc(?: [^"]*)?" id="rc-[a-z0-9-]+"/g;
+/** @param {string} id @returns {string} the card's markup, comments stripped */
+function rcCard(id) {
+    const at = RC_HTML.indexOf(`id="${id}"`);
+    assert.ok(at > 0, `premise: the Railcard guide has a card #${id}`);
+    const ends = [RC_HTML.indexOf('<h2', at)];
+    RC_CARD_START.lastIndex = at + 1;
+    const next = RC_CARD_START.exec(RC_HTML);
+    if (next) ends.push(next.index);
+    const end = Math.min(...ends.filter(e => e > at));
+    return RC_HTML.slice(at, end).replace(/<!--[\s\S]*?-->/g, ' ');
+}
 
 test('railcard: a correction callout must actually negate what it quotes', () => {
     assert.ok(CORRECTIONS.length >= 2,
@@ -1117,14 +1288,18 @@ test('railcard: the three kinds of morning rule stay distinguishable', () => {
     // The defect this prevents is subtle and was the page's second-worst: rendering a fare-controlled
     // card (Family & Friends, Senior, GroupSave) with a clock time makes it look like a fixed cutoff,
     // which is how "~10:00" and "~09:30" got invented for products that have no Railcard time at all.
-    const FIXED = { 'rc-twotogether': '09:30', 'rc-gold': '09:30', 'rc-network': '10:00' };
-    for (const [id, time] of Object.entries(FIXED)) {
-        const at = RC_HTML.indexOf(`id="${id}"`);
-        const body = RC_HTML.slice(at, at + 4000);
-        assert.ok(body.includes(time), `${id} must state its fixed ${time} cutoff`);
+    // Each card's own When token, read in the card itself (`rcCard`): a 4000-character slice found Two
+    // Together's "09:30" in GroupSave, so a broken Two Together window passed (audit T1, 16 Dec 2026).
+    const FIXED = {
+        'rc-twotogether': /⊘ <strong>04:30&ndash;09:29<\/strong> Mon&ndash;Fri/,
+        'rc-gold': /⊘ <strong>04:30&ndash;09:29<\/strong> Mon&ndash;Fri/,
+        'rc-network': /⊘ before <strong>10:00<\/strong> Mon&ndash;Fri/,
+    };
+    for (const [id, window] of Object.entries(FIXED)) {
+        assert.match(rcCard(id), window, `${id} must state its fixed Railcard cutoff in its own When row`);
     }
     for (const id of ['rc-ff', 'rc-senior', 'rc-groupsave']) {
-        const card = RC_HTML.slice(RC_HTML.indexOf(`id="${id}"`), RC_HTML.indexOf(`id="${id}"`) + 4000);
+        const card = rcCard(id);
         assert.match(card, /Follows the <strong>Off-Peak<\/strong>/,
             `${id} is fare-controlled and must say it follows the Off-Peak fare`);
         assert.doesNotMatch(card, /around <strong>\d\d:\d\d/,
@@ -1170,11 +1345,10 @@ test('railcard: photocard rules stay scoped to the formats that need them', () =
     // Over-generalising these refuses valid holders: the separate Photocard applies to 16-25 and
     // Two Together only where the PHYSICAL card was bought AT A STATION, and always for HM Forces.
     for (const id of ['rc-1625', 'rc-twotogether']) {
-        const card = RC_HTML.slice(RC_HTML.indexOf(`id="${id}"`), RC_HTML.indexOf(`id="${id}"`) + 3000);
-        assert.match(card, /bought at a station<\/strong>|<strong>bought at a station/i,
+        assert.match(rcCard(id), /bought at a station<\/strong>|<strong>bought at a station/i,
             `${id}: the separate Photocard requirement must stay scoped to a station-bought physical card`);
     }
-    const forces = RC_HTML.slice(RC_HTML.indexOf('id="rc-forces"'), RC_HTML.indexOf('id="rc-forces"') + 3000);
+    const forces = rcCard('rc-forces');
     assert.match(forces, /Photocard is mandatory|Photocard <strong>always<\/strong>/i);
 });
 
@@ -1184,13 +1358,18 @@ test('railcard: First Class is answered per card, never in one blanket sentence'
     // Every substantive product card carries its own Class row.
     for (const id of ['rc-1617', 'rc-1625', 'rc-2630', 'rc-disabled', 'rc-ff', 'rc-gold',
                       'rc-forces', 'rc-network', 'rc-senior', 'rc-twotogether', 'rc-veterans', 'rc-groupsave']) {
-        const card = RC_HTML.slice(RC_HTML.indexOf(`id="${id}"`), RC_HTML.indexOf(`id="${id}"`) + 4000);
-        assert.match(card, /<span class="rc-lbl">Class<\/span>/,
+        // Bounded by the card itself: a 4000-character slice found the NEXT card's Class row, so
+        // deleting Disabled Persons' passed (audit T2, 16 Dec 2026).
+        assert.match(rcCard(id), /<span class="rc-lbl">Class<\/span>/,
             `${id} has no Class row — First Class is exactly the kind of rule that must be per-product`);
     }
     // The two that are genuinely Standard-only must say so.
-    const net = RC_HTML.slice(RC_HTML.indexOf('id="rc-network"'), RC_HTML.indexOf('id="rc-network"') + 4000);
-    assert.match(net, /Standard Class only/i);
+    assert.match(rcCard('rc-network'), /Standard Class only/i);
+    // The 16-17 Saver's terms exclude First Class tickets outright. "Standard only on ordinary tickets"
+    // read as though an Advance or a Season could be First (audit F4, 16 Dec 2026; rc-1617).
+    assert.match(rcCard('rc-1617'), /no First Class discount/i);
+    assert.doesNotMatch(RC_TEXT, /Standard (?:only )?on ordinary tickets/i,
+        'the 16-17 Saver has no First Class discount on ANY ticket — "on ordinary tickets" invites the opposite');
 });
 
 test('railcard: every substantive card carries evidence (FIP/Rangers coverage standard)', () => {
@@ -1205,6 +1384,123 @@ test('railcard: every substantive card carries evidence (FIP/Rangers coverage st
     }
 });
 
+// ── RAILCARD: THE LINE-BY-LINE AUDIT, 16 DEC 2026 ─────────────────────────────────────────────────────
+
+/** Visible text of a fragment: no comments, no tags, entities that matter read as their characters. */
+const rcText = (/** @type {string} */ s) => s.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ')
+    .replace(/&ndash;/g, '–').replace(/&mdash;/g, '—').replace(/&amp;/g, '&').replace(/&middot;/g, '·')
+    .replace(/&rsquo;/g, '’').replace(/\s+/g, ' ').trim();
+
+test('railcard: every place that says who travels on Family & Friends keeps the under-5 exception', () => {
+    // Three places required "a child aged 5–15" and the Under-5s gotcha said the opposite — the terms
+    // side with the gotcha (rc-ff-under5): an under-5 on a discounted child ticket unlocks the adult
+    // discount. A member working the check steps refused a cardholder travelling with a 3-year-old on a
+    // child ticket, which the page itself calls the worse mistake.
+    const who = rcCard('rc-ff').match(/<span class="rc-lbl">Who<\/span>([\s\S]*?)<\/div>/)?.[1] ?? '';
+    const gotcha = RC_HTML.match(/<span class="gotcha-tag">Family &amp; Friends<\/span>([\s\S]*?)<\/div>/)?.[1] ?? '';
+    const step4 = RC_HTML.match(/check-num">4<\/div>([\s\S]*?)<\/div>/)?.[1] ?? '';
+    for (const [where, html] of /** @type {const} */ ([['the card\'s Who row', who], ['the Family & Friends gotcha', gotcha], ['check step 4', step4]])) {
+        assert.ok(html, `premise: ${where} was not found — re-anchor this test`);
+        const said = rcText(html);
+        assert.match(said, /5–15/, `premise: ${where} no longer names the 5–15 child — re-read this test`);
+        assert.match(said, /under-5 with a discounted child ticket/i,
+            `${where} requires a child aged 5–15 and drops the under-5 exception (rc-ff-under5): "${said.slice(0, 140)}"`);
+    }
+});
+
+test('railcard: the Anytime Day Travelcard minimum is every Railcard\'s, not Network\'s', () => {
+    // The page called the £23.60 "Network's" in four places, and gave Senior, Two Together and Family &
+    // Friends "no adult minimum" — every product page sets it (rc-travelcard-min). Understating a minimum
+    // accepts an underpriced ticket, the worse direction (guide-pages.md → "Direction of failure").
+    assert.doesNotMatch(RC_TEXT, /Network['’]s(?: own)? (?:£1 child and )?£23\.60/i,
+        'the £23.60 Anytime Day Travelcard minimum is described as Network\'s alone again');
+    assert.doesNotMatch(RC_TEXT, /Network(?:&rsquo;|['’])s child and Travelcard minimums/i);
+    assert.doesNotMatch(RC_TEXT, /\bno adult minimum\b/i,
+        '"no adult minimum" — the Travelcard minimum still applies to these cards; say "no general adult minimum"');
+    assert.match(rcText(RC_HTML.match(/<div class="gotcha" data-guide-source="[^"]*\brc-travelcard-min\b[^"]*">([\s\S]*?)<\/div>/)?.[1] ?? ''),
+        /every Railcard[\s\S]*Anytime Day Travelcard[\s\S]*£23\.60 on most[\s\S]*HM Forces and the Gold Card/i,
+        'the Minimum fare gotcha must state the Travelcard minimum as every Railcard\'s, £23.60 on most, and name the two that set their own');
+    const senior = rcText(rcCard('rc-senior').match(/<span class="rc-sub">([\s\S]*?)<\/span>/)?.[1] ?? '');
+    assert.doesNotMatch(senior, /^No minimum fare/i, 'Senior\'s When row says "No minimum fare" — it has no GENERAL minimum; the Travelcard one applies');
+});
+
+test('railcard: Jobcentre Plus asserts no time rule its source does not publish', () => {
+    // Its source gives only "a 50% discount on selected rail tickets" (rc-jcp). Green means "any time" on
+    // this page, and the card wore it, over a When row reading "No Railcard morning rule", beside a quick
+    // check that deliberately kept it out of the any-time group; and two rows (format, companions) had no
+    // source at all. Navy, as GroupSave is: a card whose rule is the ticket's.
+    const open = RC_HTML.match(/<div class="(rc[^"]*)" id="rc-jcp"/)?.[1] ?? '';
+    assert.match(open, /\brc-navy\b/, `the Jobcentre Plus card is "${open}" — the green default stripe asserts "any time", which no source says`);
+    const card = rcCard('rc-jcp');
+    assert.doesNotMatch(card, /class="rc-val green"/, 'a green When value asserts "any time" for Jobcentre Plus');
+    assert.match(rcText(card), /No Railcard time rule published/i);
+    assert.doesNotMatch(rcText(card), /Physical only|Cardholder only/i, 'an unsourced Jobcentre Plus row is back (rc-jcp names neither)');
+});
+
+test('railcard: the banner\'s and footer\'s checked range is the register\'s', () => {
+    // "Sources checked July–November 2026" is split by <span class="keep-range">, so the checked-date
+    // scanner never reads it. The first re-review of a July row made "July" an over-claim and nothing
+    // failed (audit T3). The range is the oldest and newest Reviewed month of the railcard rows.
+    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const reviewed = rows.filter(r => r.Guide === 'railcard').map(r => r.Reviewed).sort();
+    const [first, last] = [reviewed[0], reviewed.at(-1)];
+    assert.equal(first.slice(0, 4), last.slice(0, 4), `the railcard rows span ${first} to ${last} — the banner states one year; reword it and this test`);
+    const range = `${MONTHS[Number(first.slice(5)) - 1]}–${MONTHS[Number(last.slice(5)) - 1]}`;
+    const said = [...RC_HTML.matchAll(/<span class="keep-range">([^<]+)<\/span> (\d{4})/g)].map(m => `${m[1]} ${m[2]}`);
+    assert.equal(said.length, 2, `premise: the banner and the footer each state a range (found ${said.length})`);
+    for (const s of said) assert.equal(s, `${range} ${first.slice(0, 4)}`, `the page says "Sources checked ${s}"; the railcard rows were reviewed ${first} to ${last}`);
+    assert.ok(RC_HTML.slice(0, 400).includes(`${range} ${first.slice(0, 4)}`), 'the head comment states a different range from the page');
+});
+
+test('railcard: the quick check lists each card under the kind its own When row shows', () => {
+    // No test read `.qc-cards` (audit T5): moving a card's rule, or adding a card with no group, passed.
+    // Each card's When token decides its kind; the quick check must list exactly those cards, and a fixed
+    // cutoff's time must be the card's own (audit T4 — the page states each window twice).
+    const KIND_OF = (/** @type {string} */ card) =>
+        /class="rc-val green"/.test(card) ? 'qc-none'
+            : /class="rc-cutoff amber">£ min fare/.test(card) ? 'qc-min'
+                : /class="rc-cutoff (?:amber|red)">⊘/.test(card) ? 'qc-fixed'
+                    : /class="rc-cutoff fare"/.test(card) ? 'qc-fare' : 'qc-other';
+    const NAME_OF = (/** @type {string} */ card) => rcText(card.match(/class="rc-name"[^>]*>([\s\S]*?)<\/span>/)?.[1] ?? '');
+    const ids = [...RC_HTML.matchAll(/<div class="rc(?: [^"]*)?" id="(rc-[a-z0-9-]+)"/g)].map(m => m[1]);
+    /** @type {Record<string, string[]>} */
+    const expected = {};
+    for (const id of ids) (expected[KIND_OF(rcCard(id))] ??= []).push(NAME_OF(rcCard(id)));
+    const quick = RC_HTML.slice(RC_HTML.indexOf('id="rc-quick"'), RC_HTML.indexOf('id="rc-mornings"'));
+    for (const [, kind, list] of quick.matchAll(/class="qc-group (qc-[a-z]+)">[\s\S]*?<div class="qc-cards">([\s\S]*?)<\/div>/g)) {
+        const named = list.split('&middot;').map(n => rcText(n.replace(/<strong>\d\d:\d\d<\/strong>/g, '')));
+        assert.deepEqual([...named].sort(), [...(expected[kind] ?? [])].sort(), `the quick check's ${kind} group lists ${named.join(', ')}`);
+        delete expected[kind];
+    }
+    assert.deepEqual(expected, {}, 'a card\'s kind has no quick-check group');
+    // A fixed cutoff's time in the quick check is where its card's window ends.
+    for (const m of quick.matchAll(/(Two Together|Annual Gold Card|Network) <strong>(\d\d:\d\d)<\/strong>/g)) {
+        const id = { 'Two Together': 'rc-twotogether', 'Annual Gold Card': 'rc-gold', Network: 'rc-network' }[m[1]] ?? '';
+        const w = rcCard(id).match(/⊘ (?:before <strong>(\d\d:\d\d)|<strong>\d\d:\d\d&ndash;(\d\d):(\d\d))/);
+        assert.ok(w, `premise: ${id} has a ⊘ window`);
+        const ends = w[1] ?? `${w[2]}:${String(Number(w[3]) + 1).padStart(2, '0')}`;
+        assert.equal(m[2], ends, `the quick check gives ${m[1]} ${m[2]}; its card's window ends at ${ends}`);
+    }
+});
+
+test('railcard: every fare figure on the page is one of the figures the register holds', () => {
+    // £12 is stated six times, £13 four, £1 seven, £23.60 four (audit T4). A figure changed in some places
+    // and not others leaves a figure this list does not hold. Change a figure everywhere, its row, and here.
+    const FIGURES = new Set(['£1', '£12', '£13', '£23.60']);   // rc-minfare, rc-network-area, rc-travelcard-min, rc-child-60
+    const found = new Set([...RC_TEXT.matchAll(/£\d+(?:\.\d\d)?/g)].map(m => m[0]));
+    assert.deepEqual([...found].filter(f => !FIGURES.has(f)), [], 'a fare figure the register does not hold');
+    for (const f of FIGURES) assert.ok(found.has(f), `premise: the page no longer states ${f} — update this list`);
+});
+
+test('railcard: the Senior class row cites its own source and keeps the retail system as the fallback', () => {
+    // Owner's call O2 (16 Dec 2026): the product page lists Standard AND First Class (rc-senior-class). A
+    // claim that loosens a restriction keeps "check the retail system" beside it.
+    const row = rcCard('rc-senior').match(/<div class="rc-row"[^>]*>\s*<span class="rc-lbl">Class<\/span>[\s\S]*?<\/div>/)?.[0] ?? '';
+    assert.match(row, /data-guide-source="rc-senior-class"/);
+    assert.match(rcText(row), /Standard and First Class/);
+    assert.match(rcText(row), /check the retail system/i);
+});
+
 test('railcard: the checking sequence starts with the ticket, not the Railcard', () => {
     const steps = RC_HTML.slice(RC_HTML.indexOf('class="check"'), RC_HTML.indexOf('class="photo-note"'));
     const first = steps.slice(0, steps.indexOf('check-num">2'));
@@ -1215,11 +1511,14 @@ test('railcard: the checking sequence starts with the ticket, not the Railcard',
         'selling and gateline are different jobs — before travel it can still be fixed, after it cannot');
 });
 
-// THE OPERATORS RAIL STAFF TRAVEL NAMES AS OUTSIDE FIP ARE ON THE CARDS (owner, 10 Nov 2026). Four country
-// pages publish a "Non FIP operators" list, and the cards carried none of it: a member planning a trip
-// to Rome, Vienna, Nice or the Flåm line had no way to learn from the guide that the train in front of
-// them takes no coupon. Each list now sits in its own box, inside its own country's card, certified by
-// its own row. The names are the pages' own; a box that loses one, or moves to another card, fails here.
+// THE OPERATORS RAIL STAFF TRAVEL NAMES AS OUTSIDE FIP ARE ON THE CARDS (owner, 10 Nov 2026). Seven country
+// pages publish a "Non FIP operators" list — France, Austria, Italy and Norway, and Czechia, Slovakia and
+// Denmark, which this comment said were not there until the guides audit of 16 Dec 2026 found the three boxes
+// unguarded — and the cards carried none of it: a member planning a trip to Rome, Vienna, Nice or the Flåm
+// line had no way to learn from the guide that the train in front of them takes no coupon. Each list now sits
+// in its own box, inside its own country's card, certified by its own row. The names are the pages' own; a box
+// that loses one, or moves to another card, fails here. A page that says "including" is not exhaustive, and the
+// box says so ('not complete').
 test('fip: the operators Rail Staff Travel names as outside FIP are on their country cards', () => {
     const html = readFileSync(new URL('./fip-guide.html', REPO_ROOT_URL), 'utf8').replace(/<!--[\s\S]*?-->/g, ' ');
     const text = (/** @type {string} */ s) => s.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
@@ -1231,7 +1530,24 @@ test('fip: the operators Rail Staff Travel names as outside FIP are on their cou
             'Salzburger Lokalbahn', 'Pinzgauer Lokalbahn', 'Zillertalbahn', 'Achenseebahn', 'Montafonerbahn', 'not complete'],
         'country-fr': ['OUIGO', 'Train Classique', 'TGV OUIGO Spain', 'ZOU', 'Transdev', 'Corsica'],
         'country-no': ['Flåmsbana', 'Ofoten Line', 'Fløibanen', "Vy's buses", 'Vy Tåg Sverige', 'SJ Sverige'],
+        'country-cz': ['RegioJet', 'Leo Express', 'GW Train Regio', 'Desná Railway (Arriva Morava)', 'JHMD', 'not complete'],
+        'country-sk': ['RegioJet', 'LEO Express', 'Čiernohronská', 'not complete'],
+        'country-dk': ['Øresundståg', "DSB's buses", 'Lokaltog A/S', 'Midtjyske Jernbaner A/S', 'Nordjyske Jernbaner A/S'],
     };
+    // AN OPERATOR THE PAGE DOES NOT NAME IS NEVER IN THE RED BOX (owner, 16 Dec 2026). Denmark's card named
+    // GoCollective, which RST's Denmark page does not. Removing the warning would loosen it on an absence, so it is
+    // a check line OUTSIDE the box, certified by a Tip row — and it must not drift back in as a rule.
+    const NOT_IN_THE_BOX = { 'country-dk': ['GoCollective'] };
+    for (const [cardId, names] of Object.entries(NOT_IN_THE_BOX)) {
+        const card = html.match(new RegExp(`<details id="${cardId}"[\\s\\S]*?</details>`))?.[0] ?? '';
+        const box = card.match(new RegExp(`<div[^>]*data-guide-source="fip-${cardId.slice(-2)}-nonfip"[^>]*>[\\s\\S]*?</div>`))?.[0] ?? '';
+        const check = card.match(/<p[^>]*data-guide-source="fip-dk-check"[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? '';
+        for (const name of names) {
+            assert.ok(box && !text(box).includes(name), `#${cardId}: "${name}" is in the "FIP not valid" box, and no source names it there`);
+            assert.match(text(check), new RegExp(`${name}[\\s\\S]*ask before you board`), `#${cardId}: the check line for "${name}" is gone — a warning removed on an absence`);
+        }
+    }
+    assert.equal(rows.find(r => r.ID === 'fip-dk-check')?.Class, 'Tip', 'the GoCollective line is advice, so its row is a Tip');
     for (const [cardId, names] of Object.entries(NAMED)) {
         const card = html.match(new RegExp(`<details id="${cardId}"[\\s\\S]*?</details>`));
         assert.ok(card, `#${cardId} is missing`);
@@ -1243,6 +1559,62 @@ test('fip: the operators Rail Staff Travel names as outside FIP are on their cou
             assert.ok(text(box[0]).includes(name), `#${cardId}: "${name}" is named by Rail Staff Travel as outside FIP, and the box no longer says so`);
         }
     }
+});
+
+// A NON-MEMBER LOOKS LIKE ONE IN THE JUMP LIST TOO (guides audit, 16 Dec 2026). The country jump list mutes the
+// chip of a card that is not a FIP member (`.not-fip`): Kosovo, Sweden and Finland were, and Latvia — "not a FIP
+// member" in its own title — was not, so in the one list a reader scans it looked like a member. Both ways: a
+// non-member's chip is muted, and a member's is not. A card is a non-member when its title says so, it is a
+// not-FIP card, or it wears a red tag saying it has no FIP operator / is not in FIP.
+test('fip: the jump list mutes exactly the chips of the cards that are not FIP members', () => {
+    const html = readFileSync(new URL('./fip-guide.html', REPO_ROOT_URL), 'utf8').replace(/<!--[\s\S]*?-->/g, ' ');
+    const jump = html.match(/<div class="country-jump">([\s\S]*?)<\/div>/)?.[1] ?? '';
+    const chips = [...jump.matchAll(/<a href="#(country-[a-z]+)"([^>]*)>/g)];
+    assert.ok(chips.length >= 30, `found ${chips.length} jump chips — re-anchor this test`);
+    const cardOf = (/** @type {string} */ id) => html.match(new RegExp(`<(details|div) id="${id}"[^>]*>[\\s\\S]*?</\\1>`))?.[0] ?? '';
+    const NON_MEMBER = /not a FIP member|class="[^"]*\bnot-fip-card\b|<span class="tag tag-no">[^<]*(?:not in FIP|No [^<]*FIP operator)/;
+    const wrong = chips.flatMap(([, id, attrs]) => {
+        const card = cardOf(id);
+        assert.ok(card, `#${id}: a jump chip with no card`);
+        const nonMember = NON_MEMBER.test(card), muted = /class="[^"]*\bnot-fip\b/.test(attrs);
+        return nonMember === muted ? [] : [`#${id}: ${nonMember ? 'not a member, and its chip is not muted' : 'a member, and its chip is muted'}`];
+    });
+    assert.deepEqual(wrong, [], 'the jump list tells a reader the wrong thing about membership');
+    assert.ok(chips.filter(([, , a]) => /\bnot-fip\b/.test(a)).length >= 4, 'premise: Kosovo, Latvia, Sweden and Finland are muted');
+});
+
+// A HIGH-RISK BLOCK CITES ITS SOURCE, OR SAYS WHY NOT (guides audit, 16 Dec 2026). The two-way contract above checks
+// only the blocks that already cite a row and the rows that exist, so the whole Eurostar Red section and the Eurostar
+// Premier box sat uncited while saying "not bookable on any FIP fare" and "Coupons: not accepted". On the FIP guide,
+// every red box, and every place the words refuse something, must sit inside a block that cites a row (or carries
+// `data-guide-source-exempt="<why>"`).
+test('fip: every red box and every refusal sits inside a block that cites its source', () => {
+    const html = readFileSync(new URL('./fip-guide.html', REPO_ROOT_URL), 'utf8')
+        .replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, ' '));
+    const blocks = [...html.matchAll(/<([a-z]+)\b[^>]*\bdata-guide-source(?:-exempt)?="[^"]+"[^>]*>/g)];
+    /** Is the block `b` opens still open at `at`? Counted by its own tag name. */
+    const openAt = (/** @type {RegExpMatchArray} */ b, /** @type {number} */ at) => {
+        const tags = new RegExp(`<(/?)${b[1]}\\b[^>]*>`, 'g');
+        tags.lastIndex = (b.index ?? 0) + b[0].length;
+        let depth = 1;
+        for (let t = tags.exec(html); t && t.index < at; t = tags.exec(html)) {
+            depth += t[1] ? -1 : 1;
+            if (depth === 0) return false;
+        }
+        return true;
+    };
+    const cited = (/** @type {number} */ at) => blocks.some(b => (b.index ?? 0) <= at && openAt(b, at));
+    const body = html.slice(html.indexOf('<main'));
+    const offset = html.indexOf('<main');
+    const places = [
+        ...[...body.matchAll(/<div class="box box-red\b[^"]*"[^>]*>/g)].map(m => ({ at: (m.index ?? 0) + offset + 1, what: m[0] })),
+        ...[...body.matchAll(/\b(?:not valid|not accepted|cannot be booked|not bookable|not available on any FIP)\b/gi)]
+            .filter(m => !/<[^>]*$/.test(body.slice(Math.max(0, (m.index ?? 0) - 200), m.index)))   // words, not an attribute
+            .map(m => ({ at: (m.index ?? 0) + offset, what: `"${m[0]}" — ${body.slice(Math.max(0, (m.index ?? 0) - 60), (m.index ?? 0) + 40).replace(/<[^>]+>|\s+/g, ' ').trim()}` })),
+    ];
+    assert.ok(places.length > 20, `found ${places.length} red boxes and refusals — re-anchor this test`);
+    const bare = places.filter(p => !cited(p.at)).map(p => `line ${html.slice(0, p.at).split('\n').length}: ${p.what}`);
+    assert.deepEqual(bare, [], 'a refusal on the FIP guide with no source behind it');
 });
 
 // ── A SUMMARY NAMES ONLY THE MARKERS THE PAGE SHOWS (whole-app check, Nov 2026) ────────────────────────────
@@ -1275,4 +1647,64 @@ test('a guide\'s footer promises each card a dated pill only when every card has
                 `${file}: the footer gives every card its own date, and these show none: ${undated.join(', ')}`);
         }
     }
+});
+
+// THE PAY CALCULATOR GUIDE'S RATES AND PAYSLIP LINES ARE THE CALCULATOR'S (guides audit, 16 Dec 2026). Each pay type
+// in the guide states a multiplier and the line it prints as on a payslip — a pay claim on a staff-facing page — and
+// nothing compared either with anything: "Sunday Working 1.5×" mutated to "1.25×" passed every suite (the e2e reads
+// the badge's COLOURS only). So each `.pay-item` is read here, and its rate is compared with what `computeGross` pays
+// for one hour of that kind at a basic rate of 1 (the maths itself, not a constant beside it), and its payslip line
+// with `.claude/rules/paycalc.md` → "Payslip line names", the table that file calls the source of truth — parsed,
+// never retyped. The same for the two percentages the guide states: the Holiday Pay Premium and the Postgraduate Loan.
+test('the Pay Calculator Guide\'s rates and payslip lines are the calculator\'s own', async () => {
+    const { computeGross, HPP_FRACTION, SL_BY_YEAR } = await import('../paycalc-calc.js');
+    const html = readFileSync(new URL('./paycalc-guide.html', REPO_ROOT_URL), 'utf8').replace(/<!--[\s\S]*?-->/g, ' ');
+    const rules = readFileSync(new URL('./.claude/rules/paycalc.md', REPO_ROOT_URL), 'utf8');
+    const table = rules.slice(rules.indexOf('## Payslip line names'));
+    /** The payslip line paycalc.md gives an in-app item. @param {string} item */
+    const lineFor = (item) => table.match(new RegExp(`^\\| ${item.replace(/[()]/g, '\\$&')} \\| \`([^\`]+)\``, 'm'))?.[1];
+    const one = computeGross({ effContr: 10, rate: 1, satHrs: 1, bhHrs: 1, bhOtHrs: 1, oHrs: 1, rHrs: 1, sHrs: 1, bHrs: 1,
+        peerDays: 1, otherAdj: 0, london: 0 });
+    // Guide row → what one hour of it pays (× basic), and its row in paycalc.md's table (null: no line of its own).
+    const ROWS = {
+        'Rostered Saturday': [one.gBasicSat, 'Saturday (rostered)'],
+        'Sunday Working': [one.gSunday, 'Rest Day Working — Sunday'],
+        'Bank Holiday Rostered': [one.gBankHol, 'Bank Holiday worked (rostered)'],
+        'Bank Holiday Overtime': [one.gBhOt, 'Bank Holiday overtime'],
+        'Overtime': [one.gOvertime, 'Overtime'],
+        'Rest Day Working': [one.gRdw, 'Rest Day Working'],
+        'Boxing Day Working': [one.gBoxing, 'Boxing Day'],
+        'Peer Training': [one.gPeer, null],
+    };
+    const items = [...html.matchAll(/<div class="pay-item">([\s\S]*?)<\/div><\/div>/g)].map(m => m[1]);
+    const seen = [];
+    for (const item of items) {
+        const name = item.match(/<span class="pay-name">([^<]+)</)?.[1].trim() ?? '?';
+        const rate = item.match(/<span class="pay-rate[^"]*">([^<]+)</)?.[1].trim() ?? '';
+        const code = item.match(/<span class="pay-slip"><code>([^<]+)<\/code>/)?.[1];
+        assert.ok(Object.hasOwn(ROWS, name), `the guide's pay type "${name}" has no row in this test — add what the calculator pays for it`);
+        const [pays, rulesItem] = ROWS[/** @type {keyof typeof ROWS} */ (name)];
+        seen.push(name);
+        if (name === 'Peer Training') {
+            assert.equal(rate, `+${pays} hrs`, `Peer Training: the guide says "${rate}"; the calculator adds ${pays} hours at basic per day`);
+            assert.equal(code, undefined, 'Peer Training: the calculator pays it as basic pay, which has no payslip line of its own');
+            continue;
+        }
+        const stated = Number(rate.replace(/×$/, ''));
+        assert.ok(rate.endsWith('×') && Number.isFinite(stated), `${name}: "${rate}" is not a multiplier the test can read`);
+        assert.equal(stated, pays, `${name}: the guide says ${rate}; the calculator pays ${pays}× basic for an hour of it`);
+        const line = lineFor(/** @type {string} */ (rulesItem));
+        assert.ok(line, `paycalc.md's payslip table has no row "${rulesItem}" — the scan is wrong`);
+        assert.equal(code, line, `${name}: the guide's payslip line "${code}" — paycalc.md says the payslip prints "${line}"`);
+        assert.equal(Number(table.match(new RegExp(`^\\| ${rulesItem.replace(/[()]/g, '\\$&')} \\|[^|]+\\| ([\\d.]+)×`, 'm'))?.[1]), pays,
+            `${name}: paycalc.md's rate column and the calculator disagree`);
+    }
+    assert.deepEqual(seen.sort(), Object.keys(ROWS).sort(), 'every pay type the calculator prices has its row in the guide, once');
+    // The pension line the guide quotes twice, the Holiday Pay Premium's 7.69% and the Postgraduate Loan's 6%.
+    const smart = lineFor('Pension contribution');
+    assert.ok(smart && html.includes(smart), `the guide must quote the pension line as the payslip prints it: "${smart}"`);
+    assert.match(html, new RegExp(`<strong>${(HPP_FRACTION * 100).toFixed(2)}%</strong>`), 'the guide\'s Holiday Pay Premium percentage is HPP_FRACTION');
+    const pg = new Set(Object.values(SL_BY_YEAR).map(y => y.postgrad.r * 100));
+    assert.equal(pg.size, 1, 'premise: one Postgraduate Loan rate in every tax year, which the guide states once');
+    assert.match(html, new RegExp(`Postgraduate Loan</strong> \\(${[...pg][0]}%\\)`), 'the guide\'s Postgraduate Loan rate is the calculator\'s');
 });
