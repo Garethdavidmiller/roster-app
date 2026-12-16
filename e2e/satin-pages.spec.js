@@ -3262,11 +3262,15 @@ test('satin pages: the Calendar\'s instant copy is seen on a Satin phone — the
         const w = /** @type {any} */ (window);
         w.__E2E = Object.assign(w.__E2E || {}, { authUser: true, authRestoreDelayMs: 4000 });
         w.__t = {};
+        // FRAMES, counted by the page's own clock: the copy is SEEN at the first frame after it is drawn, so that is
+        // what the splash is measured against (below).
+        w.__frames = 0; (function tick() { w.__frames++; requestAnimationFrame(tick); })();
         new MutationObserver(() => {
             const t = w.__t;
-            if (t.snap === undefined && document.getElementById('calendarSnapshot')) t.snap = performance.now();
+            if (t.snap === undefined && document.getElementById('calendarSnapshot')) { t.snap = performance.now(); t.snapFrame = w.__frames; }
             if (t.snap !== undefined && t.splash === undefined && document.readyState !== 'loading' && !document.getElementById('splash')) {
                 t.splash = performance.now();
+                t.splashFrame = w.__frames;
                 t.copyUp = !!document.getElementById('calendarSnapshot');
                 t.dressed = document.body.dataset.satinPage === 'calendar';
                 // THE COPY ITSELF, not only the page's flag: while Satin was a dress, the flag was set while the copy stayed
@@ -3298,7 +3302,13 @@ test('satin pages: the Calendar\'s instant copy is seen on a Satin phone — the
     expect(t.badges, 'premise: the copy has days with shifts').toBeGreaterThan(0);
     expect(t.bodies, 'every day with its shift written in Satin\'s layout').toBe(t.badges);
     expect(t.name, 'the name is whose month it is, not "Choose your name"').toBe(ADMIN);
-    expect(t.splash - t.snap, 'within a frame or two of the copy being drawn').toBeLessThan(250);
+    // IN FRAMES, NOT MILLISECONDS (16 Dec 2026). This read `t.splash - t.snap < 250`: the time from the copy's insertion
+    // to the splash's removal, which is the start-up work still running before the next frame — a measure of the
+    // machine. CI's runners at a phone's CPU put it at 307–316ms on four PRs whose Calendar had not changed, while in
+    // every run the splash went in the FIRST frame after the copy (measured: 1 frame, at 70–160ms locally). A member
+    // sees what a frame draws, so the frame count is the thing itself, and a splash that waits for anything (the dress
+    // import it once waited for) still costs it frames.
+    expect(t.splashFrame - t.snapFrame, 'the splash goes in the first frame or two after the copy is drawn').toBeLessThanOrEqual(2);
 });
 
 // THE ERROR LOG IN SATIN (v28.79; owner, 11 Dec 2026: "It still looks like the legacy design"). One row a fault: the
