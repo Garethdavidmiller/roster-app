@@ -100,7 +100,7 @@ export function resolveDeepLink(hash, doc) {
  *
  * @param {Window} win
  * @returns {{ arrive(resolved: {scrollTo: Element, settleOn: string|null}): void,
- *             settle(boxId: string): void }}
+ *             settle(boxId: string): void, drop(): void }}
  */
 export function createDeepLinkLanding(win) {
     /** The nested target still waiting to be scrolled to, or null. @type {string|null} */
@@ -138,5 +138,14 @@ export function createDeepLinkLanding(win) {
             const el = win.document.getElementById(boxId);
             if (el) scrollTo(el);
         },
+
+        /**
+         * Give up the second scroll: the box it waits for is not coming. Called when the member's records were READ
+         * and the box stayed hidden (nothing listed: only free leave, or Christmas only on a year not shown), and on
+         * the first member change. Without it the wait outlived the arrival, and the next booking that showed the box
+         * — minutes later, perhaps for somebody else — scrolled the page to it: the yank `settle` exists to prevent
+         * (shell audit B4, 16 Dec 2026).
+         */
+        drop() { pending = null; },
     };
 }

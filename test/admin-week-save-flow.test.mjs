@@ -30,6 +30,10 @@ const page = { inFlight: false, weekHeld: false };
 /** The member's day map and the collected rest-day answers: the planner must be handed THESE, not copies or blanks. */
 const DAY_MAP = new Map([['2026-12-08', { type: 'shift', value: '06:00-14:00' }]]);
 const SWAP_ANSWERS = new Map([['2026-12-08', 'shift']]);
+/** What the rest-gap and shift-length rules answer, and what they were asked. @type {string[]} */ let ruleErrors = [];
+/** @type {any[][]} */ let ruleCalls = [];
+/** What the rows collect. @type {any[]} */ let collected;
+/** Days the planner says changed under the page. @type {string[]} */ let changedUnder = [];
 
 function held() {
     /** @type {(v?: any) => void} */ let release = () => {};
@@ -40,7 +44,7 @@ function held() {
 mock.module('../admin-overrides.js', {
     namedExports: {
         executeSave: async (/** @type {any[]} */ toSave, /** @type {any[]} */ toDelete) => { order.push('commit'); committed.push([toSave, toDelete]); },
-        validateShiftRules: () => [],
+        validateShiftRules: (/** @type {any[]} */ ...a) => { ruleCalls.push(a); order.push('rules'); return ruleErrors; },
         formatDisplay: (/** @type {string} */ s) => s,
         setSaveInFlight: (/** @type {boolean} */ on, { grid = false } = {}) => {
             page.inFlight = !!on; page.weekHeld = !!on && grid;
@@ -63,14 +67,13 @@ mock.module('../admin-override-store.js', {
 mock.module('../admin-week-row-state.js', { namedExports: { _syncAlSwap: () => {} } });
 mock.module('../admin-week-collect.js', {
     namedExports: {
-        collectWeekRows: () => ({ toSave: [{ memberName: WHO, date: '2026-12-08', type: 'annual_leave', value: 'AL' }],
-            toDelete: [], errors: [], swapAnswers: SWAP_ANSWERS }),
+        collectWeekRows: () => ({ toSave: collected, toDelete: [], errors: [], swapAnswers: SWAP_ANSWERS }),
         restDayRefusal: (/** @type {string} */ d) => `refused ${d}`,
     },
 });
 mock.module('../admin-al-week-save.js', {
     namedExports: {
-        planAlWeekSave: (/** @type {any} */ a) => (planned.push(a), { toSave: a.toSave, skipped: [], keptLeave: [], unanswered: [], changedUnder: [], overage: null }),
+        planAlWeekSave: (/** @type {any} */ a) => (planned.push(a), { toSave: a.toSave, skipped: [], keptLeave: [], unanswered: [], changedUnder, overage: null }),
     },
 });
 
@@ -91,6 +94,8 @@ function build() {
 
 beforeEach(() => {
     order = []; committed = []; figures = held(); authority = true; planned = []; figState = 'checking';
+    ruleErrors = []; ruleCalls = []; changedUnder = [];
+    collected = [{ memberName: WHO, date: '2026-12-08', type: 'annual_leave', value: 'AL' }];
     page.inFlight = false; page.weekHeld = false;
 });
 
@@ -143,5 +148,75 @@ describe('the leave planner is handed what the page knows', () => {
             await build().save();
             assert.equal(planned[0]?.figuresUnchecked, unchecked, state);
         }
+    });
+});
+
+// THE RULE TESTED, THE WIRING NOT (audit, 16 Dec 2026): `checkShiftRules` and `validateShiftRules` are held by their
+// own suites, but deleting the line that turns their answer into a refusal left every lane green. These go through
+// the real handler: the rules' answer stops the save, is said, and nothing is planned or written.
+describe('Save refuses what the 12-hour rules refuse', () => {
+    const SHIFT = { memberName: WHO, date: '2026-12-08', type: 'shift', value: '06:00-19:00' };
+    for (const [rule, line] of [
+        ['the longest shift', '2026-12-08: shift is 13 hours long — the longest allowed is 12 hours'],
+        ['the shortest rest', '2026-12-08: only 9 hours’ rest after the 2026-12-07 shift — there must be at least 12 hours’ rest'],
+    ]) {
+        it(`${rule}: refused at Save, said, and nothing written`, async () => {
+            collected = [SHIFT];
+            ruleErrors = [line];
+            figures.release('loaded'); figState = 'loaded';
+            const { save, errors } = build();
+            await save();
+            assert.deepEqual(errors, [line], 'the rule’s own words are what the page says');
+            assert.equal(committed.length, 0, 'nothing written');
+            assert.equal(planned.length, 0, 'nothing planned past the refusal');
+            assert.equal(page.inFlight, false, 'and the page is given back');
+        });
+    }
+
+    it('the rules are asked about the batch the rows collected, for this member, after the records are read', async () => {
+        collected = [SHIFT];
+        figures.release('loaded'); figState = 'loaded';
+        await build().save();
+        assert.equal(ruleCalls.length, 1);
+        assert.equal(ruleCalls[0][0], collected, 'the collected batch itself');
+        assert.equal(ruleCalls[0][1], WHO);
+        assert.ok(order.indexOf('records ready') < order.indexOf('rules'), order.join(' → '));
+        assert.equal(committed.length, 1, 'no refusal: written');
+    });
+});
+
+describe('Save refuses an absence on Christmas Day or Boxing Day (owner, 16 Dec 2026)', () => {
+    // Real `checkDayRules`: as the Absence card skips both days, the grid refuses them, before any wait.
+    for (const date of ['2026-12-25', '2026-12-26']) {
+        it(date, async () => {
+            collected = [{ memberName: WHO, date, type: 'sick', value: 'SICK' }];
+            figures.release('loaded');
+            const { save, errors } = build();
+            await save();
+            assert.equal(errors.length, 1);
+            assert.match(errors[0], /^Can’t save — .*an absence cannot be recorded on (Christmas|Boxing) Day$/);
+            assert.equal(committed.length, 0);
+            assert.deepEqual(order, ['released'], 'refused before the waits: never held, nothing read (the finally only releases)');
+        });
+    }
+
+    it('an absence on Christmas Eve is saved', async () => {
+        collected = [{ memberName: WHO, date: '2026-12-24', type: 'sick', value: 'SICK' }];
+        figures.release('loaded'); figState = 'loaded';
+        const { save, errors } = build();
+        await save();
+        assert.deepEqual(errors, []);
+        assert.equal(committed.length, 1);
+    });
+});
+
+describe('a day the planner says changed under the page is refused, not written', () => {
+    it('named in the commit\'s own words, and nothing written', async () => {
+        changedUnder = ['2026-12-08'];
+        figures.release('loaded'); figState = 'loaded';
+        const { save, errors } = build();
+        await save();
+        assert.deepEqual(errors, ['changed: 2026-12-08']);
+        assert.equal(committed.length, 0);
     });
 });

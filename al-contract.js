@@ -157,8 +157,12 @@ function codeALEntitlement(member, year) {
     // branch comes FIRST and `proRatedAL` scales only the base. The lieu days are the clerks' figure,
     // `lieuDays`, not a count (header).
     if (role === 'Dispatcher') return dispatcherBaseAL(member, year) + dispatcherLieuDays(member, year);
-    // Pro-rated entitlement takes priority for joiners in every other role, where the whole figure
-    // IS an allowance and there is no earned component to protect.
+    // NO GRADE WITH LEAVE, NO FIGURE — `proRatedAL` included (admin audit, 16 Dec 2026; CLAUDE.md: anything
+    // else → null). A joining year's figure scales a grade's allowance; it cannot give one to a grade that has
+    // none, so the role is asked FIRST (the refusal itself is argued at the foot of this function).
+    if (role !== 'CES' && role !== 'CEA') return null;
+    // Pro-rated entitlement takes priority for a CEA or CES joiner, where the whole figure IS an allowance
+    // and there is no earned component to protect.
     if (member.proRatedAL && member.proRatedAL[year] !== undefined) return member.proRatedAL[year];
     if (role === 'CES') return 34;
     // A CEA's entitlement follows the CONTRACT THEY HOLD, NOT THE LINE THEY ARE ON (owner, 6 Sep 2026): a

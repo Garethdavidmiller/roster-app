@@ -187,10 +187,11 @@ export function renderTable() {
     const rows = monthFilter
         ? memberRows.filter(o => (o.date || '').startsWith(monthFilter))
         : memberRows;
-    if (listCount) listCount.textContent = listCountText(rows.length, showAll, isTruncated() ? OVERRIDES_QUERY_CAP : 0);
+    // The cap note only on a list the CAPPED read drew — a member's own read is complete (records audit B1, 16 Dec 2026).
+    const capped = isTruncated() && (showAll || !memberFilter || !hasOverrideAuthorityFor(memberFilter));
+    if (listCount) listCount.textContent = listCountText(rows.length, showAll, capped ? OVERRIDES_QUERY_CAP : 0);
     // Header chip: the count while collapsed, empty at zero (:empty hides it), "+" when capped.
-    if (countChip) countChip.textContent = rows.length
-        ? String(rows.length) + (isTruncated() ? '+' : '') : '';
+    if (countChip) countChip.textContent = rows.length ? String(rows.length) + (capped ? '+' : '') : '';
 
     if (!rows.length) {
         if (tableBody) tableBody.innerHTML = emptyListHtml(memberFilter, !!monthFilter);

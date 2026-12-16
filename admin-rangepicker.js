@@ -278,7 +278,10 @@ export function buildRangePicker(prefix, opts = {}) {
         // outside may hear about it: on a swipe that starts in January or December the neighbour is in
         // another year, and a listener told so is never corrected if the reader snaps back. The suppression
         // is here rather than at the call site because it belongs to this function's trick — and it is what
-        // keeps the obvious simplification, notifying from `moveMonth`, harmless (mutation-checked).
+        // keeps the obvious simplification, notifying from `moveMonth`, harmless. TODAY NOTHING HERE NOTIFIES, so
+        // deleting the suppression alone changes nothing a test can see (Admin audit, 16 Dec 2026, which found the
+        // old "mutation-checked" claim untrue); what IS held is the behaviour — a swipe from January that snaps
+        // back announces no year (test/admin-rangepicker.test.mjs) — which fails once both are changed.
         notifySuppressed = true;
         moveMonth(delta);
         const panel = document.createElement('div');

@@ -225,6 +225,20 @@ describe('CHANGED UNDER AN ANSWER: the mirror of the unanswered day (review, Nov
             ovByDate: new Map([[SAT, imported]]), swapAnswers: new Map([[SAT, false]]), overrides: [imported] });
         assert.deepEqual(mixed.toSave.map(e => e.date), [MON], 'a changed day does not take the working day with it');
     });
+
+    test('A WITHHELD DAY IS NOT COSTED: the over-allowance check counts only what the save writes (ordering 1)', () => {
+        // Admin audit, 16 Dec 2026 (G5). The one caller refuses on `changedUnder` before it reads `overage`
+        // (admin-week-save-flow.js), so the exclusion is held HERE, on the function's own output. One day left:
+        // Monday spends it; the changed-under Saturday, counted, would put the year over.
+        const plan = planAlWeekSave({ member: fixedCea, memberName: 'F. Fixture', toSave: [al(MON), al(SAT, { existingId: null })],
+            ovByDate: new Map([[SAT, imported]]), swapAnswers: new Map([[SAT, false]]), overrides: [...oneDayLeft, imported] });
+        assert.deepEqual([plan.toSave.map(e => e.date), plan.changedUnder], [[MON], [SAT]], 'premise: Saturday is withheld');
+        assert.equal(plan.overage, null, 'the withheld Saturday was costed — as leave never written');
+        // CONTROL: the same Saturday still asked about, and accepted, IS written and does tip the year.
+        const accepted = planAlWeekSave({ member: fixedCea, memberName: 'F. Fixture', toSave: [al(MON), al(SAT)],
+            ovByDate: NO_OV, swapAnswers: new Map([[SAT, true]]), overrides: oneDayLeft });
+        assert.notEqual(accepted.overage, null);
+    });
 });
 
 describe('the over-entitlement bar', () => {

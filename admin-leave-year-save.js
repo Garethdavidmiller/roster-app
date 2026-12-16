@@ -4,9 +4,10 @@
  *
  * Moves one January leave day between the two allowances it may come out of: the previous year's (`leaveYear`
  * set) or its own (`leaveYear: null`, the field absent). The day stays annual leave and nothing else about it
- * changes. The owner's decisions are in leave-year.js; the CAP ("no more than the previous year has left") is
- * the panel's to refuse (`leaveYearChoices.prevOpen`), because it is a count across documents that the rules
- * cannot take and the panel is where it is shown.
+ * changes. The owner's decisions are in leave-year.js; the CAP — a day moves back only while the previous year
+ * has a day left, or stays at 0 or above once it has moved, its Boxing Day day in lieu counted (al-entitlement.js
+ * `movesBackWithin`) — is the panel's to refuse (`leaveYearChoices.prevOpen`), because it is a count across
+ * documents that the rules cannot take and the panel is where it is shown.
  *
  * ── THE SAME WRITE AS EVERY MANUAL SAVE ─────────────────────────────────────────────────────────
  *
@@ -44,7 +45,9 @@ import { withSlowSaveNotice } from './slow-save.js';
  */
 const REFUSALS = {
     'auth/session-expired': "You’ve been signed out, so nothing was saved — please sign in again.",
-    'cache/load-failed':    "This member’s saved changes couldn’t be loaded, so nothing was saved. Reload the page, then try again.",
+    // The range card's cure (admin-range-booking.js `RETRY_LINE`), never a reload: that re-runs sign-in and every
+    // card, and throws away what is staged in the week grid (Admin audit, 16 Dec 2026).
+    'cache/load-failed':    "This member’s saved changes couldn’t be loaded, so nothing was saved — open Saved Changes and select ↻ Try again.",
     'leave-year/invalid':   "That year can’t be chosen for this day, so nothing was saved.",
 };
 /** @param {keyof typeof REFUSALS} code @returns {Error} the code as its message, the words as its `line` */
@@ -75,8 +78,8 @@ export async function setLeaveYear({ memberName, date, leaveYear, changedBy }) {
 
     const fixedId = manualOverrideId(memberName, date);
     const dropped = new Set(idsReplacedBy(memberName, date, shown.id));
-    // …AND EVERY OTHER JANUARY LEAVE DAY OF THE YEAR, AS THIS PAGE LOADED IT. The cap ("no more than the
-    // previous year has left") is a count across these days, and two editors moving DIFFERENT days, each
+    // …AND EVERY OTHER JANUARY LEAVE DAY OF THE YEAR, AS THIS PAGE LOADED IT. The cap (the previous year kept at
+    // 0 or above — header) is a count across these days, and two editors moving DIFFERENT days, each
     // checking only their own, can both see the last day free and take the year to 33 of 32. Checked in the
     // same transaction, a colleague's move of any of them changes a record this save read, so the second save
     // is re-run, finds it changed, and is refused with the same line as a change to the day itself.

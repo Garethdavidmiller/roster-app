@@ -755,6 +755,82 @@ test('admin: "Save anyway" does not start while a booking is still sending', asy
     await page.evaluate(() => /** @type {any} */ (window).__E2E.releaseCommits());
 });
 
+/**
+ * G. Miller, eight weeks of 2026's leave on record, and the week of 16 Nov staged as leave: Save asks the week grid's
+ * over-allowance question. Returns the bar. @param {import('@playwright/test').Page} page
+ */
+async function weekQuestionUp(page) {
+    const TAKEN = [];
+    for (const m of ['06', '07']) for (let d = 1; d <= 28; d++) TAKEN.push(`2026-${m}-${String(d).padStart(2, '0')}`);
+    await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
+    await seedMemberSession(page, 'G. Miller');   // a real user, so no write is refused
+    await page.addInitScript((dates) => {
+        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
+        w.__E2E.docs = dates.map((date, i) => ({ id: `al-${i}`, memberName: 'G. Miller', date,
+            type: 'annual_leave', value: 'AL', note: '', source: 'manual' }));
+    }, TAKEN);
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#fieldDate').evaluate((el) => {
+        /** @type {HTMLInputElement} */ (el).value = '2026-11-16';
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await expect(page.locator('#weekNavLabel')).toContainText(/Nov(?: 2026)?$/);
+    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
+    await page.locator('#bulkSelAll').click();
+    await page.locator('#bulkTypePills .pill-annual_leave').click();
+    await page.locator('#bulkApplyBtn').click();
+    for (const btn of await page.locator('.day-row .al-swap-btn').all()) {   // rest days: the warning, accepted
+        if (await btn.isVisible()) await clickInView(btn);
+    }
+    await clickInView(page.locator('#saveBtn'));
+    const bar = page.locator('#alConfirmBar');
+    await expect(bar).toHaveClass(/visible/);
+    return bar;
+}
+
+// A RANGE'S SUCCESS IS THE BOTTOM TOAST, NOT CHANGE A SHIFT'S LINE (shell audit B1, 16 Dec 2026; owner: toast only). The
+// Absence and AL cards were handed the page's `showSuccess`, which wrote into Change a Shift's line and armed its
+// 7-second fade — and that fade takes the week grid's question down: an absence recorded while the week's question was
+// up dismissed it, unanswered, and replaced the week's own receipt.
+test('admin: an absence recorded while the week grid\'s question is up leaves the question up, and says so in the toast', async ({ page }) => {
+    test.setTimeout(45_000);
+    const bar = await weekQuestionUp(page);
+    await page.locator('#sickToggleHeader').click();
+    const day = page.locator('#sickRpGrid .rp-day[data-iso="2026-09-08"]');   // Tue 8 Sep, a working day on his line
+    for (let i = 0; i < 6 && !(await day.isVisible()); i++) {   // to September, whichever month the picker opened on
+        const shown = String(await page.locator('#sickRpGrid .rp-day[data-iso]').nth(10).getAttribute('data-iso'));
+        await page.locator(shown < '2026-09' ? '#sickRpNext' : '#sickRpPrev').click();
+    }
+    await day.click();
+    await day.click();
+    await clickInView(page.locator('#sickSaveBtn'));
+    await expect(page.locator('#sickFeedback')).toContainText('Recorded', { timeout: 10000 });
+    await expect(page.locator('#saveToast')).toContainText('Recorded 1 absence day for G. Miller');
+    await expect(page.locator('#formFeedback'), 'the range\'s words were written into Change a Shift\'s line').not.toContainText('Recorded');
+    await page.waitForTimeout(7500);   // past the 7-second fade of a Change a Shift success line
+    await expect(bar, 'the week grid\'s question went down unanswered').toHaveClass(/visible/);
+});
+
+// …AND A QUESTION UP WHILE THE LEAVE ON RECORD CHANGES IS ASKED AGAIN ON IT (owner, 16 Dec 2026): a Recorded-dates
+// delete on the AL card left the week's question stating the figures from before the delete.
+test('admin: deleting recorded leave while the week grid\'s question is up asks it again on the leave now on record', async ({ page }) => {
+    test.setTimeout(45_000);
+    const bar = await weekQuestionUp(page);
+    const before = await page.locator('#alConfirmMsg').textContent();
+    await page.locator('#alToggleHeader').click();
+    await page.locator('#alBookedToggle').click();
+    const del = page.locator('#alBookedBody .al-period-row:not(.al-period-row--christmas) .btn-period-delete').first();
+    await clickInView(del);
+    await expect(del).toHaveText('Delete?');
+    await pastDoubleTap(page);
+    await clickInView(del);
+    await expect(page.locator('#saveToast')).toContainText('Deleted');
+    await expect(bar, 'the question stays: nothing was pressed').toHaveClass(/visible/);
+    await expect(page.locator('#alConfirmMsg'), 'the question still states the figures from before the delete').not.toHaveText(/** @type {string} */ (before));
+});
+
 // Whole-app review, Oct 2026: a leave range picked while the member's records were still loading was
 // previewed from an empty cache — asking about a rest day the records show is worked (RDW) — and the
 // load refreshed the banners but never the preview, so the question stayed. Since 28 Nov 2026 the preview
@@ -981,6 +1057,29 @@ test('admin: a deep link to the AL box lands with the WHOLE box on screen', asyn
         return `top ${now.top}, bottom ${now.bottom}, viewport ${now.vh}${stopped ? '' : ' (still moving)'}`;
     }, { intervals: [150], timeout: 6_000, message: 'the box must be on screen, not above it — and the WHOLE box' })
         .toBe('the whole box on screen');
+});
+
+// …BUT THE WAIT FOR THE BOX ENDS WITH THE ARRIVAL (shell audit B4, 16 Dec 2026). A member with nothing LISTED never shows
+// the box, so the second scroll stayed armed, and the first later render that showed it — here, another member chosen
+// minutes later — scrolled the page out from under the admin.
+test('admin: a deep link to an AL box that never shows does not scroll the page when a later render shows it', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2025-11-05T09:00:00Z'));   // before G. Miller's first Christmas leave row
+    const other = /** @type {import('../roster-data.js').TeamMember} */ (teamMembers.find(m => !m.hidden && m.role === 'CEA' && m.name !== 'G. Miller'));
+    await page.addInitScript((name) => {
+        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
+        w.__E2E.docs = ['2025-10-06', '2025-10-07'].map((date, i) => ({ id: `o${i}`, memberName: name, date, type: 'annual_leave', value: 'AL', note: '' }));
+    }, other.name);
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/admin.html#alBookedBox');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    await waitForReadsToLand(page, 'G. Miller’s records never landed');
+    await expect(page.locator('#alBookedBox'), 'premise: nothing listed, so the box never shows').toBeHidden();
+    await page.waitForTimeout(800);   // the arrival's own scroll, to the card, has finished
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.locator('#fieldMember').selectOption(other.name);
+    await expect(page.locator('#alBookedBox'), 'premise: the other member\'s leave shows the box').toBeVisible();
+    await page.waitForTimeout(800);
+    expect(await page.evaluate(() => window.scrollY), 'the page was scrolled to a box nobody asked for').toBe(0);
 });
 
 // The existing deep links name a CARD, and must behave exactly as they did — the v22.91 change

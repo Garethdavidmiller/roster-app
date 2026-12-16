@@ -11,13 +11,21 @@
  * Initialised by admin-app.js via initOverrides().
  */
 
-import { teamMembers, getBaseShift, formatISO, parseISODate } from './roster-data.js';
-import { shouldReplaceOverride, buildOverrideWrite, buildOverrideCacheRecord, nextLeaveYear, chunkByWrites } from './override-utils.js';
+import { teamMembers, getBaseShift, parseISODate } from './roster-data.js';
+import { shouldReplaceOverride, buildOverrideWrite, buildOverrideCacheRecord, nextLeaveYear, chunkByWrites,
+         parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
 import { manualOverrideId } from './override-id.js';
 import { db, doc, serverTimestamp, auth, writeWithClaimRetry, COLLECTIONS } from './firebase-client.js';
 import { saveFailureMessage } from './claim-retry.js';
-// The cache, what it knows, and the reads that fill it — see admin-override-store.js. Re-exported
-// below so admin-app.js and the tests keep one import site for the whole Change-a-Shift surface.
+import { sessionReady } from './session.js';
+import { replacedTypeOnWrite, rangeWriteDates } from './al-swapped-days.js';
+import { rangeSundayCorrections } from './admin-al-projection.js';
+import { checkShiftRules } from './admin-shift-rules.js';
+import { buildSaveReceipt } from './admin-save-receipt.js';
+import { withSlowSaveNotice } from './slow-save.js';
+import { drawnRecords, drawnDays, sendingEntries } from './admin-week-row-state.js';
+import { formatDisplay, namedDays, addDays } from './admin-period-dates.js';
+import { initOwnWrite, syncWeekAfterOwnWrite } from './admin-own-write.js';
 import { TYPES, PILL_TYPES } from './admin-shift-types.js';
 import { initSavedChanges, renderTable, resetTableMemberFilter } from './admin-saved-changes.js';
 import { initWeekEditor, renderWeekGrid, buildWeekGridInto, updateWeekNavLabel, updateSaveBtn,
@@ -27,22 +35,15 @@ import { stagedDayChanges } from './admin-day-change.js';
 export { TYPES, PILL_TYPES, renderTable, resetTableMemberFilter,
          renderWeekGrid, buildWeekGridInto, updateWeekNavLabel, updateSaveBtn, resetBulkPills, _hasStagedEdits, setSaveInFlight, isSaveInFlight, sendingDays,
          NOT_ON_ROSTER_LINE };
+// The cache, what it knows, and the reads that fill it — see admin-override-store.js. Re-exported so
+// admin-app.js and the tests keep one import site for the whole Change-a-Shift surface — all but
+// `isOverrideCacheLoaded`, a test seam nothing in the app asks, which its tests import from the store.
 import { initOverrideStore, getAllOverrides, setAllOverrides, removeFromCache, mutateCache,
-         whenOverridesReady, whenLoadSettled, isOverrideCacheLoaded, hasOverrideAuthorityFor,
+         whenOverridesReady, whenLoadSettled, hasOverrideAuthorityFor,
          loadOverrides, ensureMemberLoaded, idsReplacedBy, withManualDuplicates, commitChecked } from './admin-override-store.js';
 export { initOverrideStore, getAllOverrides, setAllOverrides, removeFromCache,
-         whenOverridesReady, whenLoadSettled, isOverrideCacheLoaded, hasOverrideAuthorityFor,
+         whenOverridesReady, whenLoadSettled, hasOverrideAuthorityFor,
          loadOverrides, ensureMemberLoaded };
-import { sessionReady } from './session.js';
-import { parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
-import { replacedTypeOnWrite, rangeWriteDates } from './al-swapped-days.js';
-import { rangeSundayCorrections } from './admin-al-projection.js';
-import { checkShiftRules } from './admin-shift-rules.js';
-import { buildSaveReceipt } from './admin-save-receipt.js';
-import { withSlowSaveNotice } from './slow-save.js';
-import { drawnRecords, drawnDays, sendingEntries } from './admin-week-row-state.js';
-import { formatDisplay, namedDays } from './admin-period-dates.js';
-import { initOwnWrite, syncWeekAfterOwnWrite } from './admin-own-write.js';
 
 // ── PRIVATE STATE ─────────────────────────────────────────────────────────────
 let _currentUser      = '';
@@ -136,8 +137,9 @@ export const refusedLine = (/** @type {string[]} */ dates) => `Someone else has 
 /**
  * Writes a batch of override changes to Firestore and updates the in-memory cache.
  * Disables the Save button while running; re-enables in the finally block.
- * @param {Array<{memberName:string, date:string, type:string, value:string, note:string, existingId:string,
- *                swapped?:boolean}>} toSave  `swapped` is an INSTRUCTION, not a field: it marks a rest day the
+ * @param {Array<{memberName:string, date:string, type:string, value:string, note?:string, existingId?:string,
+ *                swapped?:boolean}>} toSave  `note` defaults to '' in `buildOverrideWrite`; `existingId` is
+ *        looked up here from the cache, whatever a caller passes.  `swapped` is an INSTRUCTION, not a field: it marks a rest day the
  *        admin has declared a swapped-in working day, and is stripped before the Firestore write.
  * @param {string[]} toDelete  Firestore document IDs to delete
  * @param {string[]} [skipped]  dates staged but deliberately NOT written — see buildSaveReceipt. With
@@ -230,9 +232,9 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
                 for (const id of idsReplacedBy(entry.memberName, entry.date, entry.existingId)) {
                     if (!gone.has(id)) { w.delete(doc(db, COLLECTIONS.overrides, id)); gone.add(id); dropped.add(id); }
                 }
-                // `swapped` is stripped HERE, with `existingId`: both are instructions to this
-                // function, and the rest of `entry` is spread straight into the document. A stray
-                // key reaches `hasOnly()` in firestore.rules and permission-denies the whole save.
+                // `swapped` is stripped HERE, with `existingId`: both are instructions to this function,
+                // not fields of the record (`buildOverrideWrite` writes only the fields it names, so a stray
+                // key could not reach the document either way).
                 const { existingId: _, swapped: _swapped, ...data } = entry;
                 const newRef = doc(db, COLLECTIONS.overrides, fixedId);
                 const fields = { ...data, source: 'manual', changedBy: _currentUser, replacedType, leaveYear: nextLeaveYear(_under, entry.type, entry.date) };
@@ -349,11 +351,7 @@ export function validateShiftRules(toSave, memberName, toDelete = []) {
         resolveShift: iso => getEffectiveShift(memberName, iso, toSave, toDelete),
         baseShiftFor: iso => (memberObj ? getBaseShift(memberObj, parseISODate(iso)) : ''),
         formatDate: formatDisplay,
-        shiftDate: (iso, delta) => {
-            const d = parseISODate(iso);
-            d.setDate(d.getDate() + delta);
-            return formatISO(d);
-        },
+        shiftDate: addDays,
     });
     failedDates.forEach(date => {
         weekGrid?.querySelector(`.day-row[data-date="${date}"]`)?.classList.add('row-error');

@@ -951,7 +951,7 @@ label.field-eyebrow { display: block; }
     }
     @media (min-width: 1024px) {
         body.satinnav.satinadmin main.container > .sp-page-head, body.satinnav.satinadmin main.app > .sp-page-head { grid-column: 1 / -1; grid-row: 1; }
-        body.satinnav.satinadmin.auth-ready main.container > .col-main, body.satinnav.satinadmin.auth-ready main.container > .col-side, body.satinnav.satinadmin.auth-ready main.container > .member-context-bar { grid-row: 2; }
+        body.satinnav.satinadmin.auth-ready main.container > .col-main, body.satinnav.satinadmin.auth-ready main.container > .col-side { grid-row: 2; }
         body.satinnav.satinpay main > .sp-page-head { grid-column: 1 / -1; grid-row: 1; }
         body.satinnav.satinpay main > .pc-work, body.satinnav.satinpay main > .pc-side { grid-row: 2; }
         body.satinnav.satinpay main > .guide-footer-link { grid-row: 3; }

@@ -195,7 +195,7 @@ would change meaning, not tidy it.
 |-------|-------|-----|
 | `--radius-button` | 12px | every action button; a TAB is a button (`.ty-tab`, Trains' `.tr-tab`, Team View's `.grade-tab`); a SHOW-MORE is a button (Pay's `.show-more-btn`, Trains' `.tr-more`); the Calendar's controls and Team View's arrows; the leave panel's two links (`.al-lb-link`); Admin's week navigation |
 | `--radius-field` | `= --radius-button` | every text field, select and picker trigger that sits on a card |
-| `--radius-xs` | 6px | dense inputs that sit in a ROW or a grid — the Link Designer generator, the Operations email table, the navy member bar's picker |
+| `--radius-xs` | 6px | dense inputs that sit in a ROW or a grid — the Link Designer generator, the Operations email table |
 | `--field-border` | `2px solid var(--border-mid)` | the field's edge |
 
 Two corners a few pixels apart in one card, or a field on a fainter hairline than its neighbours, read
@@ -539,7 +539,7 @@ hues would cost more than they gain.
 badges) — no shadow. **Card**: `--shadow-1` at rest, `--shadow-2` lifted (a hover, tooltip, banner).
 **Sheet**: `--shadow-3`, anything floating over the page. A bar pinned to the screen's foot takes
 `--shadow-up`. The app stylesheets (`css-scale-parity.test.mjs` reads them from `scripts/app-pages.mjs`)
-carry **6** hand-rolled `rgba()` shadows, none of them depth: two white rings round the app icon and
+carry **5** hand-rolled `rgba()` shadows, none of them depth: two white rings round the app icon and
 the rest EDGE shadows where content scrolls under something pinned (the drawer's went at 2.10). **The figure is measured, not remembered** —
 `css-scale-parity.test.mjs` fails if this sentence disagrees with the stylesheets or a new one-off is
 added (a ratchet: it only comes down). It counts hand-rolled recipes only — not shadows on the presets,

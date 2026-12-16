@@ -172,6 +172,13 @@ describe('the line that explains an allowance', () => {
         hold(CEA.name, 2026, 32);
         assert.equal(entitlementNote({ member: CEA, year: 2026, overrides: [] }), null);
         assert.equal(gradeAllowance(CEA, 2026), 32);
+        // …BY CONTRACT (audit test gap, 16 Dec 2026: a flat 32 for every CEA survived): a bilingual contract's grade is
+        // 34, so its stored 34 says nothing and a stored 32 is a figure that differs.
+        const bilingual = { ...CEA, name: 'X. Invented', bilingualContract: true };
+        hold(bilingual.name, 2026, 34);
+        assert.equal(entitlementNote({ member: bilingual, year: 2026, overrides: [] }), null);
+        hold(bilingual.name, 2026, 32);
+        assert.equal(entitlementNote({ member: bilingual, year: 2026, overrides: [] }), 'From the clerks’ leave sheet');
     });
 
     test('a joiner’s stored figure says it is pro-rated, from the sheet — not the code’s pro-rata', () => {

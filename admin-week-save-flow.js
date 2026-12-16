@@ -50,8 +50,8 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         const { toDelete, errors, swapAnswers } = collected;
 
         if (errors.length)                    return showError("Can’t save — " + errors.join(' · '));
-        // DAYS THAT TAKE NO CHANGE (admin-shift-rules.js): before the start date; an Other day or a
-        // Spare turn on Christmas Day or Boxing Day. Here, after the collector: it reads the member.
+        // DAYS THAT TAKE NO CHANGE (admin-shift-rules.js): before the start date; an Other day, a Spare
+        // turn or an absence on Christmas Day or Boxing Day. Here, after the collector: it reads the member.
         const dayRules = checkDayRules({ toSave, member: teamMembers.find(m => m.name === memberName), formatDate: formatDisplay });
         dayRules.failedDates.forEach(d => weekGrid.querySelector(`.day-row[data-date="${d}"]`)?.classList.add('row-error'));
         if (dayRules.errors.length)           return showError("Can’t save — " + dayRules.errors.join(' · '));
@@ -71,7 +71,8 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
             ? "You’re offline, so this member’s saved changes can’t be checked — reconnect, then save."
             : "Still loading this member’s saved changes — try again in a moment.");
 
-        // Validate shift duration and rest-gap rules
+        // THE 12-HOUR RULES — the longest shift and the shortest rest between two (admin-shift-rules.js). The
+        // refusal is pinned through this handler (admin-week-save-flow.test.mjs), not only in the rule's suite.
         const ruleErrors = validateShiftRules(toSave, memberName, toDelete);
         if (ruleErrors.length) return showError(ruleErrors.join(' · '));
 

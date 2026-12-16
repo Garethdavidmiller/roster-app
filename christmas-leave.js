@@ -66,8 +66,10 @@ export function isChristmasDueByPattern(date, pattern) {
 
 /**
  * Is the ISO date Christmas Day or Boxing Day in a year these rules apply to? Leave on such a day
- * never costs anybody a day (`consumesEntitlement`), so the booking flows neither ask about it nor
- * write it: the leave a member due at work has there is SHOWN from their pattern, not recorded.
+ * never costs anybody a day (`consumesEntitlement`), so the booking flows never ask about it, and the
+ * leave a member due at work has there is SHOWN from their pattern, not recorded. The one record a range
+ * writes there is leave over WORK recorded on the day, which takes back the day in lieu that work earned
+ * (`lieuLost`, admin-al-projection.js) — never a charge.
  * @param {string} dateStr ISO `YYYY-MM-DD`
  * @returns {boolean}
  */
@@ -125,11 +127,12 @@ export function boxingDayForAllowance(year) {
  * that year's leave is left over (`boxingDayLieuYear`, al-entitlement.js), so any day's leave — not only
  * Boxing Day's work — can move it from one to the other. A January day adds the year before too, because it
  * can be charged there (leave-year.js), moving that year's day in lieu the same way.
- * @param {TeamMember|null|undefined} _member  teamMembers entry (the years no longer depend on who; kept for the callers)
+ * Where a Boxing Day was WORKED the chain runs on past these years: `allowanceYearsReached` (al-entitlement.js),
+ * which is what Admin's checks ask.
  * @param {string} dateStr  ISO `YYYY-MM-DD`
  * @returns {number[]}  ascending
  */
-export function allowanceYearsOf(_member, dateStr) {
+export function allowanceYearsOf(dateStr) {
     const y = Number(String(dateStr).slice(0, 4));
     return String(dateStr).slice(5, 7) === '01' ? [y - 1, y, y + 1] : [y, y + 1];
 }

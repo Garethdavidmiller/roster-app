@@ -102,11 +102,35 @@ export function boxingDayLieuIn(member, year, overrides = []) {
 }
 
 /**
+ * EVERY YEAR WHOSE ALLOWANCE A CHANGE TO RECORDS ON `dates` CAN MOVE, ascending — `allowanceYearsOf` and the
+ * rest of the Boxing Day chain after it (admin audit, 16 Dec 2026). `allowanceYearsOf` names the date's year and
+ * the next, but the chain does not stop there: December leave that moves year Y's day in lieu back into Y takes
+ * Y+1's carried day, so Y+1 may spend its own Boxing Day's day in lieu itself, and Y+2 loses that one — on, a
+ * year at a time, while each Boxing Day was WORKED. So a year is added while the Boxing Day before it earned a
+ * day in lieu in any picture given (`boxingDayLieuDays`); a Boxing Day earns one only from a record, so it ends.
+ * A year it names that nothing moved compares equal before and after, so naming one too many changes no answer.
+ * @param {TeamMember|null|undefined} member @param {Iterable<string>} dates ISO dates of the changed records
+ * @param {Array<Array<any>>} pictures the overrides before and after the change — a day earned in either counts
+ * @returns {number[]}
+ */
+export function allowanceYearsReached(member, dates, pictures) {
+    const years = /** @type {Set<number>} */ (new Set());
+    for (const date of dates) {
+        const own = allowanceYearsOf(date);
+        let last = own[own.length - 1];
+        own.forEach(y => years.add(y));
+        // `last`'s Boxing Day: if it earned a day in lieu, a change in `last` can move it into `last + 1`.
+        while (pictures.some(ovs => boxingDayLieuDays(member, last + 1, ovs))) years.add(++last);
+    }
+    return [...years].sort((a, b) => a - b);
+}
+
+/**
  * Does a record on `date` lower the allowance (the day in lieu its work earned going with the work)? Asked of
  * `entitlementFor` with and without it, so no second copy of the earning rule. A Dispatcher's bank holiday
  * earns nothing here (`lieuDays` is the clerks' figure).
- * A TOTAL across every year the day can reach (`allowanceYearsOf`): December leave can move the day between
- * years without lowering anything.
+ * A TOTAL across every year the day can reach (`allowanceYearsReached`, the whole Boxing Day chain): December
+ * leave can move the day between years without lowering anything, and a chain cut short could hide a fall.
  * `written` defaults to leave; an absence takes it back the same way (`projectAbsenceRange`). Here because
  * the Absence writer's module (al-swapped-days.js) is imported by that one.
  * @param {TeamMember} member @param {string} date @param {Map<string, any>|null|undefined} ovByDate
@@ -118,7 +142,7 @@ export function lowersAllowance(member, date, ovByDate, written = { type: 'annua
     const leave = { memberName: member.name, date, ...written, createdAt: { seconds: 4102444800 } };
     const withLeave = [...held.filter(o => o.date !== date), leave];
     let before = 0, after = 0;
-    for (const year of allowanceYearsOf(member, date)) {
+    for (const year of allowanceYearsReached(member, [date], [held, withLeave])) {
         const was = entitlementFor(member, year, held), now = entitlementFor(member, year, withLeave);
         if (was === null || now === null) continue;
         before += was; after += now;
@@ -259,7 +283,9 @@ export function costsWithoutSpareCap(member, date, ovByDate) {
  * @param {string|number} args.year calendar year — the year whose ALLOWANCE is being counted, which
  *        is why next January's moved days are in the answer and this January's moved days are not
  * @param {Set<string>|null} [args.exclude] dates to leave out because the caller is re-accounting
- *        them — the ones a batch is about to overwrite or delete. Omit for "everything on record".
+ *        them — the ones a batch is about to overwrite or delete. Omit for "everything on record". NO PRODUCTION
+ *        CALLER PASSES IT (admin audit, 16 Dec 2026, D2): every save now counts the picture after it
+ *        (`overridesAfterSave`); only a test reads it.
  * @returns {Set<string>} ISO dates, deduplicated
  */
 export function countedAlDates({ overrides, member, year, exclude = null }) {
@@ -348,7 +374,8 @@ export function balanceFace(remaining) {
  * The January leave days that may come out of the PREVIOUS year's allowance, grouped by January, with both
  * years' positions (leave-year.js has the owner's decisions). Listed when the WINNING record is AL on an
  * offered January and the day spends leave. `prevOpen` is the cap: a day moves back only while the previous
- * year has a day left; a moved day may always move forward. Positions come from `alPosition`, as the
+ * year has a day left — or stays at 0 or above once moved, its Boxing Day day in lieu counted
+ * (`movesBackWithin`); a moved day may always move forward. Positions come from `alPosition`, as the
  * banner's. No entitlement on record for either year → left out.
  * @param {{ overrides: any[], member: any, todayStr: string }} args
  * @returns {Array<{ january: number, prev: number,
@@ -377,9 +404,30 @@ export function leaveYearChoices({ overrides, member, todayStr }) {
         const ownPos  = alPosition({ overrides, member, year: january, todayStr });
         if (prevPos.remaining === null || ownPos.remaining === null) continue;
         out.push({ january, prev, days, positions: { [prev]: prevPos, [january]: ownPos },
-                   prevOpen: prevPos.remaining >= 1 });
+                   prevOpen: prevPos.remaining >= 1 || movesBackWithin(overrides, member, inJanuary, days, prev, todayStr) });
     }
     return out;
+}
+
+/**
+ * With the earlier year's figure at 0 (or under), can one more January day still move back (admin audit,
+ * 16 Dec 2026, B2)? It can when the move itself brings that year's Boxing Day day in lieu in: a day charged
+ * back is leave after 27 December in the earlier year's allowance, so it can spend the day in lieu there
+ * (`boxingDayLieuYear`; owner, 25 Nov 2026: "a January day charged back included"). Asked by TRYING the move
+ * — the first day still on its own year, `leaveYear` set on its winning record — and allowed when the earlier
+ * year stays at 0 or above (owner's call taken as recommended). The later year loses that carried day and
+ * the day's cost together, so its figure does not move. No day left to move → nothing to allow.
+ * @param {any[]} overrides @param {TeamMember} member @param {any[]} inJanuary the January's winning leave records
+ * @param {Array<{date: string, from: number}>} days the days listed @param {number} prev @param {string} todayStr
+ * @returns {boolean}
+ */
+function movesBackWithin(overrides, member, inJanuary, days, prev, todayStr) {
+    const next = days.find(d => d.from !== prev);
+    const winner = next && inJanuary.find(o => o.date === next.date);
+    if (!winner) return false;
+    const moved = overrides.map(o => (o === winner ? { ...o, leaveYear: prev } : o));
+    const after = alPosition({ overrides: moved, member, year: prev, todayStr }).remaining;
+    return after !== null && after >= 0;
 }
 
 /**

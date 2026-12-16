@@ -45,6 +45,20 @@ describe('what the panel offers', () => {
         assert.doesNotMatch(html, /stay on 2027/, 'untrue of a day already moved to 2026 (external review of v26.55)');
     });
 
+    test('OPEN AT 0 DAYS LEFT — the Boxing Day day in lieu covers the move — the button is open and one line says why', () => {
+        // Admin audit, 16 Dec 2026: a January day charged back can spend the earlier year's Boxing Day day in lieu
+        // (al-entitlement.js `movesBackWithin`), so `prevOpen` can be true beside "0 days left".
+        const html = leaveYearPanelHtml([group({ prevOpen: true, positions: { 2026: { remaining: 0 }, 2027: { remaining: 30 } } })]);
+        assert.doesNotMatch(button(html, '2027-01-05', 2026), / disabled/);
+        assert.match(html, /2026: 0 days left/);
+        assert.match(html, /2026 shows no days left, but its day in lieu for working Boxing Day can cover one more January day moved back to 2026\./);
+        // CONTROL: with days left, no such line; and closed, the closed line alone.
+        assert.doesNotMatch(leaveYearPanelHtml([group()]), /day in lieu/);
+        assert.doesNotMatch(leaveYearPanelHtml([group({ prevOpen: false, positions: { 2026: { remaining: 0 }, 2027: { remaining: 30 } } })]), /day in lieu/);
+        // …and while the figures are unchecked, the unchecked line is the one said.
+        assert.doesNotMatch(leaveYearPanelHtml([group({ positions: { 2026: { remaining: 0 }, 2027: { remaining: 30 } } })], { unchecked: true }), /day in lieu/);
+    });
+
     test('a day already moved can always move FORWARD again, even with the earlier year full', () => {
         const html = leaveYearPanelHtml([group({ prevOpen: false, positions: { 2026: { remaining: 0 }, 2027: { remaining: 30 } } })]);
         assert.doesNotMatch(button(html, '2027-01-06', 2027), / disabled/);
@@ -61,11 +75,13 @@ describe('what the panel offers', () => {
         assert.doesNotMatch(leaveYearPanelHtml([group()]), /could not be checked/);
     });
 
-    test('while a day saves, both its buttons are disabled — and only that day\'s', () => {
+    test('while a day saves, EVERY day\'s buttons are disabled — a tap on another day would be refused anyway', () => {
         const html = leaveYearPanelHtml([group()], { busyDate: '2027-01-05' });
         assert.match(button(html, '2027-01-05', 2026), / disabled/);
         assert.match(button(html, '2027-01-05', 2027), / disabled/);
-        assert.doesNotMatch(button(html, '2027-01-06', 2027), / disabled/);
+        assert.match(button(html, '2027-01-06', 2027), / disabled/, 'another day looked pressable and its tap was dropped');
+        // CONTROL: nothing saving, nothing held.
+        assert.doesNotMatch(button(leaveYearPanelHtml([group()]), '2027-01-06', 2027), / disabled/);
     });
 
     test('each day\'s pair is a labelled group, so a screen reader hears which day it is choosing for', () => {
@@ -168,8 +184,10 @@ describe('the wiring, with a stand-in page', () => {
                 ({ disabled: false, dataset: { date: '2027-01-05', year: '2026' }, getAttribute: () => 'false' }) } });
             let saving = tap();
             shown = B; panel.refresh();   // the page's member switch
-            assert.doesNotMatch(button(d.body.innerHTML, '2027-01-05', 2026), / disabled/, 'B\'s day is not the one being saved');
+            // B's panel is held while A's save is out — its tap would be refused — and freed when it lands.
+            assert.match(button(d.body.innerHTML, '2027-01-05', 2026), / disabled/);
             land(); await saving;
+            assert.doesNotMatch(button(d.body.innerHTML, '2027-01-05', 2026), / disabled/, 'B\'s panel freed once A\'s save lands');
             assert.equal(d.feedback.textContent, 'Saved — A. Person’s Tue 5 Jan now comes out of 2026’s allowance.');
             // …and a refusal, the same: it is about A's day.
             shown = A; panel.refresh();
@@ -182,6 +200,104 @@ describe('the wiring, with a stand-in page', () => {
             saving = tap();
             land(); await saving;
             assert.equal(d.feedback.textContent, 'Saved — Tue 5 Jan now comes out of 2026’s allowance.');
+        } finally {
+            if (was === undefined) delete g.__E2E; else g.__E2E = was;
+        }
+    });
+
+    test('A REFUSAL IS NEVER HIDDEN WITH THE PANEL — the day refused was the only one listed, and went meanwhile', async () => {
+        // Invented member. The refusal line sits inside the panel, and the redraw that follows the refusal
+        // finds the list empty: the panel hid, taking the only words about the refusal with it.
+        const g = /** @type {any} */ (globalThis);
+        const was = g.__E2E;
+        g.__E2E = { leaveYearChoice: true };
+        try {
+            let overrides = [{ memberName: 'G. Miller', date: '2027-01-05', type: 'annual_leave', value: 'AL' }];
+            let shown = MEMBER;
+            const d = deps({
+                getMember: () => shown,
+                getOverrides: () => overrides,
+                save: async () => { overrides = []; throw new Error('changed'); },
+                failureMessage: () => 'This day has changed since the page loaded, so nothing was saved.',
+            });
+            const panel = initLeaveYearPanel(d);
+            panel.refresh();
+            assert.equal(d.root.hidden, false);
+            await d.body.listeners[0]({ target: { closest: () =>
+                ({ disabled: false, dataset: { date: '2027-01-05', year: '2026' }, getAttribute: () => 'false' }) } });
+            assert.equal(d.feedback.textContent, 'This day has changed since the page loaded, so nothing was saved.');
+            assert.equal(d.body.innerHTML, '', 'nothing is listed now');
+            assert.equal(d.root.hidden, false, 'the refusal is still on screen');
+            panel.refresh();   // a later redraw for the same member keeps it
+            assert.equal(d.root.hidden, false);
+            // A member switch clears the line, and the empty panel hides as before.
+            shown = { ...MEMBER, name: 'B. Person' };
+            panel.refresh();
+            assert.deepEqual([d.feedback.textContent, d.root.hidden], ['', true]);
+            // CONTROL: a SUCCESS line does not hold an empty panel open.
+            shown = MEMBER;
+            panel.refresh();   // the switch back, which clears the line, before the success is written
+            d.feedback.textContent = 'Saved — Tue 5 Jan now comes out of 2026’s allowance.';
+            d.feedback.className = 'feedback success';
+            panel.refresh();
+            assert.equal(d.root.hidden, true);
+        } finally {
+            if (was === undefined) delete g.__E2E; else g.__E2E = was;
+        }
+    });
+
+    test('one save at a time: a tap while a save is out saves nothing — and a member switch clears the last line', async () => {
+        const g = /** @type {any} */ (globalThis);
+        const was = g.__E2E;
+        g.__E2E = { leaveYearChoice: true };
+        try {
+            /** @type {any[]} */ const saved = [];
+            /** @type {() => void} */ let land = () => {};
+            let shown = MEMBER;
+            const d = deps({
+                getMember: () => shown,
+                getOverrides: () => ['2027-01-05', '2027-01-06'].map(date => ({ memberName: 'G. Miller', date, type: 'annual_leave', value: 'AL' })),
+                save: (/** @type {any} */ a) => { saved.push(a); return new Promise(resolve => { land = () => resolve([]); }); },
+            });
+            const panel = initLeaveYearPanel(d);
+            panel.refresh();
+            const tap = (/** @type {string} */ date) => d.body.listeners[0]({ target: { closest: () =>
+                ({ disabled: false, dataset: { date, year: '2026' }, getAttribute: () => 'false' }) } });
+            const first = tap('2027-01-05');
+            await tap('2027-01-06');   // pressed while the first is out (a button the page had not yet redrawn)
+            land(); await first;
+            assert.deepEqual(saved.map(a => a.date), ['2027-01-05']);
+            assert.match(d.feedback.textContent, /^Saved/);
+            shown = { ...MEMBER, name: 'B. Person' };
+            panel.refresh();
+            assert.equal(d.feedback.textContent, '', 'the last member\'s line is not left under the next member\'s panel');
+        } finally {
+            if (was === undefined) delete g.__E2E; else g.__E2E = was;
+        }
+    });
+
+    test('THE ROOM IS ASKED AGAIN AFTER THE WAIT: the earlier year filled meanwhile, so the day is not moved', async () => {
+        // The tap was drawn while 2026 had room; the clerks' figures (or a colleague's booking) landed during
+        // the wait and 2026 is now over. The tap is the save, with no bar to ask again — so the handler asks.
+        const g = /** @type {any} */ (globalThis);
+        const was = g.__E2E;
+        g.__E2E = { leaveYearChoice: true };
+        try {
+            /** @type {any[]} */ const saved = [];
+            const january = { memberName: 'G. Miller', date: '2027-01-05', type: 'annual_leave', value: 'AL' };
+            /** @type {any[]} */ let overrides = [january];
+            /** @type {any[]} */ const full2026 = [];
+            for (let d = new Date(Date.UTC(2026, 2, 2)); full2026.length < 40; d.setUTCDate(d.getUTCDate() + 1)) {
+                if (d.getUTCDay() !== 0) full2026.push({ memberName: 'G. Miller', date: d.toISOString().slice(0, 10), type: 'annual_leave', value: 'AL', replacedType: 'shift' });
+            }
+            let state = 'unchecked';
+            const allowance = { state: () => state, whenReady: async () => { state = 'loaded'; overrides = [...full2026, january]; } };
+            const d = deps({ getOverrides: () => overrides, save: async (/** @type {any} */ a) => { saved.push(a); }, allowance });
+            initLeaveYearPanel(d).refresh();
+            await d.body.listeners[0]({ target: { closest: () =>
+                ({ disabled: false, dataset: { date: '2027-01-05', year: '2026' }, getAttribute: () => 'false' }) } });
+            assert.deepEqual(saved, []);
+            assert.equal(d.feedback.textContent, 'Not moved — 2026 has no days left.');
         } finally {
             if (was === undefined) delete g.__E2E; else g.__E2E = was;
         }

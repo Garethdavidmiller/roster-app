@@ -31,7 +31,7 @@ import { formatDisplay, retryButtonHtml } from './admin-period-dates.js';
 import { formatDayMonth } from './date-format.js';
 import { isChristmasLeaveDay, resolveDayShift, allowanceForBoxingDay } from './christmas-leave.js';
 import { TYPES, PILL_TYPES, typePillHtml } from './admin-shift-types.js';
-import { christmasDayName, weekStepAllowed } from './admin-shift-rules.js';
+import { christmasDayName, weekStepAllowed, weekSunday } from './admin-shift-rules.js';
 import { restrictDayPills } from './admin-day-pills.js';
 import { hasOverrideAuthorityFor, loadFailedFor, loadOverrides } from './admin-override-store.js';
 // The row's own appearance rules (admin-week-row-state.js), under the same names.
@@ -124,11 +124,12 @@ function revealOtherChoices(row) {
     }));
 }
 
-/** Returns a new Date set to the Sunday of the week containing dateStr. @param {string} dateStr */
+/** The Sunday of the week containing dateStr, as a new Date — through `weekSunday` (admin-shift-rules.js), the
+ *  grid's ONE week start, which `sameWeek` reads too — or null for anything that is not a real day.
+ *  @param {string} dateStr @returns {Date|null} */
 function getSundayOfWeek(dateStr) {
-    const d = parseISODate(dateStr);
-    d.setDate(d.getDate() - d.getDay());
-    return d;
+    const iso = weekSunday(dateStr);
+    return iso ? parseISODate(iso) : null;
 }
 
 /**
@@ -167,6 +168,7 @@ export function shortWeekLabel(sunday, saturday) {
 export function updateWeekNavLabel(dateStr) {
     if (!dateStr) return;
     const sunday   = getSundayOfWeek(dateStr);
+    if (!sunday) return;
     const saturday = new Date(sunday);
     saturday.setDate(sunday.getDate() + 6);
     const label = document.getElementById('weekNavLabel');
@@ -196,6 +198,7 @@ export function buildWeekGridInto(container, dateStr) {
     if (!member || !memberName || !dateStr) return;
 
     const sunday = getSundayOfWeek(dateStr);
+    if (!sunday) return;
     // Whose roster the rows talk about: a member booking for themselves reads "your", a manager "their".
     const who = _canPickMember ? { their: 'their', they: 'they' } : { their: 'your', they: 'you' };
 
@@ -361,10 +364,8 @@ export function buildWeekGridInto(container, dateStr) {
                     // timesOptional (Other): no focus on the time input, whose keyboard covers the flavour controls.
                     if (!TYPES[type]?.fixed && !TYPES[type]?.timesOptional) /** @type {HTMLInputElement} */ (startEl).focus();
                 }
-                // Show RD hint when Shift is chosen on a base-rest day
-                const rdHint = /** @type {HTMLElement|null} */ (row.querySelector('.col-rd-hint'));
-                if (rdHint) rdHint.hidden = !(type === 'shift' && row.dataset.baseIsRd === '1' && !already);
-                // AL on a base rest day is asked about by _activateRow / _deactivateRow, as bulk apply is.
+                // The rest-day Shift hint and the rest-day leave warning follow the row from _activateRow /
+                // _deactivateRow, on this path and every other (bulk apply, a kept draft, unticking).
                 _markChanged();
                 updateSaveBtn();
                 if (type === 'other' && !already) revealOtherChoices(row);
@@ -497,7 +498,11 @@ export function renderWeekGrid() {
 
     if (weekGrid) weekGrid.innerHTML = '';
 
+    // A name the roster no longer has (unreachable from the select as filled today): said, as the branch above
+    // says it, never an empty card with no words.
     if (!teamMembers.find(m => m.name === memberName)) {
+        if (weekGrid) weekGrid.innerHTML = `<div class="week-empty">${_canPickMember
+            ? 'This staff member isn’t on the roster any more — choose another above.' : NOT_ON_ROSTER_LINE}</div>`;
         if (bulkBar) { bulkBar.style.display = 'none'; bulkBar.inert = false; }
         updateSaveBtn();
         return;
