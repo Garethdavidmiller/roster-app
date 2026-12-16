@@ -2,8 +2,12 @@
    trains.css — page styles for trains.html (what changes on 13 December 2026)
    ============================================================================
    Loaded after shared.css, which supplies the canvas, cards, card headers and
-   every design token used below. Nothing here re-declares a colour, radius, type
-   size or focus recipe that shared.css owns.
+   every design token used below.
+
+   TWO LAYERS, ONE DESIGN. The rules down to "THE NEW DESIGN (Satin)" are what PAPER prints: Satin's
+   screen block is `@media screen`, so a printout falls back to them. On screen the Satin block restates
+   them. A rule up here that looks dead on screen may be the printout's look (the totals, the chips, the
+   verdict, the answer box, the stop lists): check a print before deleting one.
 
    The page has one visual idea of its own: a BEFORE-AND-AFTER ROW. Every train
    is shown beside the one it replaces, with a chip in words — so the chip
@@ -24,14 +28,17 @@ body {
     color: var(--text-dark);
 }
 
-.app { max-width: var(--sub-page-max-width); margin: 0 auto; }   /* the sub-pages' one column (shared.css) */
-/* The desktop's two columns, ONE definition: the content's columns, the views-and-day row and the overview
-   card's halves all split here, so the page's right-hand edge is one line (three splits left three edges). */
-.app { --tr-side: 420px; --tr-gap: 24px; }
-/* A desktop's measure for the station box and the lookup's single list: one value, two places. It IS the side column's
-   width (5 Dec 2026): the Find box fills that column, and a 480px station box one card beneath it read as assembled. */
-.app { --tr-field-max: var(--tr-side); }
-.app-header { margin-bottom: 4px; }
+/* The sub-pages' one column (shared.css). The desktop's two columns are ONE definition: the content's columns, the
+   views-and-day row and the overview card's halves all split at --tr-side, so the page's right-hand edge is one line
+   (three splits left three edges). --tr-field-max, a desktop's measure for the station box and the lookup's single
+   list, IS the side column's width (5 Dec 2026): a 480px station box one card beneath the Find box read as assembled. */
+.app {
+    max-width: var(--sub-page-max-width);
+    margin: 0 auto;
+    --tr-side: 420px;
+    --tr-gap: 24px;
+    --tr-field-max: var(--tr-side);
+}
 
 .card {
     background: var(--surface);
@@ -83,7 +90,6 @@ body {
    on the sunken surface. Not three cells side by side: "Weekdays" and its "+13" need 96px, a third of a phone
    gives 85–91. */
 .tr-totals { margin: 4px 0 0; }
-.tr-totals-h { margin: 0 0 6px; }
 .tr-totals-days {
     display: grid;
     max-width: 340px;
@@ -110,17 +116,6 @@ body {
    column of them lines up on both edges (polish review, 26 Nov 2026: "91 → 94" sat 11px left of "144 → 158"). */
 .tr-total .tr-delta { justify-self: end; margin-left: 0; min-width: 3.2em; text-align: center; }
 .tr-total-was { display: inline-block; min-width: 3ch; text-align: end; }
-/* On a desktop the box takes its column's width, the right-hand edge every block shares; its rows share one grid
-   (after the rules above, so it wins), so each chip follows the widest figure, the chips line up, and the spare
-   width is left after them rather than ~200px between a chip and its figure. */
-@media (min-width: 1024px) {
-    .tr-totals-days { max-width: none; }
-    @supports (grid-template-columns: subgrid) {
-        .tr-totals-days { grid-template-columns: 5.6em max-content auto minmax(0, 1fr); }
-        .tr-total { grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: 12px; }
-        .tr-total .tr-delta { justify-self: start; }
-    }
-}
 
 /* ── Day and direction ──────────────────────────────────────────────────────
    THE CONTROLS ARE BUTTONS THAT LOOK LIKE BUTTONS (owner, 2 Nov 2026: translucent tabs "lack pop"):
@@ -154,47 +149,8 @@ body {
                 transform var(--dur-fast) var(--ease-standard);
 }
 .tr-tab:active { transform: scale(var(--press-scale)); }
-.tr-tab[aria-pressed="true"] {
-    background: var(--page-accent);
-    border-color: var(--page-accent);
-    color: var(--page-accent-ink);
-    box-shadow: var(--shadow-1);
-}
-@media (hover: hover) and (pointer: fine) {
-    .tr-tab:not([aria-pressed="true"]):hover { background: white; border-color: white; }
-}
-.tr-tab:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
-/* The view tabs carry their card's emoji, stacked over the label on a phone so three fit. On the narrowest
-   phones the tabs give up a little side padding, so "What's changing" and "Where they stop" stay on one line
-   and the three tiles keep one height (they wrapped to two at 360px). */
+/* The view tabs carry their card's emoji, stacked over the label on a phone so three fit. */
 .tr-tab-icon { display: block; font-size: var(--type-body); line-height: 1.2; margin-bottom: 1px; }
-.tr-tabs:not(.tr-tabs--seg):not(.tr-tabs--in-card) .tr-tab { padding-inline: 4px; }
-@media (min-width: 380px) { .tr-tabs:not(.tr-tabs--seg):not(.tr-tabs--in-card) .tr-tab { padding-inline: 8px; } }
-/* The day: one white track holding three quieter segments — a qualifier, not a fourth view. */
-.tr-tabs--seg {
-    gap: 2px;
-    padding: 3px;
-    border: 1.5px solid var(--surface);
-    border-radius: var(--radius-md);
-    background: var(--surface);
-    box-shadow: var(--shadow-1);
-}
-.tr-tabs--seg .tr-tab { padding: 5px 8px; border-color: transparent; background: transparent; box-shadow: none; font-weight: 600; }
-.tr-tabs--seg .tr-tab[aria-pressed="true"] {
-    background: var(--page-accent);
-    border-color: var(--page-accent);
-    color: var(--page-accent-ink);
-    font-weight: 700;
-    box-shadow: none;
-}
-@media (hover: hover) and (pointer: fine) {
-    .tr-tabs--seg .tr-tab:not([aria-pressed="true"]):hover { background: var(--bg-faint); border-color: var(--bg-faint); }
-}
-/* The track is white, so a segment's focus ring is the light-surface one (the dark-fill ring would vanish). */
-.tr-tabs--seg .tr-tab:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
-/* A FORCED-COLOURS theme (Windows high contrast) repaints every fill, so the chosen tab would look like the
-   rest: shared.css's one forced-colours rule for every chosen control states it (v25.21 — the border rule
-   that stood here lost to `.tr-tabs--in-card .tr-tab` on the in-card tabs, which then showed no choice). */
 @media (min-width: 1024px) {
     /* The views over the list's column, the day over the lookup's: the page's own two columns (`--tr-side`). */
     .tr-controls { display: grid; grid-template-columns: minmax(0, 1fr) var(--tr-side); column-gap: var(--tr-gap); }
@@ -202,39 +158,12 @@ body {
 }
 /* The day row carries its label, "Day", or three pills under three read as a second row of views — INSIDE the
    track, its first word, as beside it the track sat 40px in from the edge the tabs and cards share. */
-.tr-day-row { display: flex; }
-.tr-day-row > .tr-tabs { flex: 1; }
-.tr-seg-label {
-    flex: 0 0 auto;
-    align-self: center;
-    padding: 0 6px 0 7px;
-    color: var(--text-light);
-    font-size: var(--type-small);
-    font-weight: 600;
-}
+.tr-seg-label { align-self: center; }
 /* A tab strip INSIDE a card (direction, Now / From 13 Dec) sits on the card surface: white raised tabs with
 navy type, the chosen one the page's raspberry like every other choice here. */
 .tr-tabs--in-card { margin: 12px 0; }
 @media (min-width: 1024px) { .tr-tabs--in-card { max-width: var(--tr-side); } }
 .tr-tabs--in-card[hidden] { display: none !important; }
-.tr-tabs--in-card .tr-tab {
-    border: 1.5px solid var(--border-mid);
-    background: white;
-    color: var(--primary-blue);
-}
-.tr-tabs--in-card .tr-tab[aria-pressed="true"] {
-    background: var(--page-accent);
-    border-color: var(--page-accent);
-    color: var(--page-accent-ink);
-    box-shadow: var(--shadow-1);
-}
-@media (hover: hover) and (pointer: fine) {
-    .tr-tabs--in-card .tr-tab:not([aria-pressed="true"]):hover { background: var(--bg-faint); border-color: var(--primary-blue); }
-}
-.tr-tabs--in-card .tr-tab:focus-visible { outline: var(--focus-outline); }
-
-/* `display` on a section out-specifies the `hidden` attribute (page-visibility-parity). */
-.tr-view[hidden] { display: none !important; }
 
 /* ── Find a train: the time lookup and the desktop's jump card, made one (Nov 2026). From 1024px the box takes the side
    column's width on the LEFT and its answer the rest. Its station chips are a desktop's: a phone has the Stations tab. */
@@ -250,7 +179,6 @@ navy type, the chosen one the page's raspberry like every other choice here. */
        back, so a chip is always a click away; a jump chip pressed opens a chosen station, so it never hides itself. */
     body:has(#trViewStations:not([hidden]) #trStationsBody.open #trStationPicker:not([hidden])) .tr-jump { display: none; }
 }
-.tr-find-eg { margin-top: 8px; }
 .tr-jump .tr-picks, .tr-jr-others { margin-bottom: 0; }
 /* "Leave by 17:15 or arrive by 17:15?" sits under the line that opens the answer, so it takes none of its gap above. */
 .tr-find-result > .tr-jr-ways { margin-top: 0; }
@@ -260,8 +188,6 @@ navy type, the chosen one the page's raspberry like every other choice here. */
 .tr-jr-sched { padding: 1px 8px; border: 1px solid var(--border-light); border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; }
 .tr-jr-ask { margin: 0 0 4px; font-weight: 700; }
 /* The first train is the answer box (.tr-answer); the next ones a quiet list beneath it. */
-.tr-jr-first { margin: 0 0 12px; }
-.tr-jr-line, .tr-jr-arr { margin: 0; }
 .tr-jr-time { font-weight: 700; font-variant-numeric: tabular-nums; }
 .tr-jr-first .tr-jr-time { font-size: var(--type-large); }
 .tr-jr-via { color: var(--text-mid); font-weight: 600; }
@@ -356,12 +282,11 @@ navy type, the chosen one the page's raspberry like every other choice here. */
 .tr-route .tr-trains { margin: 0; border-top: 1px solid var(--border-light); }
 .tr-route .tr-trains th:first-child, .tr-route .tr-trains td:first-child { padding-left: var(--space-3); }
 .tr-route .tr-trains tbody tr:last-child td { border-bottom: 0; }
-/* The "show the ones that stay the same" line, and the all-the-same line, inside the open list. */
-.tr-route > .tr-lead { display: block; margin: 0 var(--space-3) var(--space-2); }
+/* The all-the-same line, inside the open list (trains-render.js: a station with trains but no rows to draw). */
+.tr-route > .tr-lead { display: block; margin: 0 var(--space-3) var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--border-light); }
 /* A <button> shrink-wraps even as a block (measured: the dashed button spanned its words alone), so
    the tile’s inset is written into the width rather than left to `auto`. */
 .tr-route > .tr-more { width: calc(100% - 2 * var(--space-3)); margin: 0 var(--space-3) var(--space-2); }
-.tr-route > .tr-lead { padding-top: var(--space-2); border-top: 1px solid var(--border-light); }
 
 /* ── The before-and-after table ────────────────────────────────────────────── */
 .tr-trains {
@@ -422,10 +347,10 @@ Designer grid's heads wear. */
     line-height: 1.4;
     cursor: pointer;
 }
-.tr-head:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 /* ONE CHIP COLUMN FOR THE WHOLE LIST: each row's own `auto` column was as wide as its own chip (css-tokens.md →
    "`auto` in two grids is two different widths"). A subgrid through the <li> to the button makes it the widest
-   chip's width. From 520px only — below that the chip has a line of its own (the next block). */
+   chip's width. From 520px only — below that the chip has a line of its own (the next block). On screen Satin's rows
+   give the chip a fixed 48px column of their own; this is the printed sheet's, which is wider than 520px. */
 @media (min-width: 520px) {
     @supports (grid-template-columns: subgrid) {
         .tr-heads { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; row-gap: 8px; }
@@ -456,13 +381,6 @@ Designer grid's heads wear. */
     font-weight: 400;
     line-height: 1.4;
 }
-.tr-head-go { color: var(--text-light); font-size: var(--type-large); }
-/* A ROW YOU CAN PRESS SAYS SO UNDER A MOUSE (desktop audit, Nov 2026): a "What's changing" row looked
-   the same pointed at as not. Its edge and its arrow take the navy of the page's other pressable rows. */
-@media (hover: hover) and (pointer: fine) {
-    .tr-head:hover { border-color: var(--primary-blue); }
-    .tr-head:hover .tr-head-go { color: var(--primary-blue); }
-}
 /* "Show N more" and "Show the N that stay the same" are the Pay Calculator's reveal-more button (.show-more-btn):
 full width, dashed, a chevron — the app's one "there is more of this list". The chevron is drawn here, so the
 text stays its label alone. */
@@ -486,10 +404,6 @@ text stays its label alone. */
     transition: border-color var(--dur-med), color var(--dur-med);
 }
 .tr-more::after { content: '▾'; font-size: var(--type-micro); }
-@media (hover: hover) and (pointer: fine) {
-    .tr-more:hover { border-color: var(--primary-blue); color: var(--primary-blue); }
-}
-.tr-more:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 /* The two that ACT rather than reveal — "Change station" and the grid's "Show every station" — are
 a small outlined pill: white, a hairline, badge type, a press. */
 .tr-change-station, .tr-grid-focus .tr-more {
@@ -505,9 +419,6 @@ a small outlined pill: white, a hairline, badge type, a press. */
 }
 .tr-change-station::after, .tr-grid-focus .tr-more::after { content: none; }
 .tr-change-station:active, .tr-grid-focus .tr-more:active { transform: scale(var(--press-scale)); }
-@media (hover: hover) and (pointer: fine) {
-    .tr-change-station:hover, .tr-grid-focus .tr-more:hover { background: var(--bg-light); border-color: var(--border-mid); color: var(--text-dark); }
-}
 .tr-note { margin: 12px 0 0; font-size: var(--type-small); }
 .tr-near-on { color: var(--text-light); font-size: var(--type-small); }
 
@@ -549,12 +460,6 @@ v24.93 they were sunken capsules at 13px, a recipe no other page has. */
                 transform var(--dur-fast) var(--ease-standard);
 }
 .tr-pick:active { transform: scale(var(--press-scale)); }
-.tr-pick[aria-pressed="true"] { background: var(--page-accent); border-color: var(--page-accent); color: var(--page-accent-ink); }
-.tr-pick:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-@media (hover: hover) and (pointer: fine) { .tr-pick:not([aria-pressed="true"]):hover { color: var(--primary-blue); } }
-/* Density is a pointer decision, not a width one (css-tokens.md): on a mouse the pills take Admin's
-desktop height, and grow back to a thumb's on a touch screen of any width. */
-@media (min-width: 1024px) and (pointer: fine) { .tr-pick { min-height: 36px; padding: 5px 8px; } }
 /* The answer, as the app's accented row (Admin's "Recording for"): the card surface, a
 hairline and a LEFT EDGE in the answer's colour; the words stay dark, so "no longer runs" is no slab of red type. */
 .tr-verdict {
@@ -682,12 +587,6 @@ on the answer: the app's ring, not the browser's orange one. */
 /* The chosen column: a light tint down the table so its times stay readable, and the page's colour on its
    heading's underline (v25.21 — the underline was navy, the old "chosen"). */
 .tr-grid thead th.tr-col-on { box-shadow: inset 0 -3px 0 var(--page-accent); }
-/* A column head is a button, and under a mouse it now looks like one (desktop audit, Nov 2026): a 10%
-   tint of the page's colour, as a hovered week in the date pickers takes. Never on the CHOSEN column,
-   which keeps the look its choice gave it (css-tokens.md: hover never repaints a chosen control). */
-@media (hover: hover) and (pointer: fine) {
-    .tr-grid thead th.tr-grid-colhead:not(.tr-col-on):hover { background: color-mix(in oklch, var(--page-accent) 10%, white); }
-}
 .tr-grid-focus { margin: 0 0 8px; color: var(--text-mid); font-size: var(--type-small); }
 .tr-grid-focus .tr-more { margin: 0; }
 .tr-grid-tip { margin: 0 0 6px; }
@@ -821,7 +720,7 @@ on the answer: the app's ring, not the browser's orange one. */
 }
 /* The Time and Station labels are the shared eyebrow (.field-eyebrow); this adds the spacing only. A
 size or colour here would win over shared.css at equal specificity (until v24.93 they were 12px grey). */
-.tr-label { display: block; margin-bottom: 6px; }
+.tr-label { display: block; margin-bottom: 4px; }   /* a label and its field: 4px, the app's (SATIN_DESIGN_LANGUAGE.md §0.1) */
 .tr-input {
     width: 12em;
     max-width: 100%;
@@ -883,20 +782,8 @@ size or colour here would win over shared.css at equal specificity (until v24.93
    past their boxes. So each step is a container query in em (css-tokens.md → "Larger text"), held by the e2e
    "no view of the page runs off a phone's screen with larger text".
 
-   The Day row: "Day" is decoration (the group's aria-label names it), so it goes first; then the segments
-   tighten to 3px a side (Safari draws their 1.5px borders in full: at 4px the three need 301px of 300); where
-   even that cannot fit, they wrap inside their track. */
+   The Day row's steps are in the Satin block, beside the track they change ("LARGER TEXT: THE DAY ROW"). */
 .tr-day-row { container: tr-day / inline-size; }
-.tr-tabs--seg { flex-wrap: wrap; }
-@container tr-day (max-width: 18.5em) { .tr-seg-label { display: none; } }
-@container tr-day (max-width: 15em) { .tr-tabs--seg .tr-tab { padding-inline: 3px; } }
-/* The totals: a row needs about 14em of its own text for the day, the figures and the change side by side.
-   Below that the day goes above its figures. */
-.tr-totals-days { container: tr-totals / inline-size; }
-@container tr-totals (max-width: 14.5em) {
-    .tr-total { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; }
-    .tr-total-day { grid-column: 1 / -1; }
-}
 /* A station's card: its column heads may wrap and its cells give up a little padding. Below 15em (a 320px
    phone at 1.3 times) a station's name in the small print may break inside the word, and below 12em so may
    a figure's label: either reads better than a table cut off at the card's edge. */
@@ -907,13 +794,9 @@ size or colour here would win over shared.css at equal specificity (until v24.93
 }
 @container tr-station (max-width: 15em) { .tr-trains .tr-days { overflow-wrap: anywhere; } }
 /* Last trains: the same steps, on its own card (Trains audit, 4 Dec 2026). Its heads and times would not wrap, so on a
-   320px phone the table ran 26px past the card, whose edge clips it, and further at larger text: "What chan…". */
+   320px phone the table ran 26px past the card, whose edge clips it, and further at larger text: "What chan…". The
+   steps are Satin's, whose heads are wider (the Satin block, `@container tr-last`). */
 #trLastCard { container: tr-last / inline-size; }
-@container tr-last (max-width: 22em) {
-    .tr-last thead th { white-space: normal; }
-    .tr-last th, .tr-last td { padding-right: 6px; }
-}
-@container tr-last (max-width: 17em) { .tr-last tbody th { overflow-wrap: anywhere; } .tr-last td { white-space: normal; } }
 @container tr-station (max-width: 12em) { .tr-st-table tbody th { overflow-wrap: anywhere; } }
 /* A station's name is one unit on a line (`.tr-name`; trains-render.js → `wholeNameHtml`) — until the box is too narrow
    for its text to hold the longest, "Haddenham & Thame Parkway", when a name wraps like any words rather than run past
@@ -928,13 +811,6 @@ size or colour here would win over shared.css at equal specificity (until v24.93
    27–31px tall. After the base rules, so it wins. */
 @media (pointer: coarse) {
     .tr-tab, .tr-pick, .tr-more, .tr-grid-colbtn { min-height: 44px; }
-    .tr-jr-stops > summary { min-height: 44px; }
-    /* …except the two small pills that ACT (above): at 44px, with badge type, they were capsules twice the height of
-       their words (Trains review, 22 Nov 2026). They take a 36px touch height and an
-       invisible band above and below for a thumb's 44px, as the ? button keeps its target (shared.css). */
-    .tr-change-station, .tr-grid-focus .tr-more { position: relative; min-height: 36px; }
-    /* -5px: the band is measured from inside the 1px border, so 34 + 2 × 5 = 44. */
-    .tr-change-station::before, .tr-grid-focus .tr-more::before { content: ''; position: absolute; inset: -5px 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -945,13 +821,8 @@ size or colour here would win over shared.css at equal specificity (until v24.93
     /* A4, stated (an outside review, 11 Dec 2026): with no size here the browser picks, and on a US-locale build it picks
        Letter — fip-guide.css measured it. The station's printers hold A4. */
     @page { size: A4 portrait; }
-    .tr-view[hidden] { display: none !important; }
     .tr-dot { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
     body { background: white; padding: 0; color: black; }
-    /* The title and the page badge's words are white for the navy canvas, which paper does not have,
-       and both printed white on white: the title turns navy, the badge keeps its fill. */
-    .app-header h1 { color: var(--primary-blue); }
-    .badge-page { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
     .tr-controls, .btn-burger, .btn-card-tips, .tr-grid-stick, .tr-grid-tip, .tr-grid-swipe, .tr-change-station { display: none; }
     #trNextToggleHeader, #trNextBody, .tr-next-card:has(> #trFestive[hidden]) { display: none; }   /* a countdown is stale on paper: Next out prints only its Christmas line */
     /* Find a train prints its question and its answer; what only a press can use goes, and "Scheduled" keeps its edge. */
@@ -959,9 +830,15 @@ size or colour here would win over shared.css at equal specificity (until v24.93
     /* And the rest only a press can use (6 Dec 2026): the station search with its chips and the line pointing at them, each
        card's fold arrow and each change's "›" — and the example in an unasked Find box, which printed as if it were a question. */
     #trStationPicker, .tr-pick-hint, .collapse-chevron, .tr-head-go { display: none; }
+    /* …and the fold arrows paper cannot open (15 Dec 2026): Train by train's ▾/▴ and a train's closed "Where it stops ▾",
+       which printed three times under an answer. An OPEN "Where it stops" keeps its list, under its words alone. */
+    .tr-route-sum::after, .tr-jr-stops > summary::after { content: none; }
+    .tr-jr-stops:not([open]) { display: none; }
+    /* What the pointer or the cursor was doing when Print was pressed is not part of the page: a focused Find box
+       printed its focus ring, so it prints as the box at rest. */
+    .tr-input:focus-visible { outline: 0; box-shadow: none; border-color: var(--border-mid); background-color: var(--field-bg); }
     .tr-input::placeholder { color: transparent; }
     .tr-jr-sched { background: none; border-color: var(--text-dark); color: var(--text-dark); }
-    .card { box-shadow: none; border: 1px solid var(--print-muted); }
     /* An in-card choice (Now / From 13 Dec, Going there / Coming back) prints as the ONE it is: paper drops the
        chosen tab's raspberry fill under its white words, so the other tab goes and the chosen one prints as an
        outlined label in the body's ink. On the groups' ids, never the chosen state (page-identity-parity). */
@@ -982,16 +859,9 @@ size or colour here would win over shared.css at equal specificity (until v24.93
    sets when the page has a reader — a member, or the sign-in overlay. shared.css owns the
    placeholder itself. The [hidden] companion keeps `hidden` honest (page-visibility-parity). */
 body:not(.auth-ready) #trainsMain { display: none; }
-#trainsMain[hidden] { display: none; }
 
 
-/* Next out (13 Dec 2026): rows under hairlines that open like a station's journeys; the line's tag is Satin's alone. */
-.tr-next-list, .tr-next-stops { list-style: none; margin: 0; padding: 0; } .tr-next-row + .tr-next-row { border-top: 1px solid var(--border-light); }
-.tr-next-row summary { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 0 10px; padding: var(--space-2) 0; cursor: pointer; list-style: none; } .tr-next-row summary::-webkit-details-marker { display: none; }
-.tr-next-row summary::after { content: '▾'; color: var(--text-light); align-self: center; } .tr-next-row details[open] > summary::after { transform: rotate(180deg); } .tr-next-row summary:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-.tr-next-when, .tr-next-what { display: flex; flex-direction: column; min-width: 0; } .tr-next-line { display: none; } .tr-next-time { font-weight: 700; font-size: var(--type-large); color: var(--primary-blue); font-variant-numeric: tabular-nums; }
-.tr-next-dest { font-weight: 700; color: var(--text-dark); } .tr-next-in, .tr-next-day, .tr-next-calls, .tr-next-stops { font-size: var(--type-small); color: var(--text-mid); } .tr-next-in, .tr-next-day { white-space: nowrap; }
-.tr-next-stops { margin: 0 0 var(--space-2) 74px; color: var(--text-dark); } .tr-next-stops li { padding: 2px 0; } .tr-next-stop-time { display: inline-block; min-width: 44px; color: var(--text-mid); font-variant-numeric: tabular-nums; } #trNextMore { margin-top: var(--space-2); } .tr-next-live { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border-light); } .tr-next-live > .card-explainer { margin: 0 0 var(--space-2); } .tr-next-live-btn { gap: 6px; }
+/* Next out (13 Dec 2026) is drawn by the Satin block alone: on paper it prints only its Christmas line. */
 
 /* ══ THE NEW DESIGN (Satin) — Trains' own, since its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.4, 13 Dec 2026) ══
  * What was trains-satin.css, joined from design/satin/trains/ (screen.css and print.css), now this page's own rules, in
@@ -1004,22 +874,17 @@ body:not(.auth-ready) #trainsMain { display: none; }
 @media screen {
     /* ── was design/satin/trains/screen.css (Satin's rules, this page's own since its move) ── */
     body.satintrains main.app { background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 6px 0 6px; box-shadow: var(--shadow-3); }
-    body.satintrains .card-collapsible-body > .card-body { padding: 0; }
-    body.satintrains .card-body:not(.card-collapsible-body > .card-body) { padding: 4px 16px 18px; }
-    body.satintrains #trOverviewToggleHeader h2 { grid-column: 1; }
-    body.satintrains #trOverviewToggleHeader .hint { grid-column: 1 / -1; grid-row: 2; }
     body.satintrains #trOverviewToggleHeader:not(.sp-chip-up) #trCountdown { grid-column: 1 / -1; grid-row: 2; justify-self: start; margin: 0; }
     body.satintrains #trOverviewToggleHeader:not(.sp-chip-up) .hint { grid-row: 3; }
     body.satintrains .card:has(.card-collapsible-body.open) #trCountdown:not(:empty) { display: inline-block; }
     body.satintrains .tr-controls { display: grid; gap: 8px; margin: 0; padding: 14px 16px 12px; border-top: 1px solid var(--border-light); }
-    body.satintrains .tr-tabs:not(.tr-tabs--in-card) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; margin: 0; padding: 3px; border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satintrains .tr-tabs .tr-tab { min-height: 44px; margin: 0; padding: 6px 4px; border: 0; border-radius: 10px; background: none; box-shadow: none; font-size: var(--type-label); font-weight: 600; line-height: 1.2; }
-    body.satintrains .tr-tabs .tr-tab[aria-pressed="true"] { background: white; color: var(--primary-blue); font-weight: 700; }
+    body.satintrains .tr-tabs:not(.tr-tabs--in-card) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin: 0; padding: 4px; border: 0; border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satintrains .tr-tabs .tr-tab { min-height: 44px; margin: 0; padding: 6px 4px; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--text-dark); font-size: var(--type-label); font-weight: 600; line-height: 1.2; text-wrap-style: balance; }
+    body.satintrains .tr-tabs .tr-tab[aria-pressed="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: 0 1px 2px color-mix(in srgb, var(--primary-blue) 16%, transparent), 0 0 0 1px var(--border-light); }
     body.satintrains .tr-tabs .tr-tab:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
     body.satintrains .tr-day-row { display: block; }
     body.satintrains .tr-tabs--seg { grid-template-columns: auto; grid-auto-columns: minmax(0, 1fr); }
     body.satintrains .tr-seg-label { padding: 0 6px 0 9px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
-    body.satintrains .tr-view > .card:first-child { border-top: 1px solid var(--border-light); }
     body.satintrains .tr-heads { gap: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); overflow: hidden; }
     body.satintrains .tr-heads .tr-head:focus-visible { outline-offset: -3px; }
     body.satintrains .tr-head { margin: 0; padding: 12px 14px; border: 0; border-radius: 0; background: none; box-shadow: none; min-height: 44px; }
@@ -1034,21 +899,14 @@ body:not(.auth-ready) #trainsMain { display: none; }
     body.satintrains .tr-heads .tr-head > .tr-head-text { grid-column: 2; }
     body.satintrains .tr-heads .tr-head > .tr-head-go { grid-column: 3; grid-row: 1 / span 2; }
     body.satintrains .tr-chip, body.satintrains .tr-delta { border-radius: 7px; font-size: var(--type-badge); font-weight: 700; padding: 2px 7px; }
-    body.satintrains .tr-more { min-height: 44px; border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
     body.satintrains #trCountdown { background: var(--surface-sunken); color: var(--text-mid); box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satintrains .tr-tabs .tr-tab { text-wrap-style: balance; }
     body.satintrains .card .tr-jr-first, body.satintrains .card .tr-answer { margin: 0 0 12px; padding: 12px 14px; border: 0; border-radius: 14px; }
     body.satintrains .tr-jr-first .tr-jr-time { font-size: var(--type-xl); letter-spacing: -0.02em; color: var(--primary-blue); }
-    body.satintrains .tr-jr-time { color: var(--primary-blue); }
     body.satintrains .tr-jr-ask { color: var(--primary-blue); font-size: var(--type-body); letter-spacing: -0.01em; }
     body.satintrains .tr-jr-sched { border: 0; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satintrains .tr-head--plain, body.satintrains .tr-heads ~ .tr-head, body.satintrains .tr-find-result .tr-head { border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satintrains .tr-picks { gap: 6px; }
-    body.satintrains .tr-pick { min-height: 44px; padding: 6px 12px; border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
-    body.satintrains .tr-pick[aria-pressed="true"] { color: var(--primary-blue); }
     body.satintrains .tr-picks-label, body.satintrains .tr-label { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
-    body.satintrains .tr-change-station { min-height: 36px; padding: 6px 12px; border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
-    body.satintrains .tr-tabs--in-card { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; margin: 12px 0; padding: 3px; border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satintrains .tr-tabs--in-card { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin: 12px 0; padding: 4px; border: 0; border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satintrains .tr-verdict { margin: 0 0 12px; border: 0; border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); font-size: var(--type-button); }
     body.satintrains .tr-verdict--more { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
     body.satintrains .tr-verdict-also { color: var(--text-mid); font-size: var(--type-label); }
@@ -1060,12 +918,10 @@ body:not(.auth-ready) #trainsMain { display: none; }
     body.satintrains .tr-route-sum::after { color: var(--primary-blue); }
     body.satintrains .tr-grid thead th { background: var(--surface-sunken); }
     body.satintrains #trNextCard { border-top: 0; }
-    body.satintrains .tr-tabs:not(.tr-tabs--in-card), body.satintrains .tr-tabs--in-card { gap: 4px; padding: 4px; border-radius: 14px; }
-    body.satintrains .tr-tabs .tr-tab { color: var(--text-dark); }
-    body.satintrains .tr-tabs .tr-tab[aria-pressed="true"] { box-shadow: 0 1px 2px color-mix(in srgb, var(--primary-blue) 16%, transparent), 0 0 0 1px var(--border-light); }
     body.satintrains .tr-tabs:not(.tr-tabs--seg):not(.tr-tabs--in-card) .tr-tab { min-height: 64px; padding: 8px 6px; font-size: var(--type-label); line-height: 1.25; }
     body.satintrains .tr-tab-icon { font-size: 20px; line-height: 1.2; margin-bottom: 2px; }
     body.satintrains .card .tr-jr-first, body.satintrains .card .tr-answer { background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
+    /* The chosen column of a train with no route of its own (every train has one today: trains-routes.js). */
     body.satintrains .tr-grid .tr-col-on { background: color-mix(in oklab, var(--primary-blue) 7%, white); }
     body.satintrains .tr-verdict--less, body.satintrains .tr-verdict--moved { background: color-mix(in oklab, var(--orange) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 34%, white); }
     body.satintrains .tr-verdict { padding: 10px 12px 12px; }
@@ -1078,7 +934,6 @@ body:not(.auth-ready) #trainsMain { display: none; }
     body.satintrains .tr-more, body.satintrains .tr-change-station, body.satintrains .tr-pick { min-height: 44px; padding: 8px 14px; border: 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
     body.satintrains .tr-pick[aria-pressed="true"] { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 40%, white); font-weight: 700; }
     body.satintrains .tr-pick[aria-pressed="true"]::before { content: '✓ '; content: '✓ ' / ''; }
-    body.satintrains #trGridMode { margin-top: 0; }
     body.satintrains .tr-jr-stops > summary { min-height: 0; position: relative; }
     body.satintrains .tr-jr-stops > summary::before { content: ''; position: absolute; inset: -14px -4px; }
     body.satintrains .card .tr-jr-first { padding: 10px 14px 16px; }
@@ -1095,6 +950,28 @@ body:not(.auth-ready) #trainsMain { display: none; }
     }
     body.satintrains .tr-tabs--seg .tr-tab { min-height: 32px; padding-block: 4px; position: relative; }
     body.satintrains .tr-tabs--seg .tr-tab::before { content: ''; position: absolute; inset: -7px -2px; }
+    /* LARGER TEXT: THE DAY ROW. "Day" is decoration (the group's aria-label names it), so it goes first; its `auto` track goes with it, or "Weekdays" kept its whole width and "Saturdays"
+       ran 20px over "Sundays" at 1.5 times on a 320px phone. Where three equal thirds cannot hold "Saturdays" either (below 16em, measured: 15.5em spilt, 16.4em held), the
+       three stand one above another at a thumb's height: a grid cannot wrap, and the track is a grid. Pinned by
+       e2e/trains.spec.js, which measures the WORDS, not the buttons round them. */
+    @container tr-day (max-width: 18.5em) {
+        .tr-seg-label { display: none; }
+        body.satintrains .tr-tabs--seg { grid-template-columns: none; }
+    }
+    @container tr-day (max-width: 16em) {
+        body.satintrains .tr-tabs.tr-tabs--seg { grid-auto-flow: row; }   /* two classes: the tray rule above (`.tr-tabs:not(…)`) is (0,3,1) */
+        body.satintrains .tr-tabs--seg .tr-tab { min-height: 44px; }
+        body.satintrains .tr-tabs--seg .tr-tab::before { content: none; }
+    }
+    /* LARGER TEXT: THE VIEW TABS. Three thirds hold "What's changing", "Stations" and "Where they stop" to 1.75 times on a
+       phone; below 14em of their row ("Stations" ran into "Where they stop" at 2 times on a 320px phone) the three
+       stand one above another, each a row with its emoji before its words. */
+    body.satintrains .tr-controls { container: tr-controls / inline-size; }
+    @container tr-controls (max-width: 14em) {
+        body.satintrains .tr-tabs:not(.tr-tabs--seg):not(.tr-tabs--in-card) { grid-auto-flow: row; }
+        body.satintrains .tr-tabs:not(.tr-tabs--seg):not(.tr-tabs--in-card) .tr-tab { min-height: 44px; }
+        body.satintrains .tr-tab-icon { display: inline; margin: 0 6px 0 0; }
+    }
     body.satintrains { --route-bham: oklch(49% 0.135 243deg); --route-oxford: oklch(52% 0.095 192deg); --route-aylh: oklch(47% 0.150 290deg); --route-ayla: oklch(45% 0.140 326deg); --route-local: oklch(50% 0.030 250deg); --route-main: var(--primary-blue); }
     body.satintrains [data-route="bham"], body.satintrains .tr-jr-list > li:has(> [data-route="bham"]) { --r: var(--route-bham); }
     body.satintrains [data-route="oxford"], body.satintrains .tr-jr-list > li:has(> [data-route="oxford"]) { --r: var(--route-oxford); }
@@ -1137,7 +1014,6 @@ body:not(.auth-ready) #trainsMain { display: none; }
     body.satintrains .tr-jr-stoplist .tr-near-time { display: inline-block; min-width: 3.1em; }
     body.satintrains .tr-totals-days { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: none; padding: 0; background: none; border-radius: 0; }
     body.satintrains .tr-total { grid-column: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "day delta" "n n"; gap: 2px 6px; padding: 10px 12px 12px; border: 0; border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satintrains .tr-total + .tr-total { border-top: 0; }
     body.satintrains .tr-total:has(.tr-delta--up) { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
     body.satintrains .tr-total:has(.tr-delta--down) { background: color-mix(in oklab, var(--orange) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 34%, white); }
     body.satintrains .tr-total-day { grid-area: day; align-self: center; color: var(--text-dark); font-size: var(--type-label); }
@@ -1171,10 +1047,13 @@ body:not(.auth-ready) #trainsMain { display: none; }
     body.satintrains .tr-near li.tr-near-only { border-left: 0; padding-inline: 8px; border-radius: var(--radius-sm); border-bottom-color: transparent; background: color-mix(in oklab, var(--primary-blue) 7%, white); }
     body.satintrains .tr-next-list { list-style: none; margin: 4px 0 0; padding: 0; }
     body.satintrains .tr-next-row + .tr-next-row { box-shadow: 0 -1px 0 var(--border-light); }
-    body.satintrains .tr-next-row summary { display: grid; grid-template-columns: 68px minmax(0, 1fr) 14px; align-items: center; gap: 0 8px; min-height: 48px; padding: 6px 8px 6px 14px; cursor: pointer; list-style: none; border-radius: 0 var(--radius-button) var(--radius-button) 0; box-shadow: inset 4px 0 0 var(--r); text-align: left; justify-items: start; }
+    /* The time's column is in em, the row's own (14px): a px column stood still while larger text grew the time past it
+       and over the destination ("17:33" 23px into "Calls at" at 1.5 times; SATIN_DESIGN_LANGUAGE.md §8). */
+    body.satintrains .tr-next-row summary { display: grid; grid-template-columns: 4.875em minmax(0, 1fr) 14px; align-items: center; gap: 0 8px; min-height: 48px; padding: 6px 8px 6px 14px; cursor: pointer; list-style: none; border-radius: 0 var(--radius-button) var(--radius-button) 0; box-shadow: inset 4px 0 0 var(--r); text-align: left; justify-items: start; }
     body.satintrains .tr-next-row summary::-webkit-details-marker { display: none; }
-    body.satintrains .tr-next-row summary::after { content: '›'; color: var(--primary-blue); font-size: 20px; font-weight: 700; justify-self: end; transition: rotate .15s; }
-    body.satintrains .tr-next-row details[open] summary::after { rotate: 90deg; }
+    /* Open, the arrow points UP, as every other open fold on the page does (the cards', Train by train's, Where it stops'). */
+    body.satintrains .tr-next-row summary::after { content: '›'; color: var(--primary-blue); font-size: 20px; font-weight: 700; justify-self: end; transition: rotate var(--dur-med) var(--ease-standard); }
+    body.satintrains .tr-next-row details[open] summary::after { rotate: -90deg; }
     body.satintrains .tr-next-row summary:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     body.satintrains .tr-next-row:first-child summary { background: color-mix(in oklab, var(--r) 8%, white); box-shadow: inset 4px 0 0 var(--r), inset 0 0 0 1px color-mix(in oklab, var(--r) 30%, white); }
     body.satintrains .tr-next-when { display: flex; flex-direction: column; gap: 2px; }
@@ -1192,7 +1071,6 @@ body:not(.auth-ready) #trainsMain { display: none; }
     body.satintrains .tr-next-stops li:last-child::before { background: var(--r); }
     body.satintrains .tr-next-stops li:last-child { font-weight: 700; color: var(--primary-blue); }
     body.satintrains .tr-next-stop-time { display: inline-block; min-width: 44px; color: var(--text-mid); font-variant-numeric: tabular-nums; }
-    body.satintrains #trNext > .card-explainer { margin: 0 0 10px; }
     body.satintrains #trNextMore { margin-top: 10px; width: 100%; }
     body.satintrains #trNext > .tr-next-stopped { margin: 12px 0 0; }
     body.satintrains .tr-next-live { margin-top: 12px; padding-top: 12px; box-shadow: 0 -1px 0 var(--border-light); }
@@ -1212,6 +1090,15 @@ body:not(.auth-ready) #trainsMain { display: none; }
        under the pointer, not its own line's colour. The chosen column keeps the look its choice gave it. */
     @media (hover: hover) and (pointer: fine) {
         body.satintrains .tr-head:hover { background: var(--surface-sunken); }
+        /* A tab you have not chosen deepens its tray; a chosen one keeps its raised paper. */
+        body.satintrains .tr-tabs .tr-tab:not([aria-pressed="true"]):hover { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
+        /* The navy-tinted buttons and the station chips: their own navy, a shade deeper. */
+        body.satintrains :is(.tr-more, .tr-change-station, .tr-pick:not([aria-pressed="true"])):hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+        /* Train by train and Next out's rows: the row's own ground a shade deeper, the tile's edge kept. */
+        body.satintrains .tr-route-sum:hover { border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+        body.satintrains .tr-route[open] > .tr-route-sum:hover { border-radius: 14px 14px 0 0; }
+        body.satintrains .tr-next-row summary:hover { background: color-mix(in oklab, var(--r) 5%, white); }
+        body.satintrains .tr-next-row:first-child summary:hover { background: color-mix(in oklab, var(--r) 13%, white); }
         body.satintrains .tr-grid thead th[data-route].tr-grid-colhead:not(.tr-col-on):hover { background: color-mix(in oklab, var(--r) 20%, white); }
     }
 }
@@ -1229,9 +1116,6 @@ body:not(.auth-ready) #trainsMain { display: none; }
    Neither has a print button; both have deliberate print rules (trains.css, newlink.css), which still decide what prints.
    Here: the masthead, sections open under a hairline instead of rounded cards, and the controls paper cannot press. */
 @media print {
-    body.satintrains { padding: 0 !important; }
-    body.satintrains .app { padding: 0 !important; }
-    body.satintrains :is(.sp-page-head, .sp-door-head) { display: none !important; }
     body.satintrains .card {
         border: 0 !important; border-top: 1px solid var(--pr-hair) !important; border-radius: 0 !important;
         box-shadow: none !important; background: white !important; padding-left: 0 !important; padding-right: 0 !important;
@@ -1240,7 +1124,6 @@ body:not(.auth-ready) #trainsMain { display: none; }
     body.satintrains .card .card-header { break-after: avoid; }
     body.satintrains .card .card-header h2 { color: var(--pr-navy) !important; font-size: 11pt !important; }
     body.satintrains :is(.card-body, .card-collapsible-body) { padding-left: 0 !important; padding-right: 0 !important; }
-    body.satintrains .btn-card-tips { display: none !important; }
     body.satintrains .app-header { display: none !important; }
     /* Trains: "Show 4 more" is a press; an unasked Find box is a blank form field on paper. */
     body.satintrains .tr-more { display: none !important; }

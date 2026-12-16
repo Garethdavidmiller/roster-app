@@ -13,17 +13,18 @@ import { serviceMinutes, compareRoutes } from './trains-change.js';
 import { STATION_ORDER } from './trains-data.js';
 import { callsOf, decemberKnown, endingAt, summarise, lineOf, stationTrains } from './trains-stations.js';
 import { aRealDay, onWeekday, runsOn, WEEKDAYS } from './trains-weekdays.js';
-import { hourChanged, sameRegularity, rateWords, minutesWords, andList, EDGE_SHIFT_MIN } from './trains-verdict.js';
+import { hourChanged, minutesMoved, rateWords, minutesWords, andList, EDGE_SHIFT_MIN } from './trains-verdict.js';
 
 /** @typedef {import('./trains-change.js').TrainRow} TrainRow */
 
 /**
  * The biggest changes, ranked, as sentences a colleague can repeat to a customer — "the five you'll be asked
  * about". CONSEQUENCE FIRST: "5 more trains a day to Aylesbury (46, was 41)", never "Aylesbury: 46 trains a
- * day (was 41)", which leaves the reader the arithmetic. One line per station, its biggest change first and
- * the rest as clauses; a station a line runs ON to is folded into its line's sentence, and so is a station
- * whose change is made of a destination's own trains; a station most trains run through is compared by the
- * trains that end there, and the line says so. Only stations whose December can be answered are considered.
+ * day (was 41)", which leaves the reader the arithmetic. One line per station, ranked by its biggest change, opening
+ * with the fact its station card opens with (`changeParts`) and the rest as clauses; a station a line runs ON to
+ * is folded into its line's sentence, and so is a station whose change is made of a destination's own trains; a
+ * station most trains run through is compared by the trains that end there, and the line says so. Only stations
+ * whose December can be answered are considered.
  * @typedef {{ kind: string, named: string, tail: string, tone: 'more'|'less'|'moved', score: number, brief?: string, note?: string }} HeadlinePart
  *   named — the clause when it opens the sentence (it carries the station's name); tail — as a
  *   later clause, when the name has already been said; brief / note — the opening clause for the
@@ -74,9 +75,7 @@ export function headlineChanges(nowRows, decRows, stations) {
         // pairing read here; paired again by nearest time across every route, Bicester North lost two trains
         // that run on to Stourbridge without calling there. Read on every weekday and put together: on a
         // Monday High Wycombe also swaps a train, so its three more a day are not only Banbury's there.
-        const sig = new Set(days.flatMap(([n, d], i) => known ? stationTrains(n, d, crs, 'dep', paired[i])
-            : stationTrains(endingAt(n, crs), endingAt(d, crs), crs, 'dep'))
-            .flatMap(t => !t.now && t.dec ? [`+${t.dec} ${t.decTo}`] : t.now && !t.dec ? [`-${t.now} ${t.nowTo} ${t.days}`] : []));
+        const sig = changedTrains(days, paired, crs, known);
         if (known && !now.total && dec.total) {
             out.push({ crs, tone: 'more', score: 100 + dec.total, parts: [], sig, text: '', tails: [], route: 'new', delta: dec.total, lead: dec.total === 1
                 ? `A new direct train to ${name}, the ${dec.first}` : `New direct trains to ${name}: ${dec.total} a day` });
@@ -86,41 +85,96 @@ export function headlineChanges(nowRows, decRows, stations) {
             out.push({ crs, tone: 'less', score: 100 + now.total, parts: [], sig, text: '', tails: [], route: 'gone', delta: -now.total, lead: `No more direct trains to ${name}` });
             continue;
         }
-        /** @type {HeadlinePart[]} */
-        const parts = [];
-        if (hourChanged(now, dec)) {
-            const more = dec.daytime > now.daytime;
-            const tail = `${rateWords(dec)} in the daytime (was ${rateWords(now, { short: true })})`;
-            const step = now.typical !== null && dec.typical !== null ? Math.abs(dec.typical - now.typical) : 1;
-            parts.push({ kind: 'hour', named: `${more ? 'More' : 'Fewer'} trains to ${name}: ${tail}`, tail, tone: more ? 'more' : 'less', score: 80 + step,
-                brief: `${more ? 'More' : 'Fewer'} trains to ${name}: ${rateWords(dec)} in the daytime`, note: `was ${rateWords(now, { short: true })}` });
-        } else if (sameRegularity(now, dec) && now.minutes.join() !== dec.minutes.join()) {
-            const tail = `leave at ${minutesWords(dec.minutes)} past the hour (was ${minutesWords(now.minutes)})`;
-            parts.push({ kind: 'minutes', named: `Trains to ${name} ${tail}`, tail, tone: 'moved', score: 60,
-                brief: `Trains to ${name} leave at ${minutesWords(dec.minutes)} past the hour`, note: `was ${minutesWords(now.minutes)}` });
-        }
-        const gained = dec.total - now.total;
-        if (Math.abs(gained) >= 2) {
-            const more = gained > 0, n = Math.abs(gained);
-            parts.push({ kind: 'daily', named: `${n} ${more ? 'more' : 'fewer'} trains a day to ${name} (${dec.total}, was ${now.total})`,
-                tail: `${n} ${more ? 'more' : 'fewer'} a day (${dec.total}, was ${now.total})`, tone: more ? 'more' : 'less', score: 40 + n,
-                brief: `${n} ${more ? 'more' : 'fewer'} trains a day to ${name}`, note: `${dec.total} a day, was ${now.total}` });
-        }
-        if (now.last && dec.last && Math.abs(serviceMinutes(dec.last) - serviceMinutes(now.last)) >= EDGE_SHIFT_MIN) {
-            // Never "now": read before the change, "Last train to Hatton now 21:02" named a train that
-            // does not stop there yet (v24.83). Later/earlier says which way, true on either side of it.
-            const later = serviceMinutes(dec.last) > serviceMinutes(now.last) ? 'Later' : 'Earlier';
-            parts.push({ kind: 'last', named: `${later} last train to ${name}: ${dec.last} (was ${now.last})`, tail: `${later.toLowerCase()} last train, ${dec.last} (was ${now.last})`, tone: 'moved', score: 30,
-                brief: `${later} last train to ${name}: ${dec.last}`, note: `was ${now.last}` });
-        }
+        const parts = changeParts(now, dec, name);
         if (!parts.length) continue;
-        parts.sort((a, b) => b.score - a.score);
         if (!known) parts.push({ kind: 'ending', named: '', tail: 'counting only the trains that end there', tone: 'moved', score: 0 });
-        out.push({ crs, tone: parts[0].tone, score: parts[0].score, parts, sig, text: '', lead: '', tails: [], route: null, delta: gained });
+        // The lead is the card's first fact (`changeParts`); the station ranks by its biggest change, as before.
+        out.push({ crs, tone: parts[0].tone, score: Math.max(...parts.map(p => p.score)), parts, sig, text: '', lead: '', tails: [],
+            route: null, delta: dec.total - now.total });
     }
-    // A station a line runs ON to (Snow Hill, Stourbridge, the Parkway) is part of its line's story, not a
-    // second one: "3 more trains a day to Snow Hill" are three of Moor Street's own new trains, counted
-    // again. Folded into the line's sentence, straight after the daily count it qualifies.
+    foldOnward(out, nowRows, decRows, stations);
+    foldSameTrains(out, nowRows, decRows, stations);
+    for (const h of out) {
+        if (h.parts.length) {
+            h.text = h.parts[0].named + h.parts.slice(1).map(p => `; ${p.tail}`).join('');
+            h.lead = h.parts[0].brief ?? h.parts[0].named;
+            h.tails = [...(h.parts[0].note ? [h.parts[0].note] : []), ...h.parts.slice(1).map(p => p.tail)];
+        } else h.text = h.lead + h.tails.map(t => `; ${t}`).join('');
+    }
+    return out.sort((a, b) => b.score - a.score || a.text.localeCompare(b.text))
+        .map(({ crs, tone, text, lead, tails, route, delta, score }) => ({ crs, tone, text, lead, detail: tails.join(' · '), chip: headlineChip(tone, route, delta), score }));
+}
+
+/**
+ * The trains one station's change is made of (`Headline.sig`), read on every weekday given: '+' and the December train
+ * for each that joins the station, '-' and today's for each that leaves it — the station card's own pairing
+ * (`stationTrains`), on the line's pairing where December is known, else on the trains that end there.
+ * @param {TrainRow[][][]} days  each weekday's [today's rows, December's rows]
+ * @param {import('./trains-change.js').RouteChange[][]} paired  `compareRoutes` of each of those days
+ * @param {string} crs
+ * @param {boolean} known  December is known at the station (`decemberKnown`)
+ * @returns {Set<string>}
+ */
+function changedTrains(days, paired, crs, known) {
+    return new Set(days.flatMap(([n, d], i) => known ? stationTrains(n, d, crs, 'dep', paired[i])
+        : stationTrains(endingAt(n, crs), endingAt(d, crs), crs, 'dep'))
+        .flatMap(t => !t.now && t.dec ? [`+${t.dec} ${t.decTo}`] : t.now && !t.dec ? [`-${t.now} ${t.nowTo} ${t.days}`] : []));
+}
+
+/**
+ * One station's changes as clauses, IN THE STATION CARD'S ORDER (`verdictFor`, trains-verdict.js): the daytime hour,
+ * then the trains a day, then the minutes past the hour, then the last train. The first is the headline's lead, so a
+ * headline and the card it opens never lead with different facts (owner, 15 Dec 2026: ranked by score, "leave at :10
+ * past the hour" led a headline whose card opened "2 more trains a day"). Each part's `score` ranks the STATION among
+ * the others — its biggest change — and no longer orders its own clauses.
+ * @param {import('./trains-stations.js').StationSummary} now
+ * @param {import('./trains-stations.js').StationSummary} dec
+ * @param {string} name  the station's name
+ * @returns {HeadlinePart[]}
+ */
+function changeParts(now, dec, name) {
+    /** @type {HeadlinePart[]} */
+    const parts = [];
+    const hour = hourChanged(now, dec);
+    if (hour) {
+        const more = dec.daytime > now.daytime;
+        const tail = `${rateWords(dec)} in the daytime (was ${rateWords(now, { short: true })})`;
+        const step = now.typical !== null && dec.typical !== null ? Math.abs(dec.typical - now.typical) : 1;
+        parts.push({ kind: 'hour', named: `${more ? 'More' : 'Fewer'} trains to ${name}: ${tail}`, tail, tone: more ? 'more' : 'less', score: 80 + step,
+            brief: `${more ? 'More' : 'Fewer'} trains to ${name}: ${rateWords(dec)} in the daytime`, note: `was ${rateWords(now, { short: true })}` });
+    }
+    const gained = dec.total - now.total;
+    if (Math.abs(gained) >= 2) {
+        const more = gained > 0, n = Math.abs(gained);
+        parts.push({ kind: 'daily', named: `${n} ${more ? 'more' : 'fewer'} trains a day to ${name} (${dec.total}, was ${now.total})`,
+            tail: `${n} ${more ? 'more' : 'fewer'} a day (${dec.total}, was ${now.total})`, tone: more ? 'more' : 'less', score: 40 + n,
+            brief: `${n} ${more ? 'more' : 'fewer'} trains a day to ${name}`, note: `${dec.total} a day, was ${now.total}` });
+    }
+    if (!hour && minutesMoved(now, dec)) {
+        const tail = `leave at ${minutesWords(dec.minutes)} past the hour (was ${minutesWords(now.minutes)})`;
+        parts.push({ kind: 'minutes', named: `Trains to ${name} ${tail}`, tail, tone: 'moved', score: 60,
+            brief: `Trains to ${name} leave at ${minutesWords(dec.minutes)} past the hour`, note: `was ${minutesWords(now.minutes)}` });
+    }
+    if (now.last && dec.last && Math.abs(serviceMinutes(dec.last) - serviceMinutes(now.last)) >= EDGE_SHIFT_MIN) {
+        // Never "now": read before the change, "Last train to Hatton now 21:02" named a train that
+        // does not stop there yet (v24.83). Later/earlier says which way, true on either side of it.
+        const later = serviceMinutes(dec.last) > serviceMinutes(now.last) ? 'Later' : 'Earlier';
+        parts.push({ kind: 'last', named: `${later} last train to ${name}: ${dec.last} (was ${now.last})`, tail: `${later.toLowerCase()} last train, ${dec.last} (was ${now.last})`, tone: 'moved', score: 30,
+            brief: `${later} last train to ${name}: ${dec.last}`, note: `was ${now.last}` });
+    }
+    return parts;
+}
+
+/**
+ * A station a line runs ON to (Snow Hill, Stourbridge, the Parkway) is part of its line's story, not a second one:
+ * "3 more trains a day to Snow Hill" are three of Moor Street's own new trains, counted again. Folded into the line's
+ * sentence, straight after the daily count it qualifies.
+ * @param {Headline[]} out   changed in place: an onward station folded into its line is removed
+ * @param {TrainRow[]} nowRows
+ * @param {TrainRow[]} decRows
+ * @param {Readonly<Record<string, string>>} stations
+ */
+function foldOnward(out, nowRows, decRows, stations) {
     for (const h of [...out]) {
         const line = lineOf(h.crs);
         if (!line || line.station === h.crs) continue;
@@ -143,16 +197,6 @@ export function headlineChanges(nowRows, decRows, stations) {
         }
         out.splice(out.indexOf(h), 1);
     }
-    foldSameTrains(out, nowRows, decRows, stations);
-    for (const h of out) {
-        if (h.parts.length) {
-            h.text = h.parts[0].named + h.parts.slice(1).map(p => `; ${p.tail}`).join('');
-            h.lead = h.parts[0].brief ?? h.parts[0].named;
-            h.tails = [...(h.parts[0].note ? [h.parts[0].note] : []), ...h.parts.slice(1).map(p => p.tail)];
-        } else h.text = h.lead + h.tails.map(t => `; ${t}`).join('');
-    }
-    return out.sort((a, b) => b.score - a.score || a.text.localeCompare(b.text))
-        .map(({ crs, tone, text, lead, tails, route, delta, score }) => ({ crs, tone, text, lead, detail: tails.join(' · '), chip: headlineChip(tone, route, delta), score }));
 }
 
 /**
@@ -222,24 +266,7 @@ function foldSameTrains(out, nowRows, decRows, stations) {
     const joined = new Map();
     for (const h of host.keys()) joined.set(top(h), [...(joined.get(top(h)) ?? []), h]);
     for (const [y, hs] of joined) {
-        /** @type {Map<number, string[]>} how many of the destination's trains each station shares — all of them first */
-        const shares = new Map();
-        for (const h of hs.sort((a, b) => along(a.crs) - along(b.crs))) {
-            const k = h.sig.size === y.sig.size ? Infinity : h.sig.size;
-            shares.set(k, [...(shares.get(k) ?? []), stations[h.crs] ?? h.crs]);
-        }
-        const clauses = [...shares.entries()].sort((a, b) => b[0] - a[0]).map(([k, names]) => {
-            const all = k === Infinity;
-            // Trains that GO are not given a tense: "they also stopped at" read, before the change, as if
-            // trains still running had gone, and the list is read on both sides of it. The station is
-            // named losing them instead, which holds on either side, as "Later last train" does.
-            if (y.tone === 'less') {
-                return `${andList(names)} ${names.length > 1 ? 'lose' : 'loses'} ${all ? (y.sig.size === 1 ? 'it' : 'them') : `${k === 1 ? 'one' : k} of them`} too`;
-            }
-            const who = all ? (y.sig.size === 1 ? 'it' : 'they') : `${k === 1 ? 'one' : k} of them`;
-            const plural = all ? y.sig.size > 1 : k > 1;
-            return `${who} also ${plural ? 'stop' : 'stops'} at ${andList(names)}`;
-        });
+        const clauses = alsoClauses(y, hs.sort((a, b) => along(a.crs) - along(b.crs)), stations);
         if (y.parts.length) {
             // Straight after the count it qualifies, before a line's onward clause: "they" is that count's trains.
             const daily = y.parts.findIndex(p => p.kind === 'daily');
@@ -247,4 +274,33 @@ function foldSameTrains(out, nowRows, decRows, stations) {
         } else y.tails.push(...clauses);
     }
     for (const h of host.keys()) out.splice(out.indexOf(h), 1);
+}
+
+/**
+ * The clauses naming the stations folded into a destination's line (`foldSameTrains`), grouped by how many of its
+ * trains each shares — all of them first ("they also stop at Amersham and Great Missenden"), then "2 of them also stop
+ * at Harrow-on-the-Hill". Trains that GO are not given a tense: "they also stopped at" read, before the change, as if
+ * trains still running had gone, and the list is read on both sides of it. The station is named losing them instead,
+ * which holds on either side, as "Later last train" does.
+ * @param {Headline} y   the destination's headline
+ * @param {Headline[]} hs  the stations folded into it, in the books' order
+ * @param {Readonly<Record<string, string>>} stations
+ * @returns {string[]}
+ */
+function alsoClauses(y, hs, stations) {
+    /** @type {Map<number, string[]>} how many of the destination's trains each station shares — all of them first */
+    const shares = new Map();
+    for (const h of hs) {
+        const k = h.sig.size === y.sig.size ? Infinity : h.sig.size;
+        shares.set(k, [...(shares.get(k) ?? []), stations[h.crs] ?? h.crs]);
+    }
+    return [...shares.entries()].sort((a, b) => b[0] - a[0]).map(([k, names]) => {
+        const all = k === Infinity;
+        if (y.tone === 'less') {
+            return `${andList(names)} ${names.length > 1 ? 'lose' : 'loses'} ${all ? (y.sig.size === 1 ? 'it' : 'them') : `${k === 1 ? 'one' : k} of them`} too`;
+        }
+        const who = all ? (y.sig.size === 1 ? 'it' : 'they') : `${k === 1 ? 'one' : k} of them`;
+        const plural = all ? y.sig.size > 1 : k > 1;
+        return `${who} also ${plural ? 'stop' : 'stops'} at ${andList(names)}`;
+    });
 }

@@ -15,7 +15,10 @@
  *   3. TIME: a time read is always a real 'HH:MM', and the same time words, on the same clock, day and part of the day,
  *      always give the same time.
  *   4. NOTHING DROPPED SILENTLY: the reading is the one the parts say — OR the answer says a word was not read
- *      (`findStation`'s `unused`, `Question.unread`), OR it says the time could not be read (time null, timeText kept).
+ *      (`findStation`'s `unused`, `Question.unread`), OR it says the time could not be read (time null, timeText kept). The
+ *      excuse covers only what was NOT read: the station, way, cue, either, first, last, day and unclear of what WAS read
+ *      must still be the ones the parts mean (Trains audit, 15 Dec 2026: 148 questions over 60 seeds were excused with the cue
+ *      turned, and "'' === ''" made every station the right one).
  *
  * DETERMINISTIC: a seeded generator (mulberry32) and a FIXED list of seeds, so CI asks the same questions every run and a
  * failure names its seed and its question. To explore, run with TRAINS_FUZZ_SEEDS=101,102,… (a new seed's failure is
@@ -36,7 +39,8 @@
  *
  * WHAT IS NOT GENERATED, AND WHY — each a judgement call left to the owner, never a parser change (3 Dec 2026):
  *   - a part of the day ("in the evening") with a time that already says it ("5pm", "17:15") or with "tonight".
- *   - "tonight" with a morning time on the 24-hour clock ("tonight 08:00"): contradictory.
+ *   ("Tonight" with a daytime time on the 24-hour clock, "tonight 08:00", IS generated since 15 December 2026: the owner
+ *   decided it is not read, and asked — `Question.clash`.)
  *   - "for" before a time after a way that says LEAVING ("leaving Aylesbury for 9am"): read as arriving by 09:00. "For 9am"
  *     may be the time to leave or the time to be there.
  *
@@ -161,9 +165,10 @@ const WAYS = [
  * @type {Cue[]}
  */
 const CUES = [
-    { pre: '', cue: 'guess', arrive: { cue: 'by' } },
-    { pre: 'at', cue: 'guess', arrive: { cue: 'by' } },
-    { pre: 'around', cue: 'guess', arrive: { cue: 'by' } },
+    // After a way that says LEAVING ("leaving Aylesbury at 17:15"), the time is when it leaves: no guess (owner, 15 Dec 2026).
+    { pre: '', cue: 'guess', arrive: { cue: 'by' }, leave: { cue: 'after' } },
+    { pre: 'at', cue: 'guess', arrive: { cue: 'by' }, leave: { cue: 'after' } },
+    { pre: 'around', cue: 'guess', arrive: { cue: 'by' }, leave: { cue: 'after' } },
     { pre: 'after', cue: 'after', arrive: { cue: 'arriveAfter' } },
     { pre: 'from', cue: 'after', arrive: { cue: 'arriveAfter' }, gets: { cue: 'after', unclear: 'leaveOrArrive' } },
     { pre: 'leaving', cue: 'after' },
@@ -207,8 +212,9 @@ const CUES = [
 
 /**
  * Times as people type them. `exact` — the reading whatever the clock; else `h`/`m` on a 12-hour clock with no a.m. or
- * p.m., read by day, part of the day and clock (`twelveHour`).
- * @type {{ text: string, exact?: string, h?: number, m?: number }[]}
+ * p.m., read by day, part of the day and clock (`twelveHour`). `span` — after "from" it is no time: "from ten to six" may be
+ * from 10:00 to 06:00, as "from 9 to noon" is (owner, 15 Dec 2026), so the box says it did not read it.
+ * @type {{ text: string, exact?: string, h?: number, m?: number, span?: boolean }[]}
  */
 const TIMES = [
     { text: '17:15', exact: '17:15' }, { text: '1715', exact: '17:15' }, { text: '17.15', exact: '17:15' },
@@ -226,7 +232,7 @@ const TIMES = [
     { text: '9.45', h: 9, m: 45 }, { text: '12.30', h: 12, m: 30 }, { text: '11:20', h: 11, m: 20 },
     { text: '5 10', h: 5, m: 10 }, { text: '545', h: 5, m: 45 },
     { text: 'half five', h: 5, m: 30 }, { text: 'half past six', h: 6, m: 30 }, { text: 'quarter past 5', h: 5, m: 15 },
-    { text: 'quarter to six', h: 5, m: 45 }, { text: 'ten to six', h: 5, m: 50 }, { text: 'twenty past five', h: 5, m: 20 },
+    { text: 'quarter to six', h: 5, m: 45 }, { text: 'ten to six', h: 5, m: 50, span: true }, { text: 'twenty past five', h: 5, m: 20 },
     { text: "five o'clock", h: 5, m: 0 }, { text: 'six forty five', h: 6, m: 45 }, { text: 'seven nineteen', h: 7, m: 19 },
     { text: 'half nine', h: 9, m: 30 }, { text: 'five past nine', h: 9, m: 5 },
 ];
@@ -240,6 +246,11 @@ const DAYS = [
     { text: 'tonight', day: 'tonight' }, { text: 'on Saturday', day: 'saturday' }, { text: 'Saturday', day: 'saturday' },
     { text: 'on sat', day: 'saturday' }, { text: 'next Tuesday', day: 'tuesday' }, { text: 'on Sunday', day: 'sunday' },
     { text: 'this Friday', day: 'friday' },
+    // A date typed, read as the next time it comes round (owner, 15 Dec 2026): asked on 30 November, each is this December's
+    // or next January's — inside the books.
+    { text: '26 Dec', day: '12-26' }, { text: 'on 24 December', day: '12-24' }, { text: 'Boxing Day', day: '12-26' },
+    { text: "New Year's Day", day: '01-01' }, { text: '31/12', day: '12-31' }, { text: 'Christmas Eve', day: '12-24' },
+    { text: 'on Dec 27', day: '12-27' }, { text: 'on 2 January', day: '01-02' },
 ];
 
 /** A part of the day, said after a time on a 12-hour clock. */
@@ -248,8 +259,10 @@ const HALVES = [
     { text: 'at night', half: 'night' }, { text: 'this evening', half: 'pm' },
 ];
 
-/** "First train", "last train" — and "next train", which says neither. */
-const TRAINS = [{ text: 'first train', first: true }, { text: 'last train', last: true }, { text: 'the last train', last: true },
+/** "First train", "last train" — and "next train", which says neither — and "first", "last" opening the line with no "train"
+ *  (owner, 15 Dec 2026: "first to Oxford" was the next train from now). */
+const TRAINS = [{ text: 'first', first: true }, { text: 'last', last: true }, { text: 'the earliest', first: true }, { text: 'the latest', last: true },
+    { text: 'first train', first: true }, { text: 'last train', last: true }, { text: 'the last train', last: true },
     { text: 'the first train', first: true }, { text: 'last trains', last: true }, { text: 'the earliest train', first: true },
     { text: 'the latest train', last: true }, { text: 'next train' }, { text: 'what time is the next train' }, { text: 'direct train' },
     { text: 'the fastest train' }];
@@ -309,8 +322,10 @@ function generate(rnd) {
     const time = timed ? pick(TIMES) : null;
     let cue = timed ? pick(CUES) : null;
     if (cue && way.says && cue.skip?.includes(way.says)) cue = CUES[0];
+    // "From ten to six": not read, and said so — the question reads as if no time were typed (`span`).
+    const refused = !!time?.span && cue?.pre === 'from';
     /** The reading the cue means after this way. @type {Reading|null} */
-    let meant = !cue ? null : (way.says === 'arrive' ? (way.gets ? cue.gets : null) ?? cue.arrive : way.says === 'leave' ? cue.leave : null) ?? cue;
+    let meant = !cue || refused ? null : (way.says === 'arrive' ? (way.gets ? cue.gets : null) ?? cue.arrive : way.says === 'leave' ? cue.leave : null) ?? cue;
     // "Need to be in Aylesbury from 5pm": to be there from 17:00, so arriving by it.
     if (cue?.pre === 'from' && way.be) meant = { cue: 'by' };
     // "Get to Aylesbury from London after 5pm": leaving London then, or getting there then — unless a word says which.
@@ -320,6 +335,7 @@ function generate(rnd) {
     // "the 17:15 to Aylesbury": a train named by the time it leaves.
     const named = timed && cue?.pre === '' && !cue.post && way.t === 'to {S}' && maybe(0.3);
     if (named) meant = { cue: 'after' };
+    if (refused) meant = null;
     // First or last train: only opening a way that allows it. "First" with a deadline is unclear, and asked (the header).
     let train = way.train && maybe(0.3) ? pick(TRAINS) : null;
     if (named) train = null;
@@ -327,12 +343,15 @@ function generate(rnd) {
     // A part of the day: only after a 12-hour time that does not say it already.
     const half = time && time.h !== undefined && maybe(0.25) ? pick(HALVES) : null;
     let dayPart = maybe(0.35) ? pick(DAYS) : null;
-    if (dayPart?.day === 'tonight' && (half || (time?.exact && time.exact < '17:00' && !time.exact.startsWith('00')))) dayPart = null;
+    if (dayPart?.day === 'tonight' && half) dayPart = null;
+    // "Tonight 08:00": the day and a time on the 24-hour clock disagree, so the time is not read, and the box asks which was
+    // meant (owner, 15 Dec 2026). Tonight runs from 17:00 to 04:59.
+    const clash = dayPart?.day === 'tonight' && !!time?.exact && time.exact >= '05:00' && time.exact < '17:00';
     // A day said with its part ("tomorrow evening"): only with a 12-hour time that does not say it already, or no time.
     if (dayPart?.half && (half || time?.exact)) dayPart = null;
-    const halfWant = time ? half?.half ?? dayPart?.half ?? '' : '';
+    const halfWant = time && !refused ? half?.half ?? dayPart?.half ?? '' : '';
     const day = dayPart?.day ?? '';
-    const timeWant = !time ? null : time.exact ?? twelveHour(/** @type {number} */ (time.h), /** @type {number} */ (time.m), day, halfWant, clock);
+    const timeWant = !time || refused || clash ? null : time.exact ?? twelveHour(/** @type {number} */ (time.h), /** @type {number} */ (time.m), day, halfWant, clock);
 
     const S = place.text;
     let where = way.t.replace('{S}', S).replace('{L}', london);
@@ -360,7 +379,7 @@ function generate(rnd) {
     /** @type {Expected} */
     const want = {
         crs: place.crs, which: place.which, dir: way.dir, cue: meant?.cue ?? '', time: timeWant, either: meant?.either ?? '', unclear: meant?.unclear ?? '',
-        last, first: !!train?.first && !timed && !last, day, half: halfWant,
+        last, first: !!train?.first && (!timed || refused) && !last, day, half: halfWant,
     };
     return { ask, clock, want, timeKey: time ? `${time.text}|${clock}|${day}|${halfWant}` : '' };
 }
@@ -433,9 +452,16 @@ test(`generated questions (${SEEDS.length} seeds × ${PER_SEED}): the reading is
             : !!(r.found?.unused || r.q.unread || (r.q.time === null && r.q.timeText)) && (r.q.time === null || r.q.time === g.want.time)
                 && r.q.dir === g.want.dir
                 // …and never an unclear question answered as one reading, nor a clear one asked about (owner, 4 Dec 2026).
-                && r.q.unclear === g.want.unclear;
-        // …but only where the station is the one asked: a word said unread is no excuse for another station.
-        const right = (r.found?.crs ?? null) === g.want.crs || (r.found?.which ?? []).join(' ') === (g.want.which ?? []).join(' ');
+                && r.q.unclear === g.want.unclear
+                // …nor with what the time MEANS changed, nor the day, nor first or last: a word said unread is no excuse for
+                // another reading of the words that WERE read. Compared only the time and the way, 148 questions over 60 seeds
+                // were excused with the cue turned — "how do I get to Aylesbury after 5pm" LEAVING after 17:00 (Trains audit,
+                // 15 Dec 2026).
+                && r.q.cue === g.want.cue && r.q.either === g.want.either && r.q.first === g.want.first && r.q.last === g.want.last
+                && r.q.day === g.want.day;
+        // …but only where the station is the one asked: a word said unread is no excuse for another station. A station is
+        // compared by its code; a town by the stations offered. ("'' === ''" made every station right, whatever was found.)
+        const right = g.want.crs !== null ? r.found?.crs === g.want.crs : (r.found?.which ?? []).join(' ') === (g.want.which ?? []).join(' ');
         if (!ok || !right) wrong.push([String(g.seed), g.clock, `“${g.ask}”`, shownWant(g.want), got]);
         else if (core(r) !== shownWant(g.want)) excused.push(`seed ${g.seed} “${g.ask}”: ${got}`);
     });
@@ -444,6 +470,16 @@ test(`generated questions (${SEEDS.length} seeds × ${PER_SEED}): the reading is
         const n = ASKED.filter(g => g.want.unclear === kind).length;
         t.diagnostic(`${n} asked are unclear (${kind})`);
         assert.ok(n >= 10, `only ${n} generated questions are unclear (${kind})`);
+    }
+    // …and so are the readings added on 15 December 2026: a date typed, "first"/"last" without "train", and "tonight" with a
+    // daytime time on the 24-hour clock (the time not read).
+    const kinds = /** @type {const} */ ([['a date typed', g => /^\d\d-\d\d$/.test(g.want.day)],
+        ['"first" or "last" without "train"', g => /^(?:(?:the )?(?:first|last|earliest|latest)) (?!train)/i.test(g.ask.replace(/^(?:please|customer wants|I need|we need) /i, ''))],
+        ['"tonight" with a daytime time', g => g.want.day === 'tonight' && g.want.time === null && /\d\d:\d\d|\d{4}|noon|midday|am\b/i.test(g.ask)]]);
+    for (const [kind, has] of kinds) {
+        const n = ASKED.filter(has).length;
+        t.diagnostic(`${n} asked are ${kind}`);
+        assert.ok(n >= 3, `only ${n} generated questions are ${kind}`);
     }
     // Said on every run: each reading that differs, excused only because the answer says what it did not read.
     t.diagnostic(`${excused.length} read differently, each saying what it did not read`);

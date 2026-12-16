@@ -78,7 +78,7 @@ Only three weights exist: 400, 600, 700. `<strong>` is 700 and navy in a pop-up.
 | A pop-up's edge and its content | 20px top, 18px sides and foot | `.dialog-lb-content` (`shared-cards.css` (Satin's block; the source was `design/satin/shared/overlays.css` to 2.10)) |
 | A sheet's sides (phone) | **20px**, the grab handle spanning the same | `--sheet-pad-x` |
 | The parts of a dialog (title, message, field, actions) | 12px | `.dialog-lb-content { gap: 12px }` (`shared-overlays.css`) |
-| **A label and its field** | **4px** | `.field-eyebrow { margin-bottom: 4px }`; `label.field-eyebrow` is a block so it lands (`shared-cards.css`). Trains' and Operations' own labels are 6px — a known 2px drift, so copy §0.3 A, not those pages |
+| **A label and its field** | **4px** | `.field-eyebrow { margin-bottom: 4px }`; `label.field-eyebrow` is a block so it lands (`shared-cards.css`). Operations' own labels are 6px — a known 2px drift, so copy §0.3 A, not that page |
 | One field and the next | 12px | the dialog's gap — wrap each label and field in one `<div>` |
 | The last field (or the message) and the actions | 28px: the dialog's 12px gap and the actions' 16px | `.dialog-actions { margin-top: 16px }` (Satin) |
 | A card's inside | 4px top, 16px sides, 18px foot | `.card-body` (`shared-cards.css` (Satin's block; the source was `design/satin/shared/cards.css` to 2.10)); today's `.card-collapsible-body` is `--space-3 --space-4` |

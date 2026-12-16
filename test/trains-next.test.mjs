@@ -47,10 +47,24 @@ describe('Next out', () => {
     });
 
     test('just after midnight it is still the evening before’s railway day', () => {
-        // 01:00 on Sunday 20 December is Saturday night's railway day: Saturday's book, no train marked with a day.
-        const r = at('2026-12-20T01:00:00Z');
+        // 00:02 on Sunday 20 December is Saturday night's railway day: Saturday's book, and its 00:10 is still to come —
+        // listed unmarked, as tonight's. (At 01:00 no train of the night was left, so the loop below asserted nothing.)
+        const r = at('2026-12-20T00:02:00Z');
         assert.equal(r.kind, 'SO');
-        for (const t of r.trains.filter(x => x.day === null)) assert.ok(inBook('dec', 'SO', t), `${t.dep} is Saturday's`);
+        const tonight = r.trains.filter(x => x.day === null);
+        assert.ok(tonight.length > 0, 'premise: a Saturday-night train is still to leave at 00:02');
+        assert.equal(tonight[0].dep, '00:10');
+        assert.equal(tonight[0].date, '2026-12-19', 'the railway day it runs on is Saturday’s');
+        for (const t of tonight) assert.ok(inBook('dec', 'SO', t), `${t.dep} is Saturday's`);
+        // …and the morning after it is Sunday's, marked "Today": asked after midnight, the calendar's today.
+        assert.ok(r.trains.filter(x => x.day !== null).every(t => t.day === 'Today' && inBook('dec', 'SU', t)));
+    });
+
+    // A train leaving THIS minute is still on the board, as "Now" — not dropped a minute before it goes.
+    test('a train leaving this very minute is listed, at no minutes', () => {
+        const dep = at('2026-12-14T17:31:00Z').trains[0].dep;
+        const r = at(`2026-12-14T${dep}:00Z`);
+        assert.deepEqual([r.trains[0].dep, r.trains[0].inMinutes, countdownWords(r.trains[0].inMinutes)], [dep, 0, 'Now']);
     });
 
     test('when the day’s trains run out, the list carries on into the morning, each marked with its day', () => {
@@ -88,6 +102,42 @@ describe('Next out', () => {
         const r = at('2027-05-16T10:00:00Z');
         assert.equal(r.ended, true);
         assert.deepEqual(r.trains, []);
+        // "Stopped where the books end" is a LATER day's note; today past them is `ended`, said once.
+        assert.equal(r.booksEnd, false);
+    });
+
+    // TODAY'S HOLIDAY STILL LISTS ITS ORDINARY TRAINS (v29.30): the books do not hold a bank holiday's own trains, and the
+    // card shows the ordinary day's under the page's note rather than nothing — `holiday` names the day for that note.
+    test('on a holiday the books do not cover, today’s ordinary trains are still listed, and the holiday is named', () => {
+        for (const [iso, name] of [['2026-12-26T10:00:00Z', 'Boxing Day'], ['2026-12-28T10:00:00Z', 'the Christmas bank holiday'], ['2027-01-01T10:00:00Z', 'New Year’s Day']]) {
+            const r = at(iso);
+            assert.equal(r.trains.length, NEXT_COUNT, `${iso}: the ordinary day's trains`);
+            assert.ok(r.trains.every(t => t.day === null), `${iso}: all of today's`);
+            assert.equal(r.holiday, name);
+            assert.equal(r.stoppedAt, null, `${iso}: today is never "stopped short of"`);
+        }
+    });
+
+    // The Christmas note is TODAY's: a train removed from tomorrow's list (Christmas Eve's after-midnight trains, read on
+    // the 23rd as the list rolls on) is not a train missing from today's.
+    test('the Christmas flag is today’s alone: the 23rd rolling into Christmas Eve is not flagged', () => {
+        const r = at('2026-12-23T23:30:00Z');
+        assert.ok(r.trains.some(t => t.day !== null), 'premise: the 23rd’s list rolls on into Christmas Eve');
+        assert.equal(r.christmas, false);
+        assert.equal(at('2026-12-24T23:30:00Z').christmas, true, 'Christmas Eve’s own after-midnight trains are');
+    });
+});
+
+// THAT DATE'S TRAINS ONLY (the header): a Monday never lists a Tuesday-to-Thursday train, and a Tuesday never a
+// Mondays-and-Fridays one. December's books carry no day codes, so a hand-made timetable carries them here.
+describe('Next out on a weekday with trains that run only on some weekdays', () => {
+    const day = (/** @type {any[]} */ rows) => ({ dep: rows, arr: [] });
+    const sx = [['17:40', 'OXF', '', 'MFX', ''], ['17:45', 'OXF', '', 'MFO', ''], ['17:50', 'OXF', '', '', '']];
+    const book = { SX: day(sx), SO: day([]), SU: day([]) };
+    const timetables = { now: book, dec: book };
+    test('Monday lists the Mondays-and-Fridays train and not the Tuesday-to-Thursday one; Tuesday the other way round', () => {
+        const r = nextOut(londonNow(new Date('2026-12-14T17:30:00Z')), { timetables, dates: DATES, count: 5 });
+        assert.deepEqual(r.trains.map(t => `${t.day ?? 'Mon'} ${t.dep}`), ['Mon 17:45', 'Mon 17:50', 'Tomorrow 17:40', 'Tomorrow 17:50', 'Wed 16 Dec 17:40']);
     });
 });
 

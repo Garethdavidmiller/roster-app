@@ -12,6 +12,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { ROUTES, trainRoute, stationRoutes, routeTag, routesAt, routeTagsHtml } from '../trains-routes.js';
+import { STATION_ORDER } from '../trains-data.js';
 
 describe('trainRoute — a train\'s route from its far end and its route code', () => {
     test('the far ends of each line', () => {
@@ -21,6 +22,19 @@ describe('trainRoute — a train\'s route from its far end and its route code', 
         assert.equal(trainRoute('OXF'), 'oxford');
         assert.equal(trainRoute('BIT'), 'oxford', 'Bicester Village starts the Oxford stretch');
         assert.equal(trainRoute('AMR'), 'ayla', 'Amersham is on the Amersham line');
+        // The Birmingham line starts at Bicester North: the two Kings Sutton trains are Birmingham-line trains, never Oxford's.
+        assert.equal(trainRoute('BCS'), 'bham', 'Bicester North starts the Birmingham stretch');
+        assert.equal(trainRoute('KGS'), 'bham', 'Kings Sutton is on the Birmingham line');
+        assert.equal(trainRoute('OXF'), 'oxford', 'and Oxford, just before it in the order, is not');
+    });
+    // The three places the order is cut at must be in the books, in order, or a cut is -1 and every train is drawn on the
+    // wrong line ("via Amersham" for all of them if Harrow-on-the-Hill went): the generator's order is checked here.
+    test('the stretches of the printed order start where the routes say: Bicester Village, Bicester North, Harrow-on-the-Hill', () => {
+        const [oxford, bham, amersham] = ['BIT', 'BCS', 'HOH'].map(c => STATION_ORDER.indexOf(c));
+        assert.ok(oxford > 0 && oxford < bham && bham < amersham, `${oxford} < ${bham} < ${amersham}`);
+        assert.deepEqual(STATION_ORDER.slice(oxford, bham), ['BIT', 'ISP', 'OXP', 'OXF'], 'Oxford\'s stretch');
+        assert.equal(STATION_ORDER[amersham - 1], 'SBJ', 'the Birmingham stretch ends at Stourbridge Junction');
+        assert.equal(STATION_ORDER[STATION_ORDER.length - 1], 'AVP', 'the Amersham line runs to the end of the order');
     });
     test('the stopping trains: a far end on the main line short of Oxford and Birmingham', () => {
         for (const end of ['HWY', 'WRU', 'GER', 'PRR']) assert.equal(trainRoute(end), 'local', end);
@@ -29,7 +43,8 @@ describe('trainRoute — a train\'s route from its far end and its route code', 
         assert.equal(trainRoute('AYS', 'H'), 'aylh');
         assert.equal(trainRoute('AYS', 'A'), 'ayla');
         assert.equal(trainRoute('AVP', 'A'), 'ayla');
-        assert.equal(trainRoute('AYS', 'H'), 'aylh', 'a code beats the far end\'s place in the order');
+        // AVP's place in the order is the Amersham line's; a via-High-Wycombe code still decides.
+        assert.equal(trainRoute('AVP', 'H'), 'aylh', 'a code beats the far end\'s place in the order');
     });
     test('Aylesbury Vale Parkway with no code runs on along the Amersham line', () => {
         assert.equal(trainRoute('AVP'), 'ayla');

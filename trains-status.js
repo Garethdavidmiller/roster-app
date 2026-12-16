@@ -67,12 +67,13 @@ export function lookupLine() {
     // box reads a station and a time…", never "No weekday train leaves at exactly 17:00" (5 Dec 2026).
     const note = '.tr-ended, .tr-jr-holiday, .tr-lead-note, .tr-unread';
     const lines = at < 0 ? [...kids.filter(n => n.matches(note)), kids.find(n => n.matches(`p:not(${note})`))]
-        : kids.slice(0, end + 1).filter((n, k) => k === at || k === end || n.matches('.tr-lead, .tr-unread, .tr-readas, .tr-reading, .tr-festive, .tr-jr-ask'));
+        : kids.slice(0, end + 1).filter((n, k) => k === at || k === end || n.matches('.tr-lead, .tr-unread, .tr-readas, .tr-reading, .tr-jr-left, .tr-festive, .tr-jr-ask'));
     // A train's own lines, one sentence each — its stops are on tap, not read; of the Christmas line, its first sentence;
-    // of what the answer took a time (or a day) to mean, what it took it to mean (`.tr-reading-what`), not how to ask otherwise;
+    // of what the answer took a time (or a day) to mean, and of trains already gone (`.tr-jr-left`), what it says (`.tr-reading-what`),
+    // not how to ask otherwise;
     // of words the box did not read, that it did not (`.tr-unread-what`), not the other ways to ask for a day.
     return lines.flatMap(n => !n ? [] : n.matches('.tr-jr-first') ? [...n.querySelectorAll('.tr-jr-line, .tr-jr-arr')]
-        : n.matches('.tr-festive') ? [n.querySelector('strong')] : n.matches('.tr-reading, .tr-readas') ? [n.querySelector('.tr-reading-what')]
+        : n.matches('.tr-festive') ? [n.querySelector('strong')] : n.matches('.tr-reading, .tr-readas, .tr-jr-left') ? [n.querySelector('.tr-reading-what')]
         : n.matches('.tr-unread') ? [n.querySelector('.tr-unread-what') ?? n] : [n])
         .map(n => sentence(wordsOf(n, 'details, .sr-only'))).filter(Boolean).join(' ');
 }

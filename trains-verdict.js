@@ -123,7 +123,7 @@ function leadOf(now, dec, trains, dir, change, started) {
     }
     const gained = dec.total - now.total;
     if (gained) return { tone: gained > 0 ? 'more' : 'less', kind: 'daily', text: countWords(now.total, dec.total) };
-    if (sameRegularity(now, dec) && now.minutes.join() !== dec.minutes.join()) {
+    if (minutesMoved(now, dec)) {
         return { tone: 'moved', kind: 'minutes', text: `Same number of trains a day. In the daytime they leave at ${minutesWords(dec.minutes)} past the hour, was ${minutesWords(now.minutes)}.` };
     }
     // A train that leaves on time but gets there later is a change too ("No change." must not sit above
@@ -189,9 +189,19 @@ export function hourChanged(now, dec) {
 }
 
 /**
+ * A number of trains in an hour as the page says it: "none" for no train, else the figure — "none to 2", "none (1 in one
+ * hour)", as `hourNote` already said it. A bare "0" in a cell beside the card's "was hardly any" read as a figure missing
+ * (owner, 15 Dec 2026). The figures cell's typical hour is written through it too (trains-render.js).
+ * @param {number} n
+ * @returns {string}
+ */
+export const hourCount = (n) => n === 0 ? 'none' : String(n);
+
+/**
  * The daytime service as a passenger would be told it: "2 an hour", "usually 2 an hour" (some hours
- * differ — the table says how), "1 to 3 an hour" (no count is shared by most hours), "about 1 every 2
- * hours". `short` drops the "an hour" a second figure in the same sentence does not need.
+ * differ — the table says how), "1 to 3 an hour" or "none to 2 an hour" (no count is shared by most hours), "about
+ * 1 every 2 hours", "hardly any" (most hours have none, a few have one or more). `short` drops the "an hour" a second
+ * figure in the same sentence does not need.
  * @param {StationSummary} s
  * @param {{ short?: boolean }} [opts]
  * @returns {string}
@@ -199,35 +209,39 @@ export function hourChanged(now, dec) {
 export function rateWords(s, { short = false } = {}) {
     const [lo, hi] = s.hourRange;
     const unit = short ? '' : ' an hour';
-    if (s.typical === null) return lo === 0 && hi === 1 ? 'about 1 every 2 hours' : `${lo} to ${hi}${unit}`;
+    if (s.typical === null) return lo === 0 && hi === 1 ? 'about 1 every 2 hours' : `${hourCount(lo)} to ${hi}${unit}`;
     if (s.typical === 0) return lo === hi ? `none${short ? '' : ' in the daytime'}` : 'hardly any';
     return `${lo === hi ? '' : 'usually '}${s.typical}${unit}`;
 }
 
 /**
- * Whether one station's daytime times, today and from the change, can be compared minute for minute: the same
- * number of times repeat in most hours on both sides, so a difference is a train that MOVED. A train whose
- * minute only wobbles stops "repeating" without going anywhere (Beaconsfield's December :13 is :10 in two
- * hours of six), and comparing lists of different lengths said "from :13 and :39 to :39" of a station keeping
- * all three trains an hour.
+ * Whether one station's daytime trains MOVED minute for minute — the card's "In the daytime they leave at :10, was
+ * :06" and the headline's "leave at :10 past the hour". Only where the two sides can be compared that way: the same
+ * number of times repeat in most hours on both, so a difference is a train that moved. A train whose minute only
+ * wobbles stops "repeating" without going anywhere (Beaconsfield's December :13 is :10 in two hours of six), and
+ * comparing lists of different lengths said "from :13 and :39 to :39" of a station keeping all three trains an hour.
+ * Two empty lists never differ, so a station with no regular minute is never said to have moved. One test, for the
+ * card (`leadOf`) and the headlines (trains-headlines.js) alike: each wrote the comparison out again.
  * @param {StationSummary} now
  * @param {StationSummary} dec
+ * @returns {boolean}
  */
-export const sameRegularity = (now, dec) => now.minutes.length > 0 && now.minutes.length === dec.minutes.length;
+export const minutesMoved = (now, dec) => now.minutes.length === dec.minutes.length && now.minutes.join() !== dec.minutes.join();
 
 /**
  * Trains an hour as the card's figures cell states it: the typical hour, with the exception as small print
- * (`hourNote`) — "2", "2 (1 in some hours)", "1 (none in one hour)" — or, where no count is shared by most
- * hours, the range itself: "1 to 3", "1 every 2 hours". Never a rounded average (it said "2" of a station
- * with two one-train hours) or a tie broken upwards ("3" of 3, 3, 2, 2, 1, 1).
+ * (`hourNote`) — "2", "2 (1 in some hours)", "1 (none in one hour)", "none (1 in one hour)" — or, where no count is
+ * shared by most hours, the range itself: "1 to 3", "none to 2", "1 every 2 hours". A count of no trains is "none"
+ * wherever it is said (`hourCount`). Never a rounded average (it said "2" of a station with two one-train hours) or a
+ * tie broken upwards ("3" of 3, 3, 2, 2, 1, 1).
  * @param {StationSummary} s
  * @returns {string}
  */
 export function hourWords(s) {
     const [lo, hi] = s.hourRange;
-    if (s.typical === null) return lo === 0 && hi === 1 ? '1 every 2 hours' : `${lo} to ${hi}`;
+    if (s.typical === null) return lo === 0 && hi === 1 ? '1 every 2 hours' : `${hourCount(lo)} to ${hi}`;
     const note = hourNote(s);
-    return note ? `${s.typical} (${note})` : String(s.typical);
+    return note ? `${hourCount(s.typical)} (${note})` : hourCount(s.typical);
 }
 
 /**
@@ -242,7 +256,7 @@ export function hourNote(s) {
     const odd = s.hourCounts.filter(n => n !== t);
     // Each count an unusual hour has, named: a range hid a 5 inside "4 (6 in some hours)" and put the
     // typical inside its own exception — "2 (1 to 3 in some hours)" (Trains review, Nov 2026).
-    const other = andList([...new Set(odd)].sort((a, b) => a - b).map(n => n === 0 ? 'none' : String(n)), 'or');
+    const other = andList([...new Set(odd)].sort((a, b) => a - b).map(hourCount), 'or');
     return `${other} in ${odd.length === 1 ? 'one hour' : 'some hours'}`;
 }
 

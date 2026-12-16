@@ -13,7 +13,9 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     serviceMinutes, alignTimes, compareRoutes, foldWeekdayVariants, trainsNear, parseTypedTime, daysUntil, changeLabel,
-    daysLabel, routeName, MAX_SHIFT_MIN, NEAR_WINDOW_MIN, lineDepth, timetablePhase, dateWords, railwayToday, holidaysWithin } from '../trains-change.js';
+    daysLabel, routeName, MAX_SHIFT_MIN, NEAR_WINDOW_MIN, lineDepth, timetablePhase, dateWords, railwayToday, holidaysWithin,
+    restatePair, foldVariantsAt, londonNow, RAILWAY_DAY_START_HOUR } from '../trains-change.js';
+import { dayKindOf } from '../trains-journey.js';
 import { stoppingGrid, callsOf } from '../trains-stations.js';
 import { aRealDay } from '../trains-weekdays.js';
 import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, LEAF_FALL } from '../trains-data.js';
@@ -83,6 +85,22 @@ describe('foldWeekdayVariants — a train that runs at two times on different we
         assert.equal(folded[0].kind, 'gone');
     });
 
+    // Two Tuesday-to-Thursday trains within reach: the Monday-and-Friday 17:37 is the 17:33's twin, not the 17:20's — the
+    // first in time order made it "17 mins earlier" onto a train it never was (Trains audit, 15 Dec 2026).
+    test('the NEAREST partner on the opposite days, not the first in time order', () => {
+        const folded = foldWeekdayVariants(/** @type {any} */ ([
+            { now: '17:15', dec: '17:20', kind: 'later', shift: 5, days: 'MFX' },
+            { now: '17:33', dec: '17:33', kind: 'same', shift: 0, days: 'MFX' },
+            { now: '17:37', dec: null, kind: 'gone', shift: 0, days: 'MFO' }]));
+        assert.deepEqual([folded[2].dec, folded[2].kind, folded[2].shift], ['17:33', 'earlier', -4]);
+        // Listed the other way round, the answer is the same: nearness decides, never order.
+        const back = foldWeekdayVariants(/** @type {any} */ ([
+            { now: '17:37', dec: null, kind: 'gone', shift: 0, days: 'MFO' },
+            { now: '17:33', dec: '17:55', kind: 'later', shift: 22, days: 'MFX' },
+            { now: '17:50', dec: '17:41', kind: 'earlier', shift: -9, days: 'MFX' }]));
+        assert.deepEqual([back[0].dec, back[0].shift], ['17:41', 4]);
+    });
+
     test('a partner further than MAX_SHIFT_MIN away is another train, as alignment would say', () => {
         const pair = (/** @type {string} */ mfo) => foldWeekdayVariants(/** @type {any} */ ([
             { now: '17:00', dec: '17:00', kind: 'same', shift: 0, days: 'MFX' },
@@ -100,8 +118,8 @@ describe('compareRoutes — one train, a different destination', () => {
         assert.equal(ban?.trains[0].kind, 'rerouted');
         assert.equal(changeLabel(/** @type {any} */ (ban).trains[0], STATIONS), 'Will run to Birmingham Snow Hill');
         assert.equal(changeLabel(/** @type {any} */ (bsw).trains[0], STATIONS), 'Was the 10:36 to Banbury');
-        assert.equal(ban?.tally.gone, 0);
-        assert.equal(bsw?.tally.new, 0);
+        // One train, so neither route says one went and one came.
+        assert.deepEqual(routes.flatMap(r => r.trains.map(t => `${r.key} ${t.kind} ${t.side}`)).sort(), ['BAN rerouted old', 'BMO rerouted new']);
     });
 
     test('the Aylesbury route is part of where a train goes', () => {
@@ -122,12 +140,32 @@ describe('compareRoutes — one train, a different destination', () => {
         const routes = compareRoutes([row('10:00', 'BAN')], [row('10:10', 'BSW')]);
         assert.deepEqual(routes.map(r => r.trains[0].kind).sort(), ['gone', 'new']);
     });
+
+    // Five minutes apart is still one train going somewhere else; six is two trains (MAX_REROUTE_MIN, an "at most").
+    test('across routes, five minutes apart is one train and six is two — the bar is "at most"', () => {
+        const kindsAt = (/** @type {string} */ dec) => compareRoutes([row('10:00', 'BAN')], [row(dec, 'BSW')]).map(r => r.trains[0].kind).sort();
+        assert.deepEqual(kindsAt('10:05'), ['rerouted', 'rerouted']);
+        assert.deepEqual(kindsAt('09:55'), ['rerouted', 'rerouted'], 'earlier as well as later');
+        assert.deepEqual(kindsAt('10:06'), ['gone', 'new']);
+    });
+
+    // The other end is named by where THAT train goes: a train rerouted onto the Parkway runs on along the Amersham line,
+    // but "via Amersham" belongs to Aylesbury's own route, never to the Parkway's name.
+    test('a train rerouted onto a line\'s onward stop is named by that stop alone, with no route words', () => {
+        const routes = compareRoutes([row('10:27', 'OXF')], [row('10:27', 'AVP')]);
+        const oxf = routes.find(r => r.key === 'OXF'), ays = routes.find(r => r.key === 'AYSA');
+        assert.equal(changeLabel(/** @type {any} */ (oxf).trains[0], STATIONS), 'Will run to Aylesbury Vale Parkway');
+        assert.equal(changeLabel(/** @type {any} */ (ays).trains[0], STATIONS), 'Was the 10:27 to Oxford');
+        // …while a train rerouted onto Aylesbury itself keeps its route: there are two.
+        const toAys = compareRoutes([row('10:27', 'OXF')], [row('10:27', 'AYS', 'A')]).find(r => r.key === 'OXF');
+        assert.equal(changeLabel(/** @type {any} */ (toAys).trains[0], STATIONS), 'Will run to Aylesbury via Amersham');
+    });
 });
 
 describe('a line that runs on — Aylesbury Vale Parkway is the Amersham line, one stop further', () => {
     test('the Parkway has no route of its own: its trains are the line\'s', () => {
         const routes = compareRoutes([row('10:27', 'AYS', 'A'), row('10:57', 'AVP')], [row('10:27', 'AYS', 'A'), row('10:57', 'AVP')]);
-        assert.deepEqual(routes.map(r => [r.key, r.station, r.via, r.nowCount]), [['AYSA', 'AYS', 'A', 2]]);
+        assert.deepEqual(routes.map(r => [r.key, r.station, r.via, r.trains.length]), [['AYSA', 'AYS', 'A', 2]]);
         assert.equal(routeName(STATIONS, routes[0].station, routes[0].via), 'Aylesbury via Amersham');
     });
 
@@ -165,7 +203,7 @@ describe('a line that runs on — Aylesbury Vale Parkway is the Amersham line, o
 describe('a line with two onward stops — Snow Hill and Stourbridge are Moor Street trains run on', () => {
     test('all three are one route, named by the line\'s own station', () => {
         const routes = compareRoutes([row('10:02', 'BMO'), row('10:36', 'BSW'), row('16:37', 'SBJ')], []);
-        assert.deepEqual(routes.map(r => [r.key, r.station, r.nowCount]), [['BMO', 'BMO', 3]]);
+        assert.deepEqual(routes.map(r => [r.key, r.station, r.trains.length]), [['BMO', 'BMO', 3]]);
     });
 
     test('further along the line is "goes on to"; back towards London is "ends at"', () => {
@@ -197,7 +235,7 @@ describe('looking up a time', () => {
             assert.equal(parseTypedTime(typed), want, typed);
         }
         // A bare hour needs am or pm ("5" is 05:00 to a parser and 17:00 to the person); "13pm" is nobody's time.
-        for (const bad of ['', '25:00', '17:60', 'noon', '1', '17:1', '5', '13pm', '0pm', '17:15pm', 'pm', '5.15xm', '17:15p', '13p', 'p', 'a.', '5.15ap', '5.15amp']) assert.equal(parseTypedTime(bad), null, bad);
+        for (const bad of ['', '24:00', '2400', '24.00', '25:00', '17:60', 'noon', '1', '17:1', '5', '13pm', '0pm', '17:15pm', 'pm', '5.15xm', '17:15p', '13p', 'p', 'a.', '5.15ap', '5.15amp']) assert.equal(parseTypedTime(bad), null, bad);
     });
 
     test('trainsNear returns both timetables within the window, in time order', () => {
@@ -541,5 +579,78 @@ describe('holidaysWithin — the holidays the further-changes note may name', ()
     test('a window in the spring names none', () => {
         assert.equal(holidaysWithin('2027-05-16', '2027-06-13'), '');
         assert.equal(holidaysWithin('2027-01-02', '2027-12-24'), '', 'nearly a year, and still neither');
+    });
+});
+
+// ── A slot re-paired at a station (trains-stations.js → `uncross`, `foldVariantsAt`), said as what it now is ─────────
+describe('restatePair and foldVariantsAt — a pairing chosen at a station', () => {
+    const pair = (/** @type {any} */ n, /** @type {any} */ d, days = '') => ({ t: /** @type {any} */ ({ now: n[0], dec: null, kind: 'gone', shift: 0, days, nowTo: n[1] }), n, d });
+    test('a December partner on the same line that ends further along is a new end ("terminus"), not a retiming', () => {
+        const p = pair(row('10:02', 'BMO'), row('10:04', 'BSW'));
+        restatePair(p);
+        assert.deepEqual([p.t.kind, p.t.dec, p.t.decTo, p.t.shift], ['terminus', '10:04', 'BSW', 2]);
+        assert.equal(changeLabel(p.t, STATIONS, 'dep', { withTime: false }), 'Will go on to Birmingham Snow Hill');
+        // The same end is a retiming; another route is a train going somewhere else.
+        const same = pair(row('10:02', 'BMO'), row('10:04', 'BMO'));
+        restatePair(same);
+        assert.deepEqual([same.t.kind, same.t.shift], ['later', 2]);
+        const other = pair(row('10:02', 'BMO'), row('10:04', 'OXF'));
+        restatePair(other);
+        assert.deepEqual([other.t.kind, other.t.side, other.t.other], ['rerouted', 'old', { station: 'OXF', via: '', time: '10:04' }]);
+    });
+
+    test('of two December trains the books allow, the one NEAREST where the passenger gets on', () => {
+        // Today's Mondays-and-Fridays 10:00 stops calling here; two December trains here are each paired with a
+        // Tuesday-to-Thursday version. Listed far one first, so only the nearness decides.
+        const far = row('10:15', 'OXF'), near = row('10:03', 'OXF');
+        const p = pair(row('10:00', 'OXF'), undefined, 'MFO');
+        const pairs = [p,
+            { t: /** @type {any} */ ({ now: '10:14', dec: '10:15', kind: 'later', shift: 1, days: 'MFX', nowTo: 'OXF', decTo: 'OXF' }), n: row('10:14', 'OXF', '', 'MFX'), d: far },
+            { t: /** @type {any} */ ({ now: '10:04', dec: '10:03', kind: 'earlier', shift: -1, days: 'MFX', nowTo: 'OXF', decTo: 'OXF' }), n: row('10:04', 'OXF', '', 'MFX'), d: near }];
+        foldVariantsAt(pairs, [far, near], (r) => !!r, (r) => serviceMinutes(r[0]));
+        assert.equal(p.d, near);
+        assert.deepEqual([p.t.dec, p.t.kind, p.t.shift], ['10:03', 'later', 3]);
+    });
+});
+
+describe('changeLabel names every kind it is given', () => {
+    test('a kind it has no words for says nothing, and never borrows a reroute\'s sentence', (t) => {
+        const logged = t.mock.method(console, 'error', () => {});
+        assert.equal(changeLabel(/** @type {any} */ ({ kind: 'unheard-of', shift: 0 })), '');
+        assert.equal(logged.mock.callCount(), 1, 'and the developer is told');
+    });
+});
+
+// ── LONDON'S RAILWAY DAY ON A DEVICE IN ANOTHER ZONE (Trains audit, 15 Dec 2026) ─────────────────────────────────────
+// The device's own spring-forward can fall AFTER 03:00 London: Athens, Helsinki, Kyiv, Bucharest and Sofia skip 03:00–03:59
+// local on the last Sunday of March, which is London's 03:00–03:59 that morning. Held back to 02:59, the railway day
+// turned back to Saturday for the hour, and Next out showed Saturday's timetable on a Sunday.
+describe('londonNow in the hour a device in Eastern Europe skips', () => {
+    /** @param {string} tz @param {() => void} f */
+    const inZone = (tz, f) => {
+        const was = process.env.TZ;
+        process.env.TZ = tz;
+        try { f(); } finally { if (was === undefined) delete process.env.TZ; else process.env.TZ = was; }
+    };
+    const hm = (/** @type {Date} */ d) => `${d.toDateString()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    test('from 03:00 London it is already the new railway day: never held back across the turn', () => {
+        assert.equal(RAILWAY_DAY_START_HOUR, 3, 'premise: the railway day turns at 03:00');
+        for (const tz of ['Europe/Athens', 'Europe/Helsinki', 'Europe/Kyiv']) {
+            inZone(tz, () => {
+                assert.equal(new Date(Date.UTC(2027, 2, 28, 0, 30)).getHours(), 2, `premise: ${tz} is two hours on before its change`);
+                for (const minute of [0, 30, 59]) {
+                    const at = Date.UTC(2027, 2, 28, 2, minute);              // London 03:xx BST, Sunday 28 March 2027
+                    const now = londonNow(at);
+                    assert.equal(dayKindOf(railwayToday(now)), 'SU', `${tz}, London 03:${String(minute).padStart(2, '0')}: Sunday's railway day`);
+                    assert.equal(hm(now), 'Sun Mar 28 2027 04:00', `${tz}: the first minute after the device's gap`);
+                }
+                // The hour after it, and the night before, are exact.
+                assert.equal(hm(londonNow(Date.UTC(2027, 2, 28, 3, 15))), 'Sun Mar 28 2027 04:15');
+                assert.equal(hm(londonNow(Date.UTC(2027, 2, 28, 0, 30))), 'Sun Mar 28 2027 00:30');
+                assert.equal(dayKindOf(railwayToday(londonNow(Date.UTC(2027, 2, 28, 0, 30)))), 'SO', 'London 00:30 is still Saturday night');
+            });
+        }
+        // Paris's gap is before 03:00 London: still held back, still the night before (trains-journey.test.mjs pins it).
+        inZone('Europe/Paris', () => assert.equal(dayKindOf(railwayToday(londonNow(Date.UTC(2027, 2, 28, 1, 30)))), 'SO'));
     });
 });
