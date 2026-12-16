@@ -31,8 +31,9 @@
  * describes a 28-line design that rendered no gaps — and that history is the most useful thing in
  * them. A guard that forced those to be rewritten would be deleting the reasoning to satisfy itself.
  *
- * `LEGACY_DOC_ID = 'combined-28'` is a Firestore document ID, not a length. It is allowlisted by
- * exact string: renaming it would orphan the one legacy document in the collection.
+ * `combined-28` is a Firestore document ID, not a length — the pre-multi-design singleton, still in the collection
+ * though its migration (and `LEGACY_DOC_ID`) were retired on 16 Dec 2026. It stays allowlisted by exact string, so a
+ * comment or fixture naming that document is not read as a rotation length.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -108,7 +109,7 @@ describe('the length is never STATED — not in code, not in prose', () => {
      */
     const STATED = /\b(\d{1,3})[\s-]lines?\b/gi;
 
-    /** `combined-28` is a Firestore doc id (LEGACY_DOC_ID) — a name, not a count. */
+    /** `combined-28` is a Firestore doc id — a name, not a count. */
     const ALLOW_SUBSTRINGS = ['combined-28'];
     const deAllow = (/** @type {string} */ s) =>
         ALLOW_SUBSTRINGS.reduce((acc, a) => acc.split(a).join(''), s);
@@ -183,7 +184,7 @@ describe('the length is never STATED — not in code, not in prose', () => {
         const html = stripHtmlComments(read('link-designer.html'));
         for (const id of ['genSpareLines', 'objLongTarget']) {
             assert.doesNotMatch(tagOf(html, id), /\bmax\s*=/,
-                `#${id} states its ceiling in the markup; link-designer-app.js stamps it from TOTAL_POS, so leave it out`);
+                `#${id} states its ceiling in the markup; link-designer-app.js stamps it from ROTATING_LINES, so leave it out`);
         }
         /** @type {string[]} */ const offenders = [];
         for (const f of LINKS_HTML) {

@@ -10,21 +10,26 @@
     --shift-early-fill: var(--orange);
     --shift-late-fill:  var(--blue-sky);
     --shift-early-text: var(--orange-text);
-    /* Dark-blue TEXT derived from the fill (no token exists), so it tracks the brand blue. */
-    --shift-late-text:  color-mix(in oklch, var(--blue-sky) 78%, black);
+    /* Dark-blue TEXT derived from the fill (no token exists), so it tracks the brand blue. ONE late ink: the cells,
+       the paint chips, the picker's late times and the Cover row's L all read it (they were two mixes, the Cover row
+       a different blue from the cells above it). */
+    --shift-late-text:  color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue));
     /* SPARE AND NIGHT ARE THE APP'S (owner, 22 Nov 2026): spare the Calendar's purple on its 16% tint,
        translucent so the scroll cue shows through, and night the Calendar's dark wash. Spare was gold,
        the hue of the compare outline that marks a differing cell. */
     --shift-spare-fill: color-mix(in oklch, var(--purple) 16%, transparent);
     --shift-spare-text: var(--purple);
     --shift-night-text: var(--text-dark);
-    --unfilled-flag:    #7a3800;   /* amber line-number flag for an all-rest (undesigned) row */
     /* THE RIGHT-EDGE CUE for a sideways-scrolling table. CSS only: `local` masks the fade at the end,
        `scroll` pins the shadow to the wrapper, so no scroll listener can go stale. It shows only
        through TRANSLUCENT cells, which is why the heat map uses its sticky day column instead. */
     --scroll-cue:
         linear-gradient(to left, var(--surface), rgba(255, 255, 255, 0)) right 0 top 0 / 28px 100% no-repeat local,
         radial-gradient(farthest-side at 100% 50%, rgba(0, 30, 60, 0.18), rgba(0, 30, 60, 0)) right 0 top 0 / 12px 100% no-repeat scroll;
+    /* The page's colour, purple, declared once (shared.css → "Page identity"). */
+    --page-accent:      var(--purple);
+    --page-accent-ink:  white;
+    --page-accent-text: var(--purple);
 }
 
 body {
@@ -54,7 +59,7 @@ body {
 /* THE TRACK MUST BE ALLOWED TO SHRINK — the defect admin.css documents. A grid with no template
    has one `auto` track whose minimum is min-content, so one child that will not shrink widens the
    track and the clip shaves the whole page down its right edge, never scrolling. Link Designer fits at 1.3x
-   text and breaks at 1.6x, a real Android state (Font size and Display size multiply). */
+   text and broke at 1.5x, a real Android state (Font size and Display size multiply). */
 .container { grid-template-columns: minmax(0, 1fr); }
 /* The items too: which of the two binds depends on the content. */
 .container > * { min-width: 0; }
@@ -101,24 +106,8 @@ body:not(.auth-ready) .app-header { display: none; }
 /* "N-line" is one word, and the browser breaks after any hyphen (measured at 320 and 390px). A span,
    not U+2011, because the number is stamped at runtime and stays nobody's literal. */
 .link-designer-nowrap { white-space: nowrap; }
-/* The analysis placeholders state the dependency and stop. `min-height` stops a one-sentence card
-   collapsing to a sliver beside the generator. */
-.link-designer-empty-panel {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-height: 132px;
-    padding: 20px 16px;
-    text-align: center;
-}
-.link-designer-empty-panel .link-designer-empty-icon {
-    font-size: var(--type-xl);
-    line-height: 1;
-    opacity: 0.35;   /* present, not decorative — it must not compete with real findings */
-}
-.link-designer-empty-panel .link-designer-empty-msg { max-width: 42ch; }
+/* The analysis placeholders state the dependency and stop: Satin's quiet note (the end of this file) draws them. */
+.link-designer-empty-panel .link-designer-empty-icon { line-height: 1; }
 .link-designer-desc {
     font-size: var(--type-label);
     color: var(--text-mid);
@@ -136,11 +125,7 @@ body:not(.auth-ready) .app-header { display: none; }
     padding: 26px 16px 30px;
     text-align: center;
 }
-.link-designer-empty-state .link-designer-empty-icon {
-    font-size: var(--type-xl);
-    line-height: 1;
-    opacity: 0.35;
-}
+.link-designer-empty-state .link-designer-empty-icon { line-height: 1; }   /* its tile is Satin's, at the end of this file */
 .link-designer-empty-state .link-designer-empty-msg { max-width: 46ch; }
 /* The empty state's own status line. Empty, it leaves the column rather than hiding: `display: none` would drop the
    live region from the accessibility tree, where a later line may go unannounced. */
@@ -217,13 +202,8 @@ body:not(.auth-ready) .app-header { display: none; }
     max-width: 100%;
 }
 .sum-chip strong { font-weight: 700; color: var(--text-dark); }
-/* Three states, told apart without colour: the emoji carries the meaning, the tint reinforces it. */
-.sum-chip--ok    { background: color-mix(in srgb, var(--success-green) 12%, white); }
-.sum-chip--ok strong { color: color-mix(in srgb, var(--success-green) 80%, black); }
-.sum-chip--warn  { background: color-mix(in srgb, var(--warning-amber) 18%, white); }
-.sum-chip--warn strong { color: color-mix(in srgb, var(--warning-amber) 55%, black); }
-.sum-chip--bad   { background: color-mix(in srgb, var(--error-red) 10%, white); }
-.sum-chip--bad strong { color: color-mix(in srgb, var(--error-red) 80%, black); }
+/* Three states, told apart without colour: the emoji carries the meaning, the tint reinforces it (Satin's, at the end
+   of this file). */
 /* WHO the figures describe, compare mode only (`renderSummary`). It carries no status, so none of the
    three tints: a fourth coloured chip would read as a fourth finding. */
 .sum-chip--who {
@@ -502,8 +482,8 @@ body:not(.auth-ready) .app-header { display: none; }
        768px  716 / 675  FITS             834px  752 / 675  FITS  <- iPad portrait; 1024px 931 / 703
    675 holds only because below 1024px the totals' names and the days note may WRAP. Those figures are the ruled
    table's: Satin's tiled grid is 688px in a 688px card across the whole 768–1023 band (its own block, the 52px day
-   floor), and at 1.6x text the card cuts the last totals column across that band (KNOWN_LIMITATIONS.md → Link
-   Designer). BELOW 768
+   floor), and at 1.5x text the card cuts the last totals column by about 20px across that band (measured at 1023px,
+   16 Dec 2026: the day cells' own times bind, not the totals' words; KNOWN_LIMITATIONS.md → Link Designer). BELOW 768
    a sticky header would need a `max-height` nested scrollbox round the editing surface: declined. Never add one
    without resetting it here AND in `@media print`. */
 @media (min-width: 768px) {
@@ -567,7 +547,7 @@ body:not(.auth-ready) .app-header { display: none; }
     width: 36px;
 }
 
-/* Shift cell — contains a button or a select */
+/* Shift cell — holds its button (link-designer-grid.js rule 3: never a select) */
 .link-designer-grid .shift-cell {
     height: 38px;
     min-width: 62px;
@@ -595,19 +575,10 @@ body:not(.auth-ready) .app-header { display: none; }
 /* Inside the cell: an outside ring on line 1 was cut off by the sticky day header above it. */
 .shift-cell-btn:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
 
-/* Cell background by shift type */
-.shift-cell-btn.type-rd    { background: var(--surface-sunken); color: var(--text-light); }
-.shift-cell-btn.type-spare { background: var(--shift-spare-fill); color: var(--shift-spare-text); }
-.shift-cell-btn.type-early { background: color-mix(in srgb, var(--shift-early-fill) 16%, transparent); color: var(--shift-early-text); }
-.shift-cell-btn.type-late  { background: color-mix(in srgb, var(--shift-late-fill) 16%, transparent); color: var(--shift-late-text); }
-.shift-cell-btn.type-night { background: var(--night-cell-bg); color: var(--shift-night-text); box-shadow: inset 0 0 0 1px var(--night-cell-border); }
+/* Each kind's tile (fill, edge and ink, on screen and on paper) is Satin's: the end of this file. */
 
-/* Unfilled row — a line that is still all rest days needs designing, not
-   muting. A dark amber line-number cell flags it without hiding the cells. */
-.link-designer-grid tr.row-unfilled .pos-num {
-    background: var(--unfilled-flag);
-    color: white;
-}
+/* Unfilled row — a line that is still all rest days needs designing, not muting. Its number takes the
+   amber tile (Satin's, at the end of this file) and a dot, so the flag is not colour alone. */
 .link-designer-grid tr.row-unfilled .pos-num::after {
     content: " •";
     font-weight: 700;
@@ -701,10 +672,20 @@ body:not(.auth-ready) .app-header { display: none; }
     font-weight: 400;
     color: var(--text-light);
 }
-/* Below a desktop the totals' names and the days note may wrap (the 768px block has the figures).
-   From 1024px there is room at every text size measured. */
+/* Below a desktop the totals' names and the days note may wrap (the 768px block has the figures). From 1024px they
+   stay on one line… */
 @media (max-width: 1023px) {
     .link-designer-grid th.col-total, .tot-avg-note { white-space: normal; }
+}
+/* …UNLESS THE TEXT IS LARGE FOR THE BOX: at 1.5x (an Android tablet on its side, 1280px) the table ran 84px past its
+   card and cut "Days worked" off, unreachable (link audit, 16 Dec 2026). Asked in em of the grid's own box
+   (css-tokens.md → "Larger text: ask the box"): with the words on one line the table ran over at 40em (1280px at 1.4x)
+   and 37.3em (1280px at 1.5x), and fitted at 43.1em (1280px at 1.3x), 44em (1440px at 1.5x) and 45em (1024px at 1.5x);
+   the ordinary size is 59–67em. Wrapping at every size was tried and refused: it wrapped the headers and the days note
+   at the ordinary size, 14–31px taller. */
+.link-designer-grid-wrapper { container-type: inline-size; }
+@container (max-width: 41em) {
+    .link-designer-grid th.col-total, .link-designer-grid .tot-avg-note { white-space: normal; }
 }
 
 .btn-text-link {
@@ -761,14 +742,7 @@ body:not(.auth-ready) .app-header { display: none; }
     transition: filter var(--dur-fast) var(--ease-standard), box-shadow var(--dur-fast) var(--ease-standard);
     touch-action: manipulation; /* arm/disarm taps must never trigger double-tap zoom */
 }
-.brush-chip.type-rd    { background: var(--surface); color: var(--text-light); border: 1px solid var(--border-light); }
-.brush-chip.type-spare { background: var(--shift-spare-fill); color: var(--shift-spare-text); border: 1px solid var(--purple); }
-.brush-chip.type-early { background: color-mix(in srgb, var(--shift-early-fill) 16%, transparent); color: var(--shift-early-text); }
-.brush-chip.type-late  { background: color-mix(in srgb, var(--shift-late-fill) 16%, transparent); color: var(--shift-late-text); }
-.brush-chip--custom    { background: var(--surface); color: var(--text-mid); border: 1px dashed var(--border-light); font-style: italic; }
-/* ARMED: a navy ring inside the chip, the mark the cell under the pointer wears. A shadow, because
-   the outline is the keyboard's. */
-.brush-chip--active    { box-shadow: inset 0 0 0 2px var(--primary-blue); }
+/* Each kind's tile, Custom…'s dashed edge and the ARMED chip (solid, ringed) are Satin's: the end of this file. */
 .brush-chip:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 /* Hover never repaints the ARMED chip, so it still matches the cells it paints. */
 @media (hover: hover) and (pointer: fine) {
@@ -865,20 +839,9 @@ body:not(.auth-ready) .app-header { display: none; }
     font-size: var(--type-label);
     line-height: 1.4;
 }
-/* THE STATUS IS ON THE LEFT EDGE, not the fill alone: at 8–10% the four fills are near-identical
-   and the rows read only by their glyph. It changes no meaning: a present fatigue factor wears amber,
-   never the red edge. */
-.check-row { border-left: 3px solid transparent; }
-.check-good     { background: color-mix(in srgb, var(--success-green) 8%, transparent);
-                  border-left-color: var(--success-green); }
-/* A PRESENT fatigue factor wears amber, never `.check-bad` red: the ORR's factors are not
-   prescriptive limits. */
-.check-warn-row { background: color-mix(in srgb, var(--warning-amber) 10%, transparent);
-                  border-left-color: var(--warning-amber); }
-.check-bad      { background: color-mix(in srgb, var(--error-red) 8%, transparent);
-                  border-left-color: var(--error-red); }
-/* Neutral keeps a quiet edge: none would start its text 3px left of every other row. */
-.check-neutral  { background: var(--surface-sunken); border-left-color: var(--border-mid); }
+/* THE STATUS IS ITS TILE (Satin's status tiles, on screen and on paper, at the end of this file): the tint and its
+   inset edge, and the glyph, so a row never reads by colour alone. A PRESENT fatigue factor wears amber, never
+   `.check-bad` red: the ORR's factors are not prescriptive limits. */
 .check-icon { font-size: var(--type-body); flex-shrink: 0; margin-top: 1px; inline-size: 1.1em; text-align: center; }  /* one width for ✓ ⚠ ✗ ℹ, so every row's code tag starts on one edge */
 .check-tick      { color: var(--success-green); }
 .check-warn      { color: var(--warning-amber); }
@@ -931,14 +894,11 @@ body:not(.auth-ready) .app-header { display: none; }
     color: var(--text-mid);
     padding: 6px;
 }
-.gen-th-time   { text-align: left; }
 /* The table qualifier is load-bearing: the table-wide `th, td { text-align: center }` is (0,1,1) and
    beat every bare class here. */
 .gen-slot-table :is(.gen-th-time, .gen-td-time, .gen-td-label, .gen-td-hours, .gen-td-spare) { text-align: left; }
 .gen-th-remove { width: 32px; border-left: none; }
-.gen-td-time   { text-align: left; }
 .gen-td-label  {
-    text-align: left;
     font-size: var(--type-small);
     font-weight: 700;
     color: var(--text-mid);
@@ -975,7 +935,6 @@ body:not(.auth-ready) .app-header { display: none; }
     color: var(--text-dark);
     border-top: 1px solid var(--border-light);
 }
-.gen-td-hours { text-align: left; }
 .gen-td-hours .gen-td-note { display: inline; margin-left: 8px; }
 /* On target is a quiet green; off target the Design-checks amber, never red: a work in progress,
    not an error. */
@@ -1041,13 +1000,15 @@ body:not(.auth-ready) .app-header { display: none; }
     gap: 12px;
     flex-wrap: wrap;
     margin-bottom: 4px;
+    padding-top: 4px;   /* a section, not a trailing line: air above it */
 }
 .gen-sets-label {
     font-size: var(--type-small);
     font-weight: 600;
     color: var(--text-mid);
 }
-.gen-sets-row .gen-select { max-width: 240px; flex: 1 1 180px; min-width: 0; }
+/* 320px: at 240 the empty picker cut its own sentence, "No staffing setups saved y…", at 1280 (link audit, 16 Dec 2026). */
+.gen-sets-row .gen-select { max-width: 320px; flex: 1 1 180px; min-width: 0; }
 /* Room for the chevron: `.gen-select`'s padding out-ranks `.fieldpick`'s 30px, and the face ran
    under it. Two classes, so it wins on both pointers. This picker only: 24px more per slot-time
    picker would widen a table that already scrolls. */
@@ -1096,12 +1057,9 @@ body:not(.auth-ready) .app-header { display: none; }
     .btn-set--danger:hover:not(:disabled):not([aria-pressed="true"]) { color: var(--error-text); border-color: var(--error-red); }
 }
 .btn-set:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-.btn-set:disabled { opacity: 0.4; cursor: default; }
-/* A disabled Use setup drops its navy lead, or the one button you cannot press is the one the row
-   points at. */
-.btn-set--primary:disabled { border-color: var(--border-light); color: var(--text-mid); font-weight: 400; }
-/* A section, not a trailing line: air above it. */
-.gen-sets-row { padding-top: 4px; }
+/* Disabled: Satin's quiet face (the end of this file), and no pointer. A disabled Use setup drops its navy lead there,
+   or the one button you cannot press would be the one the row points at. */
+.btn-set:disabled { cursor: default; }
 /* Provenance: a caution under the hours row, because that figure is the one in question. */
 .gen-memory-note { margin: 0 0 12px; }   /* a gold note (shared.css .note-box) */
 
@@ -1130,14 +1088,6 @@ body:not(.auth-ready) .app-header { display: none; }
     font-size: var(--type-badge);
     color: var(--text-light);
     margin: 8px 0 0;
-}
-
-/* ---- Page identity ---- */
-/* The page's colour, purple, declared once (shared.css → "Page identity"). */
-:root {
-    --page-accent:      var(--purple);
-    --page-accent-ink:  white;
-    --page-accent-text: var(--purple);
 }
 
 /* ---- Tablet/Desktop ---- */
@@ -1183,17 +1133,7 @@ body:not(.auth-ready) .app-header { display: none; }
 }
 /* A desktop has the room the cap was written without. */
 @media (min-width: 1024px) { .design-chip-name { max-width: 320px; } }
-@media (hover: hover) and (pointer: fine) {
-    .design-chip:not(.design-chip--active):hover {
-        background: var(--surface);
-        color: var(--text-dark);
-    }
-}
-.design-chip--active {
-    background: var(--page-accent);
-    color: var(--page-accent-ink);
-    border-color: var(--page-accent);
-}
+/* The chosen chip (the page's colour) and the hover (a shade deeper) are Satin's, at the end of this file. */
 
 /* =====================================================================================
    THE DESIGN MASTHEAD — which design, whose, saved? — then Save and ··· More. The four rules:
@@ -1207,42 +1147,46 @@ body:not(.auth-ready) .app-header { display: none; }
     grid-template-columns: minmax(0, 1fr);
     overflow: clip;
 }
-.dm-title { padding: 4px 10px 3px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; }
+/* ✎ STANDS RIGHT AFTER THE CHEVRON, at every width (owner, 16 Dec 2026): it renames what the name names. In a
+   two-column grid it was pushed to the end of the title column, about 300px from the name on a computer, and on a
+   phone the chevron was pushed beside it as a second round button. The picker takes its content's width and shrinks,
+   so a long name still ends in "…" before the two buttons. */
+.dm-title { padding: 4px 10px 3px 12px; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .dm-eyebrow { display: none; font-size: var(--type-micro); font-weight: 700; color: var(--text-light); margin-bottom: 3px; align-items: center; gap: 8px; }
 .dm-count { font-weight: 600; letter-spacing: 0.2px; }
 .dm-count::before { content: '·'; margin-right: 8px; }
+/* No count (loading, or a load that failed): no count and no dot. "0 saved" over "Couldn't load your designs" said
+   there were none (link-designer.md → Empty and failed states). */
+.dm-count:empty { display: none; }
 /* The face IS the control. 40px: the title row's padding gives back most of the difference to a
    22px heading, which the tap-target guard refuses. */
-.dm-picker { min-width: 0; min-height: 40px; width: 100%; display: flex; flex-direction: column; justify-content: center; gap: 1px; background: none; border: none; padding: 0; font-family: inherit; text-align: left; cursor: pointer; }
+.dm-picker { min-width: 0; min-height: 40px; flex: 0 1 auto; display: flex; flex-direction: column; justify-content: center; gap: 1px; background: none; border: none; padding: 0; font-family: inherit; text-align: left; cursor: pointer; }
 .dm-picker:disabled { cursor: default; }
 .dm-picker:focus-visible { outline: var(--focus-outline); outline-offset: 3px; border-radius: var(--radius-xs); }
 .dm-face { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.dm-face-name { flex: 1; min-width: 0; font-size: var(--type-medium); font-weight: 700; letter-spacing: -0.15px; color: var(--primary-blue); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dm-chev { width: 22px; height: 22px; flex: none; border-radius: 50%; background: color-mix(in oklch, var(--accent-gold) 22%, white); display: grid; place-items: center; transition: background var(--dur-fast) var(--ease-standard); }
+.dm-face-name { flex: 0 1 auto; min-width: 0; color: var(--primary-blue); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dm-chev { flex: none; display: grid; place-items: center; transition: background var(--dur-fast) var(--ease-standard); }   /* its size and face: Satin's */
 .dm-chev::after { content: ''; width: 6px; height: 6px; border-right: 2px solid var(--gold-text); border-bottom: 2px solid var(--gold-text); transform: translateY(-2px) rotate(45deg); }
 @media (hover: hover) and (pointer: fine) {
-    .dm-picker:hover .dm-chev { background: color-mix(in oklch, var(--accent-gold) 36%, white); }
+    /* A shade deeper of its own breath of navy (Satin §7: "a mouse gets hover"); it was the old gold. */
+    .dm-picker:hover .dm-chev { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
 }
 .design-masthead.is-unnamed .dm-face-name { color: var(--text-mid); font-weight: 700; font-style: italic; }
 .design-masthead.is-empty .dm-face-name { color: var(--text-light); font-weight: 700; }
 /* No design open: nobody has saved it and nobody will, so the badge naming who would is not drawn. */
 .design-masthead.is-empty .dm-who { display: none; }
 .dm-icon-btn {
-    width: 34px; height: 34px; border-radius: var(--radius-button);   /* an action button's corner, as ⋯ beside it */
-    border: 1px solid var(--border-light); background: white; color: var(--text-mid);
+    flex: none;   /* its size and face: Satin's */
     font-size: var(--type-label); font-family: inherit; cursor: pointer;
     display: grid; place-items: center;
     transition: background var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
 }
 @media (hover: hover) and (pointer: fine) {
-    .dm-icon-btn:hover:not(:disabled) { background: var(--surface-sunken); color: var(--text-dark); }
+    .dm-icon-btn:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
 }
 .dm-icon-btn:active:not(:disabled) { transform: scale(var(--press-scale)); }
 .dm-icon-btn:disabled { opacity: 0.35; cursor: default; }
 .dm-icon-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-/* The gold brand rule. It underlines the NAME, not the whole band, so it reads as a title rule. */
-.dm-rule { height: 2px; margin: 0 12px; border-radius: 2px; background: linear-gradient(90deg, var(--accent-gold) 0 64px, var(--border-light) 64px); }
-.design-masthead.is-unnamed .dm-rule { background: repeating-linear-gradient(90deg, var(--accent-gold-dark) 0 6px, transparent 6px 11px); }
 
 .dm-bottom { display: flex; align-items: center; gap: 8px; padding: 8px 10px 10px 12px; }
 /* The meta WRAPS rather than cut the status to "Sa…" (320px, larger text): a line break goes by each
@@ -1254,14 +1198,11 @@ body:not(.auth-ready) .app-header { display: none; }
 .dm-who-text { display: grid; line-height: 1.2; min-width: 0; }
 .dm-who-name { font-weight: 700; color: var(--text-dark); font-size: var(--type-small); white-space: nowrap; }
 .dm-who-role { display: none; font-size: var(--type-badge); color: var(--text-light); white-space: nowrap; }
-/* The status: a dot and two words on a phone; a tinted pill with the full sentence on desktop. */
+/* The status: Satin's one pill (its state's tint, edge and ink: the end of this file), the short words on a phone and the
+   full sentence from 760px. Its dot shows only while a save is in flight. */
 .dm-status { display: inline-flex; align-items: center; gap: 6px; font-size: var(--type-badge); font-weight: 600; color: var(--text-mid); min-width: 0; overflow: hidden; white-space: nowrap; border-radius: var(--radius-pill); transition: background var(--dur-base) var(--ease-standard), color var(--dur-base) var(--ease-standard); }
 .dm-status[hidden] { display: none !important; }
-.dm-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--text-light); flex: none; transition: background var(--dur-base) var(--ease-standard); }
-.dm-status--saved  { color: var(--success-green); } .dm-status--saved::before  { background: var(--success-green); }
-.dm-status--dirty  { color: var(--warning-amber); } .dm-status--dirty::before  { background: var(--warning-amber); }
-.dm-status--new    { color: var(--gold-text); }     .dm-status--new::before    { background: var(--accent-gold-dark); }
-.dm-status--proposal { color: var(--primary-blue); } .dm-status--proposal::before { background: var(--primary-blue); }
+.dm-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; flex: none; transition: background var(--dur-base) var(--ease-standard); }
 /* An untouched proposal on a phone: the ★ mark, "Shortlisted" and Save a copy… already say read-only,
    and "Built in" truncated beside them. Back from 760px; an edited copy shows "Unsaved". */
 .dm-status--proposal { display: none; }
@@ -1275,9 +1216,11 @@ body:not(.auth-ready) .app-header { display: none; }
 .dm-actions { display: flex; gap: 6px; flex: none; }
 /* `.btn-save` is width:100% by default; in the masthead it is a compact primary. */
 .design-masthead .btn-save.dm-save { width: auto; flex: none; padding: 0 14px; min-height: 36px; font-size: var(--type-body); }
-/* The sticky row's Save wears the SAME quiet "nothing to save" state (owner, 26 Sep 2026). */
+/* The sticky row's Save wears the SAME quiet "nothing to save" state (owner, 26 Sep 2026): Satin's one disabled face,
+   on both (the end of this file). Here only the pointer, which is not "not allowed": there is nothing to save. A fill
+   here out-ranked Satin's on the masthead's Save alone, so the two wore different greys. */
 .design-masthead .btn-save.dm-save:disabled,
-#linksSaveBtn:disabled { background: var(--surface-sunken); color: var(--text-light); cursor: default; }
+#linksSaveBtn:disabled { cursor: default; }
 .design-masthead .btn-save.dm-save.is-new { box-shadow: var(--focus-ring); }
 .dm-more {
     width: 36px; min-height: 36px; border: 1px solid var(--border-light); border-radius: var(--radius-button);
@@ -1290,16 +1233,11 @@ body:not(.auth-ready) .app-header { display: none; }
 .dm-more:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
 @media (min-width: 760px) {
-    .design-masthead { border-radius: var(--radius-md); box-shadow: var(--shadow-1); grid-template-columns: minmax(280px, 1.3fr) auto auto; grid-template-areas: 'title bottom bottom' 'rule rule rule'; align-items: center; }
+    .design-masthead { border-radius: var(--radius-md); box-shadow: var(--shadow-1); grid-template-columns: minmax(280px, 1.3fr) auto auto; grid-template-areas: 'title bottom bottom'; align-items: center; }
     .dm-title { grid-area: title; padding: 14px 8px 14px 18px; }
     .dm-eyebrow { display: flex; }
-    .dm-face-name { font-size: var(--type-large); letter-spacing: -0.25px; }
-    /* The chevron FOLLOWS the name: grown to fill the column, the name pushed it beside ✎, where it
-       read as a third round button. A long name still ends in "…". */
-    .dm-face-name { flex: 0 1 auto; }
-    .dm-chev { width: 26px; height: 26px; } .dm-chev::after { width: 7px; height: 7px; }
-    .dm-icon-btn { width: 40px; height: 40px; font-size: var(--type-button); }
-    .dm-rule { grid-area: rule; height: 3px; margin: 0 18px; background: linear-gradient(90deg, var(--accent-gold) 0 88px, var(--border-light) 88px); }
+    .dm-chev::after { width: 7px; height: 7px; }
+    .dm-icon-btn { font-size: var(--type-button); }
     .dm-bottom { grid-area: bottom; padding: 0 14px 0 6px; gap: 14px; }
     .dm-meta { gap: 2px 12px; }
     .dm-avatar { width: 30px; height: 30px; font-size: var(--type-badge); }
@@ -1307,10 +1245,7 @@ body:not(.auth-ready) .app-header { display: none; }
     .dm-who-name { font-size: var(--type-label); }
     .dm-status { font-size: var(--type-small); padding: 5px 11px 5px 9px; background: var(--surface-sunken); }
     .dm-status::before { width: 8px; height: 8px; }
-    .dm-status--saved { background: var(--success-green-bg); }
-    .dm-status--dirty { background: color-mix(in oklch, var(--warning-amber) 12%, white); }
-    .dm-status--new   { background: color-mix(in oklch, var(--accent-gold) 22%, white); }
-    .dm-status--proposal { display: inline-flex; background: color-mix(in oklch, var(--primary-blue) 9%, white); }
+    .dm-status--proposal { display: inline-flex; }
     .dm-status-long { display: inline; } .dm-status-short { display: none; }
     .dm-actions { gap: 8px; }
     .design-masthead .btn-save.dm-save { min-width: 128px; padding: 0 20px; min-height: 44px; font-size: var(--type-button); }
@@ -1355,6 +1290,12 @@ body:not(.auth-ready) .app-header { display: none; }
 @media (hover: hover) and (pointer: fine) { .dm-menu-btn:hover:not(:disabled) { background: var(--surface-sunken); } }
 .dm-menu-btn:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
 .dm-menu-btn:disabled { opacity: 0.4; cursor: default; }
+/* `hidden` still hides: the row's display out-specifies the attribute (page-visibility-parity's trap). */
+.dm-menu-btn[hidden] { display: none; }
+/* The script hides these by the `hidden` attribute, and each one's `display: flex`/`grid` (the Satin layer's
+   among them, at higher specificity) out-specifies it — so the !important (page-visibility-parity's trap). */
+.link-designer-empty-state[hidden], .link-designer-empty-actions[hidden], .link-designer-empty-panel[hidden],
+.link-designer-save-row[hidden], .brush-bar[hidden], .compare-picker-row[hidden] { display: none !important; }
 .dm-menu-ic { width: 34px; height: 34px; border-radius: var(--radius-button); background: var(--surface-sunken); display: grid; place-items: center; font-size: var(--type-medium); color: var(--text-mid); }
 .dm-menu-btn--primary .dm-menu-ic { background: color-mix(in oklch, var(--accent-gold) 22%, white); color: var(--gold-text); }
 .dm-menu-btn small { display: block; font-weight: 400; color: var(--text-mid); font-size: var(--type-small); margin-top: 1px; }
@@ -1413,7 +1354,7 @@ body:not(.auth-ready) .app-header { display: none; }
 .bin-status.ok  { color: var(--success-green); }
 .bin-status.err { color: var(--error-text); }
 
-/* Compare picker row (shown in compare mode below the main chips) */
+/* Compare picker row (compare mode only, under the masthead). Its face and its chips are Satin's (the end of this file). */
 .compare-picker-row {
     display: flex;
     align-items: center;
@@ -1432,17 +1373,6 @@ body:not(.auth-ready) .app-header { display: none; }
 }
 /* On a phone the label takes its own line: centred beside a stack of chips it read as one of them. */
 @media (max-width: 759px) { .compare-label { flex-basis: 100%; } }
-.design-chips--compare .design-chip {
-    background: white;
-    border-color: var(--border-light);
-}
-/* The design compared with: the page's colour, like every choice. It needs this rule to beat the
-   white the one above sets on every chip. */
-.design-chips--compare .design-chip--active {
-    background: var(--page-accent);
-    border-color: var(--page-accent);
-    color: var(--page-accent-ink);
-}
 
 /* ---- Compare mode: two read-only grids side by side ---- */
 
@@ -1528,11 +1458,6 @@ body:not(.auth-ready) .app-header { display: none; }
     outline-offset: -2px;
 }
 
-/* Slightly larger touch targets on coarse-pointer devices */
-@media (pointer: coarse) {
-    .link-designer-grid .shift-cell { height: 44px; }
-}
-
 /* Print-only design name — set by JS, names the printed sheet */
 .print-design-name { display: none; }
 
@@ -1553,7 +1478,10 @@ body:not(.auth-ready) .app-header { display: none; }
     #generatorCard, .brush-bar, .design-picker-wrap, .compare-grids-wrap,
     .btn-card-tips, .collapse-chevron, .hint,
     /* the window editor is a control: the masthead states the window */
-    #windowEditor { display: none !important; }
+    #windowEditor,
+    /* An over-length design's notice: 52px of paper, which pushed line 26 onto a second sheet (link audit, 16 Dec 2026).
+       The printed masthead says it instead, in its window line ("28 lines stored, …"): link-designer-print-masthead.js. */
+    #linksOverLengthNotice { display: none !important; }
 
     .container { display: block !important; max-width: none; }
     .card {
@@ -1686,66 +1614,29 @@ body:not(.auth-ready) .app-header { display: none; }
     font-weight: 600;
     color: var(--text-light);
 }
-.gen-td-spare { text-align: left; }
 .gen-td-spare .gen-input { margin-right: 8px; }
 .gen-td-spare .gen-td-note { display: inline; }
 
 /* ---- Line-order objectives ---- switches with a stated cost, never a blended score: they cannot
-   cost coverage, so they compete only with each other. */
-.gen-objectives {
-    border: 1px solid var(--border-light);
-    border-radius: var(--radius);
-    background: var(--surface-sunken);
-    padding: 10px 14px 12px;
-    margin: 14px 0 0;
-}
-/* The legend wears the shared `.field-eyebrow`'s values. */
-.gen-objectives legend {
-    font-size: var(--type-micro);
-    font-weight: 700;
-    color: var(--text-light);
-    padding: 0 4px;
-}
-.gen-obj-note {
-    font-size: var(--type-badge);
-    color: var(--text-light);
-    margin: 0 0 8px;
-    line-height: 1.5;
-}
+   cost coverage, so they compete only with each other. The tile, its legend and its rows are Satin's (the end of
+   this file): open rows under hairlines in a white tile, ON and OFF told apart by the TICK (owner, 16 Dec 2026 —
+   it replaced "ON is the brighter row", which fought Satin's open list). */
+.gen-obj-note { line-height: 1.5; }
 .gen-obj {
-    /* An OPTION ROW, mirroring paycalc's `.bp-mode-opt`/`.hpp-mode-opt`. The same 2px border in both
-       states, so a toggle causes no reflow. */
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
+    /* AN OPTION ROW, built as TWO PARTS (link audit, 16 Dec 2026): the LABEL holds the box, the title and the hint, and
+       the number row sits beside it, outside. A label may hold one control: wrapped round the number box as well,
+       it was invalid HTML, and a thumb that missed the box and landed on "weeks" or "days" switched the objective.
+       A grid, so the number row starts under the title: the label is a SUBGRID of its two tracks. */
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 10px;
+    align-items: start;
     font-size: var(--type-label);
     color: var(--text-dark);
     line-height: 1.35;
-    padding: 10px 12px;
-    border: 2px solid var(--border-light);
-    border-radius: var(--radius-sm);
-    background-color: var(--bg-faint);
-    cursor: pointer;
-    transition: border-color var(--dur-fast) var(--ease-standard),
-                background-color var(--dur-fast) var(--ease-standard),
-                box-shadow var(--dur-fast) var(--ease-standard);
 }
-/* Air between rows, or two checked ones read as one box. A sibling margin: a `<legend>` in a flex
-   container lays out unpredictably. */
-.gen-obj + .gen-obj { margin-top: 8px; }
-/* ON IS THE BRIGHTER ROW — check it against the SUBSTRATE. This panel is --surface-sunken, so a
-   checked row at --bg-faint dissolved into it, the default (all on) read as five empty boxes, and
-   switching an option on made it dimmer. Paycalc's options sit on a --surface card, hence theirs. */
-.gen-obj:has(input:checked) {
-    border-color: var(--primary-blue);
-    background-color: white;
-    box-shadow: var(--shadow-1);
-}
-.gen-obj:has(input:checked) .gen-obj-title { font-weight: 600; }
-@media (hover: hover) and (pointer: fine) {
-    .gen-obj:hover { border-color: var(--border-mid); }
-    .gen-obj:has(input:checked):hover { border-color: var(--primary-blue); }
-}
+.gen-obj > label { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: start; cursor: pointer; }
+.gen-obj > .gen-obj-num { grid-column: 2; }
 /* The ring goes on the ROW, the thing chosen, and the box's own is suppressed, so a keyboard user
    sees ONE (focus-ring-parity's NO_INDICATOR_EXEMPT). */
 .gen-obj:has(input:focus-visible) { outline: var(--focus-outline); outline-offset: 2px; }
@@ -1846,9 +1737,9 @@ body:not(.auth-ready) .app-header { display: none; }
     box-shadow: 0 2px 4px -2px rgba(0, 30, 60, 0.28);
 }
 
-/* 5. THE OBJECTIVE LABELS. The text is ONE element, so it wraps as a block: as a GRID every child
-   became an item and the number box dropped into the checkbox's column. */
-.gen-obj-text { flex: 1; min-width: 0; }
+/* 5. THE OBJECTIVE LABELS. The text is ONE element, so it wraps as a block in the label's second track: as items of
+   their own the words would each take a grid cell. */
+.gen-obj-text { min-width: 0; }
 .gen-obj-title { display: block; }
 /* A number gets its own line: a 40px box inside a sentence breaks the phrase wherever it lands. */
 .gen-obj-num {
@@ -2045,14 +1936,13 @@ body:not(.auth-ready) .app-header { display: none; }
 .compare-an-more[open] summary { margin-bottom: 4px; }
 
 /* ═══ THE ROW-OF-BUTTONS FAMILIES GET A THUMB-SIZED TARGET TOO ═══ (the setup buttons were 25px, Delete
-   among them). At the END by convention, before source order starts to matter; `min-height` with flex
-   centring, not padding, which would widen them. */
+   among them). Satin draws them 36px with a `::before` that reaches 44 (the end of this file); here only the
+   centring of their words. */
 @media (pointer: coarse) {
     .btn-set {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-height: 44px;
     }
     /* The compare-with names: a <button> centres its own words, so no flex (it would cost the
        ellipsis). */
@@ -2099,11 +1989,15 @@ body:not(.auth-ready) .app-header { display: none; }
  * `body.satinadmin` prefixes are kept (as the pages before it kept theirs): the page's markup carries the classes, and the
  * card pages' shared recipe (the end of shared-cards.css) is scoped the same way, as it stayed when the shared layer moved (step 10).
  * Screen first; then the Link Designer on Satin's paper, which changes how a sheet looks, never what prints.
+ *
+ * EVERY VISITOR WEARS IT: `satinlinks` is in the markup, so these rules (at (0,2,1) and up) out-rank most of the page's
+ * older ones. A state the older rules drew — a colour, a hover, a touch height, a High Contrast edge — is LOST unless it
+ * is said again here (link audit, 16 Dec 2026: the error line's red, five hovers, the 44px cells and Save, and every
+ * edge under Windows High Contrast had gone). A rule above that Satin out-ranks on screen and on paper is deleted.
  */
 @media screen {
     /* ── was design/satin/link-designer/screen.css (Satin's rules, this page's own since its move) ── */
     body.satinlinks .design-masthead { padding: 0 0 12px; margin: 0 0 12px; border: 0; border-radius: 0; background: none; box-shadow: none; border-bottom: 1px solid var(--border-light); }
-    body.satinlinks .dm-rule { display: none; }
     body.satinlinks .dm-picker { border-radius: 10px; }
     body.satinlinks .dm-eyebrow { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none; }
     body.satinlinks .dm-face-name { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; font-style: normal; letter-spacing: -0.01em; }
@@ -2123,8 +2017,8 @@ body:not(.auth-ready) .app-header { display: none; }
     body.satinlinks .dm-more { min-width: 44px; min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-weight: 700; }
     body.satinlinks .brush-bar { border: 0; border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinlinks .brush-chip { --k: var(--border-mid); --ink: var(--text-dark); border: 0; border-radius: 10px; filter: none; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); font-weight: 700; }
-    body.satinlinks .brush-chip.type-early { --k: var(--orange); --ink: var(--orange-text); }
-    body.satinlinks .brush-chip.type-late { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+    body.satinlinks .brush-chip.type-early { --k: var(--shift-early-fill); --ink: var(--shift-early-text); }
+    body.satinlinks .brush-chip.type-late { --k: var(--shift-late-fill); --ink: var(--shift-late-text); }
     body.satinlinks .brush-chip.type-spare { --k: var(--purple); --ink: var(--purple); }
     body.satinlinks .brush-chip.type-rd { background: white; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
     body.satinlinks .brush-chip--custom { background: transparent; box-shadow: none; outline: 1px dashed var(--border-mid); outline-offset: -1px; color: var(--text-mid); font-style: normal; }
@@ -2143,6 +2037,11 @@ body:not(.auth-ready) .app-header { display: none; }
     body.satinlinks .link-designer-grid .pos-num, body.satinlinks .link-designer-grid thead th.col-pos { background: var(--surface); }
     body.satinlinks .link-designer-grid .pos-num { color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; }
     body.satinlinks .link-designer-grid .shift-cell { height: 40px; }
+    /* A THUMB GETS 44px (owner, 16 Dec 2026): paint is rapid tapping, and the cell is the page's main touch control.
+       The page's own 44px rule lost to the line above when Satin became everyone's. */
+    @media (pointer: coarse) {
+        body.satinlinks .link-designer-grid .shift-cell { height: 44px; }
+    }
     body.satinlinks .shift-cell-btn { --k: var(--border-mid); --ink: var(--text-dark); border-radius: 7px; font-size: var(--type-badge); font-weight: 700; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); }
     /* A chip shows the times exactly like the cell it paints, so it takes the cell's size: left on the micro step, it
        read 12px beside 13px cells on a touch screen beside the rail, where the computer's micro step out-ranks this
@@ -2151,8 +2050,8 @@ body:not(.auth-ready) .app-header { display: none; }
     @media (min-width: 1024px) and (pointer: fine) {
         body.satinlinks .shift-cell-btn, body.satinlinks .brush-chip { font-size: var(--type-small); }
     }
-    body.satinlinks .shift-cell-btn.type-early { --k: var(--orange); --ink: var(--orange-text); }
-    body.satinlinks .shift-cell-btn.type-late { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+    body.satinlinks .shift-cell-btn.type-early { --k: var(--shift-early-fill); --ink: var(--shift-early-text); }
+    body.satinlinks .shift-cell-btn.type-late { --k: var(--shift-late-fill); --ink: var(--shift-late-text); }
     body.satinlinks .shift-cell-btn.type-night { --k: var(--night); --ink: var(--night); }
     body.satinlinks .shift-cell-btn.type-spare { --k: var(--purple); --ink: var(--purple); }
     body.satinlinks .shift-cell-btn.type-rd { background: white; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-light); }
@@ -2191,11 +2090,8 @@ body:not(.auth-ready) .app-header { display: none; }
     body.satinlinks .gen-objectives legend + * { clear: both; }
     body.satinlinks .gen-obj-note { color: var(--text-mid); font-size: var(--type-small); margin: 2px 0 6px; }
     body.satinlinks .gen-obj { padding: 12px 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--border-light); }
-    body.satinlinks .gen-obj + .gen-obj { margin-top: 0; }
-    body.satinlinks .gen-obj:has(input:checked) { background: none; box-shadow: none; border-color: var(--border-light); }
     body.satinlinks .gen-obj:has(input:focus-visible) { outline-offset: -2px; border-radius: 10px; }
     body.satinlinks .gen-obj-title { color: var(--primary-blue); font-weight: 700; }
-    body.satinlinks .gen-obj:has(input:checked) .gen-obj-title { font-weight: 700; }
     body.satinlinks .gen-input-inline, body.satinlinks .gen-objectives input[type="number"] { border: var(--field-border); border-radius: var(--radius-field); }
     body.satinlinks .btn-set { position: relative; min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px; box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
     body.satinlinks .btn-set::before { content: ''; position: absolute; inset: -4px -2px; }
@@ -2218,6 +2114,8 @@ body:not(.auth-ready) .app-header { display: none; }
     body.satinlinks #linksSaveBtn { border: 0; border-radius: var(--radius-button); box-shadow: none; opacity: 1; background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; padding: 0 18px; }
     body.satinlinks #linksSaveBtn:disabled { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); }
     body.satinlinks .link-designer-save-status { font-size: var(--type-small); line-height: 1.4; color: var(--text-mid); }
+    /* "Not saved — …" is the error's ink (Satin §6): at the grey above, a refused save read as an ordinary note. */
+    body.satinlinks .link-designer-save-status.err { color: var(--error-text); }
     body.satinlinks .link-designer-summary { gap: 6px; }
     body.satinlinks .dm-title { padding-left: 0; padding-right: 0; }
     body.satinlinks .dm-bottom { padding-left: 0; padding-right: 0; }
@@ -2229,8 +2127,7 @@ body:not(.auth-ready) .app-header { display: none; }
     body.satinlinks .link-designer-save-row { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
     body.satinlinks .link-designer-empty-panel { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; justify-items: start; column-gap: 12px; row-gap: 2px; min-height: 0; padding: 10px 12px; margin: 0; border-radius: 14px; text-align: left; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
     body.satinlinks .link-designer-empty-panel .link-designer-empty-icon { grid-row: span 2; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; margin: 0; font-size: var(--type-medium); background: white; box-shadow: inset 0 0 0 1px var(--border-light); opacity: 1; }
-    body.satinlinks .link-designer-empty-panel .link-designer-empty-title, body.satinlinks .link-designer-empty-panel .link-designer-empty-msg { margin: 0; max-width: none; text-align: left; }
-    body.satinlinks .link-designer-empty-panel .link-designer-empty-title { color: var(--primary-blue); font-size: var(--type-body); }
+    body.satinlinks .link-designer-empty-panel .link-designer-empty-msg { margin: 0; max-width: none; text-align: left; }
     body.satinlinks .link-designer-empty-panel .link-designer-empty-msg { color: var(--text-mid); font-size: var(--type-small); }
     body.satinlinks .link-designer-empty-state { padding: 10px 0 14px; gap: 8px; }
     body.satinlinks .link-designer-empty-state .link-designer-empty-icon { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: var(--type-xl); opacity: 1; background: color-mix(in oklab, var(--purple) 12%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--purple) 40%, white); }
@@ -2241,9 +2138,8 @@ body:not(.auth-ready) .app-header { display: none; }
     body.satinlinks .design-masthead.is-empty { padding-bottom: 0; border-bottom: 0; margin-bottom: 0; }
     body.satinlinks .picker-opt-name { display: inline-block; }
     body.satinlinks .picker-group[aria-label^="Early"] .picker-opt-name, body.satinlinks .picker-group[aria-label^="Late"] .picker-opt-name, body.satinlinks .picker-opt[data-value="RD"] .picker-opt-name, body.satinlinks .picker-opt[data-value="SPARE"] .picker-opt-name { --k: var(--border-mid); --ink: var(--text-dark); padding: 3px 9px; border-radius: 7px; font-weight: 700; font-variant-numeric: tabular-nums; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); }
-    body.satinlinks .picker-group[aria-label^="Early"] .picker-opt-name { --k: var(--orange); --ink: var(--orange-text); }
-    body.satinlinks .picker-group[aria-label^="Late"] .picker-opt-name { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
-    body.satinlinks .picker-group[aria-label^="Late"] .picker-opt[data-value^="21"] .picker-opt-name, body.satinlinks .picker-group[aria-label^="Late"] .picker-opt[data-value^="22"] .picker-opt-name, body.satinlinks .picker-group[aria-label^="Late"] .picker-opt[data-value^="23"] .picker-opt-name, body.satinlinks .picker-group[aria-label^="Late"] .picker-opt[data-value^="00"] .picker-opt-name, body.satinlinks .picker-group[aria-label^="Late"] .picker-opt[data-value^="01"] .picker-opt-name, body.satinlinks .picker-group[aria-label^="Late"] .picker-opt[data-value^="02"] .picker-opt-name, body.satinlinks .picker-group[aria-label^="Late"] .picker-opt[data-value^="03"] .picker-opt-name { --k: var(--night); --ink: var(--night); }
+    body.satinlinks .picker-group[aria-label^="Early"] .picker-opt-name { --k: var(--shift-early-fill); --ink: var(--shift-early-text); }
+    body.satinlinks .picker-group[aria-label^="Late"] .picker-opt-name { --k: var(--shift-late-fill); --ink: var(--shift-late-text); }
     body.satinlinks .picker-opt[data-value="SPARE"] .picker-opt-name { --k: var(--purple); --ink: var(--purple); }
     body.satinlinks .picker-opt[data-value="RD"] .picker-opt-name { background: white; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
     body.satinlinks .dm-menu-btn--primary .dm-menu-ic { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--primary-blue); }
@@ -2269,7 +2165,9 @@ body:not(.auth-ready) .app-header { display: none; }
     body.satinlinks #linksImportContent .dialog-actions { margin-top: 4px; }
     @media (max-width: 767px) {
         body.satinlinks .link-designer-save-row { gap: 8px 10px; padding-top: 8px; margin-top: 10px; }
-        body.satinlinks .link-designer-save-row .btn-save, body.satinlinks .link-designer-save-row .btn-print-design { min-height: 44px; padding: 0 14px; }
+        /* #linksSaveBtn BY ITS ID: the 40px rule above names it so, and as `.btn-save` this lost to it, so a phone's Save
+           stood 40px beside Print's 44 (link audit, 16 Dec 2026). */
+        body.satinlinks .link-designer-save-row #linksSaveBtn, body.satinlinks .link-designer-save-row .btn-print-design { min-height: 44px; padding: 0 14px; }
         body.satinlinks .link-designer-save-meta { min-width: 0; flex: 1 1 110px; gap: 0; font-size: var(--type-badge); line-height: 1.4; }
         body.satinlinks .link-designer-last-saved { font-size: var(--type-badge); }
         body.satinlinks .link-designer-summary { gap: 4px 5px; }
@@ -2281,12 +2179,47 @@ body:not(.auth-ready) .app-header { display: none; }
        computer's type step still wins (shared.css's selector out-ranks this one). */
     body.satinlinks { --type-micro: var(--type-badge); }
     body.satinlinks .cov-heat-day { white-space: nowrap; }
+    /* A MOUSE GETS HOVER — the thing's own colour a shade deeper (Satin §7). The page's own hover rules lost to Satin's
+       faces on these, so they answered a pointer with nothing (link audit, 16 Dec 2026). A chosen control is never
+       repainted (css-tokens.md). */
+    @media (hover: hover) and (pointer: fine) {
+        body.satinlinks .dm-more:hover:not(:disabled), body.satinlinks .btn-print-design:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+        body.satinlinks #genApplyBtn:hover:not(:disabled) { background: var(--primary-blue-dark); }
+        body.satinlinks .design-chips--compare .design-chip:not(.design-chip--active):hover { background: color-mix(in srgb, var(--primary-blue) 12%, white); }
+        body.satinlinks .check-quiet-summary:hover { background: color-mix(in oklab, var(--primary-blue) 5%, var(--surface-sunken)); border-radius: 14px; }
+        body.satinlinks .check-quiet[open] > .check-quiet-summary:hover { border-radius: 14px 14px 0 0; }
+        /* An objective's row is flat (its tick is the state), so the pointer reaches its BOX: the box's own hover when
+           off, its fill a shade deeper when on. */
+        body.satinlinks .gen-obj > label:hover input[type="checkbox"]:not(:checked):not(:disabled) { border-color: var(--check-fill); }
+        body.satinlinks .gen-obj > label:hover input[type="checkbox"]:checked { --check-fill: var(--primary-blue-dark); }
+    }
+    /* THE STATUS IS NEVER CUT (a phone at larger text: "Saved 15 June…" at 320px ×1.3 and 360px ×1.5, link audit,
+       16 Dec 2026). The meta already wraps the status under the name, but Save and ··· kept their width beside it; now,
+       when the status alone will not fit beside them, they take a row of their own, at the right. At the ordinary size
+       nothing moves. */
+    @media (max-width: 759px) {
+        body.satinlinks .dm-bottom { flex-wrap: wrap; row-gap: 8px; }
+        body.satinlinks .dm-meta { flex: 1 1 0; min-width: min-content; }
+        body.satinlinks .dm-actions { margin-left: auto; }
+    }
+}
+
+/* ══ IN A FORCED-COLOURS THEME (Windows High Contrast; the station PCs run Windows) ══════════════════════════════════════
+ * The theme paints every fill as Canvas and drops every box-shadow, and Satin draws its buttons as fills on `border: 0`
+ * and its tiles' edges as inset shadows, so Save, Print, ···, ✎, Build, the setup buttons, the paint chips and every
+ * grid cell were bare words, the grid with no cell edges at all (link audit, 16 Dec 2026; Build's shared edge,
+ * shared-cards.css, lost to `#genApplyBtn { border: 0 }`). A real 1px border in the theme's own colours: ButtonText round
+ * a control, CanvasText round a tile or box. System colours only (native-surface-parity contract 14); the chosen
+ * paint chip keeps shared.css's Highlight ring as well. Held by e2e/forced-colors.spec.js → "the Link Designer". */
+@media (forced-colors: active) {
+    body.satinlinks :is(.btn-save, .btn-print-design, .dm-more, .dm-icon-btn, .dm-chev, .btn-set, .brush-chip, .btn-action, .link-designer-empty-actions > .btn-text-link, #genApplyBtn, #linksSaveBtn) { border: 1px solid ButtonText; }
+    body.satinlinks :is(.shift-cell-btn, .design-chips--compare .design-chip, .sum-chip, .dm-status, .check-row, .check-quiet, .compare-picker-row, .compare-summary, .compare-col-head, .gen-objectives, .brush-bar, .link-designer-empty-panel) { border: 1px solid CanvasText; }
 }
 
 /* ══ THE LINK DESIGNER'S PRINTED SHEET, IN SATIN (owner, 9 Dec 2026: "Presumably we will need to update the style of the
    output sheets in links … Everything must move forward into the satin design"). Everything above is screen only; this is
-   the paper, for a page wearing Satin (body.satinlinks). Today's sheet stays today's for everyone else. The page's own
-   print rules (link-designer.css) still decide what prints and where the pages break; this changes only how it looks:
+   the paper, which every visitor's page wears (`satinlinks` is in the markup). The page's own print rules (above) still
+   decide what prints and where the pages break; this changes only how it looks:
      · the masthead: the design's name the title, navy, over a hairline in the page's purple — no rounded card box;
      · the grid: the month's tiles — each shift its kind's tint, edge and ink, Rest paper outlined, Spare purple — two
        points apart across and one down (the one-sheet fit), on white paper, not a ruled table of flat fills;
@@ -2299,13 +2232,16 @@ body:not(.auth-ready) .app-header { display: none; }
     /* THE WHOLE ROTATION ON ONE A4 LANDSCAPE SHEET (718px printable). Tiles 2px apart cost a gap per row that the
        collapsed borders did not, and the sheet measured 782px. The grid card has no header on paper, so its section's
        12px above and below go; the rows are tiles 1px apart, 2px across; and a tile with no border holds two 8px lines
-       (18.4px) at 20px. Measured at 703px; re-measure if the rotation, the cell font or the masthead changes. */
+       (18.4px) at 19px. MEASURED AT THE A4 WIDTH (1047px), the width the sheet is laid out at: at 20px a plain design
+       came to 696px, and an over-length, unsaved design with a 100-character name to 723 — its last lines on a second
+       sheet (link audit, 16 Dec 2026). At 19px: 670 and 697. Re-measure if the rotation, the cell font or the masthead
+       changes; e2e/link-designer.spec.js measures the worst case. */
     body.satinlinks #linksGridCard .card-collapsible-body { padding-top: 0; padding-bottom: 0; }
     body.satinlinks .card-header h2 { color: var(--primary-blue); }
     body.satinlinks .print-design-name { border-bottom: 2px solid color-mix(in oklab, var(--purple) 46%, white); padding-bottom: 5px; }
     body.satinlinks .print-design-title { color: var(--primary-blue); font-size: var(--type-medium); letter-spacing: -0.01em; }
     body.satinlinks .link-designer-grid { border-collapse: separate; border-spacing: 2px 1px; }
-    body.satinlinks .link-designer-grid .shift-cell { height: 20px; }
+    body.satinlinks .link-designer-grid .shift-cell { height: 19px; }
     body.satinlinks .link-designer-grid :is(th, td) { border: 0; }
     body.satinlinks .link-designer-grid thead th { background: white; color: var(--text-mid); box-shadow: 0 1px 0 var(--border-light); }
     body.satinlinks .link-designer-grid :is(.pos-num, thead th.col-pos, tfoot td) { background: white; }
@@ -2317,8 +2253,8 @@ body:not(.auth-ready) .app-header { display: none; }
         background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
         color: var(--ink);
     }
-    body.satinlinks .shift-cell-btn.type-early { --k: var(--orange);   --ink: var(--orange-text); }
-    body.satinlinks .shift-cell-btn.type-late  { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+    body.satinlinks .shift-cell-btn.type-early { --k: var(--shift-early-fill); --ink: var(--shift-early-text); }
+    body.satinlinks .shift-cell-btn.type-late  { --k: var(--shift-late-fill);  --ink: var(--shift-late-text); }
     body.satinlinks .shift-cell-btn.type-night { --k: var(--night);    --ink: var(--night); }
     body.satinlinks .shift-cell-btn.type-spare { --k: var(--purple);   --ink: var(--purple); }
     body.satinlinks .shift-cell-btn.type-rd    { background: white; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-light); }

@@ -38,7 +38,12 @@ describe('one cell — where a proposal loses a duty', () => {
     test('a rest day, a spare day and an empty cell each land somewhere real', () => {
         for (const t of ['RD', 'rd', 'Rest', 'REST DAY', 'R']) assert.equal(parseCell(t).value, 'RD', t);
         for (const t of ['SP', 'spare', 'Cover', 'S']) assert.equal(parseCell(t).value, 'SPARE', t);
-        assert.equal(parseCell('OFF').value, 'OFF', 'OFF is its own value, not folded into RD');
+        // OFF folds into RD and says so (16 Dec 2026): kept as its own value, Compare outlined it as a difference
+        // from a painted RD, on two cells that both read "RD".
+        for (const t of ['OFF', 'off', 'O']) {
+            assert.equal(parseCell(t).value, 'RD', t);
+            assert.match(String(parseCell(t).assumed), new RegExp(`“${t}” read as RD`));
+        }
         // An empty cell is the commonest cell on a roster sheet and means nothing is worked.
         for (const t of ['', '   ', null, undefined]) assert.equal(parseCell(t).value, 'RD', JSON.stringify(t));
     });

@@ -6,7 +6,7 @@
  * revoked session leaving a page whose every save failed).
  *
  * `warnOnUnload(isDirty)` — the browser's "Leave site?" for unsaved work; stands down once a sign-out has
- * been ANSWERED.
+ * been ANSWERED, and for an update reload the page has asked about (`reloadKeepingDraft`, which keeps the draft).
  * `askBeforeLeavingByDrawer(isDirty)` — the same question IN the page before a drawer or About link leaves
  * (phones never show the browser's). `leaveAfterAsking` asks it for one control; `LEAVE_ANSWERED` says
  * another surface asked.
@@ -47,7 +47,8 @@ import { writesInFlight } from './slow-save.js';
 /** Set once a sign-out or a leave has been answered, so `warnOnUnload` does not ask a second time and
  *  `keepDraftWhenHidden` keeps nothing of the work the member chose to leave. */
 let _leaving = false;
-/** Set when the page reloads because the IDENTITY changed under it (`reloadIfRestoredForSomeoneElse`).
+/** Set when the page reloads with no leave answered: the IDENTITY changed under it
+ *  (`reloadIfRestoredForSomeoneElse`), or an update reload the page has already asked about (`reloadKeepingDraft`).
  *  That reload must not be stoppable — "Stay" kept a page up for somebody who had signed out in another
  *  tab — but nobody answered a leave, so a draft is still kept (`_leaving` is not). */
 let _identityReload = false;
@@ -174,6 +175,19 @@ export async function leaveAfterAsking(isDirty, go) {
 function leaveNow(go) {
     _leaving = true;
     go();
+}
+
+/**
+ * Reload for an UPDATE the page has just asked about and promised keeps the work (the Link Designer's "Update
+ * available → Reload"): the browser's "Leave site?" stands aside, because a second question, in the browser's words
+ * and saying the changes "may not be saved", contradicted the first. NOT a leave: nobody chose to throw the work away,
+ * so the draft is still kept on the way out — `_identityReload`'s meaning, never `_leaving`'s, and never
+ * `LEAVE_ANSWERED`, which would forget the very draft the question promised to keep.
+ * @param {() => void} [reload]
+ */
+export function reloadKeepingDraft(reload = () => window.location.reload()) {
+    _identityReload = true;
+    reload();
 }
 
 /**

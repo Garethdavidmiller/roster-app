@@ -13,6 +13,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { printMastheadHtml } from '../link-designer-print-masthead.js';
 import { DEFAULT_WINDOW } from '../link-designer-window.js';
+import { ROTATING_LINES } from '../link-designer-design.js';
 import { formatDayMonthYear } from '../date-format.js';
 
 const NOW = new Date(2026, 11, 1, 9, 7);
@@ -38,6 +39,14 @@ describe('printMastheadHtml', () => {
         assert.match(html({ dirty: true, proposal: { ref: 'P3' } }), /Shortlisted proposal P3, built into the app · includes unsaved changes · /);
     });
 
+    test('a save QUEUED in this browser never prints a saver and a date the server may never hold (16 Dec 2026)', () => {
+        const h = html({ queued: true });
+        assert.match(h, /Saved in this browser only — not yet on the server · Printed /);
+        assert.doesNotMatch(h, /Last saved by/);
+        assert.match(html({ queued: true, dirty: true }), /Saved in this browser only — not yet on the server · includes unsaved changes · /);
+        assert.match(html({ queued: true, proposal: { ref: 'P3' } }), /Shortlisted proposal P3/, 'a proposal is never a queued save');
+    });
+
     test('a proposal says it is built into the app, never who last saved it', () => {
         const h = html({ proposal: { ref: 'P3' } });
         assert.match(h, /Shortlisted proposal P3, built into the app · /);
@@ -53,6 +62,17 @@ describe('printMastheadHtml', () => {
         assert.doesNotMatch(html(), /\(moved\)/);
         const moved = { ...DEFAULT_WINDOW, monSat: { start: '05:00', end: '23:30' } };
         assert.match(html({ staffedWindow: moved }), /Staffed window: [^<]*\(moved\)<\/span>$/);
+    });
+
+    // An over-length design's notice does not print (its 52px put the last lines on a second sheet), so the paper says
+    // it here, on the window line it already has (link audit, 16 Dec 2026).
+    test('a design holding MORE lines than the rotation says so; one at the rotation, or under it, says nothing', () => {
+        const held = ROTATING_LINES + 2;
+        assert.match(html({ heldLines: held }),
+            new RegExp(`Staffed window: [^<]* · ${held} lines stored: lines ${ROTATING_LINES + 1}–${held} are not shown or counted here</span>$`));
+        assert.doesNotMatch(html({ heldLines: ROTATING_LINES }), /lines stored/);
+        assert.doesNotMatch(html({ heldLines: 3 }), /lines stored/);
+        assert.doesNotMatch(html(), /lines stored/, 'no count given: nothing said');
     });
 
     test('names are escaped, and an unnamed design is "Link design"', () => {

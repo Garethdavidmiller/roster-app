@@ -369,8 +369,9 @@ function _hours55(mins) {
  * adjust, and counting across it inflates the figure on any pattern with scattered rest days (roughly triple on the
  * current link). **Confirm which reading applies before relying on the number.**
  * @param {Array<{shift:any, line:number, day:string}>} seq
+ * @param {number} [thresholdMinutes] - FF19's threshold, the generator's wave span; a test may pass another
  */
-export function startTimeJumps(seq, thresholdMinutes = 120) {
+export function startTimeJumps(seq, thresholdMinutes = GENTLE_THRESHOLD_MINUTES) {
     const n = seq.length;
     const out = [];
     for (let i = 0; i < n; i++) {
@@ -661,16 +662,19 @@ export function assessFatigue(patterns, lines = ROTATING_LINES, { window: win } 
     // a factor that cannot be computed gets no tick.
 
     const ff13 = runDesignChecks(patterns, lines).turnarounds;
-    const worst = Math.min(...ff13.map(t => t.restMinutes));   // read only when there is one
+    // Only asked when there is a turnaround: over none, the minimum is Infinity and the sentence is about nothing.
     // A negative shortest rest is an OVERLAP (a duty past midnight into a next-day start before its own
     // finish) and is said as one — as a signed figure it read "-2h -30m" for 1h 30m.
-    const shortest = worst < 0
-        ? `Two consecutive duties overlap: the second starts ${_hm(-worst)} before the first ends.`
-        : `Shortest rest between consecutive duties is ${_hm(worst)}.`;
+    const shortest = () => {
+        const worst = Math.min(...ff13.map(t => t.restMinutes));
+        return worst < 0
+            ? `Two consecutive duties overlap: the second starts ${_hm(-worst)} before the first ends.`
+            : `Shortest rest between consecutive duties is ${_hm(worst)}.`;
+    };
     add({ code: 'FF13', family: 'Intervals between duties', title: 'Less than 12h rest in any 24h',
         status: ff13.length ? 'present' : 'clear', value: ff13.length, threshold: `${MIN_REST_MINUTES / 60}h`,
         detail: ff13.length
-            ? `${shortest} Same finding as the short-turnaround check above — one rule, reported twice.`
+            ? `${shortest()} Same finding as the short-turnaround check above — one rule, reported twice.`
             : `Every pair of consecutive duties has at least ${MIN_REST_MINUTES / 60} hours between them. Same rule as the short-turnaround check above.` });
 
     return {

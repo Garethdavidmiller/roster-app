@@ -76,8 +76,9 @@ The short list, for someone about to change something. Each states WHAT must hol
 - **The bin is PERMANENT** (owner, 19 Sep 2026): nothing expires a design, and **a countdown in copy is
   a promise — show none**. If expiry is ever wanted, it is a scheduled Cloud Function on SERVER time.
 - **Delete is a soft-delete MERGE inside a transaction**; a save against a design someone else deleted
-  never resurrects it (`deleted-elsewhere`, "Save mine as new"); "Remove for good" re-reads the server
-  in a transaction, and the rules require `deletedAt` for a hard delete.
+  never resurrects it (`deleted-elsewhere`, "Save mine as new"), and the rules refuse one queued offline
+  (`linkUnbinOk`); "Remove for good" re-reads the server in a transaction, and the rules require
+  `deletedAt` for a hard delete.
 - **`isDeleted` tests for the KEY**, not a usable timestamp — an unresolved `deletedAt` is still deleted.
 
 ## The page
@@ -87,7 +88,8 @@ The short list, for someone about to change something. Each states WHAT must hol
 - **The orientation panel opens on a device's first visit and NEVER expires** — its audience is
   whoever arrives next. **Do not add an expiry.** `#linksHowBtn` reopens it from the About panel, not
   from a control of its own, and it closes the About panel before opening (two overlays share one
-  Escape).
+  Escape). **The paused page hides that row** — it explains a workspace nobody can use, and nothing
+  there wires it.
 - **The workspace is used on a PHONE as well as a desktop** (owner, Sep 2026): a change is not finished
   when it looks right at 1280. The page never scrolls sideways at 390px; `.link-designer-save-meta` stays on a
   phone (who last saved a shared design is what an editor needs); **do not design against the iPhone
@@ -107,8 +109,8 @@ work, so "changes will be lost" would warn about the wrong outcome.
 
 - **Every key `docPayload` emits must be in the rules' `hasOnly` list, and the rules ship FIRST** — an
   extra key permission-denies every save on every device until they catch up.
-- **The legacy singleton `linkDesigns/combined-28` is never written to**, and its migration gate ("a
-  collection that has never held a design, live OR binned") is never loosened to "no live design".
+- **The legacy singleton `linkDesigns/combined-28` is never written to**: its migration is retired (16
+  Dec 2026), and it is read past like any nameless document. Do not add one back.
 - **Every doc ↔ object conversion is `link-designer-design-doc.js`**: every shape carries `window`; only what
   arrives from Firestore is normalised; the working copy DEEP copies its patterns.
 - **`link-designer-design.js` imports nothing at all**, so the maths loads anywhere; the generator
@@ -189,6 +191,9 @@ one hid Try again.
 - **Which construction ran is REPORTED, never silent.** Do not add back `buildDefaultDesign`,
   `initFromRosters` or `resetFromRosters`. **Interleaving the waves inside the generator is a
   WON'T-DO** (measured): the generator owns the SHAPE, `link-designer-adjacency.js` the ORDER.
+- **A settled week rotates FORWARD** (16 Dec 2026): a late wave is walked latest first, so no default
+  build has FF17 (backward rotation); an early wave stays earliest first, or seven early starts run
+  in a row. Measured in `link-designer-generate.js`; pinned by `link-designer-default-targets.test.mjs`.
 - **Line order: switches, not a formula** (owner, Aug 2026) — each switch shows what it cost, and
   everything off leaves the order alone. **`variety` stays ON by default** (the owner called months of
   mornings "a bit excessive and would be unpopular"). A spare week is never a gentle transition.
@@ -215,8 +220,8 @@ ONE `.link-designer-desc` sentence (an e2e measures it); everything else is the 
 The measured rules are the reference's "Generator layout". The ones most easily undone: the iOS
 focus-zoom guard comes AFTER the rule it beats; every sticky cell needs an OPAQUE fill; the card has
 ONE left edge; **do not "fix" the narrow table header with `overflow-y: visible`**; the objectives are
-option rows shared with paycalc's — **do not re-create a page-local variant** — and ON is the BRIGHTER
-row against the sunken fieldset.
+option rows shared with paycalc's — **do not re-create a page-local variant** — and **the TICK is the state**
+(owner, 16 Dec 2026); the number box sits outside the row's label.
 
 ## Line numbering — the full rotation
 
@@ -245,17 +250,20 @@ transaction waits for this device's own queued writes and is handed the design's
 
 - **Consent is per VERSION**, and **"Saving" is PER DESIGN** (`savingKeys`).
 - **A queued save does not say "✓ Saved"** — it says it is saved in this browser, without the success
-  colour, and its copy is kept until the server confirms it. A refused first save made NOTHING, so it
-  never reads "Saved".
+  colour, and its copy is kept until the server confirms it — **a queued new design, copy or import
+  too** (16 Dec 2026): a copy holds the work moved out of its clean original. A refused first save made
+  NOTHING, so it never reads "Saved".
 - **`dirty` clears only if nothing was edited while the save was in flight.**
 - **Accepted limit**: two devices under the same display name do not conflict-prompt with the baseline
   unknown.
+- **Accepted limit while paused** (16 Dec 2026): the rules compare no revisions, so a queued save
+  replaces a colleague's later one unasked. Before unpausing, make the rules check its base revision.
 
 ## Print
 
 - **The whole rotation lands on ONE A4 landscape sheet** — re-measure if the rotation, the cell font or
-  the masthead changes. **The grid card does NOT get `break-inside: avoid`**; coverage and the triage
-  block do.
+  the masthead changes, **at 1047px, A4's printable width**. **The grid card does NOT get `break-inside:
+  avoid`**; coverage and the triage block do.
 - **The masthead says "· includes unsaved changes" when the sheet is not the saved design** — the sheet
   goes to the assessing manager; do not remove it.
 - In a home-screen app on iOS `window.print()` does nothing, so Print goes through `printOrExplain`.

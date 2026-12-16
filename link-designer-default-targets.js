@@ -72,7 +72,9 @@ export const SATURDAY_TURNS = 14;
 /** People working a Sunday. Owner's figure (RULES.md S4). Outside the contracted measure. */
 export const SUNDAY_TURNS = 10;
 
-/** Mean days a week a working line is on duty Mon–Sat: 89 duties over 21 working lines. */
+/** Mean days a week a working line is on duty Mon–Sat — the owner's "4.2": the table's 89 Monday–Saturday duties
+ *  over the working lines (the rotation less `DEFAULT_COVER_WEEKS`). Pinned against the table AND against what the
+ *  generator builds from it, the figure the per-line totals show (`lineTotals`). */
 export const TARGET_DAYS_PER_WEEK = 89 / 21;
 
 /**

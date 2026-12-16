@@ -37,6 +37,9 @@ global.document = /** @type {any} */ ({ getElementById: (/** @type {string} */ i
 /** @type {boolean} */ let _confirmAnswer = true;
 /** Every confirm's message, in order. @type {string[]} */ let _confirmed = [];
 mock.module('../firebase-client.js', { namedExports: { serverTimestamp: () => 'SERVER_TS' } });
+// page-session.js loads the session machinery; the library needs only its discard question, the same words.
+const DISCARD_QUESTION = Object.freeze({ title: 'Discard your unsaved changes?', message: 'They will be lost if you move on now.', confirmLabel: 'Discard changes', cancelLabel: 'Keep editing', danger: true });
+mock.module('../page-session.js', { namedExports: { DISCARD_QUESTION } });
 mock.module('../overlay.js', {
     namedExports: {
         // Runs the lifecycle callbacks a real lightbox runs, so a panel's open/closed state is real.
@@ -50,7 +53,7 @@ const { PROPOSALS, proposalDisplayName } = await import('../link-designer-propos
 const { OLDER_BEFORE } = await import('../link-designer-shortlist.js');
 
 /** A recording store and context.
- *  @param {{ restore?: Function, create?: Function, purge?: Function, binIfStill?: Function, activeId?: () => any, kept?: boolean, loadFailed?: () => boolean }} [over] */
+ *  @param {{ restore?: Function, create?: Function, purge?: Function, binIfStill?: Function, activeId?: () => any, kept?: boolean, loadFailed?: () => boolean, isLoading?: () => boolean }} [over] */
 function setup(over = {}) {
     _els = {};
     _confirmAnswer = true;
@@ -83,6 +86,7 @@ function setup(over = {}) {
         markQueued: (id) => { calls.queued.push(id); calls.seq.push(`queued:${id}`); },
         ...(over.activeId ? { activeId: over.activeId } : {}),
         ...(over.loadFailed ? { loadFailed: over.loadFailed } : {}),
+        ...(over.isLoading ? { isLoading: over.isLoading } : {}),
     });
     return { lib, calls, designs, setOpen: (/** @type {boolean} */ v) => { open = v; }, setDirty: (/** @type {boolean} */ v) => { dirty = v; } };
 }
@@ -238,6 +242,28 @@ describe('import: check first, then save as a NEW design', () => {
         assert.equal(el('linksImportText').value, '', 'with the list in, the panel opens');
     });
 
+    test('while the designs are still LOADING, Import opens nothing — never resting on the shut ··· button (16 Dec 2026)', async () => {
+        let loading = true;
+        const { lib } = setup({ isLoading: () => loading });
+        el('linksImportText').value = 'left over';
+        await lib.openImport();
+        assert.equal(el('linksImportText').value, 'left over', 'the panel was not reset or opened');
+        assert.deepEqual(_confirmed, [], 'nothing was asked either');
+        loading = false;
+        await lib.openImport();
+        assert.equal(el('linksImportText').value, '', 'with the list in, the panel opens');
+    });
+
+    test('a name the reader TYPED is kept — the pasted one fills only an empty field', async () => {
+        // The comment beside the line stated this; nothing tested it (a mutation removing the guard stayed green).
+        const { lib } = setup();
+        await lib.openImport();
+        el('linksImportName').value = 'My name for it';
+        el('linksImportText').value = GOOD;
+        await fire('linksImportCheck', 'click');
+        assert.equal(el('linksImportName').value, 'My name for it');
+    });
+
     test('with unsaved work open, a declined confirm opens nothing', async () => {
         const { lib, setDirty } = setup();
         setDirty(true);
@@ -245,6 +271,10 @@ describe('import: check first, then save as a NEW design', () => {
         el('linksImportText').value = 'left over';
         await lib.openImport();
         assert.equal(el('linksImportText').value, 'left over', 'the panel was not reset or opened');
+        assert.deepEqual(_confirmed, [DISCARD_QUESTION.message], 'the page\'s one discard question');
+        // …and the mock's words are page-session.js's own, so the copy above cannot drift from them.
+        const src = (await import('node:fs')).readFileSync(new URL('../page-session.js', import.meta.url), 'utf8');
+        assert.ok(src.includes(`title: '${DISCARD_QUESTION.title}'`) && src.includes(`message: '${DISCARD_QUESTION.message}'`));
     });
 });
 
@@ -460,6 +490,22 @@ describe('Keep only the shortlist keeps edits made while its moves run', () => {
         await settle();
         assert.deepEqual(s.calls.seq, ['snapshot', 'move', 'removed']);
         assert.deepEqual(s.calls.marks, [{ taken: 1 }], 'the removal is told where the page stood');
+    });
+    test('a second press while the moves are still running is refused — it would list designs already on their way', async () => {
+        // `keeping` stated this and nothing tested it (a mutation removing it stayed green, link audit 16 Dec 2026).
+        let release = () => {};
+        const held = new Promise(r => { release = () => r('moved'); });
+        const s = setup({ activeId: () => null, binIfStill: async () => { s.calls.seq.push('move'); return held; } });
+        s.designs.push(OLD);
+        await fire('keepShortlistBtn', 'click');
+        await settle();
+        assert.equal(_confirmed.length, 1, 'premise: the first press asked');
+        await fire('keepShortlistBtn', 'click');
+        await settle();
+        assert.equal(_confirmed.length, 1, 'the second press asked nothing');
+        assert.deepEqual(s.calls.seq.filter(x => x === 'move'), ['move'], 'and moved nothing');
+        release();
+        await settle();
     });
     test('the removal is handed exactly the designs that MOVED — a skipped one stays in the list', async () => {
         const s = setup({ activeId: () => null, binIfStill: async (/** @type {string} */ id) => (id === 'old1' ? 'moved' : 'skipped') });

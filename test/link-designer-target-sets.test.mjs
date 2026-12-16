@@ -75,6 +75,20 @@ describe('targetSetFromDoc — a set loads whole, or not at all', () => {
         assert.equal(targetSetFromDoc('s1', negative), null);
     });
 
+    test('a NIGHT or WRAPPING time refuses the set, though it has the shape of a time (generator audit, 16 Dec 2026)', () => {
+        // The generator builds nights without complaint and the rules check nothing inside `slots`, so a
+        // crafted "22:00-06:00" here once loaded, built seven night duties, and broke "no night time is
+        // offered anywhere". Refused whole (invariant 9), as a row of nonsense is.
+        for (const time of ['22:00-06:00', '03:00-11:00', '20:00-04:00', '6:20-14:20']) {
+            const bad = { ...GOOD, slots: [...GOOD.slots, { time, weekday: 1, sat: 0, sun: 0 }] };
+            assert.equal(targetSetFromDoc('s1', bad), null, time);
+        }
+        // And a table holding one is refused before it is written, so nothing the reader would skip is saved.
+        const night = { time: '22:00-06:00', weekday: 1, sat: 0, sun: 0 };
+        assert.match(targetSetProblem({ slots: [GOOD.slots[0], night], spareLines: 4 }) ?? '', /“22:00-06:00” can't go in a staffing setup/);
+        assert.equal(targetSetProblem({ slots: GOOD.slots, spareLines: 4 }), null);
+    });
+
     test('a set with NO OWNER is refused — createdBy is the key the whole feature turns on', () => {
         assert.equal(targetSetFromDoc('s1', { ...GOOD, createdBy: '' }), null);
         const { createdBy, ...rest } = GOOD;

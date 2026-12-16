@@ -109,7 +109,7 @@ export const CARD_TIPS = {
             { icon: '🏢', html: '<strong>Company limits</strong> — the longest run of working days, and the contracted days a year. Each row says whether this design meets the limit — met as well as breached — and names its source.' },
             { icon: '🩺', html: '<strong>Fatigue factors</strong> — the good-practice list from the Office of Rail and Road (ORR), grouped in its own families, with rows marked <strong>MRSF</strong>: those come from the ORR\'s own guidance, <em>Managing rail staff fatigue</em> (MRSF). They report which factors a pattern <strong>features</strong>: they are not pass/fail limits, and nothing here approves a design. A <strong>standing</strong> factor comes with the operation itself — every 06:20 start, say — so it is counted apart from the rest.' },
             { icon: '📏', html: '<strong>For comparison — today\'s link</strong> — the same factors measured on the roster in use now, so a figure can be read against the link it would replace.' },
-            { icon: '🔄', html: 'Checks cover the <em>rotation</em>, not a single week — turnarounds and run lengths wrap across line boundaries.' },
+            { icon: '🔃', html: 'Checks cover the <em>rotation</em>, not a single week — turnarounds and run lengths wrap across line boundaries.' },
         ]}],
     },
     'link-designer-generator': {
@@ -132,7 +132,7 @@ export const CARD_TIPS = {
             // The prose that led the card until v22.32 — see the module header. A restatement of
             // link-designer-default-targets.js's header; when that table changes, change this.
             { heading: 'The default table', items: [
-                { icon: '🚆', html: 'A new design starts from a table built against the <strong>December 2026 train service</strong>, not from today\'s roster. <strong>↺ Copy staffing from today\'s roster</strong> swaps in what the current roster actually provides; <strong>↺ Use the starting table (Short Run’s duties)</strong> returns to it.' },
+                { icon: '🚆', html: 'A new design starts from a table built against the <strong>December 2026 train service</strong>, not from today\'s roster. <strong>↺ Copy staffing from today’s roster</strong> swaps in what the current roster actually provides; <strong>↺ Use the starting table (Short Run’s duties)</strong> returns to it.' },
                 // The figures are READ from the table (DEFAULT_TABLE_FIGURES). "The shortlisted designs staff the same
                 // number of duties each day" is a claim about link-designer-proposals.js, checked by
                 // tips-content.test.mjs against every shortlisted grid.
@@ -145,7 +145,7 @@ export const CARD_TIPS = {
                 { icon: '➕', html: '<strong>+ Add another shift</strong> for a new shift time; ✕ removes a row. Pick times from the dropdown or choose <strong>Custom…</strong> to type one.' },
                 { icon: '⚠️', html: `Each day's total (all shifts + cover weeks) can't exceed ${ROTATING_LINES} — watch the <strong>Lines used</strong> row.` },
                 { icon: '💾', html: '<strong>Saved staffing setups</strong> keep a table to come back to, shared with the other designers. Anyone can save one; only the person who created it, or the admin, can overwrite or delete it.' },
-                { icon: '3️⃣', html: 'Tap <strong>Build the link</strong>, then review the coverage and the design checks before saving.' },
+                { icon: '3️⃣', html: `Press <strong>Build the ${ROTATING_LINES}-line link</strong>, then review the coverage and the design checks before saving.` },
             ]},
         ],
     },

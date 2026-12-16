@@ -488,7 +488,9 @@ describe('the update-reload marker', () => {
         // Calendar's pinned call below.
         const src = readFileSync(new URL('./link-designer-app.js', REPO_ROOT_URL), 'utf8');
         const call = src.match(/registerServiceWorker\(\{[\s\S]*?\n {4}\}\);/)?.[0] ?? '';
-        assert.match(call, /reloadForUpdate\(\)/, 'the confirmed reload must say a release caused it');
+        // Handed `reloadKeepingDraft` (page-session.js) since 16 Dec 2026, so the browser's "Leave site?" does not ask
+        // a second time after the page's own question — still THROUGH reloadForUpdate, which writes the marker.
+        assert.match(call, /reloadForUpdate\((?:\(\) => reloadKeepingDraft\(\))?\)/, 'the confirmed reload must say a release caused it');
         assert.doesNotMatch(call, /location\.reload/, 'a bare reload loses the label');
     });
 

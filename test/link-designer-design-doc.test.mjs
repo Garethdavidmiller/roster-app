@@ -11,7 +11,8 @@
  *           app default and the next save wrote that default over the moved boundary it was built to.
  *   v19.94  the legacy `combined-28` migration was the ONLY read path that skipped
  *           `normalisePatterns` — into memory AND into the new document — and wrote no `window`.
- *           Found by this extraction, not by anything watching.
+ *           Found by this extraction, not by anything watching. (The migration itself was retired on 16 Dec 2026:
+ *           it needed a collection that had never held a design, untrue since Sep 2026.)
  *
  *   v23.62  `revision` — the concurrency identity — was carried out of a document with a `typeof`
  *           guard that nothing asserted. Found by a mutation sweep, not by a defect: replacing the
@@ -30,8 +31,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    LEGACY_DOC_ID, deepCopyPatterns, designFromDoc, binEntryFromDoc,
-    docPayload, workingCopy, binEntryFrom, restoredEntryFrom, lastSavedLabel, recordSave,
+    deepCopyPatterns, designFromDoc, binEntryFromDoc, timeMs, saveWhenWords,
+    docPayload, workingCopy, binEntryFrom, liveEntryFrom, lastSavedLabel, recordSave,
     isPre26Design, LINK_26_FROM, PREVIOUS_LINK_LENGTH,
 } from '../link-designer-design-doc.js';
 import { DEFAULT_WINDOW } from '../link-designer-window.js';
@@ -46,7 +47,7 @@ const EVERY_SHAPE = [
     { name: 'docPayload',        build: (o) => docPayload(o, { updatedBy: 'G. Miller', updatedAt: 'TS' }) },
     { name: 'workingCopy',       build: (o) => workingCopy({ id: 'd1', ...o }) },
     { name: 'binEntryFrom',      build: (o) => binEntryFrom({ id: 'd1', ...o }, 'G. Miller') },
-    { name: 'restoredEntryFrom', build: (o) => restoredEntryFrom({ id: 'd1', ...o }, { updatedAt: 'TS', updatedBy: 'G. Miller' }) },
+    { name: 'liveEntryFrom',     build: (o) => liveEntryFrom({ id: 'd1', ...o }, { updatedAt: 'TS', updatedBy: 'G. Miller' }) },
 ];
 
 // ── INVARIANT 1 — the window travels ───────────────────────────────────────────────────────────
@@ -76,7 +77,7 @@ describe('every shape carries the window (v19.55)', () => {
         const doc = { name: 'Option A', patterns: PATTERNS, window: MOVED, updatedAt: 'T1', updatedBy: 'S. Silva' };
         const entry    = designFromDoc('d1', doc);
         const binned   = binEntryFrom(entry, 'M. Robson');
-        const restored = restoredEntryFrom(binned, { updatedAt: 'T2', updatedBy: 'M. Robson' });
+        const restored = liveEntryFrom(binned, { updatedAt: 'T2', updatedBy: 'M. Robson' });
         const payload  = docPayload(restored, { updatedBy: 'M. Robson', updatedAt: 'T2' });
         assert.equal(payload.window.sun.end, '22:00');
         assert.deepEqual(payload.patterns, entry.patterns);
@@ -98,25 +99,12 @@ describe('canonicalisation on the way IN (the v19.94 defect)', () => {
         }
     });
 
-    test('the LEGACY doc id is named, so the migration cannot quietly skip the legacy handling', () => {
-        // combined-28 is the pre-multi-design singleton: of every document in the collection it is
-        // the one GUARANTEED to predate canonicalisation, and it was the only read path that skipped
-        // it — persisting the uncanonicalised times into the new named document for good. It ran
-        // once, for one document, on a visit nobody was watching.
-        assert.equal(LEGACY_DOC_ID, 'combined-28');
-        const migrated = designFromDoc('', { ...{ patterns: LEGACY }, name: 'Design 1' });
-        assert.equal(migrated.patterns['1'].mon, '06:00-14:00');
-        // …and the document it writes carries a window, which the old inline migration did not.
-        const payload = docPayload(migrated, { updatedBy: 'G. Miller', updatedAt: 'TS' });
-        assert.ok(payload.window, 'the migrated document must carry a window like every other write');
-    });
-
     test('in-memory shapes do NOT re-normalise — the asymmetry is deliberate', () => {
         // Values already in memory have been through the gate. Re-running would be harmless but the
         // distinction is what stops a future edit "tidying" the FROM-DOC calls away.
         const weird = { '1': { mon: '6:00-14:00' } };
         assert.equal(binEntryFrom({ id: 'd1', patterns: weird }, 'x').patterns['1'].mon, '6:00-14:00');
-        assert.equal(restoredEntryFrom({ id: 'd1', patterns: weird }, { updatedAt: null, updatedBy: 'x' })
+        assert.equal(liveEntryFrom({ id: 'd1', patterns: weird }, { updatedAt: null, updatedBy: 'x' })
             .patterns['1'].mon, '6:00-14:00');
     });
 });
@@ -234,11 +222,13 @@ describe('the Firestore write payload', () => {
         assert.equal('deletedBy' in payload, false);
     });
 
-    test('an unnamed design gets the fallback name, never an empty one', () => {
-        // `name` is required by the rules as a 1–100 char string, so an empty one is a hard write
-        // failure rather than an untidy picker.
-        assert.equal(docPayload({}, { updatedBy: 'x', updatedAt: 'TS' }).name, 'Design 1');
-        assert.equal(docPayload({ name: '' }, { updatedBy: 'x', updatedAt: 'TS' }).name, 'Design 1');
+    test('an unnamed design gets NO made-up name (16 Dec 2026)', () => {
+        // It got "Design 1": unreachable, and exactly the silent naming link-designer-design-naming.js refuses — a
+        // second "Design 1" the duplicate check never saw. Nameless is written nameless, and the rules refuse it
+        // (`name.size() >= 1`), which the page reports as a failed save.
+        assert.equal(docPayload({}, { updatedBy: 'x', updatedAt: 'TS' }).name, '');
+        assert.equal(docPayload({ name: '' }, { updatedBy: 'x', updatedAt: 'TS' }).name, '');
+        assert.equal(docPayload({ name: 'Option A' }, { updatedBy: 'x', updatedAt: 'TS' }).name, 'Option A');
     });
 });
 
@@ -412,5 +402,35 @@ describe('isPre26Design — which saved designs were drawn for the 24-line link'
     test('the release line is the START of 3 Oct 2026, UTC, and the old length is 24', () => {
         assert.equal(new Date(LINK_26_FROM).toISOString(), '2026-10-03T00:00:00.000Z');
         assert.equal(PREVIOUS_LINK_LENGTH, 24);
+    });
+});
+
+// ── THE ONE READER OF A TIME, AND THE ONE READING OF A SAVE'S DATE (16 Dec 2026) ─────────────────
+describe('timeMs — every shape a time arrives in, one reader', () => {
+    test('a Timestamp (either method), a Date and epoch ms all read; nothing else does', () => {
+        assert.equal(timeMs({ toMillis: () => 1234 }), 1234);
+        assert.equal(timeMs({ toDate: () => new Date(5678) }), 5678, 'a stub with toDate alone');
+        assert.equal(timeMs(new Date(42)), 42);
+        assert.equal(timeMs(99), 99);
+        for (const v of [null, undefined, {}, 'yesterday', NaN, new Date('nope'), { toMillis: () => NaN }]) {
+            assert.equal(timeMs(v), null, String(v));
+        }
+    });
+});
+
+describe('saveWhenWords — the save row and the pill read a date alike', () => {
+    const NOW = new Date(2026, 11, 16, 10, 0);
+    test('today is a time; this year a day and month; another year the year too', () => {
+        const today = saveWhenWords(new Date(2026, 11, 16, 9, 5), NOW);
+        assert.deepEqual([today.today, today.time], [true, '09:05']);
+        const earlier = saveWhenWords(new Date(2026, 11, 3, 9, 5), NOW);
+        assert.equal(earlier.today, false);
+        assert.doesNotMatch(earlier.date, /2026/);
+        assert.match(saveWhenWords(new Date(2025, 11, 3, 9, 5), NOW).date, /2025/);
+    });
+    test('the save row says it in those words', () => {
+        const when = new Date(2026, 11, 3, 9, 5);
+        const { date, time } = saveWhenWords(when, NOW);
+        assert.equal(lastSavedLabel('S. Silva', when, NOW), `Last saved by S. Silva · ${date} at ${time}`);
     });
 });

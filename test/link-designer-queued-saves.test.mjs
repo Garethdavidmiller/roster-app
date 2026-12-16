@@ -176,6 +176,18 @@ describe('rule 7 — a refused write that would have MADE the design made nothin
         assert.equal(q.heard('d2', 'acked', false), false, 'any confirmed write names a document that exists');
     });
 
+    test('a QUEUED create is numbered and kept like a save: its copy is the newest, and a refusal marks it (16 Dec 2026)', () => {
+        // Save a copy as… moves the unsaved work into the copy, so the copy's create is all that holds it.
+        const q = createQueuedSaves();
+        const base = { loadedRevision: 1, loadedUpdatedAt: null, baselineUnknown: false };
+        const seq = q.next();
+        q.queued('copy1', seq, { patterns: { 1: ['06:20-14:20'] }, window: null }, base);
+        assert.equal(q.newest()?.id, 'copy1', 'what a clean page keeps');
+        assert.equal(q.counts('copy1', seq), true, 'its own answer counts');
+        assert.equal(q.heard('copy1', 'failed', true), true, 'refused, it made nothing (rule 7)');
+        assert.equal(q.refused('copy1')?.failed, true, 'and its copy stays, marked (rule 4)');
+    });
+
     test('no id is never "never made"', () => {
         assert.equal(createQueuedSaves().neverMade(null), false);
     });

@@ -1,8 +1,8 @@
 // @ts-check
 /**
  * link-designer-design-load.js — PURE: what a read of the design collection MEANS. Which designs are live, which are in
- * the bin, which old-length designs move there, whether a cached answer can be trusted, whether the legacy grid
- * migrates, the order the list is kept in, and which design opens.
+ * the bin, which old-length designs move there, whether a cached answer can be trusted, the order the list is kept in,
+ * and which design opens.
  *
  * ── ONE RULE FOR EVERY READER ──────────────────────────────────────────────────────────────────
  *
@@ -14,8 +14,8 @@
  * every path keeps `byDesignName`, and link-designer-design-load.test.mjs fails if the coordinator writes a comparator
  * or split of its own.
  *
- * The page keeps everything with a side effect: the read (it needs `metadata.fromCache`), the migration's write, the
- * background moves to the bin, and the state the answer becomes. Document → object mapping stays in
+ * The page keeps everything with a side effect: the read (it needs `metadata.fromCache`), the background moves to the
+ * bin, and the state the answer becomes. Document → object mapping stays in
  * link-designer-design-doc.js, what counts as deleted in link-designer-deletion.js; this module decides which mapping
  * each document gets.
  *
@@ -23,31 +23,31 @@
  * browser.
  */
 
-import { LEGACY_DOC_ID, designFromDoc, binEntryFromDoc, binEntryFrom, isPre26Design, PREVIOUS_LINK_LENGTH } from './link-designer-design-doc.js';
+import { designFromDoc, binEntryFromDoc, binEntryFrom, isPre26Design, PREVIOUS_LINK_LENGTH } from './link-designer-design-doc.js';
 import { isDeleted } from './link-designer-deletion.js';
 import { ROTATING_LINES } from './link-designer-design.js';
 
 /**
- * A collection read → live designs, the bin, and the legacy singleton. A binned design keeps its patterns, so a restore
+ * A collection read → live designs and the bin. A document with no name is read past: the only one there is the
+ * pre-multi-design `combined-28` grid, whose one-time migration was retired on 16 Dec 2026 (it needed a collection that
+ * had never held a design, untrue since Sep 2026). A binned design keeps its patterns, so a restore
  * is a field-clearing merge. A design drawn for the old link length goes to the bin (owner, 3 Oct 2026; rule
  * `isPre26Design`) when `binOld` lets this read show it there: shown in the bin AT ONCE, filed as the reader's own
  * move, and listed in `toBin` for the page's background move.
  * @param {Array<{ id: string, data: any }>} docs
  * @param {{ binOld: (id: string) => boolean, currentUser: string }} opts
- * @returns {{ named: any[], binned: any[], legacyData: any, toBin: string[] }}
+ * @returns {{ named: any[], binned: any[], toBin: string[] }}
  */
 export function splitDesignDocs(docs, { binOld, currentUser }) {
     /** @type {any[]} */ const named = [], binned = [];
     /** @type {string[]} */ const toBin = [];
-    let legacyData = null;
     for (const { id, data } of docs) {
         const hasName = typeof data.name === 'string' && data.name.trim();
         if (hasName && isDeleted(data)) binned.push(binEntryFromDoc(id, data));
         else if (hasName && isPre26Design(data) && binOld(id)) { binned.push(binEntryFrom(designFromDoc(id, data), currentUser)); toBin.push(id); }
         else if (hasName) named.push(designFromDoc(id, data));
-        else if (id === LEGACY_DOC_ID && data.patterns) legacyData = data;
     }
-    return { named, binned, legacyData, toBin };
+    return { named, binned, toBin };
 }
 
 /**
@@ -79,16 +79,6 @@ export const binOldOnRefresh = (started) => (id) => started.has(id);
  * @param {{ named: any[] }} split
  */
 export const readCannotAnswer = (fromCache, { named }) => fromCache && named.length === 0;
-
-/**
- * Whether the legacy `combined-28` grid migrates into a named design — once, and it must STAY once. "No live design"
- * alone became true again when the length release binned every older design, so the legacy grid kept returning as
- * "Design 1". A collection that has EVER held a design, live or binned, is past it. Only a server answer gets here
- * (`readCannotAnswer` stops an empty cached one), because the migration needs the server's word that the collection is
- * empty.
- * @param {{ named: any[], binned: any[], legacyData: any }} split
- */
-export const migratesLegacy = ({ named, binned, legacyData }) => named.length === 0 && binned.length === 0 && !!legacyData;
 
 /**
  * The list's one order: by name, as a reader sorts it. The picker and compare chips read it in this order, and every
@@ -136,7 +126,8 @@ export function emptyStateFor({ listLoading, loadFailed, binnedOnLoad, binSize, 
     }
     // No month: the day the new link starts is not set (owner, 8 Nov 2026); the length is true whenever read.
     if (state === 'binned') {
-        return { state, title: `Your ${PREVIOUS_LINK_LENGTH}-line designs are in Recently deleted`, offers, retry,
+        // "The", not "Your": the move binned EVERY designer's old-length designs, not the reader's (16 Dec 2026).
+        return { state, title: `The ${PREVIOUS_LINK_LENGTH}-line designs are in Recently deleted`, offers, retry,
             msg: `The link is now ${ROTATING_LINES} lines, so ${binnedOnLoad === 1 ? 'the design' : `the ${binnedOnLoad} designs`} drawn for ${PREVIOUS_LINK_LENGTH} moved there. Restore one from <strong>Recently deleted</strong>, in the <span aria-hidden="true">···</span><span class="sr-only">More</span> menu above, if you still need it.` };
     }
     return { state, title: 'No designs yet', offers, retry,

@@ -14,9 +14,10 @@
  *
  * ── THE RULES ───────────────────────────────────────────────────────────────────────────────────
  *
- *   1. ONE ENTRY PER DESIGN: its latest queued save. A save's number (`next`) names it, so an earlier save's answer
- *      never clears a later one. A new design, copy or import has no number: its answer counts only while no save of
- *      that design is waiting.
+ *   1. ONE ENTRY PER DESIGN: its latest queued write. A write's number (`next`) names it, so an earlier answer never
+ *      clears a later one. A new design, copy or import QUEUED is numbered and kept too (16 Dec 2026): a copy holds the
+ *      unsaved work moved out of its now-clean original, and with no number nothing was kept, so a second tab closing
+ *      lost it. An answer with no number (`counts(id)`) counts only while no write of that design is waiting.
  *   2. THE EARLIEST BASELINE. A second queued save came after a first the server may never get, so the last state the
  *      server is KNOWN to hold is from before both — what a kept copy is restored onto, so a colleague's save since
  *      still asks.
