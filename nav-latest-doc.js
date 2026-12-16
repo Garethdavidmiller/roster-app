@@ -19,6 +19,7 @@ import { recordLatestNewsletter } from './newsletter-recency.js';
 import { recordDocDate, recordHuddleForm, huddleForDate } from './doc-dates.js';
 import { isAccessFailure } from './claim-retry.js';
 import { recordOpen } from './usage-reporter.js';
+import { isNavRail } from './nav-rail.js';
 
 /** How long a drawer document tap waits for a session before reading anyway — a "here's a response"
  *  budget, not a general timeout. The whole open stays inside `DOC_FETCH_BUDGET_MS`. */
@@ -49,7 +50,11 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
         // …and only THIS drawer: a slow read answering after `resetNavPanel` rebuilt the drawer belongs to
         // one no longer on the page, and closing "the open drawer" then would close the new one's state under
         // it (Escape stopped working). A rebuild removes the old element.
-        if (!isPanelOpen() || panel.isConnected === false) return;
+        // A RAIL (nav-rail.js) is the open surface while it stands and nothing is over it, though it never "opens": as the
+        // drawer alone, a refused or failed tap on a computer answered nothing at all (found on the Calendar's move to
+        // Satin only, SATIN_ONLY_PLAN.md 2.11; e2e/calendar-access.spec.js → "the drawer refuses a Circular tap").
+        const railStands = isNavRail() && !document.querySelector('.lb-overlay.open');
+        if (!(isPanelOpen() || railStands) || panel.isConnected === false) return;
         _closePanelVisualOnly();
         _openComingSoon(triggerEl, msg);
     }

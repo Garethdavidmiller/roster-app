@@ -63,84 +63,59 @@ test('calendar: a legend that wraps at 1024px wraps into EVEN lines', async ({ p
         .toBeGreaterThan(0.6);
 });
 
-// ─── 360px: THE WIDTH NOTHING RENDERED ────────────────────────────────────────────────────────
-// A staff report from a 360px Samsung A-series, v22.62: the quick-action row — 📍 · Team · AL ·
-// Admin · Pay — measured 366px against 322px of usable width, so it overflowed by 6px at the
-// DEFAULT font size, and `justify-content: center` pushed it off both edges where `overflow-x:
-// clip` cut it. Newer phones are 412px and never showed it.
-//
-// The reason it shipped is the interesting part, and it is a coverage hole rather than a coding
-// mistake: the mobile e2e project is Pixel 5 at 393px, the visual baselines are 390px, and the row
-// first fits at 384px. Every automated eye sat just above the threshold, on the one width band that
-// is by far the commonest on Android. So this asserts the width itself.
-//
-// It checks the RENDERED GEOMETRY, not the CSS: a fix expressed as wrapping, as tighter spacing or
-// as shorter labels should all pass, and only "a member can see the buttons" is being pinned.
-// The FONT-SCALED cases are not padding: they are what proves the WRAP is load-bearing. Teeth-check
-// on the first cut of this guard — deleting the wrap and restoring `flex-shrink: 0` left all three
-// default-size cases GREEN, because the tighter spacing alone fits five buttons at 14px. The wrap
-// only earns its keep once Chrome's text scaling grows them, which is the setting an older phone is
-// most likely to have turned up. `--type-body` is a fixed px, so scaling `html { font-size }` would
-// have measured nothing (it did, in the first attempt to reproduce this bug) — the override has to
-// hit the buttons themselves.
-for (const [width, fontPx] of [[320, 14], [360, 14], [375, 14], [360, 18], [360, 22], [412, 20]]) {
-    test(`calendar: the quick-action row stays on screen at ${width}px / ${fontPx}px text`, async ({ page }) => {
+// ─── THE BAR'S FIVE STAY ON SCREEN, AT EVERY WIDTH AND TEXT SIZE ─────────────────────────────────
+// The widths are the lesson, so the history stays. A 360px Samsung's quick-action row overflowed by 6px at the default
+// size (v22.62) — the mobile project is 393px and the baselines 390px, so every automated eye sat just above the
+// threshold; then it wrapped 4 + 1, a lone Pay reading as a fault (v22.83); then Android's text size needed a compact
+// tier (v22.87); then "Display size" took an older phone to 320–333px, where it wrapped at the default size.
+// Since the Calendar's move to Satin only (SATIN_ONLY_PLAN.md 2.11) the five are Satin's bar at the foot of the screen,
+// five equal columns each a tile over its word, so there is no wrap to shape and no compact tier to stamp. What those
+// widths taught is still pinned, on the rendered geometry: one row of five, none off the screen, every target 44px tall
+// or more, each word whole on one line and on the screen; to 1.75× text each word inside its own column, and at 2× —
+// more than a 62px column holds "Admin" in — no word over its neighbour's. Scaled as the OS scales (`scaleText`, every
+// size × k), with no seam: the bar reads no text-scale stamp.
+for (const [width, k] of [[320, 1], [333, 1], [360, 1], [375, 1], [412, 1], [320, 1.3], [360, 1.3], [412, 1.3],
+                          [320, 1.5], [360, 1.5], [412, 1.75], [320, 2], [360, 2], [412, 2]]) {
+    test(`calendar: the bar's five stay on one row, on screen, at ${width}px under ${k}× text`, async ({ page }) => {
         await seedMember(page);
         await seedMemberSession(page);
-        await page.setViewportSize({ width, height: 740 });
+        await page.setViewportSize({ width, height: 800 });
         await page.goto('/');
-        await page.waitForSelector('.control-group--actions', { state: 'attached' });
-        if (fontPx !== 14) {
-            await page.addStyleTag({ content:
-                `.controls select, .controls button { font-size: ${fontPx}px !important; }` });
+        await expect(page.locator('.calendar-day').first()).toBeVisible();
+        if (k !== 1) await scaleText(page, k);
+        const read = () => page.evaluate(() => [...document.querySelectorAll('.sp-bar button')].map(b => {
+            const box = b.getBoundingClientRect();
+            // The word, not the tile: a text node beside the tile's span, or Today's own word span.
+            const word = /** @type {Node} */ ([...b.childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.textContent?.trim())
+                ?? b.querySelector('.today-word'));
+            const range = document.createRange();
+            range.selectNodeContents(word);
+            const ink = range.getBoundingClientRect();
+            return { word: (word.textContent ?? '').trim(), left: box.left, right: box.right, top: Math.round(box.top), height: box.height,
+                     inkLeft: ink.left, inkRight: ink.right,
+                     lines: new Set([...range.getClientRects()].filter(r => r.width > 0).map(r => Math.round(r.top))).size };
+        }));
+        const bar = await read();
+        expect(bar.map(b => b.word), 'the five, in order, every word kept').toEqual(['Today', 'Team', 'AL', 'Admin', 'Pay']);
+        expect(new Set(bar.map(b => b.top)).size, `${width}px/${k}×: not one row (${JSON.stringify(bar.map(b => b.top))})`).toBe(1);
+        const vw = width + 0.5;
+        expect(bar.filter(b => b.left < -0.5 || b.right > vw || b.inkLeft < -0.5 || b.inkRight > vw).map(b => b.word), 'off the screen').toEqual([]);
+        expect(bar.filter(b => b.height < 44).map(b => `${b.word} ${b.height}px`), 'a target under 44px').toEqual([]);
+        expect(bar.filter(b => b.lines !== 1).map(b => b.word), 'a word broken over two lines').toEqual([]);
+        if (k < 2) {
+            expect(bar.filter(b => b.inkLeft < b.left - 0.5 || b.inkRight > b.right + 0.5).map(b => b.word), 'a word past its own column').toEqual([]);
+        } else {
+            const over = bar.slice(1).filter((b, i) => b.inkLeft < bar[i].inkRight - 0.5).map((b, i) => `${bar[i].word}|${b.word}`);
+            expect(over, 'a word over its neighbour\'s').toEqual([]);
         }
-        await page.waitForTimeout(400);
-
-        const geo = await page.evaluate((vw) => {
-            const group = document.querySelector('.control-group--actions');
-            const buttons = [...group.querySelectorAll('button')];
-            const r = group.getBoundingClientRect();
-            return {
-                left: r.left, right: r.right,
-                offscreen: buttons
-                    .map(b => ({ label: b.textContent.trim(), r: b.getBoundingClientRect() }))
-                    .filter(b => b.r.left < -0.5 || b.r.right > vw + 0.5)
-                    .map(b => b.label),
-                smallest: Math.min(...buttons.map(b => b.getBoundingClientRect().width)),
-                shortest: Math.min(...buttons.map(b => b.getBoundingClientRect().height)),
-                count: buttons.length,
-                // Grouped by rendered TOP, so this reads the wrap the browser actually performed
-                // rather than the DOM order or any CSS the fix happens to be expressed in.
-                lines: [...new Set(buttons.map(b => Math.round(b.getBoundingClientRect().top)))]
-                    .sort((a, b) => a - b)
-                    .map(top => buttons
-                        .filter(b => Math.round(b.getBoundingClientRect().top) === top)
-                        .map(b => b.textContent.trim())),
-            };
-        }, width);
-
-        expect(geo.count).toBe(5);
-        expect(geo.offscreen, `clipped at ${width}px/${fontPx}px: ${geo.offscreen.join(', ')}`).toEqual([]);
-        expect(geo.left).toBeGreaterThanOrEqual(-0.5);
-        expect(geo.right).toBeLessThanOrEqual(width + 0.5);
-        // Wrapping must not be bought with an untappable control. 24px is WCAG 2.5.8 AA; v22.61 set
-        // a 30px floor for coarse pointers on the Link Designer chips and the same standard applies here.
-        expect(geo.smallest).toBeGreaterThanOrEqual(30);
-        expect(geo.shortest).toBeGreaterThanOrEqual(30);
-
-        // AND THE SHAPE OF THE WRAP, which is the half this guard was missing (v22.83). Everything
-        // above passed on the 4 + 1 wrap the owner then reported from the same 360px Samsung: a
-        // lone centred "💷 Pay" under four buttons, reading as a fault rather than as a second
-        // line, and 95px of a phone that had none to spare. Nothing was off screen, so "not
-        // clipped" was true and the row still looked broken.
-        //
-        // Either the five fit on ONE line, or they break 3 + 2 — never 4 + 1, never 2 + 3. The
-        // exact split is asserted rather than a softer "no line has one button", because that
-        // weaker rule is also satisfied by 1 + 4, which is the same widow at the other end.
-        expect(geo.lines.length, `${width}px/${fontPx}px wrapped onto ${geo.lines.length} lines`)
-            .toBeLessThanOrEqual(2);
-        expect(geo.lines.map(l => l.length), `${width}px/${fontPx}px: ${JSON.stringify(geo.lines)}`)
-            .toEqual(geo.lines.length === 1 ? [5] : [3, 2]);
+        if (width === 360) {
+            // The toggle rewrites the Team button's word; the bar keeps its row through it.
+            await page.locator('#teamViewBtn').click();
+            await expect(page.locator('.team-week-text').first()).toBeVisible();
+            const after = await read();
+            expect(after[1].word, 'Team View offers the month back').toBe('Month');
+            expect(new Set(after.map(b => b.top)).size, 'and the bar is still one row').toBe(1);
+        }
     });
 }
 
@@ -193,72 +168,6 @@ for (const [width, fontPx] of [[320, 14], [360, 14], [360, 18], [360, 22], [390,
     });
 }
 
-// ─── COMPACT UNDER TEXT SCALING (v22.87, owner decision) ─────────────────────────────────────────
-// Android's text size scales every font and leaves the viewport alone, so at 412px the five-button
-// row wrapped to 3 + 2 the moment its buttons reached 15px ("Largest"). The owner did not want two
-// rows. text-scale.js measures the scale at boot and stamps <html>; the stylesheet tightens the row
-// only then. A headless browser has no OS text size, so the scale is STATED through the test seam
-// and the fonts scaled to match — the two halves of what a real phone does at once.
-// Three things pinned: the default and "Large" rows are untouched (no stamp); at "Largest" and
-// above the five stay on ONE line — 412px to 1.75×, 360px to 1.5× — with the icons gone and the
-// words kept; and the wrap is still there beneath it all: at a scale compact cannot absorb, the
-// row wraps 3 + 2 rather than clipping.
-for (const [width, scale, expectRows] of [[412, 1.0, 1], [412, 1.15, 1], [412, 1.3, 1], [412, 1.5, 1], [412, 1.75, 1], [360, 1.3, 1], [360, 1.5, 1], [360, 2.0, 2]]) {
-    test(`calendar: the action row at ${width}px under ${scale}× text is ${expectRows} row${expectRows > 1 ? 's' : ''}, nothing cut off`, async ({ page }) => {
-        await seedMember(page);
-        await seedMemberSession(page);
-        await page.addInitScript((sc) => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { textScale: sc }); }, scale);
-        await page.setViewportSize({ width, height: 820 });
-        await page.goto('/');
-        await page.waitForSelector('.control-group--actions');
-        if (scale !== 1) {
-            // Scale the fonts the way the OS would — the seam only tells the page what the scale IS.
-            await page.addStyleTag({ content:
-                `.controls select, .controls button { font-size: ${Math.round(12 * scale * 10) / 10}px !important; }` });
-        }
-        await page.waitForTimeout(300);
-        const geo = await page.evaluate((vw) => {
-            const btns = [...document.querySelectorAll('.control-group--actions button')];
-            // Lines, not distinct rounded tops: `align-items: center` puts a shorter button a pixel
-            // below a taller one on the SAME line, and an exact-top count read that as two rows.
-            const lineCount = (els) => els.map(b => b.getBoundingClientRect().top).sort((a, b) => a - b)
-                .reduce((lines, t) => (lines.length && t - lines[lines.length - 1] < 8 ? lines : lines.concat(t)), []).length;
-            const rows = lineCount(btns);
-            const cut = btns.filter(b => { const r = b.getBoundingClientRect(); return r.left < -0.5 || r.right > vw + 0.5; }).length;
-            const pad = getComputedStyle(btns[1]).paddingLeft;
-            const icons = [...document.querySelectorAll('.control-group--actions .btn-ico')];
-            return { rows, cut, pad, stamp: document.documentElement.getAttribute('data-text-scale'),
-                     iconsShown: icons.filter(i => i.getBoundingClientRect().width > 0).length,
-                     // innerText, not textContent: a hidden icon span is still in textContent.
-                     words: btns.slice(1).map(b => b.innerText.trim()) };
-        }, width);
-        expect(geo.cut, 'no button off the edge').toBe(0);
-        expect(geo.rows, `expected ${expectRows} row(s), got ${geo.rows} (padding ${geo.pad}, stamp ${geo.stamp})`).toBe(expectRows);
-        if (scale < 1.2) {
-            expect(geo.stamp, 'below the threshold the action row is NOT compact (the heading tier may be stamped)').not.toBe('compact');
-            expect(geo.pad, 'below the threshold the buttons keep their own padding, not the compact 8px').not.toBe('8px');
-            expect(geo.iconsShown, 'below the threshold every icon is drawn').toBe(4);
-        } else {
-            expect(geo.stamp, 'at and above the threshold the page is stamped compact').toBe('compact');
-            expect(geo.iconsShown, 'compact drops the four decorative icons').toBe(0);
-            expect(geo.words, 'and keeps every word').toEqual(['Team', 'AL', 'Admin', 'Pay']);
-            // The toggle rewrites the Team button; the icon must stay a hidden span through it.
-            await page.locator('#teamViewBtn').click();
-            await page.waitForSelector('.team-week-text');
-            await page.waitForTimeout(300);   // the nav row hides and the actions row moves; measure after, not during
-            const after = await page.evaluate(() => ({
-                iconsShown: [...document.querySelectorAll('.control-group--actions .btn-ico')].filter(i => i.getBoundingClientRect().width > 0).length,
-                word: document.getElementById('teamViewBtn').innerText.trim(),
-                rows: [...document.querySelectorAll('.control-group--actions button')].map(b => b.getBoundingClientRect().top).sort((a, b) => a - b)
-                    .reduce((lines, t) => (lines.length && t - lines[lines.length - 1] < 8 ? lines : lines.concat(t)), []).length,
-            }));
-            expect(after.iconsShown, 'after toggling to Team View the icons are still hidden').toBe(0);
-            expect(after.word).toBe('Month');
-            expect(after.rows, 'and the row is still as many lines as before').toBe(expectRows);
-        }
-    });
-}
-
 // ─── THE PAGE TITLE NEVER COVERS THE BURGER (whole-app review, 10 Nov 2026) ─────────────────────
 // The title is centred on the page over the header, and Android's text size grows its words while
 // the viewport stays put, so at 360px and 1.5× the logo covered the right half of ☰ — a tap there
@@ -267,6 +176,9 @@ for (const [width, scale, expectRows] of [[412, 1.0, 1], [412, 1.15, 1], [412, 1
 // pinned, measured: at the default size the title is ONE line at every phone width (the owner's
 // compact header is unchanged); under scaling the logo stays clear of the burger and a tap on any
 // part of the ☰ reaches the menu; and nothing runs off the screen.
+// IN SATIN (the Calendar's only design since 2.11) the masthead stands ☰, then the logo, then the app's name as two words,
+// one over the other (satin-pages.spec.js holds the two words and the 56px masthead), so "one line" went: what is pinned
+// is the logo clear of the ☰, every part of the ☰ answering, and the name's words on the screen.
 for (const [width, scale] of [[320, 1.0], [360, 1.0], [412, 1.0], [320, 1.3], [360, 1.5], [393, 1.5], [360, 2.0], [412, 2.0]]) {
     test(`calendar: the page title stays clear of the burger at ${width}px under ${scale}× text`, async ({ page }) => {
         await seedMember(page);
@@ -282,22 +194,19 @@ for (const [width, scale] of [[320, 1.0], [360, 1.0], [412, 1.0], [320, 1.3], [3
         if (scale !== 1) await scaleText(page, scale);
         const g = await page.evaluate(() => {
             const rect = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect();
-            const burger = rect('#navMenuBtn'), logo = rect('.title-icon'), h1 = rect('.header h1');
-            // The words' own lines — the text node, not the h1, whose range would count the logo as one.
-            const words = /** @type {Text} */ ([.../** @type {Element} */ (document.querySelector('.header h1')).childNodes]
-                .find(n => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()));
+            const burger = rect('#navMenuBtn'), logo = rect('.title-icon');
+            // The name's own words, not the h1, whose box would count the logo as part of them.
             const range = document.createRange();
-            range.selectNodeContents(words);
-            const lines = new Set([...range.getClientRects()].filter(r => r.width > 0).map(r => Math.round(r.top))).size;
+            range.selectNodeContents(/** @type {Element} */ (document.querySelector('.header h1 .sp-name')));
+            const h1 = range.getBoundingClientRect();
             // A tap on each part of the ☰, as a thumb would land it.
             const taps = [0.25, 0.5, 0.75, 0.95].map(f => document.elementFromPoint(burger.left + burger.width * f,
                 burger.top + burger.height / 2)?.closest('#navMenuBtn') ? 'menu' : 'not the menu');
-            return { clear: logo.left - burger.right, taps, lines, left: h1.left, right: h1.right, vw: innerWidth };
+            return { clear: logo.left - burger.right, taps, left: h1.left, right: h1.right, vw: innerWidth };
         });
         expect(g.clear, `the logo stays clear of the burger (${g.clear.toFixed(1)}px)`).toBeGreaterThanOrEqual(2);
         expect(g.taps, 'every part of the ☰ opens the menu').toEqual(['menu', 'menu', 'menu', 'menu']);
-        expect(g.left >= 0 && g.right <= g.vw, 'the title stays on the screen').toBe(true);
-        if (scale === 1) expect(g.lines, 'at the default size the title is one line').toBe(1);
+        expect(g.left >= 0 && g.right <= g.vw, `the name stays on the screen (${g.left.toFixed(1)}–${g.right.toFixed(1)} of ${g.vw})`).toBe(true);
     });
 }
 
@@ -319,10 +228,11 @@ const resolvedColour = (/** @type {import('@playwright/test').Page} */ page, /**
 // The logo opens About, and under a mouse it grows to 1.12× — decoration that exists to move. The
 // sub-pages' logo stops for reduced motion (shared.css .app-icon); this one went on growing, on a
 // 0.12s transition, exactly as it does for everybody else. The premise is measured first, so the
-// test can see the grow it says is gone.
+// test can see the grow it says is gone. On a phone's width: on a computer Satin's menu is a rail and the header logo is
+// its brand's. Satin's reduced motion is 0.01ms, not 0 (a transition that never runs fires no transitionend).
 test('calendar: with reduced motion the header logo does not grow under the mouse', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a mouse');
-    await page.setViewportSize({ width: 1366, height: 900 });
+    await page.setViewportSize({ width: 390, height: 844 });
     await seedMember(page);
     await seedMemberSession(page);
     const hovered = async (/** @type {'reduce' | 'no-preference'} */ motion) => {
@@ -332,20 +242,22 @@ test('calendar: with reduced motion the header logo does not grow under the mous
         await page.locator('.title-icon').hover();
         await settleMotion(page);
         return page.locator('.title-icon').evaluate(el => ({
-            transform: getComputedStyle(el).transform, duration: getComputedStyle(el).transitionDuration }));
+            transform: getComputedStyle(el).transform, duration: parseFloat(getComputedStyle(el).transitionDuration) }));
     };
     expect((await hovered('no-preference')).transform, 'premise: for everybody else the logo grows').toBe('matrix(1.12, 0, 0, 1.12, 0, 0)');
-    expect(await hovered('reduce'), 'no grow, and no transition to run one').toEqual({ transform: 'none', duration: '0s' });
+    const still = await hovered('reduce');
+    expect(still.transform, 'no grow').toBe('none');
+    expect(still.duration, 'and no transition to run one').toBeLessThan(0.001);
 });
 
 // ─── A MONTH ARROW AT A BOUND OFFERS A MOUSE NOTHING (whole-app fix, 10 Nov 2026) ─────────────────
-// At the last month the Calendar shows, Next is `aria-disabled` and faded (calendar-app.js) — never
-// `disabled`, which drops a keyboard user's focus — and pressing it does nothing. It still offered
-// the hand, the navy hover lift and the press, so to a mouse it looked like a way forward. Prev
-// beside it keeps all three. The Today button's gold hover is read as well: the arrow is let out of
-// the shared hover rule through :where(), because a plain second :not() raises that rule over
-// Today's, Pay's and AL's own hover colours (measured: Today hovered navy).
-test('calendar: a month arrow at the last month offers a mouse no hand, no hover lift and no press', async ({ page }, info) => {
+// At the last month the Calendar shows, Next is `aria-disabled` and greyed (calendar-app.js) — never `disabled`, which
+// drops a keyboard user's focus — and pressing it does nothing. It still darkened and lifted under the mouse, so to a
+// mouse it looked like a way forward; Prev beside it keeps both. IN SATIN (the Calendar's only design since 2.11) the
+// arrows are navy circles that darken and gain a deeper shadow under the mouse, and the arrow at the bound is a sunken
+// grey circle — and the first Satin cut darkened THAT too, its hover rule naming the arrows without excepting the bound
+// (shared-cards.css; found by this test on the move). Satin offers no hand on any button, so the cursor is not read.
+test('calendar: a month arrow at the last month offers a mouse no hover and no press', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a mouse');
     await page.clock.setFixedTime(new Date(`${CONFIG.MAX_YEAR}-12-10T09:00:00Z`));
     await page.setViewportSize({ width: 1366, height: 900 });
@@ -353,33 +265,37 @@ test('calendar: a month arrow at the last month offers a mouse no hand, no hover
     await seedMemberSession(page);
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
-    await expect(page.locator('#nextMonth'), 'premise: the last month has no next').toHaveAttribute('aria-disabled', 'true');
+    await expect(page.locator('.calendar-header #nextMonth'), 'premise: the last month has no next').toHaveAttribute('aria-disabled', 'true');
     const look = (/** @type {string} */ sel) => page.locator(sel).evaluate(el => {
         const cs = getComputedStyle(el);
-        return { cursor: cs.cursor, fill: cs.backgroundColor, transform: cs.transform };
+        return { fill: cs.backgroundColor, shadow: cs.boxShadow, transform: cs.transform };
     });
     const hovered = async (/** @type {string} */ sel) => { await page.locator(sel).hover(); await settleMotion(page); return look(sel); };
+    const away = async () => { await page.mouse.move(1, 1); await settleMotion(page); };
 
+    await away();
+    const liveAtRest = await look('#prevMonth');
     const live = await hovered('#prevMonth');
-    expect(live, 'premise: a live arrow offers the hand, darkens and lifts under the mouse').toEqual({
-        cursor: 'pointer', fill: await resolvedColour(page, '--primary-blue-dark'), transform: 'matrix(1, 0, 0, 1, 0, -1)' });
+    expect(live.fill, 'premise: a live arrow darkens under the mouse').not.toBe(liveAtRest.fill);
+    expect(live.shadow, 'premise: and lifts').not.toBe(liveAtRest.shadow);
 
-    expect(await hovered('#nextMonth'), 'the arrow at the bound, under the mouse').toEqual({
-        cursor: 'default', fill: await resolvedColour(page, '--primary-blue'), transform: 'none' });
+    await away();
+    const bound = await look('#nextMonth');
+    expect(bound.fill, 'the arrow at the bound is the sunken grey, not the navy').toBe(await resolvedColour(page, '--surface-sunken'));
+    expect(await hovered('#nextMonth'), 'the arrow at the bound, under the mouse, is as it was').toEqual(bound);
     await page.mouse.down();   // the mouse is over it: a press, held
     await settleMotion(page);
-    const pressed = (await look('#nextMonth')).transform;
+    const pressed = await look('#nextMonth');
     await page.mouse.up();
-    expect(pressed, 'a press does not squash it').toBe('none');
-
-    expect((await hovered('.controls button.today-btn')).fill, 'Today keeps its own gold hover')
-        .toBe(await resolvedColour(page, '--accent-gold-dark'));
+    expect(pressed, 'a press does nothing to it').toEqual(bound);
 });
 
 // ─── THE LOADING SHAPE IS THE GRID'S SHAPE (whole-app fix, 10 Nov 2026) ───────────────────────────
 // The boot skeleton exists so that nothing moves when the real grid replaces it, and says its sizes are
 // the real grid's. Its corners were the desktop cell's 16px at every width, where a phone's cells and
-// day heads are 6px. The real skeleton is mounted (calendar-lock-slot.js), over a drawn month.
+// day heads are 6px. The real skeleton is mounted (calendar-lock-slot.js), over a drawn month. IN SATIN (2.11) a day's head
+// is its word on the card, with no box of its own, and the skeleton draws it as a short word-shaped bar — so the corner
+// pinned is the cell's, and the head is held to having no fill for a corner to show on.
 for (const width of [390, 800]) {
     test(`calendar: the loading skeleton wears the real grid's corners at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
@@ -389,12 +305,14 @@ for (const width of [390, 800]) {
         await expect(page.locator('.calendar-day').first()).toBeVisible();
         const corners = await page.evaluate(async () => {
             const radius = (/** @type {string} */ s) => getComputedStyle(/** @type {Element} */ (document.querySelector(s))).borderTopLeftRadius;
-            const real = { cell: radius('.calendar-day:not(.other-month)'), head: radius('.day-header') };
+            const headFill = getComputedStyle(/** @type {Element} */ (document.querySelector('.day-header'))).backgroundColor;
+            const real = radius('.calendar-day:not(.other-month)');
             const { showBootSkeleton } = await import('./calendar-lock-slot.js');
             showBootSkeleton();
-            return { real, boot: { cell: radius('.cal-boot-cell'), head: radius('.cal-boot-days span') } };
+            return { real, boot: radius('.cal-boot-cell'), headFill };
         });
-        expect(corners.boot, `the skeleton's corners are the grid's (${JSON.stringify(corners.real)})`).toEqual(corners.real);
+        expect(corners.boot, `the skeleton's cell corners are the grid's (${corners.real})`).toBe(corners.real);
+        expect(corners.headFill, 'a day\'s head is its word, with no box whose corner the skeleton would owe').toBe('rgba(0, 0, 0, 0)');
     });
 }
 
@@ -439,10 +357,11 @@ test('calendar: ?date= opens the month it names, once', async ({ page }) => {
 // 412px, and beyond that the note beneath the heading whole — never the heading split.
 // Scaled the way a phone scales: the heading and the note together, and the tier stated through
 // the seam, since a headless browser has no OS text size.
-for (const [width, scale, oneLine] of [[320, 1.0, false], [360, 1.0, true], [390, 1.0, true], [412, 1.0, true],
-                                       [360, 1.15, true], [412, 1.15, true], [412, 1.3, true],
-                                       [360, 1.3, false], [412, 1.5, false]]) {
-    test(`calendar: the month heading row at ${width}px under ${scale}× text is ${oneLine ? 'one line' : 'the note beneath'}, and the month never splits`, async ({ page }) => {
+// IN SATIN (the Calendar's only design since 2.11) the note is ALWAYS beneath the month — the heading's second line,
+// the member's name, a dot, then the weeks (calendar-renderer.js → createCalendarHeader) — so "one line" went and the
+// rest stands at every width and scale: the month never splits, the note never breaks mid-phrase, and it sits beneath.
+for (const [width, scale] of [[320, 1.0], [360, 1.0], [390, 1.0], [412, 1.0], [360, 1.15], [412, 1.15], [412, 1.3], [360, 1.3], [412, 1.5]]) {
+    test(`calendar: the month heading at ${width}px under ${scale}× text has the note beneath, and the month never splits`, async ({ page }) => {
         await seedMember(page);
         await seedMemberSession(page);
         await page.clock.setFixedTime(new Date('2026-09-03T10:00:00Z'));
@@ -465,15 +384,14 @@ for (const [width, scale, oneLine] of [[320, 1.0, false], [360, 1.0, true], [390
             const h = document.querySelector('.month-year'), n = document.querySelector('.week-info');
             const rh = h.getBoundingClientRect(), rn = n.getBoundingClientRect();
             const fs = parseFloat(getComputedStyle(h).fontSize);
-            return { headingLines: rh.height / (fs * 1.3), sameLine: Math.abs(rn.top - rh.top) < rh.height * 0.6 && rn.left >= rh.right - 1,
+            return { headingLines: rh.height / (fs * 1.3),
                      beneath: rn.top >= rh.bottom - 1, noteLines: rn.height / (parseFloat(getComputedStyle(n).fontSize) * 1.3),
                      headingPx: fs, dot: getComputedStyle(n.firstElementChild || n, '::before').content };
         });
         expect(geo.headingLines, `the month name split (${geo.headingLines.toFixed(2)} lines at ${geo.headingPx}px)`).toBeLessThan(1.5);
         expect(geo.noteLines, 'the note never breaks mid-phrase').toBeLessThan(1.5);
-        expect(geo.dot === 'none' || geo.dot === 'normal', 'no separator dot').toBe(true);
-        if (oneLine) expect(geo.sameLine, 'the note shares the heading\'s line').toBe(true);
-        else expect(geo.beneath, 'past what the row can hold, the note sits beneath the heading, whole').toBe(true);
+        expect(geo.dot === 'none' || geo.dot === 'normal', 'no separator dot drawn by the note itself').toBe(true);
+        expect(geo.beneath, 'the note sits beneath the heading, whole').toBe(true);
     });
 }
 
@@ -485,14 +403,17 @@ for (const [width, scale, oneLine] of [[320, 1.0, false], [360, 1.0, true], [390
 // and nothing moves between weeks. Pinned: both lines present in both states, the second beneath the
 // first, the action only while away and it works, the date line level with the arrows, and the
 // words themselves — because the words are the point.
+// IN SATIN (the Calendar's only design since 2.11) the arrows are circles centred on the whole stack — the date and its
+// words together — as the month's are on its heading, so "level with the date line" became "centred on the stack",
+// to 3px, in both states.
 for (const [width, scale] of [[320, 1.0], [412, 1.3], [412, 1.6], [1280, 1.0]]) {
-    test(`calendar: the team week row is the date over its words, arrows level with the date, at ${width}px / ${scale}× text`, async ({ page }) => {
+    test(`calendar: the team week row is the date over its words, arrows centred on the two, at ${width}px / ${scale}× text`, async ({ page }) => {
         await seedMember(page);
         await seedMemberSession(page);
         await page.clock.setFixedTime(new Date('2026-09-03T10:00:00Z'));   // a cross-month week: the longest label
         await page.setViewportSize({ width, height: 820 });
         await page.goto('/');
-        await page.waitForSelector('.control-group--actions', { state: 'attached' });
+        await expect(page.locator('.calendar-day').first()).toBeVisible();
         await page.locator('#teamViewBtn').click();
         await page.waitForSelector('.team-week-text');
         if (scale !== 1) {
@@ -514,8 +435,8 @@ for (const [width, scale] of [[320, 1.0], [412, 1.3], [412, 1.6], [1280, 1.0]]) 
                 words: status ? status.innerText.trim() : null,
                 isButton: status ? status.tagName === 'BUTTON' && status.id === 'tvToday' : null,
                 beneath: status ? r(status).top >= lb.bottom - 1 : null,
-                // The date line is level with the arrows: the arrow box sits inside the label's first line box.
-                level: prev.top >= lb.top - 1 && prev.bottom <= lb.top + lb.height + 1,
+                // The arrows are centred on the stack: the date's top to its words' foot.
+                level: status ? Math.abs((prev.top + prev.bottom) / 2 - (lb.top + r(status).bottom) / 2) <= 3 : false,
                 jumpBesideTabs: !!document.querySelector('.grade-tabs-row #tvToday'),
             };
         });
@@ -524,7 +445,7 @@ for (const [width, scale] of [[320, 1.0], [412, 1.3], [412, 1.6], [1280, 1.0]]) 
         expect(here.words, 'on the current week the second line says so').toBe('This week');
         expect(here.isButton, 'and it is a statement, not a control').toBe(false);
         expect(here.beneath, 'the words sit beneath the date').toBe(true);
-        expect(here.level, 'the arrows are level with the date line').toBe(true);
+        expect(here.level, 'the arrows are centred on the date and its words').toBe(true);
         expect(here.jumpBesideTabs, 'nothing beside the grade tabs').toBe(false);
 
         await page.locator('#tvNextWeek').click();
@@ -533,7 +454,7 @@ for (const [width, scale] of [[320, 1.0], [412, 1.3], [412, 1.6], [1280, 1.0]]) 
         expect(away.words, 'browsing away, the second line is the way back, in words').toBe('↩ Back to this week');
         expect(away.isButton, 'and it is a real button').toBe(true);
         expect(away.beneath).toBe(true);
-        expect(away.level).toBe(true);
+        expect(away.level, 'and stay centred on the way back').toBe(true);
         await expect.poll(() => page.locator('#ariaAnnouncer').textContent()).toMatch(/^Week of \d/);
         expect(await page.locator('#ariaAnnouncer').textContent()).not.toMatch(/this week/);
 
@@ -541,45 +462,6 @@ for (const [width, scale] of [[320, 1.0], [412, 1.3], [412, 1.6], [1280, 1.0]]) 
         await page.waitForTimeout(300);
         expect((await state()).words, 'the words bring you back').toBe('This week');
         await expect.poll(() => page.locator('#ariaAnnouncer').textContent()).toMatch(/this week/);
-    });
-}
-
-// The five action buttons on a phone NARROWER than the app's 360px design width. Android's
-// "Display size" setting shrinks the CSS viewport where the separate font-size setting does not, so
-// an older Samsung on a larger one reports ~320-333px — and at the DEFAULT text size the row needed
-// 319px against 294px and wrapped to two. Text scale could never have caught it: this is the other
-// axis. Measured plain, no seam and no font simulation.
-for (const width of [320, 333, 360]) {
-    test(`calendar: the action row is one line at ${width}px with no text scaling`, async ({ page }) => {
-        await seedMember(page);
-        await seedMemberSession(page);
-        await page.setViewportSize({ width, height: 820 });
-        await page.goto('/');
-        await page.waitForSelector('.control-group--actions button');
-        await page.waitForTimeout(250);
-        const geo = await page.evaluate((vw) => {
-            const btns = [...document.querySelectorAll('.control-group--actions button')];
-            const lines = btns.map(b => b.getBoundingClientRect().top).sort((a, b) => a - b)
-                .reduce((L, t) => (L.length && t - L[L.length - 1] < 8 ? L : L.concat(t)), []).length;
-            return { lines, cut: btns.filter(b => { const q = b.getBoundingClientRect();
-                        return q.left < -0.5 || q.right > vw + 0.5; }).length,
-                     stamp: document.documentElement.getAttribute('data-text-scale'),
-                     icons: [...document.querySelectorAll('.control-group--actions .btn-ico')]
-                        .filter(i => i.getBoundingClientRect().width > 0).length,
-                     // innerText, not textContent: a hidden icon span is still in textContent.
-                     // The leading emoji is stripped so one assertion covers both sides of the
-                     // breakpoint — the WORD is what must survive, with or without its icon.
-                     words: btns.slice(1).map(b => b.innerText.replace(/^[^A-Za-z]+/, '').trim()) };
-        }, width);
-        expect(geo.stamp, 'no text scaling here — this is purely a width case').toBeNull();
-        expect(geo.cut, 'no button off the edge').toBe(0);
-        expect(geo.lines, `expected one line at ${width}px, got ${geo.lines}`).toBe(1);
-        expect(geo.words, 'the WORDS are the content and never go, at any width')
-            .toEqual(['Team', 'AL', 'Admin', 'Pay']);
-        // Below the design width the four decorative icons are what pays for the single line;
-        // at 360 and above they stay.
-        expect(geo.icons, width < 360 ? 'icons drop below 360px' : 'icons stay from 360px')
-            .toBe(width < 360 ? 0 : 4);
     });
 }
 
@@ -611,6 +493,10 @@ for (const k of [1, 1.3, 1.6]) {
 // every cell's box; at 375 and 390 Today's thicker border left "22:30" reading "22:3" (index.css → "EVERY SHIFT
 // TIME FITS ITS DAY"). Measured on the words themselves against the cell's inside edge (the cell clips), and on the
 // line's own scroll width, from the narrowest phone to 414px — a Today on a late turn included.
+// IN SATIN (the Calendar's only design since 2.11) a day's words are its face — the kind over the start over the end, each
+// a line of its own drawn from `data-t` (calendar-renderer.js → cellFace) — and the old one-line `.shift-time` is not drawn.
+// A drawn line's words cannot be ranged, so each line is measured at its own max-content width and held inside its
+// line's box, and that box inside the cell's inside edge.
 for (const width of [320, 333, 344, 360, 375, 390, 414]) {
     test(`calendar: no shift time is cut at ${width}px, Today's included`, async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));
@@ -621,17 +507,20 @@ for (const width of [320, 333, 344, 360, 375, 390, 414]) {
         });
         await page.goto('/');
         await expect(page.locator('.calendar-day.today .shift-time')).toHaveText('14:30-22:30');
-        const cut = await page.evaluate(() => [...document.querySelectorAll('.calendar-day:not(.other-month) .shift-time')]
+        await expect(page.locator('.calendar-day.today .sf-end')).toHaveAttribute('data-t', '22:30');
+        const cut = await page.evaluate(() => [...document.querySelectorAll('.calendar-day:not(.other-month) .sf-body > [data-t]')]
             .map(el => {
-                const cell = /** @type {HTMLElement} */ (el.closest('.calendar-day'));
-                const cs = getComputedStyle(cell), box = cell.getBoundingClientRect();
-                const range = document.createRange();
-                range.selectNodeContents(el);
-                const text = range.getBoundingClientRect();
-                const out = Math.max(box.left + parseFloat(cs.borderLeftWidth) - text.left, text.right - (box.right - parseFloat(cs.borderRightWidth)));
-                return { day: cell.dataset.detailIso, time: el.textContent, out, over: el.scrollWidth - el.clientWidth };
+                const line = /** @type {HTMLElement} */ (el);
+                const cell = /** @type {HTMLElement} */ (line.closest('.calendar-day'));
+                const cs = getComputedStyle(cell), box = cell.getBoundingClientRect(), own = line.getBoundingClientRect();
+                const room = line.clientWidth;
+                line.style.width = 'max-content';
+                const ink = line.getBoundingClientRect().width;
+                line.style.width = '';
+                const out = Math.max(box.left + parseFloat(cs.borderLeftWidth) - own.left, own.right - (box.right - parseFloat(cs.borderRightWidth)));
+                return { day: cell.dataset.detailIso, words: line.dataset.t, out, over: ink - room };
             })
-            .filter(t => t.out > 0.5 || t.over > 0));
+            .filter(t => t.out > 0.5 || t.over > 0.5));
         expect(cut, 'a shift time runs past its day').toEqual([]);
     });
 }
@@ -701,28 +590,6 @@ for (const width of [320, 375, 414]) {
     });
 }
 
-// THE WEEK NOTE'S LONGEST FORM SHARES THE MONTH'S LINE (owner, 26 Nov 2026). A month that crosses the end of the
-// cycle reads "CEA Weeks 19–20, 1–3", and on the owner's phone "November 2026" and that note missed one line by a
-// pixel, so the note dropped beneath the heading where December's sat beside it. A thin space after the comma and a
-// 4px gap gave it room. Measured with the widest month name and the longest note, at 375px, with room to spare —
-// "it fits" alone passed by 0.8px before the fix, so the test asks for a margin (calendar-renderer.js, index.css).
-test('calendar: the longest week note shares the widest month name\'s line at 375px, with room to spare', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 800 });
-    await page.goto('/');
-    await expect(page.locator('.calendar-header .week-info-text').first()).toBeVisible();
-    const r = await page.evaluate(() => {
-        const h = /** @type {HTMLElement} */ (document.querySelector('.calendar-header'));
-        const m = /** @type {HTMLElement} */ (h.querySelector('.month-year'));
-        const n = /** @type {HTMLElement} */ (h.querySelector('.week-info-text'));
-        m.textContent = 'September 2026';
-        n.textContent = 'CEA Weeks 19–20,\u20091–3';
-        const cs = getComputedStyle(h);
-        const inner = h.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-        const mb = m.getBoundingClientRect(), nb = /** @type {HTMLElement} */ (n.parentElement).getBoundingClientRect();
-        // One line: the note starts above the month's foot (the two sit on one baseline at different sizes, so their
-        // tops differ). The slack is the row's width less the line's span, from the month's left to the note's right.
-        return { slack: inner - (nb.right - mb.left), sameLine: nb.top < mb.bottom };
-    });
-    expect(r.sameLine, 'the note dropped beneath the month').toBe(true);
-    expect(r.slack, 'it fits by a hair: a phone a pixel narrower, or a little larger text, drops it').toBeGreaterThanOrEqual(3);
-});
+// THE WEEK NOTE'S LONGEST FORM SHARED THE MONTH'S LINE (owner, 26 Nov 2026) in the previous design, by a thin space and a 4px
+// gap. It went with the Calendar's move to Satin only (2.11): Satin sets the note beneath the month, the heading's second
+// line, at every width (the heading test above), and satin-calendar.spec.js holds a long name's weeks beside it or stacked.

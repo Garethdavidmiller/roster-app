@@ -441,18 +441,12 @@
             }
         }
         .team-table {
-            border-collapse: collapse;
             width: 100%;
             min-width: 500px;
         }
         .team-table:has(.tv-pending) { min-width: 0; }   /* a withheld week's message, centred on 500px, ran off a phone */
         .team-table thead th {
-            background: var(--primary-blue);
-            color: white;
-            padding: 7px 5px;
             text-align: center;
-            font-weight: 600;
-            font-size: var(--type-badge);
             white-space: nowrap;
             position: sticky;
             top: 0;
@@ -475,12 +469,6 @@
             z-index: 4;
         }
         .team-table tbody th.tv-name-col {
-            background: white;
-            font-weight: 600;
-            font-size: var(--type-badge);
-            color: var(--text-dark);
-            border-right: 1px solid var(--border-light);
-            padding-right: 6px;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -517,20 +505,6 @@
             border-left: 3px solid var(--primary-blue);
             color: var(--primary-blue);
             font-weight: 700;
-        }
-        /* Desktop: a step up from the phone's 11px, and no phone cap on the names (two were cut short
-           at 1024px). After the base rules, which it overrides at equal specificity; `screen`, as the
-           landscape sheet is over 1024px and keeps its print sizes. */
-        @media screen and (min-width: 1024px) {
-            .team-table thead th,
-            .team-table tbody th.tv-name-col,
-            .tv-cell { font-size: var(--type-small); }
-            .tv-day-num { font-size: var(--type-body); }
-            .team-table th.tv-name-col { max-width: none; }
-        }
-        /* A tablet's width has room for a whole name: at 88px "C. Francisc…" was cut at 768 too (whole-app check). */
-        @media screen and (min-width: 600px) {
-            .team-table th.tv-name-col { max-width: none; }
         }
         .team-info-key {
             display: flex;

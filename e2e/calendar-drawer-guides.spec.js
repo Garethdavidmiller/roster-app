@@ -9,8 +9,8 @@
  */
 import { test, expect } from './fixtures.js';
 import { seedSession, seedMember, openGuideLink, seedCalendarMember, seedMemberSession } from './helpers.js';
-import { openGuideSearch } from './calendar-helpers.js';
-import { openMenu } from './admin-helpers.js';
+import { openGuideSearch, openAbout } from './calendar-helpers.js';
+import { openMenu, drawerAsDialog } from './admin-helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
 // The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
@@ -23,6 +23,7 @@ import { openMenu } from './admin-helpers.js';
 test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
 
 test('calendar: nav drawer opens on burger click', async ({ page }) => {
+    await drawerAsDialog(page);   // the burger's: a computer's menu is Satin's rail, which no burger opens
     await page.goto('/');
     // Wait for app.js to finish initialising before clicking. The burger is in
     // static HTML so it is clickable immediately, but initNavPanel() (which wires
@@ -358,7 +359,7 @@ test('about: a bug report says whether it came from the installed app, and asks 
     });
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
-    await page.locator('.title-icon').first().click();
+    await openAbout(page);
     await expect(page.locator('#iconLightbox')).toHaveClass(/open/);
     const body = await page.locator('#bugReportLink').evaluate(a =>
         new URL(/** @type {HTMLAnchorElement} */ (a).href).searchParams.get('body') || '');
@@ -378,7 +379,7 @@ test('about: a bug report from a desktop browser says it was not the installed a
     });
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
-    await page.locator('.title-icon').first().click();
+    await openAbout(page);
     await expect(page.locator('#iconLightbox')).toHaveClass(/open/);
     const body = await page.locator('#bugReportLink').evaluate(a =>
         new URL(/** @type {HTMLAnchorElement} */ (a).href).searchParams.get('body') || '');
@@ -396,7 +397,7 @@ test('about: a bug report says which address, design and screen, and quotes the 
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
     const bodyNow = async () => {
-        await page.locator('.title-icon').first().click();
+        await openAbout(page);
         await expect(page.locator('#iconLightbox')).toHaveClass(/open/);
         const body = await page.locator('#bugReportLink').evaluate(a =>
             new URL(/** @type {HTMLAnchorElement} */ (a).href).searchParams.get('body') || '');
@@ -423,7 +424,7 @@ test('about: a bug report says which address, design and screen, and quotes the 
 // from the page or invented, never taken from the roster.
 /** The bug report's body, as the About panel's link carries it. @param {import('@playwright/test').Page} page */
 async function bugReportBody(page) {
-    await page.locator('.title-icon').first().click();
+    await openAbout(page);
     await expect(page.locator('#iconLightbox')).toHaveClass(/open/);
     return page.locator('#bugReportLink').evaluate(a => new URL(/** @type {HTMLAnchorElement} */ (a).href).searchParams.get('body') || '');
 }

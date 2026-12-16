@@ -1,5 +1,6 @@
 import { test, expect, forcePasswordSet, withOtherStaff } from './fixtures.js';
 import { APP_PAGES } from '../scripts/app-pages.mjs';
+import { openMenu } from './admin-helpers.js';
 import { collectFatalErrors, seedSession, seedMember, seedMemberSession, pickFirstMemberAndPassword, DESKTOP_WIDTHS, armEnforcementWithFailingSignIn, signInThroughOverlay, isTouchProject } from './helpers.js';
 
 // ── ADMIN (admin.html) ────────────────────────────────────────────────────
@@ -1131,12 +1132,13 @@ test('on a short laptop window the sign-in button is on screen, on the Calendar\
         await expect(page.locator('#loginSubmit'), `the Calendar's front door at ${width}×${height}: "Sign in →" is under the fold`)
             .toBeInViewport({ ratio: 1 });
     }
-    // Today's card's logo: the Calendar's front door (every card page's door is Satin's since Admin's move, 2.9, and opens on
-    // the page's own tile instead).
+    // A window with room: the Calendar's front door is Satin's since its move (2.11), as every card page's has been since
+    // Admin's (2.9), and opens on the page's own tile, with no card logo, short or tall.
     await page.setViewportSize({ width: 1366, height: 1000 });
     await page.goto('/');
     await expect(page.locator('#calendarLock #loginCard')).toBeVisible();
-    await expect(page.locator('#loginCard img'), 'a window with room keeps the card\'s logo').toBeVisible();
+    await expect(page.locator('#calendarLock .sp-ptile'), 'the door opens on the Calendar\'s tile').toBeVisible();
+    await expect(page.locator('#loginCard img'), 'and draws no card logo').toBeHidden();
 });
 
 // ── The INDETERMINATE password write (v18.97, external review) ─────────────────────────────────
@@ -1475,7 +1477,7 @@ test.describe('an Other Staff login — the Calendar, Trains and Settings, under
         // not for them, as a manager is told on Pay — the drawer alone leaves the two pills out. Hiding them was tried and undone.
         await expect(page.locator('#adminBtn')).toBeVisible();
         await expect(page.locator('#payBtn')).toBeVisible();
-        await page.locator('#navMenuBtn').click();
+        await openMenu(page);   // on a computer the Calendar's menu is Satin's rail, always open (2.11)
         await expect(page.locator('.nav-panel-pill--calendar')).toBeVisible();
         await expect(page.locator('.nav-panel-pill--trains')).toBeVisible();
         await expect(page.locator('.nav-panel-pill--settings')).toBeVisible();

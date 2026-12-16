@@ -31,7 +31,7 @@ import { onWithOffered } from './calendar-team-onwith.js';
 import { readLeaveBalance, saveLeaveBalance, sweepRetiredLeaveKeys } from './calendar-snapshot.js';
 import { readAllowances, allowanceState, allowanceHeld, allowanceSheetLine, onAllowanceSettled, scopeKey } from './al-allowance-state.js';
 import { wireSheetDrag } from './sheet-drag.js';
-import { liftDayAboveSheet } from './calendar-day-sheet.js';
+import { liftDayAboveSheet, daySheetKind } from './calendar-day-sheet.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
@@ -651,6 +651,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
       extrasEl.replaceChildren(...markers.map(/** @param {{icon?:string,label?:string}} m */ (m) => {
         const chip = document.createElement('span');
         chip.className = 'ddm-chip';
+        if (m.label === 'Today') chip.classList.add('sp-now');   // gold, as today is everywhere (index-loading.css)
         const ic = document.createElement('span');
         ic.className = 'ddm-icon';
         ic.setAttribute('aria-hidden', 'true');
@@ -740,6 +741,14 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     _openCell = cell;
     cell.classList?.add('dd-open-day');
     keepRingOnRebuiltDay();
+    // THE SHEET WEARS THE DAY IT OPENED FROM (index-loading.css): its kind's tint (`daySheetKind`, from the cell's own
+    // class), today's gold, and a change's mark.
+    if (dayPanel) {
+      dayPanel.dataset.kind = daySheetKind(cell, wordsEl.textContent ?? '');
+      for (const [mark, on] of /** @type {[string, boolean][]} */ ([['data-today', !!cell.classList?.contains('today')], ['data-changed', !!changeEl && !changeEl.hidden]])) {
+        if (on) dayPanel.setAttribute(mark, ''); else dayPanel.removeAttribute(mark);
+      }
+    }
     detailLb.open();
   }
 

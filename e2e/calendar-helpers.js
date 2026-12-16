@@ -12,9 +12,22 @@ import { expect } from './fixtures.js';
 export async function openGuideSearch(page) {
     await page.goto('/');
     await expect(page.locator('#teamMemberSelect option').first()).toBeAttached();
-    await page.locator('#navMenuBtn').click();
+    // On a computer the menu is Satin's rail, always open (the Calendar's since its move to Satin only, 2.11).
+    if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
     const input = page.locator('#navGuideSearchInput');
     await expect(input).toBeVisible();
     await input.click();     // first focus triggers the lazy import
     return input;
+}
+
+/**
+ * Open the Calendar's About panel as a member does: its header logo on a phone or a tablet; on a computer, where Satin
+ * stands the menu beside the page as a rail and the header is the rail's, the rail's brand (nav-panel.js), which opens
+ * the same panel.
+ * @param {import('@playwright/test').Page} page
+ */
+export async function openAbout(page) {
+    const logo = page.locator('.title-icon').first();
+    if (await logo.isVisible()) await logo.click();
+    else await page.locator('#navPanelBrand').click();
 }

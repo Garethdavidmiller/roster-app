@@ -24,7 +24,6 @@ import { createLightbox, openNoticeIfClear, followLinkOutOf, whenHistorySettled 
 import { calendarAccessReady, getAccessType } from './calendar-access.js';
 import { noticeAudienceAllows } from './calendar-access-core.js';
 import { getSession } from './session.js';
-import { satinWanted } from './satin-flag.js';
 import { teamMembers, isOtherStaff } from './roster-data.js';
 import { payCalculatorPrices } from './pay-audience.js';   // the Pay page's own audience question
 import { installRoute, onPagesMirror, promptInstall, yieldToInstallNotice, releaseInstallNoticeYield, retireInstallStrip } from './install-prompt.js';
@@ -882,8 +881,7 @@ export function initCalendarNotices({ after } = {}) {
             overlay,
             content:  /** @type {HTMLElement} */ (document.getElementById('teamNoticeContent')),
             closeBtn: /** @type {HTMLElement} */ (document.getElementById('teamNoticeClose')),
-            // Where 👥 Team is, in this device's design (satin-flag.js), chosen at open: the new design's bar, or above.
-            onOpen() { const s = satinWanted(); for (const [id, on] of [['teamNoticeWhereSatin', s], ['teamNoticeWhereToday', !s]]) { const e = document.getElementById(/** @type {string} */ (id)); if (e) e.hidden = !on; } archiveNotice(TEAM_RECORD); },
+            onOpen() { archiveNotice(TEAM_RECORD); },
             onClose() { markDone(); },
         });
 

@@ -14,42 +14,30 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 20px;
             z-index: var(--z-splash);
         }
 
         #splash-icon {
-            width: 100px;
-            height: 100px;
-            border-radius: 22px;
             /* Gentle entrance so the launch reads as alive, not a static frozen frame. */
             animation: splashIconIn 0.5s var(--ease-emphasized) both;
         }
 
         #splash-title {
-            font-size: 28px;
-            font-weight: 700;
             color: white;
-            letter-spacing: -0.5px;
             animation: splashTitleIn 0.5s var(--ease-emphasized) 0.08s both;
         }
 
-        /* Indeterminate progress bar — a gold segment slides across a faint track for as long as
-           the splash is up, so a slow module-graph load looks like progress rather than a hang. */
+        /* Indeterminate progress bar — a segment slides across a faint track for as long as the splash is
+           up, so a slow module-graph load looks like progress rather than a hang. Its size and colours are
+           Satin's (the end of index-loading.css). */
         #splash-bar {
-            width: 128px;
-            height: 3px;
-            border-radius: 3px;
             overflow: hidden;
-            background: rgba(255, 255, 255, 0.14);
             animation: splashTitleIn 0.5s var(--ease-emphasized) 0.16s both;
         }
         #splash-bar > span {
             display: block;
             width: 40%;
             height: 100%;
-            border-radius: 3px;
-            background: var(--accent-gold);
             animation: splashBar 1.15s var(--ease-standard) infinite;
         }
 

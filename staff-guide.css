@@ -118,34 +118,40 @@
     background: var(--card);
     box-shadow: 0 1px 3px rgba(0, 30, 60, 0.05);
 }
-/* EACH LABEL IS DRAWN AS THE BUTTON IT NAMES (v25.82). It was a 10.5px pill — the shape of a shift
-   badge — while the Calendar's buttons are bold rounded RECTANGLES (12px corners since v25.12), so a
-   reader looking for "the button" was shown a badge. Drawn a little smaller than the real thing, at
-   the real corner's proportion: 12px on a ~44px button is about a quarter of its height, 8px here.
-   The shadow is the real button's too. e2e/guides.spec.js compares the shape with the Calendar's. */
+/* EACH LABEL IS DRAWN AS THE BUTTON IT NAMES — A PIECE OF THE CALENDAR'S NAVY BAR (Satin only, 2.11). The buttons are words
+   on the navy bar, each under its emoji on a pale tile tinted in the button's colour: the Today word gold, the rest soft
+   white. Before the Calendar moved to Satin only the guide drew today's old buttons (gold, navy, teal, navy-with-gold and
+   green blocks), which nobody had seen since Satin became the only design. Drawn smaller than the real thing and side
+   by side rather than stacked, at the real tile's corner proportion: 10px on a 30px tile is a third of its height.
+   e2e/guides.spec.js compares the bar, the word and the tile with the Calendar's own. The guides load no app tokens, so
+   the tile colours are mirrored here: each is the app's colour named beside it. */
 .feature-label {
-    display: inline-block;
+    --k: oklch(51.3% 0.1603 255.7deg);   /* = --blue-sky: Team */
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     background: var(--navy);
-    color: white;
+    color: rgba(255, 255, 255, 0.70);    /* = --on-navy-muted */
     font-size: 12px;
-    font-weight: 700;
-    padding: 6px 12px;
-    border-radius: 8px;
-    box-shadow: 0 2px 4px rgba(0, 30, 60, 0.2);
+    font-weight: 600;
+    padding: 4px 12px 4px 4px;
+    border-radius: 10px;
     margin-bottom: 8px;
     white-space: nowrap;
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
 }
-/* EACH LABEL WEARS ITS REAL BUTTON'S COLOURS (desktop audit, Nov 2026). Every label was navy, while
-   the Calendar's buttons are gold 📍, navy 👥 Team, teal 🏖️ AL, navy-with-gold 📝 Admin and green
-   💷 Pay — so the guide described five buttons a reader could not match to the screen by sight.
-   Team keeps the navy above. The guides load no app tokens, so the two the shell does not carry are
-   mirrored: AL is guide-doc's own AL teal, and the Pay green is declared below. */
-.feature-label--today { background: var(--gold);      color: var(--navy); }
-.feature-label--al    { background: var(--sb-al);     color: white; }
-.feature-label--admin { background: var(--navy);      color: var(--gold); }
-.feature-label--pay   { background: var(--pay-green); color: white; }
-:root { --pay-green: #15731f; /* = the app's --green, oklch(48.5% 0.145 144.2deg): the 💷 Pay button */ }
+.feature-ico {
+    display: grid; place-items: center;
+    width: 30px; height: 24px;
+    border-radius: 8px;
+    font-size: 14px; line-height: 1;
+    background: color-mix(in oklab, var(--k) 16%, white);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+}
+.feature-label--today { --k: oklch(84.7% 0.1734 92.3deg); color: var(--gold); }   /* = --accent-gold */
+.feature-label--al    { --k: oklch(52.0% 0.098 182.5deg); }                        /* = --al */
+.feature-label--admin { --k: oklch(84.5% 0 0); }                                   /* = --border-mid */
+.feature-label--pay   { --k: oklch(48.5% 0.145 144.2deg); }                        /* = --green */
 .feature-desc { font-size: 11px; color: var(--mid); line-height: 1.45; }
 .feature-desc strong { color: var(--text); }
 
@@ -211,7 +217,8 @@
     /* A button card's label runs into its sentence instead of standing on a line of its own, at the
        size it printed before v25.82 drew it as a bigger button on screen: on paper it is a tag in a
        line of text, and the screen size made every card's first line taller. */
-    .feature-label { margin: 0 5px 0 0; padding: 2px 8px; font-size: 10.5px; border-radius: 6px; box-shadow: none; }
+    .feature-label { margin: 0 5px 0 0; padding: 2px 8px 2px 2px; gap: 5px; font-size: 10.5px; border-radius: 6px; vertical-align: middle; }
+    .feature-ico { width: 22px; height: 17px; border-radius: 5px; font-size: 11px; }
     .feature-desc { display: inline; }
     .badge-grid, .nav-grid, .feature-row, .install-grid { gap: 3px; }
     .badge-item, .nav-tip, .feature-card, .install-card { padding: 2px 7px; border-radius: 6px; box-shadow: none; }

@@ -3,7 +3,7 @@
  * calendar-renderer.js — Calendar cell and container building for index.html.
  *
  * Owns: buildCalendarContainer (the month grid, or the panel that stands in for it) and its parts —
- *   createCalendarHeader, createDayCell, dayCellParts, dayCellName (the words: shift-words.js),
+ *   createCalendarHeader, createDayCell, cellFace, drawCellFace, dayCellParts, dayCellName (the words: shift-words.js),
  *   dayMarkers, weekContext, changeProvenance — getSwipeDirection, setSnapshotSource (where the
  *   member's own stored copy is read from), monthOnScreen (what a month shows: the one rule the
  *   grid and the legend both ask) and rovingCellFor (which cell a drawn grid gives focus to).
@@ -95,8 +95,15 @@ export function weekContext(member, date) {
  * Pure — takes explicit params, reads no global state.
  * `cycleWeeks` — the rotation's length, so a month that runs off the end of the cycle and starts it
  * again can say so; omitted, a range is written as it comes.
+ * `named` — the Calendar's heading, which carries the name picker on the quiet line beside the weeks; the Links
+ * Selector's carries the weeks alone.
+ *
+ * THE HEADING'S SHAPE (Satin; the Calendar's own since its move to Satin only, docs/SATIN_ONLY_PLAN.md 2.11): a place
+ * for each arrow either side of the title, and under the month the quiet line — the name, a dot, the weeks. Each place
+ * (`.sp-slot`) is filled once the panel is in the page, with the real control in the month on screen and an inert copy
+ * everywhere else (calendar-month-head.js says why that is decided then, not here).
  */
-export function createCalendarHeader(/** @type {any} */ firstWeekNum, /** @type {any} */ lastWeekNum, /** @type {string} */ weekPrefix, /** @type {number} */ month, /** @type {number} */ year, cycleWeeks = 0) {
+export function createCalendarHeader(/** @type {any} */ firstWeekNum, /** @type {any} */ lastWeekNum, /** @type {string} */ weekPrefix, /** @type {number} */ month, /** @type {number} */ year, cycleWeeks = 0, named = false) {
     let weekDisplay = '';
     if (weekPrefix !== '') {
         if (firstWeekNum === lastWeekNum) {
@@ -117,12 +124,15 @@ export function createCalendarHeader(/** @type {any} */ firstWeekNum, /** @type 
     }
     // No "·" between the month and the week note: the note's smaller grey type already sets it
     // apart, and the dot was 8px of the budget that keeps a 360px phone on one line.
-    return `
-        <div class="month-year" role="button" tabindex="0" aria-label="Jump to month — currently ${MONTH_NAMES[month]} ${year}">${MONTH_NAMES[month]} ${year}</div>
-        <div class="week-info">
+    const weeks = `<div class="week-info">
             ${weekDisplay ? `<span class="week-info-text">${weekDisplay}</span>` : ''}
-        </div>
-    `;
+        </div>`;
+    const line = named
+        ? `<div class="sp-sub"><span class="sp-slot" data-slot="name"></span><span class="sp-dot" aria-hidden="true">·</span>${weeks}</div>`
+        : weeks;
+    return '<span class="sp-slot" data-slot="prev"></span><div class="sp-title">'
+        + `<div class="month-year" role="button" tabindex="0" aria-label="Jump to month — currently ${MONTH_NAMES[month]} ${year}">${MONTH_NAMES[month]} ${year}</div>`
+        + `${line}</div><span class="sp-slot" data-slot="next"></span>`;
 }
 
 /**
@@ -190,6 +200,79 @@ export function createDayCell(/** @type {Date} */ date, /** @type {string} */ sh
         ${badge}
         ${displayTimeHtml ? `<div class="shift-time">${displayTimeHtml}</div>` : ''}
     `;
+}
+
+/**
+ * THE CELL'S FACE (Satin; the Calendar's own since its move to Satin only, docs/SATIN_ONLY_PLAN.md 2.11): the date and,
+ * in the corner, what the day is or pays; the word on one line and the times even beneath. Worked out from the same
+ * parts `createDayCell` draws the badge and time from (`dayCellParts`, `shiftBadgeParts`), so it can never say other than
+ * the badge and time the cell carries (both stay, for the cell's name and for print, which draws them). Pure.
+ * @param {{ shift: string, permanentShift?: string, isWorkedDay: boolean, rdwTime?: string,
+ *   markers: { icon?: string, label?: string }[], rest: boolean }} p  `rest`: the cell is a rest day (`rest-day`)
+ * @returns {{ words: [string, string][], corner: string, glyph: string }} each drawn word as [class, words], and the
+ *   corner's marks, or else the kind's emoji there ('' for neither)
+ */
+export function cellFace({ shift, permanentShift, isWorkedDay, rdwTime = '', markers, rest }) {
+    const { forced, badgeWord: word, timeShown } = dayCellParts(shift, permanentShift, isWorkedDay, rdwTime);
+    const badge = forced === 'late' ? { cls: 'badge-late', emoji: '🌙' } : forced === 'early' ? { cls: 'badge-early', emoji: '☀️' }
+        : shiftBadgeParts(shift);
+    const t = timeShown.replace(/\s/g, '');
+    /** @type {[string, string][]} */
+    let words;
+    if (/^\d\d:\d\d-\d\d:\d\d$/.test(t)) {
+        const [start, end] = t.split('-');
+        words = [['sf-kind', word], ['sf-start', start], ['sf-end', end]];
+    } else if (t && badge.cls === 'badge-unknown') {
+        // A VALUE THE APP CANNOT READ STAYS ON SHOW (the Satin check, 11 Dec 2026): it is the only clue a member has to
+        // what was meant — "07:00-1500" is a mistyped time. It takes the word's place: "Unknown" is 50px at 11px and a
+        // phone's day is 38–46px, so it never fitted. The corner's ❓ says the app could not read it, and the cell's name
+        // says "Unknown" in words. Broken after its first hyphen, as a time.
+        const cut = t.indexOf('-') + 1;
+        words = (cut > 1 && cut < t.length ? [t.slice(0, cut), t.slice(cut)] : [t]).map(piece => /** @type {[string, string]} */ (['sf-raw', piece]));
+    } else {
+        words = [['sf-word', word]];
+    }
+    // THE CORNER SAYS ONE THING (owner, 8 Dec 2026: the bank holiday's star and the shift's emoji were "fighting for the
+    // same position", and Christmas Day's tree was drawn twice). The date stands alone at the top left; the top right
+    // holds what the day IS or PAYS when it is something you would otherwise miss — a bank holiday ⭐, Easter 🐣, payday
+    // 💷, cut-off ✂️ — and otherwise the shift's emoji, which the day's word already says. Christmas Day's mark is the
+    // tree (index.css), its bank holiday included, so it is not repeated here: at the day's foot, or in this corner on a
+    // 25 December with times drawn under its word (index-loading.css). The day sheet still lists every marker.
+    const christmas = markers.some(m => m.label === 'Christmas Day');
+    const corner = markers.filter(m => m.label !== 'Today' && m.label !== 'Christmas Day' && !(christmas && m.label === 'Bank holiday'))
+        .map(m => m.icon ?? '').join('');
+    return { words, corner, glyph: !corner && !rest ? badge.emoji : '' };
+}
+
+/**
+ * Draw a cell's face (`cellFace`) into the cell `createDayCell` has just filled: the corner, then the words. A filler day
+ * of the next or last month, and a Links Selector day before its proposal starts, have no face.
+ *
+ * THE WORDS ARE DRAWN, NOT WRITTEN (the audit of 8 Dec 2026): each one is its span's `data-t`, painted by CSS
+ * (`.sf-body [data-t]::before`). The cell's spoken name already says them — "Late 14:00-22:30" — and written as text,
+ * start and end on lines of their own read "Late 14:0022:30", which is not in that name, so a voice command naming what
+ * it sees could miss the day (WCAG 2.5.3, Label in Name). Drawn, there is nothing to miss; the corner and the words'
+ * box are `aria-hidden` too.
+ * @param {HTMLElement} cell
+ * @param {ReturnType<typeof cellFace>} face
+ */
+export function drawCellFace(cell, face) {
+    const span = (/** @type {string} */ cls) => { const e = document.createElement('span'); e.className = cls; return e; };
+    const mark = face.corner ? span('sf-corner') : face.glyph ? span('sf-glyph') : null;
+    if (mark) {
+        mark.setAttribute('aria-hidden', 'true');
+        mark.textContent = face.corner || face.glyph;
+        cell.appendChild(mark);
+    }
+    const body = document.createElement('div');
+    body.className = 'sf-body';
+    body.setAttribute('aria-hidden', 'true');
+    for (const [cls, t] of face.words) {
+        const w = span(cls);
+        w.dataset.t = t;
+        body.appendChild(w);
+    }
+    cell.appendChild(body);
 }
 
 /**
@@ -361,7 +444,7 @@ export function buildCalendarContainer(month, year, opts = {}) {
 
     const header = document.createElement('div');
     header.className = 'calendar-header';
-    header.innerHTML = createCalendarHeader(firstWeekNum, lastWeekNum, weekPrefix, month, year, roster.cycleLength);
+    header.innerHTML = createCalendarHeader(firstWeekNum, lastWeekNum, weekPrefix, month, year, roster.cycleLength, true);
     calendarContainer.appendChild(header);
 
     // ── May this month's shifts be drawn at all? (CALENDAR_DATA.md 1, 2) ────────────────────────
@@ -644,6 +727,8 @@ export function buildCalendarContainer(month, year, opts = {}) {
         }
 
         dayCell.innerHTML = createDayCell(currentDate, shift, member.permanentShift, isWorkedDay, rdwTime);
+        drawCellFace(dayCell, cellFace({ shift, permanentShift: member.permanentShift, isWorkedDay, rdwTime, markers,
+            rest: shiftClass === 'rest-day' }));
         grid.appendChild(dayCell);
     }
 

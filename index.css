@@ -191,49 +191,8 @@
             align-items: center;
             flex-shrink: 0;
         }
-        /* THE QUICK-ACTION ROW MAY WRAP: at 360px the five buttons outgrew it and centring pushed them off BOTH
-           edges. The BUTTONS keep `flex-shrink: 0` (no Android stretch) and this GROUP shrinks, so it wraps — the
-           net, not the everyday state (the row fits from 384px; 360px is measured on purpose). The `.controls`
-           prefix is load-bearing: the later breakpoint rules for `.controls button` and `.control-group` have
-           equal specificity, and bare rules here lost to them twice. */
-        .controls .control-group--actions {
-            /* One declaration of the row's gap, read by the pair below too, so the two cannot drift. */
-            --qa-gap: 6px;
-            --cg-gap: var(--qa-gap);
-            flex-wrap: wrap;
-            justify-content: center;
-            min-width: 0;
-            flex-shrink: 1;
-        }
-        /* THE WRAP MUST NOT ORPHAN A BUTTON (a lone "💷 Pay" read as a mistake): Admin + Pay are ONE unbreakable
-           item, so every case breaks 3 + 2 — 📍 · Team · AL act on this page, Admin and Pay leave it. Tighter
-           padding, a scroll strip, an equal grid and two rows everywhere were each worse. The pair IS a control
-           group: the base rule gives it its row and its refusal to shrink, as its buttons refuse too. */
-        .controls .control-group--pair {
-            --cg-gap: var(--qa-gap);
-            flex-wrap: nowrap;
-        }
-        /* COMPACT UNDER TEXT SCALING (owner decision). Android's text size leaves the CSS viewport
-           alone, so no width query sees it. text-scale.js stamps <html> from 1.2×: tighter gaps and
-           side padding, and the four decorative icons dropped (📍 stays, it IS the content). Beyond
-           that the wrap is the last resort; a button cut off the edge is worse than a 2nd row. */
-        html[data-text-scale="compact"] .controls .control-group--actions { --qa-gap: 4px; }
-        html[data-text-scale="compact"] .controls .control-group--actions button { padding-left: 8px; padding-right: 8px; }
-        html[data-text-scale="compact"] .controls .control-group--actions .btn-ico { display: none; }
-        /* 380px, not 400: 384px already fits all five with 9px to spare, so a Pixel-class phone and
-           the 390px baselines are left alone. The devices that need it are 320–380, measured. */
-        @media (max-width: 380px) {
-            .controls .control-group--actions { --qa-gap: 5px; }
-            /* Horizontal only: the touch target's height is untouched, and the 📍 button stays
-               35×39px, above WCAG 2.5.8's 24px and the app's 30px floor for coarse pointers. */
-            .controls .control-group--actions button { padding-left: 8px; padding-right: 8px; }
-        }
-        /* …AND WIDTH IS THE OTHER HALF OF "DOES IT FIT": Android's "Display size" shrinks the CSS
-           VIEWPORT (~320–333px), where dropping the four icons alone fits the row. 359 rather than
-           343: at 344 the fit has 4px of headroom, which a fallback font would eat. */
-        @media (max-width: 359px) {
-            .controls .control-group--actions .btn-ico { display: none; }
-        }
+        /* The five actions (📍 · Team · AL · Admin · Pay) are the bar's since the Calendar's move to Satin only
+           (docs/SATIN_ONLY_PLAN.md 2.11): index.html draws them there, and the end of index-loading.css styles them. */
 
         .controls .control-group--stacked {
             flex-direction: column;
@@ -471,11 +430,7 @@
         }
 
         .calendar-container {
-            background: var(--surface);
-            padding: 16px 24px 24px 24px;
-            border-radius: var(--radius-lg);
             box-shadow: var(--shadow-2);
-            margin-bottom: 16px;
             width: 100%;
             /* Note: transform transition is set entirely by the swipe JS (TRANSITION constant).
                No static transition here — it would conflict with pointerdown setting transition:'none'. */
@@ -498,14 +453,8 @@
         }
         
         .calendar-header {
-            display: flex;
             flex-direction: row;
             justify-content: center;
-            align-items: baseline;
-            margin-bottom: 12px;
-            padding-bottom: 10px;
-            border-bottom: 1px solid var(--border-light);
-            gap: 0 4px;
             /* ONE LINE BY CONSTRUCTION, WRAP AS THE LAST RESORT (owner): `--type-small`, no separator dot, a 4px
                gap (the heading's 6px padding already parts them), and under text scaling both scale from a smaller
                base so they share the line. Beyond that the note drops beneath, whole; the heading never splits. */
@@ -538,30 +487,18 @@
         .calendar-grid {
             display: grid;
             grid-template-columns: repeat(7, 1fr);
-            gap: 16px;
             width: 100%;
         }
 
         .day-header {
             text-align: center;
-            font-weight: 700;
-            color: white;
-            background: var(--primary-blue);
-            padding: 10px 4px;
-            font-size: var(--type-small);
             border-radius: var(--radius-sm);
             letter-spacing: 0.5px;
             box-shadow: none;
         }
 
         .calendar-day {
-            min-height: 120px;
-            border: 1px solid var(--border-light);
-            border-radius: var(--radius-md);
-            padding: 12px;
-            background: white;
             transition: transform var(--dur-base) var(--ease-standard), box-shadow var(--dur-base) var(--ease-standard);
-            position: relative;
             box-shadow: none;
             display: flex;
             flex-direction: column;
@@ -611,16 +548,6 @@
            that mechanism is incidental: scoping the tooltip's listeners to the grid would strand the tip. */
         body.lb-open #calTooltip { display: none; }
         @media print { #calTooltip { display: none !important; } }
-
-        .calendar-day.other-month {
-            opacity: 0.25;
-            background: var(--bg-faint);
-        }
-
-        .calendar-day.rest-day {
-            background: var(--rest-day-bg);
-            border-color: var(--border-mid);
-        }
 
         .calendar-day.early-shift {
             background: var(--early-cell);
@@ -737,10 +664,6 @@
             width: 100%;
         }
 
-        .calendar-day.other-month .day-number {
-            color: var(--text-light);
-        }
-
         .shift-badge {
             display: inline-flex;
             align-items: center;
@@ -778,9 +701,6 @@
         }
 
         .legend {
-            background: var(--surface);
-            padding: 10px 16px;
-            border-radius: var(--radius-lg);
             box-shadow: var(--shadow-2);
             /* A BALANCED wrap at every width (desktop and print had it first; a phone left "💷 Payday" alone on a
                line of its own — 5 Dec 2026). Flex wraps greedily, so the keys are atomic inline boxes in a centred
@@ -808,15 +728,11 @@
         }
 
         .legend-color {
-            width: 16px;
-            height: 16px;
-            border-radius: 4px;
             border: 2px solid var(--text-dark);
             flex-shrink: 0;
         }
 
         /* Legend colour variants */
-        .legend-color.rest    { background: var(--rest-day-bg);   border-color: var(--border-mid); }
         .legend-color.early   { background: var(--early-cell); border-color: var(--early-cell-border); }
         .legend-color.late    { background: var(--blue-light);   border-color: var(--blue-sky); }
         .legend-color.spare   { background: var(--purple-light); border-color: var(--purple); }
@@ -824,12 +740,9 @@
         .legend-color.al      { background: var(--al-light);      border-color: var(--al); }
         .legend-color.sick    { background: var(--absence-light);    border-color: var(--absence); }
         .legend-color.other     { background: var(--other-light);         border-color: var(--other); }
-        .legend-color.today   { background: var(--accent-gold);  border-color: var(--primary-blue); }
         .legend-color.night   { background: var(--night-cell-bg); border-color: var(--night-cell-border); }
 
         .legend-text {
-            font-size: var(--type-small);
-            color: var(--text-mid);
             font-weight: 600;
             white-space: nowrap;
         }

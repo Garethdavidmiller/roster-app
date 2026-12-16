@@ -157,9 +157,7 @@ export const STYLESHEET_PARTS = Object.freeze({
     'shared.css': Object.freeze(['shared.css', 'shared-base.css', 'shared-overlays.css', 'shared-header.css',
         'shared-nav.css', 'shared-login.css', 'shared-cards.css']),   // Satin's shared rules end shared-cards.css since 2.10 (docs/SATIN_ONLY_PLAN.md)
     'index.css': Object.freeze(['index.css', 'index-layouts.css', 'index-team.css', 'index-print.css',
-        'index-panels.css', 'index-viewers.css', 'index-loading.css',
-        // The new design (Satin, on by default; satin-flag.js): inert until a Satin module adds its body classes. Last, so it wins.
-        'index-satin.css']),
+        'index-panels.css', 'index-viewers.css', 'index-loading.css']),   // Satin's rules end index-loading.css since 2.11 (docs/SATIN_ONLY_PLAN.md)
     'admin.css': Object.freeze(['admin.css', 'admin-bulk.css', 'admin-grid.css', 'admin-saved.css',
         'admin-leave.css', 'admin-layouts.css', 'admin-staged.css']),
     'settings.css': Object.freeze(['settings.css']),

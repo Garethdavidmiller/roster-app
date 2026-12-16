@@ -28,6 +28,7 @@
  */
 import { test, expect, forcePasswordSet } from './fixtures.js';
 import { seedSession, seedMember, seedMemberSession, waitForPageSettled, signInThroughOverlay } from './helpers.js';
+import { openAbout } from './calendar-helpers.js';
 import zlib from 'node:zlib';
 import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
 
@@ -356,14 +357,14 @@ test('About: a double tap on Print prints once @print', async ({ page }) => {
     await seedMemberSession(page);
     await page.goto('/index.html');
     await expect(page.locator('#calendarDisplay')).toBeVisible({ timeout: 20_000 });
-    await page.locator('.title-icon').first().click();
+    await openAbout(page);
     await expect(page.locator('#iconLightbox')).toHaveClass(/\bopen\b/);
     await page.locator('#lightboxPrintBtn').dblclick();
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__prints)).toBe(1);
     await page.waitForTimeout(800);   // well past the 500 ms the second tap's print would have waited
     expect(await page.evaluate(() => /** @type {any} */ (window).__prints), 'one print per tap that opened it').toBe(1);
     // …and opening the panel again re-arms the button.
-    await page.locator('.title-icon').first().click();
+    await openAbout(page);
     await expect(page.locator('#iconLightbox')).toHaveClass(/\bopen\b/);
     await page.locator('#lightboxPrintBtn').click();
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__prints), { message: 'the next opening prints too' }).toBe(2);
@@ -380,7 +381,7 @@ test('About: the Print button\'s emoji stays hidden from a screen reader, in bot
     for (const [view, words, hint] of [['the month', 'Print this calendar', 'Prints the current month’s calendar'],
                                        ['Team Week View', 'Print this week’s roster', /A4 landscape/]]) {
         if (view === 'Team Week View') await page.locator('#teamViewBtn').click();
-        await page.locator('.title-icon').first().click();
+        await openAbout(page);
         await expect(page.locator('#iconLightbox')).toHaveClass(/\bopen\b/);
         await expect(btn, `${view}: the button's name is its words, without the emoji's`).toHaveAccessibleName(words);
         await expect(btn.locator('span[aria-hidden="true"]'), `${view}: the emoji keeps its own hidden span`).toHaveText('🖨️');
@@ -407,7 +408,7 @@ test('About: under reduced motion Print prints as soon as the panel has gone @pr
     await seedMemberSession(page);
     await page.goto('/index.html');
     await expect(page.locator('#calendarDisplay')).toBeVisible({ timeout: 20_000 });
-    await page.locator('.title-icon').first().click();
+    await openAbout(page);
     await expect(page.locator('#iconLightbox')).toHaveClass(/\bopen\b/);
     await page.locator('#lightboxPrintBtn').evaluate(b => { /** @type {any} */ (window).__tapped = performance.now(); /** @type {HTMLElement} */ (b).click(); });
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__printed)).not.toBeNull();
@@ -712,6 +713,12 @@ for (const [url, ready] of /** @type {Array<[string, string]>} */ ([
 // It lives here, in the BLOCKING lane, deliberately: `print-visual.spec.js` found this and pins it
 // beautifully, but that lane is report-only by design, so a rule protected there alone is protected
 // by something that cannot fail a build.
+//
+// SATIN'S PAPER (the Calendar's only design since 2.11) sets each name on ONE line (`white-space: nowrap` in
+// index-loading.css's paper rules) and lets the column take the longest, where the previous design wrapped. So
+// "no nowrap" is no longer the rule; the rule is still that nothing clips. Each name is asserted three ways: no
+// ellipsis, nothing hiding overflow, and the ink itself — a Range's box, which an ellipsis cannot fool the way
+// scrollWidth did — inside its cell.
 test('no team-view name is truncated on paper @print', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => {
@@ -727,11 +734,14 @@ test('no team-view name is truncated on paper @print', async ({ page }) => {
         const out = [];
         for (const c of document.querySelectorAll('.team-table tbody th.tv-name-col')) {
             const cs = getComputedStyle(c);
+            const ink = document.createRange();
+            ink.selectNodeContents(c);
+            const box = c.getBoundingClientRect(), text = ink.getBoundingClientRect();
             out.push({
                 name: (c.textContent || '').trim(),
-                whiteSpace: cs.whiteSpace,
                 textOverflow: cs.textOverflow,
                 overflow: cs.overflowX,
+                inkPastCell: Math.round(Math.max(text.right - box.right, box.left - text.left)),
             });
         }
         return out;
@@ -740,7 +750,7 @@ test('no team-view name is truncated on paper @print', async ({ page }) => {
     expect(cells.length, 'the team table must have name cells to test').toBeGreaterThan(10);
     // The longest active name is 23 characters and is the one that truncated. Assert the rule on
     // EVERY row rather than on that name, so a longer starter is covered the day they join.
-    const clipped = cells.filter(c => c.whiteSpace === 'nowrap' || c.textOverflow === 'ellipsis');
+    const clipped = cells.filter(c => c.textOverflow === 'ellipsis' || c.overflow !== 'visible' || c.inkPastCell > 0);
     expect(clipped.map(c => c.name), 'these names would print with an ellipsis and no way to read the rest').toEqual([]);
 });
 
@@ -1295,13 +1305,11 @@ test('trains: an in-card choice prints as the one chosen, in dark ink @print', a
 });
 
 // ══ SATIN ON PAPER (owner, 11 Dec 2026: the print prototype approved — SATIN_DESIGN_LANGUAGE.md §6.12) ════════════════
-// The suite's device wears today's design (fixtures.js), so these switch Satin ON. What is held: every Satin printout opens
-// with the ONE masthead and its page's own printed header steps aside for it; the sheets still fit the paper they were
-// measured on (a month one A4 sheet, Team week one landscape sheet, the fullest pay estimate two sheets where it printed
-// four); the pay ledger keeps each total with what it sums; a control paper cannot press does not print; and a device on
-// today's design never sees the masthead. experiments/print/capture.spec.mjs draws every sheet as a PDF for review.
-const SATIN_ON = (/** @type {import('@playwright/test').Page} */ page) =>
-    page.addInitScript(() => { try { localStorage.setItem('myb_satin_calendar', '1'); } catch { /* none */ } });
+// Every page is Satin only since the Calendar's move (SATIN_ONLY_PLAN.md 2.11), so nothing here switches Satin on. What is
+// held: every Satin printout opens with the ONE masthead and its page's own printed header steps aside for it; the sheets
+// still fit the paper they were measured on (a month one A4 sheet, Team week one landscape sheet, the fullest pay estimate
+// two sheets where it printed four); the pay ledger keeps each total with what it sums; and a control paper cannot press
+// does not print. experiments/print/capture.spec.mjs draws every sheet as a PDF for review.
 /** The masthead as printed: shown, and its four parts' words. @param {import('@playwright/test').Page} page */
 const readMast = (page) => inPrint(page, () => {
     const m = document.querySelector('.pr-mast');
@@ -1317,7 +1325,6 @@ test('satin paper: a month opens with the masthead — the member, the roster we
     await seedSession(page, 'G. Miller');
     await seedMember(page, 'G. Miller');
     await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { authUser: true }); });
-    await SATIN_ON(page);
     await page.goto('/index.html');
     await expect(page.locator('body')).toHaveClass(/satinpage/);
     await expect(page.locator('.calendar-day:not(.other-month)').first()).toBeVisible();
@@ -1337,7 +1344,6 @@ test('satin paper: Team week is one landscape sheet headed by its week and grade
     await page.setViewportSize({ width: 1280, height: 900 });
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { authUser: true }); });
-    await SATIN_ON(page);
     await page.goto('/index.html');
     await expect(page.locator('body')).toHaveClass(/satinpage/);
     await page.locator('#teamViewBtn').click();
@@ -1369,7 +1375,6 @@ test('satin paper: the fullest pay estimate is a ledger on two sheets — earnin
         for (const k of ['myb_pc_ytd_notice_2_shown', 'myb_pc_hpp_notice_2526_shown', 'myb_pc_ns_migrated', 'myb_pc_gmiller_setup'])
             localStorage.setItem(k, '1');
     });
-    await SATIN_ON(page);
     await page.goto('/paycalc.html');
     await expect(page.locator('body')).toHaveClass(/satinpay/);
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
@@ -1403,7 +1408,6 @@ test('satin paper: Trains prints no "Show more" and no empty Find box, under the
     // print — and `.tr-more` first then found the hidden "Change station", which failed on every Saturday.
     await page.clock.setFixedTime(new Date('2026-10-07T09:00:00Z'));   // a Wednesday, as trains.spec.js uses
     await seedSession(page, 'G. Miller');
-    await SATIN_ON(page);
     await page.goto('/trains.html');
     await expect(page.locator('body')).toHaveClass(/satintrains/);
     await expect(page.locator('#trHeadsMore')).toBeVisible();
@@ -1421,7 +1425,6 @@ test('satin paper: Trains prints no "Show more" and no empty Find box, under the
 
 test('satin paper: the Staff & Admin Guide still prints on two sheets, its banner navy on white @print', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
-    await SATIN_ON(page);
     await page.goto('/staff-guide.html');
     await expect(page.locator('body')).toHaveClass(/satinguide/);
     const banner = await inPrint(page, () => getComputedStyle(/** @type {Element} */ (document.querySelector('.guide-header'))).backgroundColor);
@@ -1430,15 +1433,8 @@ test('satin paper: the Staff & Admin Guide still prints on two sheets, its banne
     expect(sheetCount(await page.pdf({ preferCSSPageSize: true, printBackground: true })), 'one sheet for the Staff Guide, one for the Admin Guide').toBe(2);
 });
 
-test('satin paper: a device on today\'s design prints no masthead @print', async ({ page }) => {
-    await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { authUser: true }); });
-    await page.goto('/index.html');   // the suite's device: Satin switched off
-    await expect(page.locator('.calendar-day').first()).toBeVisible();
-    expect(await page.locator('.pr-mast').count(), 'no Satin module, so no masthead to print').toBe(0);
-    expect(await inPrint(page, () => getComputedStyle(/** @type {Element} */ (document.querySelector('.container > .header'))).display),
-        'today\'s printed header stays').not.toBe('none');
-});
+// ("A device on today's design prints no masthead" went with the Calendar's move to Satin only, SATIN_ONLY_PLAN.md 2.11:
+// no device has that design, and the Calendar's masthead is held by the month and Team week tests above.)
 
 // ══ THE REST OF THE PAPER (owner, 11 Dec 2026: "design the rest of the printouts … in Satin") ═══════════════════════════
 // Admin, Settings and Operations print a NOTE, not themselves (v18.71), its words in the page's `.print-notice`. Held: in
@@ -1449,7 +1445,6 @@ for (const [file, name] of /** @type {const} */ ([['admin.html', 'Admin'], ['set
     test(`satin paper: ${name} prints its note under the masthead — one sheet, none of the page @print`, async ({ page, browserName }) => {
         test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
         await seedSession(page, 'G. Miller');
-        await SATIN_ON(page);
         await page.goto('/' + file);
         await expect(page.locator('body')).toHaveClass(/satinadmin/);
         await expect(page.locator('.print-notice'), 'never on screen').toBeHidden();
@@ -1484,7 +1479,6 @@ test('Ctrl+P on Admin says what the note says, and offers the Calendar, instead 
 
 test('satin paper: the Links Selector\'s masthead — the Year view\'s line has no stray comma, and Compare all its own title @print', async ({ page }) => {
     await seedSession(page, 'G. Miller');
-    await SATIN_ON(page);
     await page.goto('/links-selector.html');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
     await page.locator('#selectorViewYear').click();

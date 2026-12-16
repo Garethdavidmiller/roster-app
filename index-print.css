@@ -133,13 +133,10 @@
 
             .calendar-container {
                 box-shadow: none !important;
-                border: 1px solid var(--primary-blue) !important;
                 break-inside: avoid !important;
                 break-after: avoid !important;
                 page-break-inside: avoid !important;
                 page-break-after: avoid !important;
-                padding: 6px !important;
-                margin: 0 0 8px 0 !important;
                 display: block !important;
                 visibility: visible !important;
                 opacity: 1 !important;
@@ -149,9 +146,6 @@
             }
 
             .calendar-header {
-                margin: 0 0 6px 0 !important;
-                padding: 0 0 4px 0 !important;
-                display: flex !important;
                 visibility: visible !important;
                 break-after: avoid !important;
                 page-break-after: avoid !important;
@@ -179,7 +173,6 @@
             .calendar-grid {
                 display: grid !important;
                 grid-template-columns: repeat(7, 1fr) !important;
-                gap: 2px !important;
                 break-inside: avoid !important;
                 break-after: avoid !important;
                 page-break-inside: avoid !important;
@@ -191,10 +184,6 @@
             }
 
             .day-header {
-                font-size: var(--type-micro) !important;
-                padding: 5px 2px !important;
-                background: var(--primary-blue) !important;
-                color: white !important;
                 display: block !important;
                 visibility: visible !important;
                 margin: 0 !important;
@@ -204,28 +193,12 @@
                 box-shadow: none !important;
                 break-inside: avoid !important;
                 page-break-inside: avoid !important;
-                min-height: 60px !important;
-                padding: 4px 2px !important;
                 margin: 0 !important;
                 display: flex !important;
                 flex-direction: column !important;
-                align-items: center !important;
-                justify-content: flex-start !important;
-                gap: 2px !important;
                 visibility: visible !important;
                 opacity: 1 !important;
-                border: 1px solid var(--text-light) !important;
-                border-radius: 4px !important;
                 overflow: visible !important;
-            }
-
-            .calendar-day.other-month {
-                opacity: 0.3 !important;
-            }
-
-            .calendar-day.rest-day {
-                background: var(--rest-day-bg) !important;
-                border-color: var(--border-mid) !important;
             }
 
             /* Early, Late, Spare and RDW wear their own edge on paper too (owner, 10 Nov 2026), so every
@@ -259,8 +232,6 @@
 
             /* today must come after shift rules — same specificity, last wins */
             .calendar-day.today {
-                border-color: var(--primary-blue) !important;
-                border-width: 2px !important;
                 background: var(--today-print) !important;
                 transform: none !important;
                 box-shadow: none !important;
@@ -297,13 +268,10 @@
             /* The Legend: Since this is the LAST element, its bottom margin must be ZERO */
             .legend {
                 box-shadow: none !important;
-                border: 1px solid var(--primary-blue) !important;
                 break-before: avoid !important;
                 break-inside: avoid !important;
                 page-break-before: avoid !important;
                 page-break-inside: avoid !important;
-                padding: 6px !important;
-                margin: 8px 0 0 0 !important; /* ONLY top margin - NO bottom margin */
             }
 
             /* A BALANCED wrap on paper, as on desktop (that rule says how): at A4 portrait the flex wrap left the
@@ -311,7 +279,6 @@
                `display: none` (calendar-legend.js), which must still win. */
             .legend {
                 display: block;
-                text-align: center;
                 text-wrap: balance;
                 font-size: 0;
             }
@@ -319,11 +286,6 @@
                 display: inline-flex;
                 vertical-align: middle;
                 margin: 2px 7px !important;
-            }
-
-            .legend-color {
-                width: 12px !important;
-                height: 12px !important;
             }
 
             .calendar-day.bank-holiday::before { content: '⭐' !important; }
@@ -362,7 +324,6 @@
                it printed the same date twice. */
             .grade-tabs-row, .team-week-row, .tv-week-nav, .tv-scroll-hint, #tipsLightbox { display: none; }
             .tv-print-header {
-                display: block;
                 font-size: var(--type-body);
                 font-weight: 700;
                 color: var(--primary-blue);
@@ -372,23 +333,20 @@
                applies, and its ceiling, floor and zero basis would print a screenful of names with the
                rest cut off, silently. */
             .team-table-wrap { overflow: visible; max-height: none; flex: none; min-height: 0; }
-            .team-table { min-width: 0; width: 100%; }
+            .team-table { min-width: 0; }
             .team-table thead th {
-                background: var(--primary-blue) !important;
                 position: static;
             }
             .team-table thead .tv-today-col { background: var(--accent-gold) !important; }
             /* ONE LANDSCAPE SHEET FOR A WHOLE GRADE: at 5px the CEA week ran 25 rows to a 24-row sheet; 2px fits
                about 30 under the masthead, times at the screen's size. `e2e/print.spec.js` counts the sheets. */
             .tv-cell { white-space: normal; padding-top: 2px; padding-bottom: 2px; }
-            .team-table tbody th.tv-name-col { padding-top: 2px; padding-bottom: 2px; }
             .team-table th.tv-name-col { position: static; }
             /* A NAME IS NEVER ELLIPSISED ON PAPER: on screen a member can scroll or tap, on paper an
                ellipsis is unrecoverable. A DOM check cannot see it, so the rasterised sheet in
                e2e/print-visual.spec.js pins it. Wrap rather than widen: an auto-layout table may ignore a
                wider `max-width`, and seven day columns should not pay for one long name. */
             .team-table tbody th.tv-name-col {
-                white-space: normal;
                 overflow: visible;
                 text-overflow: clip;
                 max-width: none;

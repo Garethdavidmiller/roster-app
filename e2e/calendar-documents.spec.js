@@ -136,6 +136,7 @@ test('huddle: the day plan\'s keyboard ring is drawn inside its box, from the st
 test('huddle: opened from the drawer and closed, one Back press leaves the Calendar', async ({ page }) => {
     await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true, huddleEmpty: true }; });
     await seedMemberSession(page, 'G. Miller');
+    await drawerAsDialog(page);   // the drawer's own Back entry: a computer's rail never opens (nav-rail.js)
     await page.goto('/railcard-guide.html');
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
@@ -157,6 +158,7 @@ test('huddle: opened from the drawer and closed, one Back press leaves the Calen
 test('huddle: a notification tapped with the drawer open, then the viewer closed — one Back press leaves the Calendar', async ({ page }) => {
     await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true, huddleEmpty: true }; });
     await seedMemberSession(page);
+    await drawerAsDialog(page);   // the drawer's own Back entry: a computer's rail never opens (nav-rail.js)
     await page.goto('/railcard-guide.html');
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
@@ -287,7 +289,7 @@ for (const [held, signed, expected] of [
             /** @type {any} */ (window).__E2E.docs = [{ id: '2026-09-25', date: '2026-09-25',
                 storageUrl: stored, fileType: 'pdf', storagePath: path }];
         }, [DOC_STORED, held.replace('huddles/', 'circulars/')]);
-        await page.locator('#navMenuBtn').click();
+        await openMenu(page);   // on a computer Satin's menu is the rail, always open
         await page.locator('#navPanel .nav-panel-link--circular').click();
         await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__opened), { timeout: 10_000 })
             .toEqual([expected === 'stored' ? DOC_STORED : DOC_SIGNED]);
@@ -310,7 +312,7 @@ test('drawer Circular: when no tab comes back, the in-app viewer opens and this 
     await page.evaluate(([stored, path]) => {
         /** @type {any} */ (window).__E2E.docs = [{ id: '2026-09-25', date: '2026-09-25', storageUrl: stored, fileType: 'pdf', storagePath: path }];
     }, [DOC_STORED, 'circulars/2026-09-25-a.pdf']);
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);   // on a computer Satin's menu is the rail, always open
     await page.locator('#navPanel .nav-panel-link--circular').click();
     await expect(page.locator('#docViewer')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('#docViewerBody').getByRole('button', { name: /Open/ })).toBeVisible({ timeout: 10_000 });
@@ -393,7 +395,7 @@ test('circular: offline with nothing cached, the viewer and the drawer say they 
     await expect(body).not.toContainText('has been uploaded yet');
     await page.keyboard.press('Escape');
     await expect(page.locator('#docViewer')).not.toHaveClass(/visible/);
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);   // on a computer Satin's menu is the rail, always open
     await page.locator('#navPanel .nav-panel-link--newsletter').click();
     await expect(page.locator('#navComingSoonLightbox')).toContainText('Couldn’t connect', { timeout: 10_000 });
     await expect(page.locator('#navComingSoonLightbox')).not.toContainText('has been uploaded yet');
@@ -457,7 +459,7 @@ for (const [label, issue, shown] of /** @type {[string, string, boolean][]} */ (
         await expect(page.locator('#calendarDisplay')).toBeVisible({ timeout: 15_000 });
         await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), STORED_KEY), { message: 'the Calendar did not keep the answer' })
             .toBe(issue);
-        await page.locator('#navMenuBtn').click();
+        await openMenu(page);   // on a computer Satin's menu is the rail, always open
         await expectLatestDocs(page, shown);
         // …and a page that does not ask reads what the Calendar kept.
         await page.goto('/admin.html');
@@ -496,7 +498,7 @@ for (const [arrived, by, expected] of /** @type {const} */ ([
             fileType: 'pdf', uploadedAt: Date.UTC(2026, 10, 27, h, m), uploadedBy: by });
         await seedMemberSession(page, 'G. Miller');
         await page.goto('/');
-        await page.locator('#navMenuBtn').click();
+        await openMenu(page);   // on a computer Satin's menu is the rail, always open
         await expect(page.locator('#navPanel a.nav-panel-link[href="./#huddle"] .nav-doc-date')).toHaveText(expected);
     });
 }
@@ -671,40 +673,10 @@ test('huddle: a long plan scrolls from the keyboard — the body is a Tab stop i
         .toBeGreaterThan(0);
 });
 
-// ON A LAPTOP THE HUDDLE SITS IN THE APP'S BAND (laptop polish, 13 Nov 2026). The viewer is full-bleed,
-// and at 1536px its prose ran 1504px across and its table stretched to match, a three-column day plan
-// with 900px of air in the middle column. The table now takes the band every other page has, centred,
-// and a paragraph the app's reading measure from the same left edge, under a title on that edge; a phone
-// keeps its own edges.
-test('huddle: on a wide laptop the plan sits in the app\'s band, its prose at a reading measure', async ({ page }, info) => {
-    test.skip(isTouchProject(info), 'a laptop window');
-    await page.setViewportSize({ width: 1536, height: 735 });
-    await calendarWithHuddle(page, {
-        fileType: 'docx', storagePath: 'huddles/2026-09-25-a.docx',
-        htmlContent: '<h2>Safety</h2><p>' + 'Keep the gateline staffed until the last arrival tonight. '.repeat(6) + '</p>'
-            + '<table><tr><th>Time</th><th>What</th><th>Who</th></tr><tr><td>07:30</td><td>Gateline briefing</td><td>Earlies</td></tr></table>',
-    });
-    await page.goto('/');
-    await expect(page.locator('#calendarDisplay')).toBeVisible({ timeout: 15_000 });
-    await page.evaluate(() => { location.hash = '#huddle'; });
-    await expect(page.locator('#huddleViewerBody table')).toBeVisible({ timeout: 15_000 });
-    const g = await page.evaluate(() => {
-        const body = /** @type {HTMLElement} */ (document.getElementById('huddleViewerBody'));
-        const box = (/** @type {string} */ s) => /** @type {Element} */ (body.querySelector(s)).getBoundingClientRect();
-        const p = /** @type {HTMLElement} */ (body.querySelector(':scope > p'));
-        const lines = Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight));
-        return { inner: body.clientWidth, band: parseFloat(getComputedStyle(body).getPropertyValue('--content-max-width')),
-            table: box('table'), p: box(':scope > p'), perLine: (p.textContent || '').length / lines,
-            title: /** @type {HTMLElement} */ (document.getElementById('huddleViewerTitle')).getBoundingClientRect() };
-    });
-    expect(Math.round(g.table.width), 'the table takes the app\'s band').toBe(g.band);
-    expect(Math.abs(g.table.left - (g.inner - g.table.right)), 'the band is centred in the window').toBeLessThanOrEqual(1);
-    expect(Math.round(g.p.left), 'prose and table share one left edge').toBe(Math.round(g.table.left));
-    expect(g.perLine, `the prose runs ${Math.round(g.perLine)} characters to a line`).toBeLessThanOrEqual(95);
-    // …and the header stands in the same band (polish pass, 29 Nov 2026): "📋 Daily Huddle" began at the window's
-    // edge, 200px left of the plan it names.
-    expect(Math.round(g.title.left), 'the title and the plan share one left edge').toBe(Math.round(g.table.left));
-});
+// ON A LAPTOP THE HUDDLE IS ONE CENTRED COLUMN. Its band and reading measure were the previous design's (laptop polish,
+// 13 Nov 2026): the viewer was full-bleed, and the table and the prose each took the band. Satin's viewer is a sheet of
+// reading width, the title, prose and table on its edges, which satin-pages.spec.js measures ("on a computer a Word
+// Huddle is one centred column"); this file's version went with the Calendar's move to Satin only (2.11).
 
 // ── THE DAILY HUDDLE IN ONE TAP WHEN IT IS A FILE (owner, 11 Dec 2026: "Why does the huddle require an extra button when
 // it is a pdf but the retail circular pops up straight away?") ───────────────────────────────────────────────────────
@@ -729,7 +701,7 @@ test('drawer Huddle: a PDF Huddle opens in ONE tap, as the Circular does — no 
     // The Calendar's listener has heard the latest: a file.
     await expect.poll(() => page.evaluate(() => localStorage.getItem('myb_huddle_opens_as'))).toBe('file');
     await page.evaluate((u) => { /** @type {any} */ (window).__E2E.docs = [{ id: '2026-09-25', date: '2026-09-25', storageUrl: u, fileType: 'pdf', storagePath: 'huddles/2026-09-25.pdf' }]; }, HUDDLE_PDF);
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);   // on a computer Satin's menu is the rail, always open
     await page.locator('#navPanel .nav-panel-link--huddle').click();
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__opened), { timeout: 10_000 }).toEqual([HUDDLE_PDF]);
     await expect(page.locator('#huddleViewer')).toBeHidden();
@@ -744,7 +716,7 @@ test('drawer Huddle: a Huddle the app converted still opens in the viewer — th
     await page.goto('/');
     await expect(page.locator('#calendarDisplay')).toBeVisible({ timeout: 15_000 });
     await expect.poll(() => page.evaluate(() => localStorage.getItem('myb_huddle_opens_as'))).toBe('page');
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);   // on a computer Satin's menu is the rail, always open
     await page.locator('#navPanel .nav-panel-link--huddle').click();
     await expect(page.locator('#huddleViewer')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('#huddleViewer')).toContainText('Today’s plan');
@@ -761,7 +733,7 @@ test('drawer Huddle: heard as a file, but the latest is now a converted one — 
     await expect.poll(() => page.evaluate(() => localStorage.getItem('myb_huddle_opens_as'))).toBe('file');
     // A new, converted Huddle arrives between what the device heard and the tap.
     await page.evaluate((u) => { /** @type {any} */ (window).__E2E.docs = [{ id: '2026-09-26', date: '2026-09-26', storageUrl: u, fileType: 'docx', storagePath: 'huddles/2026-09-26.docx', htmlContent: '<p>Plan</p>' }]; }, HUDDLE_PDF.replace('.pdf', '.docx'));
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);   // on a computer Satin's menu is the rail, always open
     await page.locator('#navPanel .nav-panel-link--huddle').click();
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__opened), { timeout: 10_000 }).toEqual(['closed']);
     await expect(page.locator('#huddleViewer')).toBeVisible({ timeout: 10_000 });

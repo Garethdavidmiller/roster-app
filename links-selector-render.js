@@ -34,7 +34,7 @@
  */
 
 import { MONTH_NAMES, isSameDay, isBankHoliday, isChristmasDay, isEasterSunday, isPayday, isCutoffDate, isWorkedShift, getShiftClass, shiftBadgeParts, escapeHtml } from './roster-data.js';
-import { createCalendarHeader, createDayCell, dayCellParts, dayCellName, dayMarkers } from './calendar-renderer.js';
+import { createCalendarHeader, createDayCell, cellFace, drawCellFace, dayCellParts, dayCellName, dayMarkers } from './calendar-renderer.js';
 import { shiftWords, splitShiftLine, CHRISTMAS_LEAVE_WORDS } from './shift-words.js';
 import { ROTATING_LINES } from './link-designer-design.js';
 import { dayOn, rosterDayOn, monthLines, isCoverLine, compareRows, countedDates, dayTotals, totalsWords, totalsRows, monthParam, dayKind } from './links-selector-core.js';
@@ -246,6 +246,7 @@ export function buildSelectorMonth(proposal, proposalName, startLine, year, mont
         if (isPay)    cell.classList.add('payday');
         if (isCutoff) cell.classList.add('cutoff');
         cell.innerHTML = createDayCell(date, shift, undefined, isWorkedDay, '');
+        drawCellFace(cell, cellFace({ shift, isWorkedDay, markers, rest: getShiftClass(shift) === 'rest-day' }));
         grid.appendChild(cell);
     }
 
@@ -415,7 +416,8 @@ export function buildSelectorYear(proposal, startLine, year, opts = {}) {
     container.dataset.selectorYear = String(year);
     const head = document.createElement('div');
     head.className = 'calendar-header';
-    head.innerHTML = `<div class="month-display"><h2 class="yr-title">${year}</h2></div>`;
+    // The year's heading in the month's shape (createCalendarHeader): its arrows' places either side of the title.
+    head.innerHTML = `<span class="sp-slot" data-slot="prev"></span><div class="sp-title"><h2 class="yr-title">${year}</h2></div><span class="sp-slot" data-slot="next"></span>`;
     container.appendChild(head);
 
     const grid = document.createElement('div');

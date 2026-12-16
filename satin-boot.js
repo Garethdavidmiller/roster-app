@@ -13,8 +13,9 @@
  * `import()`. That cost Pay 0.7 seconds: an `import()` made at the top of the page is answered only after the page's
  * own script has run, and Pay's runs for about a second on a phone. Satin reached Pay at 1.44s instead of 0.72s, and
  * Pay's first content, which waits behind the loading sheet, at 1.64s instead of 0.94s (4G, 4× CPU, median of 5).
- * Imported statically, the dress is part of this module's graph, which runs the moment it has arrived. The Calendar has
- * its own starter (satin-boot-calendar.js), so neither page downloads the other's dress.
+ * Imported statically, the dress is part of this module's graph, which runs the moment it has arrived. The Calendar had
+ * its own starter (satin-boot-calendar.js) until its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.11), when it began to
+ * draw itself in Satin and the starter went.
  *
  * ── WHY IT EXISTS (owner, 10 Dec 2026: "Can we fix this?") ──────────────────────────────────────────────────
  *

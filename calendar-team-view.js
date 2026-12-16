@@ -309,13 +309,13 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
                     </div>
                 </div>
                 <div class="team-week-row">
-                    <button class="tv-week-nav" id="tvPrevWeek" aria-label="Prev week">← Prev</button>
+                    <button class="tv-week-nav" id="tvPrevWeek" aria-label="Prev week">‹</button>
                     <div class="team-week-center">
                         <button type="button" class="team-week-text" id="tvWeekJump" aria-label="Jump to a week — currently ${weekLabel}">${weekLabel}</button>
                         <input type="date" id="tvWeekDate" class="fieldpick-native" tabindex="-1" aria-hidden="true">
                         ${statusLine}
                     </div>
-                    <button class="tv-week-nav" id="tvNextWeek" aria-label="Next week">Next →</button>
+                    <button class="tv-week-nav" id="tvNextWeek" aria-label="Next week">›</button>
                 </div>
                 <div class="team-table-wrap" id="gradeTabPanel" role="tabpanel" tabindex="0" aria-labelledby="gradeTab-${grade}">
                     <table class="team-table">

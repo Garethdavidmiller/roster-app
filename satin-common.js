@@ -1,8 +1,9 @@
 // @ts-check
 /**
  * satin-common.js — what every Satin page shares: the menu, the pop-ups, the sign-in cards, the sub-pages' masthead, and
- * the watcher that keeps them dressed. Used by satin-dress-calendar.js (the Calendar) and the card pages' dress
- * (satin-dress-cards.js and one satin-dress-<page>.js each); loaded only when satin-flag.js says this device wears the new design.
+ * the watcher that keeps them dressed. Used by satin-dress-cards.js, which every app page starts (the Calendar too, since
+ * its move to Satin only, docs/SATIN_ONLY_PLAN.md 2.11: its month's heading and day faces, dressed here until then, are
+ * the Calendar's own — calendar-month-head.js and calendar-renderer.js).
  *
  * Owns: the moves and the words-nobody-reads that the shared parts of the design need (the end of shared-cards.css draws them).
  * Like the page modules, it MOVES and ANNOTATES the page's own elements and never replaces one: an id, a handler or a
@@ -94,32 +95,6 @@ export function dressSubMasthead() {
     // A real space between the words, not only a margin: without it the heading's name, spoken and copied, was
     // "MaryleboneRoster" (the review of 10 Dec 2026). Inter's space is the 0.28em the margin was, so it looks the same.
     h1.replaceChildren(el('span', 'sp-w1', 'Marylebone'), ' ', el('span', 'sp-w2', 'Roster'));
-}
-
-/**
- * THE NAME'S LINE STACKS ONLY WHEN IT CANNOT FIT (owner, 9 Dec 2026: "All longer names are dropping the cea weeks to
- * the next line, which looks bad"). "C. Francisco-Charles ▾ · CEA Weeks 10–14" wrapped and left its "·" hanging. The
- * line now has the sheet's width (index-satin.css); where even that is too narrow — a 320px phone, larger text — the
- * weeks go under the name, centred, and the dot goes. Measured from the parts' own widths, so it answers the same
- * whichever way the line is laid out now; asked again on every pass and when the screen changes size.
- * @param {Element|null} display the month panels' parent
- */
-export function stackNameLines(display) {
-    for (const s of display?.querySelectorAll('.calendar-header .sp-sub') ?? []) {
-        const parts = [...s.children].filter(c => c instanceof HTMLElement && getComputedStyle(c).display !== 'none');
-        if (parts.length < 3 || !s.clientWidth) continue;
-        const gap = parseFloat(getComputedStyle(s).columnGap) || 0;
-        const need = parts.reduce((w, c) => w + /** @type {HTMLElement} */ (c).scrollWidth, 0) + gap * (parts.length - 1);
-        s.classList.toggle('sp-stack', need > s.clientWidth);
-    }
-}
-if (typeof window !== 'undefined') {
-    let pending = false;
-    window.addEventListener('resize', () => {
-        if (pending) return;
-        pending = true;
-        requestAnimationFrame(() => { pending = false; stackNameLines(document.getElementById('calendarDisplay')); });
-    });
 }
 
 /**
@@ -309,158 +284,6 @@ function dressDoorHeads(page = document.body.dataset.satinPage ?? 'calendar') {
         const glyph = (icon?.textContent ?? '').trim() || emoji;
         icon?.remove();
         door(role, pageTile(glyph, kind), role.querySelector('.role-card-title'), null);
-    }
-}
-
-/** A copy of a control for a month waiting beside the screen: looks the same, does nothing, is never focused.
- *  @param {HTMLElement} real @param {string} slot */
-function ghost(real, slot) {
-    const g = /** @type {HTMLElement} */ (real.cloneNode(true));
-    g.removeAttribute('id');
-    for (const d of g.querySelectorAll('[id]')) d.removeAttribute('id');
-    g.classList.add('sp-ghost');
-    g.dataset.slot = slot;
-    g.setAttribute('aria-hidden', 'true');
-    g.setAttribute('inert', '');
-    return g;
-}
-
-/**
- * One month panel's heading in Satin's shape, with inert copies of the controls (`dressMonthPanels` moves the real ones
- * into the panel on screen). Leaves a dressed heading alone.
- * @param {Element} c a `.calendar-container`
- * @param {{ prev: HTMLElement|null, next: HTMLElement|null, name?: HTMLElement|null }} o
- */
-function dressHeading(c, o) {
-    const h = c.querySelector(':scope > .calendar-header');
-    if (!h || h.querySelector(':scope > .sp-title')) return;
-    const title = el('div', 'sp-title');
-    const month = h.querySelector(':scope > .month-year') ?? h.querySelector('.yr-title');
-    const weeks = h.querySelector(':scope > .week-info');
-    if (month) title.append(month);
-    if (o.name) {
-        const sub = el('div', 'sp-sub');
-        sub.append(ghost(o.name, 'name'), hide(el('span', 'sp-dot', '·')));
-        if (weeks) sub.append(weeks);
-        title.append(sub);
-    } else if (weeks) {
-        title.append(weeks);
-    }
-    h.querySelector(':scope > .month-display')?.remove();
-    h.prepend(o.prev ? ghost(o.prev, 'prev') : el('span', 'sp-ghost'), title);
-    title.after(o.next ? ghost(o.next, 'next') : el('span', 'sp-ghost'));
-}
-
-/**
- * THE MONTH'S HEADING, on every panel `#calendarDisplay` holds (the Calendar's month, the Links Selector's month, year
- * or table): the arrows either side of the title, and — given a name control — the name and the weeks on the quiet line
- * beneath. A panel is redrawn on every change and a swipe builds the panels either side, so only the panel ON SCREEN
- * gets the REAL controls (moved, with their ids and handlers); a panel waiting beside it gets inert copies. The page's
- * own redraw sets the arrows' first/last state while they are, for that moment, out of the page, so `afterMove` sets it
- * again once they are back, and a control that had the keyboard's focus has it given back.
- *
- * THE CALENDAR'S STORED COPY (`#calendarSnapshot`, calendar-own-copy.js) IS DRESSED TOO, with copies only: it is the
- * month a returning member sees first, drawn before sign-in is confirmed and replaced by the live month a moment later.
- * Left undressed, a pull-to-refresh on a phone showed it half in Satin — the title broken over two lines with the weeks
- * written across it, every day without its shift — until the live month arrived (owner, Samsung, 11 Dec 2026).
- * @param {{ prev: HTMLElement|null, next: HTMLElement|null, name?: HTMLElement|null, lastFocus: { el: Element|null },
- *           afterMove?: () => void }} o
- */
-export function dressMonthPanels(o) {
-    const copy = document.getElementById('calendarSnapshot');
-    if (copy) {
-        for (const c of copy.querySelectorAll('.calendar-container')) dressHeading(c, o);
-        stackNameLines(copy);
-    }
-    const display = document.getElementById('calendarDisplay');
-    if (!display) return;
-    for (const c of display.querySelectorAll(':scope > .calendar-container')) dressHeading(c, o);
-    const live = /** @type {HTMLElement|null} */ (display.querySelector(':scope > .calendar-container:not(.carousel-panel)'));
-    if (!live) return;
-    let moved = false;
-    for (const [slot, real] of /** @type {[string, HTMLElement|null|undefined][]} */ ([['prev', o.prev], ['next', o.next], ['name', o.name]])) {
-        const g = live.querySelector(`.sp-ghost[data-slot="${slot}"]`);
-        if (real && g && !live.contains(real)) {
-            // The real control takes its copy's place. It left a panel the page has just discarded, so nothing on
-            // screen loses it.
-            g.replaceWith(real);
-            moved = true;
-        }
-    }
-    stackNameLines(display);
-    if (!moved) return;
-    o.afterMove?.();
-    const want = o.lastFocus.el;
-    if (want && want.isConnected && (!document.activeElement || document.activeElement === document.body)
-        && (want === o.prev || want === o.next || o.name?.contains(want))) {
-        /** @type {HTMLElement} */ (want).focus({ preventScroll: true });
-    }
-}
-
-/**
- * THE DAY SHEET'S KIND, from the day that was tapped (the Satin check, 11 Dec 2026). The sheet's tint must match the cell
- * it opened from (calendar-al-lightbox.js: "the panel can never colour a shift differently from the cell that was
- * tapped"), so it reads the cell's own class — the class the app's `getShiftClass` gave it — and only when no cell is
- * marked open does it fall back to the sheet's words. Guessed from words alone, a Training day on a rest day ("Training —
- * Rest Day Working") turned RDW pink over a green cell, and a value the app cannot read turned green over a grey one.
- * One function for the Calendar and the Links Selector, whose copies of the word list had already drifted apart.
- * @param {Element|null} cell the tapped day (`.dd-open-day`), if any
- * @param {string} words the sheet's shift words
- * @returns {string} early, late, night, spare, rdw, al, sick, other, rest or unknown
- */
-export function daySheetKind(cell, words) {
-    const m = (cell?.className ?? '').match(/\b(early|late|night)-shift\b|\b(spare|rdw|al|sick|other|rest|unknown)-day\b/);
-    if (m) return m[1] ?? m[2];
-    return /Rest Day Working|RDW/i.test(words) ? 'rdw' : /Early/i.test(words) ? 'early' : /Late/i.test(words) ? 'late'
-        : /Night/i.test(words) ? 'night' : /Spare/i.test(words) ? 'spare' : /leave/i.test(words) ? 'al' : /Absent/i.test(words) ? 'sick'
-        : /Rest/i.test(words) ? 'rest' : /Not recognised|Unknown/i.test(words) ? 'unknown' : 'other';
-}
-
-/** The cells: the date and the emoji at the top, the word on one line, the times even beneath; a day before a
- *  proposal starts (the Links Selector's blank days) is left as it is. @param {Element|null} root */
-export function dressCells(root) {
-    if (!root) return;
-    for (const c of root.querySelectorAll('.calendar-day:not(.other-month):not(.selector-blank)')) {
-        if (c.querySelector(':scope > .sf-body')) continue;
-        const b = c.querySelector('.shift-badge');
-        if (!b) continue;
-        const [glyph, word] = [...b.querySelectorAll('span')].map(s => s.textContent ?? '');
-        const body = hide(el('div', 'sf-body'));
-        const t = c.querySelector('.shift-time')?.textContent?.replace(/\s/g, '') ?? '';
-        // THE WORDS ARE DRAWN, NOT WRITTEN (the audit of 8 Dec 2026): each one is the span's `data-t`, painted by CSS
-        // (`.sf-body [data-t]::before`). The cell's spoken name already says them — "Late 14:00-22:30" — and written as
-        // text, start and end on lines of their own read "Late 14:0022:30", which is not in that name, so a voice
-        // command naming what it sees could miss the day (WCAG 2.5.3, Label in Name). Drawn, there is nothing to miss.
-        const word2 = (/** @type {string} */ cls, /** @type {string} */ text) => { const s = el('span', cls); s.dataset.t = text; return s; };
-        if (/^\d\d:\d\d-\d\d:\d\d$/.test(t)) {
-            const [s, e] = t.split('-');
-            body.append(word2('sf-kind', word), word2('sf-start', s), word2('sf-end', e));
-        } else if (t && b.classList.contains('badge-unknown')) {
-            // A VALUE THE APP CANNOT READ STAYS ON SHOW (the Satin check, 11 Dec 2026): it is the only clue a member has to
-            // what was meant — "07:00-1500" is a mistyped time — and Satin had drawn "Unknown" alone. It takes the word's
-            // place: "Unknown" is 50px at 11px and a phone's day is 38–46px, so it never fitted. The corner's ❓ says the
-            // app could not read it, and the cell's name says "Unknown" in words. Broken after its first hyphen, as a time.
-            const cut = t.indexOf('-') + 1;
-            for (const part of cut > 1 && cut < t.length ? [t.slice(0, cut), t.slice(cut)] : [t]) body.append(word2('sf-raw', part));
-        } else {
-            body.append(word2('sf-word', word));
-        }
-        // THE CORNER SAYS ONE THING (owner, 8 Dec 2026: the bank holiday's star and the shift's emoji were "fighting for
-        // the same position", and Christmas Day's tree was drawn twice). The date stands alone at the top left; the top
-        // right holds what the day IS or PAYS when it is something you would otherwise miss — a bank holiday ⭐, Easter
-        // 🐣, payday 💷, cut-off ✂️ — and otherwise the shift's emoji, which the day's word already says. Christmas Day's
-        // mark is the tree (index.css), its bank holiday included, so it is not repeated here: at the day's foot, or in
-        // this corner on a 25 December with times drawn under its word (design/satin/index/calendar.css says why).
-        // The day sheet still lists every marker (calendar-renderer.js → dayMarkers).
-        /** @type {{ icon?: string, label?: string }[]} */
-        let found = [];
-        try { found = JSON.parse(/** @type {HTMLElement} */ (c).dataset.detailMarkers || '[]'); } catch { /* no markers */ }
-        const christmas = found.some(m => m.label === 'Christmas Day');
-        const marks = found.filter(m => m.label !== 'Today' && m.label !== 'Christmas Day' && !(christmas && m.label === 'Bank holiday'))
-            .map(m => m.icon ?? '').join('');
-        if (marks) c.append(hide(el('span', 'sf-corner', marks)));
-        else if (!c.classList.contains('rest-day') && glyph) c.append(hide(el('span', 'sf-glyph', glyph)));
-        c.append(body);
     }
 }
 

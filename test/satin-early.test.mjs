@@ -84,8 +84,9 @@ test('it reads no storage at all, so a private Safari tab cannot throw here', ()
 const { BOOT_PAGES, bootPage } = await import('../satin-boot.js');
 
 /**
- * Run satin-early.js on a fake page whose tag carries `wait` (a card page) or `boot` (the Calendar), and return what it
- * added to <head> and the classes it put on <html>.
+ * Run satin-early.js on a fake page whose tag carries `wait` (a card page) or `boot` (the mark the Calendar's tag carried
+ * until its move to Satin only, docs/SATIN_ONLY_PLAN.md 2.11), and return what it added to <head> and the classes it put on
+ * <html>.
  * @param {string|null} wait  the tag's data-satin-wait, or null for a tag without one
  * @param {string|null} [boot] the tag's data-satin-boot
  * @param {boolean} [legacy] the browser suite's seam asking for the previous design
@@ -122,28 +123,24 @@ function graphOf(entry) {
 }
 /** The modules a page preloads in its own head. @param {string} html */
 const preloadedBy = (html) => new Set([...readFileSync(new URL(`../${html}`, import.meta.url), 'utf8').matchAll(/rel="modulepreload" href="\.\/([^"]+)"/g)].map(m => m[1]));
-/** What a page's starter loads: the starter itself is not preloaded (it is the script added), the switch it reads,
- *  and the one dress the page needs — satin-boot.js imports satin-dress-cards.js, satin-boot-calendar.js satin-dress-calendar.js.
- *  @param {'calendar'|'card'} kind */
-const bootGraph = (kind) => {
-    const dress = kind === 'calendar' ? 'satin-dress-calendar.js' : 'satin-dress-cards.js';
-    return new Set(['satin-flag.js', ...graphOf('satin-flag.js'), dress, ...graphOf(dress)]);
-};
+/** What a card page's starter loads: the starter itself is not preloaded (it is the script added), the switch it reads,
+ *  and the dress, satin-dress-cards.js, which satin-boot.js imports. */
+const bootGraph = () => new Set(['satin-flag.js', ...graphOf('satin-flag.js'), 'satin-dress-cards.js', ...graphOf('satin-dress-cards.js')]);
 
 test('on a Satin device a page that names itself asks for its own starter and its dress, at high priority; otherwise nothing', () => {
     assert.equal(runEarlyOnPage('pay', null, true).length, 0, 'the suite\'s previous design fetches none of it');
-    assert.equal(runEarlyOnPage(null, 'calendar', true).length, 0, 'nor on the Calendar');
+    assert.equal(runEarlyOnPage(null, 'calendar').length, 0, 'the Calendar\'s old mark starts nothing: it starts itself since 2.11');
     store.set('myb_satin_calendar', '0');   // a device that turned the old switch off: Satin, and its starter, all the same
     assert.ok(runEarlyOnPage('pay').length > 0, 'the old key is not read');
     store.clear();
     assert.equal(runEarlyOnPage(null).length, 0, 'a tag that names no page starts nothing');
-    for (const [wait, boot, kind, html] of /** @type {const} */ ([['pay', null, 'card', 'paycalc.html'], ['trains', null, 'card', 'trains.html'], [null, 'calendar', 'calendar', 'index.html']])) {
-        const added = runEarlyOnPage(wait, boot);
-        assert.equal(added.classes.has('satin-wait'), wait !== null, `${html}: only a card page waits behind the sheet; the Calendar has its splash`);
+    for (const [wait, html] of /** @type {const} */ ([['pay', 'paycalc.html'], ['trains', 'trains.html']])) {
+        const added = runEarlyOnPage(wait);
+        assert.ok(added.classes.has('satin-wait'), `${html}: a card page waits behind the sheet`);
         const script = added.at(-1);
         assert.equal(script?.tag, 'script');
         assert.equal(script?.attrs.type, 'module');
-        assert.equal(script?.attrs.src, kind === 'calendar' ? './satin-boot-calendar.js' : './satin-boot.js', `${html}: its own starter, never the other page's dress`);
+        assert.equal(script?.attrs.src, './satin-boot.js', `${html}: the card pages' starter`);
         assert.equal(script?.attrs.fetchpriority, 'high');
         const pre = added.slice(0, -1);
         for (const p of pre) {
@@ -152,7 +149,7 @@ test('on a Satin device a page that names itself asks for its own starter and it
             assert.equal(p.attrs.fetchpriority, 'high', `${p.attrs.href} asked for first`);
         }
         const asked = new Set(pre.map(p => p.attrs.href.replace('./', '')));
-        const need = bootGraph(kind), own = preloadedBy(html);
+        const need = bootGraph(), own = preloadedBy(html);
         for (const f of asked) assert.ok(need.has(f), `${html}: ${f} is preloaded but its starter never loads it there`);
         for (const f of need) assert.ok(asked.has(f) || own.has(f), `${html}: its starter loads ${f}, which nobody asks for first — it is fetched last`);
     }
@@ -165,24 +162,19 @@ test('bootPage reads the page from the tag, and only a page Satin dresses', () =
     assert.equal(bootPage(doc('')), null, 'a bare data-satin-wait names nothing');
     assert.equal(bootPage(doc(null)), null);
     assert.equal(bootPage(doc('anything')), null);
-    assert.ok(!(/** @type {readonly string[]} */ (BOOT_PAGES)).includes('calendar'), 'the Calendar has its own starter');
+    assert.ok(!(/** @type {readonly string[]} */ (BOOT_PAGES)).includes('calendar'), 'the Calendar starts itself (calendar-app.js)');
 });
 
 // EACH STARTER IMPORTS ITS DRESS, NEVER `import()`s IT (the speed audit, 10 Dec 2026). Made an `import()` for one
 // unmerged release, the dress waited for the page's own script: Pay's first content came at 1.64s instead of 0.94s, and
 // the Calendar's splash outlasted the member's instant copy of their month, which was then never seen. Each starter's
 // header has the measurements.
-test('each starter imports its own dress statically, never with import(), and never the other page\'s', () => {
-    /** The code alone: each starter's header names the other way, to say why not. @param {string} f */
+test('the starter imports its dress statically, never with import()', () => {
+    /** The code alone: the starter's header names the other way, to say why not. @param {string} f */
     const code = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
     const card = code('satin-boot.js');
     assert.match(card, /^import \{ startSatinPage \} from '\.\/satin-dress-cards\.js';$/m, 'the card pages\' dress is part of the starter\'s own graph');
     assert.doesNotMatch(card, /import\(/, 'and never fetched with import(), which waits for the page\'s own script');
-    assert.doesNotMatch(card, /satin-dress-calendar/, 'nor does it load the Calendar\'s dress');
-    const cal = code('satin-boot-calendar.js');
-    assert.match(cal, /^import \{ startSatinCalendar \} from '\.\/satin-dress-calendar\.js';$/m, 'the Calendar\'s dress is part of its starter\'s own graph');
-    assert.doesNotMatch(cal, /import\(/, 'and never fetched with import(), which hid the instant copy behind the splash');
-    assert.doesNotMatch(cal, /satin-dress-(?!calendar)/, 'nor does it load the card pages\' dress');
 });
 
 // The page and the name its own app module starts Satin with: one page, one name, or the early start dresses it as
@@ -191,10 +183,14 @@ const WAITING_PAGES = /** @type {const} */ ([['admin.html', 'admin-app.js'], ['s
     ['links-selector.html', 'links-selector-app.js'], ['newlink.html', 'newlink-app.js'], ['trains.html', 'trains-app.js'],
     ['paycalc.html', 'paycalc-app.js'], ['operations.html', 'operations-app.js'], ['link-designer.html', 'link-designer-app.js']]);
 
-test('every waiting page names the page its own app module starts Satin as, and the Calendar names itself', () => {
+// THE CALENDAR STARTS ITSELF (docs/SATIN_ONLY_PLAN.md 2.11): its markup and rules draw it in Satin from the first frame, the
+// splash included, so it loads no early script; its coordinator starts what every page shares, statically, before its
+// first month is drawn. An early script left on its page would only delay that first paint.
+test('every waiting page names the page its own app module starts Satin as; the Calendar loads no early script', () => {
     const cal = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-    assert.match(cal, /<script src="\.\/satin-early\.js" data-satin-boot="calendar"><\/script>/, 'the Calendar starts its dress early, without waiting');
-    assert.match(readFileSync(new URL('../calendar-app.js', import.meta.url), 'utf8'), /startSatinCalendar\(\)/, 'and its app module still starts it too, the fallback');
+    assert.doesNotMatch(cal, /<script\b[^>]*satin-early\.js/, 'the Calendar loads no early script');
+    assert.match(readFileSync(new URL('../calendar-app.js', import.meta.url), 'utf8'), /^import \{ startSatinPage \} from '\.\/satin-dress-cards\.js';$/m,
+        'its coordinator starts what every page shares, statically');
     for (const [html, app] of WAITING_PAGES) {
         const name = readFileSync(new URL(`../${html}`, import.meta.url), 'utf8').match(/<script src="\.\/satin-early\.js" data-satin-wait="([^"]*)"><\/script>/)?.[1];
         const started = readFileSync(new URL(`../${app}`, import.meta.url), 'utf8').match(/startSatinPage\('([^']+)'\)/)?.[1];
@@ -208,9 +204,10 @@ test('every waiting page names the page its own app module starts Satin as, and 
 // at 16 seconds on a slow phone instead of 6 — for everybody, Satin or not. Only the CSP <meta> may come before it,
 // because a policy applies only to what follows it.
 test('satin-early.js comes before every stylesheet, preload and script on each page that loads it', async () => {
-    // Not the five guides, since their move to Satin only (docs/SATIN_ONLY_PLAN.md 2.7, v29.24): each wears `satinguide` in
-    // its markup, so nothing waits for a module to dress it, and a blocking script would only delay its first paint.
-    for (const html of ['index.html', ...WAITING_PAGES.map(([h]) => h)]) {
+    // Not the five guides, since their move to Satin only (docs/SATIN_ONLY_PLAN.md 2.7, v29.24), nor the Calendar (2.11):
+    // each wears its classes in its markup, so nothing waits for a module to dress it, and a blocking script would only
+    // delay its first paint.
+    for (const html of WAITING_PAGES.map(([h]) => h)) {
         const src = readFileSync(new URL(`../${html}`, import.meta.url), 'utf8');
         const at = src.indexOf('<script src="./satin-early.js"');
         assert.ok(at > 0, `${html} loads satin-early.js`);
@@ -276,8 +273,8 @@ test('a starter runs once the page is parsed, and never on a page being left bef
     assert.equal(errors.mock.callCount(), 1, 'a starter that throws is reported, not thrown on');
 });
 
-test('both starters start through startWhenParsed', () => {
-    for (const f of ['satin-boot.js', 'satin-boot-calendar.js']) {
+test('the starter starts through startWhenParsed', () => {
+    for (const f of ['satin-boot.js']) {
         const src = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
         assert.match(src, /startWhenParsed\?\.\(document, /, `${f} starts through startWhenParsed`);
         assert.doesNotMatch(src, /readystatechange/, `${f} keeps no readiness logic of its own`);
@@ -287,12 +284,12 @@ test('both starters start through startWhenParsed', () => {
 // SATIN-FLAG.JS WHOLE, NEVER BY NAME (three iPhones, 11 Dec 2026): the starter is added late, so it can come from a newer
 // version than the satin-flag.js already loaded. Proved by LINKING each starter against a satin-flag.js from before
 // startWhenParsed existed — a named import fails to link exactly as it did on the phones, and this test with it.
-test('each starter links against an older satin-flag.js that lacks a helper, and does nothing rather than throw', async () => {
+test('the starter links against an older satin-flag.js that lacks a helper, and does nothing rather than throw', async () => {
     const { mkdtempSync, writeFileSync, copyFileSync, rmSync } = await import('node:fs');
     const { tmpdir } = await import('node:os');
     const { join } = await import('node:path');
     const { pathToFileURL } = await import('node:url');
-    for (const [starter, dress, exported] of [['satin-boot-calendar.js', 'satin-dress-calendar.js', 'startSatinCalendar'], ['satin-boot.js', 'satin-dress-cards.js', 'startSatinPage']]) {
+    for (const [starter, dress, exported] of [['satin-boot.js', 'satin-dress-cards.js', 'startSatinPage']]) {
         const dir = mkdtempSync(join(tmpdir(), 'satin-old-'));
         try {
             copyFileSync(new URL(`../${starter}`, import.meta.url), join(dir, starter));

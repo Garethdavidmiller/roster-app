@@ -8,21 +8,19 @@
  * file of 10,599 lines. Those now live in the admin-*.spec.js files (split by feature on 25 Nov 2026), link-designer.spec.js,
  * operations.spec.js, settings.spec.js and guides.spec.js, moved test for test and unchanged.
  */
-import { test, expect, forcePasswordSet, freshBrowser, asStaffSee } from './fixtures.js';
+import { test, expect, forcePasswordSet, freshBrowser } from './fixtures.js';
 import { seedSession, seedMember, seedMemberSession, seedCalendarMember, isTouchProject, scaleText, tooWide, waitForPageSettled, signInThroughOverlay,
     openRosterReview, stubUsageReads, stubPerfReads, clickInView } from './helpers.js';
 import { teamMembers } from '../roster-data.js';
+import { openAbout } from './calendar-helpers.js';
 import { APP_PAGES as APP_PAGES_LIST, GUIDE_PAGES, sheetFiles } from '../scripts/app-pages.mjs';
 import { RAIL_MIN_WIDTH } from '../satin-common.js';
 
-// THE PAGES STILL WEARING TODAY'S DESIGN (docs/SATIN_ONLY_PLAN.md, Part 2). These tests hold today's shared layer — the
-// header, the cards, the drawer — on every page that still draws it. A page that has moved to Satin only draws Satin's,
-// which satin-pages.spec.js holds, so it leaves these lists; and a test that only needed SOME signed-in card page runs
-// on Admin, which moves last of the card pages (step 9).
+// THE PAGES THAT HAVE MOVED TO SATIN ONLY (docs/SATIN_ONLY_PLAN.md, Part 2): every app page since the Calendar's move
+// (2.11), so the whole family, read from the one list of pages. A moved page draws Satin's shared layer, which
+// satin-pages.spec.js holds; a test that only needs SOME signed-in card page runs on Admin.
 /** @type {Set<string>} */
-const MOVED = new Set(['settings.html', 'links-selector.html', 'newlink.html', 'trains.html', 'operations.html', 'link-designer.html',
-    'paycalc.html', 'admin.html']);   // 2.1–2.9, 13–15 Dec 2026
-const TODAYS_PAGES = APP_PAGES_LIST.filter(p => !MOVED.has(p.file));
+const MOVED = new Set(APP_PAGES_LIST.map(p => p.file));
 // A CARD PAGE TO HOST A SHARED PART (the drawer, About, App Notices, a picker sheet): Admin, in Satin since its move (2.9),
 // as every card page is. (Until then it was TODAYS_HOST, the last card page on today's design.)
 const CARD_HOST = '/admin.html';
@@ -33,7 +31,6 @@ const CARD_HOST = '/admin.html';
  * @param {import('@playwright/test').Page} page
  */
 async function openSharedLayer(page) {
-    await asStaffSee(page);
     await seedCalendarMember(page, 'G. Miller');
     await page.goto('/');
     await expect(page.locator('.calendar-day:not(.other-month)').first()).toBeVisible();
@@ -448,7 +445,8 @@ for (const [width, height] of [[1280, 593], [1366, 650]]) {
         for (const url of ['/', CARD_HOST]) {
             await page.goto(url);
             await waitForPageSettled(page);
-            if (url === '/') await page.locator('.title-icon').first().click();
+            // The Calendar's logo, which on a computer is the rail's brand (its only design since 2.11).
+            if (url === '/') await openAbout(page);
             else { await openMenu(page); await page.locator('#navPanelBrand').click(); }
             const panel = page.locator('#iconLightboxContent');
             await expect(panel).toBeVisible();
@@ -470,8 +468,6 @@ for (const [width, height] of [[1280, 593], [1366, 650]]) {
 // overlay.js), placed from MEASURED lengths so that at rest nothing moves. Both halves are asserted: the content sits
 // exactly where it sat unpinned, and scrolled to the bottom the ✕ is on the same spot and is what a tap there reaches.
 test('a long panel keeps its ✕ in reach as it scrolls, and pinning it moves nothing at rest', async ({ page }) => {
-    // Satin, as staff see it: today's shared layer went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10).
-    await asStaffSee(page);
     await seedSession(page, 'G. Miller');
     await seedMember(page, 'G. Miller');
     // Short enough that About scrolls inside itself: Satin's About fits 560px (today's did not), so 420 (measured, 15 Dec 2026).
@@ -513,8 +509,8 @@ test('a long panel keeps its ✕ in reach as it scrolls, and pinning it moves no
 // ── NO ✕ IS LEFT TO THE BROWSER'S OWN COLOUR (lightbox review R1-3) ───────────────────────────────────────
 // The sign-in card's picker sheet set no colour on its ✕, so it was the browser's button text: black here, the system
 // blue in WebKit — where every other ✕ on white is grey. `.lb-close` now has one, from the surface's token.
-test('the picker sheet\'s ✕ wears the light ✕ colour, not the browser\'s', async ({ page }) => {
-    // Today's sign-in card: the Calendar's front door (Admin's is Satin's since 2.9, its ✕ navy by design).
+// IN SATIN (every door's since the Calendar's move, 2.11) a sheet's ✕ is navy by design, as on Admin's door since 2.9.
+test('the picker sheet\'s ✕ wears Satin\'s navy ✕, not the browser\'s colour', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('#calendarLock #loginCard')).toBeVisible();
     await page.locator('#loginGradeTrigger').click();
@@ -522,13 +518,13 @@ test('the picker sheet\'s ✕ wears the light ✕ colour, not the browser\'s', a
     await expect(close).toBeVisible();
     const [ink, token] = await close.evaluate(b => {
         const probe = document.createElement('span');
-        probe.style.color = 'var(--lb-close-ink)';
+        probe.style.color = 'var(--primary-blue)';
         document.body.appendChild(probe);
         const t = getComputedStyle(probe).color;
         probe.remove();
         return [getComputedStyle(b).color, t];
     });
-    expect(ink, 'the sheet\'s ✕ is not the light ✕ colour').toBe(token);
+    expect(ink, 'the sheet\'s ✕ is not Satin\'s navy').toBe(token);
 });
 
 // ── REDUCED MOTION REACHES THE MONTH PICKER (lightbox review R1-9) ────────────────────────────────────────
@@ -546,7 +542,8 @@ test('the month picker opens with no fade under reduced motion', async ({ page }
     await expect(page.locator('.calendar-day').first()).toBeVisible({ timeout: 15_000 });
     await page.locator('.month-year').click();
     await expect(page.locator('#monthJumpOverlay')).toHaveClass(/\bopen\b/);
-    expect(await page.locator('#monthJumpOverlay').evaluate(el => getComputedStyle(el).transitionDuration)).toBe('0s');
+    // Satin's reduced motion is 0.01ms, not 0 (a transition that never runs fires no transitionend); either is no fade.
+    expect(await page.locator('#monthJumpOverlay').evaluate(el => parseFloat(getComputedStyle(el).transitionDuration))).toBeLessThan(0.001);
 });
 
 test('the menu button ☰ takes a tap anywhere in a 44px square round its centre, on every page', async ({ page }) => {
@@ -585,50 +582,9 @@ test('the menu button ☰ takes a tap anywhere in a 44px square round its centre
 // where every page's header shares one band, it is centred on the header: measured against the WINDOW's
 // centre, so the Calendar is held to the same place. Below 1024px a page's header can be far narrower,
 // and centred there, large text ran into the badge; the second test holds that line.
-/** Where the app's name sits: its centre against the window's, and its clearance to ☰ and the badge.
- *  @param {import('@playwright/test').Page} page */
-const namePlace = (page) => page.evaluate(() => {
-    const name = document.querySelector('.app-header .app-header-brand, .header h1');
-    if (!name || !name.getBoundingClientRect().width) return null;   // a page showing its sign-in card
-    const header = /** @type {Element} */ (name.closest('header'));
-    // The logo and the words, not the box round them: the Calendar's title box is not its text.
-    const range = document.createRange(); range.selectNodeContents(name);
-    const parts = [...range.getClientRects()].filter(r => r.width);
-    const left = Math.min(...parts.map(r => r.left)), right = Math.max(...parts.map(r => r.right));
-    /** @param {string} s */
-    const box = (s) => { const r = header.querySelector(s)?.getBoundingClientRect(); return r && r.width ? r : null; };
-    const burger = box('#navMenuBtn'), badge = box('.badge-page');   // the Calendar's badge shows in Team View only
-    // Clearance is what is SEEN: below 1024px the brand clips its words at its own edges.
-    const clip = getComputedStyle(name).overflow === 'visible' ? null : name.getBoundingClientRect();
-    const seenL = clip ? Math.max(left, clip.left) : left, seenR = clip ? Math.min(right, clip.right) : right;
-    return { off: Math.round((left + right) / 2 - document.documentElement.clientWidth / 2),
-             left: burger ? Math.round(seenL - burger.right) : null, right: badge ? Math.round(badge.left - seenR) : null };
-});
-test('from 1024px the app\'s name sits at the window\'s centre on every page, clear of ☰ and the badge', async ({ page }, info) => {
-    test.skip(isTouchProject(info), 'a desktop window');
-    test.setTimeout(120_000);
-    await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => {
-        const w = /** @type {any} */ (window);
-        w.__E2E = Object.assign(w.__E2E || {}, { authUser: true });
-    });
-    let checked = 0;
-    for (const width of [1024, 1366]) {
-        await page.setViewportSize({ width, height: 800 });
-        for (const p of TODAYS_PAGES) {
-            await page.goto(p.url);
-            await waitForPageSettled(page);
-            const m = await namePlace(page);
-            if (!m) continue;
-            expect(Math.abs(m.off), `${p.file} at ${width}px: the name is ${m.off}px off the window's centre`).toBeLessThanOrEqual(1);
-            if (m.left !== null) expect(m.left, `${p.file} at ${width}px: the name's room from ☰`).toBeGreaterThanOrEqual(16);
-            if (m.right !== null) expect(m.right, `${p.file} at ${width}px: the name's room before the badge`).toBeGreaterThanOrEqual(16);
-            checked++;
-        }
-    }
-    // Two widths, every page still on today's design (TODAYS_PAGES): fewer as each page moves to Satin only.
-    expect(checked, 'too few pages showed their header — the test checked almost nothing').toBeGreaterThan(1);   // >10 until Trains left at 2.4, >9 until Operations at 2.5, >7 until the Link Designer at 2.6, >5 until Pay at 2.8, >3 until Admin at 2.9 (the Calendar's header alone now)
-});
+// ("From 1024px the app's name sits at the window's centre on every page, clear of ☰ and the badge" went with the
+// Calendar's move to Satin only, SATIN_ONLY_PLAN.md 2.11: it measured the headers still on today's design, the Calendar's
+// last; every page now draws Satin's masthead, and from the rail's width the rail instead, held by satin-pages.spec.js.)
 // ("Below 1024px the app's name keeps to the room between ☰ and the badge" went with Admin's move to Satin only,
 // SATIN_ONLY_PLAN.md 2.9: it measured Admin's header, the last sub-page header on today's design; Satin's masthead is held
 // by satin-pages.spec.js → "every masthead is 56px with the 40px menu circle".)
@@ -816,8 +772,6 @@ test('every control Admin and Operations style is set in Inter', async ({ page }
 // bug) and a card page's (badge, guide, Calendar, bug): Admin's, still on today's design (Pay's — badge, Print, guide, bug —
 // which this used, is Satin only since 2.8).
 test('About panel: one order, one corner, and the tips line up with the keyboard rows', async ({ page }, info) => {
-    // Satin, as staff see it: today's shared layer went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10).
-    await asStaffSee(page);
     test.skip(isTouchProject(info), 'the keyboard rows are a fine pointer\'s');
     await page.setViewportSize({ width: 1366, height: 900 });
     await seedMemberSession(page, 'G. Miller');
@@ -908,8 +862,6 @@ test('on a touch screen About\'s rows and the sign-in card\'s way back are each 
 // balanced, it left a blank strip down the right). Read off the rendered lines at 320px, where the measure is tightest:
 // each starts at the panel's left edge, and wraps.
 test('the drawer\'s panels set their lines left, and wrap them plainly', async ({ page }) => {
-    // Satin, as staff see it: today's shared layer went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10).
-    await asStaffSee(page);
     await page.setViewportSize({ width: 320, height: 640 });
     /** Each rendered line's left edge, from the text's own box. @param {string} sel */
     const set = (sel) => page.locator(sel).evaluate(el => {
@@ -1740,8 +1692,6 @@ const KNOWN_SMALL = {
 // Admin's save receipt, Operations' stack trace — appear only after a choice, a save or an error
 // that this walk does not make.
 test('no control has a tap target under 24px @a11y', async ({ page }, info) => {
-    // Satin, as staff see it, on the Calendar too: today's shared layer (its sign-in card) went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10).
-    await asStaffSee(page);
     test.skip(info.project.name !== 'mobile-chrome', 'a thumb, not a mouse');
     // It walks every control on several pages, so it needs ~32s on an idle runner — right on the
     // 30s default, where every loaded run timed it out before an assertion was reached. A longer

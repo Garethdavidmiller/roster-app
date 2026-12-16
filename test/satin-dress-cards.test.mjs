@@ -40,8 +40,14 @@ const MOVED = (() => {
 })();
 /** Every name the dispatcher starts: a page it dresses, or one that has moved. */
 const STARTED = [...KEYS, ...MOVED];
-/** The modules that are not one card page's own: the dispatcher, the Calendar's and the guides'. */
-const NOT_A_CARD_PAGE = new Set(['satin-dress-cards.js', 'satin-dress-calendar.js']);
+/** The pages the dispatcher starts that neither boot early nor wait behind the loading sheet: the Calendar, since its move
+ *  to Satin only (docs/SATIN_ONLY_PLAN.md 2.11). Its coordinator imports the dispatcher STATICALLY and starts it before its
+ *  first month is drawn, and its own splash covers the load, so it has nothing to wait for. */
+const STARTS_ITSELF = ['calendar'];
+/** The pages that boot early and wait: every other page the dispatcher starts. */
+const WAITS = STARTED.filter(p => !STARTS_ITSELF.includes(p));
+/** The modules that are not one card page's own: the dispatcher. */
+const NOT_A_CARD_PAGE = new Set(['satin-dress-cards.js']);
 /** The card pages still wearing both designs, by key. A page that moves to Satin only leaves this list in the same
  *  commit that deletes its module (docs/SATIN_ONLY_PLAN.md, Part 2) — the list is the plan's progress, written down. */
 const CARD_PAGES = {
@@ -86,12 +92,16 @@ test('a page that has moved has no module, and is not also in the dress table', 
 
 test('the dispatcher\'s pages, the early starter\'s and the names the app modules start Satin with are one list', async () => {
     const { BOOT_PAGES } = await import(new URL('satin-boot.js', ROOT).href);
-    assert.deepEqual([...BOOT_PAGES].sort(), [...STARTED].sort(), 'satin-boot.js must boot exactly the pages the dispatcher starts');
+    assert.deepEqual([...BOOT_PAGES].sort(), [...WAITS].sort(), 'satin-boot.js must boot exactly the pages the dispatcher starts, but the Calendar');
     const called = new Set();
     for (const f of readdirSync(ROOT).filter(f => f.endsWith('-app.js'))) {
-        for (const m of read(f).matchAll(/import\('\.\/satin-dress-cards\.js'\)[^;]*?startSatinPage\('(\w+)'\)/g)) called.add(m[1]);
+        const src = read(f);
+        for (const m of src.matchAll(/import\('\.\/satin-dress-cards\.js'\)[^;]*?startSatinPage\('(\w+)'\)/g)) called.add(m[1]);
+        // The Calendar's, imported statically (STARTS_ITSELF).
+        if (/^import \{ startSatinPage \} from '\.\/satin-dress-cards\.js';$/m.test(src)) for (const m of src.matchAll(/startSatinPage\('(\w+)'\)/g)) called.add(m[1]);
     }
-    assert.deepEqual([...called].sort(), [...STARTED].sort(), 'each card page\'s app module starts Satin with a name the dispatcher knows');
+    assert.deepEqual([...called].sort(), [...STARTED].sort(), 'each page\'s app module starts Satin with a name the dispatcher knows');
+    assert.match(read('calendar-app.js'), /startSatinPage\('calendar'\)/, 'premise: the Calendar starts itself');
 });
 
 // A page that still asks to WAIT (satin-early.js puts it behind Satin's loading sheet) for a dress nothing will start
@@ -100,5 +110,5 @@ test('the dispatcher\'s pages, the early starter\'s and the names the app module
 test('the pages that wait behind the loading sheet are exactly the pages the dispatcher dresses', () => {
     const waiting = readdirSync(ROOT).filter(f => f.endsWith('.html'))
         .flatMap(f => [...read(f).matchAll(/data-satin-wait="([^"]*)"/g)].map(m => m[1]));
-    assert.deepEqual([...waiting].sort(), [...STARTED].sort(), 'a page waits for a dress, or is dressed without waiting');
+    assert.deepEqual([...waiting].sort(), [...WAITS].sort(), 'a page waits for a dress, or is dressed without waiting');
 });

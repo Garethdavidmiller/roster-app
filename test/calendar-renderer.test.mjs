@@ -122,7 +122,7 @@ mock.module('../override-utils.js', {
 // Stubbing it would mean these tests assert against a model that is not the shipped one.
 const { noteKnowledge, _reset: _resetKnowledge } = await import('../calendar-data-state.js');
 
-const { createCalendarHeader, createDayCell, getSwipeDirection, buildCalendarContainer, monthOnScreen, setSnapshotSource, rovingCellFor } =
+const { createCalendarHeader, createDayCell, cellFace, getSwipeDirection, buildCalendarContainer, monthOnScreen, setSnapshotSource, rovingCellFor } =
     await import('../calendar-renderer.js');
 
 /** The month every grid test builds. Since v20.40 a container is only POPULATED when the month's
@@ -1476,5 +1476,59 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
         assert.equal(cell.dataset.detailChristmas, undefined, 'it is not the pattern\'s Christmas leave');
         assert.equal(cell.dataset.detailChristmasRecorded, '26');
         assert.ok(cell.dataset.detailBy, 'somebody recorded it, so the panel still says who');
+    });
+});
+
+// ── THE CELL'S FACE (Satin; the Calendar's own since its move to Satin only, docs/SATIN_ONLY_PLAN.md 2.11) ──────────────
+// What Satin's dress used to add to each day after it was drawn (satin-common.js → dressCells, deleted): the word, the
+// times beneath, and one mark in the corner. Now the render code's, worked out from the parts the badge and time are drawn
+// from, so the face can never say other than the cell. Pure first; then through buildCalendarContainer, the entry point.
+describe('cellFace — the day\'s face says what its badge and time say', () => {
+    const NONE = /** @type {{icon:string,label:string}[]} */ ([]);
+    test('a timed day: its kind\'s word, start and finish beneath, and its emoji in the corner', () => {
+        assert.deepEqual(cellFace({ shift: '06:20-14:20', isWorkedDay: true, markers: NONE, rest: false }),
+            { words: [['sf-kind', 'Early'], ['sf-start', '06:20'], ['sf-end', '14:20']], corner: '', glyph: '☀️' });
+    });
+    test('a member whose turns all wear one kind: the kind they wear, not the time\'s', () => {
+        const face = cellFace({ shift: '06:20-14:20', permanentShift: 'late', isWorkedDay: true, markers: NONE, rest: false });
+        assert.equal(face.glyph, '🌙');
+        assert.deepEqual(face.words, [['sf-word', 'Late']], 'no time is printed for them, so none is drawn');
+    });
+    test('a value the app cannot read stays on show, broken after its first hyphen', () => {
+        assert.deepEqual(cellFace({ shift: '07:00-1500', isWorkedDay: true, markers: NONE, rest: false }).words,
+            [['sf-raw', '07:00-'], ['sf-raw', '1500']]);
+    });
+    test('a rest day: its word, and no emoji in the corner', () => {
+        assert.deepEqual(cellFace({ shift: 'RD', isWorkedDay: false, markers: NONE, rest: true }), { words: [['sf-word', 'Rest']], corner: '', glyph: '' });
+    });
+    test('the corner says what the day is or pays, in place of the emoji — never Today, nor Christmas Day\'s own marks', () => {
+        const at = (/** @type {{icon:string,label:string}[]} */ markers) => cellFace({ shift: 'AL', isWorkedDay: false, markers, rest: false });
+        assert.deepEqual(at([{ icon: '💷', label: 'Payday' }]), { words: [['sf-word', 'AL']], corner: '💷', glyph: '' });
+        assert.deepEqual(at([{ icon: '📍', label: 'Today' }]).corner, '', 'today is ringed, not marked');
+        assert.equal(at([{ icon: '🎄', label: 'Christmas Day' }, { icon: '⭐', label: 'Bank holiday' }]).corner, '', 'the tree says both');
+        assert.equal(at([{ icon: '⭐', label: 'Bank holiday' }, { icon: '✂️', label: 'Pay cut-off' }]).corner, '⭐✂️');
+    });
+});
+
+describe('buildCalendarContainer — every day is drawn with its face', () => {
+    test('a payday is drawn with its words and its corner, each hidden from a screen reader (the cell\'s name says them)', () => {
+        _mockGetBaseShift = () => '14:00-22:30';
+        _mockIsPayday = (/** @type {Date} */ d) => d.getDate() === 2;
+        const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
+        const corner = cell?._children.find(c => c._classes?.has('sf-corner'));
+        const body = cell?._children.find(c => c._classes?.has('sf-body'));
+        assert.equal(corner?.textContent, '💷');
+        assert.equal(corner?.getAttribute('aria-hidden'), 'true');
+        assert.equal(body?.getAttribute('aria-hidden'), 'true');
+        assert.deepEqual(body?._children.map(w => [w.className, w.dataset.t]), [['sf-kind', 'Late'], ['sf-start', '14:00'], ['sf-end', '22:30']]);
+        assert.equal(cell?._children.indexOf(corner) < cell?._children.indexOf(body), true, 'the corner first, the words after');
+    });
+    test('a rest day has no emoji in its corner, and a filler day of the next month no face at all', () => {
+        const grid = buildCalendarContainer(0, 2026)._children[1];
+        const rest = getDayCell(buildCalendarContainer(0, 2026), 1);
+        assert.equal(rest?._children.some(c => c._classes?.has('sf-glyph') || c._classes?.has('sf-corner')), false);
+        assert.ok(rest?._children.some(c => c._classes?.has('sf-body')), 'its word is still drawn');
+        const filler = grid._children.find(c => c._classes?.has('other-month'));
+        assert.equal(filler?._children.length, 0, 'nothing is added to a filler day');
     });
 });

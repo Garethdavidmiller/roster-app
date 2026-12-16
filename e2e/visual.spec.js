@@ -42,7 +42,7 @@
 // A flaky baseline is worse than none, so mobile-calendar coverage stays with the geometry-based
 // e2e responsive/calendar specs; the calendar's pixels are still locked at desktop width below.
 
-import { test, expect, asStaffSee } from './fixtures.js';
+import { test, expect } from './fixtures.js';
 import { seedSession, seedMember, openRosterReview, openReference, stubPerfReads, stubUsageReads, usageStats, sheetAction } from './helpers.js';
 import { FIXED_TIME, dismissOneTimeOverlays, prep, settle } from './visual-harness.js';
 import { ROTATING_LINES } from '../link-designer-design.js';
@@ -833,8 +833,6 @@ test('guide — paycalc-guide desktop 900', async ({ page }) => {
 // already locked by the surface baselines above, so the frame is stable.
 
 test('overlay — About lightbox (calendar, desktop 1280)', async ({ page }) => {
-    // Satin, as staff see it: today's shared layer went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10); baseline from CI's render.
-    await asStaffSee(page);
     await prep(page, { width: 1280, height: 900 });
     await page.goto('/');
     await settle(page, '.calendar-day');
@@ -855,8 +853,6 @@ test('overlay — About lightbox (calendar, desktop 1280)', async ({ page }) => 
 // 260px is what makes a two-column pill grid impossible (Calendar needs 135px of a 110px column).
 // A desktop shot would never show that.
 test('nav drawer — default state (mobile 390)', async ({ page }) => {
-    // Satin, as staff see it: today's shared layer went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10); baseline from CI's render.
-    await asStaffSee(page);
     await prep(page, { width: 390, height: 844 });
     await page.goto('/');
     await settle(page, '.calendar-day');
@@ -1076,8 +1072,6 @@ test('overlay — day detail, an UNCHANGED day (calendar, mobile 390)', async ({
 });
 
 test('overlay — App Notices (calendar, desktop 1280)', async ({ page }) => {
-    // Satin, as staff see it: today's shared layer went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10); baseline from CI's render.
-    await asStaffSee(page);
     await prep(page, { width: 1280, height: 900 });
     await page.goto('/');
     await settle(page, '.calendar-day');
@@ -1120,8 +1114,6 @@ test('overlay — Tips panel (settings, desktop 1280)', async ({ page }) => {
 // baselines keep their names from when it was the staff PIN card; the PIN card's own baseline went
 // with the PIN (retired 23 Nov 2026).
 test('calendar — front door: the sign-in card @1280', async ({ page }) => {
-    // Satin, as staff see it: today's shared layer went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10); baseline from CI's render.
-    await asStaffSee(page);
     await page.clock.setFixedTime(FIXED_TIME);
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/index.html');
@@ -1130,8 +1122,6 @@ test('calendar — front door: the sign-in card @1280', async ({ page }) => {
 });
 
 test('calendar — front door: the sign-in card @390', async ({ page }) => {
-    // Satin, as staff see it: today's shared layer went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10); baseline from CI's render.
-    await asStaffSee(page);
     await page.clock.setFixedTime(FIXED_TIME);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/index.html');

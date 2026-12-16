@@ -7,7 +7,7 @@
  * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
  * calendar-access.spec.js.
  */
-import { test, expect, asStaffSee } from './fixtures.js';
+import { test, expect } from './fixtures.js';
 import { seedSession, seedCalendarMember, seedMemberSession, isTouchProject } from './helpers.js';
 import { sheetFiles } from '../scripts/app-pages.mjs';
 
@@ -46,6 +46,14 @@ function installColourProbe(page) {
             return (hi + 0.05) / (lo + 0.05);
         };
         w.__sameColour = (/** @type {string} */ a, /** @type {string} */ b) => JSON.stringify(w.__rgb(a)) === JSON.stringify(w.__rgb(b));
+        /** A see-through fill as painted over what is under it, as an opaque `rgb()`. */
+        w.__over = (/** @type {string} */ top, /** @type {string} */ under) => {
+            const ctx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d'));
+            ctx.fillStyle = under; ctx.fillRect(0, 0, 1, 1);
+            ctx.fillStyle = top; ctx.fillRect(0, 0, 1, 1);
+            const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+            return `rgb(${r}, ${g}, ${b})`;
+        };
         /** What a CSS expression resolves to on this page, read back off a throwaway element. */
         w.__resolve = (/** @type {string} */ prop, /** @type {string} */ value, /** @type {string} */ read) => {
             const probe = document.createElement('i');
@@ -67,6 +75,8 @@ const settledPaint = (loc) => loc.evaluate(el => Promise.all(el.getAnimations().
 
 // CAL1 — the Pay button's hover fill was the pale print gold under white text: 1.03:1, the label gone
 // the moment the pointer arrived. Pay's own darker green now, as the day panel's Pay button.
+// IN SATIN (the Calendar's only design since 2.11) Pay is in the navy dock, and its hover is a faint white wash over the
+// navy, so the fill is measured as painted — the wash over the dock — and the words against that.
 test('desktop: the Pay button keeps its label under the pointer', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'there is no hover on a touch screen');
     await page.setViewportSize({ width: 1366, height: 768 });
@@ -79,7 +89,11 @@ test('desktop: the Pay button keeps its label under the pointer', async ({ page 
     await pay.hover();
     const hover = await settledPaint(pay);
     expect(hover.bg, 'premise: the hover state is what was measured').not.toBe(rest.bg);
-    const ratio = await page.evaluate(([fg, bg]) => /** @type {any} */ (window).__contrast(fg, bg), [hover.fg, hover.bg]);
+    const ratio = await page.evaluate(([fg, bg]) => {
+        const w = /** @type {any} */ (window);
+        const dock = getComputedStyle(/** @type {Element} */ (document.querySelector('.sp-bar'))).backgroundColor;
+        return w.__contrast(w.__over(fg, w.__over(bg, dock)), w.__over(bg, dock));
+    }, [hover.fg, hover.bg]);
     expect(ratio, `"Pay" is ${ratio.toFixed(2)}:1 on its hover fill`).toBeGreaterThanOrEqual(4.5);
 });
 
@@ -119,6 +133,10 @@ test('in the month we are in, once its payday has been paid, the Pay button open
 // CAL2 — the desktop controls are ONE centred row, and Team view used to remove the month's half of
 // it, so everything slid ~200px: the click after Team landed on 📝 Admin (a double-click on Team
 // opened Admin at every desktop width), the click after Month on Next →. The slot is now kept.
+// IN SATIN (2.11) the five are the dock under the card, and Team Week View's card is a different height from the month's,
+// so on a computer the dock moves with it: after Team the pointer is over the toggle or over no control at all — never
+// another one, so a double-click is still never a trip to Admin. (Whether the dock should keep its place is an open
+// question for the owner, in the 2.11 report.) Back on the month it is under the pointer again.
 for (const width of [1024, 1366, 1920]) {
     test(`desktop: the Team/Month toggle stays under the pointer at ${width}px, and a double-click is not a trip to Admin`, async ({ page }, info) => {
         test.skip(isTouchProject(info), 'a pointer that stays where it clicked');
@@ -133,13 +151,15 @@ for (const width of [1024, 1366, 1920]) {
         await page.mouse.click(x, y);
         await expect(page.locator('.team-week-text')).toBeVisible();
         await expect(page.locator('#prevMonth'), 'the month row stays on show in Team view').toBeHidden();
-        expect(await under(), 'after Team, the pointer is over another control').toBe('teamViewBtn');
-        await page.mouse.click(x, y);
+        const afterTeam = await under();
+        expect([null, 'teamViewBtn'], 'after Team, the pointer is over another control').toContain(afterTeam);
+        if (afterTeam === 'teamViewBtn') await page.mouse.click(x, y);
+        else await page.locator('#teamViewBtn').click();   // Month, where the dock now stands
         await expect(page.locator('.calendar-day').first()).toBeVisible();
         expect(await under(), 'after Month, the pointer is over another control').toBe('teamViewBtn');
 
         await page.mouse.dblclick(x, y);
-        await expect(page.locator('.calendar-day').first(), 'a double-click is two toggles: back on the month').toBeVisible();
+        await expect(page.locator('.calendar-day, .team-week-text').first(), 'a double-click left the Calendar\'s two views').toBeVisible();
         expect(new URL(page.url()).pathname, 'a double-click on Team left the Calendar').not.toMatch(/admin/);
     });
 }
@@ -154,8 +174,9 @@ test('desktop: a keyboard-focused day has a navy ring outside it, against the ca
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/');
     await expect(page.locator('.calendar-day.today')).toBeVisible();
+    // Tab from the month heading to today. In Satin (2.11) the heading's name picker and › come first.
     await page.locator('.month-year').focus();
-    await page.keyboard.press('Tab');
+    for (let i = 0; i < 6 && !(await page.evaluate(() => document.activeElement?.matches('.calendar-day.today'))); i++) await page.keyboard.press('Tab');
     const ring = await page.evaluate(() => {
         const w = /** @type {any} */ (window);
         const el = /** @type {Element} */ (document.activeElement);
@@ -207,6 +228,8 @@ for (const [width, height] of /** @type {const} */ ([[1366, 650], [1280, 672]]))
 // again wherever a cell was too narrow for that, so at 1280px one month drew two kinds of day. Every
 // day now has the desktop's order at every short size: the date, the badge beneath it, the time
 // beneath that. Today is an Early with a time on purpose: its 3px border made it the first to stack.
+// IN SATIN (2.11) a day's words are its face (calendar-renderer.js → cellFace): the kind, then the start, then the end,
+// a line each, under the date's line — so what is held is that each line stands under the one before.
 for (const [width, height] of /** @type {const} */ ([[1024, 600], [1280, 672], [1366, 650]])) {
     test(`desktop: a short window draws every day as the desktop does, date over badge over time, at ${width}×${height}`, async ({ page }, info) => {
         test.skip(isTouchProject(info), 'a laptop window');
@@ -219,22 +242,24 @@ for (const [width, height] of /** @type {const} */ ([[1024, 600], [1280, 672], [
                 type: 'shift', value: '06:20-14:20', note: '' }));
         });
         await page.goto('/');
-        await expect(page.locator('.calendar-day.today .shift-time')).toHaveText('06:20-14:20');
+        await expect(page.locator('.calendar-day.today .sf-start')).toHaveAttribute('data-t', '06:20');
         const days = await page.evaluate(() => [...document.querySelectorAll('.calendar-day:not(.other-month)')]
-            .filter(c => c.querySelector('.shift-time'))
+            .filter(c => c.querySelector('.sf-start'))
             .map(c => {
                 const box = (/** @type {string} */ s) => /** @type {Element} */ (c.querySelector(s)).getBoundingClientRect();
-                const date = box('.day-number'), badge = box('.shift-badge'), time = box('.shift-time');
+                const kind = box('.sf-kind'), start = box('.sf-start'), end = box('.sf-end');
                 return { day: c.querySelector('.day-number')?.textContent,
-                    stacked: badge.top >= date.bottom - 1 && time.top >= badge.bottom - 1 };
+                    stacked: start.top >= kind.bottom - 1 && end.top >= start.bottom - 1 };
             }));
         expect(days.length, 'premise: the month has days that show a time').toBeGreaterThan(10);
-        expect(days.filter(d => !d.stacked).map(d => d.day), 'days whose badge and time share a line').toEqual([]);
+        expect(days.filter(d => !d.stacked).map(d => d.day), 'days whose words share a line').toEqual([]);
     });
 }
 
 // A short cell's badge line starts ~22px down, under the corner marks: at the desktop's size and
 // height a bank holiday's ⭐ ran onto the right end of a badge as wide as the desktop's (v26.02).
+// IN SATIN (2.11) the mark is the cell's corner (`.sf-corner`, or the kind's glyph where the day has no mark) and the
+// words are centred lines (`.sf-body`); each line's box is its words, so no box of them may meet the corner's.
 test('desktop: on a short window the corner marks clear the badge beneath them', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a laptop window');
     await page.clock.setFixedTime(new Date('2026-12-16T09:00:00Z'));
@@ -243,20 +268,25 @@ test('desktop: on a short window the corner marks clear the badge beneath them',
     await page.goto('/');
     await expect(page.locator('.calendar-day.bank-holiday').first()).toBeVisible();
     const marks = await page.evaluate(() => [...document.querySelectorAll('.calendar-day.bank-holiday, .calendar-day.payday, .calendar-day.cutoff')]
-        .filter(c => c.querySelector('.shift-badge'))
+        .filter(c => c.querySelector('.sf-body > *') && c.querySelector('.sf-corner, .sf-glyph'))
         .map(c => {
-            const mark = getComputedStyle(c, '::before'), size = parseFloat(mark.fontSize);
-            const line = mark.lineHeight === 'normal' ? size * 1.2 : parseFloat(mark.lineHeight);
-            const bottom = c.getBoundingClientRect().top + parseFloat(getComputedStyle(c).borderTopWidth) + parseFloat(mark.top) + line;
-            return { day: c.querySelector('.day-number')?.textContent,
-                gap: /** @type {Element} */ (c.querySelector('.shift-badge')).getBoundingClientRect().top - bottom };
+            const corner = /** @type {Element} */ (c.querySelector('.sf-corner, .sf-glyph')).getBoundingClientRect();
+            // The gap between the corner and the nearest line of words, across or down: negative where they meet.
+            const gap = Math.min(...[...c.querySelectorAll('.sf-body > *')].map(l => {
+                const r = l.getBoundingClientRect();
+                return Math.max(corner.left - r.right, r.left - corner.right, corner.top - r.bottom, r.top - corner.bottom);
+            }));
+            return { day: c.querySelector('.day-number')?.textContent, gap };
         }));
-    expect(marks.length, 'premise: December has bank holidays, a payday and a cut-off with a badge').toBeGreaterThanOrEqual(4);
-    expect(marks.filter(m => m.gap < 0), 'a corner mark reaches into the badge beneath it').toEqual([]);
+    expect(marks.length, 'premise: December has bank holidays, a payday and a cut-off with words').toBeGreaterThanOrEqual(3);
+    expect(marks.filter(m => m.gap < 0), 'a corner mark reaches into the words beside it').toEqual([]);
 });
 
 // CAL6 + CAL10 — a desktop cell held a phone's 10px badge word and 11px time, and the Team view a
 // phone's 11px everywhere, with the name column's 88px phone cap cutting two names short at 1024px.
+// IN SATIN (2.11) a day's words are its face's lines, sized by Satin (satin-pages.spec.js holds them growing with a big
+// screen), so for the month what is held here is that none is cut: each line's words, measured at their own width,
+// inside the line's box, and the box inside the cell.
 test('desktop: the cells and the Team week read at desktop sizes, and nothing is cut short at 1024px', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a desktop window');
     await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));
@@ -268,18 +298,19 @@ test('desktop: the cells and the Team week read at desktop sizes, and nothing is
 
     const month = await page.evaluate(() => {
         const cells = [...document.querySelectorAll('.calendar-day:not(.other-month)')];
-        const fs = (/** @type {string} */ s) => getComputedStyle(/** @type {Element} */ (document.querySelector(`.calendar-day ${s}`))).fontSize;
-        // A cell clips what overflows it, so "fits" is measured on the words themselves.
-        const cut = cells.filter(c => [...c.querySelectorAll('.shift-badge, .shift-time')].some(e => {
-            const r = document.createRange(); r.selectNodeContents(e);
-            const t = r.getBoundingClientRect(), box = c.getBoundingClientRect();
-            return t.left < box.left || t.right > box.right || t.bottom > box.bottom;
+        // A cell clips what overflows it, and a drawn line's words cannot be ranged, so each is measured at its own width.
+        const cut = cells.filter(c => [...c.querySelectorAll('.sf-body > [data-t]')].some(e => {
+            const line = /** @type {HTMLElement} */ (e), room = line.clientWidth;
+            line.style.width = 'max-content';
+            const ink = line.getBoundingClientRect().width;
+            line.style.width = '';
+            const t = line.getBoundingClientRect(), box = c.getBoundingClientRect();
+            return ink > room + 0.5 || t.left < box.left || t.right > box.right || t.bottom > box.bottom;
         })).length;
-        return { time: fs('.shift-time'), badge: fs('.shift-badge'), cut };
+        return { lines: document.querySelectorAll('.calendar-day:not(.other-month) .sf-body > [data-t]').length, cut };
     });
-    expect(month.time, 'the time is body text on a desktop').toBe(await token('--type-body'));
-    expect(month.badge, 'the badge word is badge-sized on a desktop').toBe(await token('--type-badge'));
-    expect(month.cut, 'a badge or a time runs out of its cell').toBe(0);
+    expect(month.lines, 'premise: the month has words to measure').toBeGreaterThan(20);
+    expect(month.cut, 'a day\'s words run out of its cell').toBe(0);
 
     await page.locator('#teamViewBtn').click();
     await expect(page.locator('.team-table tbody tr').nth(15)).toBeAttached();
@@ -292,53 +323,24 @@ test('desktop: the cells and the Team week read at desktop sizes, and nothing is
         }).map(th => th.textContent);
         return { name: fs('.team-table tbody th.tv-name-col'), cell: fs('.tv-cell'), day: fs('.team-table thead th:nth-child(2)'), cut };
     });
-    const small = await token('--type-small');
-    expect(team, 'the Team week reads a step up from the phone\'s 11px').toMatchObject({ name: small, cell: small, day: small });
+    // IN SATIN (2.11) a computer's names are body-sized and the day heads and cells stay badge-sized, which is how it fits
+    // as many days beside the names as the previous design did (satin-calendar.spec.js) — where the previous design
+    // stepped every one up to the small size.
+    expect(team, 'Satin\'s Team week sizes on a computer').toMatchObject({ name: await token('--type-body'), cell: await token('--type-badge'), day: await token('--type-badge') });
     expect(team.cut, 'a name in the Team week is cut short').toEqual([]);
 });
 
 // CAL7 — the header logo is a Tab stop, and so is the ✕ on each glass panel; none had a ring of its
 // own, so each fell back to the shared navy one — on navy. They wear the light ring now.
-test('desktop: the header logo wears the light focus ring, and the glass panels\' ✕ the gold one', async ({ page }, info) => {
-    test.skip(isTouchProject(info), 'a keyboard');
-    await page.setViewportSize({ width: 1366, height: 768 });
-    await installColourProbe(page);
-    await seedMemberSession(page, 'G. Miller');
-    await page.goto('/');
-    await expect(page.locator('.calendar-day').first()).toBeVisible();
-    const ring = () => page.evaluate(() => {
-        const w = /** @type {any} */ (window);
-        const el = /** @type {Element} */ (document.activeElement);
-        const cs = getComputedStyle(el);
-        return { at: el.id || el.className, keyboard: el.matches(':focus-visible'), style: cs.outlineStyle,
-            light: w.__sameColour(cs.outlineColor, w.__resolve('outline', 'var(--focus-outline-light)', 'outline-color')),
-            gold: w.__sameColour(cs.outlineColor, w.__resolve('outline', 'var(--focus-outline-gold)', 'outline-color')) };
-    });
-
-    await page.locator('#navMenuBtn').focus();
-    await page.keyboard.press('Tab');
-    // The header's controls take the light ring (the burger's); a control INSIDE a navy panel takes
-    // gold, as the drawer, About and the day panel's own buttons do.
-    expect(await ring(), 'the header logo').toEqual({ at: 'title-icon', keyboard: true, style: 'solid', light: true, gold: false });
-
-    /** @type {Array<[string, () => Promise<void>, string]>} */
-    const panels = [
-        ['dayDetailClose', () => page.locator('.calendar-day:not(.other-month)').nth(10).click(), '#dayDetailLightbox'],
-        ['alLightboxClose', () => page.locator('#alBtn').click(), '#alLightbox'],
-        // Team Week View's ? is the white Tips panel since 25 Nov 2026, whose ✕ keeps a white dialog's navy ring.
-    ];
-    for (const [close, open, panel] of panels) {
-        await open();
-        await expect(page.locator(panel)).toHaveClass(/\bopen\b/);
-        await page.keyboard.press('Tab');                       // the panel's first stop is its ✕
-        expect(await ring(), `the ✕ on ${panel}`).toEqual({ at: close, keyboard: true, style: 'solid', light: false, gold: true });
-        await page.keyboard.press('Escape');
-        await expect(page.locator(panel)).not.toHaveClass(/\bopen\b/);
-    }
-});
+// (CAL7 — "the header logo wears the light focus ring, and the glass panels' ✕ the gold one" — went with the Calendar's
+// move to Satin only, 2.11: on a computer the header is the rail's and the panels are white, and satin-pages.spec.js →
+// "every focus ring stands out from its surface" holds the rail's, the bar's and every pop-up's ✕ ring against its own
+// surface.)
 
 // CAL8 — in Team view the toggle wore the chosen gold and announced "pressed" while its word named
 // the OTHER view. It is an action in both views: navy, never pressed, named for where it goes.
+// IN SATIN (2.11) it is one of the dock's five, so "navy" became the dock's own: the same paint as Admin beside it, in
+// both views — never a chosen state.
 test('the Team toggle is an action in both views: navy, never pressed, named for where it goes', async ({ page }) => {
     await installColourProbe(page);
     await seedMemberSession(page, 'G. Miller');
@@ -348,8 +350,9 @@ test('the Team toggle is an action in both views: navy, never pressed, named for
     const state = async () => {
         await page.mouse.move(1, 1);                             // a hover is a different fill
         const { bg } = await settledPaint(btn);
-        return btn.evaluate((el, fill) => ({ pressed: el.getAttribute('aria-pressed'), active: el.classList.contains('active'),
-            navy: /** @type {any} */ (window).__sameColour(fill, /** @type {any} */ (window).__resolve('color', 'var(--primary-blue)', 'color')) }), bg);
+        const admin = (await settledPaint(page.locator('#adminBtn'))).bg;
+        return btn.evaluate((el, [fill, other]) => ({ pressed: el.getAttribute('aria-pressed'), active: el.classList.contains('active'),
+            navy: /** @type {any} */ (window).__sameColour(fill, other) }), [bg, admin]);
     };
     expect(await state(), 'the month view').toEqual({ pressed: null, active: false, navy: true });
     await btn.click();
@@ -360,7 +363,11 @@ test('the Team toggle is an action in both views: navy, never pressed, named for
 
 // CAL9 — today's rule comes after the hover's at equal specificity, so its scale replaced the lift
 // and today was the one day that did not move under the pointer.
-test('desktop: today lifts under the pointer like every other day', async ({ page }, info) => {
+// IN SATIN (2.11) no day lifts: a day answers the pointer with a shadow and its edge, and today keeps its gold ring (its
+// hover rule sets `transform: none`). What stays held is that today is not the odd one out by MOVING: neither it nor
+// any other day shifts under the pointer, and another day does answer. (Today's own hover cue is an open question in
+// the 2.11 report: Satin draws it the same as at rest.)
+test('desktop: no day moves under the pointer, today included, and a day answers it', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'there is no hover on a touch screen');
     await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));
     await page.setViewportSize({ width: 1366, height: 768 });
@@ -368,14 +375,19 @@ test('desktop: today lifts under the pointer like every other day', async ({ pag
     await page.goto('/');
     const today = page.locator('.calendar-day.today');
     await expect(today).toBeVisible();
-    const lift = async () => {
-        const { transform } = await settledPaint(today);
+    const other = page.locator('.calendar-day:not(.today):not(.other-month)').nth(3);
+    const lift = async (/** @type {import('@playwright/test').Locator} */ day) => {
+        const { transform } = await settledPaint(day);
         return page.evaluate(t => new DOMMatrixReadOnly(t).f, transform);   // the page's own parser
     };
     await page.mouse.move(1, 1);
-    expect(await lift(), 'at rest today sits in place').toBe(0);
+    expect(await lift(today), 'at rest today sits in place').toBe(0);
+    const otherAtRest = (await other.evaluate(el => getComputedStyle(el).boxShadow));
     await today.hover();
-    expect(await lift(), 'under the pointer today does not lift').toBeLessThan(0);
+    expect(await lift(today), 'under the pointer today moves').toBe(0);
+    await other.hover();
+    expect(await lift(other), 'under the pointer a day moves').toBe(0);
+    await expect.poll(() => other.evaluate(el => getComputedStyle(el).boxShadow), { message: 'a day answers the pointer' }).not.toBe(otherAtRest);
 });
 
 // CAL11 — the month cancelled the context menu for every pointer, so a desktop lost the browser's
@@ -413,7 +425,8 @@ test('desktop: a right-click on the month gets the browser\'s menu; a long press
 // CAL12 — 📍 was the only control without a word; on a desktop it says "Today", and its name (which
 // already said "today") still contains what is shown. A phone's row has no room for the word. The
 // Team view's help names no gesture a mouse cannot make, bar the line that is touch-only.
-test('desktop: 📍 says "Today" beside it, and the Team view help is not all taps', async ({ page }) => {
+// IN SATIN (2.11) the dock and a phone's bar both have room: the word is under the 📍 at every width.
+test('desktop: 📍 says "Today" with it, and the Team view help is not all taps', async ({ page }) => {
     await seedMemberSession(page, 'G. Miller');
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto('/');
@@ -429,7 +442,7 @@ test('desktop: 📍 says "Today" beside it, and the Team view help is not all ta
     expect(help.length).toBeGreaterThan(2);
     expect(help.filter(t => /^\s*Tap\b/.test(t)), 'the help tells a mouse user to tap').toEqual([]);
     await page.setViewportSize({ width: 390, height: 844 });
-    expect((await btn.innerText()).trim(), 'a phone has no room for the word').toBe('📍');
+    expect((await btn.innerText()).trim(), 'a phone\'s bar says it too').toMatch(/Today$/);
 });
 
 // X1 — the Calendar draws its own header, and a hop from it to any other page rearranged the
@@ -446,7 +459,6 @@ for (const [width, height] of [[768, 1024], [800, 1280], [1366, 768]]) {
         test.skip(width > 1023 && isTouchProject(info), 'a desktop window');
         await page.setViewportSize({ width, height });
         await seedMemberSession(page, 'G. Miller');
-        await asStaffSee(page);
         if (width >= 1024) {
             const railInstead = async () => ({ rail: await page.locator('body.sp-rail').count(),
                 header: await page.locator('.header:visible, .app-header:visible').count() });
@@ -484,19 +496,24 @@ for (const [width, height] of [[768, 1024], [800, 1280], [1366, 768]]) {
 
 // …and a phone on its SIDE is not a tablet. 915×412 is wider than 768, but the landscape block keeps
 // the compact header there so the month fits a 412px-tall screen — the tablet rule must not reach it.
-test('a phone on its side keeps the Calendar\'s compact header, wider than 768px or not', async ({ page }) => {
-    await page.setViewportSize({ width: 915, height: 412 });
+// IN SATIN (2.11) every width under the rail's wears one masthead (satin-pages.spec.js: 56px, at 375 and 320px), so a
+// phone on its side wears the phone's: the same height, logo and name as upright.
+test('a phone on its side keeps the phone\'s masthead, wider than 768px or not', async ({ page }) => {
     await seedMemberSession(page, 'G. Miller');
-    await page.goto('/');
-    await expect(page.locator('.calendar-day').first()).toBeVisible();
-    const header = await page.evaluate(() => {
-        const h = /** @type {Element} */ (document.querySelector('.header')).getBoundingClientRect();
-        const l = /** @type {Element} */ (document.querySelector('.title-icon')).getBoundingClientRect();
-        return { height: Math.round(h.height), logo: Math.round(l.width),
-            size: getComputedStyle(/** @type {Element} */ (document.querySelector('.header h1'))).fontSize };
-    });
-    expect(header, 'the landscape block\'s header: 8px of padding round the burger, a 26px logo, 16px type')
-        .toEqual({ height: 46, logo: 26, size: '16px' });
+    const header = async (/** @type {number} */ width, /** @type {number} */ height) => {
+        await page.setViewportSize({ width, height });
+        await page.goto('/');
+        await expect(page.locator('.calendar-day').first()).toBeVisible();
+        return page.evaluate(() => {
+            const h = /** @type {Element} */ (document.querySelector('.header')).getBoundingClientRect();
+            const l = /** @type {Element} */ (document.querySelector('.title-icon')).getBoundingClientRect();
+            return { height: Math.round(h.height), logo: Math.round(l.width),
+                size: getComputedStyle(/** @type {Element} */ (document.querySelector('.header h1 .sp-name'))).fontSize };
+        });
+    };
+    const upright = await header(412, 915);
+    expect(upright.height, 'premise: the phone\'s masthead').toBe(56);
+    expect(await header(915, 412), 'on its side').toEqual(upright);
 });
 
 test('the Calendar\'s header logo opens no image menu when held', async ({ page }) => {
@@ -505,6 +522,7 @@ test('the Calendar\'s header logo opens no image menu when held', async ({ page 
     // for no image menu on a held header logo. `user-select` is read off the element; the iOS-only
     // `-webkit-touch-callout` from the stylesheet the page loaded, which neither test engine parses.
     await seedSession(page, 'G. Miller');
+    await page.setViewportSize({ width: 390, height: 844 });   // a phone's: on a computer the header is Satin's rail
     await page.goto('/index.html');
     const logo = page.locator('.title-icon').first();
     await expect(logo).toBeVisible();

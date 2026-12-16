@@ -5,11 +5,9 @@
     <meta charset="UTF-8">
     <!-- CSP mirrors the firebase.json header so the GitHub Pages mirror (which cannot serve HTTP headers) gets the same policy, and the CSP travels with the HTML through the SW cache. GENERATED: edit the header in firebase.json and run npm run generate:copies, never this line. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/mammoth@1.13.1/; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://firebasestorage.googleapis.com https://europe-west2-myb-roster.cloudfunctions.net https://garethdavidmiller.github.io; img-src 'self' data: https://firebasestorage.googleapis.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
-    <!-- Satin's early class: a CLASSIC, synchronous script, so <html> carries `satin-early` before the splash below is
-         first painted on a phone wearing the new design (satin-early.js says why a module would be too late). -->
-    <script src="./satin-early.js" data-satin-boot="calendar"></script>
-    <!-- A computer at the GitHub Pages mirror stops here and is told the app has moved (mirror-gate.js); first after
-         satin-early.js, so it runs before any stylesheet or module. -->
+    <!-- A computer at the GitHub Pages mirror stops here and is told the app has moved (mirror-gate.js); first after the
+         CSP, so it runs before any stylesheet or module. (No satin-early.js since the Calendar's move to Satin only,
+         docs/SATIN_ONLY_PLAN.md 2.11: the page and its splash are drawn in Satin by their own markup and rules.) -->
     <script src="./mirror-gate.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="only light">
@@ -97,6 +95,7 @@
     <link rel="modulepreload" href="./calendar-lock-slot.js">
     <link rel="modulepreload" href="./calendar-member-messages.js">
     <link rel="modulepreload" href="./calendar-member.js">
+    <link rel="modulepreload" href="./calendar-month-head.js">
     <link rel="modulepreload" href="./calendar-month-jump.js">
     <link rel="modulepreload" href="./calendar-month-nav.js">
     <link rel="modulepreload" href="./calendar-notices.js">
@@ -168,6 +167,8 @@
     <link rel="modulepreload" href="./roster-data.js">
     <link rel="modulepreload" href="./roster-member-data.js">
     <link rel="modulepreload" href="./roster-roles.js">
+    <link rel="modulepreload" href="./satin-common.js">
+    <link rel="modulepreload" href="./satin-dress-cards.js">
     <link rel="modulepreload" href="./satin-flag.js">
     <link rel="modulepreload" href="./select-sheet.js">
     <link rel="modulepreload" href="./session.js">
@@ -214,9 +215,8 @@
     <link rel="stylesheet" href="./index-panels.css">
     <link rel="stylesheet" href="./index-viewers.css">
     <link rel="stylesheet" href="./index-loading.css">
-    <link rel="stylesheet" href="./index-satin.css">
 </head>
-<body spellcheck="false">
+<body spellcheck="false" class="satinpage spbar spsub satinteam satinday satinal satinnav satinonwith">
     <!-- iOS splash screen — shown immediately, removed a frame after the first render -->
     <div id="splash" role="presentation" aria-hidden="true">
         <img id="splash-icon" src="icon-v2-192.png" alt="" loading="eager">
@@ -422,9 +422,7 @@
                 <div class="notice-date">Posted 27 November 2026</div>
             </div>
             <div class="notice-main">
-                <!-- Where the button is depends on the design (calendar-notices.js → the team notice's onOpen): the new design
-                     puts it in the bar at the foot of the calendar, today's above it. Both are here; one shows. -->
-                <p class="notice-body"><strong>👥&nbsp;Team</strong>, <span id="teamNoticeWhereSatin">in the bar at the foot of your calendar</span><span id="teamNoticeWhereToday" hidden>above your calendar</span>, shows everyone on your grade side by side, a week at a time: who is on with you each day, and who is on a rest day.</p>
+                <p class="notice-body"><strong>👥&nbsp;Team</strong>, in the bar at the foot of your calendar, shows everyone on your grade side by side, a week at a time: who is on with you each day, and who is on a rest day.</p>
                 <p class="notice-body">Thinking of swapping a shift? Look for a colleague on a rest day on the day you’d like off, and working on a day you could work instead. <strong>📅&nbsp;Month</strong> brings your calendar back.</p>
             </div>
             <div class="notice-actions">
@@ -956,8 +954,8 @@
             <p id="alLbError" class="al-lb-error" hidden>Couldn’t load — check your connection</p>
             <!-- Short labels so the pair shares a row at 320px — the day panel's "Leave dates" names the same list. -->
             <div class="al-lb-actions">
-                <a href="admin.html#book-annual-leave" class="al-lb-link">Record leave</a>
-                <a href="admin.html#alBookedBox" class="al-lb-link" id="alLbViewLink" hidden>Leave dates</a>
+                <a href="admin.html#book-annual-leave" class="al-lb-link sp-admin"><span class="sp-tile" aria-hidden="true">📝</span>Record leave</a>
+                <a href="admin.html#alBookedBox" class="al-lb-link" id="alLbViewLink" hidden><span class="sp-tile" aria-hidden="true">🏖️</span>Leave dates</a>
             </div>
         </div>
     </div>
@@ -1089,8 +1087,8 @@
                  e2e/calendar-*.spec.js — nothing on screen says "there is an empty box here", so an
                  empty row that still draws is invisible to every other kind of check. -->
             <div class="day-detail-actions" id="dayDetailActions">
-                <a class="day-detail-leave-btn" id="dayDetailLeaveBtn" href="admin.html#alBookedBox" hidden>Leave dates</a>
-                <button type="button" class="day-detail-pay-btn" id="dayDetailPayBtn" hidden>Pay estimate</button>
+                <a class="day-detail-leave-btn" id="dayDetailLeaveBtn" href="admin.html#alBookedBox" hidden><span class="sp-tile" aria-hidden="true">🏖️</span>Leave dates</a>
+                <button type="button" class="day-detail-pay-btn" id="dayDetailPayBtn" hidden><span class="sp-tile" aria-hidden="true">💷</span>Pay estimate</button>
                 <!-- WHO'S ON WITH ME (owner, 27 Nov 2026) — only on a day worked WITH times
                      (`data-detail-worked-times`, the renderer's call). It opens Team Week View on this
                      date's week with the colleagues whose duties overlap listed first, and the full week
@@ -1166,14 +1164,15 @@
                 <button type="button" class="btn-burger" id="navMenuBtn"
                         aria-label="Open navigation menu" aria-expanded="false">☰</button>
             </div>
-            <h1><img src="icon-v2-192.png" alt="Chiltern Railways" class="title-icon" loading="eager"> Marylebone Roster</h1>
+            <!-- The app's name in two weights: the place in full white, the tool a step back (index-loading.css). -->
+            <h1><img src="icon-v2-192.png" alt="Chiltern Railways" class="title-icon" loading="eager"><span class="sp-brand"><span class="sp-name"><span class="sp-w1">Marylebone</span> <span class="sp-w2">Roster</span></span></span></h1>
             <div class="header-right"></div>
         </header>
 
         <nav class="controls" id="calendarControls" aria-label="Calendar navigation">
             <div class="controls-row" id="navRow">
                 <div class="control-group">
-                    <button type="button" id="prevMonth" aria-label="Prev month">← Prev</button>
+                    <button type="button" id="prevMonth" aria-label="Prev month">‹</button>
                 </div>
                 <div class="control-group control-group--stacked">
                     <label for="teamMemberSelect" class="visually-hidden">Your name:</label>
@@ -1182,30 +1181,7 @@
                     </select>
                 </div>
                 <div class="control-group">
-                    <button type="button" id="nextMonth" aria-label="Next month">Next →</button>
-                </div>
-            </div>
-            <div class="controls-row">
-                <div class="control-group control-group--actions">
-                    <!-- The word shows from 1024px (index.css → `.today-word`): a phone's row has no room
-                         for it, and a desktop's was the one control without one. The name already
-                         contains it ("Go to today"), so what a voice user says still matches. -->
-                    <button type="button" id="todayBtn"   class="today-btn"  aria-label="Go to today"><span aria-hidden="true">📍</span><span class="today-word">Today</span></button>
-                    <button type="button" id="teamViewBtn" class="team-btn"  aria-label="Switch to Team Week View"><span class="btn-ico" aria-hidden="true">👥</span> Team</button>
-                    <button type="button" id="alBtn"       class="al-btn"    aria-label="AL — view annual leave balance"><span class="btn-ico" aria-hidden="true">🏖️</span> AL</button>
-                    <!-- THE ICON IS A SPAN so the compact form can drop it: under large text the
-                         word is the content and the emoji is 20–25px of decoration per button, which is the
-                         difference between one row and two. `aria-hidden`, and every button already carries
-                         its own aria-label, so nothing spoken changes. -->
-                    <!-- ADMIN AND PAY TRAVEL TOGETHER, and the grouping is the app's own distinction
-                         rather than a layout trick: 📍 · Team · AL all act on THIS page (jump to
-                         today, switch the view, open the leave panel) while these two LEAVE it for
-                         another page. Keeping them one unbreakable flex item is also what stops the
-                         wrap orphaning a single button — see index.css. -->
-                    <div class="control-group control-group--pair">
-                        <button type="button" id="adminBtn"  class="admin-btn"  aria-label="Go to Admin"><span class="btn-ico" aria-hidden="true">📝</span> Admin</button>
-                        <button type="button" id="payBtn"    class="pay-btn"    aria-label="Pay Calculator"><span class="btn-ico" aria-hidden="true">💷</span> Pay</button>
-                    </div>
+                    <button type="button" id="nextMonth" aria-label="Next month">›</button>
                 </div>
             </div>
         </nav>
@@ -1269,6 +1245,12 @@
             </div>
         </div>
     </div>
+
+    <!-- THE BAR along the foot: the Calendar's five actions, Today first (owner: "could just be a pin like now"). The
+         first three act on this page (jump to today, switch the view, open the leave panel); Admin and Pay leave it.
+         The word under 📍 shows on every width; every button carries its own aria-label, so the icons (spans, so
+         they can be styled apart) change nothing spoken. A computer's layout makes it a dock under the month. -->
+    <nav class="sp-bar" aria-label="Calendar actions"><button type="button" id="todayBtn"   class="today-btn"  aria-label="Go to today"><span aria-hidden="true">📍</span><span class="today-word">Today</span></button><button type="button" id="teamViewBtn" class="team-btn"  aria-label="Switch to Team Week View"><span class="btn-ico" aria-hidden="true">👥</span> Team</button><button type="button" id="alBtn"       class="al-btn"    aria-label="AL — view annual leave balance"><span class="btn-ico" aria-hidden="true">🏖️</span> AL</button><button type="button" id="adminBtn"  class="admin-btn"  aria-label="Go to Admin"><span class="btn-ico" aria-hidden="true">📝</span> Admin</button><button type="button" id="payBtn"    class="pay-btn"    aria-label="Pay Calculator"><span class="btn-ico" aria-hidden="true">💷</span> Pay</button></nav>
 
     <script type="module" src="./calendar-app.js"></script>
 
