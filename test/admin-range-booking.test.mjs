@@ -144,12 +144,14 @@ let _realWorkingDate = false;
 const { isWorkingDate: realIsWorkingDate } = await import('../al-entitlement.js');
 /** The member's overrides as `buildMemberDateMap` returns them — empty unless a test seeds one. */
 /** @type {Map<string, any>} */ let _ovMap = new Map();
+/** How many times the member's day map was built (block U: once per cache, not per hover). */
+let _mapBuilds = 0;
 
 mock.module('../admin-overrides.js', {
     namedExports: {
         recordRangeOverrides: async (/** @type {any} */ payload) => { _writes.push(payload); return _record(); },
         formatDisplay: (/** @type {string} */ iso) => iso,
-        buildMemberDateMap: () => _ovMap,
+        buildMemberDateMap: () => { _mapBuilds++; return _ovMap; },
         // Rest days come from `_restDays` — unless a block asks for the REAL rule (block H), which
         // knows a Sunday is never worked; the stand-in would count every Sunday as a working day.
         isWorkingDate: (/** @type {any} */ m, /** @type {string} */ iso, /** @type {any} */ map) =>
@@ -179,6 +181,9 @@ const { getDateRange: realGetDateRange } = await import('../admin-rangepicker.js
 let _pickerResets = 0;
 /** What each `reset` was asked to keep — a save keeps the month on screen (block K). @type {any[]} */
 let _resetArgs = [];
+/** The options the factory built its picker with (`dayKinds`, block U), and how often it was redrawn. */
+/** @type {any} */ let _pickerOpts = null;
+let _pickerRefreshes = 0;
 mock.module('../admin-rangepicker.js', {
     namedExports: {
         getDateRange: (/** @type {string} */ a, /** @type {string} */ b) => realGetDateRange(a, b),
@@ -187,11 +192,14 @@ mock.module('../admin-rangepicker.js', {
         // the whole point of the post-save `updatePreview()` is that it runs against a range that
         // is now empty, so a stub which kept the dates would report the button as live and hide
         // the very state this file asserts.
-        buildRangePicker: () => ({
-            reset: (/** @type {any} */ o) => { _pickerResets++; _resetArgs.push(o); el('alFrom').value = ''; el('alTo').value = ''; },
-            // v28.49: the preview redraws the grid so each day wears its kind for the member on screen.
-            refresh: () => {},
-        }),
+        buildRangePicker: (/** @type {string} */ _prefix, /** @type {any} */ opts) => {
+            _pickerOpts = opts;
+            return {
+                reset: (/** @type {any} */ o) => { _pickerResets++; _resetArgs.push(o); el('alFrom').value = ''; el('alTo').value = ''; },
+                // v28.49: the preview redraws the grid so each day wears its kind for the member on screen.
+                refresh: () => { _pickerRefreshes++; },
+            };
+        },
     },
 });
 
@@ -262,6 +270,9 @@ beforeEach(() => {
     _allOv = [];
     _pickerResets = 0;
     _resetArgs = [];
+    _pickerOpts = null;
+    _pickerRefreshes = 0;
+    _mapBuilds = 0;
     _record = async () => ({ workingCount: 1 });
     _otherSaveInFlight = false;
     _lockCalls = [];
@@ -1591,6 +1602,7 @@ describe('S. the leave card’s preview and receipt name the same skipped days, 
 // leave card checking a booking against the code's figure, so a stored LOWER figure let it go over with no bar; and the
 // member's records could be granted before the figures arrived. The REAL card, an INVENTED member, the page's two
 // answers about the figures stood in for (admin-override-store.js → `allowanceFiguresState`, `whenAllowanceFigures`).
+const { setAllowanceFigures, clearAllowanceFigures } = await import('../al-allowance-figures.js');
 describe('T. the leave card on an allowance the page has not got', () => {
     beforeEach(() => { _realWorkingDate = true; });
     const QT = inventedCea();
@@ -1646,5 +1658,174 @@ describe('T. the leave card on an allowance the page has not got', () => {
         land('loaded');
         await pressed;
         assert.deepEqual([asks.length, _writes.length], [0, 1], 'landed and inside the allowance: booked, once');
+    });
+
+    // B3 (admin audit, 16 Dec 2026): "Save anyway" pressed on "couldn't be checked" while a fresh read is out. The save
+    // waits for it — and the bar's own re-check redraws only a bar still up — so a LOWER stored figure landing in that
+    // wait was saved past unasked. A press that waited is asked again when what landed is a real overage.
+    /** Raise "couldn't be checked", press Save anyway during a read, land `rows` as `landed`; returns the asks.
+     *  @param {any[]} rows @param {string} [landed] */
+    const confirmThenLand = async (rows, landed = 'loaded') => {
+        let state = 'unchecked';
+        /** @type {() => void} */ let land = () => {};
+        const asks = card({ state: () => state, whenReady: () => state === 'checking'
+            ? new Promise(r => { land = () => { setAllowanceFigures(rows, { names: [QT.name] }); state = landed; r(state); }; })
+            : Promise.resolve(state) });
+        await save();
+        assert.equal(asks.length, 1, 'premise: the bar says the sheet could not be checked');
+        state = 'checking';
+        triggerConfirmedALSave();
+        await new Promise(r => setImmediate(r));
+        assert.equal(_writes.length, 0, 'premise: the press waits for the figures');
+        land();
+        for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r));
+        return asks;
+    };
+
+    test('"Save anyway" during the wait: a lower figure landing is asked about, not saved past', async () => {
+        try {
+            const asks = await confirmThenLand([{ memberName: QT.name, year: 2027, allowance: 0, source: 'leave_sheet' }]);
+            assert.equal(_writes.length, 0, 'the clerks’ figure puts the day over: nothing saved unasked');
+            assert.equal(asks.length, 2, 'the bar asks again, on the figure that arrived');
+            assert.equal(asks[1][0], `${QT.name} will be 1 day over their 2027 annual leave allowance`);
+            triggerConfirmedALSave();   // agreed on the real figure: that press saves
+            for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r));
+            assert.equal(_writes.length, 1);
+        } finally { clearAllowanceFigures(); }
+    });
+
+    test('CONTROL: the figures land and the day fits — the press saves, asked nothing more', async () => {
+        try {
+            const asks = await confirmThenLand([]);
+            assert.deepEqual([asks.length, _writes.length], [1, 1]);
+        } finally { clearAllowanceFigures(); }
+    });
+
+    test('CONTROL: the overage agreed to is the one that lands — the press saves, not asked twice', async () => {
+        const rows = [{ memberName: QT.name, year: 2027, allowance: 0, source: 'leave_sheet' }];
+        try {
+            setAllowanceFigures(rows, { names: [QT.name] });   // held from an earlier read: the bar says "1 day over"
+            const asks = await confirmThenLand(rows);
+            assert.equal(asks[0][0], `${QT.name} will be 1 day over their 2027 annual leave allowance`, 'premise');
+            assert.deepEqual([asks.length, _writes.length], [1, 1]);
+        } finally { clearAllowanceFigures(); }
+    });
+
+    test('CONTROL: the read fails again — "couldn’t be checked" is what was agreed to, so it is not asked twice', async () => {
+        const asks = await confirmThenLand([], 'failed');
+        assert.deepEqual([asks.length, _writes.length], [1, 1]);
+    });
+});
+
+// U. ADMIN AUDIT, 16 DEC 2026 — the picker's day kinds, the wait for the clerks' figures, and the remembered member.
+describe('U. the picker, the wait and the remembered member', () => {
+    test('the day kinds are drawn from READ records only — an unread member gets none, as the preview refuses figures', () => {
+        // Teeth: dropping `|| !hasOverrideAuthorityFor(member)` paints a day already holding leave as the roster's
+        // shift until the read lands.
+        wire();
+        _authority = false;
+        assert.equal(_pickerOpts.dayKinds(['2026-10-05']).size, 0);
+        _authority = true;
+        assert.equal(_pickerOpts.dayKinds(['2026-10-05']).size, 1, 'CONTROL: read, the day has its kind');
+    });
+
+    test('the member\'s day map is built once per cache, not on every hover redraw — and again when the cache changes', () => {
+        wire();
+        _allOv = [];
+        _pickerOpts.dayKinds(['2026-10-05']);
+        _pickerOpts.dayKinds(['2026-10-06']);
+        _pickerOpts.dayKinds(['2026-10-07']);
+        assert.equal(_mapBuilds, 1, 'three hover redraws, one pass over the cache');
+        _allOv = [];   // the store replaced its array: a save or a read landed
+        _ovMap = new Map([['2026-10-05', { type: 'annual_leave', value: 'AL' }]]);
+        assert.equal(_pickerOpts.dayKinds(['2026-10-05']).get('2026-10-05'), 'al', 'a stale map would still say the roster\'s shift');
+        assert.equal(_mapBuilds, 2);
+    });
+
+    test('a caller\'s redraw repaints the picker\'s days with the preview', () => {
+        // Teeth: returning `updatePreview` bare leaves the previous member's kinds on the month after a switch.
+        const { section } = wire();
+        const before = _pickerRefreshes;
+        section.updatePreview();
+        assert.equal(_pickerRefreshes, before + 1);
+    });
+
+    describe('the wait for the clerks\' figures', () => {
+        /** Wire with a wait the test releases. */
+        const waiting = () => {
+            /** @type {() => void} */ let land = () => {};
+            const w = wire({ cfg: { beforeCheck: () => new Promise(r => { land = () => r(undefined); }) } });
+            setRange(w.section, '2026-10-05', '2026-10-06');
+            return { ...w, land: () => land() };
+        };
+
+        test('Save says it is checking while it waits, and says Record again after', async () => {
+            const { land } = waiting();
+            const pressed = save();
+            assert.deepEqual([el('alSaveBtn').textContent, el('alSaveBtn').disabled], ['Checking…', true]);
+            land(); await pressed;
+            assert.equal(el('alSaveBtn').textContent, 'Record Annual Leave');
+            assert.equal(_writes.length, 1);
+        });
+
+        test('another member picked during the wait: nothing is written for the member who was on screen', async () => {
+            // Teeth (G1): without the post-wait guard the captured member's range is written after the screen
+            // moved on — leave booked on a colleague nobody is looking at.
+            const { sel, land } = waiting();
+            const pressed = save();
+            sel.value = 'Someone Else';
+            land(); await pressed;
+            assert.equal(_writes.length, 0);
+            assert.equal(el('alSaveBtn').textContent, 'Record Annual Leave', 'the label is restored on the early return too');
+        });
+
+        test('the range changed during the wait: nothing is written', async () => {
+            const { land } = waiting();
+            const pressed = save();
+            el('alTo').value = '2026-10-09';
+            land(); await pressed;
+            assert.equal(_writes.length, 0);
+        });
+    });
+
+    test('a range with nothing to book sets no Sunday as a rest day — a correction is written only beside a booking', () => {
+        // Teeth (G8): dropping `toWrite > 0 ?` names a worked Sunday the writer will never touch.
+        const pick = () => {
+            for (const m of teamMembers.filter(x => !x.hidden && !x.managerOnly)) {
+                for (let i = 0; i < 365; i++) {
+                    const sun = new Date(2026, 9, 4 + i);
+                    if (sun.getDay() === 0 && works(m, iso10(sun))) {
+                        return { m, dates: [-1, 0, 1].map(k => iso10(new Date(sun.getFullYear(), sun.getMonth(), sun.getDate() + k))) };
+                    }
+                }
+            }
+            return null;
+        };
+        const found = pick();
+        assert.ok(found, 'premise: some member works a Sunday');
+        const { m, dates } = /** @type {any} */ (found);
+        /** @type {any[]} */ const drawn = [];
+        const renderReady = (/** @type {any} */ ctx) => { drawn.push(ctx.sundays); return ''; };
+        _restDays = new Set(dates);   // every day a rest day: nothing to book
+        const { section } = wire({ member: m.name, cfg: { renderReady } });
+        setRange(section, dates[0], dates[2]);
+        assert.deepEqual(drawn.at(-1), []);
+        _restDays = new Set([dates[0], dates[2]]);   // CONTROL: the Sunday itself booked → named
+        section.updatePreview();
+        assert.deepEqual(drawn.at(-1), [dates[1]]);
+    });
+
+    test('the remembered member is chosen through the options — one no longer listed leaves the choice as it was', () => {
+        // Teeth (G8): `memberSelect.value = lastMember` empties a real <select> when the name is not an option.
+        for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
+        const opts = [{ value: 'A. One', selected: true }, { value: 'B. Two', selected: false }];
+        const base = { prefix: 'al', syncMemberDisplay() {}, populateMemberDropdown() {}, previewClass: 'al-preview',
+            overrideType: 'annual_leave', overrideValue: 'AL', savingLabel: 'Record', logLabel: 'AL', validateRange: () => null,
+            renderReady: () => '', successFeedback: () => '', successToast: () => '', getCurrentUser: () => 'A. Admin' };
+        const select = /** @type {any} */ ({ value: 'A. One', options: opts });
+        createRangeBookingSection(/** @type {any} */ ({ ...base, memberSelect: select, lastMember: 'Gone. Person' }));
+        assert.deepEqual([select.value, opts.map(o => o.selected)], ['A. One', [true, false]]);
+        createRangeBookingSection(/** @type {any} */ ({ ...base, memberSelect: select, lastMember: 'B. Two' }));
+        assert.equal(opts[1].selected, true);
     });
 });

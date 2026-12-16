@@ -35,6 +35,9 @@ import { twoTap, disarmConfirm, focusStillWith } from './two-tap.js';
  * delete: left behind, a copy resurfaces as the day's value. The line names their days.
  * …AND A SUNDAY THE BOOKING SET AS A REST DAY IS SAID TO BE BACK: its correction goes too, so the rostered
  * shift shows again.
+ * THE CHRISTMAS ROW'S LINE NAMES THE DAYS, NOT A COUNT: that row says "Not counted", so "Deleted 2 days of Annual
+ * Leave" read as two days back on the allowance. It says what its ✕'s name says — the leave recorded on Christmas
+ * Day and Boxing Day (owner's call as recommended, Admin audit 16 Dec 2026).
  * @param {{ overrides: any[], type: string, memberName: string, start: string, end: string,
  *           isRestGap: (d: string) => boolean, listedCount?: number }} args
  * @returns {{ ids: string[], said: string }}
@@ -59,8 +62,11 @@ export function periodDelete({ overrides, type, memberName, start, end, isRestGa
     // (whole-app review, 24 Nov 2026); an absence keeps the Absence card's "absence day".
     const what = type === 'annual_leave' ? `day${listed !== 1 ? 's' : ''} of Annual Leave` : `absence day${listed !== 1 ? 's' : ''}`;
     const one = sundays.length === 1;
-    return { ids, said: `✓ Deleted ${listed} ${what} for ${memberName}`
-        + (more > 0 ? `, and ${more} more day${more === 1 ? ' that was' : 's that were'} not counted` : '')
+    const xmasDays = christmasRow
+        ? datesOf(own, o => o.type === type).map(d => (d.slice(5) === '12-25' ? 'Christmas Day' : 'Boxing Day')).join(' and ') : '';
+    return { ids, said: (xmasDays ? `✓ Deleted the ${type === 'annual_leave' ? 'leave' : 'absence'} recorded on ${xmasDays} for ${memberName}`
+        : `✓ Deleted ${listed} ${what} for ${memberName}`
+        + (more > 0 ? `, and ${more} more day${more === 1 ? ' that was' : 's that were'} not counted` : ''))
         + (older.length ? `, and ${older.length === 1 ? 'an earlier entry' : `${older.length} earlier entries`} for ${namedDays(olderOn)}` : '')
         + (sundays.length ? `. ${namedDays(sundays)}, set as ${one ? 'a rest day' : 'rest days'} for this `
             + `${type === 'annual_leave' ? 'leave' : 'absence'}, ${one ? 'is' : 'are'} back on the roster.` : '') };
@@ -246,6 +252,8 @@ export function createBookedPeriods(deps) {
         const reach = (/** @param {string} edge @param {number} dir */ (edge, dir) => {
             let out = edge;
             for (let d = deps.addDays(edge, dir), i = 0; i < 6 && d.slice(0, 4) === edge.slice(0, 4)
+                // NO DATE MAP, ON PURPOSE — the merge's call has one, this does not (the map's comment above): the
+                // reach walks out over the rest days the booking spanned, as rostered. Do not "fix" it by adding one.
                 && !deps.isSunday(d) && !isChristmasClosureDate(d) && deps.isRestGap(d, memberObj); d = deps.addDays(d, dir), i++) {
                 if (uncounted.has(d)) out = d;
             }

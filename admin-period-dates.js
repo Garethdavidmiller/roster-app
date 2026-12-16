@@ -20,8 +20,9 @@
  * gap — Sundays are uncontracted for every grade, so leave is never recorded on one and a Sunday sitting
  * between two booked weeks interrupts nothing. A day the member's BASE roster gives them off is a gap for the
  * same reason: they were not due to work it — UNLESS A RECORD SHOWS THEY CAME BACK FOR IT: Rest Day Working,
- * a shift swapped onto it, a Spare turn or an Other day is somebody at work (the question
- * `WORKED_OVERRIDE_TYPES` answers), and two runs of leave either side of it are two bookings. Asked of the
+ * a shift swapped onto it, a Spare turn or an Other day is somebody at work (its type is in
+ * `WORKED_OVERRIDE_TYPES`, or — an Other day's way — its value is a worked shift), and two runs of leave either
+ * side of it are two bookings. Asked of the
  * member's records in play (`ovByDate`); without them, the base roster alone — which is how the ✕ asks, on
  * purpose: its reach and its edge Sunday walk the days the booking itself spanned, whatever has been recorded
  * on them since (admin-booked-periods.js, `computePeriodDeleteIds`). Anything else — including a day whose
@@ -57,7 +58,7 @@ export function isRestGap(dateStr, memberObj, ovByDate = null) {
     if (!memberObj) return false;
     const held = ovByDate && typeof ovByDate.get === 'function' ? ovByDate.get(dateStr) : null;
     // Came back for it: RDW, a swapped-in shift, a Spare turn (its value is not a worked shift, its type is
-    // at work), an Other day.
+    // at work) — the type; an Other day (`other` is not in that set) — its value.
     if (held && (WORKED_OVERRIDE_TYPES.has(held.type) || (held.value && isWorkedShift(held.value)))) return false;
     const shift = getBaseShift(memberObj, parseISODate(dateStr));
     return isRestShift(shift);
@@ -70,13 +71,15 @@ export function fmtPeriodDate(d) {
 }
 
 /**
+ * "Mon 3 – Fri 7 Aug" within one month; otherwise each end in full. The YEAR is compared too: 5 Dec to 3 Dec
+ * a year later is not one month.
  * @param {string} start
  * @param {string} end
  */
 export function fmtPeriodRange(start, end) {
     const ds = parseISODate(start);
     const de = parseISODate(end  );
-    if (ds.getMonth() === de.getMonth()) {
+    if (ds.getMonth() === de.getMonth() && ds.getFullYear() === de.getFullYear()) {
         return `${DAY_NAMES[ds.getDay()]} ${ds.getDate()} – ${DAY_NAMES[de.getDay()]} ${de.getDate()} ${MONTH_ABB[de.getMonth()]}`;
     }
     return `${fmtPeriodDate(start)} – ${fmtPeriodDate(end)}`;

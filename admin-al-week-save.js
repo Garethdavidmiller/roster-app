@@ -10,6 +10,9 @@
 //      save never writes.
 //   2. THE OVERAGE READS THE PROJECTION'S `consuming`, not the batch: a rest day just declared swapped is not
 //      yet a `shift` anywhere, so re-deriving would let a member with one day left book two.
+// Today's one caller refuses a save with `changedUnder` days before it reads `overage` (admin-week-save-flow.js),
+// so the changed-under exclusion in ordering 1 is not reachable from the page: it is this function's CONTRACT,
+// held by its own test, so a second caller cannot be handed an overage that costs days it will never write.
 // Days left alone are RETURNED, never silently dropped — the receipt names them.
 //
 // FROM 30 NOV 2026 THE GRID ASKS NOTHING "FREE" (owner): the warning has one answer, "Use a leave day", so a

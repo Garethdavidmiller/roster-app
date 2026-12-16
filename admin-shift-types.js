@@ -30,8 +30,9 @@ export const TYPES = {
     // but times are OPTIONAL: blank is VALID (pay defaults apply: base shift on a rostered
     // day, 8h RDW on an Other rest-day). Value is composed at save time from the row's
     // flavour buttons + RDW tick + optional times: FLAVOUR[" RDW"][" HH:MM-HH:MM"].
-    // `timesOptional` is DESCRIPTIVE metadata — consumers branch on type === 'other'
-    // explicitly (collector, validateShiftRules, prefill); keep it for the next such type.
+    // `timesOptional` is READ by the pill handler (admin-week-editor.js: no focus on the time box,
+    // whose keyboard would cover the flavour chips); the collector, validateShiftRules and the
+    // prefill still branch on type === 'other' explicitly.
     other:        { label: 'Other',            pill: 'Other',    fixed: false, timesOptional: true },
     // No rows for `allocated`, `overtime` or `swap`: no record is of those types since the 4 Nov 2026
     // conversion. Their names live on only as a historic `replacedType` (LEGACY_OVERRIDE_TYPES,
@@ -73,8 +74,10 @@ export function typePillHtml(type) {
     return `<button class="type-pill-btn pill-${type}" data-type="${type}" aria-pressed="false"${name === shown ? '' : ` aria-label="${name}"`}>${shown}</button>`;
 }
 
-// Override types that represent genuinely WORKED days — a Sunday RD-correction during an AL/absence booking
-// must never overwrite one of these (real overtime). The three retired types are not in it: no record is of
+// Override types a Sunday RD-correction during an AL/absence booking must never overwrite, and that end a run
+// of leave (admin-period-dates.js): the WORKED days (`shift`, `rdw` — real overtime) and a Spare turn, which is
+// NOT worked (`isWorkedShift` is false for SPARE) but is a standby the member was rostered for. The name is
+// older than the Spare member; renaming it touches every slice, so the comment says it. The three retired types are not in it: no record is of
 // them (owner, 7 Nov 2026 — Operations' count after the 4 Nov conversion read none left), so do not add them
 // back as a defence.
 export const WORKED_OVERRIDE_TYPES = new Set(['rdw', 'shift', 'spare_shift']);

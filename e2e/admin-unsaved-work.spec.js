@@ -87,6 +87,24 @@ test('admin: after the sticky bar\'s Save, and after the banner\'s "Discard chan
     await expect(page.locator('#nextWeekBtn'), 'back to the arrow that asked to leave').toBeFocused();
 });
 
+// A SECOND MOVE WHILE THE BANNER IS UP KEEPS THE FIRST ASKER'S PLACE (shell audit B3, 16 Dec 2026). With focus on the
+// banner's Keep button (put there by the first question) and a tap that focuses nothing (Safari), the second question
+// recorded Keep itself as the place to return to — so "Keep editing" sent the keyboard to a hidden button.
+test('admin: "Keep editing" after a second move while the banner is up returns focus to the FIRST control that asked', async ({ page }) => {
+    await openAdminOnDecember(page);
+    const absent = page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="sick"]:not([disabled])') }).first();
+    await clickInView(absent.locator('.type-pill-btn[data-type="sick"]'));
+    await page.locator('#nextWeekBtn').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#unsavedKeepBtn'), 'premise: the question has the keyboard').toBeFocused();
+    // The second move, as Safari makes it: a tap that moves no focus.
+    await page.locator('#prevWeekBtn').evaluate((b) => /** @type {HTMLElement} */ (b).click());
+    await expect(page.locator('#unsavedKeepBtn')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#unsavedBanner')).toBeHidden();
+    await expect(page.locator('#nextWeekBtn'), 'the keyboard was sent to the hidden Keep button').toBeFocused();
+});
+
 // THE DIALOG OVER THE DRAWER OWNS THE KEYBOARD (v25.06, whole-app review). The drawer's own keydown
 // handler had no topmost check, so with "Leave without saving?" open over it, Tab dragged focus into
 // the drawer behind the modal and a single Escape closed BOTH — two surfaces, two history steps.

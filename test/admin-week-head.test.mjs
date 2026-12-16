@@ -39,7 +39,8 @@ test('the week\'s quiet line holds who, then the way back to now, named by what 
     assert.deepEqual([...sub.children].map(c => c.id), ['fieldMember', 'thisWeekBtn'],
         'the select (select-sheet.js draws its picker before it), then the way back');
     assert.equal(document.getElementById('thisWeekBtn')?.getAttribute('aria-label'), 'Back to this week');
-    assert.equal(document.querySelector('label[for="fieldMember"]')?.textContent, 'Staff member', 'the label still names the select');
+    assert.equal(document.getElementById('fieldMember')?.getAttribute('aria-label'), 'Staff member',
+        'the select names itself: the Staff member bar that held its <label> went at Satin 2.9, and its picker names itself');
 });
 
 test('on a computer the bulk bar opens folded, and its title opens it', () => {

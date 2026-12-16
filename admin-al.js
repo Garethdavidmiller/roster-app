@@ -123,6 +123,10 @@ export function initALSection({
     // return never leaves _alBookingConfirmed set true, which would silently skip the
     // entitlement check on the next save attempt.
     let confirmedOverLimit = false;
+    // Did THIS press wait for the clerks' figures (`beforeCheck`)? Set per click, with the latch above.
+    let waitedForFigures = false;
+    /** The answer the bar last put to the manager — what "Save anyway" agreed to. @type {ReturnType<typeof projectAlOverage>} */
+    let asked = null;
 
     /**
      * AL over-entitlement check.
@@ -134,17 +138,34 @@ export function initALSection({
      * …AND IT NEVER PASSES ON AN ALLOWANCE THE PAGE HAS NOT GOT: with the clerks' figures unread or failed, a
      * booking that spends a day warns that the sheet could not be checked (`figuresUnchecked`), and the bar
      * it raises is asked again when they arrive (`recheck`, admin-confirm-bar.js).
+     *
+     * …AND "SAVE ANYWAY" AGREES TO THE ANSWER IT WAS SHOWN, NOT TO WHATEVER ARRIVES AFTER IT (admin audit, 16 Dec
+     * 2026, B3). Pressed while the figures are still being read, the save waits for them (`beforeCheck`) — and the
+     * bar's own re-check only redraws a bar still up, so a LOWER stored figure landing in that wait was saved
+     * past unasked. So a press that waited asks again, once, when the figures it waited for give a REAL overage
+     * that is not the one the manager agreed to. A "couldn't be checked" answer after the wait (the read failed)
+     * is what they agreed to, and is not asked twice.
      * @param {{ member: string, dates: string[], memberObj: any }} ctx
      */
     function checkEntitlement(ctx) {
-        if (confirmedOverLimit) return false;
-        const overage = overageFor(ctx);
-        if (overage) {
-            // null = AL booking path (not week editor); the last argument asks the bar to re-check on new figures.
-            showALConfirm(overage.headline, overage.detail, null, [], null, undefined, () => overageFor(ctx));
-            return true;
+        if (confirmedOverLimit) {
+            if (!waitedForFigures) return false;
+            const now = overageFor(ctx);
+            const agreed = asked && !asked.unchecked && asked.headline === now?.headline && asked.detail === now?.detail;
+            return !!now && !now.unchecked && !agreed && ask(ctx, now);
         }
-        return false;
+        const overage = overageFor(ctx);
+        return !!overage && ask(ctx, overage);
+    }
+
+    /** Put `overage` to the manager on the bar. @param {{ member: string, dates: string[], memberObj: any }} ctx
+     *  @param {NonNullable<ReturnType<typeof projectAlOverage>>} overage @returns {true} */
+    function ask(ctx, overage) {
+        asked = overage;
+        // null = AL booking path (not week editor); the last argument asks the bar to re-check on new figures,
+        // and what it then shows is what "Save anyway" agrees to.
+        showALConfirm(overage.headline, overage.detail, null, [], null, undefined, () => (asked = overageFor(ctx)));
+        return true;
     }
 
     /** The over-allowance answer for a booking, on the figures the page holds now. @param {{ member: string, dates: string[], memberObj: any }} ctx */
@@ -300,9 +321,14 @@ export function initALSection({
         // EVERY view of the member's leave and absence, the Absence card's preview included — a hand-typed
         // list here left it drawn over the days just booked.
         afterSave: () => refreshLeaveViews(),
-        onClick: () => { confirmedOverLimit = _alBookingConfirmed; _alBookingConfirmed = false; },
-        // The clerks' allowances still being read: the check waits for them, bounded (admin-override-store.js).
-        beforeCheck: () => allowance?.state() === 'checking' ? allowance.whenReady() : null,
+        onClick: () => { confirmedOverLimit = _alBookingConfirmed; _alBookingConfirmed = false; waitedForFigures = false; },
+        // The clerks' allowances still being read: the check waits for them, bounded (admin-override-store.js),
+        // and a press of "Save anyway" that waited is asked again on what arrived (`checkEntitlement`).
+        beforeCheck: () => {
+            if (allowance?.state() !== 'checking') return null;
+            waitedForFigures = true;
+            return allowance.whenReady();
+        },
         preSave: checkEntitlement,
     });
     _alSaveBtnRef = section.saveBtn;

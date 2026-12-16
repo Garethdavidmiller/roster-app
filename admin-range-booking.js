@@ -27,7 +27,7 @@
 import { teamMembers } from './roster-data.js';
 import { dayKindOn } from './christmas-leave.js';
 import { recordRangeOverrides, formatDisplay, buildMemberDateMap, isWorkingDate, isSaveInFlight, setSaveInFlight,
-         hasOverrideAuthorityFor } from './admin-overrides.js';
+         hasOverrideAuthorityFor, getAllOverrides } from './admin-overrides.js';
 import { loadFailedFor, DELETE_REFUSED } from './admin-override-store.js';
 import { keepWholeHtml, receiptListNode } from './admin-period-dates.js';
 import { buildRangePicker, getDateRange } from './admin-rangepicker.js';
@@ -200,7 +200,7 @@ export function createRangeBookingSection(cfg) {
         const member = cfg.memberSelect.value;
         const dates  = getDates();
 
-        if (!member)                         { _setEmpty('Select a staff member above.'); return; }
+        if (!member)                         { _setEmpty('Select a staff member in Change a Shift.'); return; }
         if (!fromInput.value || !toInput.value) { _setEmpty('Select a date range to see a preview.'); return; }
         if (dates === null)                  { _setError('The end date must be on or after the start date.'); return; }
 
@@ -300,13 +300,24 @@ export function createRangeBookingSection(cfg) {
     toInput.addEventListener('change', onDateChange);
     // Each day in the month carries its KIND for the member chosen (`dayKindOn`: what the Calendar draws, a record on
     // the day included), so a design can colour it — Satin's register (SATIN_DESIGN_LANGUAGE.md §3.4): a rest day,
-    // which never uses a leave day, reads as one before it is picked. None while nobody is chosen.
+    // which never uses a leave day, reads as one before it is picked. None while nobody is chosen — AND NONE FROM
+    // RECORDS THAT HAVE NOT BEEN READ, the preview's own rule (updatePreview): an unread slice is empty, so a day
+    // already holding leave was painted as the roster's shift until the read landed (Admin audit, 16 Dec 2026).
+    // `refreshLeaveViews` repaints the month once it has.
+    //
+    // THE MEMBER'S DAY MAP IS BUILT ONCE PER CACHE, NOT PER HOVER: a mouse over a half-drawn range redraws the month
+    // on every day it crosses, and each redraw passed over the whole override cache. The store replaces its array
+    // on every change (admin-override-store.js `mutateCache`, `setAllOverrides`, a read), so the array's identity
+    // says when the map is stale.
+    /** @type {{ member: string, rows: any[], onDay: Map<string, any> }|null} */ let kindsFrom = null;
     const dayKinds = (/** @type {string[]} */ isos) => {
         const member = cfg.memberSelect.value;
         const memberObj = member ? teamMembers.find(m => m.name === member) : null;
         /** @type {Map<string, string>} */ const out = new Map();
-        if (!memberObj) return out;
-        const onDay = buildMemberDateMap(member);
+        if (!memberObj || !hasOverrideAuthorityFor(member)) return out;
+        const rows = getAllOverrides();
+        if (kindsFrom?.member !== member || kindsFrom.rows !== rows) kindsFrom = { member, rows, onDay: buildMemberDateMap(member) };
+        const onDay = kindsFrom.onDay;
         for (const iso of isos) out.set(iso, dayKindOn(memberObj, iso, onDay.get(iso) ?? null));
         return out;
     };
@@ -338,7 +349,9 @@ export function createRangeBookingSection(cfg) {
         if (waitFor) {
             saving = true;
             saveBtn.disabled = true;
-            try { await waitFor; } finally { saving = false; updatePreview(); }
+            // The button says why it is held: the wait can be seconds, and the banner's words sit above the picker.
+            saveBtn.textContent = 'Checking…';
+            try { await waitFor; } finally { saving = false; saveBtn.textContent = cfg.savingLabel; updatePreview(); }
             if (cfg.memberSelect.value !== member || String(getDates()) !== String(dates)) return;
         }
         // THE SAVE ACTS ON THIS MOMENT'S PLAN, NOT THE PREVIEW'S (header): the receipt names what it skips.
@@ -416,37 +429,38 @@ export function createRangeBookingSection(cfg) {
                 // The range clears; the MONTH stays (owner's decided default, 10 Nov 2026): moving the picker
                 // back to today would cross a year after a next-year booking, and switch the banner above to
                 // this year's figures beside "✓ Recorded".
+                // Its `change` redraws the preview (`onDateChange`); the `finally` below draws it once more for both outcomes.
                 picker.reset({ keepView: true });
-                updatePreview();
             }
             cfg.afterSave?.();
             // Jump the Change a Shift section to show what was just recorded.
             if (stillHere) cfg.showInChangeAShift?.(member, dates[0]);
         } catch (err) {
             console.error(`[Admin] ${cfg.logLabel} save failed:`, err);
+            const e = /** @type {{ partialCommit?: boolean, code?: string, message?: string, cleared?: any[] }} */ (err ?? {});
             // Whatever is said, a change staged on a day that DID land was cleared, and is named (admin-own-write.js).
             _say('error', withClearedDays(unconfirmedWriteLine(err, 'this booking', 'Saved Changes')
                 // Signed out while a chunk waited (claim-retry.js): held for that account, and
                 // earlier chunks may have landed — the same check either way. Or refused
                 // because an earlier write on this page is unconfirmed.
-                ? '⚠ ' + ((/** @type {{ partialCommit?: boolean, code?: string, message?: string, cleared?: any[] }} */ (err)).partialCommit ? signedOutLine('the rest of this booking', 'Saved Changes') : saveFailureMessage(err))
-                : (/** @type {{ partialCommit?: boolean, code?: string, message?: string, cleared?: any[] }} */ (err)).partialCommit
+                ? '⚠ ' + (e.partialCommit ? signedOutLine('the rest of this booking', 'Saved Changes') : saveFailureMessage(err))
+                : e.partialCommit
                 // A long range failed mid-way after earlier chunks committed. recordRangeOverrides
                 // has already resynced the Saved-changes list from Firestore, so the admin can see
                 // exactly what did land before retrying. A later part REFUSED because a
                 // colleague had changed one of its days is said as that, not as the connection.
-                ? ((/** @type {{ partialCommit?: boolean, code?: string, message?: string, cleared?: any[] }} */ (err)).code === DELETE_REFUSED
+                ? (e.code === DELETE_REFUSED
                     ? '⚠ Someone else has changed a day in this range, so it stopped part-way — some days are saved. The saved changes list has been refreshed; check it before trying again.'
                     : '⚠ The connection dropped part-way — some days may already be saved. The saved changes list has been refreshed; check it before trying again.')
-                : (/** @type {{ partialCommit?: boolean, code?: string, message?: string, cleared?: any[] }} */ (err)).message === 'cache/load-failed'
+                : e.message === 'cache/load-failed'
                     // The initial saved-changes read never succeeded, so recordRangeOverrides refused to
                     // write against an empty cache (would duplicate overrides / erase a worked Sunday).
                     ? `⚠ ${RETRY_LINE}`
-                    : (/** @type {{ partialCommit?: boolean, code?: string, message?: string, cleared?: any[] }} */ (err)).message === 'auth/session-expired'
+                    : e.message === 'auth/session-expired'
                         ? "⚠ You’ve been signed out — please sign in again."
                         // Everything else is the week grid's own wording (whole-app check): a refused
                         // write (`permission-denied`) is a sign-in problem, not the connection.
-                        : '⚠ ' + saveFailureMessage(err), /** @type {{ partialCommit?: boolean, code?: string, message?: string, cleared?: any[] }|null|undefined} */ (err)?.cleared ?? []));
+                        : '⚠ ' + saveFailureMessage(err), e.cleared ?? []));
         } finally {
             // Restore the button LABEL only — updatePreview() governs the disabled state, correct for BOTH
             // outcomes (success → range cleared → empty → disabled; error/no-op → range kept → enabled).

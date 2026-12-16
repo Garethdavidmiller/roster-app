@@ -21,7 +21,8 @@
  *   1. A member may move their OWN January days; a manager or the admin anyone's — the override write
  *      isolation unchanged, so the rules need no clause about WHO.
  *   2. Any January leave day can be moved, and it stays correctable after January. No lock on 31 January.
- *   3. No more than the previous year has left. A count across documents, which Firestore rules cannot take —
+ *   3. No more than the previous year has left, a Boxing Day day in lieu that covers the move counted
+ *      (`movesBackWithin`). A count across documents, which Firestore rules cannot take —
  *      so it is the app's refusal (`leaveYearChoices` in al-entitlement.js), like the booking's own
  *      over-entitlement warning.
  *

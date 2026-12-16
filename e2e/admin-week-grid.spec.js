@@ -1269,6 +1269,14 @@ test('admin: the week grid stops at the configured years, and a ?date= that is n
     await expect(page.locator('#fieldDate')).toHaveValue(`${max}-12-31`);
     await expect(page.locator('#nextWeekBtn'), 'no arrow into the year after').toBeDisabled();
     await expect(page.locator('#prevWeekBtn')).toBeEnabled();
+    // …and it LOOKS it (Admin drawing audit, 16 Dec 2026): it was drawn exactly like the live arrow, navy with a pointer.
+    // Read with the pointer over it, against the live arrow beside it.
+    await page.locator('#nextWeekBtn').hover({ force: true });
+    const look = (/** @type {string} */ sel) => page.locator(sel).evaluate(b => { const c = getComputedStyle(b); return { fill: c.backgroundColor, ink: c.color, cursor: c.cursor }; });
+    const [dead, live] = [await look('#nextWeekBtn'), await look('#prevWeekBtn')];
+    expect(dead.fill, 'a disabled arrow is not filled like a live one').not.toBe(live.fill);
+    expect(dead.ink, 'nor inked like one').not.toBe(live.ink);
+    expect(dead.cursor, 'and offers no pointer').toBe('default');
     // And the step itself is refused, should an arrow's state ever be stale.
     await page.locator('#nextWeekBtn').evaluate(b => { /** @type {HTMLButtonElement} */ (b).disabled = false; });
     await page.locator('#nextWeekBtn').click();
@@ -1450,4 +1458,76 @@ test('admin: the week arrows and the swipe move the same state', async ({ page }
     await dragWeek(page, 'prev');
     await expect.poll(() => dateField.inputValue(), { timeout: 5000 }).toBe(start);
     expect(Math.round((Date.parse(afterBtn) - Date.parse(start)) / 86400000)).toBe(7);
+});
+
+// AN ABSENCE ON CHRISTMAS DAY OR BOXING DAY IS REFUSED AT SAVE (owner, 16 Dec 2026), as the Absence card skips
+// both days and bulk Absent names them skipped. Through the row's own pill: the pill stays on (it is how an
+// absence saved there before is removed), and Save is where the day is refused.
+test('admin: an absence picked on Christmas Day is refused at Save, and nothing is written', async ({ page }) => {
+    await adminOnWeek(page, 'G. Miller', '2026-12-21');
+    const xmas = page.locator('.day-row[data-date="2026-12-25"]');
+    await xmas.locator('.day-cb').click();
+    await xmas.locator('.type-pill-btn[data-type="sick"]').click();
+    await page.locator('#saveBtn').click();
+    await expect(page.locator('#formFeedback')).toContainText('25 December 2026: an absence cannot be recorded on Christmas Day');
+    await expect(xmas).toHaveClass(/row-error/);
+    expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length), 'nothing written').toBe(0);
+});
+
+// THE 12-HOUR RULES THROUGH THE PAGE (audit, 16 Dec 2026): the rule and its words are unit-tested, the handler's
+// refusal is too (admin-week-save-flow.test.mjs); this is the press, the words on screen and nothing written.
+test('admin: a 13-hour shift, and a 9-hour rest between two, are refused at Save', async ({ page }) => {
+    await adminOnWeek(page, 'G. Miller', '2026-09-07');
+    const day = (/** @type {string} */ d) => page.locator(`.day-row[data-date="${d}"]`);
+    const stage = async (/** @type {string} */ d, /** @type {string} */ from, /** @type {string} */ to) => {
+        await day(d).locator('.day-cb').click();
+        await day(d).locator('.type-pill-btn[data-type="shift"]').click();
+        await day(d).locator('.day-start').fill(from);
+        await day(d).locator('.day-end').fill(to);
+        // LEAVE THE BOX before Save. Under Playwright's iPhone emulation (WebKit, touch) the first tap on Save while a
+        // time box holds focus never reaches the button — on main as well, and not in desktop Safari. Whether a real
+        // iPhone does the same is not yet known; this test is about the 12-hour rules, so it does not depend on it.
+        await day(d).locator('.day-end').blur();
+    };
+    await stage('2026-09-09', '06:00', '19:00');
+    await page.locator('#saveBtn').click();
+    await expect(page.locator('#formFeedback')).toContainText(`${formatDisplay('2026-09-09')}: shift is 13 hours long — the longest allowed is 12 hours`);
+    expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length), 'nothing written').toBe(0);
+
+    await day('2026-09-09').locator('.day-start').fill('07:00');   // 07:00–15:00: 9 hours after the day before ends at 22:00
+    await day('2026-09-09').locator('.day-end').fill('15:00');
+    await day('2026-09-09').locator('.day-end').blur();
+    await stage('2026-09-08', '14:00', '22:00');
+    await page.locator('#saveBtn').click();
+    await expect(page.locator('#formFeedback')).toContainText(
+        `${formatDisplay('2026-09-09')}: only 9 hours’ rest after the ${formatDisplay('2026-09-08')} shift — there must be at least 12 hours’ rest`);
+    expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length), 'nothing written').toBe(0);
+});
+
+// THE LINE BESIDE SAVE COUNTS THE TIME AS SHAPED (drawing audit, 16 Dec 2026). The row counted the line from its own
+// listener, which ran before the shaper: "945" typed showed 09:45 and the line left the day out, and "240" settled to
+// 02:40 on leaving the box did the same, until the next edit. Typed key by key, as a phone's keypad sends it.
+test('admin: a time typed short is counted beside Save as it is shown — while typing and once the box is left', async ({ page }) => {
+    await adminOnWeek(page, 'G. Miller', '2026-09-07');
+    const wed = page.locator('.day-row[data-date="2026-09-09"]');
+    const line = page.locator('#gridPreview .grid-preview-days li');
+    await wed.locator('.day-cb').click();
+    await clickInView(wed.locator('.type-pill-btn[data-type="shift"]'));
+    const start = wed.locator('.day-start'), end = wed.locator('.day-end');
+    await start.fill('');
+    await start.pressSequentially('600');
+    await expect(start).toHaveValue('06:00');
+    await end.fill('');
+    await end.pressSequentially('945');
+    await expect(end, 'three digits whose first is 3–9 take their zero as typed').toHaveValue('09:45');
+    await expect(line, 'the day is in the line with the time it shows').toHaveText([/06:00–09:45$/]);
+
+    await start.fill('');
+    await start.pressSequentially('1800');
+    await end.fill('');
+    await end.pressSequentially('240');
+    await expect(end, 'still typing: it may yet be 2400').toHaveValue('24:0');
+    await start.focus();   // leave the box: three digits settle as a dropped zero
+    await expect(end).toHaveValue('02:40');
+    await expect(line, 'the settled time is counted, not left out until the next edit').toHaveText([/18:00–02:40$/]);
 });

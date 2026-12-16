@@ -9,7 +9,7 @@
  * operations.spec.js, settings.spec.js and guides.spec.js, moved test for test and unchanged.
  */
 import { test, expect, forcePasswordSet, freshBrowser } from './fixtures.js';
-import { seedSession, seedMember, seedMemberSession, seedCalendarMember, isTouchProject, scaleText, tooWide, waitForPageSettled, signInThroughOverlay,
+import { seedSession, seedMember, seedMemberSession, seedCalendarMember, isTouchProject, scaleText, tooWide, clippedText, waitForPageSettled, signInThroughOverlay,
     openRosterReview, stubUsageReads, stubPerfReads, clickInView } from './helpers.js';
 import { teamMembers } from '../roster-data.js';
 import { openAbout } from './calendar-helpers.js';
@@ -1945,9 +1945,9 @@ test('no select option is cut off at 360px', async ({ page }) => {
      *
      * IT CHECKS COPY, NOT DATA. That third one is `#fieldMember` on admin showing
      * "R. Forrester-Blackstock" — the longest name on the roster — over by TWO pixels in WebKit and
-     * fitting in Chromium. A person's name cannot be shortened, and `.member-context-bar select`
-     * shrinks on purpose (see the comment on its `min-width: 0`), so the only fixes would be to
-     * redesign the bar or to shave a gap to satisfy a test — and the next long surname breaks it
+     * fitting in Chromium. A person's name cannot be shortened, and the member picker
+     * shrinks on purpose (it ellipsises a long name), so the only fixes would be to
+     * redesign the picker or to shave a gap to satisfy a test — and the next long surname breaks it
      * again either way. So option text that IS a member name is skipped, and the skip is derived
      * from `teamMembers` rather than an id allowlist: a hand-kept list of "selects full of names"
      * is the thing that goes stale, whereas this follows the roster. What remains covered is every
@@ -2320,7 +2320,8 @@ test('admin: switching member at large text does not shave the page @layout', as
     await scaleText(page, 1.3);                                // the switch re-rendered it
 
     expect(await tooWide(page),
-        'the container track must not be widened past the viewport by the week grid').toEqual([]);
+        'the container track must not be widened past the viewport by the week grid').toEqual([]);    // …and no words INSIDE a card are cut either, which `tooWide` passes by design (Admin drawing audit, 16 Dec 2026).
+    expect(await clippedText(page), 'words cut inside a card at large text').toEqual([]);
 });
 
 test('select-sheet: a hidden select gets a hidden trigger, and revealing it reveals the trigger', async ({ page }) => {

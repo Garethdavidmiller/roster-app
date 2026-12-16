@@ -955,6 +955,39 @@ export function tooWide(page) {
     });
 }
 
+/** Words INSIDE a card that a clipping box cuts — what `tooWide` passes by design. Every visible run of text is measured
+ *  against the nearest box round it that clips (`overflow: hidden` or `clip`, the card's own included); a run that reaches
+ *  past it is cut. Admin's "Pay as Rest Day Working (RDW)" was, at "Pay as Rest Day Working (" with larger text on a
+ *  narrow phone (Admin drawing audit, 16 Dec 2026), and no test saw it. Not a cut: text in a box that SCROLLS (it can be
+ *  reached), a box that ellipsises (it says "…"), and the screen-reader-only box (1px by design).
+ *  @param {import('@playwright/test').Page} page @param {string} [scope] the boxes to search */
+export function clippedText(page, scope = '.card') {
+    return page.evaluate((sel) => {
+        const cut = [];
+        for (const root of document.querySelectorAll(sel)) {
+            const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+            for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+                const el = n.parentElement;
+                if (!el || !n.textContent?.trim() || getComputedStyle(el).visibility !== 'visible') continue;
+                /** @type {Element|null} */ let box = el, clip = null;
+                for (; box; box = box === root ? null : box.parentElement) {
+                    const cs = getComputedStyle(box);
+                    if (cs.textOverflow === 'ellipsis' || /auto|scroll/.test(cs.overflowX)) break;
+                    if (/hidden|clip/.test(cs.overflowX)) { clip = box; break; }
+                }
+                if (!clip) continue;
+                const c = clip.getBoundingClientRect();
+                if (c.width <= 2) continue;
+                const range = document.createRange();
+                range.selectNodeContents(n);
+                const over = [...range.getClientRects()].some(r => r.width > 0 && (r.right > c.right + 1 || r.left < c.left - 1));
+                if (over) cut.push(`${el.tagName}.${String(el.className).split(' ')[0]}: "${n.textContent.trim().slice(0, 40)}"`);
+            }
+        }
+        return cut;
+    }, scope);
+}
+
 /**
  * Wait out a two-tap control's double-tap minimum, so the next tap is a confirmation (confirm review,
  * Nov 2026). Admin's ✕ deletes and Operations' email Remove ignore a second tap sooner than

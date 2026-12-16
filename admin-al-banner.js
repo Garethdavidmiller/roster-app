@@ -15,7 +15,7 @@
  */
 
 import { formatISO } from './roster-data.js';
-import { alPosition, balanceFace, entitlementNote } from './al-entitlement.js';
+import { alPosition, balanceFace, entitlementNote, boxingDayLieuIn } from './al-entitlement.js';
 import { alFigureYear } from './admin-al-year.js';
 
 /**
@@ -108,9 +108,13 @@ export function createAlBanner({ doc, getMemberName, memberFor, getShiftDate, ge
         }
         // …and whether it is the clerks' figure at all: unread, it is the app's own, said so; a refresh that failed
         // keeps the last known figure, said to be as last checked (al-allowance-state.js → `allowanceSheetLine`).
+        // THAT FIGURE IS THE CLERKS' (admin audit, 16 Dec 2026, O2): the sheet never holds a Boxing Day day in
+        // lieu, so the line names the allowance WITHOUT it — `entitlement` less `boxingDayLieuIn`, as the leave
+        // sheet's comparison takes it off — and the breakdown line above says what the day in lieu adds.
         const figuresEl = doc.getElementById('alBannerUnchecked');
         if (figuresEl) {
-            const line = allowance.sheetLine({ state: allowance.state(), held: allowance.held(), entitlement });
+            const clerks = entitlement - boxingDayLieuIn(member, yearStr, getOverrides());
+            const line = allowance.sheetLine({ state: allowance.state(), held: allowance.held(), entitlement: clerks });
             figuresEl.textContent = line ?? '';
             figuresEl.hidden = line === null;
         }

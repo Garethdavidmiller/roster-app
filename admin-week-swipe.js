@@ -31,9 +31,9 @@
  * picker's, the same rule), because both have been "simplified" before.
  */
 
-import { SWIPE_THRESHOLD, SWIPE_VELOCITY, formatISO, parseISODate } from './roster-data.js';
+import { SWIPE_THRESHOLD, SWIPE_VELOCITY } from './roster-data.js';
 import { buildWeekGridInto } from './admin-week-editor.js';
-import { weekStepAllowed } from './admin-shift-rules.js';
+import { weekStepTarget } from './admin-shift-rules.js';
 
 /**
  * Wire the week-grid swipe and the week arrows (they share its cooldown, so one gesture and one
@@ -62,11 +62,11 @@ export function initAdminWeekSwipe({
     const SWIPE_PX  = SWIPE_THRESHOLD;  // shared constant from roster-data.js
     const SWIPE_VEL = SWIPE_VELOCITY;   // shared constant from roster-data.js
 
-    /** @type {any} */
+    /** @type {HTMLElement|null} */
     let swipePanelPrev = null;
-    /** @type {any} */
+    /** @type {HTMLElement|null} */
     let swipePanelNext = null;
-    /** @type {any} */
+    /** @type {HTMLElement|null} */
     let swipePanelCurrent = null;
     let swipePanelWidth = 0, swipeStartX = 0, swipeStartY = 0, swipeStartTime = 0;
     let swipeListening = false, swipeDragging = false, swipeHapticFired = false, swipeCooldown = false;
@@ -74,12 +74,12 @@ export function initAdminWeekSwipe({
     // Build a fully-functional adjacent week panel offset off-screen by delta weeks.
     /** @param {number} delta */
     function buildAdjPanel(delta) {
-        if (!weekStepAllowed(fieldDate.value, delta * 7)) return null;   // past the configured years: nothing to slide in
-        const d = parseISODate(fieldDate.value);
-        d.setDate(d.getDate() + delta * 7);
+        const target = weekStepTarget(fieldDate.value, delta * 7);
+        if (!target) return null;   // past the configured years: nothing to slide in
         const panel = document.createElement('div');
         panel.className = 'week-panel week-carousel-panel';
-        buildWeekGridInto(panel, formatISO(d));
+        panel.dataset.weekDate = target;   // the date the commit lands on — the arrows' own (`weekStepTarget`)
+        buildWeekGridInto(panel, target);
         weekGrid.appendChild(panel);
         panel.style.transform = `translate3d(${delta < 0 ? -swipePanelWidth : swipePanelWidth}px, 0, 0)`;
         return panel;
@@ -155,7 +155,7 @@ export function initAdminWeekSwipe({
 
             // A LOAD CAN REDRAW THE GRID UNDER THE GESTURE (whole-app check, Nov 2026): a read landing
             // since the press replaced the panel taken then. Drag the one on screen, or two weeks stay.
-            if (!swipePanelCurrent.isConnected) swipePanelCurrent = weekGrid.querySelector('.week-panel:not(.week-carousel-panel)');
+            if (!swipePanelCurrent?.isConnected) swipePanelCurrent = weekGrid.querySelector('.week-panel:not(.week-carousel-panel)');
             if (!swipePanelCurrent) { swipeListening = false; return; }
             // Horizontal confirmed — commit to swipe gesture
             swipePanelWidth = Math.ceil(weekGrid.getBoundingClientRect().width);
@@ -168,7 +168,7 @@ export function initAdminWeekSwipe({
             swipeDragging = true;
         }
 
-        swipePanelCurrent.style.transform = `translate3d(${dx}px, 0, 0)`;
+        if (swipePanelCurrent) swipePanelCurrent.style.transform = `translate3d(${dx}px, 0, 0)`;
         if (swipePanelPrev) swipePanelPrev.style.transform = `translate3d(${-swipePanelWidth + dx}px, 0, 0)`;
         if (swipePanelNext) swipePanelNext.style.transform = `translate3d(${swipePanelWidth + dx}px, 0, 0)`;
 
@@ -195,18 +195,18 @@ export function initAdminWeekSwipe({
             if (!swipeHapticFired) navigator.vibrate?.(6);
             const incoming = goLeft ? swipePanelNext : swipePanelPrev;
             const discard  = goLeft ? swipePanelPrev : swipePanelNext;
-            if (!incoming) { snapBack(); return; }
+            const current  = swipePanelCurrent;
+            if (!incoming || !current) { snapBack(); return; }
             // Redrawn mid-drag: what moved was off screen, and the old week is still showing (see above).
-            const redrawn = !swipePanelCurrent.isConnected || !incoming.isConnected;
+            const redrawn = !current.isConnected || !incoming.isConnected;
 
-            // Commit: advance date state before animation so label is correct
-            const d = parseISODate(fieldDate.value);
-            d.setDate(d.getDate() + (goLeft ? +7 : -7));
-            fieldDate.value = formatISO(d);
+            // Commit: advance date state before animation so label is correct. The date the panel was built
+            // for (`buildAdjPanel`), so a week at the edge of the configured years lands inside them.
+            fieldDate.value = incoming.dataset.weekDate ?? fieldDate.value;
             onWeekCommitted(fieldDate.value);
 
-            swipePanelCurrent.style.transition = TRANSITION;
-            swipePanelCurrent.style.transform  = `translate3d(${goLeft ? -swipePanelWidth : swipePanelWidth}px, 0, 0)`;
+            current.style.transition = TRANSITION;
+            current.style.transform  = `translate3d(${goLeft ? -swipePanelWidth : swipePanelWidth}px, 0, 0)`;
             incoming.style.transition = TRANSITION;
             incoming.style.transform  = 'translate3d(0, 0, 0)';
             if (discard && discard.parentNode) discard.remove();
@@ -217,7 +217,7 @@ export function initAdminWeekSwipe({
             // moment a NEW swipe has started in between: the stale run would null that swipe's panel
             // references mid-gesture.
             let settled = false;
-            function restore() {
+            const restore = () => {
                 if (settled) return;
                 settled = true;
                 incoming.classList.remove('week-carousel-panel');
@@ -226,7 +226,7 @@ export function initAdminWeekSwipe({
                 swipePanelPrev = swipePanelNext = swipePanelCurrent = null;
                 onSettled(redrawn);
                 swipeCooldown = false;
-            }
+            };
             const timer = setTimeout(restore, DURATION_MS + 50);
             incoming.addEventListener('transitionend', () => { clearTimeout(timer); restore(); }, { once: true });
 

@@ -22,10 +22,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { teamMembers, formatISO, getBaseShift, getPatternShift, isWorkedShift, getBankHolidays, isBankHoliday } from '../roster-data.js';
-import { projectAlBooking, projectAlOverage, overridesAfterSave, lieuGoesWords, rangeSundayCorrections, projectAbsenceRange, yearShiftWords, alsoNote, sundayShiftWords } from '../admin-al-projection.js';
-import { consumesEntitlement, countedAlDates, entitlementFor } from '../al-entitlement.js';
+import { projectAlBooking, projectAlOverage, overridesAfterSave, lieuGoesWords, rangeSundayCorrections, projectAbsenceRange, yearShiftWords, alsoNote, sundayShiftWords,
+    rangeSkippedDays } from '../admin-al-projection.js';
+import { consumesEntitlement, countedAlDates, entitlementFor, allowanceYearsReached } from '../al-entitlement.js';
 import { isRestShift } from '../override-utils.js';
-import { planAlWeekSave } from '../admin-al-week-save.js';
+import { planAlWeekSave, planAlDelete } from '../admin-al-week-save.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -1000,5 +1001,124 @@ describe('alsoNote and sundayShiftWords — the days beside a range preview\'s h
     test('Sundays are counted properly', () => {
         assert.equal(sundayShiftWords(0), '');
         assert.equal(sundayShiftWords(2), '2 Sunday shifts set as rest days (Sundays aren’t contracted)');
+    });
+});
+
+// ── THE BOXING DAY CHAIN RUNS PAST THE NEXT YEAR (admin audit, 16 Dec 2026, B1) ──────────────────────
+// `allowanceYearsOf` names a date's year and the next. But leave from 27 December that spends year Y's day in
+// lieu in Y takes Y+1's carried day; Y+1, now short, spends its OWN Boxing Day's day in lieu itself, and Y+2
+// loses that one. The probe: Boxing Day 2028 and 2029 worked, 2028 full, 2029 = 32 + 1 with a day after 27
+// December, 2030 = 33. One day booked on 29 December 2028 left 2030 at 33 of 32 and no bar was raised. Each
+// test below goes through a path a save consults: the range card's composition, the week grid's planner, the
+// Saved Changes delete planner and the Absence card's projection.
+describe('the over-allowance check follows the Boxing Day chain to every year it reaches', () => {
+    const P = { ...fixedCea, name: 'C. Chain' };
+    let seq = 0;
+    const rec = (/** @type {string} */ date, /** @type {string} */ type, /** @type {string} */ value) =>
+        ({ id: `chain-${++seq}`, memberName: P.name, date, type, value, createdAt: { seconds: 1800000000 + seq } });
+    /** `n` days from `from` to `to` that cost a day of leave on their own. */
+    const costing = (/** @type {string} */ from, /** @type {string} */ to, /** @type {number} */ n) => {
+        const out = [];
+        for (const d = new Date(`${from}T12:00:00`); out.length < n && formatISO(d) <= to; d.setDate(d.getDate() + 1)) {
+            if (consumesEntitlement(P, formatISO(d), NO_OV)) out.push(formatISO(d));
+        }
+        assert.equal(out.length, n, `premise: ${n} costing days from ${from}`);
+        return out;
+    };
+    const al = (/** @type {string} */ d) => rec(d, 'annual_leave', 'AL');
+    const box28 = rec('2028-12-26', 'shift', '12:00-19:00');
+    const box29 = rec('2029-12-26', 'shift', '12:00-19:00');
+    const y28 = costing('2028-01-04', '2028-12-20', 32).map(al);
+    const y29 = [...costing('2029-01-03', '2029-12-20', 32), ...costing('2029-12-27', '2029-12-31', 1)].map(al);
+    const y30full = costing('2030-01-03', '2030-12-20', 33).map(al);
+    const DEC28 = costing('2028-12-27', '2028-12-31', 1)[0];
+    const chain = [box28, box29, ...y28, ...y29, ...y30full];
+    const byDate = (/** @type {any[]} */ ovs) => new Map(ovs.map(o => [o.date, o]));
+
+    test('premise: every year fits before the save — 2029 and 2030 each hold a day in lieu', () => {
+        assert.equal(entitlementFor(P, 2028, chain), 32);
+        assert.equal(entitlementFor(P, 2029, chain), 33);
+        assert.equal(entitlementFor(P, 2030, chain), 33);
+        assert.equal(countedAlDates({ overrides: chain, member: P, year: 2030 }).size, 33);
+    });
+
+    test('the range card: a day booked on 29 December 2028 leaves 2030 one over, and says so', () => {
+        const overage = overageOfBooking({ member: P, overrides: chain, dates: [DEC28] });
+        assert.ok(overage, 'the booking takes 2030’s day in lieu, two years on');
+        assert.equal(overage.over, 1);
+        assert.match(overage.headline, /2030/);
+        assert.match(overage.detail, /33 days used of 32 allowed in 2030/);
+    });
+
+    test('the week grid: the same day saved in Change a Shift raises the same bar', () => {
+        const { overage } = planAlWeekSave({ member: P, memberName: P.name, toSave: [{ date: DEC28, type: 'annual_leave', value: 'AL' }],
+            ovByDate: byDate(chain), overrides: chain });
+        assert.ok(overage);
+        assert.match(overage.detail, /33 days used of 32 allowed in 2030/);
+    });
+
+    test('a delete: removing the work on Boxing Day 2028 leaves 2030 one over (2029 is unchanged)', () => {
+        const overage = planAlDelete({ rows: [box28], members: [P], overrides: chain, isRead: () => true });
+        assert.ok(overage, 'Boxing Day 2028’s day in lieu goes, 2029 spends its own, 2030 loses it');
+        assert.match(overage.detail, /33 days used of 32 allowed in 2030/);
+    });
+
+    test('the Absence card: an absence over that Boxing Day names the day in lieu it takes back, and warns', () => {
+        const r = projectAbsenceRange({ member: P, memberName: P.name, overrides: chain, ovByDate: byDate(chain), dates: ['2028-12-26'] });
+        assert.deepEqual(r.lieuLost, ['2028-12-26'], 'the allowance falls, two years on — so the preview names it');
+        assert.ok(r.overage);
+        assert.match(r.overage.detail, /32 allowed in 2030/);
+    });
+
+    test('NO NEW BAR WHERE THE CASE WAS ALREADY RIGHT: with room in 2030 the same booking passes', () => {
+        const room = [box28, box29, ...y28, ...y29, ...y30full.slice(1)];
+        assert.equal(overageOfBooking({ member: P, overrides: room, dates: [DEC28] }), null);
+        assert.equal(planAlWeekSave({ member: P, memberName: P.name, toSave: [{ date: DEC28, type: 'annual_leave', value: 'AL' }],
+            ovByDate: byDate(room), overrides: room }).overage, null);
+    });
+
+    test('the chain stops at a Boxing Day not worked: the years are `allowanceYearsOf`’s, no more', () => {
+        assert.deepEqual(allowanceYearsReached(P, [DEC28], [chain]), [2028, 2029, 2030]);
+        assert.deepEqual(allowanceYearsReached(P, [DEC28], [chain.filter(o => o !== box29)]), [2028, 2029]);
+        assert.deepEqual(allowanceYearsReached(P, ['2029-01-08'], [[]]), [2028, 2029, 2030]);
+        assert.deepEqual(allowanceYearsReached(P, ['2028-06-12'], [[]]), [2028, 2029]);
+        // A day in lieu earned in EITHER picture counts: a save that records the work reaches on too.
+        assert.deepEqual(allowanceYearsReached(P, ['2028-06-12'], [[], [box29]]), [2028, 2029, 2030]);
+        assert.deepEqual(allowanceYearsReached(P, ['2028-06-12'], [[box29], []]), [2028, 2029, 2030]);
+    });
+});
+
+// Audit test gap (16 Dec 2026): `yearFor` (a January day already moved to the year before is charged THERE) survived
+// `d.substring(0, 4)`. The week grid re-saves a January rest day that holds leave moved to 2026, the warning accepted
+// ("Use a leave day"): the day now costs, in 2026 (`nextLeaveYear` carries the move), and 2026 is full.
+describe('a re-saved January day already charged to the year before is judged there', () => {
+    test('2026 full: accepting the rest-day warning on a moved Saturday raises the 2026 bar', () => {
+        const P = { ...fixedCea, name: 'Y. Year' };
+        let seq = 0;
+        const rec = (/** @type {string} */ date, /** @type {any} */ extra = {}) =>
+            ({ id: `y${++seq}`, memberName: P.name, date, type: 'annual_leave', value: 'AL', createdAt: { seconds: 1800000000 + seq }, ...extra });
+        /** @type {any[]} */ const full = [];
+        for (const d = new Date(2026, 1, 2, 12); full.length < 32; d.setDate(d.getDate() + 1)) {
+            if (consumesEntitlement(P, formatISO(d), NO_OV)) full.push(rec(formatISO(d)));
+        }
+        const SAT_JAN = '2027-01-16';   // its Monday-to-Saturday week is all January: no Spare week reaches 2026
+        const ovs = [...full, rec(SAT_JAN, { leaveYear: 2026 })];
+        const { overage } = planAlWeekSave({ member: P, memberName: P.name, toSave: [{ date: SAT_JAN, type: 'annual_leave', value: 'AL' }],
+            ovByDate: new Map(ovs.map(o => [o.date, o])), swapAnswers: new Map([[SAT_JAN, true]]), overrides: ovs });
+        assert.ok(overage, 'the day is 2026’s, and 2026 is full');
+        assert.match(overage.detail, /33 days used of 32 allowed in 2026/);
+    });
+});
+
+// Audit test gap (16 Dec 2026): the Christmas half of `keptLeave` survived its removal. Leave a document already holds
+// on Boxing Day is not a day "left with nothing": the preview and the receipt say it stays.
+describe('rangeSkippedDays — leave already on Christmas Day or Boxing Day is named as kept', () => {
+    test('a Boxing Day holding leave is kept; one holding nothing is not', () => {
+        const held = { memberName: fixedCea.name, date: '2026-12-26', type: 'annual_leave', value: 'AL' };
+        const projection = { skipped: ['2026-12-25', '2026-12-26'], christmas: ['2026-12-25', '2026-12-26'] };
+        const left = rangeSkippedDays({ projection, member: fixedCea, ovByDate: new Map([['2026-12-26', held]]) });
+        assert.deepEqual(left.christmas, ['2026-12-25', '2026-12-26']);
+        assert.deepEqual(left.keptLeave, ['2026-12-26']);
+        assert.deepEqual(left.rest, []);
     });
 });

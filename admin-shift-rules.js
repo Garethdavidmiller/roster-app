@@ -38,10 +38,12 @@
  * "There cannot be training or meeting on December 25th or 26th" (owner, 21 Nov 2026). And a Spare turn on
  * Christmas Day or Boxing Day — "Christmas days and Boxing days cannot be spare days even if they fall in a
  * usually spare week" (owner, 19 Nov 2026). All are refused at the grid's pills as a Sunday's are; this is
- * the backstop at Save, for a row that reaches it another way.
+ * the backstop at Save, for a row that reaches it another way. And an absence on Christmas Day or Boxing Day,
+ * refused at Save, as the Absence card skips both days (owner, 16 Dec 2026). That one is not taken off at the
+ * pill: the owner's call was the Save refusal, and the pill is how an absence saved there before is removed.
  *
  * And the weeks the grid may be moved to at all — the configured years (`weekStepAllowed`, `linkableDate`),
- * below — and whether a date picked is a move at all (`sameWeek`).
+ * below — and whether a date picked is a move at all (`sameWeek`), over the one week start (`weekSunday`).
  *
  * Pure — no DOM, no Firebase. Tested by admin-shift-rules.test.mjs.
  */
@@ -114,7 +116,9 @@ function restGapLine(day, gap, side, other) {
     const [mine, theirs, past] = side === 'after' ? ['starts', 'ends', 'before'] : ['ends', 'starts', 'after'];
     if (gap < 0)   return `${day}: ${mine} ${past} the ${other} shift ${theirs} — ${rule}`;
     if (gap === 0) return `${day}: ${mine} as the ${other} shift ${theirs} — ${rule}`;
-    return `${day}: only ${rest(gap)} ${side} the ${other} shift — there must be at least ${MIN_REST_MINS / 60}`;
+    // The unit is said in full here too (owner, 16 Dec 2026): "…there must be at least 12 hours’ rest", so a
+    // reader new to the rule is not left with a bare "12".
+    return `${day}: only ${rest(gap)} ${side} the ${other} shift — there must be at least ${rest(MIN_REST_MINS)}`;
 }
 
 /**
@@ -195,13 +199,31 @@ export function christmasDayName(iso) {
 // swipe, date picker and `?date=` do too: beyond them nothing saved could ever be opened on the Calendar, and
 // no bank holiday is marked.
 
-/** May the week grid move `days` from `iso`? Never further outside the configured years; always back
- *  towards them, so a week reached some other way (an old record's ✎ Edit) is not a dead end.
- *  @param {string} iso @param {number} days @returns {boolean} */
-export function weekStepAllowed(iso, days) {
+/** The date the week grid lands on when it moves `days` (whole weeks, ±7) from `iso`, or null when it may not.
+ *  Never further outside the configured years; always back towards them, so a week reached some other way (an
+ *  old record's ✎ Edit) is not a dead end.
+ *
+ *  THE TARGET WEEK DECIDES, NOT THE DAY SELECTED. A week is open when any of its days is inside the years: a
+ *  step forward asks about the target week's SUNDAY, a step back its SATURDAY. Asked of "selected day + 7"
+ *  instead, the week of 29 Dec 2030–4 Jan 2031 opened from a Monday and not from a Thursday (audit, 16 Dec
+ *  2026), and 31 Dec 2023–6 Jan 2024 never opened going back. Landing on such a week, the date is the week's
+ *  first or last day INSIDE the years, so the date field never holds a year the picker and the Calendar refuse.
+ *  @param {string} iso @param {number} days @returns {string|null} */
+export function weekStepTarget(iso, days) {
     const d = parseISODate(iso);
     d.setDate(d.getDate() + days);
-    return days < 0 ? d.getFullYear() >= CONFIG.MIN_YEAR : d.getFullYear() <= CONFIG.MAX_YEAR;
+    const edge = new Date(d);
+    edge.setDate(d.getDate() - d.getDay() + (days < 0 ? 6 : 0));   // the target week's Saturday going back, else its Sunday
+    if (days < 0 ? edge.getFullYear() < CONFIG.MIN_YEAR : edge.getFullYear() > CONFIG.MAX_YEAR) return null;
+    if (days < 0 && d.getFullYear() < CONFIG.MIN_YEAR) return `${CONFIG.MIN_YEAR}-01-01`;
+    if (days > 0 && d.getFullYear() > CONFIG.MAX_YEAR) return `${CONFIG.MAX_YEAR}-12-31`;
+    return formatISO(d);
+}
+
+/** May the week grid move `days` from `iso`? — `weekStepTarget` has somewhere to land.
+ *  @param {string} iso @param {number} days @returns {boolean} */
+export function weekStepAllowed(iso, days) {
+    return weekStepTarget(iso, days) !== null;
 }
 
 /** A `?date=` Admin may open on: a REAL day (not 30 February, which the date field empties and the
@@ -212,8 +234,10 @@ export function linkableDate(s) {
     return y >= CONFIG.MIN_YEAR && y <= CONFIG.MAX_YEAR;
 }
 
-/** The Sunday that starts a real day's week, or null for anything that is not a real day. @param {string|null|undefined} s */
-function weekSunday(s) {
+/** The Sunday that starts a real day's week, or null for anything that is not a real day — the ONE week start
+ *  of the grid (the week heading and the grid read it too, admin-week-editor.js). @param {string|null|undefined} s
+ *  @returns {string|null} */
+export function weekSunday(s) {
     if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s) || formatISO(parseISODate(s)) !== s) return null;
     const d = parseISODate(s);
     d.setDate(d.getDate() - d.getDay());
@@ -241,7 +265,11 @@ export function checkDayRules({ toSave, member, formatDate }) {
     for (const { date, type } of toSave) {
         const why = member && isBeforeMemberStart(member, parseISODate(date)) ? 'before the start date, so a change here would never show on the Calendar'
             : type === 'other' && christmasDayName(date) ? `an "Other" day cannot be recorded on ${christmasDayName(date)}`
-            : type === 'spare_shift' && christmasDayName(date) ? `a Spare turn cannot be recorded on ${christmasDayName(date)}` : '';
+            : type === 'spare_shift' && christmasDayName(date) ? `a Spare turn cannot be recorded on ${christmasDayName(date)}`
+            // As the Absence card skips both days ("Christmas Day and Boxing Day skipped", admin-sick.js): the
+            // station is closed, and for a member due at work the Calendar shows the day as leave never counted
+            // (owner, 16 Dec 2026: refused at the grid's Save as the card skips it).
+            : type === 'sick' && christmasDayName(date) ? `an absence cannot be recorded on ${christmasDayName(date)}` : '';
         if (!why) continue;
         if (!failedDates.includes(date)) failedDates.push(date);
         errors.push(`${formatDate(date)}: ${why}`);

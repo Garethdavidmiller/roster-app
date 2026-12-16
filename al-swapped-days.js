@@ -148,7 +148,9 @@ export function absenceHiddenDates({ dates, memberObj, ovByDate = null }) {
  * @param {string[]} args.dates every date in the range
  * @param {import('./roster-data.js').TeamMember|null|undefined} args.memberObj the team-member object; without it nothing is written
  * @param {Map<string, any>} args.ovByDate the member's overrides in play, keyed by date
- * @param {string[]} [args.swappedDates] the dates declared "swapped" (the range card passes none since 30 Nov 2026)
+ * @param {string[]} [args.swappedDates] the dates declared "swapped". NO PRODUCTION CALLER PASSES IT since 30 Nov 2026 (the
+ *        range card skips rest days); kept as the writer's contract the tests pin (al-swapped-days.test.mjs), so a
+ *        swap declared again is written by the rule it always had. Admin audit, 16 Dec 2026 (D2).
  * @returns {string[]} the dates to write, in the order given
  */
 export function rangeWriteDates({ type, dates, memberObj, ovByDate, swappedDates = [] }) {

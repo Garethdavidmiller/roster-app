@@ -77,9 +77,11 @@ export function createFeedback({ doc, line, onHide }) {
         formFeedback.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
-    /** Clears the week editor feedback area. */
+    /** Clears the week editor feedback area — its words and any receipt too, not only the class that shows it: the
+     *  confirm bar reads the line's text to decide whether it is a place to send the keyboard (admin-confirm-bar.js). */
     function hideFeedback() {
         formFeedback.className = 'feedback';
+        formFeedback.textContent = '';
         onHide();
     }
 

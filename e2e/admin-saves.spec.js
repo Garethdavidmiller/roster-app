@@ -1141,3 +1141,51 @@ test('admin: "All staff" fetches everyone rather than listing whoever happened t
         await expect(showAll, 'and the toggle flips so it can be turned back off')
             .toHaveText('This member only');
     });
+
+// WHO A WRITE CAN BE FOR — the coordinator's own guards (shell audit, 16 Dec 2026). Each line below was deleted or
+// inverted with no lane going red: the leaver's cleared selects (without them every booking targets the FIRST member on
+// the roster), a member's lock to their own name, the bulk bar's missing Other, and ✏️ refusing a hidden member's row.
+test('admin: a signed-in LEAVER gets every member select cleared and disabled, so no booking can target a colleague', async ({ page }) => {
+    const leaver = /** @type {import('../roster-data.js').TeamMember} */ (teamMembers.find(m => m.hidden && m.role === 'CEA'));
+    await seedMemberSession(page, leaver.name);
+    await page.goto('/admin.html');
+    await expect(page.locator('body')).toHaveClass(/auth-ready/, { timeout: 10000 });
+    for (const id of ['fieldMember', 'alMember', 'sickMember']) {
+        await expect(page.locator(`#${id}`), `#${id} was left on a colleague`).toHaveValue('');
+        await expect(page.locator(`#${id}`)).toBeDisabled();
+    }
+    await expect(page.locator('#alToggleHeader .hint')).toHaveText('Your account is no longer on the roster — please contact the admin.');
+});
+
+test('admin: a member who is neither admin nor manager is locked to their own name, and the bulk bar offers no Other', async ({ page }) => {
+    const self = /** @type {import('../roster-data.js').TeamMember} */ (teamMembers.find(m => !m.hidden && m.role === 'CEA'
+        && !CONFIG.ADMIN_NAMES.includes(m.name) && !(CONFIG.MANAGER_NAMES || []).includes(m.name)));
+    await seedMemberSession(page, self.name);
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    for (const id of ['fieldMember', 'alMember', 'sickMember']) {
+        await expect(page.locator(`#${id}`)).toHaveValue(self.name);
+        await expect(page.locator(`#${id}`), `#${id} let a member pick a colleague`).toBeDisabled();
+    }
+    await expect(page.locator('#bulkTypePills .pill-annual_leave'), 'premise: the bulk pills were drawn').toHaveCount(1);
+    await expect(page.locator('#bulkTypePills .pill-other'), 'a bulk Other always failed at Save').toHaveCount(0);
+});
+
+test('admin: ✏️ on a hidden member\'s Saved Changes row refuses, and the week stays on the member it was on', async ({ page }) => {
+    const leaver = /** @type {import('../roster-data.js').TeamMember} */ (teamMembers.find(m => m.hidden && m.role === 'CEA'));
+    await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
+    await seedMemberSession(page, 'G. Miller');
+    await page.addInitScript((name) => {
+        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
+        w.__E2E.docs = [{ id: 'h1', memberName: name, date: '2026-08-10', type: 'annual_leave', value: 'AL', note: '', source: 'manual' }];
+    }, leaver.name);
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#overridesToggleHeader').click();
+    await page.locator('#showAllOverridesBtn').click();
+    await waitForReadsToLand(page, 'the All staff read never landed');
+    await clickInView(page.locator(`.btn-edit[data-member="${leaver.name}"]`).first());
+    await expect(page.locator('#formFeedback')).toContainText(`${leaver.name} isn’t in the staff list (hidden or left)`);
+    await expect(page.locator('#fieldMember'), 'the ✏️ went on to edit whoever was selected').toHaveValue('G. Miller');
+});

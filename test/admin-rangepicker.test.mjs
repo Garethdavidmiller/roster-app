@@ -160,19 +160,24 @@ const fakeDoc = {
         return this.byId.get(id);
     },
     createElement: () => new FakeEl(),
-    addEventListener() {},
+    /** The document's own listeners — a release off the grid reaches only these. @type {Record<string, Function[]>} */
+    listeners: {},
+    addEventListener(/** @type {string} */ t, /** @type {Function} */ fn) { (this.listeners[t] ??= []).push(fn); },
+    dispatchEvent(/** @type {any} */ e) { (this.listeners[e.type] || []).forEach(fn => fn(e)); return true; },
 };
 
 /** Build a picker on the fake DOM, run `fn`, and put the real globals back. */
-async function withPicker(/** @type {(p: { clear: FakeEl, grid: FakeEl, from: FakeEl }) => void | Promise<void>} */ fn) {
+async function withPicker(/** @type {(p: { clear: FakeEl, grid: FakeEl, from: FakeEl, to: FakeEl, picker: any }) => void | Promise<void>} */ fn,
+    /** @type {any} */ opts = undefined) {
     const prev = { document: globalThis.document, window: globalThis.window };
-    fakeDoc.byId.clear(); fakeDoc.activeElement = null;
+    fakeDoc.byId.clear(); fakeDoc.activeElement = null; fakeDoc.listeners = {};
     globalThis.document = /** @type {any} */ (fakeDoc);
     globalThis.window = /** @type {any} */ ({ matchMedia: () => ({ matches: true }) });
     try {
         const { buildRangePicker } = await import('../admin-rangepicker.js');
-        buildRangePicker('al');
-        await fn({ clear: fakeDoc.getElementById('alRpClear'), grid: fakeDoc.getElementById('alRpGrid'), from: fakeDoc.getElementById('alFrom') });
+        const picker = buildRangePicker('al', opts);
+        await fn({ clear: fakeDoc.getElementById('alRpClear'), grid: fakeDoc.getElementById('alRpGrid'), from: fakeDoc.getElementById('alFrom'),
+            to: fakeDoc.getElementById('alTo'), picker });
     } finally {
         globalThis.document = prev.document; globalThis.window = prev.window;
     }
@@ -260,4 +265,81 @@ test('swipe: a MOUSE drag’s own click is still swallowed — releasing the dra
         day.click();
         assert.equal(from.value, day.dataset.iso, 'the next click chose its day');
     });
+});
+
+// ── ADMIN AUDIT, 16 DEC 2026: the picker's rules no test held ──────────────────────────────────────
+
+test('a tap on a day EARLIER than the start starts the range again there — it is never an end before its start', async () => {
+    await withPicker(({ grid, from, to }) => {
+        // Each pick redraws the month, so each day is found afresh.
+        const day = (/** @type {number} */ i) => grid.children.filter(c => c.dataset.iso)[i];
+        const iso = (/** @type {number} */ i) => day(i).dataset.iso;
+        day(10).click();
+        day(3).click();
+        assert.deepEqual([from.value, to.value], [iso(3), '']);
+        day(5).click();   // CONTROL: a later day ends it
+        assert.deepEqual([from.value, to.value], [iso(3), iso(5)]);
+    });
+});
+
+test('Page Down from 31 January lands on 28 February, the shorter month\'s last day — never 3 March', async () => {
+    await withPicker(({ grid }) => {
+        const key = (/** @type {string} */ k, /** @type {string} */ iso) => grid.dispatchEvent(/** @type {any} */ ({ type: 'keydown', key: k,
+            target: { dataset: { iso } }, preventDefault() {} }));
+        key('PageDown', '2027-01-31');
+        assert.equal(fakeDoc.activeElement?.dataset.iso, '2027-02-28');
+        key('PageUp', '2027-03-31');
+        assert.equal(fakeDoc.activeElement?.dataset.iso, '2027-02-28');
+        key('PageDown', '2027-01-15');   // CONTROL: a day every month has moves as it is
+        assert.equal(fakeDoc.activeElement?.dataset.iso, '2027-02-15');
+    });
+});
+
+test('reset after a save keeps the month on screen; a plain reset goes back to today\'s', async () => {
+    await withPicker(({ grid, picker }) => {
+        const label = fakeDoc.getElementById('alRpLabel');
+        const today = label.textContent;
+        const next = fakeDoc.getElementById('alRpNext');
+        if (next.attrs['aria-disabled'] === 'true') fakeDoc.getElementById('alRpPrev').click(); else next.click();
+        const away = label.textContent;
+        assert.notEqual(away, today, 'premise: the picker moved month');
+        grid.children.filter(c => c.dataset.iso)[3].click();
+        picker.reset({ keepView: true });
+        assert.equal(label.textContent, away);
+        picker.reset();
+        assert.equal(label.textContent, today);
+    });
+});
+
+test('a press released OFF the grid ends there: the month does not slide after a mouse with no button held', async () => {
+    await withPicker(({ grid }) => {
+        grid.dispatchEvent(pointer('pointerdown', 'mouse', 150, 0));
+        fakeDoc.dispatchEvent(pointer('pointerup', 'mouse', 150, 20));   // the release reaches only the document
+        grid.dispatchEvent(pointer('pointermove', 'mouse', 100, 40));     // the mouse wanders back over the grid
+        assert.ok(!grid.style.transform, 'the grid followed a mouse whose button was already up');
+        // CONTROL: with the button still held, the same move drags.
+        grid.dispatchEvent(pointer('pointerdown', 'mouse', 150, 100));
+        grid.dispatchEvent(pointer('pointermove', 'mouse', 100, 140));
+        assert.match(String(grid.style.transform), /translate3d/);
+    });
+});
+
+test('a swipe that starts and snaps back tells the page of no new year; a month turned by its arrow does', async () => {
+    // The neighbour panels are built by moving the month and back (`buildAdjPanel`); nothing may hear of it.
+    /** @type {number[]} */ const years = [];
+    await withPicker(async ({ grid }) => {
+        const prev = fakeDoc.getElementById('alRpPrev');
+        const label = fakeDoc.getElementById('alRpLabel');
+        // To a January, so the previous neighbour is in another year.
+        for (let i = 0; i < 12 && !label.textContent.startsWith('January'); i++) prev.click();
+        assert.ok(label.textContent.startsWith('January'), 'premise: the picker is on a January');
+        years.length = 0;
+        grid.dispatchEvent(pointer('pointerdown', 'touch', 150, 1000));
+        grid.dispatchEvent(pointer('pointermove', 'touch', 160, 1400));   // sideways: both neighbours built
+        grid.dispatchEvent(pointer('pointerup',   'touch', 160, 1800));   // too short and too slow: snaps back
+        assert.deepEqual(years, [], 'a year nobody is looking at was announced');
+        await afterTheSwipeSettles();
+        prev.click();   // CONTROL: into December of the year before
+        assert.equal(years.length, 1);
+    }, { onViewYearChange: (/** @type {number} */ y) => years.push(y) });
 });

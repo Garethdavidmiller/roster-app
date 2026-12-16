@@ -13,7 +13,7 @@
  * Edit here for: login, page wiring. Not here: the grid, the Save press, a save's write, shared CSS.
  */
 
-import { CONFIG, teamMembers, MONTH_ABB, formatISO, isSunday, parseISODate } from './roster-data.js';
+import { CONFIG, teamMembers, MONTH_ABB, formatISO, isSunday } from './roster-data.js';
 import { addDays, isRestGap, fmtPeriodDate, fmtPeriodRange } from './admin-period-dates.js';
 import { auth, writeWithClaimRetry } from './firebase-client.js';
 import { askBeforeSignOut, askBeforeLeavingByDrawer, signOutAndLeave, warnOnUnload, keepDraftWhenHidden, onReturnToPage, leaveAfterAsking, DISCARD_QUESTION } from './page-session.js';
@@ -27,7 +27,7 @@ import { PILL_TYPES, getAllOverrides, buildMemberDateMap, removeFromCache, initO
 import { readWeekDraft, applyWeekDraft, unsavedWeekDraft, keptWeekDraft } from './admin-week-row-state.js';
 import { typePillHtml } from './admin-shift-types.js';
 import { syncWeekAfterOwnWrite } from './admin-own-write.js';
-import { weekStepAllowed, linkableDate, sameWeek } from './admin-shift-rules.js';
+import { weekStepTarget, linkableDate, sameWeek } from './admin-shift-rules.js';
 import { initLeaveYearPanel } from './admin-leave-year.js';
 import { setLeaveYear } from './admin-leave-year-save.js';
 import { initALSection, triggerConfirmedALSave } from './admin-al.js';
@@ -97,16 +97,12 @@ function openCollapsibleCard(body, chevron) {
  * in-place sign-in calls the nested initAuthorised(), NOT init(), so module wiring happens once.
  */
 export function init() {
-    // SATIN ONLY since 2.9 (docs/SATIN_ONLY_PLAN.md): the page's markup carries its head, classes, the week's quiet line
-    // and each section's datum on its hint, admin.css the rules (the start of the sheet), and admin-week-head.js what
-    // the week's heading decides as the page lives. What every card page shares is still started by satin-dress-cards.js
-    // until the shared layer moves (step 10); where satin-early.js has already started it, this call does nothing.
+    // SATIN ONLY since 2.9 (docs/SATIN_ONLY_PLAN.md): markup, admin.css and admin-week-head.js carry the page; what every
+    // card page shares is still started by satin-dress-cards.js (a no-op where satin-early.js already started it).
     import('./satin-dress-cards.js').then(m => m.startSatinPage('admin')).catch(err => console.error('[satin] could not start:', err));
     initWeekHead();
 
-    /** Where an `admin.html#…` arrival scrolls to, and the one-shot state behind its second scroll.
-     *  Inside init() deliberately: at module scope it would be a bare `window` reference in the one
-     *  coordinator whose stated property is that importing it runs nothing. */
+    /** Where an `admin.html#…` arrival scrolls to. Inside init(): at module scope it would touch `window` on import. */
     const _landing = createDeepLinkLanding(window);
     // Allow ?logout in the URL to force-clear session (useful when the sign-out
     // button is unreachable due to a broken or skipped login state).
@@ -121,15 +117,19 @@ export function init() {
     reconcileExpiredIdentity().catch(() => {});
 
     // ---- Check session immediately ----
-    // `let`: an in-place sign-in refreshes these inside initAuthorised(). The AL and Absence sections
+    // `let`: an in-place sign-in reads them again (`readIdentity`, from initAuthorised). The AL and Absence sections
     // read currentUser through a live getter, so a later save still stamps the right `changedBy`.
-    let currentSession = getSession();
-    let currentUser     = currentSession?.name ?? null;
-    let currentIsAdmin   = CONFIG.ADMIN_NAMES.includes(currentUser);
-    let currentIsManager = (CONFIG.MANAGER_NAMES || []).includes(currentUser);
+    let currentUser = getSession()?.name ?? null, currentIsAdmin = false, currentIsManager = false;
+    /** Who is signed in, and their role — ONE derivation, at load and after an in-place sign-in. */
+    function readIdentity() {
+        currentUser      = getSession()?.name ?? null;
+        currentIsAdmin   = CONFIG.ADMIN_NAMES.includes(currentUser);
+        currentIsManager = (CONFIG.MANAGER_NAMES || []).includes(currentUser);
+    }
+    readIdentity();
 
     // ---- About lightbox (about-lightbox.js) — opened from the drawer logo; the header logo goes back ----
-    /** @type {any} */
+    /** @type {(() => void)|null} */
     let openAboutLightbox = null;
     (function() {
         const about = initAboutLightbox({
@@ -161,11 +161,11 @@ export function init() {
         doc: document, line: formFeedback, onHide: () => hideALConfirm('week'),
     });
 
-    // THE MEMBER BAR STAYS WHERE THE DOCUMENT PUTS IT — straight after the header, an early Tab stop —
-    // and admin.css places it. What CSS cannot know is three heights it lays out round: this bar's,
-    // the fixed Unsaved bar's (0 while hidden) and the over-allowance question's.
+    // THREE HEIGHTS CSS CANNOT KNOW, measured and written on <html>: the sticky week heading's (the page's scroll
+    // padding at the top, so Shift+Tab never lands a control under it — admin.css), the fixed Unsaved bar's (0 while
+    // hidden) and the over-allowance question's (the scroll padding at the foot — admin-staged.css).
     if (typeof ResizeObserver === 'function') {
-        const root = document.documentElement, heights = new Map([[document.querySelector('.member-context-bar'), '--member-bar-h'],
+        const root = document.documentElement, heights = new Map([[document.querySelector('#change-shift .selectors'), '--week-head-h'],
             [document.getElementById('stagedBar'), '--staged-bar-h'], [document.getElementById('alConfirmBar'), '--al-confirm-h']]);
         const ro = new ResizeObserver(es => es.forEach(e => root.style.setProperty(/** @type {string} */ (heights.get(e.target)),
             `${e.borderBoxSize?.[0]?.blockSize ?? /** @type {HTMLElement} */ (e.target).offsetHeight}px`)));
@@ -253,13 +253,14 @@ export function init() {
     warnOnUnload(hasUnsavedChanges);
     askBeforeLeavingByDrawer(hasUnsavedChanges);
 
-    // Pending navigation callback — set by confirmNavigate() when unsaved changes
-    // exist. Executed if the user taps "Discard changes" in the banner.
-    /** @type {any} */
+    // Set by confirmNavigate() with unsaved changes; run if the user taps "Discard changes" in the banner.
+    /** @type {Function|null} */
     let _pendingNavigate = null;
     // Element focus returns to when the unsaved banner is dismissed without navigating.
-    /** @type {any} */
+    /** @type {Element|null} */
     let _bannerReturnFocus = null;
+    /** Whether the unsaved banner is up — the ONE reader of its open state (the bar's Escape asks it too). */
+    const bannerOpen = () => document.getElementById('unsavedBanner')?.style.display === 'flex';
 
     (function initUnsavedBanner() {
         const banner      = document.getElementById('unsavedBanner');
@@ -293,12 +294,12 @@ export function init() {
             banner.style.display = 'none';
             _pendingNavigate = null;
             // Restore focus to wherever the user was before the banner interrupted them.
-            _bannerReturnFocus?.focus?.();
+            /** @type {HTMLElement|null} */ (_bannerReturnFocus)?.focus?.();
             _bannerReturnFocus = null;
         });
         // Escape is "Keep editing", as it declines every question — unless a dialog over it owns that Escape.
         document.addEventListener('keydown', e => {
-            if (e.key === 'Escape' && banner.style.display === 'flex' && !document.body.classList.contains('lb-open')) keepBtn.click();
+            if (e.key === 'Escape' && bannerOpen() && !document.body.classList.contains('lb-open')) keepBtn.click();
         });
     })();
 
@@ -313,8 +314,8 @@ export function init() {
         if (banner) {
             _pendingNavigate = onConfirm || null;
             // Non-modal alertdialog: move focus into it so keyboard/AT users land on the
-            // decision, and remember where they were so "Keep editing" can return them.
-            _bannerReturnFocus = document.activeElement;
+            // decision, and remember where the FIRST asker was so "Keep editing" can return them (not its own button).
+            if (!bannerOpen()) _bannerReturnFocus = document.activeElement;
             banner.style.display = 'flex';
             document.getElementById('unsavedKeepBtn')?.focus();
         }
@@ -327,11 +328,12 @@ export function init() {
      * @param {number} delta  Positive = forward, negative = back
      */
     function shiftWeek(delta) {
-        if (!weekStepAllowed(fieldDate.value, delta * 7)) return;   // the configured years (the arrow is disabled too)
+        // The configured years (the arrow is disabled too); a week at their edge lands on its day inside them.
+        if (!weekStepTarget(fieldDate.value, delta * 7)) return;
         const go = () => {
-            const d = parseISODate(fieldDate.value);
-            d.setDate(d.getDate() + delta * 7);
-            fieldDate.value = formatISO(d);
+            const target = weekStepTarget(fieldDate.value, delta * 7);   // asked again: the question may have waited
+            if (!target) return;
+            fieldDate.value = target;
             lastFieldDate = fieldDate.value;
             renderWeekGrid();
             // As the swipe and the date field: a Dec→Jan jump must not leave last year's figures showing.
@@ -386,6 +388,11 @@ export function init() {
         shiftWeek,
     });
 
+    // ── AL / sick member handles: ABOVE the two closures below that read them and the fieldMember change handler, which can
+    // fire before initALSection() / initSickSection() have run. Do not move them into those init functions (admin.md).
+    const alMember   = /** @type {HTMLSelectElement} */ (document.getElementById('alMember'));
+    const sickMember = /** @type {HTMLSelectElement} */ (document.getElementById('sickMember'));
+
     // ── ANNUAL LEAVE BANNER ──
     /** The year the AL range picker is SHOWING, or null until it crosses a year (see admin-al-year.js). */
     let alPickerViewYear = /** @type {number|null} */ (null);
@@ -393,7 +400,7 @@ export function init() {
     // WHICH YEAR'S ALLOWANCE A JANUARY LEAVE DAY COMES OUT OF: admin-leave-year.js. Built
     // BEFORE `updateALBanner`, which reads it, so no first call can find it uninitialised.
     const _leaveYearPanel = initLeaveYearPanel({
-        getMember: () => teamMembers.find(m => m.name === alMember?.value) ?? null,
+        getMember: () => teamMembers.find(m => m.name === alMember.value) ?? null,
         hasAuthority: hasOverrideAuthorityFor, getOverrides: getAllOverrides,
         save: (args) => setLeaveYear({ ...args, changedBy: currentUser ?? '' }),
         onSaved: () => refreshLeaveViews(),
@@ -432,11 +439,6 @@ export function init() {
         renderWeekGrid();
     });
 
-    // ── AL / sick — element handles and display helpers referenced by the member picker below ──
-    // Declared here, ABOVE the fieldMember change handler, which can fire before initALSection() and
-    // initSickSection() have run. Do not move them inside those init functions (.claude/rules/admin.md).
-    const alMember   = /** @type {HTMLSelectElement} */ (document.getElementById('alMember'));
-    const sickMember = /** @type {HTMLSelectElement} */ (document.getElementById('sickMember'));
     /** Fill (or hide) one card's "Recording for <name>" row — managers and admin only (admin.md says why).
      *  It reads the LIVE `currentIsAdmin`/`currentIsManager`: the in-place sign-in assigns those inside
      *  initAuthorised(), after this module loaded signed out. Empty name ⇒ hidden.
@@ -467,6 +469,8 @@ export function init() {
     function refreshLeaveViews() {
         updateALBanner(); updateALBookedBox(); updateSickBookedBox();
         _refreshAlPreview?.(); _refreshSickPreview?.();
+        // A question already up was asked on the records as they WERE: asked again on these (owner, 16 Dec 2026).
+        _confirmBar.recheck('records');
     }
 
     let lastFieldMember = fieldMember.value;
@@ -475,7 +479,7 @@ export function init() {
      *  lost resetPinned/hideALConfirm, and the booked box's ✕ could delete the previous member's periods.
      *  @param {string} name */
     function _followMember(name) {
-        if (name !== lastFieldMember) _bookedPeriods.resetPinned();   // a year chosen for someone else
+        if (name !== lastFieldMember) { _bookedPeriods.resetPinned(); _landing.drop(); }   // a year, or a landing, for someone else
         lastFieldMember = name;
         lsSet(SELECTED_MEMBER, name);
         _setSelectValue(alMember, name);
@@ -565,7 +569,8 @@ export function init() {
             _followMember(memberName);   // the banner and booked boxes too
             // Align the saved-changes month filter so the new days aren't filtered out.
             const monthFilter = /** @type {HTMLSelectElement} */ (document.getElementById('overridesMonthFilter'));
-            if (monthFilter) monthFilter.value = date.substring(0, 7);
+            // `.value` (a month with no option yet is "All months", still showing the new days), announced (select-sheet-parity 8).
+            if (monthFilter) { monthFilter.value = date.substring(0, 7); monthFilter.dispatchEvent(new Event('input', { bubbles: false })); }
             renderTable();
             renderWeekGrid();
             ensureMemberLoaded(memberName).catch(() => { /* the load path renders its own retry */ });
@@ -586,7 +591,8 @@ export function init() {
         saveAnywayBtn: /** @type {HTMLButtonElement} */ (document.getElementById('alConfirmSaveBtn')),
         cancelBtn:     /** @type {HTMLElement} */ (document.getElementById('alConfirmCancelBtn')),
         activeElement: () => document.activeElement, body: document.body,
-        fallbackOpener: ({ batch, resume }) => batch ? saveBtn : document.getElementById(resume ? 'sickSaveBtn' : 'alSaveBtn'),
+        // Keyed on the ASKER, not on whether it handed a resume: a delete hands one too (shell audit B2).
+        fallbackOpener: ({ owner }) => document.getElementById({ week: 'saveBtn', al: 'alSaveBtn', sick: 'sickSaveBtn', saved: 'listFeedback' }[owner]),
         beforeShow:    holdLine,   // an earlier success line's fade must not take the question down
         isSaveInFlight, onBusy: showError,
         saveBatch:     executeSave,
@@ -597,7 +603,7 @@ export function init() {
         // or the unsaved banner, which sits over the bar and answers it "Keep editing" (admin-confirm-bar.js).
         keyTarget:     document,
         escapeTakenElsewhere: () => document.body.classList.contains('lb-open')
-            || document.getElementById('unsavedBanner')?.style.display === 'flex',
+            || bannerOpen(),
         // Where the keyboard goes after the week's save when its Save is disabled: the receipt, as the sticky bar's.
         receipt:       () => document.getElementById('formFeedback'),
     });
@@ -613,6 +619,11 @@ export function init() {
     function showALConfirm(msg, sub, pendingSave, pendingDelete = [], resume = null, owner, recheck = null) {
         _confirmBar.show({ msg, sub, batch: pendingSave ? { toSave: pendingSave, toDelete: pendingDelete } : null, resume, owner, recheck });
     }
+    /** That form for one card, its question marked as THAT card's. @param {'sick'|'saved'} owner
+     *  @returns {(m: string, sub: string, p: any[]|null, d?: any[], r?: (() => void)|null, rc?: (() => ({ headline: string, detail: string }|null))|null) => void} */
+    const askAs = (owner) => (m, sub, p, d, r, rc) => showALConfirm(m, sub, p, d, r, owner, rc);
+    /** A range card's success: the bottom toast ONLY (owner, 16 Dec 2026) — Change a Shift's line would replace its receipt, and its fade take the week's question down. */
+    const rangeSuccess = (/** @type {string} */ m) => showToast('✓ ' + m);
     // The clerks' allowances landing (or failing) late: a question already up is asked again on them.
     onAllowanceFiguresSettled(() => _confirmBar.recheck());
     /** Take the question down — given a card, only that card's. @param {'week'|'al'|'sick'|'saved'} [onlyFor] */
@@ -635,7 +646,7 @@ export function init() {
         // ONLY the AL picker feeds this: the Absence card has no per-year figure (admin-sick.js).
         setALPickerYear: (/** @type {number} */ y) => { alPickerViewYear = y; },
         getCurrentUser: () => currentUser, showALConfirm, hideALConfirm: () => hideALConfirm('al'), showInChangeAShift,
-        showSuccess, allowance: { state: allowanceFiguresState, whenReady: () => whenAllowanceFigures(), held: allowanceFiguresHeld },
+        showSuccess: rangeSuccess, allowance: { state: allowanceFiguresState, whenReady: () => whenAllowanceFigures(), held: allowanceFiguresHeld },
     })?.updateAlPreview ?? null;
 
     // ── SICK DAYS RECORDING  (logic in admin-sick.js) ──
@@ -643,9 +654,9 @@ export function init() {
         sickMember,
         syncSickMemberDisplay, populateMemberDropdown, lastMember,
         updateSickBookedBox, refreshLeaveViews, getCurrentUser: () => currentUser, showInChangeAShift,
-        showSuccess,   // an absence can take back a day in lieu (admin-sick.js): the bar, as the Absence card's
-        // …and its sixth, the re-check on the clerks' figures arriving, is passed on (admin-confirm-bar.js).
-        showALConfirm: (/** @type {string} */ m, /** @type {string} */ sub, /** @type {any} */ p, /** @type {any[]} */ d, /** @type {any} */ r, /** @type {(() => ({ headline: string, detail: string }|null))|null} */ rc) => showALConfirm(m, sub, p, d, r, 'sick', rc),
+        showSuccess: rangeSuccess,
+        // An absence can take back a day in lieu (admin-sick.js): the bar, as the Absence card's, its re-check passed on.
+        showALConfirm: askAs('sick'),
         hideALConfirm: () => hideALConfirm('sick'),
         allowance: { state: allowanceFiguresState, whenReady: () => whenAllowanceFigures(), held: allowanceFiguresHeld },
     })?.updateSickPreview ?? null;
@@ -777,6 +788,8 @@ export function init() {
             preferredYear: alFigureYear({ pickedFrom: alFrom?.value, pickerViewYear: alPickerViewYear,
                                           shiftDate: fieldDate.value, today: new Date() }),
         });
+        // Records READ and the box still hidden: a deep link's second scroll has nothing to land on (admin-deep-link.js).
+        if (hasOverrideAuthorityFor(alMember.value) && document.getElementById('alBookedBox')?.hidden) _landing.drop();
     }
 
     initCardCollapse('alBookedToggle',      'alBookedBody',   'alBookedChevron');
@@ -811,10 +824,7 @@ export function init() {
     function initAuthorised() {
         // Refresh identity — on the in-place path the module loaded signed-out, so re-read the just-saved
         // session (saveSession ran before onSuccess). No-op re-read on a normal signed-in load.
-        currentSession = getSession();
-        currentUser     = currentSession?.name ?? null;
-        currentIsAdmin   = CONFIG.ADMIN_NAMES.includes(currentUser);
-        currentIsManager = (CONFIG.MANAGER_NAMES || []).includes(currentUser);
+        readIdentity();
         // All dropdowns are now populated — apply permissions then load data
         document.body.classList.add('auth-ready');
         // The page's content is on screen from this line (`.container` is hidden until `auth-ready`).
@@ -832,6 +842,8 @@ export function init() {
             _refreshAlPreview?.();
             _refreshSickPreview?.();
         }
+        // A restored or locked name fired no change: without this the first ✏️ reads as a switch and drops an `?alYear=` pin.
+        lastFieldMember = fieldMember.value;
         // Bulk-bar pills from PILL_TYPES, minus 'other' — deliberately: its flavour is per-row, and a
         // bulk Other ALWAYS failed at save. A bulk flavour sub-selector, never the bare pill, if needed.
         const _bulkPillsContainer = document.getElementById('bulkTypePills');
@@ -856,7 +868,7 @@ export function init() {
             markChanged,
             onEditRow: handleEdit,
             // a Saved Changes delete that lowers an allowance asks first (admin-saved-changes.js)
-            showALConfirm: (/** @type {string} */ m, /** @type {string} */ sub, /** @type {any} */ p, /** @type {any[]} */ d, /** @type {any} */ r, /** @type {(() => ({ headline: string, detail: string }|null))|null} */ rc) => showALConfirm(m, sub, p, d, r, 'saved', rc),
+            showALConfirm: askAs('saved'),
         });
         // Each kept row carries the whole record its row was DRAWN from (readWeekDraft), checked on Restore.
         keepDraftWhenHidden(hasUnsavedChanges, {

@@ -8,7 +8,7 @@
  * stay there.
  */
 import { test, expect } from './fixtures.js';
-import { seedSession, clickInView, seedMemberSession, isTouchProject, scaleText, pastDoubleTap } from './helpers.js';
+import { seedSession, clickInView, seedMemberSession, isTouchProject, scaleText, pastDoubleTap, clippedText } from './helpers.js';
 import { teamMembers, getBaseShift } from '../roster-data.js';
 import { deskAdmin, unfoldBulkBar } from './admin-helpers.js';
 
@@ -963,3 +963,80 @@ test('admin: the small things on a desk — Today\'s word, the Saved Changes tim
     expect(fonts.own, 'the times are in the page\'s typeface').toBe(fonts.page);
     expect(fonts.nums, 'with tabular figures, so they line up').toBe('tabular-nums');
 });
+
+/** Open a row's controls the way a reader does: tick the row where its pills wait for that (a phone), then its pill.
+ *  @param {import('@playwright/test').Locator} row @param {string} pill */
+async function openRow(row, pill) {
+    if (!(await row.locator(pill).isVisible())) await row.locator('.day-cb').check();
+    await row.locator(pill).click();
+}
+
+// WHAT TAB REACHES IS NEVER UNDER THE STICKY WEEK HEADING (Admin drawing audit, 16 Dec 2026; WCAG 2.2 2.4.11, Focus Not
+// Obscured). Going back with Shift+Tab, the browser scrolled each pill and time box only as far as the window's top, where
+// the sticky heading stood over it: fifteen controls at 375px, four at 1280px. Forwards was always clear (the Unsaved bar's
+// scroll padding). The page's scroll padding at the top is now the heading's measured height (admin.css → "WHAT TAB
+// REACHES"). Every stop of the week, both ways, against where the heading actually is at that moment.
+for (const size of [{ width: 375, height: 812 }, { width: 1280, height: 800 }]) {
+    test(`admin: every Tab stop in the week lands clear of the sticky week heading, both ways, at ${size.width}px`, async ({ page }, info) => {
+        test.skip(isTouchProject(info), 'a keyboard');
+        await deskAdmin(page, size);
+        // The tallest rows and the most stops: a Shift row's time boxes, an Other row's chips and tick.
+        const rows = page.locator('#weekGrid .week-panel .day-row');
+        await openRow(rows.nth(1), '.pill-shift');
+        await openRow(rows.nth(2), '.pill-other');
+        await expect(rows.nth(2).locator('.other-rdw-label')).toBeVisible();
+        /** Press `key` until focus leaves the week's rows at `until`, and name every stop the heading stood over. @param {string} key @param {string} until */
+        const walk = async (key, until) => {
+            const under = [];
+            let stops = 0, stuck = 0;
+            for (let i = 0; i < 150; i++) {
+                await page.keyboard.press(key);
+                const r = await page.evaluate(async (end) => {
+                    // Where the stop LANDS, not where it is at the keypress: Safari brings a text box into view on a later
+                    // update (measured: under the heading at once, clear of it 16ms to over 150ms later on a loaded
+                    // machine). So a stop under the heading is read again for up to a second before it counts.
+                    const head = /** @type {HTMLElement} */ (document.querySelector('#change-shift .selectors'));
+                    const isUnder = () => { const a = document.activeElement; return !!a && a.getBoundingClientRect().top < head.getBoundingClientRect().bottom - 1; };
+                    for (let i = 0; i < 20 && isUnder(); i++) await new Promise(f => setTimeout(f, 50));
+                    const el = /** @type {HTMLElement} */ (document.activeElement);
+                    if (!el || el.closest(end)) return { done: true };
+                    if (!el.closest('#change-shift') || el.closest('.selectors')) return { done: false, skip: true };
+                    const b = el.getBoundingClientRect(), h = head.getBoundingClientRect();
+                    return { done: false, skip: false, sticky: getComputedStyle(head).position === 'sticky', stuck: window.scrollY > 0 && h.top <= 1,
+                        under: b.top < h.bottom - 1, id: `${el.className.split(' ')[0] || el.tagName}@${el.closest('.day-row')?.getAttribute('data-date') ?? '-'}` };
+                }, until);
+                if (r.done) break;
+                if (r.skip) continue;
+                expect(r.sticky, 'premise: the heading is sticky for an admin').toBe(true);
+                stops++;
+                if (r.stuck) stuck++;
+                if (r.under) under.push(r.id);
+            }
+            return { under, stops, stuck };
+        };
+        await page.locator('#saveBtn').focus();
+        const back = await walk('Shift+Tab', '#change-shift .selectors');
+        expect(back.stops, 'premise: the walk back crossed the rows').toBeGreaterThanOrEqual(10);
+        expect(back.stuck, 'premise: the heading was stuck over the page on the way back').toBeGreaterThan(0);
+        expect(back.under, 'Shift+Tab: no stop under the heading').toEqual([]);
+        const fwd = await walk('Tab', '#saveBtn');
+        expect(fwd.stops, 'premise: the walk forwards crossed the rows').toBeGreaterThanOrEqual(10);
+        expect(fwd.under, 'Tab: no stop under the heading').toEqual([]);
+    });
+}
+
+// NO WORDS CUT INSIDE A CARD AT LARGER TEXT ON A NARROW PHONE (Admin drawing audit, 16 Dec 2026). `tooWide` (the large-text
+// tests in pages.spec.js) is card-level by design, so it never saw "Pay as Rest Day Working (RDW)" cut at "Pay as Rest Day
+// Working (" by the card's `overflow` at 320px and 1.5×, or 360px and 2×. An Other row is open: its tick is the longest
+// unbreakable line the week draws.
+for (const [width, k] of /** @type {const} */ ([[320, 1.5], [360, 2]])) {
+    test(`admin: at ${k}× text on a ${width}px phone no words inside a card are cut, an Other row open`, async ({ page }) => {
+        await deskAdmin(page, { width, height: 800 });
+        const row = page.locator('#weekGrid .week-panel .day-row:not([data-spare-only="1"])').filter({ has: page.locator('.pill-other:not([disabled])') }).first();
+        await openRow(row, '.pill-other');
+        await expect(row.locator('.other-rdw-label')).toBeVisible();
+        expect(await clippedText(page), 'premise: nothing is cut at the normal size').toEqual([]);
+        await scaleText(page, k);
+        expect(await clippedText(page), `words cut at ${k}× text`).toEqual([]);
+    });
+}

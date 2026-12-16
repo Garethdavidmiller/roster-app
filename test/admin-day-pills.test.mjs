@@ -21,7 +21,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { restrictDayPills } from '../admin-day-pills.js';
 import { _activateRow, prefillRow } from '../admin-week-row-state.js';
-import { PILL_TYPES, TYPES } from '../admin-shift-types.js';
+import { PILL_TYPES, TYPES, pillName } from '../admin-shift-types.js';
 import { OTHER_FLAVOURS } from '../override-utils.js';
 import { CARD_TIPS } from '../admin-tips.js';
 
@@ -189,6 +189,35 @@ describe('before the start date: nothing at all', () => {
             }
         }
     });
+});
+
+// WCAG 2.5.3 LABEL IN NAME, FOR A PILL TURNED OFF TOO (drawing audit, 16 Dec 2026): "Annual Leave — unavailable on
+// Sundays" and "Rest Day Working — unavailable before the start date" dropped the "AL" and "RDW" the pill shows, so a
+// voice user saying what they see reached nothing. Every name a day gives a pill starts as the enabled pill's does.
+describe('a pill turned off keeps what it shows in its name', () => {
+    const days = /** @type {const} */ ([['a Sunday', { sunday: true, beforeStart: false }],
+        ['before the start date', { sunday: false, beforeStart: true }],
+        ['Christmas Day', { sunday: false, beforeStart: false, christmas: 'Christmas Day' }],
+        ['a Christmas Sunday', { sunday: true, beforeStart: false, christmas: 'Boxing Day' }]]);
+    for (const [what, day] of days) {
+        test(what, () => {
+            const row = drawRow();
+            restrictDayPills(row, day);
+            let renamed = 0;
+            for (const t of PILL_TYPES) {
+                const name = pill(row, t).getAttribute('aria-label');
+                if (name === null) continue;
+                renamed++;
+                assert.ok(name.startsWith(`${pillName(t)} — `), `${t}: "${name}" starts with the pill's own name, "${pillName(t)}"`);
+                assert.match(name, new RegExp(`(^|\\s)${TYPES[t].pill}(\\W|$)`), `${t}: "${name}" holds what the pill shows, "${TYPES[t].pill}"`);
+            }
+            assert.ok(renamed > 0, 'premise: the day renamed some pill');
+            for (const c of chips(row)) {
+                const name = c.getAttribute('aria-label');
+                if (name !== null) assert.ok(name.startsWith(c.textContent), `${c.dataset.flavour}: "${name}"`);
+            }
+        });
+    }
 });
 
 describe('an ordinary day', () => {

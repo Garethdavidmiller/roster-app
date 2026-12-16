@@ -35,7 +35,7 @@
  * caller passes as `christmasDayName` for every row, so the Sunday branch below never sees either day.
  */
 
-import { TYPES } from './admin-shift-types.js';
+import { pillName } from './admin-shift-types.js';
 
 /**
  * Turn off what `row`'s day cannot take, and say why on each control turned off.
@@ -46,7 +46,10 @@ import { TYPES } from './admin-shift-types.js';
 export function restrictDayPills(row, { sunday, beforeStart, christmas = null }) {
     /**
      * Disabled buttons drop out of the tab order, so the reason goes in the accessible name — and in a line
-     * in the row, for sighted readers (never a `title`, a hover surface no phone shows).
+     * in the row, for sighted readers (never a `title`, a hover surface no phone shows). THE NAME STARTS WITH
+     * WHAT THE PILL SHOWS (WCAG 2.5.3 Label in Name; drawing audit, 16 Dec 2026): `pillName`, as an enabled
+     * pill is named — "AL, Annual Leave — unavailable…", never "Annual Leave — …", which dropped the "AL" a
+     * voice user says.
      *  @param {Element|null} el @param {string} label
      */
     const off = (el, label) => {
@@ -57,31 +60,31 @@ export function restrictDayPills(row, { sunday, beforeStart, christmas = null })
     if (beforeStart) {
         row.querySelectorAll('.type-pill-btn').forEach(p => {
             const t = /** @type {HTMLElement} */ (p).dataset.type ?? '';
-            off(p, `${TYPES[t]?.label ?? t} — unavailable before the start date`);
+            off(p, `${pillName(t)} — unavailable before the start date`);
         });
         return;
     }
     // Rule: see CLAUDE.md — "Sundays are non-contracted" (layer 1: disable pills in week grid). admin-day-pills.test.mjs fails if either disable goes.
     if (sunday) {
-        off(row.querySelector('.pill-annual_leave'), 'Annual Leave — unavailable on Sundays (not a contracted day)');
-        off(row.querySelector('.pill-sick'), 'Absent — unavailable on Sundays (not a contracted day)');
+        off(row.querySelector('.pill-annual_leave'), `${pillName('annual_leave')} — unavailable on Sundays (not a contracted day)`);
+        off(row.querySelector('.pill-sick'), `${pillName('sick')} — unavailable on Sundays (not a contracted day)`);
         // A worked Sunday is always Rest Day Working (RDW), never a plain shift — Sundays are uncontracted,
         // so any Sunday work is overtime (the roster upload promotes Sunday shift → rdw for the same reason).
         // A Sunday saved as 'shift' draws an ordinary worked badge and the pay calculator's Sunday-overtime
         // pre-fill misses it, under-counting pay.
-        off(row.querySelector('.pill-shift'), 'Shift — unavailable on Sundays; record Sunday work as Rest Day Working (RDW)');
+        off(row.querySelector('.pill-shift'), `${pillName('shift')} — unavailable on Sundays; record Sunday work as Rest Day Working (RDW)`);
     }
     if (christmas) {
         // Neither an Other day nor a Spare turn is left, so the pill itself is off — and every chip behind
         // it, because the pill can be ON again for one act, removing a record saved before (`_onToRemove`,
         // admin-week-row-state.js), and its strip must offer nothing new.
-        off(row.querySelector('.pill-other'), `Other — unavailable on ${christmas}: no Other day or Spare turn`);
+        off(row.querySelector('.pill-other'), `${pillName('other')} — unavailable on ${christmas}: no Other day or Spare turn`);
         row.querySelectorAll('.other-flavour-btn').forEach(b =>
             off(b, `${(b.textContent ?? '').trim()} — unavailable on ${christmas}`));
     } else if (sunday) {
         const where = 'on Sundays';
         row.dataset.spareOnly = '1';
-        row.querySelector('.pill-other')?.setAttribute('aria-label', `Other — only Spare ${where}`);
+        row.querySelector('.pill-other')?.setAttribute('aria-label', `${pillName('other')} — only Spare ${where}`);
         row.querySelectorAll('.other-flavour-btn:not([data-flavour="SPARE"])').forEach(b =>
             off(b, `${(b.textContent ?? '').trim()} — unavailable ${where}`));
     }

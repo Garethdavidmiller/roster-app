@@ -22,8 +22,8 @@ import { isRestShift, isBeforeMemberStart, nextLeaveYear, shouldReplaceOverride 
 import { WORKED_OVERRIDE_TYPES } from './admin-shift-types.js';
 import { swapDecisionDates, restDayLeaveDates, rangeWriteDates, absenceHiddenDates, replacedTypeOnWrite } from './al-swapped-days.js';
 import { consumesEntitlement, countedAlDates, entitlementFor, isWorkingDate, winningEntriesOfType, lowersAllowance,
-    spareWeekDays } from './al-entitlement.js';
-import { isChristmasClosureDate, allowanceYearsOf } from './christmas-leave.js';
+    spareWeekDays, allowanceYearsReached } from './al-entitlement.js';
+import { isChristmasClosureDate } from './christmas-leave.js';
 import { carriedFrom, leaveYearOf } from './leave-year.js';
 
 /**
@@ -440,14 +440,16 @@ export function projectAlOverage({ member, memberName, overrides, consuming, aft
     // leave a member over with nothing booked in the same save. LOWERS, not moves: recording the work RAISES
     // the allowance, and a save that spends nothing and leaves a member better off must not tell them they
     // will be "1 day over". A year this save spends in is checked above whichever way its allowance went. A
-    // changed record touches every year it can reach (`allowanceYearsOf`): its own, and for a Boxing Day the
-    // NEXT year too, whose allowance holds that day's lieu (owner, 15 Nov 2026).
+    // changed record touches every year it can reach: its own, and for a Boxing Day the NEXT year too, whose
+    // allowance holds that day's lieu (owner, 15 Nov 2026) — AND THE REST OF THE CHAIN (`allowanceYearsReached`):
+    // December leave that moves one year's day in lieu back can take a day from the year after next (admin
+    // audit, 16 Dec 2026: a day booked in December 2028 left 2030 one over, and no bar was raised).
     const before = new Set(overrides), later = new Set(after);
     const changed = [
         ...after.filter(o => o && o.memberName === member.name && !before.has(o)),
         ...overrides.filter(o => o && o.memberName === member.name && !later.has(o)),
     ];
-    for (const y of new Set(changed.flatMap(o => allowanceYearsOf(member, String(o.date)).map(String)))) {
+    for (const y of allowanceYearsReached(member, changed.map(o => String(o.date)), [overrides, after]).map(String)) {
         const was = entitlementFor(member, y, overrides), now = entitlementFor(member, y, after);
         if (was !== null && now !== null && now < was) yearSet.add(y);
     }

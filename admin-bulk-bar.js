@@ -140,35 +140,30 @@ export function initBulkBar(deps) {
     }
 
     /**
-     * Deselect one out-of-selection row for the bulk tick buttons. Three cases:
+     * Deselect one out-of-selection row for the bulk tick buttons, which ONLY TICK DAYS — they never unstage an
+     * edit, and so never mark the week changed. Three cases:
      *  · UNTOUCHED prefilled row (existingId + prefilled-existing): visually uncheck only —
      *    _deactivateRow would clear dataset.type and stage a DELETE of the saved doc.
-     *  · EDITED saved-override row (existingId, prefilled class removed): leave the checkbox
-     *    CHECKED and the edit staged — unchecked while the collector still saves the edit, the box
-     *    would lie, and deactivating would stage a silent delete. The bulk buttons only tick days;
-     *    they never unstage an edit.
-     *  · Plain staged row (no existingId): deactivate. Returns true when staged state actually
-     *    changed (drives _markChanged, which must not fire for mere ticking).
+     *  · EDITED row — a saved record changed (existingId, prefilled class removed) or a change staged on an
+     *    empty day (dataset.type): leave the checkbox CHECKED and the edit staged. Unchecked while the collector
+     *    still saves it, the box would lie; deactivated, a saved row stages a silent delete and an empty day's
+     *    staged change is thrown away (records audit B2, 16 Dec 2026: Mon–Fri un-staged a Saturday's RDW).
+     *  · Plain ticked row, nothing staged: deactivate (untick, clear any times typed).
      * @param {HTMLElement} row @param {HTMLInputElement} checkbox
-     * @returns {boolean} staged state changed
      */
     function _bulkDeselectRow(row, checkbox) {
-        if (row.dataset.existingId) {
-            if (row.classList.contains('prefilled-existing')) {
-                checkbox.checked = false;
-                row.classList.remove('selected');
-            }
-            return false;   // edited row: untouched (checkbox stays ticked, edit stays staged)
+        if (row.dataset.existingId && row.classList.contains('prefilled-existing')) {
+            checkbox.checked = false;
+            row.classList.remove('selected');
+            return;
         }
-        const hadStaged = !!row.dataset.type;
+        if (row.dataset.existingId || row.dataset.type) return;   // an edit: ticked, and still staged
         _deactivateRow(row, checkbox, row.querySelectorAll('.type-pill-btn'),
             /** @type {HTMLInputElement|null} */ (row.querySelector('.day-start')),
             /** @type {HTMLInputElement|null} */ (row.querySelector('.day-end')));
-        return hadStaged;
     }
 
     document.getElementById('bulkSelMonFri')?.addEventListener('click', () => {
-        let stagedChanged = false;
         weekGrid?.querySelectorAll('.day-row').forEach(rowEl => {
             const row      = /** @type {HTMLElement} */ (rowEl);
             const dayIdx   = parseISODate((row.dataset.date ?? '')).getDay();
@@ -178,16 +173,14 @@ export function initBulkBar(deps) {
                 checkbox.checked = true;
                 if (!row.dataset.type) row.classList.add('selected');
             } else {
-                stagedChanged = _bulkDeselectRow(row, checkbox) || stagedChanged;
+                _bulkDeselectRow(row, checkbox);
             }
         });
-        // Only when staged state changed — ticking stages nothing, and a false flag freezes the week swipe.
-        if (stagedChanged) _deps.markChanged();
+        // No _markChanged: ticking stages nothing, and a false flag freezes the week swipe.
         _deps.recount();
     });
 
     document.getElementById('bulkSelWorking')?.addEventListener('click', () => {
-        let stagedChanged = false;
         const memberName = /** @type {HTMLSelectElement|null} */ (document.getElementById('fieldMember'))?.value;
         const member = memberName ? teamMembers.find(m => m.name === memberName) : null;
         // Priority-correct, once: manual beats roster_import per date.
@@ -203,11 +196,10 @@ export function initBulkBar(deps) {
                 checkbox.checked = true;
                 if (!row.dataset.type) row.classList.add('selected');
             } else {
-                stagedChanged = _bulkDeselectRow(row, checkbox) || stagedChanged;   // see bulkSelMonFri
+                _bulkDeselectRow(row, checkbox);
             }
         });
-        if (stagedChanged) _deps.markChanged();
-        _deps.recount();
+        _deps.recount();   // no _markChanged: see bulkSelMonFri
     });
 
     document.getElementById('bulkSelAll')?.addEventListener('click', () => {

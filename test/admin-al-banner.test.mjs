@@ -16,8 +16,9 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createAlBanner } from '../admin-al-banner.js';
-import { alPosition } from '../al-entitlement.js';
-import { formatISO } from '../roster-data.js';
+import { alPosition, consumesEntitlement } from '../al-entitlement.js';
+import { formatISO, CONFIG, getBaseShift } from '../roster-data.js';
+import { isChristmasLeaveDay } from '../christmas-leave.js';
 
 const NAME = 'A. Invented';
 const MEMBER = { name: NAME, role: 'CEA', rosterType: 'main', currentWeek: 1 };
@@ -40,19 +41,20 @@ function fakePage() {
 
 /**
  * A banner over the stand-in page.
- * @param {{ name?: string|null, read?: boolean, known?: boolean, state?: 'loaded'|'checking'|'stale'|'unchecked', line?: string|null, member?: object }} [o]
+ * @param {{ name?: string|null, read?: boolean, known?: boolean, state?: 'loaded'|'checking'|'stale'|'unchecked', line?: string|null, member?: object,
+ *           overrides?: any[], shiftDate?: string }} [o]
  */
-function bannerFor({ name = NAME, read = true, known = true, state = 'loaded', line = null, member = MEMBER } = {}) {
+function bannerFor({ name = NAME, read = true, known = true, state = 'loaded', line = null, member = MEMBER, overrides = [], shiftDate = SHIFT_DATE } = {}) {
     const page = fakePage();
     const calls = { refresh: 0, /** @type {any[]} */ sheetLine: [] };
     const banner = createAlBanner({
         doc: page.doc,
         getMemberName: () => name,
         memberFor: (n) => (known && n === NAME ? member : undefined),
-        getShiftDate: () => SHIFT_DATE,
+        getShiftDate: () => shiftDate,
         getPickerViewYear: () => null,
         hasAuthority: (n) => read && n === NAME,
-        getOverrides: () => [],
+        getOverrides: () => overrides,
         leaveYearPanel: { refresh: () => { calls.refresh++; } },
         allowance: { state: () => state, held: () => false, sheetLine: (k) => { calls.sheetLine.push(k); return line; } },
     });
@@ -131,5 +133,43 @@ describe('a read member: the figures are alPosition\'s, for the year on screen',
         loaded.els.get('alBannerUnchecked').hidden = false;
         loaded.update();
         assert.equal(loaded.els.get('alBannerUnchecked').hidden, true);
+    });
+
+    // Audit test gap (16 Dec 2026): `warnEl.hidden = remaining > 0` survived `>= 0` — "Allowance used up" was pinned nowhere.
+    test('a year used to the last day says "Allowance used up"; one day short says nothing; one over says so', () => {
+        /** @param {number} n the first `n` costing days of 2026 as leave (no Spare day: its week's cap is its own test) */
+        const leaveDays = (n) => {
+            const out = [];
+            for (const d = new Date(2026, 1, 2, 12); out.length < n; d.setDate(d.getDate() + 1)) {
+                if (consumesEntitlement(MEMBER, formatISO(d), new Map()) && getBaseShift(MEMBER, d) !== 'SPARE') out.push({ id: `l${out.length}`, memberName: NAME, date: formatISO(d), type: 'annual_leave', value: 'AL' });
+            }
+            return out;
+        };
+        const ent = /** @type {number} */ (alPosition({ overrides: [], member: MEMBER, year: '2026', todayStr: formatISO(new Date()) }).entitlement);
+        const warn = (/** @type {number} */ n) => { const b = bannerFor({ overrides: leaveDays(n) }); b.update(); return b.els.get('alBannerWarn'); };
+        assert.deepEqual([warn(ent).hidden, warn(ent).textContent], [false, 'Allowance used up']);
+        assert.equal(warn(ent - 1).hidden, true);
+        assert.deepEqual([warn(ent + 1).hidden, warn(ent + 1).textContent], [false, '1 over allowance']);
+    });
+
+    // O2 (admin audit, 16 Dec 2026): "allowance when last checked: N days" names the CLERKS' figure, and the sheet
+    // never holds a Boxing Day day in lieu — so N is the allowance without it, one less than the banner's own figure.
+    test('the allowance the sheet line names is the clerks\' — without the Boxing Day day in lieu', () => {
+        let member = null;
+        for (let w = 1; w <= CONFIG.MAIN_ROSTER_WEEKS && !member; w++) {
+            const m = { ...MEMBER, currentWeek: w };
+            if (isChristmasLeaveDay(m, new Date(2026, 11, 26))) member = m;
+        }
+        assert.ok(member, 'premise: a week of the main line due at work on Boxing Day 2026');
+        const worked = { id: 'w', memberName: NAME, date: '2026-12-26', type: 'shift', value: '06:00-14:00', createdAt: { seconds: 1 } };
+        const b = bannerFor({ member, state: 'stale', line: 'held', overrides: [worked], shiftDate: '2027-06-09' });
+        b.update();
+        const shown = Number(b.els.get('alBannerEntitlement').textContent);
+        assert.equal(b.calls.sheetLine[0].entitlement, shown - 1, 'the day in lieu is not the clerks\'');
+        assert.equal(b.calls.sheetLine[0].entitlement, 32, 'a plain CEA’s 32');
+        // CONTROL: with no day in lieu the two figures are one.
+        const plain = bannerFor({ member, state: 'stale', line: 'held', shiftDate: '2027-06-09' });
+        plain.update();
+        assert.equal(String(plain.calls.sheetLine[0].entitlement), plain.els.get('alBannerEntitlement').textContent);
     });
 });
