@@ -1484,6 +1484,10 @@ test('admin: a 13-hour shift, and a 9-hour rest between two, are refused at Save
         await day(d).locator('.type-pill-btn[data-type="shift"]').click();
         await day(d).locator('.day-start').fill(from);
         await day(d).locator('.day-end').fill(to);
+        // LEAVE THE BOX before Save. Under Playwright's iPhone emulation (WebKit, touch) the first tap on Save while a
+        // time box holds focus never reaches the button — on main as well, and not in desktop Safari. Whether a real
+        // iPhone does the same is not yet known; this test is about the 12-hour rules, so it does not depend on it.
+        await day(d).locator('.day-end').blur();
     };
     await stage('2026-09-09', '06:00', '19:00');
     await page.locator('#saveBtn').click();
@@ -1492,6 +1496,7 @@ test('admin: a 13-hour shift, and a 9-hour rest between two, are refused at Save
 
     await day('2026-09-09').locator('.day-start').fill('07:00');   // 07:00–15:00: 9 hours after the day before ends at 22:00
     await day('2026-09-09').locator('.day-end').fill('15:00');
+    await day('2026-09-09').locator('.day-end').blur();
     await stage('2026-09-08', '14:00', '22:00');
     await page.locator('#saveBtn').click();
     await expect(page.locator('#formFeedback')).toContainText(
