@@ -134,9 +134,11 @@ export function initTransferCard() {
         const member = memberName();
         if (!summaryEl) return;
         if (!member) {
-            // A session IS signed in (the page's guard), so this is a session name no longer on the roster (a
-            // leaver, a rename): `pcPrefix()` stays the bare `myb_pc_` and every control here would act
-            // across EVERY member on the device. Say what is wrong rather than "sign in".
+            // THE SECOND LOCK, not the live path: paycalc-app.js's `startPage` refuses a session name the roster
+            // does not hold (a leaver, a rename) before this card exists, so no page load reaches here today
+            // (storage audit D6, 16 Dec 2026). Kept because, were it reached, `pcPrefix()` would be the bare
+            // `myb_pc_` and every control here would act across EVERY member on the device. It says what is
+            // wrong rather than "sign in".
             summaryEl.textContent = "This device can’t tell whose pay data is saved here, so saving and "
                 + 'restoring are turned off. Contact the admin.';
             paintInventory([]);

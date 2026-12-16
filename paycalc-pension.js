@@ -32,9 +32,15 @@
  * Refuses whole rather than in part: one malformed entry discards the lot, because a timeline
  * missing its middle change reads as a perfectly valid timeline that says something else.
  *
+ * Redundant changes are COLLAPSED here as `withPensionChange` collapses them (pay audit, 16 Dec 2026):
+ * two outs in a row, from restored or hand-edited data, read the same payslip by payslip, but Settings
+ * showed the spell starting at the SECOND, and moving that start then left the first one standing —
+ * still out from the earlier payslip with the control saying otherwise. Collapsing keeps every
+ * payslip's answer (`isOptedOutAt`) exactly as it was.
+ *
  * @param {string|null|undefined} raw JSON as stored, or null when the key is absent.
- * @returns {PensionChange[]} ascending by `from`, at most one change per payslip. Empty on
- *   anything unreadable.
+ * @returns {PensionChange[]} ascending by `from`, at most one change per payslip, each a real change of
+ *   state. Empty on anything unreadable.
  */
 export function parsePensionTimeline(raw) {
     if (!raw) return [];
@@ -53,7 +59,24 @@ export function parsePensionTimeline(raw) {
         out.push({ from, out: entry.out });
     }
     out.sort((a, b) => a.from - b.from);
-    return out;
+    return collapseRedundant(out);
+}
+
+/**
+ * Drop every change equal to the state immediately before it (the start is contributing, rule 1): such a
+ * change carries no information, and the spell controls read the LAST change as the spell's start.
+ * @param {PensionChange[]} sorted ascending by `from` @returns {PensionChange[]}
+ */
+function collapseRedundant(sorted) {
+    /** @type {PensionChange[]} */
+    const collapsed = [];
+    let state = false;
+    for (const change of sorted) {
+        if (change.out === state) continue;
+        collapsed.push(change);
+        state = change.out;
+    }
+    return collapsed;
 }
 
 /** @param {PensionChange[]} timeline @returns {string} */
@@ -100,17 +123,8 @@ export function withPensionChange(timeline, pNum, out) {
     const kept = timeline.filter(c => c.from !== pNum);
     kept.push({ from: pNum, out });
     kept.sort((a, b) => a.from - b.from);
-    // Collapse: drop any change equal to the state immediately before it. Runs after the insert so
-    // a re-tick of an existing state disappears rather than being stored twice.
-    /** @type {PensionChange[]} */
-    const collapsed = [];
-    let state = false;
-    for (const change of kept) {
-        if (change.out === state) continue;
-        collapsed.push(change);
-        state = change.out;
-    }
-    return collapsed;
+    // Collapse after the insert, so a re-tick of an existing state disappears rather than being stored twice.
+    return collapseRedundant(kept);
 }
 
 /**

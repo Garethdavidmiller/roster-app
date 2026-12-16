@@ -297,6 +297,63 @@ test("paycalc: another member's backup is refused and writes nothing", async ({ 
     expect(await page.evaluate(() => localStorage.getItem('myb_pc_ssilva_p16'))).toBeNull();
 });
 
+// ── A BACKUP WITH NO OWNER RECORDED (storage audit T1/O2, 16 Dec 2026) ─────────────────────────────────
+// The one case whose owner cannot be told, so the only guard on "whose figures are these?" is the
+// question — and skipping it (`if (res.unnamespaced)` → `if (false)`) left every test green. A backup
+// from before the app recorded its owner also carries the member-level Year to Date pair, which the
+// restore re-keys to a key nothing reads until the next load re-homes it (storage audit B1).
+const OWNERLESS = JSON.stringify({
+    format: 'myb-paycalc-backup', version: 1, member: '',
+    data: { myb_pc_code: '1257L', myb_pc_ytd_pay: '12000.00', myb_pc_ytd_tax: '1500.00' },
+});
+
+test('paycalc: a backup with no owner recorded asks whose it is, and Cancel writes nothing', async ({ page }) => {
+    await seedSession(page, 'G. Miller');
+    await page.addInitScript(PT_QUIET);
+    await page.goto('/paycalc.html#payTransferCard');
+    await expect(page.locator('#payTransferBody')).toHaveClass(/open/);
+    await page.evaluate(() => localStorage.setItem('myb_pc_gmiller_code', 'K100'));   // what a restore would replace
+    const before = await page.evaluate(() => JSON.stringify(Object.fromEntries(
+        Object.keys(localStorage).filter(k => k.startsWith('myb_pc_')).sort().map(k => [k, localStorage.getItem(k)]))));
+
+    await page.locator('#ptPaste').fill(OWNERLESS);
+    await page.locator('#ptPasteGo').click();
+    const ask = page.locator('.dialog-overlay').last();
+    await expect(ask.locator('.dialog-title')).toHaveText('Whose backup is this?');
+    await expect(ask.locator('.dialog-btn-confirm')).toHaveText('Restore as mine');
+    await ask.locator('.dialog-btn-cancel').click();
+
+    await expect(page.locator('#ptStatus')).toHaveText('Nothing was changed.');
+    // Cancel ENDS it: no "Replace my pay data" question follows, waiting for a second tap to write.
+    await expect(page.locator('.dialog-overlay.open'), 'a question followed the Cancel').toHaveCount(0);
+    const after = await page.evaluate(() => JSON.stringify(Object.fromEntries(
+        Object.keys(localStorage).filter(k => k.startsWith('myb_pc_')).sort().map(k => [k, localStorage.getItem(k)]))));
+    expect(after, 'Cancel on "Whose backup is this?" wrote something').toBe(before);
+});
+
+test('paycalc: an ownerless backup restored as mine brings its Year to Date figures to the per-year keys', async ({ page }) => {
+    await seedSession(page, 'G. Miller');
+    await page.addInitScript(PT_QUIET);
+    await page.goto('/paycalc.html#payTransferCard');
+    await expect(page.locator('#payTransferBody')).toHaveClass(/open/);
+    await page.evaluate(() => localStorage.setItem('myb_pc_gmiller_code', 'K100'));
+
+    await page.locator('#ptPaste').fill(OWNERLESS);
+    const reloaded = page.waitForEvent('load');
+    await page.locator('#ptPasteGo').click();
+    await page.locator('.dialog-overlay').last().locator('.dialog-btn-confirm').click();   // "Restore as mine"
+    const replace = page.locator('.dialog-overlay').last();
+    await expect(replace.locator('.dialog-btn-confirm')).toHaveText('Replace my pay data');
+    await replace.locator('.dialog-btn-confirm').click();
+    await reloaded;
+    // The reload's migrations moved the pair to the 2025/26 keys the Year to Date card reads.
+    const got = await page.evaluate(() => ({
+        pay: localStorage.getItem('myb_pc_gmiller_ytd_pay_2025_26'), tax: localStorage.getItem('myb_pc_gmiller_ytd_tax_2025_26'),
+        strandedPay: localStorage.getItem('myb_pc_gmiller_ytd_pay'), code: localStorage.getItem('myb_pc_gmiller_code'),
+    }));
+    expect(got).toEqual({ pay: '12000.00', tax: '1500.00', strandedPay: null, code: '1257L' });
+});
+
 test('paycalc: an unidentifiable member cannot back up or restore', async ({ page }) => {
     // A session name that is no longer on the roster (a leaver, a rename). getLoggedMember()
     // returns null, so the per-member namespace never activates and pcPrefix() falls back to the

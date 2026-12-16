@@ -71,7 +71,7 @@ mock.module('../paycalc-roster-suggestions.js', {
 });
 
 const { fillFromRoster, snapKey, _restoreRosterSuggested, _applyRosterSuggestion, _confBadge, updateRosterHint, recordCalendarFigures,
-    updateJoinerNotice, fillCategoryFromRoster } = await import('../paycalc-roster-hint.js');
+    updateJoinerNotice, fillCategoryFromRoster, refreshFromCalendarInBackground } = await import('../paycalc-roster-hint.js');
 // The REAL roster array and period grid, for the joiner-notice block (a synthetic joiner is pushed
 // for one case and popped straight after).
 const { teamMembers } = await import('../roster-data.js');
@@ -667,5 +667,200 @@ describe('the card and the fill ask about the payslip on screen, not the last on
         updateRosterHint();
         assert.equal(_els.rosterHintBar.style.display, 'none',
             "another payslip's answer was drawn as this one's \"none\", offering to clear its 7h of bank holiday");
+    });
+});
+
+// ── THE BACKGROUND REFRESH A PERIOD CHANGE STARTS (periods audit B1 and G7, 16 Dec 2026) ─────────────
+//
+// `refreshFromCalendarInBackground` had no unit test at all: not its switched-payslip guard, the
+// in-flight-edit and corrupt-blob guards, nor the clear. And the clear was incomplete: it asked the
+// engine raw, so when the calendar's COMPLETE answer was "no special-rate day at all" (null), a stale gold
+// figure — an RDW deleted in Admin after the payslip was filled — stayed on screen and in the £, while the
+// card hid itself (RDW is not one Replace may clear) and nothing said the calendar now disagreed.
+describe('the background refresh a period change starts', () => {
+    const P58 = /** @type {any} */ (getPeriods().find((/** @type {any} */ x) => x.num === 58));
+    /** A payslip on screen holding a gold 8h RDW restored from the snapshot. */
+    function staleGoldRdw() {
+        setupDom('58');
+        for (const id of HM_IDS) _els[id] = input();
+        _els.rdwH.value = '8'; _els.rdwH.classList.add('roster-suggested');
+    }
+    /** @type {number} */ let _calcs = 0;
+    /** @param {{ touched?: boolean, corrupt?: boolean }} [o] */
+    const coord = ({ touched = false, corrupt = false } = {}) => ({
+        calculate: () => { _calcs++; }, touchedSinceFetch: () => touched, loadWasCorrupt: () => corrupt });
+    beforeEach(() => { _calcs = 0; });
+
+    test('the calendar\'s complete "none" takes a stale gold figure off the screen, and the £ is recalculated', async () => {
+        staleGoldRdw();
+        _suggestion = () => null;                  // the engine's "no special-rate day" on this payslip
+        const run = refreshFromCalendarInBackground(P58, 'G. Miller', coord());
+        _resolveFetch('loaded');
+        await run;
+        assert.equal(_els.rdwH.value, '', 'a stale gold 8h RDW survived the calendar\'s complete answer "none", and was priced');
+        assert.equal(_els.rdwH.classList.contains('roster-suggested'), false);
+        assert.equal(_calcs, 1, 'the take-home was not recalculated without it');
+        assert.deepEqual([..._store.keys()], [], 'the refresh is display-only: it wrote nothing (invariant 11)');
+    });
+
+    test('…but never on the usual pattern alone, where the missing record may be exactly these hours', async () => {
+        staleGoldRdw();
+        _suggestion = () => null;
+        const run = refreshFromCalendarInBackground(P58, 'G. Miller', coord());
+        _resolveFetch('base-only');
+        await run;
+        assert.equal(_els.rdwH.value, '8');
+        // …nor where the usual pattern does have another special day, so the answer is not null.
+        staleGoldRdw();
+        _suggestion = () => ({ satH: 8, satM: 0, satCount: 1, days: [], rdwH: 0, rdwM: 0 });
+        const again = refreshFromCalendarInBackground(P58, 'G. Miller', coord());
+        _resolveFetch('base-only');
+        await again;
+        assert.equal(_els.rdwH.value, '8', 'cleared on the usual pattern, which cannot know about a recorded RDW');
+        assert.equal(_els.satH.value, '8', 'premise: the pattern\'s Saturday filled');
+    });
+
+    test('…and never a figure the member typed', async () => {
+        staleGoldRdw();
+        _els.rdwH.classList.remove('roster-suggested');
+        _suggestion = () => null;
+        const run = refreshFromCalendarInBackground(P58, 'G. Miller', coord());
+        _resolveFetch('loaded');
+        await run;
+        assert.equal(_els.rdwH.value, '8', 'typed RDW was destroyed by a look');
+    });
+
+    test('a calendar figure fills a blank box, gold, and nothing is saved', async () => {
+        setupDom('58');
+        for (const id of HM_IDS) _els[id] = input();
+        const run = refreshFromCalendarInBackground(P58, 'G. Miller', coord());
+        _resolveFetch('loaded');
+        await run;
+        assert.equal(_els.otH.value, '5', 'premise: the mock calendar\'s 5h overtime');
+        assert.equal(_els.otH.classList.contains('roster-suggested'), true);
+        assert.equal(_calcs, 1);
+        assert.deepEqual([..._store.keys()], []);
+    });
+
+    test('the member moved to another payslip while the fetch was out: nothing of the old one lands', async () => {
+        setupDom('58');
+        for (const id of HM_IDS) _els[id] = input();
+        const run = refreshFromCalendarInBackground(P58, 'G. Miller', coord());
+        _els.periodSelect.value = '59';
+        _resolveFetch('loaded');
+        await run;
+        assert.equal(_els.otH.value, '', "payslip 58's calendar was written into 59's form");
+        assert.equal(_calcs, 0);
+    });
+
+    test('a fetch the fetch module cancelled writes nothing', async () => {
+        setupDom('58');
+        for (const id of HM_IDS) _els[id] = input();
+        const run = refreshFromCalendarInBackground(P58, 'G. Miller', coord());
+        _resolveFetch('cancelled');
+        await run;
+        assert.equal(_els.otH.value, '');
+        assert.equal(_calcs, 0);
+    });
+
+    test('an edit made while the fetch was out wins: nothing is filled or cleared', async () => {
+        staleGoldRdw();
+        _suggestion = () => null;
+        const run = refreshFromCalendarInBackground(P58, 'G. Miller', coord({ touched: true }));
+        _resolveFetch('loaded');
+        await run;
+        assert.equal(_els.rdwH.value, '8', 'a figure the member was working on was changed under them');
+        assert.equal(_calcs, 0);
+    });
+
+    test('a payslip whose saved blob was unreadable is never written over', async () => {
+        setupDom('58');
+        for (const id of HM_IDS) _els[id] = input();
+        const run = refreshFromCalendarInBackground(P58, 'G. Miller', coord({ corrupt: true }));
+        _resolveFetch('loaded');
+        await run;
+        assert.equal(_els.otH.value, '', 'a corrupt payslip was overwritten by the calendar');
+        assert.equal(_calcs, 0);
+    });
+});
+
+// ── THE CALENDAR'S "NONE" ON A SINGLE FILL, AND THE BUTTON THAT CLEARS (periods audit G3, G6) ─────────
+describe('a payslip whose calendar now has nothing special', () => {
+    beforeEach(() => { mock.timers.enable({ apis: ['setTimeout'] }); });
+    afterEach(() => { mock.timers.reset(); });
+
+    test('Replace clears a stale 7h of bank holiday when the engine answers null on complete data', async () => {
+        setupDom(A);
+        for (const id of HM_IDS) _els[id] = input();
+        _els.rosterHintText = statusLine();
+        _els.bhH.value = '7';                      // a bank holiday since taken off the roster
+        _suggestion = () => null;
+        _fetchState = 'loaded'; _stateByNum.set(Number(A), 'loaded');
+        await fillFromRoster(autosave);
+        assert.equal(_els.bhH.value, '', 'the stale 7h stayed: null was read as "nothing to do"');
+        assert.match(_els.rosterHintText.textContent, /Cleared Bank Holiday.*your calendar shows none/);
+    });
+
+    test('the card is drawn for that stale figure, with a live Replace button', () => {
+        setupDom(A);
+        for (const id of HM_IDS) _els[id] = input();
+        Object.assign(_els, { rosterHintBar: { style: {} }, rosterRows: { innerHTML: '' },
+            rosterStateBadge: statusLine(), rosterHintText: { textContent: '' } });
+        _els.bhH.value = '7';
+        _suggestion = () => null;
+        _stateByNum.set(Number(A), 'loaded');
+        updateRosterHint();
+        assert.notEqual(_els.rosterHintBar.style.display, 'none', 'the card hid the only way to clear the stale 7h');
+        assert.equal(_els.fillFromRosterBtn.disabled, false, '"Nothing to fill this payslip" locked the button that clears it');
+        assert.equal(_els.fillFromRosterBtn.textContent, 'Replace with calendar values');
+    });
+});
+
+// ── THE RECEIPT PUTS BACK ONLY ITS OWN TEXT (periods audit G4; review, 21 Nov 2026) ──────────────────
+describe('the fill receipt, four seconds on', () => {
+    beforeEach(() => { mock.timers.enable({ apis: ['setTimeout'] }); });
+    afterEach(() => { mock.timers.reset(); });
+
+    test('the hint the receipt replaced comes back', async () => {
+        setupDom(A);
+        _els.rosterHintText = statusLine();
+        _els.rosterHintText.textContent = 'the hint before';
+        _fetchState = 'loaded';
+        await fillFromRoster(autosave);
+        assert.match(_els.rosterHintText.textContent, /Filled/);
+        mock.timers.tick(4000);
+        assert.equal(_els.rosterHintText.textContent, 'the hint before');
+    });
+
+    test('…but never over the hint of the payslip the member moved to in those seconds', async () => {
+        setupDom(A);
+        _els.rosterHintText = statusLine();
+        _els.rosterHintText.textContent = 'the hint before';
+        _fetchState = 'loaded';
+        await fillFromRoster(autosave);
+        _els.rosterHintText.textContent = 'the next payslip’s hint';
+        mock.timers.tick(4000);
+        assert.equal(_els.rosterHintText.textContent, 'the next payslip’s hint',
+            'the old payslip\'s hint landed over the one on screen');
+    });
+});
+
+// ── A PAYSLIP WHOLLY BEFORE A JOINER'S START (periods audit G5) ───────────────────────────────────────
+// A joiner sees their join year's earlier payslips; without its guard the notice read "scaled to 0 of 28
+// days" (or a negative count) on a payslip that was never theirs.
+describe('the joiner notice on a payslip before the start date', () => {
+    test('says nothing', () => {
+        const p = getPeriods().find((/** @type {any} */ x) => x.num === 52);
+        teamMembers.push({ name: 'X. Joiner', role: 'CEA', currentWeek: 3, rosterType: 'main', startDate: new Date(2026, 6, 6) });
+        _sessionName = 'X. Joiner';
+        try {
+            setupDom('52');
+            _els.joinerNotice = { style: {}, textContent: '' };
+            updateJoinerNotice(p);
+            assert.equal(_els.joinerNotice.style.display, 'none', `a pre-start payslip explained a pro-rate: "${_els.joinerNotice.textContent}"`);
+        } finally {
+            teamMembers.pop();
+            _sessionName = 'G. Miller';
+        }
     });
 });

@@ -234,7 +234,9 @@ describe('saveStatusWords — what the status line says about a payslip', () => 
 describe('another tab\'s setting is not read over a "Not saved" line', () => {
     const app = readFileSync(new URL('../paycalc-app.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
     const listeners = app.split("window.addEventListener('storage'").slice(1);
-    const settingsRead = listeners.filter(body => /loadSettings\(\)/.test(body.slice(0, body.indexOf('});'))));
+    // `loadSettings(` with any arguments: the shell fix of 16 Dec 2026 routes ONE listener on the key and
+    // calls `loadSettings({ again: true })`, its guard now the condition in front of that call.
+    const settingsRead = listeners.filter(body => /loadSettings\(/.test(body.slice(0, body.indexOf('});'))));
 
     test('exactly one storage listener reads the settings and reloads the payslip', () => {
         assert.equal(settingsRead.length, 1, 'expected one settings `storage` listener in paycalc-app.js');
@@ -243,7 +245,7 @@ describe('another tab\'s setting is not read over a "Not saved" line', () => {
 
     test('its early return stands aside while the line holds text, as it does while anything is unread', () => {
         const body = settingsRead[0].slice(0, settingsRead[0].indexOf('});'));
-        const guard = body.split('\n').find(l => /\)\s*return;/.test(l) && /unreadNow\(\)/.test(l)) ?? '';
+        const guard = body.split('\n').find(l => /unreadNow\(\)/.test(l)) ?? '';
         assert.match(guard, /_line\.text/, 'the settings read reloads over figures still under "Not saved"');
     });
 

@@ -564,6 +564,19 @@ describe('the identity rule (option A — refuse a different member)', () => {
         assert.match(res.error, /doesn’t recognise/);
     });
 
+    // A second rule (`slugShaped`) once said this for one case alone: a first segment in a case `memberSlug`
+    // never writes. Deleted, and the ONE ownership rule reads either case (storage audit D2/T11, 16 Dec 2026).
+    test('…and so is one whose owner segment is in upper case — by the one ownership rule', () => {
+        assert.equal(keyOwnerSlug('myb_pc_ZZformer_p50'), 'ZZformer', 'keyOwnerSlug reads the segment in either case');
+        assert.equal(keyOwnerSlug('myb_pc_Some_future_kind'), null, 'premise: an unknown remainder is still legacy');
+        for (const k of ['myb_pc_ZZformer_p50', 'myb_pc_GMiller_code']) {
+            const res = validateBackup(JSON.stringify({ format: BACKUP_FORMAT, version: BACKUP_VERSION, member: '',
+                data: { [k]: '{"satH":8}', 'myb_pc_p16': '{}' } }), { currentSlug: SLUG });
+            assert.equal(res.ok, false, `${k} restored as legacy, re-keyed to a key nothing reads`);
+            assert.match(res.error, /doesn’t recognise/);
+        }
+    });
+
     test('…while genuine legacy keys — underscores, unknown kinds and all — still restore', () => {
         // The control for the test above: a legacy key whose tail holds an underscore is one of OUR
         // kinds whole, and a kind this version has never heard of is carried, not taken for a name.

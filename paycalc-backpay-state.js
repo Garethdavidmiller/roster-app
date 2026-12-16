@@ -11,8 +11,8 @@
  *   5. Locking a box WRITES the recorded figure into it, or a stale value sits behind a padlock.
  * 2 and 4 are cross-operation properties only a write→read→write test sees — hence pure functions (as
  * `paycalc-form-data.js`). Here: the saved blob and its clear-then-apply, which rate boxes are ON RECORD
- * (locked), and the paid-in period. The accrual (`_accrueBackPayPeriod`) and all DOM work are
- * `paycalc-backpay.js`'s.
+ * (locked), the paid-in period, and what a recompute does with another tab's newer save (`newerSaveAction`).
+ * The accrual (`_accrueBackPayPeriod`) and all DOM work are `paycalc-backpay.js`'s.
  */
 
 /**
@@ -142,4 +142,39 @@ export function resolvePaidInPeriod({ awardDecided, derivedPNum, savedPNum, fall
     const ok = (/** @type {unknown} */ n) => (typeof n === 'number' && n > 0 ? n : 0);
     if (awardDecided && ok(derivedPNum)) return ok(derivedPNum);
     return ok(savedPNum) || ok(derivedPNum) || ok(fallbackPNum) || 0;
+}
+
+/**
+ * TWO TABS ON ONE CARD (extras audit B3; owner, 16 Dec 2026) — what a recompute does about the saved card
+ * before it saves the card from its own screen.
+ *
+ * Every recompute saves the WHOLE year's card, and a tab recomputes without anybody touching it: its storage
+ * listener re-prices when another tab saves an hour. So a tab left open wrote its stale card over the newer
+ * one another tab had just saved — the member ticks "Add this lump sum" in tab B, saves an hour there, and
+ * tab A's recompute writes the tick back off; the lump they opted into drops out of the take-home on the next
+ * load, and nobody touched tab A.
+ *
+ * THE RULE: storage holding anything but the text this tab last read or wrote (`seen`) means another tab
+ * saved since, and that save is the newer one — ADOPT it. Unless THIS tab's member has changed the card since
+ * this tab last saved it (`dirty`): that change is the member's latest act and is saved over it, as typing in
+ * either tab would be. A save REMOVED elsewhere (a clear of the pay data) is never written back by a mere
+ * recompute ('removed': stop saving that year until the member changes it again). Nothing is compared before
+ * this tab has read the key (`hasSeen`), while its read is held unread, or when the re-read is refused.
+ *
+ * WHY RE-READ AND COMPARE, NOT A `storage` LISTENER: the comparison sits at the one place that writes, so it
+ * holds for every path into a recompute (the period listener, an autosave, the card's own events) with no
+ * wiring in the coordinator to forget — and a listener would still need this same comparison to know whether
+ * this tab's own unsaved change was the newer. A merge field by field (`planPeriodSave`'s) would be overbuilt
+ * for six boxes, a choice and a tick.
+ *
+ * Pure: `read` is called only when a comparison is due.
+ * @param {{ hasSeen: boolean, seen: string|null, dirty: boolean, unread: boolean,
+ *           read: () => { ok: boolean, value: string|null } }} o
+ * @returns {'keep'|'adopt'|'removed'}
+ */
+export function newerSaveAction({ hasSeen, seen, dirty, unread, read }) {
+    if (!hasSeen || dirty || unread) return 'keep';
+    const r = read();
+    if (!r.ok || r.value === seen) return 'keep';
+    return r.value == null ? 'removed' : 'adopt';
 }

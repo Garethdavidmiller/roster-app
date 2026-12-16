@@ -183,7 +183,7 @@ const { SK, periodKey, bpKey } = await import('../paycalc-migrations.js');
 const { getPeriods, CONFIG: PERIOD_CONFIG, payslipPeriodNum } = await import('../paycalc-periods.js');
 const { awardRatesFor, awardFromForYear } = await import('../paycalc-calc.js');
 const { resolveAuthoritativeRates } = await import('../paycalc-backpay-state.js');
-const { calcBackPay, prefillBackPay, restoreBpState, raiseByPercent, syncBackPayForViewedYear, bpState } = await import('../paycalc-backpay.js');
+const { calcBackPay, prefillBackPay, restoreBpState, raiseByPercent, syncBackPayForViewedYear, bpState, runCalcBackPay } = await import('../paycalc-backpay.js');
 const { _accrueBackPayPeriod, awardWindowFactor, _awardBackdateDate, paidInPeriodNum, awardWindow } =
     await import('../paycalc-backpay-accrual.js');
 const { getEffectiveContr, getProRateFactor } = await import('../paycalc-settings.js');
@@ -230,6 +230,19 @@ function expectedLump({ windowFactor = true, round = true, rates = null } = {}) 
     return { total: Math.round(total * 1e6) / 1e6, rows, rateDiff, londonDiff };
 }
 
+/** Make two radio stubs one group: setting either `checked` true clears the other. @param {any} a @param {any} b */
+function linkRadios(a, b) {
+    for (const [me, other] of [[a, b], [b, a]]) {
+        let on = false;
+        Object.defineProperty(me, 'checked', {
+            get: () => on,
+            set: (v) => { on = !!v; if (on) other._off(); },
+            configurable: true,
+        });
+        me._off = () => { on = false; };
+    }
+}
+
 /** Reset the fake page and storage to a compute-mode card viewing a 2026/27 payslip. */
 function openCard({ mode = 'compute', viewed = YEAR_PERIODS[6], paidIn = PAID_IN } = {}) {
     for (const id of IDS) els[id] = node(id);
@@ -238,6 +251,9 @@ function openCard({ mode = 'compute', viewed = YEAR_PERIODS[6], paidIn = PAID_IN
     // (i.e. compute) and manual mode is untestable while looking tested.
     els.bpModeCompute.value = 'compute';
     els.bpModeManual.value = 'manual';
+    // ONE radio group, as the page's: ticking one unticks the other. Two independent `checked` flags let
+    // `applyBpMode('compute')` leave Manual ticked too, so the card's fall-back from manual could not be seen.
+    linkRadios(els.bpModeCompute, els.bpModeManual);
     _ls.clear();
     _ls.set(SK.grade, 'cea');
     _members.length = 0;
@@ -483,7 +499,6 @@ describe('the lump is never claimed without a payslip to put it on', () => {
         const out = calcBackPay();
         assert.equal(out.bpPNum, 0);
         assert.equal(out.bpAmount, 0, 'a lump was returned for no payslip');
-        assert.equal(out.bpVarAmount, 0);
     });
 
     test('a decided award DERIVES its paid-in payslip and ignores a stale saved one', () => {
@@ -506,7 +521,6 @@ describe('manual mode returns what the member typed, and nothing else', () => {
         els.bpManualAmt.value = '1,234.56';
         const out = calcBackPay();
         assert.equal(out.bpAmount, 1234.56);
-        assert.equal(out.bpVarAmount, 0, 'manual mode has no variable-pay portion to report');
         assert.equal(out.bpIsEstimate, false);
         assert.equal(out.bpPNum, PAID_IN);
         assert.equal(els.backPayRows.innerHTML, '', 'compute-mode breakdown rows lingered under a typed figure');
@@ -526,16 +540,19 @@ describe('manual mode returns what the member typed, and nothing else', () => {
         // The manual branch has its own copy of the paid-in gate, and it is the branch where the
         // figure is a real number the member typed rather than something the app computed — so a
         // gate that stopped reading would put a stated £ on whatever payslip is open.
+        // With the radios one group, as the page's (16 Dec 2026): no payslip means none in the member's
+        // hand, so "Enter the amount from your payslip" is closed and the card falls back to working it
+        // out — the manual branch's own "Select which payslip" line cannot be reached from the page. What
+        // matters is unchanged: nothing is handed back for no payslip.
         openCard({ mode: 'manual', paidIn: null });
         els.backPayPeriod.options.length = 0;
         els.bpManualAmt.value = '1,234.56';
         const out = calcBackPay();
         assert.equal(out.bpPNum, 0);
         assert.equal(out.bpAmount, 0, 'a typed lump was handed back for no payslip');
-        // The card still SHOWS it — the figure is the member's own and must not vanish — and says
-        // what is missing. Only the returned amount is withheld.
-        assert.match(els.backPayTotalAmt.textContent, /^£1,234\.56/);
-        assert.match(els.backPayNotice.textContent, /Select which payslip/);
+        assert.equal(els.bpModeCompute.checked, true, 'the closed manual choice was not put back to compute');
+        assert.equal(els.bpModeManual.disabled, true);
+        assert.doesNotMatch(els.backPayTotalAmt.textContent, /1,234\.56/, 'the typed figure was offered as the lump');
     });
 });
 
@@ -822,7 +839,7 @@ describe('an award whose months were all under a role with no rates is refused, 
         openCard();
         _members.push({ name: 'Z. Member', role: 'Management' });   // even with CEA chosen by hand (openCard)
         const out = calcBackPay();
-        assert.deepEqual(out, { bpAmount: 0, bpVarAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded: false });
+        assert.deepEqual(out, { bpAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded: false });
         assert.equal(els.backPayTotal.style.display, 'none', 'no total shown');
         assert.match(els.backPayNotice.textContent, /No back pay estimate: in the months the 2026\/27 award covers, the roster lists you in a grade this calculator has no rates for\./);
     });
@@ -858,7 +875,7 @@ describe('an award whose months were all under a role with no rates is refused, 
 // ── BACK PAY NEVER REACHES THE HOLIDAY PREMIUM (invariant 5; contracts-b-6 part b) ──────────────
 // The premium estimate prices every payslip of the year at the SETTLED rate, which already carries
 // the award; the lump's premium share is that same uplift, so feeding it in as well would count it
-// twice (by 7.69% of `bpVarAmount`). The only guard was structural — `calcHPP()` takes no argument —
+// twice (by 7.69% of the lump's premium share). The only guard was structural — `calcHPP()` takes no argument —
 // and nothing failed if a back-pay figure reached the estimate. This runs the REAL card first, with a
 // lump that HAS a premium share, ticked into the take-home and saved, then the REAL estimate.
 const { calcHPP } = await import('../paycalc-hpp.js');
@@ -882,7 +899,15 @@ describe('back pay never reaches the holiday premium (invariant 5)', () => {
         els.bpIncludeTick.checked = true;
         cardEvent('change', true);                            // the member ticks it into the take-home
         const out = calcBackPay();
-        assert.ok(out.bpVarAmount > 0, 'precondition: the lump carries a premium share that could leak');
+        // The lump's premium share, priced by the card's own pure accrual (calcBackPay no longer returns it).
+        const auth = resolveAuthoritativeRates(TY, awardRatesFor('cea', TY.label));
+        const premiumShare = WINDOW.reduce((/** @type {number} */ s, /** @type {any} */ p) => s + _accrueBackPayPeriod({
+            effContr: getEffectiveContr(p), proRateFactor: getProRateFactor(p), peer: 0,
+            rateDiff: /** @type {number} */ (auth.newRateInput) - /** @type {number} */ (auth.oldRate),
+            londonDiff: /** @type {number} */ (auth.newLondon) - /** @type {number} */ (auth.oldLondon),
+            windowFactor: awardWindowFactor(p, _awardBackdateDate(TY)), hours: _decodeHours(p, hours),
+        }).varPay, 0);
+        assert.ok(premiumShare > 0 && out.bpAmount > 0, 'precondition: the lump carries a premium share that could leak');
         assert.ok(out.bpIncluded && _ls.has(bpKey(TY)), 'precondition: ticked, and saved');
 
         calcHPP();
@@ -921,4 +946,254 @@ describe('a saved card storage would not read is held, never prefilled and saved
         assert.equal(st.amount, 612.40);
         assert.equal(st.included, true);
     });
+});
+
+// ── THE LINE-BY-LINE CHECK (extras audit, 16 Dec 2026) ───────────────────────────────────────────
+// Each case below is a guard the audit mutated with every paycalc suite staying green. Each names the
+// mutation it kills; a case that cannot see its own premise says so first.
+
+describe('a saved payslip\'s peer days are read as a NUMBER, as every other reader reads them (B1)', () => {
+    test('text that is not a figure keeps that payslip\'s whole arrears in the lump', () => {
+        // A backup made elsewhere can hold text. `"two" × 2 × rate` made the row NaN, `backPay > 0` dropped
+        // it, and the payslip was in neither the skip warning nor the "No hours are saved" list: £114.94 of
+        // the 2026/27 lump gone without a word (the audit's probe).
+        const victim = WINDOW[2];
+        _ls.set(periodKey(victim.num), JSON.stringify({ peer: 'two' }));
+        const out = calcBackPay();
+        const exp = expectedLump();
+        assert.ok(Math.abs(out.bpAmount - exp.total) < 0.005,
+            `the card returned £${out.bpAmount.toFixed(2)} for a window worth £${exp.total.toFixed(2)}`);
+        assert.ok(els.backPayRows.innerHTML.includes(fd(victim.payday)), 'that payslip’s row is missing from the breakdown');
+    });
+});
+
+describe('a payslip whose saved hours cannot be read is NAMED, never dropped silently (N5)', () => {
+    test('damaged text: the lump says it may be too low, and which payslip', () => {
+        const victim = WINDOW[3];
+        _ls.set(periodKey(victim.num), '{"otH": 4, ');          // damaged
+        const out = calcBackPay();
+        assert.ok(out.bpAmount > 0, 'premise: the rest of the window still prices');
+        assert.match(els.backPayNotice.innerHTML, /Couldn’t read 1 saved payslip \(/);
+        assert.ok(els.backPayNotice.innerHTML.includes(fd(victim.payday)), 'the unreadable payslip is not named');
+        assert.match(els.backPayNotice.innerHTML, /may be too low/);
+    });
+});
+
+describe('"No hours are saved" names only the member\'s own payslips (M06)', () => {
+    test('a joiner is never asked to fill payslips from before they started', () => {
+        _members.push({ name: 'Z. Member', role: 'CEA', startDate: new Date(WINDOW[2].start.getTime() + 2 * 864e5) });
+        calcBackPay();
+        const notice = els.backPayNotice.innerHTML;
+        assert.match(notice, /No hours are saved for/, 'premise: the window is empty, so the line is written');
+        assert.ok(notice.includes(fd(WINDOW[2].payday)), 'the joining payslip is theirs, and empty');
+        for (const before of [WINDOW[0], WINDOW[1]]) {
+            assert.ok(!notice.includes(fd(before.payday)), `asked to fill the ${fd(before.payday)} payslip, from before they started`);
+        }
+    });
+});
+
+// THE ORDER WARNING (B4, M07). The card says each fact once: an inverted RATE pair is said by the story and
+// the notice ('rate-order'), so `#bpOrderWarn` is only for an inverted LONDON pair beside a good rate pair —
+// the one case where the lump is priced, without its London part, and nothing else says so. A settled award
+// locks London, so the case is a year flagged as accepted (restored below).
+describe('the order warning is for a London pair typed the wrong way round, and says nothing twice (B4)', () => {
+    /** Price a flagged year from four typed boxes. @param {string[]} four old/new rate, old/new London */
+    function typed([oR, nR, oL, nL]) {
+        TY.rateUnconfirmed = true;
+        try {
+            Object.assign(els.oldRate, { value: oR }); Object.assign(els.newRateInput, { value: nR });
+            Object.assign(els.oldLondon, { value: oL }); Object.assign(els.newLondon, { value: nL });
+            els.bpRisePct.value = '';
+            return calcBackPay();
+        } finally { delete TY.rateUnconfirmed; }
+    }
+
+    test('London inverted, rates fine: the lump is priced and the warning says London is left out', () => {
+        const out = typed(['20.00', '21.00', '280.00', '270.00']);
+        assert.ok(out.bpAmount > 0, 'premise: the rate pair prices a lump');
+        assert.equal(els.bpOrderWarn.style.display, 'block', 'the London part dropped out with nothing said');
+    });
+
+    test('rates inverted: the story and the notice say it, and the warning does not say it again', () => {
+        const out = typed(['21.00', '20.00', '270.00', '280.00']);
+        assert.equal(out.bpAmount, 0);
+        assert.match(els.backPayNotice.textContent, /the new rate must be higher than the old one/);
+        assert.equal(els.bpOrderWarn.style.display, 'none', 'the same fact, said three times');
+    });
+
+    test('both inverted: the rate fact is said once, by the story and the notice', () => {
+        typed(['21.00', '20.00', '280.00', '270.00']);
+        assert.equal(els.bpOrderWarn.style.display, 'none');
+    });
+
+    test('both the right way round: no warning', () => {
+        typed(['20.00', '21.00', '270.00', '280.00']);
+        assert.equal(els.bpOrderWarn.style.display, 'none');
+    });
+});
+
+// ONE CLOCK FOR "IS THE LUMP ON THE PAYSLIP" (D7). The result card's banner says "is on this payslip" from
+// the payslip's CUT-OFF (`payslipMayBeInHand`); the card's notice said tax "come[s] off" it until payday.
+describe('the notice\'s tense follows the payslip in the member\'s hand, as the banner does (D7)', () => {
+    const PAID = /** @type {any} */ (PERIODS.find(/** @param {any} p */ p => p.num === PAID_IN));
+    const BETWEEN = new Date(PAID.cutoff.getTime() + 3600e3);   // after the cut-off, before payday
+
+    test('premise: there is time between that payslip\'s cut-off and its payday', () => {
+        assert.ok(BETWEEN < PAID.payday);
+    });
+
+    test('worked out: from the cut-off, the lump WAS taxed on that payslip', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: BETWEEN });
+        openCard();
+        calcBackPay();
+        assert.match(els.backPayNotice.innerHTML, /was taxed in full on that payslip/);
+    });
+
+    test('typed from the payslip: the same', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: BETWEEN });
+        openCard({ mode: 'manual' });
+        els.bpManualAmt.value = '600.00';
+        const out = calcBackPay();
+        assert.equal(out.bpAmount, 600, 'premise: the payslip is in hand, so the typed figure is the lump');
+        assert.match(els.backPayNotice.innerHTML, /was taxed in full on that payslip/);
+    });
+
+    test('before the cut-off it is still to come', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(PAID.cutoff.getTime() - 864e5) });
+        openCard();
+        calcBackPay();
+        assert.match(els.backPayNotice.innerHTML, /come off the lump sum like any pay/);
+    });
+});
+
+describe('a saved manual choice for a payslip not yet in hand works the lump out instead (M15)', () => {
+    test('the choice falls back to compute, and the lump is priced rather than left at £0', (t) => {
+        const PAID = /** @type {any} */ (PERIODS.find(/** @param {any} p */ p => p.num === PAID_IN));
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(PAID.cutoff.getTime() - 864e5) });
+        openCard({ mode: 'manual' });
+        const out = calcBackPay();
+        assert.equal(els.bpModeCompute.checked, true, 'a manual choice stayed on a payslip nobody holds');
+        assert.ok(out.bpAmount > 0, 'the lump was left at £0 behind a disabled choice');
+    });
+});
+
+describe('a damaged saved card is reset ALOUD in manual mode too (M10)', () => {
+    test('the "enter from your payslip" path carries the warning', () => {
+        openCard({ mode: 'manual' });
+        els.bpManualAmt.value = '600.00';
+        _ls.set(bpKey(TY), '"hello"');
+        assert.equal(restoreBpState(), false);
+        const out = calcBackPay();
+        assert.equal(out.bpAmount, 600, 'premise: the manual path ran');
+        assert.match(els.backPayNotice.innerHTML, /couldn’t be read and were reset/);
+        cardEvent('change', true);                            // leave the module as later cases expect
+    });
+});
+
+// TWO TABS ON ONE CARD (B3). A tab recomputes without anybody touching it (its storage listener re-prices
+// when another tab saves an hour), and every recompute saved the whole card from its own screen — so the
+// tick a member put on in tab B was written back off by tab A, untouched.
+describe('another tab\'s newer save of the card is adopted, never written over (B3)', () => {
+    const BASE = { year: TY.label, grade: 'cea', mode: 'compute', pct: '', oldR: '', newR: '', oldL: '', newL: '',
+        manual: '', paidIn: '', inc: '' };
+
+    test('a recompute in the untouched tab keeps the other tab\'s tick — on screen, in the take-home and in storage', () => {
+        _ls.set(bpKey(TY), JSON.stringify(BASE));
+        syncBackPayForViewedYear();                            // this tab loads: tick off
+        assert.equal(bpState().included, false, 'premise');
+        _ls.set(bpKey(TY), JSON.stringify({ ...BASE, inc: '1' }));   // the OTHER tab ticks it
+        runCalcBackPay();                                      // this tab's storage listener re-prices
+        assert.equal(JSON.parse(_ls.get(bpKey(TY))).inc, '1', 'the untouched tab wrote the tick back off');
+        assert.equal(els.bpIncludeTick.checked, true, 'the newer save was not adopted on screen');
+        assert.equal(bpState().included, true, 'the take-home still left out the lump the member opted into');
+    });
+
+    test('CONTROL: a change made in THIS tab after the other tab\'s save is the latest act, and is saved', () => {
+        _ls.set(bpKey(TY), JSON.stringify({ ...BASE, inc: '1' }));
+        syncBackPayForViewedYear();
+        _ls.set(bpKey(TY), JSON.stringify({ ...BASE, inc: '1', paidIn: String(PAID_IN) }));   // the other tab
+        els.bpIncludeTick.checked = false;                     // this tab's member unticks it
+        cardEvent('change', true);
+        calcBackPay();
+        assert.equal(JSON.parse(_ls.get(bpKey(TY))).inc, '', 'this tab’s own untick was thrown away');
+        assert.equal(els.bpIncludeTick.checked, false);
+    });
+
+    test('a save REMOVED in another tab is not written back by a mere recompute', () => {
+        _ls.set(bpKey(TY), JSON.stringify({ ...BASE, inc: '1' }));
+        syncBackPayForViewedYear();
+        cardEvent('change', true);                             // touched earlier in this page view…
+        calcBackPay();                                         // …and saved
+        _ls.delete(bpKey(TY));                                 // the other tab clears the pay data
+        calcBackPay();
+        assert.equal(_ls.has(bpKey(TY)), false, 'the cleared card came back from a tab nobody touched');
+    });
+});
+
+// THE LUMP'S NON-PREMIUM SHARE (M25, M24). The rough Year to Date premium takes `awardLumpNonPremium` out of
+// Taxable Pay; its header promises that with no premium pay it equals the card's lump TO THE PENNY, because
+// both sum penny-rounded rows. And it refuses a rate pair the wrong way round rather than price it.
+const { awardLumpNonPremium } = await import('../paycalc-backpay-accrual.js');
+describe('the lump\'s non-premium share is the card\'s lump to the penny, with no premium pay', () => {
+    const args = () => ({
+        window: WINDOW, auth: resolveAuthoritativeRates(TY, awardRatesFor('cea', TY.label)), backdate: _awardBackdateDate(TY),
+        effContr: getEffectiveContr, proRateFactor: getProRateFactor, peerDays: () => 0,
+    });
+
+    test('equal to the card\'s lump, and summed from penny-rounded rows', () => {
+        // A joiner part-way through a payslip: their share of it accrues to a fraction of a penny, which
+        // is what makes the rounding visible (a whole window of plain pay lands on exact pennies).
+        _members.push({ name: 'Z. Member', role: 'CEA', startDate: new Date(WINDOW[3].start.getTime() + 5 * 864e5) });
+        const share = awardLumpNonPremium(args());
+        const out = calcBackPay();
+        assert.ok(share != null && Math.abs(share - out.bpAmount) < 1e-6,
+            `the share £${share} is not the card’s lump £${out.bpAmount}`);
+        const raw = expectedLump({ round: false }).total;
+        assert.ok(Math.abs(raw - out.bpAmount) > 1e-9, 'premise: the unrounded sum differs, or the rounding is not exercised');
+    });
+
+    test('a rate or London pair the wrong way round is refused, never priced', () => {
+        const a = args();
+        assert.equal(awardLumpNonPremium({ ...a, auth: { oldRate: 21, newRateInput: 20, oldLondon: 270, newLondon: 280 } }), null);
+        assert.equal(awardLumpNonPremium({ ...a, auth: { oldRate: 20, newRateInput: 21, oldLondon: 280, newLondon: 270 } }), null);
+    });
+});
+
+// AN AWARD ANNOUNCED BUT NOT YET ON A PAYSLIP (M12, M13, M16, M17). Nothing reaches this path while no year
+// carries `rateUnconfirmed`, so these are written now, against a year flagged for the case (restored), rather
+// than on the day staff first see it (docs/PAYCALC_REFERENCE.md → "When the NEXT award is announced").
+const { applyBpRisePct } = await import('../paycalc-backpay.js');
+describe('a year flagged as accepted is priced as an ESTIMATE, from figures the member can correct', () => {
+    /** Run `fn` with the 2026/27 award flagged as accepted and not yet paid. @param {() => void} fn */
+    const flagged = (fn) => { TY.rateUnconfirmed = true; try { fn(); } finally { delete TY.rateUnconfirmed; } };
+
+    test('the lump is returned as an estimate, with the "Pay rise %" field and the estimate note shown', () => flagged(() => {
+        Object.assign(els.oldRate, { value: '20.00' }); Object.assign(els.newRateInput, { value: '21.00' });
+        Object.assign(els.oldLondon, { value: '270.00' }); Object.assign(els.newLondon, { value: '280.00' });
+        const out = calcBackPay();
+        assert.ok(out.bpAmount > 0, 'premise: typed figures price a lump');
+        assert.equal(out.bpIsEstimate, true, 'an unconfirmed award’s lump was handed on as a settled figure');
+        assert.equal(els.bpRisePctField.style.display, '', 'the "Pay rise %" field is hidden for an unconfirmed award');
+        assert.equal(els.bpEstimateNote.style.display, 'block', 'the estimate note is hidden for an unconfirmed award');
+    }));
+
+    test('CONTROL: a settled year hides both, and is not an estimate', () => {
+        const out = calcBackPay();
+        assert.equal(out.bpIsEstimate, false);
+        assert.equal(els.bpRisePctField.style.display, 'none');
+        assert.equal(els.bpEstimateNote.style.display, 'none');
+    });
+
+    test('"Pay rise %" fills a blank New box, and never overwrites one the member corrected', () => flagged(() => {
+        Object.assign(els.oldRate, { value: '20.00' }); Object.assign(els.newRateInput, { value: '' });
+        Object.assign(els.oldLondon, { value: '270.00' }); Object.assign(els.newLondon, { value: '' });
+        els.bpRisePct.value = '3';
+        applyBpRisePct();
+        assert.equal(els.newRateInput.value, '20.60', 'premise: the % fills the blank box');
+        els.newRateInput.value = '21.10';                         // the member corrects it by hand
+        els.bpRisePct.value = '4';
+        applyBpRisePct();
+        assert.equal(els.newRateInput.value, '21.10', 'the member’s correction was overwritten');
+        assert.equal(els.newLondon.value, '280.80', 'a box still holding the auto figure follows the new %');
+    }));
 });

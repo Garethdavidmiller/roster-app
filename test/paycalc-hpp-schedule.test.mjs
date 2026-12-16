@@ -17,7 +17,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
-    periodsInTaxYear, hppPayslipForTaxYear, hppTaxYearForPayslip, hppPaidInTaxYear,
+    periodsInTaxYear, hppPayslipForTaxYear, hppTaxYearForPayslip, hppPaidInTaxYear, januaryPayslipInTaxYear,
 } from '../paycalc-hpp-schedule.js';
 
 // ── The REAL tax-year table, imported ─────────────────────────────────────────────────────────
@@ -134,6 +134,27 @@ describe('hppTaxYearForPayslip', () => {
     test('tolerates junk', () => {
         assert.equal(hppTaxYearForPayslip(null, PERIODS, TAX_YEARS), null);
         assert.equal(hppTaxYearForPayslip(PERIODS[0], PERIODS, null), null);
+    });
+});
+
+// ONE ANSWER TO "WHICH PAYSLIP IS THIS YEAR'S JANUARY ONE" (extras audit D2, 16 Dec 2026): the rough Year
+// to Date route had its own `find`, a fifth copy beside the ones invariant 4 retired.
+describe('januaryPayslipInTaxYear', () => {
+    test('every year on record: its own window\'s FIRST January payslip — the one hppPaidInTaxYear names', () => {
+        for (const ty of TAX_YEARS) {
+            const jan = januaryPayslipInTaxYear(ty, BEYOND);
+            assert.ok(jan, `${ty.label} holds a January payslip`);
+            assert.equal(jan.payday.getMonth(), 0);
+            assert.ok(periodsInTaxYear(ty, BEYOND).some(p => p.num === jan.num), 'inside the year’s own window');
+            assert.ok(!periodsInTaxYear(ty, BEYOND).some(p => p.payday.getMonth() === 0 && p.num < jan.num), 'the FIRST one');
+            const paid = hppPaidInTaxYear(ty, BEYOND, TAX_YEARS);
+            if (paid) assert.equal(paid.payslip.num, jan.num, 'the two disagree about which payslip is January’s');
+        }
+    });
+    test('null when the window holds no January payslip, or for junk', () => {
+        const springOnly = PERIODS.filter(p => p.payday.getMonth() >= 3 && p.payday.getMonth() <= 8);
+        assert.equal(januaryPayslipInTaxYear(TY_26, springOnly), null);
+        assert.equal(januaryPayslipInTaxYear(/** @type {any} */ (null), PERIODS), null);
     });
 });
 

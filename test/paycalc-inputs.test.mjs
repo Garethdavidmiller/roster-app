@@ -5,7 +5,7 @@
 import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { numVal, intVal, hhmmDec, hmPair, clampMins, _decHintEl, decPreview, wireIosTap, decimalHoursText, commitFocusedField,
-    paintTaxCodeWarning, hoursTextToHM } from '../paycalc-inputs.js';
+    paintTaxCodeWarning, hoursTextToHM, hoursTextReads, paintHoursWarning, HOURS_UNREADABLE } from '../paycalc-inputs.js';
 
 // ── Minimal fake DOM ───────────────────────────────────────────────────────────
 class FakeEl {
@@ -486,5 +486,109 @@ describe('paintTaxCodeWarning — an unrecognised tax code said under the box it
     test('no Tax Code box on the page is not an error', () => {
         global.document = /** @type {any} */ ({ getElementById: () => null, activeElement: null });
         assert.doesNotThrow(() => paintTaxCodeWarning({ code: 'OT', recognised: false }));
+    });
+});
+
+// ── AN HOURS BOX THAT CANNOT BE READ PRICES NOTHING, AND SAYS SO (owner's call O2 on the shell audit, 16 Dec 2026) ──
+// "7 30", "7h30" and "1e3" fell to parseInt: priced and stored as 7, 7 and 1 hours while the box showed the text,
+// with no preview and no split — what was priced and what was seen disagreed. Now: no hours from it (its minutes
+// box still reads), never a truncation, and a ⚠ under the row until it reads.
+describe('an hours box whose text cannot be read', () => {
+    test('hoursTextReads: blank, whole, decimal, clock — and the shapes each passes through as it is typed', () => {
+        for (const ok of ['', '  ', '7', '07', '7.5', '7,5', '.5', ',5', '7.', '.', '7:30', '7:', ':30', ':', '7:5', '140'])
+            assert.equal(hoursTextReads(ok), true, JSON.stringify(ok));
+        for (const bad of ['7 30', '7h30', '7h', '1e3', '-5', '−5', '+5', '7.5.3', '7:300', '7:3:0', 'abc', '7.5h', '£7'])
+            assert.equal(hoursTextReads(bad), false, JSON.stringify(bad));
+    });
+    test('it prices NO hours — never parseInt\'s truncation — and its minutes box still reads', () => {
+        for (const raw of ['7 30', '7h30', '1e3', '-5', '7.5.3']) {
+            installDom({ h: field(raw), m: field('15') });
+            assert.deepEqual(hmPair('h', 'm'), { h: 0, m: 15 }, `${JSON.stringify(raw)} was priced as hours`);
+            assert.equal(hhmmDec('h', 'm'), 0.25);
+        }
+    });
+    test('…and is never split on leaving, nor previewed', () => {
+        assert.equal(hoursTextToHM('7.5.3'), null, '"7.5.3" was read as 7h 30m');
+        assert.equal(hoursTextToHM('7 30'), null);
+        const wrap = new FakeEl('div'); wrap.className = 'hhmm-wrap';
+        const col = new FakeEl('div'); col.appendChild(wrap);
+        const h = field('7.5'); wrap.appendChild(h);
+        installDom({ h });
+        decPreview('h');
+        const hint = col.querySelector('.hhmm-dec-hint');
+        assert.equal(hint.hidden, false, 'premise: "7.5" is previewed');
+        h.value = '7.5.3';
+        decPreview('h');
+        assert.equal(hint.hidden, true, '"7.5.3" was previewed as a time it does not read as');
+    });
+    test('CONTROL: what reads is priced as before', () => {
+        installDom({ h: field('7'), m: field('30') });
+        assert.deepEqual(hmPair('h', 'm'), { h: 7, m: 30 });
+        installDom({ h: field('7:45'), m: field('') });
+        assert.deepEqual(hmPair('h', 'm'), { h: 7, m: 45 });
+    });
+
+    /** An hours row: `.hours-row` > `.h-info` + the column with the box, as paycalc.html draws it. */
+    class Node {
+        constructor(tag = 'div') {
+            this.tagName = tag.toUpperCase(); this.children = []; this.parentElement = null; this._attrs = {};
+            this.id = ''; this.className = ''; this._text = ''; this.value = ''; this.ownerDocument = global.document;
+            const cls = new Set();
+            this.classList = { toggle: (c, on) => { if (on) cls.add(c); else cls.delete(c); }, contains: c => cls.has(c) };
+            this.writes = 0;
+        }
+        get textContent() { return this._text + this.children.map(c => c.textContent).join(''); }
+        set textContent(v) { this._text = String(v); this.children = []; this.writes++; }
+        setAttribute(k, v) { this._attrs[k] = String(v); }
+        getAttribute(k) { return this._attrs[k] ?? null; }
+        appendChild(c) { c.parentElement = this; this.children.push(c); if (c.id) rowNodes[c.id] = c; return c; }
+        append(c) { this.appendChild(c); }
+        closest(sel) { let n = this; while (n) { if (n.className === sel.slice(1)) return n; n = n.parentElement; } return null; }
+        querySelector(sel) { return this.children.find(c => c.className === sel.slice(1)) ?? null; }
+    }
+    /** @type {Record<string, any>} */ let rowNodes = {};
+    function hoursRow(/** @type {string} */ value, /** @type {string|null} */ describedBy = null) {
+        rowNodes = {};
+        global.document = /** @type {any} */ ({
+            getElementById: (/** @type {string} */ id) => rowNodes[id] ?? null,
+            createElement: (/** @type {string} */ t) => { const n = new Node(t); n.ownerDocument = global.document; return n; },
+            createTextNode: (/** @type {string} */ x) => ({ textContent: x }),
+        });
+        const row = new Node(); row.className = 'hours-row';
+        const info = new Node(); info.className = 'h-info'; row.appendChild(info);
+        const col = new Node(); row.appendChild(col);
+        const input = new Node('input'); input.id = 'satH'; input.value = value; col.appendChild(input);
+        if (describedBy) input.setAttribute('aria-describedby', describedBy);
+        return { info, input, warn: () => rowNodes.satHUnreadable ?? null };
+    }
+    test('paintHoursWarning: built under the row, shown, spoken without its ⚠, and named by the box', () => {
+        const r = hoursRow('7h30', 'satWarn');
+        paintHoursWarning('satH');
+        const w = r.warn();
+        assert.ok(w, 'built on first need');
+        assert.equal(w.parentElement, r.info, 'in the row\'s text, under the box');
+        assert.equal(w.className, 'val-warn', 'the Tax Code box\'s style');
+        assert.equal(w.getAttribute('role'), 'status');
+        assert.equal(w.classList.contains('show'), true);
+        assert.equal(w.textContent, HOURS_UNREADABLE);
+        assert.equal(HOURS_UNREADABLE, '⚠ Hours need a number like 7, 7.5 or 7:30');
+        assert.equal(w.children[0].getAttribute('aria-hidden'), 'true');
+        assert.equal(r.input.getAttribute('aria-describedby'), 'satWarn satHUnreadable', 'the cap warning the box already names is kept');
+    });
+    test('it goes once the box reads, and is written only on a change — a screen reader hears it once', () => {
+        const r = hoursRow('7h30');
+        paintHoursWarning('satH');
+        const writes = r.warn().writes;
+        paintHoursWarning('satH');                    // the next keystroke, still unreadable
+        assert.equal(r.warn().writes, writes, 'the line was written again with nothing changed');
+        r.input.value = '7:30';
+        paintHoursWarning('satH');
+        assert.equal(r.warn().classList.contains('show'), false);
+        assert.equal(r.warn().textContent, '');
+    });
+    test('a box that reads builds nothing', () => {
+        const r = hoursRow('7.5');
+        paintHoursWarning('satH');
+        assert.equal(r.warn(), null);
     });
 });

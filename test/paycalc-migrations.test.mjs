@@ -18,7 +18,7 @@ import assert from 'node:assert/strict';
 
 import {
     pcPrefix, setPaycalcNamespace, SK, memberSlug,
-    periodKey, hppEstKey, hppActualKey, ytdPayKey, ytdTaxKey,
+    periodKey, hppEstKey, hppActualKey, hppIncKey, hppModeKey, bpKey, ytdPayKey, ytdSrcKey, ytdTaxKey,
     runMigrations, hasPendingLegacyMigration, resolveLegacyMigration,
     parseSavedPeriod, readSavedPeriod, keyOwnerSlug,
     writePayslipActuals, clearPayslipActuals, readPayslipActuals, DEVICE_KEYS,
@@ -47,6 +47,22 @@ describe('memberSlug — one namespace per member', () => {
             assert.ok(s, `${m.name} has an empty slug`);
             assert.ok(!seen.has(s), `${m.name} and ${seen.get(s)} would share the namespace myb_pc_${s}_`);
             seen.set(s, m.name);
+        }
+    });
+
+    // A member whose slug were `ytd`, `hpp`, `bp`, `sl`, … would OWN every legacy key starting with that word
+    // (keyOwnerSlug): left out of the ownership question, and deleted by that member's restore's replace
+    // (storage audit D5, 16 Dec 2026). Improbable with real names; one assertion keeps it impossible.
+    test('no roster slug is the first word of a key the app writes unnamespaced', () => {
+        setPaycalcNamespace(undefined);
+        const ty = { label: '2026/27' };
+        const legacy = [...Object.values(SK), periodKey(43), hppEstKey(ty), hppActualKey(ty), hppIncKey(ty), hppModeKey(ty),
+            bpKey(ty), ytdPayKey(ty), ytdSrcKey(ty), ytdTaxKey(ty), 'myb_pc_actuals', 'myb_pc_snap_55',
+            'myb_pc_setup_2025_26', 'myb_pc_setup_years_migrated', 'myb_pc_bp_state'];
+        const firstWords = new Set(legacy.map(k => k.slice('myb_pc_'.length).split('_')[0]));
+        assert.ok(firstWords.has('ytd') && firstWords.has('hpp'), 'premise: the list is the real key builders');
+        for (const m of teamMembers) {
+            assert.ok(!firstWords.has(memberSlug(m.name)), `${m.name}'s slug would own every legacy key starting "${memberSlug(m.name)}_"`);
         }
     });
 });
@@ -1141,5 +1157,138 @@ describe('payslip actuals — saved and cleared only when storage confirms it', 
         ls.ctl.del = () => false;
         assert.equal(clearPayslipActuals(), true);
         assert.deepEqual(readPayslipActuals(), {});
+    });
+});
+
+// ── STORAGE AUDIT, 16 DEC 2026 — the Year to Date re-home and the claim's own guards ─────────────────────
+const { validateBackup, rekeyEntries, applyRestore } = await import('../paycalc-transfer.js');
+const { lsGetChecked } = await import('../ls.js');
+
+describe('a backup from before per-member keys brings its Year to Date figures to the card (storage audit B1)', () => {
+    const LEGACY_YEAR = { label: '2025/26' };
+    /** Restore a legacy (ownerless) backup the way the transfer card does, then reload: the real path. */
+    function restoreLegacy(data, existing = {}) {
+        global.localStorage = makeLocalStorage({ myb_pc_cea_migrated: '1', myb_pc_pension_v882_migrated: '1',
+            myb_pc_ns_migrated: '1', ...existing });
+        const res = validateBackup(JSON.stringify({ format: 'myb-paycalc-backup', version: 1, data }),
+            { currentSlug: memberSlug(MEMBER.name) });
+        assert.equal(res.ok, true, 'premise: an ownerless backup is accepted (after its confirm)');
+        assert.equal(res.unnamespaced, true);
+        const out = applyRestore({ read: lsGetChecked,
+            set: (k, v) => global.localStorage.setItem(k, v), del: k => global.localStorage.removeItem(k),
+            existing: Object.keys(existing), entries: rekeyEntries(res.blob.data, res.srcSlug, memberSlug(MEMBER.name)) });
+        assert.equal(out.ok, true, 'premise: the restore landed');
+        load(MEMBER);
+    }
+
+    test('Taxable Pay and Tax Paid reach the per-year keys the Year to Date card reads', () => {
+        restoreLegacy({ myb_pc_ytd_pay: '12000.00', myb_pc_ytd_tax: '1500.00', myb_pc_code: '1257L' });
+        assert.equal(pcPrefix(), `myb_pc_${memberSlug(MEMBER.name)}_`, 'premise: the namespace is the member\'s');
+        assert.equal(global.localStorage.getItem(ytdPayKey(LEGACY_YEAR)), '12000.00', 'Taxable Pay was stranded');
+        assert.equal(global.localStorage.getItem(ytdTaxKey(LEGACY_YEAR)), '1500.00', 'Tax Paid was stranded');
+        assert.equal(global.localStorage.getItem(SK.ytdPay), null, 'the member-level key was left behind');
+        assert.equal(global.localStorage.getItem(SK.ytdTax), null);
+    });
+
+    test('it never writes over a per-year figure already there, and a lone figure makes no empty partner', () => {
+        const me = `myb_pc_${memberSlug(MEMBER.name)}_`;
+        global.localStorage = makeLocalStorage({ myb_pc_cea_migrated: '1', myb_pc_pension_v882_migrated: '1',
+            myb_pc_ns_migrated: '1', [`${me}ytd_pay`]: '100.00', [`${me}ytd_pay_2025_26`]: '9999.00' });
+        load(MEMBER);
+        assert.equal(global.localStorage.getItem(`${me}ytd_pay_2025_26`), '9999.00', 'an older figure overwrote a newer one');
+        assert.equal(global.localStorage.getItem(`${me}ytd_pay`), null, 'the older source stays once the year key holds one');
+        assert.equal(global.localStorage.getItem(`${me}ytd_tax_2025_26`), null, 'an empty Tax Paid was made from nothing');
+        const before = JSON.stringify(global.localStorage.dump());
+        load(MEMBER);
+        assert.equal(JSON.stringify(global.localStorage.dump()), before, 'a second load changed something');
+    });
+
+    test('unnamespaced: a lone legacy figure makes no empty partner either (storage audit D3)', () => {
+        global.localStorage = makeLocalStorage({ myb_pc_cea_migrated: '1', myb_pc_pension_v882_migrated: '1',
+            myb_pc_ytd_pay: '100.00' });
+        load(null);
+        assert.equal(global.localStorage.getItem('myb_pc_ytd_pay_2025_26'), '100.00');
+        assert.equal(global.localStorage.getItem('myb_pc_ytd_tax_2025_26'), null, 'a phantom legacy key was written');
+    });
+});
+
+describe('"No — delete it" keeps its promise when a delete fails (storage audit B2)', () => {
+    const A = MEMBER;
+    const FLAGS = { myb_pc_cea_migrated: '1', myb_pc_pension_v882_migrated: '1' };
+
+    test('a listed Year to Date figure is never copied to a new name — while removal is refused, and after', () => {
+        const ls = makeStubbornStorage({ ...FLAGS, myb_pc_ytd_pay: '9999.99' });
+        ls.ctl.refuse = k => k === 'myb_pc_ytd_pay';
+        global.localStorage = ls;
+        setPaycalcNamespace(undefined);
+        resolveLegacyMigration(A.name, 'fresh');
+        assert.deepEqual(JSON.parse(/** @type {string} */ (ls.getItem('myb_pc_ns_migrated'))), ['myb_pc_ytd_pay'],
+            'premise: the refused delete is listed for a later load');
+
+        load(A);                                   // still refused
+        assert.equal(ls.getItem('myb_pc_ytd_pay_2025_26'), null, 'the discarded figure was copied to a per-year key');
+        assert.equal(ls.getItem(`myb_pc_${memberSlug(A.name)}_ytd_pay_2025_26`), null);
+        assert.equal(hasPendingLegacyMigration(A.name), false);
+
+        ls.ctl.refuse = () => false;               // storage behaves again
+        load(A);
+        assert.equal(ls.getItem('myb_pc_ytd_pay'), null, 'the listed figure was not removed');
+        assert.equal(ls.getItem('myb_pc_ytd_pay_2025_26'), null, 'the discarded figure survived under a new name');
+        assert.equal(ls.getItem('myb_pc_ns_migrated'), '1');
+    });
+
+    test('an answered question that cannot be read moves no Year to Date figure this load', () => {
+        const ls = makeFaultStorage({ ...FLAGS, myb_pc_ns_migrated: JSON.stringify(['myb_pc_ytd_pay']), myb_pc_ytd_pay: '9999.99' });
+        ls.ctl.get = once(k => k === 'myb_pc_ns_migrated');
+        global.localStorage = ls;
+        load(A);
+        assert.equal(ls.getItem('myb_pc_ytd_pay_2025_26'), null, 'an unread list was taken for an empty one');
+        load(A);
+        assert.equal(ls.getItem('myb_pc_ytd_pay'), null, 'with the list readable the leftover goes');
+        assert.equal(ls.getItem('myb_pc_ytd_pay_2025_26'), null);
+    });
+});
+
+describe('a claim moves only what is legacy, and keeps its list short (storage audit T6, T7)', () => {
+    const A = MEMBER;
+    const B = { name: /** @type {string} */ (teamMembers.find(m => !m.hidden && !m.managerOnly && m.name !== A.name)?.name), role: 'CEA' };
+    const nsOf = (/** @type {{name:string}} */ m) => `myb_pc_${memberSlug(m.name)}_`;
+    const FLAGS = { myb_pc_cea_migrated: '1', myb_pc_pension_v882_migrated: '1' };
+
+    test('a claim record naming a device flag or another member\'s key moves neither', () => {
+        const claim = { by: memberSlug(A.name), keys: ['myb_pc_code', 'myb_pc_ytd_notice_2_shown', `${nsOf(B)}code`] };
+        const ls = makeFaultStorage({ ...FLAGS, myb_pc_ns_claim: JSON.stringify(claim), myb_pc_code: 'A-code',
+            myb_pc_ytd_notice_2_shown: '1', [`${nsOf(B)}code`]: 'B-code' });
+        global.localStorage = ls;
+        load(A);
+        assert.equal(ls.getItem(`${nsOf(A)}code`), 'A-code', 'premise: the legacy key moved');
+        assert.equal(ls.getItem('myb_pc_ytd_notice_2_shown'), '1', 'a device flag was moved into a member\'s namespace');
+        assert.equal(ls.getItem(`${nsOf(A)}ytd_notice_2_shown`), null);
+        assert.equal(ls.getItem(`${nsOf(B)}code`), 'B-code', 'another member\'s tax code was moved');
+        assert.equal(ls.getItem(`${nsOf(A)}${nsOf(B).slice('myb_pc_'.length)}code`), null);
+    });
+
+    test('a part-finished claim is rewritten to list only what is still to move', () => {
+        const ls = makeFaultStorage({ ...FLAGS, myb_pc_code: 'A-code', myb_pc_sl: 'A-loan' });
+        global.localStorage = ls;
+        load(A);
+        ls.ctl.set = k => k === `${nsOf(A)}sl`;                // the loan setting cannot be written
+        resolveLegacyMigration(A.name, 'mine');
+        assert.equal(ls.getItem(`${nsOf(A)}code`), 'A-code', 'premise: the tax code moved');
+        assert.deepEqual(JSON.parse(/** @type {string} */ (ls.getItem('myb_pc_ns_claim'))).keys, ['myb_pc_sl'],
+            'the claim still lists a key that has finished');
+    });
+});
+
+describe('the v8.88 pension patch: a payslip that will not parse keeps the marker waiting (storage audit T8)', () => {
+    test('an unparseable payslip is not "done", and the readable ones are still corrected', () => {
+        const P = (num) => ({ num, payday: new Date(2026, 5, 5), start: new Date(2026, 4, 1), cutoff: new Date(2026, 4, 28) });
+        global.localStorage = makeLocalStorage({ myb_pc_cea_migrated: '1', myb_pc_ns_migrated: '1',
+            myb_pc_p60: '{not json', myb_pc_p61: '{"pension":154.77}' });
+        const d = { getPeriods: () => [P(60), P(61)], getLoggedMember: () => null, getPensionDefault: () => 147.36 };
+        setPaycalcNamespace(undefined); runMigrations(d);
+        assert.equal(JSON.parse(/** @type {string} */ (global.localStorage.getItem('myb_pc_p61'))).pension, 147.36, 'premise: the readable payslip is corrected');
+        assert.equal(global.localStorage.getItem('myb_pc_pension_v882_migrated'), null, 'the marker was stamped over a payslip it could not read');
+        assert.equal(global.localStorage.getItem('myb_pc_p60'), '{not json', 'the damaged payslip was rewritten');
     });
 });

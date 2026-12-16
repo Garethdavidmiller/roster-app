@@ -281,20 +281,12 @@ export function validateBackup(text, { currentSlug }) {
             }
             // keyOwnerSlug also names a FORMER member's slug (a key whose tail is one of our kinds), and
             // nobody can sign in as a name the roster no longer holds — so say what is true of it.
+            // This is also the door for a name the roster does NOT hold, its slug stripped
+            // (`myb_pc_formername_p50`, or `myb_pc_ZZformer_p50` in a case `memberSlug` never writes): a key
+            // whose remainder is one of our kinds has an owner, and `keyOwnerSlug` alone says so.
             if (keyOwnerSlug(`myb_pc_${ownerSlug}_`) === null) return { ok: false, error: NOT_ON_ROSTER };
             return { ok: false, error: `That backup belongs to ${_rosterName(ownerSlug)}. Sign in as them to restore it.` };
         }
-        // …NOR AN OWNER THIS ROSTER DOES NOT HOLD. `keyOwnerSlug` knows only the roster's names, so a file
-        // saved under any other, its slug stripped (`myb_pc_formername_p50`), would read as legacy. A key
-        // whose tail is not a kind of ours but becomes one past its first segment is shaped `<slug>_<key>`:
-        // it has an owner.
-        const slugShaped = keys.find(k => {
-            const tail = k.slice('myb_pc_'.length);
-            const cut = tail.indexOf('_');
-            return classifyPayKey(tail).kind === 'unknown' && cut > 0
-                && classifyPayKey(tail.slice(cut + 1)).kind !== 'unknown';
-        });
-        if (slugShaped) return { ok: false, error: NOT_ON_ROSTER };
     }
 
     // Every key must actually sit under the slug the blob claims, or re-keying would mangle it.

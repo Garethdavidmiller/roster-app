@@ -19,7 +19,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     FROM_ROSTER, gradeDays, byDays, settingFromLegacy, windowGrade, gradeSplitLine,
-    rosterStretches, rosterGradeLine, gradeChangeNote,
+    rosterStretches, rosterGradeLine, gradeChangeNote, payslipPriced, unpricedPayslipLine,
 } from '../paycalc-grade.js';
 import { AWARD_RATES, GRADES } from '../paycalc-calc.js';
 import { teamMembers, gradeForRole } from '../roster-data.js';
@@ -248,5 +248,36 @@ describe('THE DATA — a grade the roster dates is one this calculator can price
                 assert.ok(gradeForRole(held.role), `${m.name} was a ${held.role} until ${held.until.toDateString()} — this calculator has no rates for it`);
             }
         }
+    });
+});
+
+// ── A PAYSLIP WITH NO FIGURE (invariant 13; pay audit G6/G7, 16 Dec 2026) ────────────────────────
+// The two answers that decide whether a payslip gets a figure at all, and what it says instead.
+describe('a payslip this calculator cannot price', () => {
+    test('payslipPriced: every counted day needs a grade, and no days at all is no payslip to price', () => {
+        assert.equal(payslipPriced([{ grade: 'cea', days: 28 }]), true);
+        assert.equal(payslipPriced([{ grade: 'cea', days: 20 }, { grade: 'ces', days: 8 }]), true);
+        assert.equal(payslipPriced([{ grade: 'cea', days: 20 }, { grade: null, days: 8 }]), false, 'one unpriced day refuses the payslip');
+        assert.equal(payslipPriced([{ grade: 'cea', days: 28 }, { grade: null, days: 0 }]), true, 'a part with no days is not counted');
+        assert.equal(payslipPriced([]), false, 'no days is not a priced payslip');
+        assert.equal(payslipPriced([{ grade: 'cea', days: 0 }]), false, 'nor are parts that cover no days');
+    });
+
+    const start = new Date(2026, 10, 1), cutoff = new Date(2026, 10, 28);
+    test('a stretch with no role at all is refused in general words, naming no role', () => {
+        const line = unpricedPayslipLine({ stretches: [{ role: '', grade: null, from: start, until: cutoff }], start, cutoff });
+        assert.equal(line, 'No estimate for this payslip: this calculator only has rates for CEA and CES.');
+    });
+    test('a priced payslip says nothing', () => {
+        assert.equal(unpricedPayslipLine({ stretches: [{ role: 'CEA', grade: 'cea', from: start, until: cutoff }], start, cutoff }), '');
+    });
+    test('a move to an unpriced role part-way says from when, and points at the nearest payslip it can estimate', () => {
+        const stretches = [
+            { role: 'CES', grade: 'ces', from: start, until: new Date(2026, 10, 21) },
+            { role: 'Management', grade: null, from: new Date(2026, 10, 22), until: cutoff },
+        ];
+        assert.equal(unpricedPayslipLine({ stretches, start, cutoff, nearest: new Date(2026, 9, 30) }),
+            'No estimate for this payslip. From Sun 22 November 2026 the roster lists you as Management, and this calculator '
+            + 'only has rates for CEA and CES. The nearest payslip it can estimate is the one paid Fri 30 October 2026.');
     });
 });

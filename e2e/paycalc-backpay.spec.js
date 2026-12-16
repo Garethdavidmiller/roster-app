@@ -426,6 +426,70 @@ test('paycalc: the loan rows name the plan picked and the payslip deductions sto
     expect(errors, 'Uncaught JS exceptions on the Pay Calculator').toHaveLength(0);
 });
 
+// "NO — STILL DEDUCTED" ON SCREEN IS AN ANSWER, NOT A BLANK (pay audit, 16 Dec 2026). takeHomeInputs'
+// rule 4 is pinned in Node; what only the page shows is that calculate() hands it the select's choice
+// only when the select HOLDS one. A chosen "No" whose save is refused must price as "No" (it used to
+// fall through to the stored stop), and a select holding nothing must still follow the stored stop.
+test('paycalc: the loan stop follows the select when it holds a choice, the record when it holds none', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await page.clock.setFixedTime(new Date('2026-11-08T12:00:00'));   // on screen: the 20 Nov payslip (P58)
+    await seedSession(page);
+    await page.addInitScript(() => {
+        localStorage.setItem('myb_pc_ns_migrated', '1');
+        localStorage.setItem('myb_pc_gmiller_sl', 'plan2');
+        localStorage.setItem('myb_pc_gmiller_sl_paid_off', '57');   // stopped from the 23 Oct payslip
+    });
+    await page.goto('/paycalc.html');
+    const summary = page.locator('#summary');
+    await expect(summary).toContainText('Student Loan — not deducted from your 23 Oct payslip onwards');
+
+    // Nothing selected (a payslip no option carries): the record stays in force.
+    await page.evaluate(() => {
+        const stop = /** @type {HTMLSelectElement} */ (document.getElementById('slPaidOffFrom'));
+        stop.value = '9999';
+        const plan = /** @type {HTMLSelectElement} */ (document.getElementById('studentLoan'));
+        plan.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(await page.evaluate(() => /** @type {HTMLSelectElement} */ (document.getElementById('slPaidOffFrom')).selectedIndex),
+        'premise: the select holds no choice').toBe(-1);
+    await expect(summary).toContainText('Student Loan — not deducted from your 23 Oct payslip onwards');
+
+    // "No — still deducted" chosen, and its save refused: the price follows the screen.
+    await page.evaluate(() => {
+        const set = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (k, v) {
+            if (String(k).endsWith('_sl_paid_off')) throw new DOMException('refused for the test', 'QuotaExceededError');
+            return set.call(this, k, v);
+        };
+        const stop = /** @type {HTMLSelectElement} */ (document.getElementById('slPaidOffFrom'));
+        for (const o of stop.options) o.selected = o.value === '';
+        stop.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_sl_paid_off')),
+        'premise: the record still holds the old stop').toBe('57');
+    await expect(summary).not.toContainText('not deducted from your');
+    await expect(summary).toContainText('Student Loan');
+    expect(errors, 'Uncaught JS exceptions on the Pay Calculator').toHaveLength(0);
+});
+
+// PLAN 5 IS NOT REPAYABLE BEFORE 2026/27 (pay audit G2, 16 Dec 2026): calculate() disables the option
+// wherever the year's loan table has no Plan 5, and no browser test held it.
+test('paycalc: Plan 5 can be picked on a 2026/27 payslip, not on a 2025/26 one', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await seedSession(page);
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); });
+    const plan5 = page.locator('#studentLoan option[value="plan5"]');
+    await page.clock.setFixedTime(new Date('2025-11-08T12:00:00'));
+    await page.goto('/paycalc.html');
+    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+    await expect(plan5).toBeDisabled();
+    await page.clock.setFixedTime(new Date('2026-11-08T12:00:00'));
+    await page.goto('/paycalc.html');
+    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+    await expect(plan5).toBeEnabled();
+    expect(errors, 'Uncaught JS exceptions on the Pay Calculator').toHaveLength(0);
+});
+
 test('paycalc: the Holiday Pay Premium joins take-home ONLY when the tick is on', async ({ page }) => {
     const errors = collectFatalErrors(page);
     // The 2025/26 premium is paid on the first January payslip of 2027 (TAX_YEARS.hppPaidJan), so

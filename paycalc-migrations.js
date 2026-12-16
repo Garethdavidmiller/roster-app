@@ -38,7 +38,14 @@ import { classifyPayKey, isSavedPeriodShape } from './paycalc-inventory.js';
  *
  * BUMP IT when a migration changes the meaning of a value a backup can carry — not for a new key. Nothing
  * consumes it yet, deliberately: every live migration over backed-up keys is DATA-gated, so it re-runs
- * correctly over restored values. It is the honest anchor for the first migration that is not.
+ * correctly over restored values — the member-level Year to Date pair included, which is re-homed a second
+ * time under the namespace for exactly that reason (storage audit B1, 16 Dec 2026). It is the honest anchor
+ * for the first migration that is not.
+ *
+ * ONE EXCEPTION, and why it is safe: the v8.88 pension patch is gated by a DEVICE marker and reads only
+ * unnamespaced payslips, so it never re-runs over a restore. Backups began at v19.17 (29 Jul 2026), months
+ * after that patch had corrected every readable payslip on the device that made them, so no backup can carry
+ * a value it would change — short of a device whose patch is still waiting on a payslip it cannot read.
  */
 export const PAY_DATA_GENERATION = 5;
 
@@ -68,10 +75,14 @@ const _MEMBER_SLUGS = new Set(teamMembers.map(m => memberSlug(m.name)));
  * data was offered to the next person to sign in. It is told apart from legacy by what the key IS
  * (`classifyPayKey`, the one authority — invariant 15): the remainder after the slug is a pay key this app
  * writes, which no legacy key's remainder is (paycalc-migrations.test.mjs runs every legacy shape).
+ *
+ * The first segment is read IN EITHER CASE, though `memberSlug` writes only lower case: a backup file can
+ * carry `myb_pc_ZZformer_p50`, and this is the ONE rule that says such a key has an owner. A second rule in
+ * paycalc-transfer.js used to say it for that case alone (storage audit D2, 16 Dec 2026).
  *  @param {string} key @returns {string|null}
  */
 export function keyOwnerSlug(key) {
-    const m = key.match(/^myb_pc_([a-z0-9]+)_/);
+    const m = key.match(/^myb_pc_([A-Za-z0-9]+)_/);
     if (!m) return null;
     if (_MEMBER_SLUGS.has(m[1])) return m[1];
     return classifyPayKey(key.slice(m[0].length)).kind !== 'unknown' ? m[1] : null;
@@ -303,16 +314,22 @@ function _settleFlag(flagKey, leftovers) {
  * left alone.
  * @param {string} flagKey
  * @param {(key: string) => boolean} mayRemove
+ * @returns {string[]|null} the listed keys STILL present after this pass (empty when nothing is listed), or
+ *   null when the flag could not be READ — "could not read" is never "nothing listed", so a caller that must
+ *   not touch a listed key does nothing this load
  */
 function _tidyLeftovers(flagKey, mayRemove) {
-    const raw = lsGet(flagKey);
-    if (!raw || raw === _FLAG_DONE) return;
+    const read = lsGetChecked(flagKey);
+    if (!read.ok) return null;
+    const raw = read.value;
+    if (!raw || raw === _FLAG_DONE) return [];
     /** @type {unknown} */
     let listed;
-    try { listed = JSON.parse(raw); } catch { return; }
-    if (!Array.isArray(listed)) return;
+    try { listed = JSON.parse(raw); } catch { return []; }
+    if (!Array.isArray(listed)) return [];
     const still = listed.filter(k => typeof k === 'string' && mayRemove(k) && !lsDelVerified(k));
     if (still.length !== listed.length) _settleFlag(flagKey, still);   // unchanged → no write
+    return still;
 }
 
 // ── KEY MIGRATION ── Renames every cea_ key to myb_pc_. The myb_pc_cea_migrated flag: COPIES once per
@@ -600,6 +617,25 @@ function _rehomeLegacyValue(srcKey, dstKey, value) {
 }
 
 /**
+ * Re-home the MEMBER-LEVEL Year to Date pair (`SK.ytdPay` / `SK.ytdTax`, from before the figures were kept per
+ * tax year) under whichever namespace `SK` names now. Checked reads: one figure unreadable beside the other is
+ * never taken for an absent one, so neither moves this load (no flag here, so waiting costs nothing). Each
+ * half is moved only when ITS OWN source exists — writing `''` for an absent half made a phantom legacy key,
+ * enough on its own to raise the ownership question (storage audit D3, 16 Dec 2026). Data-gated and
+ * idempotent, so it runs twice per load (see runMigrations).
+ * @param {Set<string>} skip sources listed as an answered question's leftovers — removed, never copied
+ */
+function _rehomeMemberLevelYtd(skip) {
+    const pay = lsGetChecked(SK.ytdPay);
+    const tax = lsGetChecked(SK.ytdTax);
+    if (!pay.ok || !tax.ok) return;
+    // Each half deletes only its OWN source, and only once the destination reads back: losing these figures
+    // to a swallowed storage error shows only as a wrong take-home.
+    if (pay.value !== null && !skip.has(SK.ytdPay)) _rehomeLegacyValue(SK.ytdPay, ytdPayKey(LEGACY_TAX_YEAR), pay.value);
+    if (tax.value !== null && !skip.has(SK.ytdTax)) _rehomeLegacyValue(SK.ytdTax, ytdTaxKey(LEGACY_TAX_YEAR), tax.value);
+}
+
+/**
  * Passed in rather than imported: getPensionDefault and getLoggedMember live in modules that import this one
  * (a cycle).
  * @param {{ getPeriods: Function, getLoggedMember: Function, getPensionDefault: Function }} deps
@@ -610,17 +646,15 @@ export function runMigrations({ getPeriods, getLoggedMember, getPensionDefault }
     // (The legacy rate → per-year `rates` migration is retired (paycalc-3-15): the rate is fixed by grade and
     // never read from storage — invariant 8.)
 
-    // Migration: legacy global YTD values (myb_pc_ytd_pay / ytd_tax) to per-year keys. Checked reads: an
-    // unreadable source is left for a later load (no flag here, so waiting costs nothing).
-    const legacyYtdPay = lsGetChecked(SK.ytdPay);
-    const legacyYtdTax = lsGetChecked(SK.ytdTax);
-    if (legacyYtdPay.ok && legacyYtdTax.ok && (legacyYtdPay.value != null || legacyYtdTax.value != null)) {
-        const firstTy = LEGACY_TAX_YEAR;
-        // Each half deletes only its OWN source, and only once the destination reads back: losing these
-        // figures to a swallowed storage error shows only as a wrong take-home.
-        _rehomeLegacyValue(SK.ytdPay, ytdPayKey(firstTy), legacyYtdPay.value || '');
-        _rehomeLegacyValue(SK.ytdTax, ytdTaxKey(firstTy), legacyYtdTax.value || '');
-    }
+    // The ownership question's leftovers are tidied BEFORE the legacy re-homes below, not after them. A key
+    // that "No — delete it" could not remove is listed for a later load to remove; re-homed first, it was
+    // copied to a per-year name the list does not name, so the figure the member chose to discard survived,
+    // unowned and never offered again (storage audit B2, 16 Dec 2026). A listed key that STILL will not go
+    // is skipped by the re-home, and a flag that cannot be read skips it this load.
+    const _nsLeftovers = _tidyLeftovers(NS_DONE_KEY, _isLegacyPayKey);
+
+    // Migration: legacy global YTD values (myb_pc_ytd_pay / ytd_tax) to per-year keys.
+    if (_nsLeftovers) _rehomeMemberLevelYtd(new Set(_nsLeftovers));
 
     // Migration: legacy global hppActual (cea_hpp_actual) to per-year key
     const legacyHppActual = lsGetChecked('cea_hpp_actual');
@@ -685,13 +719,19 @@ export function runMigrations({ getPeriods, getLoggedMember, getPensionDefault }
     // Per-member namespacing — runs LAST, after the legacy migrations normalised the unnamespaced data. Only
     // ACTIVATES the namespace; shared data is NOT silently claimed. paycalc-app.js then asks via
     // hasPendingLegacyMigration()/resolveLegacyMigration(). Leftovers of an answered question are only
-    // removed here, never offered or copied (_tidyLeftovers).
-    _tidyLeftovers('myb_pc_ns_migrated', _isLegacyPayKey);
+    // removed — never offered or copied — by the tidy at the top of this function (_tidyLeftovers).
     const _nsMember = getLoggedMember();
     // A "mine" whose copy did not finish is carried forward here — on the claimant's load only, and
     // without asking them again (they answered). On anybody else's load it is left alone.
     _resumeLegacyClaim(_nsMember?.name);
     setPaycalcNamespace(_nsMember?.name);
+
+    // The member-level Year to Date pair again, now UNDER THE NAMESPACE (storage audit B1, 16 Dec 2026). A
+    // restored backup that predates per-member keys carries `myb_pc_ytd_pay`, which the restore re-keys to
+    // `myb_pc_<me>_ytd_pay` — a key nothing reads, so the Year to Date card opened blank with the figures
+    // stranded. So does a "mine" that moved a pair the unnamespaced pass could not read. Data-gated and
+    // idempotent: with nothing there it does nothing, and it never writes over a per-year figure.
+    if (memberSlug(_nsMember?.name)) _rehomeMemberLevelYtd(new Set());
 
     // Migration (v17.86): the single back-pay blob (myb_pc_<slug>_bp_state) → per-tax-year keys
     // (bp_state_<year>). Runs AFTER namespace activation (the blob is namespaced). Idempotent; the blob

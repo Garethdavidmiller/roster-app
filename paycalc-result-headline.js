@@ -39,7 +39,7 @@
 
 import { fmt, fdShort, estimated } from './paycalc-format.js';
 import { setStatus } from './status-text.js';
-import { parseSmartFloat } from './roster-data.js';
+import { parseSmartFloatOrNull } from './roster-data.js';
 import { buildActualCheck, buildActualComparison } from './paycalc-breakdown.js';
 import { openCard } from './card-collapse.js';
 
@@ -212,10 +212,12 @@ export function renderActualCheck({ inHand, net, taxCode, recognised, deducted, 
   const wrap = document.getElementById('checkActualWrap');
   if (!wrap) return;
   wrap.hidden = !inHand;
-  /** A typed figure, or null for a blank box — never a phantom £0. @param {string} id */
+  /** A typed figure, or null for a blank box OR text that is not a number ("-", ".", "abc") — never a
+   *  phantom £0 row with the whole estimate as its difference (pay audit B5, 16 Dec 2026).
+   *  @param {string} id */
   const typed = id => {
     const el = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
-    return (el && el.value.trim() !== '') ? parseSmartFloat(el.value) : null;
+    return el ? parseSmartFloatOrNull(el.value) : null;
   };
   const actual = inHand ? Math.max(0, typed('actualNetInput') || 0) : 0;
   const verdict = document.getElementById('actualVerdict');

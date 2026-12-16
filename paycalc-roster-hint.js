@@ -7,7 +7,7 @@
  *   refresh), _applyRosterSuggestion, clearRosterSuggestedAll,
  *   _restoreRosterSuggested, recordCalendarFigures, snapKey, renderRosterDayList.
  * Does NOT own: period arithmetic (paycalc-periods.js), override cache / suggestion
- *   engine (paycalc-roster-suggestions.js), calculation (paycalc-app.js).
+ *   engine (paycalc-roster-suggestions.js), calculation (paycalc-calculate.js).
  * Edit here for: roster hint bar rendering, day list, fill logic, snap persistence.
  * Do not edit here for: pay maths, period date maths, override fetch scheduling.
  */
@@ -34,6 +34,8 @@ export { HM_PAIRS } from './paycalc-format.js';
 import { HM_PAIRS, HOURS_LABELS } from './paycalc-format.js';
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
+/** @typedef {import('./paycalc-roster-suggestions.js').RosterSuggestion} RosterSuggestion */
+/** @typedef {import('./paycalc-roster-suggestions.js').RosterDay} RosterDay */
 
 // ── RENDER CACHE ──────────────────────────────────────────────────────────────
 // Avoids the parse+layout cost of innerHTML when the rendered string is identical
@@ -75,13 +77,13 @@ export function _confBadge(cat, fromOv, estimateHours = 0) {
 
 /**
  * Populates the collapsible day list with the individual shifts behind the suggestion.
- * @param {any} days
+ * @param {RosterDay[]} days
  */
 function renderRosterDayList(days) {
   const list = document.getElementById('rosterDayList');
   if (!list) return;
   if (!days || !days.length) { list.innerHTML = ''; return; }
-  list.innerHTML = days.map(/** @param {any} d */ d => {
+  list.innerHTML = days.map(d => {
     const dateStr = formatWeekdayDate(d.date);
     const chipLabel = HOURS_LABELS[d.type] || '';
     return `<div class="roster-day-row">` +
@@ -222,7 +224,7 @@ export function updateRosterHint() {
   const p = viewedPeriod();
   if (!p) { card.style.display = 'none'; return; }
 
-  const s = /** @type {any} */ (_suggestionOrNone(p, getLoggedMember()));
+  const s = _suggestionOrNone(p, getLoggedMember());
   // A "none" answer is drawn only when there is a stale figure for Replace to CLEAR.
   if (!s || (s.none && ![...CLEARABLE_CATS].some(_hasEntry))) { card.style.display = 'none'; return; }
 
@@ -346,8 +348,9 @@ export function updateRosterHint() {
     // So: refuse only when the data is complete AND there is nothing to write AND nothing to remove.
     const _loaded = getOverridesFetchState(p) === 'loaded';
     const _entered = _hasEntry;
+    const byId = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (s));   // a figure by its field id
     const _zeroInCalendar = (/** @type {string} */ cat) =>
-      !((s[cat + 'H'] || 0) > 0 || (s[cat + 'M'] || 0) > 0);
+      !((Number(byId[cat + 'H']) || 0) > 0 || (Number(byId[cat + 'M']) || 0) > 0);
     const fillable = ['sat', 'sun', 'bh', 'bhOt', 'ot', 'rdw', 'box'].some(cat => !_zeroInCalendar(cat));
     // Only the categories a Replace may actually clear count as work to do — the same set the
     // clear itself is scoped to, so the button can never promise a removal that will not happen.
@@ -518,13 +521,17 @@ function _hasEntry(cat) {
  * payslip (a fixed weekday line). On COMPLETE data that null IS the calendar answering "none", so it is
  * answered with zeros the clear can act on. On base-only it stays null — the rule `clearZeros` already keeps.
  * @param {Period} p @param {TeamMember|null|undefined} member
+ * @returns {RosterSuggestion|null}
  */
 function _suggestionOrNone(p, member) {
   const s = getRosterSuggestion(p, member);
   if (s || getOverridesFetchState(p) !== 'loaded') return s;
-  const zero = { days: [], none: true };
-  for (const cat of ['sat', 'sun', 'bh', 'bhOt', 'ot', 'rdw', 'box']) Object.assign(zero, { [cat + 'H']: 0, [cat + 'M']: 0, [cat + 'Count']: 0 });
-  return zero;
+  return {
+    satH: 0, satM: 0, sunH: 0, sunM: 0, bhH: 0, bhM: 0, bhOtH: 0, bhOtM: 0, otH: 0, otM: 0, rdwH: 0, rdwM: 0, boxH: 0, boxM: 0,
+    satCount: 0, sunCount: 0, bhCount: 0, bhOtCount: 0, otCount: 0, rdwCount: 0, boxCount: 0,
+    satFromOv: false, sunFromOv: false, bhFromOv: false, bhOtFromOv: false, boxFromOv: false, rdwFromOv: false,
+    defaulted8h: {}, defaulted7h: {}, memberName: member?.name ?? '', days: [], none: true,
+  };
 }
 
 /**
@@ -536,16 +543,17 @@ function _suggestionOrNone(p, member) {
 export function fillCategoryFromRoster(cat, autosave) {
   const p = viewedPeriod();
   if (!p) return;
-  const s = /** @type {any} */ (getRosterSuggestion(p, getLoggedMember()));
+  const s = getRosterSuggestion(p, getLoggedMember());
   if (!s) return;
-  const pair = HM_PAIRS.find(p => p.cat === cat);
+  const pair = HM_PAIRS.find(hm => hm.cat === cat);
   if (!pair) return;
   const { hId, mId } = pair;
-  const hVal = s[hId], mVal = s[mId];
+  const byId = /** @type {Record<string, number>} */ (/** @type {unknown} */ (s));   // a figure by its field id
+  const hVal = byId[hId], mVal = byId[mId];
   const elH = /** @type {HTMLInputElement} */ (document.getElementById(hId));
   const elM = /** @type {HTMLInputElement} */ (document.getElementById(mId));
   if (elH && elM && hVal != null) {
-    elH.value = hVal ?? '';
+    elH.value = String(hVal);
     elM.value = minutesFieldText(mVal);
     elH.classList.add('roster-suggested');
     elM.classList.add('roster-suggested');
@@ -587,7 +595,12 @@ export function refreshFromCalendarInBackground(p, memberName, { calculate, touc
     if (loadWasCorrupt()) return;
     const refreshP = periodByNum(fetchedPNum);
     if (!refreshP) return;
-    const s = getRosterSuggestion(refreshP, getLoggedMember());
+    // Through `_suggestionOrNone`, like the card and the single Fill: on the server's complete answer, a payslip
+    // with NO special-rate day is the calendar answering "none", and the stale gold figure it leaves (an RDW
+    // deleted in Admin since the payslip was filled) must come off the screen too. Asked raw, that null left
+    // the figure priced, and the card hid itself (RDW is not one Replace may clear), so nothing on screen said
+    // the calendar disagreed (periods audit B1, 16 Dec 2026).
+    const s = _suggestionOrNone(refreshP, getLoggedMember());
     // clearZeros on the server's complete answer only: a gold figure the calendar no longer gives is
     // taken off the screen (never saved — this refresh saves nothing), so a record that moved
     // category is not counted twice (`_calendarOwns`).

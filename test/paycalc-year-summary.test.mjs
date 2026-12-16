@@ -396,6 +396,69 @@ describe('computeYearSoFar', () => {
         assert.notEqual(Math.round(unrounded * 100), Math.round(net * 100), 'premise: summing unrounded figures lands on another penny');
     });
 
+    // ── A TICKED LUMP THAT LANDS LATER IN THIS TAX YEAR (owner, 16 Dec 2026; periods audit B3/O1) ───────
+    // The lumps were added only inside the loop over PAID payslips, so a December visit's projection left
+    // out January's ticked Holiday Pay Premium, and a ticked back-pay lump on a later payslip. Each now joins
+    // the projection ONCE, at its own net, and never the per-payslip average or the "so far" rows.
+    test('a ticked back-pay lump on a payslip NOT YET PAID joins the projection once, at its own net', () => {
+        _ls.set('myb_pc_p60', JSON.stringify({ otH: 4, otM: 0 }));
+        _ls.set('myb_pc_p61', JSON.stringify({ otH: 4, otM: 0 }));
+        const base   = computeYearSoFar(TY, OPTS);
+        const withBp = computeYearSoFar(TY, { ...OPTS, bpLump: { pNum: 63, amount: 500 } });   // P63: payday after NOW
+        const lumpNet = mirror({ lump: 500 }).net - mirror({}).net;   // P63 has no saved hours: its contracted pay
+        assert.ok(lumpNet > 0, 'premise: a £500 gross lump nets something');
+        assert.ok(Math.abs(withBp.projectedNet - (base.projectedNet + lumpNet)) < 0.005,
+            `projection £${withBp.projectedNet.toFixed(2)} — the year without the lump £${base.projectedNet.toFixed(2)} + its net £${lumpNet.toFixed(2)}`);
+        assert.ok(Math.abs(withBp.projectedNet - ((base.net / 2) * 4 + lumpNet)) < 0.005, 'kept out of the per-payslip average');
+        assert.equal(withBp.net, base.net, 'a lump not yet paid is not in the "so far" take-home');
+        assert.equal(withBp.taxable, base.taxable);
+        assert.equal(withBp.entered, base.entered, 'nor does it enter a payslip');
+    });
+
+    test('the January Holiday Pay Premium, ticked on a December visit, joins the projection', () => {
+        const DEC = { ...OPTS, now: new Date(2026, 11, 20) };    // P60, P61 paid; P62 (January) still to come
+        _ls.set('myb_pc_p60', JSON.stringify({ otH: 4, otM: 0 }));
+        const base    = computeYearSoFar(TY, DEC);
+        const withHpp = computeYearSoFar(TY, { ...DEC, hppLump: { amount: 800 } });
+        const lumpNet = mirror({ lump: 800 }).net - mirror({}).net;
+        assert.ok(Math.abs(withHpp.projectedNet - (base.projectedNet + lumpNet)) < 0.005,
+            `January's ticked premium is missing from the year: £${withHpp.projectedNet.toFixed(2)} against £${(base.projectedNet + lumpNet).toFixed(2)}`);
+        assert.equal(withHpp.net, base.net);
+    });
+
+    test('a later payslip with hours already saved prices its lump on those hours', () => {
+        // 40h of overtime takes P63 into the higher band, so the lump nets less there than on contracted pay alone.
+        _ls.set('myb_pc_p60', JSON.stringify({ otH: 4, otM: 0 }));
+        _ls.set('myb_pc_p63', JSON.stringify({ otH: 40, otM: 0 }));
+        const base   = computeYearSoFar(TY, OPTS);
+        const withBp = computeYearSoFar(TY, { ...OPTS, bpLump: { pNum: 63, amount: 500 } });
+        const own = mirror({ oHrs: 40, lump: 500 }).net - mirror({ oHrs: 40 }).net;
+        const bare = mirror({ lump: 500 }).net - mirror({}).net;
+        assert.ok(Math.abs(own - bare) > 1, 'premise: the two bases net the lump differently');
+        assert.ok(Math.abs(withBp.projectedNet - (base.projectedNet + own)) < 0.005, 'the lump was not priced on the payslip\'s own hours');
+    });
+
+    test('a lump on a later payslip the member is not employed for, or in another year, adds nothing', () => {
+        _ls.set('myb_pc_p60', JSON.stringify({ otH: 4, otM: 0 }));
+        const base = computeYearSoFar(TY, OPTS);
+        assert.equal(computeYearSoFar(TY, { ...OPTS, bpLump: { pNum: 64, amount: 500 } }).projectedNet, base.projectedNet,
+            'a payslip outside this tax year');
+        _proRate = (/** @type {any} */ p) => (p.num === 63 ? 0 : 1);
+        const unemployed = computeYearSoFar(TY, OPTS);
+        assert.equal(computeYearSoFar(TY, { ...OPTS, bpLump: { pNum: 63, amount: 500 } }).projectedNet, unemployed.projectedNet,
+            'a payslip the member is not employed for');
+    });
+
+    test('peer training days saved as TEXT are priced as the figure they are', () => {
+        _ls.set('myb_pc_p60', JSON.stringify({ otH: 1, otM: 0, peer: '2' }));
+        const asText = computeYearSoFar(TY, OPTS);
+        _ls.set('myb_pc_p60', JSON.stringify({ otH: 1, otM: 0, peer: 2 }));
+        const asNumber = computeYearSoFar(TY, OPTS);
+        _ls.set('myb_pc_p60', JSON.stringify({ otH: 1, otM: 0 }));
+        assert.ok(asNumber.taxable > computeYearSoFar(TY, OPTS).taxable, 'premise: peer days add pay');
+        assert.equal(asText.taxable, asNumber.taxable);
+    });
+
     test('hours saved as TEXT are priced as the figures they are (paycalc-2-15)', () => {
         // A backup made elsewhere can hold "5"; `"5" + 0.5` is "50.5", which priced fifty hours.
         _ls.set('myb_pc_p60', JSON.stringify({ otH: '5', otM: '30' }));

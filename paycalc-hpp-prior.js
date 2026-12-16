@@ -23,7 +23,7 @@ import { hppEstKey, hppActualKey } from './paycalc-migrations.js';
 import { fmt, fdLong } from './paycalc-format.js';
 import { skippedAdvice } from './paycalc-unread.js';
 import { hppPayslipForTaxYear, periodsInTaxYear } from './paycalc-hpp-schedule.js';
-import { resolveHppForPeriod, readHppState, _hoursEstimate, priorHppToStore, _typedByMember, _sourceOf } from './paycalc-hpp-reads.js';
+import { resolveHppForPeriod, readHppState, _hoursEstimate, priorHppToStore, estimateToStore, _typedByMember, _sourceOf } from './paycalc-hpp-reads.js';
 /** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 
@@ -146,7 +146,8 @@ export function updatePriorHpp(ty, { hold = false } = {}) {
 
     // Persist only a CLEAN prior-year estimate — a partial (skipped-period) figure is understated
     // and must not overwrite a good stored value or the January take-home add (mirrors calcHPP).
-    if (est > 0 && _priorSkipped === 0) paySet(hppEstKey(priorTy), est.toFixed(2));
+    const _store = estimateToStore(est);
+    if (_store != null && _priorSkipped === 0) paySet(hppEstKey(priorTy), _store);
   }
 
   const pNum = currentPeriodNum();

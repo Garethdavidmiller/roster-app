@@ -370,3 +370,30 @@ describe('the wiring: with the keyboard up, the visible area decides and the box
         } finally { mock.timers.reset(); }
     });
 });
+
+// ── A PAGE SCROLL WITH THE KEYBOARD DOWN ASKS NOTHING (shell audit test gap, 16 Dec 2026) ──────────────────
+// The observer decides then; the scroll listener is for the keyboard, when the figure can leave the visible area
+// without leaving the layout viewport. Ungated, every frame of every scroll on every device queued a decision.
+describe('the page-scroll listener works only while the keyboard is up', () => {
+    test('keyboard down: a scroll queues nothing; keyboard up: it queues a decision', () => {
+        const realRaf = globalThis.requestAnimationFrame;
+        let queued = 0;
+        globalThis.requestAnimationFrame = /** @type {any} */ ((/** @type {Function} */ fn) => { queued++; fn(); });
+        try {
+            setup();
+            initPaycalcStickyTotal();
+            observers[0].fire(false);
+            queued = 0;
+            winOn.scroll();
+            assert.equal(queued, 0, 'a scroll with the keyboard down queued a decision the observer already made');
+            const ot = Object.assign(el('otH'), { tagName: 'INPUT', rect: { top: 200, bottom: 244 } });
+            document.activeElement = ot;
+            docOn.focusin({ target: ot });
+            vv.height = 500;
+            vv.on.resize();
+            queued = 0;
+            winOn.scroll();
+            assert.equal(queued, 1, 'CONTROL: with the keyboard up, a scroll decides again');
+        } finally { globalThis.requestAnimationFrame = realRaf; }
+    });
+});

@@ -7,7 +7,7 @@
  * in as, which are chosen by shape and never written down (payroll-anonymity.test.mjs).
  */
 import { test, expect } from './fixtures.js';
-import { seedSession, seedMember, isTouchProject, scaleText } from './helpers.js';
+import { seedSession, seedMember, isTouchProject, scaleText, clippedText, clickInView } from './helpers.js';
 import { PT_QUIET, AUDIT_DAY, payPageReady, openReturning } from './paycalc-helpers.js';
 import { sheetFiles } from '../scripts/app-pages.mjs';
 
@@ -26,6 +26,10 @@ test('paycalc: a Tab stop wears the ring drawn for the surface it is on', async 
     // so they took the app's navy fallback ring: 1.17:1 on the dark glass and 1:1 on the navy canvas.
     // The ? panels are the shared WHITE Tips sheet since Nov 2026, so their ✕ takes the navy ring every
     // other page's Tips ✕ wears — gold there would be ~1.5:1.
+    // THE GUIDE LINK AND "Add them" ARE NAVY TOO (the drawing audit's B5, 16 Dec 2026): Satin moved the link from the navy
+    // canvas onto its light sheet, and the Year to Date pointer from the navy result panel onto the pale green tile,
+    // and each kept its gold ring — 1.51:1 and 1.26:1 against the 3:1 floor. This test had asserted the gold, so it
+    // asserted the defect; it now asks for the ring the surface needs.
     test.skip(isTouchProject(info), 'a keyboard');
     await seedSession(page);
     await page.addInitScript(() => localStorage.setItem('myb_pc_ns_migrated', '1'));
@@ -37,9 +41,11 @@ test('paycalc: a Tab stop wears the ring drawn for the surface it is on', async 
         return { focus: e.matches(':focus-visible'), style: cs.outlineStyle, colour: cs.outlineColor };
     });
 
+    const navy = await pcColour(page, 'var(--primary-blue)');
+    expect(navy, 'premise: the navy ring is not the gold one').not.toBe(gold);
     const link = page.locator('.guide-footer-link a');
     await link.focus();
-    expect(await ring(link), 'the guide link on the navy canvas').toEqual({ focus: true, style: 'solid', colour: gold });
+    expect(await ring(link), 'the guide link on Satin\'s light sheet').toEqual({ focus: true, style: 'solid', colour: navy });
 
     await page.locator('.btn-card-tips[data-card="hours"]').click();
     await expect(page.locator('#tipsLightbox.visible')).toBeVisible();
@@ -48,9 +54,11 @@ test('paycalc: a Tab stop wears the ring drawn for the surface it is on', async 
     expect(await ring(close), 'the ? panel’s ✕ on the white sheet').toEqual({ focus: true, style: 'solid', colour: await pcColour(page, 'var(--primary-blue)') });
 });
 
-test('paycalc: the Training Days stepper draws its focus ring whole', async ({ page }, info) => {
-    // The stepper clips (`overflow: hidden`) and its buttons sit flush against three of its edges, so
-    // a ring drawn 2px OUTSIDE a button lost those three sides: one navy bar beside the number.
+test('paycalc: the Peer Training stepper draws its focus ring whole', async ({ page }, info) => {
+    // The stepper clipped (`overflow: hidden`) and its buttons sat flush against three of its edges, so
+    // a ring drawn 2px OUTSIDE a button lost those three sides: one navy bar beside the number. Satin
+    // (since v29.34) draws the stepper unclipped (`overflow: visible`); this holds the ring whole should a
+    // clip come back. (The row is Peer Training: "Training Days" was its name before paycalc-3-18.)
     test.skip(isTouchProject(info), 'a keyboard');
     await seedSession(page);
     await page.addInitScript(() => localStorage.setItem('myb_pc_ns_migrated', '1'));
@@ -888,4 +896,273 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its 
     // because its stacking query's em was Satin's 14px (paycalc-fields.css → "The Year to Date pair stacks").
     expect(normal.ytdRoom, 'a 375px phone: each Year to Date example whole, with 8px to spare').toBeGreaterThanOrEqual(8);
     expect(normal.rows.every(r => !r.stacked), 'a 375px phone keeps its boxes beside the words').toBe(true);
+});
+
+// ── THE DRAWING AUDIT (16 Dec 2026) ─────────────────────────────────────────────────────────────────
+// Satin's Pay rules (paycalc-fields.css, on every device since v29.34) out-ranked base rules that mattered, and drew
+// some states not at all. Each test below reads what a member sees and failed with its rule deleted
+// (scripts/mutate.mjs; the fix report names the line). The owner's calls: a calendar suggestion is marked gold (O1);
+// the ± deduct state keeps a tint (O2); 2× text on a 320px phone is supported (O3).
+
+/** A colour as this page computes it, for a `background-color` comparison.
+ *  @param {import('@playwright/test').Page} page @param {string} value */
+const pcGround = (page, value) => page.evaluate((v) => {
+    const i = document.createElement('i'); i.style.backgroundColor = v; document.body.append(i);
+    const c = getComputedStyle(i).backgroundColor; i.remove(); return c;
+}, value);
+
+test('paycalc: a figure the calendar suggested is marked gold, apart from one the member typed', async ({ page }) => {
+    // B1 / O1. Satin redrew a suggested box as the plain field, so "the calendar's, not saved" (invariant 11) and
+    // "mine, saved" looked alike, while the ? panel and the guide said "filled fields turn gold".
+    await page.clock.setFixedTime(new Date('2026-10-22T09:00:00Z'));
+    await seedSession(page);
+    await page.addInitScript(() => {
+        localStorage.setItem('myb_pc_ns_migrated', '1');
+        // Saturday as the calendar filled it (gold); Sunday typed by hand (plain).
+        localStorage.setItem('myb_pc_gmiller_p57', JSON.stringify({ satH: 8, satM: 30, sunH: 17, sunM: 5 }));
+        localStorage.setItem('myb_pc_gmiller_snap_57', JSON.stringify({ satH: 8, satM: 30, sunH: 16, sunM: 30,
+            bhH: 0, bhM: 0, bhOtH: 0, bhOtM: 0, otH: 0, otM: 0, rdwH: 0, rdwM: 0, boxH: 0, boxM: 0 }));
+    });
+    await page.goto('/paycalc.html?payday=2026-10-23');
+    await expect(page.locator('#satH')).toHaveClass(/roster-suggested/);
+    await expect(page.locator('#sunH')).not.toHaveClass(/roster-suggested/);
+    // Each box eases its colours (`transition`), so it is read once they have landed.
+    const look = (/** @type {string} */ id) => page.locator('#' + id).evaluate(e => Promise.all(e.getAnimations().map(a => a.finished)).then(() => {
+        const cs = getComputedStyle(e); return { ground: cs.backgroundColor, edge: cs.borderTopColor };
+    }));
+    const goldGround = await pcGround(page, 'color-mix(in oklab, var(--accent-gold) 16%, white)');
+    const goldEdge = await pcColour(page, 'color-mix(in oklab, var(--accent-gold) 60%, var(--gold-text))');
+    for (const id of ['satH', 'satM']) {
+        expect(await look(id), `${id}, the calendar's`).toEqual({ ground: goldGround, edge: goldEdge });
+    }
+    const typed = await look('sunH');
+    expect(typed.ground, 'a typed figure is the plain field').toBe(await pcGround(page, 'var(--field-bg)'));
+    expect(typed.edge).not.toBe(goldEdge);
+    // Focused, the suggested box takes the white "filling in" state like any other.
+    await page.locator('#satH').focus();
+    await page.keyboard.press('Shift');
+    if (await page.locator('#satH').evaluate(e => e.matches(':focus-visible'))) {
+        expect((await look('satH')).ground, 'focused, the box is white').toBe(await pcGround(page, 'white'));
+    }
+});
+
+test('paycalc: "Usual pattern only" is drawn as a warning, not in the success green', async ({ page }) => {
+    // B7. Satin's green chip out-ranked `.base-only`, so the badge saying the recorded changes were NOT read wore
+    // the same green as "✓ Includes recorded changes".
+    await page.clock.setFixedTime(AUDIT_DAY);
+    await seedSession(page);
+    await seedMember(page);
+    await page.addInitScript(() => {
+        localStorage.setItem('myb_pc_ns_migrated', '1');
+        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {}; w.__E2E.failGetDocs = true;
+    });
+    await page.goto('/paycalc.html');
+    const badge = page.locator('#rosterStateBadge');
+    await expect(badge).toHaveClass(/base-only/);
+    await expect(badge).toHaveCSS('color', await pcColour(page, 'var(--orange-text)'));
+    expect(await badge.evaluate(e => getComputedStyle(e).color)).not.toBe(await pcColour(page, 'var(--success-text)'));
+});
+
+test('paycalc: the ± set to deduct is tinted, so add and deduct do not look alike', async ({ page }, info) => {
+    // B8 / O2. Satin's quiet circle drew both states the same, the glyph alone telling them apart.
+    await openReturning(page, isTouchProject(info) ? { width: 393, height: 800 } : undefined);
+    await page.locator('#hoursShowMore').click();
+    const sign = page.locator('#adjSignBtn');
+    await expect(sign).toBeVisible();
+    await page.mouse.move(0, 0);
+    const settled = () => sign.evaluate(e => Promise.all(e.getAnimations().map(a => a.finished)).then(() => {
+        const cs = getComputedStyle(e); return { ground: cs.backgroundColor, ink: cs.color };
+    }));
+    const add = await settled();
+    await clickInView(sign);
+    await expect(sign).toHaveClass(/negative/);
+    await page.mouse.move(0, 0);
+    const deduct = await settled();
+    expect(deduct.ground, 'the deduct state has a ground of its own').not.toBe(add.ground);
+    expect(deduct).toEqual({ ground: await pcGround(page, 'color-mix(in oklab, var(--error-red) 8%, white)'), ink: await pcColour(page, 'var(--error-text)') });
+});
+
+test('paycalc: "Add them" on the take-home tile wears the navy ring', async ({ page }, info) => {
+    // B5. Gold was right on the old navy panel; on Satin's pale green tile it measured 1.26:1.
+    test.skip(isTouchProject(info), 'a keyboard');
+    await openReturning(page);
+    const add = page.locator('#netYtdNudgeBtn');
+    await expect(add, 'premise: the Year to Date pointer shows on this payslip').toBeVisible();
+    await page.keyboard.press('Shift');
+    await add.focus();
+    expect(await add.evaluate(e => ({ focus: e.matches(':focus-visible'), style: getComputedStyle(e).outlineStyle, colour: getComputedStyle(e).outlineColor })))
+        .toEqual({ focus: true, style: 'solid', colour: await pcColour(page, 'var(--primary-blue)') });
+});
+
+for (const width of [320, 360]) {
+    test(`paycalc: at 2× text on a ${width}px phone nothing runs off the screen, and the take-home bar covers nothing`, async ({ page }) => {
+        // B3, B4, B11 / O3. At 320px the summary's figures ran past the edge and the page scrolled 42px sideways;
+        // the headline figure was 293px of ink in a 254px box; "Estimated" ran 10px under the bar's £; a fixed 70px
+        // reserve left the disclaimer and its More under a 146–177px bar; two chips' lines overlapped; and
+        // "✓ Includes recorded changes" ended at 391px.
+        await openReturning(page, { width, height: 700 });
+        // At the normal size the bar is unchanged: its £ shares the words' line, and drops under them only when a word
+        // and the £ cannot share one (below).
+        await expect(page.locator('#stickyTotal')).toBeVisible();
+        expect(await page.evaluate(() => {
+            const l = /** @type {HTMLElement} */ (document.getElementById('stickyLabel')).getBoundingClientRect();
+            const a = /** @type {HTMLElement} */ (document.getElementById('stickyAmount')).getBoundingClientRect();
+            return a.top < l.bottom && a.bottom > l.top && a.left >= l.right - 0.5;
+        }), 'at 1×, the £ sits beside the bar\'s words').toBe(true);
+        await scaleText(page, 2);
+        await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+        const m = await page.evaluate(() => {
+            const vw = document.documentElement.clientWidth;
+            const net = /** @type {HTMLElement} */ (document.getElementById('netDisplay'));
+            const chips = [...document.querySelectorAll('.prov-chip, #rosterStateBadge, .period-badge, .yearso-count')]
+                .filter(e => /** @type {HTMLElement} */ (e).offsetParent)
+                .map(e => { const cs = getComputedStyle(e), words = document.createRange(); words.selectNodeContents(e);
+                    // the WORDS' right edge, not the chip's: a capped chip that will not wrap lets its words run on past it
+                    const right = Math.max(e.getBoundingClientRect().right, ...[...words.getClientRects()].map(x => x.right));
+                    return { t: e.textContent?.trim().slice(0, 30), right: Math.round(right), lineOk: parseFloat(cs.lineHeight) >= parseFloat(cs.fontSize) * 1.2 }; });
+            return {
+                vw, pageWidth: document.documentElement.scrollWidth,
+                values: [...document.querySelectorAll('.sum-row .val')].filter(e => /** @type {HTMLElement} */ (e).offsetParent)
+                    .map(e => Math.round(e.getBoundingClientRect().right)),
+                net: { ink: net.scrollWidth, box: net.clientWidth }, chips,
+            };
+        });
+        expect(m.pageWidth, 'the page never scrolls sideways').toBeLessThanOrEqual(m.vw);
+        expect(m.values.length, 'premise: summary rows on screen').toBeGreaterThan(3);
+        for (const right of m.values) expect(right, 'a summary figure inside the screen').toBeLessThanOrEqual(m.vw);
+        expect(m.net.ink, 'the take-home figure fits its tile').toBeLessThanOrEqual(m.net.box);
+        expect(m.chips.length, 'premise: chips on screen').toBeGreaterThan(1);
+        for (const c of m.chips) {
+            expect(c.right, `"${c.t}" inside the screen`).toBeLessThanOrEqual(m.vw);
+            expect(c.lineOk, `"${c.t}": its lines cannot overlap`).toBe(true);
+        }
+        expect(await clippedText(page, 'main'), 'no words cut inside the sheet').toEqual([]);
+
+        // The bar: its words and its £ never overlap.
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await expect(page.locator('#stickyTotal')).toBeVisible();
+        const bar = await page.evaluate(() => {
+            const words = document.createRange();
+            words.selectNodeContents(/** @type {HTMLElement} */ (document.getElementById('stickyLabel')));
+            const a = /** @type {HTMLElement} */ (document.getElementById('stickyAmount')).getBoundingClientRect();
+            const under = [...words.getClientRects()].filter(r => r.width > 0)
+                .some(r => r.right > a.left + 0.5 && r.left < a.right - 0.5 && r.bottom > a.top + 0.5 && r.top < a.bottom - 0.5);
+            return { under, amountRight: Math.round(a.right), vw: document.documentElement.clientWidth };
+        });
+        expect(bar.under, 'the bar\'s words run under its £').toBe(false);
+        expect(bar.amountRight, 'the bar\'s £ inside the screen').toBeLessThanOrEqual(bar.vw);
+        // …and scrolled to the foot, the disclaimer's More is clear of it. Scrolled again on each look: the reserve follows
+        // the bar's measured height a frame or so after the text grows, and the foot moves down with it.
+        await expect.poll(() => page.evaluate(() => {
+            window.scrollTo(0, document.documentElement.scrollHeight);
+            const b = /** @type {HTMLElement} */ (document.getElementById('stickyTotal'));
+            const t = /** @type {HTMLElement} */ (document.getElementById('disclaimerToggle')).getBoundingClientRect();
+            return b.classList.contains('visible') ? Math.round(b.getBoundingClientRect().top - t.bottom) : 'hidden';
+        }), { message: 'the disclaimer\'s More sits above the bar' }).toBeGreaterThanOrEqual(0);
+    });
+}
+
+test('paycalc: a setting\'s picker shows its whole answer at larger text', async ({ page }) => {
+    // B13. At 1.3× on a 360px phone "None (or paid by direct debit)" was 293px of text in a 274px face, ending "…".
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.clock.setFixedTime(AUDIT_DAY);
+    await seedSession(page);
+    await page.addInitScript(PT_QUIET);
+    await page.goto('/paycalc.html');
+    await payPageReady(page);
+    await scaleText(page, 1.3);
+    const face = page.locator('#studentLoan').locator('xpath=..').locator('.fieldpick .fieldpick-face');
+    await expect(face).toHaveText('None (or paid by direct debit)');
+    // The words' own ink against the room the trigger gives them (inside its padding, clear of the chevron): an
+    // ellipsis lays the whole run out and paints only part of it, and a face that will not wrap widens itself past
+    // the trigger, so neither the face's own box nor its scroll width can see the cut.
+    const g = await face.evaluate(e => {
+        const t = /** @type {HTMLElement} */ (e.closest('.fieldpick')), cs = getComputedStyle(t), r = t.getBoundingClientRect();
+        const words = document.createRange(); words.selectNodeContents(e);
+        return { ink: Math.max(...[...words.getClientRects()].map(x => x.right)), room: r.right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth) };
+    });
+    expect(g.ink, 'the face holds its words whole, inside the trigger').toBeLessThanOrEqual(g.room + 0.5);
+});
+
+test('paycalc: the refusal stands on the canvas alone, never as a card on the sheet', async ({ page }) => {
+    // B12. On a computer the refusal card sat on the page's sheet, flush to its top edge: a card on a card.
+    await page.setViewportSize({ width: 1366, height: 800 });
+    await seedSession(page, 'D. Minto');
+    await page.addInitScript(PT_QUIET);
+    await page.goto('/paycalc.html');
+    await expect(page.locator('#unsupportedGradeBanner')).toBeVisible();
+    expect(await page.locator('main').evaluate(e => { const cs = getComputedStyle(e); return { ground: cs.backgroundColor, shadow: cs.boxShadow }; }))
+        .toEqual({ ground: 'rgba(0, 0, 0, 0)', shadow: 'none' });
+});
+
+test('paycalc: a mouse gets hover on every control that acts', async ({ page }, info) => {
+    // B9. Each base `:hover` lost to Satin's resting rule on specificity: 20 of 23 controls did not answer a pointer
+    // (SATIN_DESIGN_LANGUAGE.md: "A mouse gets hover").
+    test.skip(isTouchProject(info), 'a mouse');
+    await openReturning(page);
+    await page.locator('#hoursShowMore').click();
+    if (!await page.locator('#hppCardBody').evaluate(el => el.classList.contains('open'))) {
+        await page.locator('#hppCardToggle .collapse-chevron').click();
+    }
+    const still = [];
+    for (const sel of ['#prevBtn', '#peerPlus', '#adjSignBtn', '#hoursShowMore', '#bdBtn', '#hppToggleBtn',
+        '.hpp-mode-opt:not(:has(input:checked))', '.guide-footer-link a', '.roster-view-link', '#fillYearBtn']) {
+        const el = page.locator(sel).first();
+        await el.scrollIntoViewIfNeeded();
+        await page.mouse.move(0, 0);
+        const ground = () => el.evaluate(e => Promise.all(e.getAnimations().map(a => a.finished)).then(() => getComputedStyle(e).backgroundColor));
+        const rest = await ground();
+        await el.hover();
+        if (await ground() === rest) still.push(sel);
+    }
+    expect(still, 'no change under the pointer').toEqual([]);
+});
+
+test('paycalc: under Windows High Contrast every filled button keeps its edge', async ({ page }) => {
+    // B6. The theme paints every fill as the page, and Satin's `border: 0` out-ranked shared-cards.css's ButtonText
+    // edge, so Copy as text, Restore, Fill these from your calendar, the ‹ ›, the ± and the stepper read as plain words.
+    await openReturning(page, { width: 375, height: 800 });
+    await page.locator('#hoursShowMore').click();
+    await page.emulateMedia({ forcedColors: 'active' });
+    expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches), 'the emulation took').toBe(true);
+    const bare = await page.evaluate(() => ['#prevBtn', '#nextBtn', '#fillFromRosterBtn', '#peerMinus', '#peerPlus', '#adjSignBtn',
+        '#hoursShowMore', '#bdBtn', '#fillYearBtn', '#ptCopy', '#ptRestore', '#ptPasteGo', '#ptDownload', '#hppToggleBtn']
+        .filter(sel => { const e = document.querySelector(sel); if (!e) return true;
+            const cs = getComputedStyle(e); return cs.borderTopStyle === 'none' || parseFloat(cs.borderTopWidth) < 1; }));
+    expect(bare, 'a filled button drawn by its fill alone').toEqual([]);
+});
+
+test('paycalc: on paper the hours carry their units, and the adjustment its £ beside the figure', async ({ page }) => {
+    // B2 and B10. An adjustment of 125.50 printed "+12£5.50" (the £ stayed absolutely placed over a box whose padding
+    // paper had zeroed); the hours printed "16 : 50" like a clock time, the colon lifted; the peer-training count sat
+    // left of the figure column with no unit.
+    await openReturning(page, { width: 1366, height: 900 });
+    await page.locator('#hoursShowMore').click();
+    await page.locator('#otherAdj').fill('125.50');
+    await page.locator('#satH').fill('16');
+    await page.locator('#satM').fill('50');
+    await page.locator('#peerPlus').click();
+    await page.emulateMedia({ media: 'print' });
+    const p = await page.evaluate(() => {
+        const sym = /** @type {HTMLElement} */ (document.querySelector('#hoursCard .pfx--adj .pfx-sym')).getBoundingClientRect();
+        const box = /** @type {HTMLInputElement} */ (document.getElementById('otherAdj'));
+        const b = box.getBoundingClientRect(), pad = parseFloat(getComputedStyle(box).paddingLeft);
+        const sat = /** @type {HTMLElement} */ (document.getElementById('satH').closest('.hours-row'));
+        const shown = (/** @type {Element} */ e) => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0;
+        const peer = /** @type {HTMLElement} */ (document.getElementById('peerVal')), row = /** @type {HTMLElement} */ (peer.closest('.hours-row'));
+        const unit = /** @type {HTMLElement} */ (row.querySelector('.stepper-unit'));
+        return {
+            symBesideFigure: sym.right <= b.left + pad + 0.5,
+            units: [...sat.querySelectorAll('.hhmm-lbl')].filter(shown).map(e => e.textContent?.trim()),
+            colon: [...sat.querySelectorAll('.hhmm-sep')].some(shown),
+            peerUnit: shown(unit) ? unit.textContent?.trim() : null,
+            peerAtRight: Math.round(row.getBoundingClientRect().right - unit.getBoundingClientRect().right),
+        };
+    });
+    await page.emulateMedia({ media: null });
+    expect(p.symBesideFigure, 'the £ prints beside the figure, not over it').toBe(true);
+    expect(p.units, 'each hours figure prints with its unit').toEqual(['hrs', 'mins']);
+    expect(p.colon, 'no clock-time colon on paper').toBe(false);
+    expect(p.peerUnit, 'the peer-training count prints with its unit').toBe('days');
+    expect(p.peerAtRight, 'and at the figure column\'s right edge').toBeLessThanOrEqual(2);
 });

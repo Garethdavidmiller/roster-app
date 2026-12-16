@@ -2,7 +2,7 @@
 /**
  * paycalc-backpay.js — Back-pay lump sum calculator for paycalc.html.
  *
- * Owns: prefillBackPay, calcBackPay, restoreBpState, _bpAwardTaxYear, the pure story strip
+ * Owns: prefillBackPay, calcBackPay, restoreBpState, viewedAwardTaxYear, _bpAwardTaxYear, the pure story strip
  *   (bpStoryHtml), and the card's state as the take-home reads it (bpState, and the wrappers that
  *   adopt calcBackPay's answer — runCalcBackPay, applyBpRisePct, refreshBackPayCard,
  *   syncBackPayForViewedYear).
@@ -12,7 +12,7 @@
  * Edit here for: back-pay calculation logic, lump sum breakdown rendering.
  * Do not edit here for: pay maths, period navigation, HPP formula.
  *
- * calcBackPay() returns { bpAmount, bpVarAmount, bpPNum, bpIsEstimate, bpIncluded }; the wrappers
+ * calcBackPay() returns { bpAmount, bpPNum, bpIsEstimate, bpIncluded }; the wrappers
  * at the foot compare it with bpState and re-price (onBackPayChange → calculate()) if it changed.
  */
 
@@ -30,7 +30,7 @@ import { _decodeHours } from './paycalc-hpp-reads.js';
 import { fdShort, fdLong, fdList, fmt, isDataEmpty } from './paycalc-format.js';
 import { skippedAdvice } from './paycalc-unread.js';
 import { numVal } from './paycalc-inputs.js';
-import { readBpFields, bpFieldWrites, resolveAuthoritativeRates, allRatesOnRecord, resolvePaidInPeriod, blobFitsGrade } from './paycalc-backpay-state.js';
+import { readBpFields, bpFieldWrites, resolveAuthoritativeRates, allRatesOnRecord, resolvePaidInPeriod, blobFitsGrade, newerSaveAction } from './paycalc-backpay-state.js';
 
 import { setStatus } from './status-text.js';
 /** @typedef {import('./paycalc-periods.js').Period} Period */
@@ -38,6 +38,15 @@ import { setStatus } from './status-text.js';
 /** The notice's tax line once a payslip is chosen, in each tense (both of the card's paths write it). */
 const LUMP_TAX_PAST = 'ℹ️ The lump sum was taxed in full on that payslip.';
 const LUMP_TAX_DUE = 'ℹ️ Tax and National Insurance come off the lump sum like any pay, so less than this reaches your bank. How much tax it costs depends on your tax code and your pay for the year so far.';
+/**
+ * The notice's tax line for the payslip carrying the lump: in the past tense once that payslip may be IN
+ * THE MEMBER'S HAND — from its cut-off (`payslipMayBeInHand`), the clock the result card's banner reads
+ * ("is on this payslip"). Its payday was a second clock, and between the cut-off and payday the card said
+ * tax "come[s] off" a lump the banner called already on the payslip. @param {{ cutoff: Date }} p
+ */
+function _lumpTaxLine(p) {
+  return payslipMayBeInHand(p) ? LUMP_TAX_PAST : LUMP_TAX_DUE;
+}
 /**
  * The pay award OFFERED for a tax year whose award is accepted but not yet on a payslip
  * (`ty.rateUnconfirmed`), as a percentage, KEYED BY THAT YEAR'S LABEL, so a paid award's percentage cannot
@@ -93,10 +102,18 @@ function _surfaceCorruptReset(noticeEl, label) {
  * @returns {number}
  */
 export function _backdatedFromPNum() {
-  // The VIEWED period's award: the card follows the payslip on screen, and per-year saved state
-  // (bpKey(ty)) keeps each year's blob and tick separate.
-  const awardTy = getTaxYearForOffset(currentPeriodNum() - 48);
-  return 48 + awardTy.first;
+  return 48 + viewedAwardTaxYear().first;
+}
+
+/**
+ * The award tax year of the payslip ON SCREEN — the year whose card, saved blob (`bpKey(ty)`) and tick
+ * are in play. The card follows the payslip on screen, and per-year saved state keeps each year's blob
+ * and tick separate. ONE answer: five call sites went viewed payslip → its April period → back to the
+ * same tax year (`_bpAwardTaxYear(_backdatedFromPNum())`), a round trip that could only drift (extras
+ * audit D6). @returns {import('./paycalc-calc.js').TaxYear}
+ */
+export function viewedAwardTaxYear() {
+  return getTaxYearForOffset(currentPeriodNum() - 48);
 }
 
 /** The amount-source mode currently selected in the card ('compute' | 'manual'). */
@@ -127,14 +144,13 @@ export function applyBpMode(mode = '') {
 }
 
 /**
- * Tax year the back-pay award belongs to — derived from the "backdated from" period.
- * Exported for the coordinator and tests.
+ * Tax year the back-pay award belongs to — derived from the "backdated from" period. Exported for the
+ * tests; the card itself asks `viewedAwardTaxYear`. (Its old fallback to the viewed payslip for a falsy
+ * period number was dead in every flow and is gone — extras audit D8.)
  * @param {number} fromPNum - Period number the award is backdated from.
  */
 export function _bpAwardTaxYear(fromPNum) {
-  const p = fromPNum ? periodByNum(fromPNum) : null;
-  // The falsy `fromPNum` fallback is dead in the card flows; kept for the existing contract/test.
-  return getTaxYearForOffset((p ? p.num : currentPeriodNum()) - 48);
+  return getTaxYearForOffset(fromPNum - 48);
 }
 
 // ── BACK PAY CARD PRE-FILL ────────────────────────────────────────────────────
@@ -142,7 +158,7 @@ export function _bpAwardTaxYear(fromPNum) {
 /**
  * Pre-fill the Back Pay card inputs when it opens (initCardCollapse onToggle). Returns calcBackPay()'s result
  * so the coordinator can update its BP state.
- * @returns {{ bpAmount: number, bpVarAmount: number, bpPNum: number, bpIsEstimate: boolean, bpIncluded: boolean }}
+ * @returns {{ bpAmount: number, bpPNum: number, bpIsEstimate: boolean, bpIncluded: boolean }}
  */
 export function prefillBackPay() {
   _trackMemberEdits();
@@ -187,16 +203,19 @@ export function prefillBackPay() {
   // NB: the "Pay rise %" visibility and the rate-box lock are applied in calcBackPay (after BOTH
   // prefill and restoreBpState), or a restored year would keep the previous year's lock state.
 
-  // OLD rate = the prior year's rate, from AWARD_RATES (payslip-confirmed), never the mutable GRADES
-  // default. null = not on record (e.g. CES 2025/26) → the old-rate box stays blank for manual entry.
   const _grade = awardGrade(ty);
   if (!_grade) return calcBackPay();   // no grade with rates in the award's months: it refuses, nothing to fill
-  const award = awardRatesFor(_grade, ty.label);
-  if (!oldRateEl.value && award && award.pre != null) oldRateEl.value = award.pre.toFixed(2);
 
+  // A SETTLED award needs no prefill here: every figure it has on record is written into its box, and
+  // locked, by calcBackPay's lock pass (resolveAuthoritativeRates), which runs at the foot of this
+  // function — a figure it has NOT on record (CES 2025/26's old rate) stays blank for the member. A
+  // settled branch that filled the same boxes from the same record was dead code (extras audit D1).
   if (ty.rateUnconfirmed) {
-    // Accepted-but-unconfirmed award: OLD is the prior year's rate (AWARD_RATES, else the settled rate
-    // as a fallback); NEW is not yet known, so it is left for the "Pay rise %" helper or manual entry.
+    // Accepted-but-unconfirmed award: OLD is the prior year's rate — AWARD_RATES (payslip-confirmed),
+    // never the mutable GRADES default, else the settled rate as a fallback; NEW is not yet known, so
+    // it is left for the "Pay rise %" helper or manual entry.
+    const award = awardRatesFor(_grade, ty.label);
+    if (!oldRateEl.value && award && award.pre != null) oldRateEl.value = award.pre.toFixed(2);
     if (!oldRateEl.value)   oldRateEl.value   = settledRate(_grade, ty).toFixed(2);
     if (!oldLondonEl.value) oldLondonEl.value = ty.londonAllow.toFixed(2);
     // Default the "Pay rise %" to THIS year's offered award, when on record, so the card opens with an
@@ -204,12 +223,6 @@ export function prefillBackPay() {
     const pctEl = /** @type {HTMLInputElement | null} */ (document.getElementById('bpRisePct'));
     const offered = PENDING_AWARD_PCT[ty.label];
     if (pctEl && !pctEl.value && offered != null) pctEl.value = String(offered);
-  } else {
-    // Settled award: the NEW rate is on record too, so a historic award opens fully populated (CEA
-    // 2025/26: old £20.06 → new £20.74). No "Pay rise %" default, so applyBpRisePct leaves these alone.
-    if (!newRateEl.value && award && award.rate != null) newRateEl.value = award.rate.toFixed(2);
-    if (!oldLondonEl.value && ty.londonAllowPre) oldLondonEl.value = ty.londonAllowPre.toFixed(2);
-    if (!newLondonEl.value)                      newLondonEl.value = ty.londonAllow.toFixed(2);
   }
   // (The story strip — #bpAwardScope — is written by calcBackPay, which alone knows the £.)
   const _fromDate = awardFromForYear(ty.label);
@@ -238,6 +251,26 @@ export function prefillBackPay() {
 const _bpTouched = new Set();
 let _bpTouchWired = false;
 
+// TWO TABS ON ONE CARD: a recompute adopts another tab's newer save before it saves, unless this tab's member
+// changed the card since this tab last saved it — the rule and why it is a re-read here rather than a
+// `storage` listener: `newerSaveAction` (paycalc-backpay-state.js).
+/** The saved card text as this tab last read or wrote it, by storage key (member + year); no entry: not yet
+ *  read here, so nothing to compare. @type {Map<string, string|null>} */
+const _bpSeen = new Map();
+/** Award years the member has changed in THIS tab since this tab last saved them. @type {Set<string>} */
+const _bpDirty = new Set();
+
+/** Adopt another tab's newer save of the viewed year's card, or stop saving one it removed. Run at the top of
+ *  calcBackPay, before the card is read or saved. */
+function _adoptNewerSave() {
+  const awardTy = viewedAwardTaxYear();
+  const key = bpKey(awardTy);
+  const action = newerSaveAction({ hasSeen: _bpSeen.has(key), seen: _bpSeen.get(key) ?? null,
+    dirty: _bpDirty.has(awardTy.label), unread: _bpUnreadYear === awardTy.label, read: () => lsGetChecked(key) });
+  if (action === 'adopt') restoreBpState();   // applied as a load applies it (it records _bpSeen)
+  else if (action === 'removed') { _bpSeen.set(key, null); _bpTouched.delete(awardTy.label); }
+}
+
 /** Note the member changing the card: any input or change inside it, the banner's tick included
  *  (the coordinator proxies that to #bpIncludeTick as a bubbling change). Capture phase, so it runs
  *  before the coordinator's own listener recomputes and saves. Only BUBBLING events count: the app's
@@ -250,8 +283,9 @@ function _trackMemberEdits() {
   _bpTouchWired = true;
   const mark = (/** @type {Event} */ e) => {
     if (!e.bubbles) return;
-    const label = _bpAwardTaxYear(_backdatedFromPNum()).label;
+    const label = viewedAwardTaxYear().label;
     _bpTouched.add(label);
+    _bpDirty.add(label);
     if (_bpCorruptYear === label) _bpCorruptYear = null;   // they are re-checking: the warning has done its job
   };
   card.addEventListener('input', mark, true);
@@ -263,7 +297,7 @@ function _saveBpState() {
   try {
     // Per-tax-year blob, keyed by the VIEWED award year (bpKey(ty)): switching years can't overwrite
     // another year's state.
-    const awardTy = _bpAwardTaxYear(_backdatedFromPNum());
+    const awardTy = viewedAwardTaxYear();
     // Its saved card could not be read: what the boxes hold is not the member's, so nothing is written over it.
     if (_bpUnreadYear === awardTy.label) return;
     // Nothing of the member's yet, and nothing saved before: nothing to keep (see above).
@@ -271,12 +305,16 @@ function _saveBpState() {
     const v = /** @param {string} id */ (id) => /** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value ?? '';
     // The text fields come from BP_FIELDS (paycalc-backpay-state.js), one list for save, clear and
     // restore (see its header).
-    paySet(bpKey(awardTy), JSON.stringify({
+    const text = JSON.stringify({
       year: awardTy.label, grade: awardGrade(awardTy), mode: _bpMode(),
       ...readBpFields(v),
       paidIn: v('backPayPeriod'),
       inc:  /** @type {HTMLInputElement|null} */ (document.getElementById('bpIncludeTick'))?.checked ? '1' : '',
-    }));
+    });
+    if (paySet(bpKey(awardTy), text)) {   // only a write that happened moves what this tab last saw
+      _bpSeen.set(bpKey(awardTy), text);
+      _bpDirty.delete(awardTy.label);
+    }
   } catch { /* storage unavailable — card still works, just not persisted */ }
 }
 
@@ -297,10 +335,11 @@ function _saveBpState() {
 export function restoreBpState() {
   _trackMemberEdits();
   // The VIEWED award year's own blob (bpKey(ty)): per-year keys leave no cross-year state to discard.
-  const awardTy = _bpAwardTaxYear(_backdatedFromPNum());
+  const awardTy = viewedAwardTaxYear();
   const read = lsGetChecked(bpKey(awardTy));
   if (!read.ok) { _bpUnreadYear = awardTy.label; return 'unread'; }
   if (_bpUnreadYear === awardTy.label) _bpUnreadYear = null;
+  _bpSeen.set(bpKey(awardTy), read.value);   // what this tab last read: the TWO TABS comparison's base
   /** @type {any} */ let s;
   try {
     s = JSON.parse(read.value || 'null');
@@ -311,7 +350,7 @@ export function restoreBpState() {
     // Corrupt saved card state — self-heal the bad key and flag the YEAR, so every render of its card
     // tells the member their entries were reset (no-silent-caps; Finding #7, paycalc-2-10).
     _bpCorruptYear = awardTy.label;
-    payDel(bpKey(awardTy));
+    if (payDel(bpKey(awardTy))) _bpSeen.set(bpKey(awardTy), null);
     s = null;
   }
   if (!s) return false;
@@ -436,7 +475,7 @@ function _resetBreakdown(rowsEl, breakdownBtn) {
  * Calculate the back-pay lump sum from the card inputs, render the results,
  * and return the new coordinator BP state.
  * Does NOT mutate coordinator state or call calculate() — caller handles that.
- * @returns {{ bpAmount: number, bpVarAmount: number, bpPNum: number, bpIsEstimate: boolean, bpIncluded: boolean }}
+ * @returns {{ bpAmount: number, bpPNum: number, bpIsEstimate: boolean, bpIncluded: boolean }}
  */
 export function calcBackPay() {
   const rowsEl       = /** @type {HTMLElement} */ (document.getElementById('backPayRows'));
@@ -446,9 +485,12 @@ export function calcBackPay() {
   const noticeEl     = /** @type {HTMLElement} */ (document.getElementById('backPayNotice'));
   const breakdownBtn = /** @type {HTMLElement} */ (document.getElementById('bpBreakdownBtn'));
 
-  const fromPNum  = _backdatedFromPNum();
+  // Another tab's newer save of this year's card comes first, unless this tab's member changed it since
+  // (TWO TABS, above) — before the boxes are read, so this pass prices and saves the adopted card.
+  _adoptNewerSave();
+
   // Derived ONCE and reused (estimate banner, tax-year fence, award-from cap).
-  const awardTy   = _bpAwardTaxYear(fromPNum);
+  const awardTy   = viewedAwardTaxYear();
   // A DECIDED award (payment date on record — awardFromForYear) lands on a KNOWN payslip, so the
   // "which payslip?" selector is hidden and set automatically (owner: "that should be automatic").
   // Only an undecided future award shows the selector.
@@ -518,7 +560,7 @@ export function calcBackPay() {
       if (_el) _el.style.display = 'none';
     }
     _renderNoLump('no-figures', `ℹ️ No back pay estimate: in the months the ${awardTy?.label ?? ''} award covers, the roster lists you in a grade this calculator has no rates for.`);
-    return { bpAmount: 0, bpVarAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded: false };
+    return { bpAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded: false };
   }
   // Compute-mode rate boxes, applied HERE (after both prefill AND restoreBpState). Each box locks ONLY
   // when its figure is ON RECORD (AWARD_RATES / TAX_YEARS) — resolveAuthoritativeRates
@@ -596,11 +638,13 @@ export function calcBackPay() {
   // before any figures are entered.
   if (estimateNote) estimateNote.style.display = awardTy?.rateUnconfirmed ? 'block' : 'none';
 
-  // Inverted Old/New pair (swapped boxes, or a typo) — otherwise the card shows nothing, with no clue why.
+  // An inverted LONDON pair with a good hourly-rate pair: the lump is priced without its London part, and
+  // nothing else on the card says so. An inverted RATE pair is said by the story and the notice already
+  // ('rate-order', below), so this line stays hidden then — the card says each fact once (paycalc.md).
   if (orderWarn) {
     const rateSwapped   = oldRate   > 0 && newRate   > 0 && newRate   <= oldRate;
     const londonSwapped = oldLondon > 0 && newLondon > 0 && newLondon <= oldLondon;
-    orderWarn.style.display = (rateSwapped || londonSwapped) ? 'block' : 'none';
+    orderWarn.style.display = (londonSwapped && !rateSwapped) ? 'block' : 'none';
   }
 
   // ── MANUAL MODE (enter-the-amount-from-your-payslip) ─────────────────────────
@@ -614,7 +658,7 @@ export function calcBackPay() {
     const manualAmt = parseSmartFloat(/** @type {HTMLInputElement|null} */ (document.getElementById('bpManualAmt'))?.value || '');
     if (!(manualAmt > 0)) {
       _renderNoLump('manual-empty', 'ℹ️ Enter the back-pay lump sum from your payslip above.');
-      return { bpAmount: 0, bpVarAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded };
+      return { bpAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded };
     }
     _story('manual', manualAmt);
     totalEl.style.display  = 'block';
@@ -625,18 +669,18 @@ export function calcBackPay() {
     noticeEl.hidden = false;
     if (bpP) {
       // The story strip + hero already name the payslip — the notice carries only the tax fact.
-      noticeEl.innerHTML = bpP.payday < new Date() ? LUMP_TAX_PAST : LUMP_TAX_DUE;
+      noticeEl.innerHTML = _lumpTaxLine(bpP);
     } else {
       setStatus(noticeEl, '⚠️ Select which payslip carried this lump sum above.');
     }
     _surfaceCorruptReset(noticeEl, awardTy?.label);
     const newBpPNum = bpPNum > 0 ? bpPNum : 0;
-    return { bpAmount: newBpPNum > 0 ? manualAmt : 0, bpVarAmount: 0, bpPNum: newBpPNum, bpIsEstimate: false, bpIncluded };
+    return { bpAmount: newBpPNum > 0 ? manualAmt : 0, bpPNum: newBpPNum, bpIsEstimate: false, bpIncluded };
   }
 
   if (!hasRate && !hasLondon) {
     _renderNoLump('no-figures');
-    return { bpAmount: 0, bpVarAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded };
+    return { bpAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded };
   }
 
   // No usable hourly-rate pair: the London arrears alone are a sliver (£56.10 for CES 2025/26) and must
@@ -649,7 +693,7 @@ export function calcBackPay() {
     _renderNoLump(_bothTyped ? 'rate-order' : 'needs-rate', _bothTyped
       ? 'ℹ️ Check the two hourly rates above — the new rate must be higher than the old one. The London Allowance part alone would leave out most of the lump sum.'
       : 'ℹ️ Fill in both hourly rates above to work out your lump sum — the London Allowance part alone would leave out most of it.');
-    return { bpAmount: 0, bpVarAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded };
+    return { bpAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded };
   }
 
   const rateDiff   = hasRate   ? newRate   - oldRate   : 0;
@@ -661,7 +705,6 @@ export function calcBackPay() {
   const _awardFrom = _awardFromDate;
   let rows          = '';
   let grandTotal    = 0;
-  let grandVarTotal = 0;
   let pCount        = 0;
 
   // Upper cap for accrual = up to but NOT INCLUDING the "paid in" period, AND no later than TODAY.
@@ -699,7 +742,7 @@ export function calcBackPay() {
       if ((!parsed.data || isDataEmpty(d)) && getProRateFactor(p) !== 0) _basicOnly.push(p.payday);
       // The money arithmetic is the PURE _accrueBackPayPeriod (unit-tested); this loop only maps
       // storage to numbers. Pro-rating uses the exact factor, not the rounded effContr divided back.
-      const { backPay, varPay } = _accrueBackPayPeriod({
+      const { backPay } = _accrueBackPayPeriod({
         effContr:      getEffectiveContr(p),
         proRateFactor: getProRateFactor(p),
         // Only the FIRST period in the window is ever a fraction: its shift weeks run back into March, and
@@ -708,7 +751,10 @@ export function calcBackPay() {
         // `== null ? 1` default with every unit test still green. Guarded by the rendered £ in
         // e2e/paycalc-backpay.spec.js ("...scales the first period of the award window").
         windowFactor:  awardWindowFactor(p, _backdateDate),
-        peer:          d.peer || 0,
+        // A NUMBER, as every other reader of the field converts it (`_decodeHours`, `knownYtdLumps`): a
+        // backup made elsewhere can hold text, and `"two" × 2 × rate` made the row NaN, which `backPay > 0`
+        // then dropped — that payslip's whole arrears gone, with no warning naming it.
+        peer:          Number(d.peer) || 0,
         rateDiff, londonDiff,
         hours: _decodeHours(p, d),
       });
@@ -717,7 +763,6 @@ export function calcBackPay() {
         // Accumulate the PENNY-ROUNDED row value, so the displayed rows always sum to the total.
         const bpRow    = Math.round(backPay * 100) / 100;
         grandTotal    += bpRow;
-        grandVarTotal += varPay;
         pCount++;
         rows += `<div class="bp-row">
           <span class="bp-lbl">${fdShort(p.payday)} · P${payslipPeriodNum(p)}</span>
@@ -756,7 +801,7 @@ export function calcBackPay() {
     if (bpP) {
       // The story strip + hero already name the payslip — the notice carries only the tax fact, in
       // the past tense for a payday already gone.
-      noticeEl.innerHTML = bpP.payday < new Date() ? LUMP_TAX_PAST : LUMP_TAX_DUE;
+      noticeEl.innerHTML = _lumpTaxLine(bpP);
     } else {
       setStatus(noticeEl, '⚠️ Choose the payslip the lump sum lands on, above, to see how it is taxed.');
     }
@@ -802,18 +847,17 @@ export function calcBackPay() {
 
   const newBpPNum   = (grandTotal > 0 && bpPNum > 0) ? bpPNum : 0;
   const newBpAmt    = newBpPNum > 0 ? grandTotal    : 0;
-  const newBpVarAmt = newBpPNum > 0 ? grandVarTotal : 0;
   // bpIsEstimate: the lump derives from an accepted-but-unconfirmed award (its percentage from
   // PENDING_AWARD_PCT, or typed) — the result card must say "estimated" wherever it surfaces this figure.
-  return { bpAmount: newBpAmt, bpVarAmount: newBpVarAmt, bpPNum: newBpPNum,
+  return { bpAmount: newBpAmt, bpPNum: newBpPNum,
            bpIsEstimate: !!awardTy?.rateUnconfirmed, bpIncluded };
 }
 
 // ── THE CARD'S STATE, AS THE TAKE-HOME READS IT ──────────────────────────────────────────────
 
 
-/** What calculate() prices from this card — set only by `_applyBpState`. bpVarAmount is not tracked:
- *  nothing consumes it since HPP stopped taking back pay, and any change to it moves the amount too. */
+/** What calculate() prices from this card — set only by `_applyBpState`. The lump's premium share is not
+ *  returned at all: nothing may consume it, because back pay is not fed into HPP (invariant 5). */
 const _bp = { amount: 0, pNum: 0, isEstimate: false, included: false, fromPayslip: false };
 /** @type {() => void} */ let _onBpChange = () => {};
 
@@ -880,11 +924,13 @@ export function syncBackPayForViewedYear() {
   if (!restored) { refreshBackPayCard(); return true; }
   // Re-seed the "these New values came from the %" markers, so a restored box the member corrected
   // by hand is never re-filled by applyBpRisePct.
+  // Read with `numVal`, as applyBpRisePct reads the same boxes: `parseFloat` read "1,234.56" as 1, so a
+  // New box still holding the auto-filled figure was taken for one corrected by hand (extras audit D3).
   const _rv = /** @param {string} id */ id => /** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value ?? '';
-  const _pct = parseFloat(_rv('bpRisePct'));
+  const _pct = numVal('bpRisePct');
   if (_pct > 0) {
-    const dR = raiseByPercent(parseFloat(_rv('oldRate'))   || 0, _pct);
-    const dL = raiseByPercent(parseFloat(_rv('oldLondon')) || 0, _pct);
+    const dR = raiseByPercent(numVal('oldRate')   || 0, _pct);
+    const dL = raiseByPercent(numVal('oldLondon') || 0, _pct);
     if (dR && _rv('newRateInput') === dR.toFixed(2)) _bpAutoNewR = _rv('newRateInput');
     if (dL && _rv('newLondon')    === dL.toFixed(2)) _bpAutoNewL = _rv('newLondon');
   }

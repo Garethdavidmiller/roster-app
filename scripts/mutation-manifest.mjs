@@ -637,8 +637,8 @@ export const MUTATIONS = [
     {
         id: 'take-home-loan-stop-stored',
         file: 'paycalc-calc.js',
-        find: "parseInt(slStopShown || slStopStored || '', 10)",
-        replace: "parseInt(slStopShown || '', 10)",
+        find: "parseInt((slStopShown ?? slStopStored) || '', 10)",
+        replace: "parseInt((slStopShown ?? '') || '', 10)",
         test: unit('paycalc.test.mjs'),
         breaks: 'a student-loan stop the payslip list no longer offers is dropped, and the loan is priced back onto every payslip',
     },

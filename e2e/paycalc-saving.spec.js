@@ -667,3 +667,100 @@ test('paycalc: a setting changed in another tab never reloads over figures still
     expect((await stored(page)).satH, 'Retry saved what the screen showed').toBe(7);
     expect(errors).toHaveLength(0);
 });
+
+// ── ANOTHER TAB'S "No — still deducted" IS READ HERE (shell audit B1, 16 Dec 2026) ─────────────────────
+// The settings re-read above painted only a value that was there, and "No — still deducted" is stored as ''.
+// Tab A went on showing the loan stop, priced every payslip from it with no loan deduction, and its next
+// keystroke in any setting wrote the stop back over tab B's choice. Both halves, through the real page.
+test('paycalc: a loan stop cleared in another tab is cleared here, and this tab\'s next setting keeps it cleared', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await page.clock.setFixedTime(DAY);
+    await page.addInitScript(() => {
+        if (localStorage.getItem('__e2e_seeded_sl') !== null) return;
+        localStorage.setItem('__e2e_seeded_sl', '1');
+        localStorage.setItem('myb_pc_gmiller_sl', 'plan2');
+        localStorage.setItem('myb_pc_gmiller_sl_paid_off', '55');
+    });
+    await openOctober(page, { satH: 8, satM: 0 });
+    const b = await appTab(page.context());
+    await openOctober(b, null);
+    await expect(page.locator('#slPaidOffFrom'), 'premise: tab A shows the stop').toHaveValue('55');
+    await b.locator('#slPaidOffFrom').evaluate((el) => {       // tab B: "No — still deducted" (the card is shut)
+        /** @type {HTMLSelectElement} */ (el).value = ''; el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await expect.poll(() => b.evaluate(() => localStorage.getItem('myb_pc_gmiller_sl_paid_off'))).toBe('');
+    await expect(page.locator('#slPaidOffFrom'), 'tab A still shows the old stop — and prices from it').toHaveValue('');
+    await page.locator('#taxCode').evaluate((el) => {          // any setting in tab A now
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('myb_pc_gmiller_sl_paid_off')),
+        { message: 'tab A’s save wrote the old stop back' }).toBe('');
+    expect(errors).toHaveLength(0);
+});
+
+// ── A RELEASE OR A NOTIFICATION TAP WAITS FOR WORK ON SCREEN ONLY (owner's call O1 on the shell audit) ──────
+// Pay registered its service worker with no busy check, so an update's reload or a notification tap took the page
+// away from figures under "⚠ Not saved" or an open merge question. What the page answers the worker's "busy?"
+// (sw-register.js → answerNotificationTaps) is the same check its update reload waits on.
+/** @param {import('@playwright/test').Page} page */
+const tapIsHeld = (page) => page.evaluate(() => new Promise(resolve => {
+    const ch = new MessageChannel();
+    ch.port1.onmessage = (e) => resolve(e.data?.busy);
+    navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'myb-busy?' }, ports: [ch.port2] }));
+}));
+test('paycalc: a notification tap waits while "Not saved" is up — and never on a normal visit', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await page.clock.setFixedTime(DAY);
+    await openOctober(page, { satH: 3, satM: 0 });
+    await page.locator('#satH').fill('5');
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    expect(await tapIsHeld(page), 'a normal visit, saving as it goes, held a tap').toBe(false);
+    await page.evaluate((k) => {
+        const real = Storage.prototype.setItem;
+        /** @type {any} */ (window).__realSetItem = real;
+        Storage.prototype.setItem = function (key, value) {
+            if (key === k) throw new DOMException('quota', 'QuotaExceededError');
+            return real.call(this, key, value);
+        };
+    }, KEY);
+    await page.locator('#satH').fill('7');
+    await expect(page.locator('#saveStatus')).toHaveText('⚠ Not saved — try again');
+    expect(await tapIsHeld(page), 'a tap would have taken the page away from the figure under "Not saved"').toBe(true);
+    await page.evaluate(() => { Storage.prototype.setItem = /** @type {any} */ (window).__realSetItem; });
+    await page.locator('#saveRetryBtn').click();
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    expect(await tapIsHeld(page), 'saved again, nothing waits').toBe(false);
+    expect(errors).toHaveLength(0);
+});
+test('paycalc: a notification tap waits while "Changed in another tab" is open', async ({ page }) => {
+    await page.clock.setFixedTime(DAY);
+    await openOctober(page, { satH: 8, satM: 0 });
+    await otherTabWrites(page, { ...(await stored(page)), satH: 3 });
+    await page.locator('#satH').fill('6');
+    await expect(dialog(page)).toBeVisible();
+    expect(await tapIsHeld(page), 'the question was open, and the tap would have answered it by leaving').toBe(true);
+});
+
+// ── A PAYSLIP IN THE AWARD WINDOW CLEARED ELSEWHERE RE-PRICES THE LUMP HERE (shell audit, technical debt) ──
+// The back-pay lump accrues from SAVED hours. Another tab's write re-priced it here, but its clear only reloaded the
+// form: the lump went on counting overtime no longer saved anywhere until this tab's next edit.
+test('paycalc: a payslip in the award window cleared in another tab re-prices the back-pay lump here', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await page.clock.setFixedTime(new Date('2026-11-07T09:00:00Z'));
+    await seedSession(page);
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); });
+    await page.goto('/paycalc.html?payday=2026-06-05');           // inside the 2026/27 award window
+    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+    const pNum = await page.locator('#periodSelect').inputValue();
+    const total = page.locator('#backPayTotalAmt');
+    await expect(total).toHaveText(/£\d/);
+    const before = await total.textContent();
+    await page.locator('#otH').fill('20');
+    await expect(total, 'premise: the overtime is in the lump').not.toHaveText(before ?? '');
+    const b = await appTab(page.context());
+    await b.goto('/paycalc-guide.html');                           // any page of the app's: storage is shared
+    await b.evaluate((k) => localStorage.removeItem(k), `myb_pc_gmiller_p${pNum}`);
+    await expect(page.locator('#otH'), 'premise: this tab follows the clear').toHaveValue('');
+    await expect(total, 'the lump went on counting the cleared overtime').toHaveText(before ?? '');
+    expect(errors).toHaveLength(0);
+});

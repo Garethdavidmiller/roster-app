@@ -4,7 +4,7 @@
  *
  * Owns: getEffectiveContr/getProRateFactor/getPensionDefault, the rates (settledRate, settledRateFor,
  *   awardGrade, periodRate), updateRateForPeriod, updateYtdForTaxYear, settingsKey, saveSettings,
- *   confirmSettings, setSettingsCardOpen, loadSettings, and wireSettingsCard — the card's place in the
+ *   confirmSettings, setSettingsCardOpen, the header hint (paintSettingsHint), loadSettings, and wireSettingsCard — the card's place in the
  *   desktop Tab order and the setup banner's link to it.
  * Does NOT own: the grade setting and its controls (paycalc-grade-setting.js — re-exported below for
  *   the callers that read it here), the grade rules (paycalc-grade.js), period arithmetic
@@ -444,6 +444,16 @@ export function settingsKey(ty) { return `${pcPrefix()}setup_${ty.label.replace(
 
 /** The card's line while a settings write has not read back. One sentence, shared by the autosave and Save. */
 const SETTINGS_NOT_SAVED = '⚠ Not saved — this device didn\u2019t keep your settings. Try again.';
+/** Save's confirmation — the one line its fold-away timer may take down. */
+const SETTINGS_SAVED = '✓ Settings saved';
+/**
+ * Save's fold-away, pending (`confirmSettings`). It takes down ONLY its own "✓ Settings saved", and any later
+ * settings save cancels it: a member still editing within 2.5 s keeps the card open, and a "⚠ Not saved" said
+ * in that time stays up — the old timer blanked it and folded the card, so a write the device refused went
+ * unsaid while the screen priced the typed setting and the next load reverted it (shell audit B2, 16 Dec 2026).
+ * @type {ReturnType<typeof setTimeout>|null}
+ */
+let _foldTimer = null;
 
 /**
  * Say a line on the Settings card as the app's one receipt (shared.css → THE RECEIPT): a ✓ line is a
@@ -475,6 +485,7 @@ function reportSettingsWrite(ok, line = SETTINGS_NOT_SAVED) {
  *  never silently, and Save does not report "saved" over it.
  *  @returns {boolean} true only when every write read back */
 export function saveSettings() {
+  if (_foldTimer) { clearTimeout(_foldTimer); _foldTimer = null; }   // a member still editing keeps the card open
   // Settings this page could not read are never written back as the page's defaults (`loadSettings`) — and
   // the card SAYS so (paycalc-unread.js rule 4). Nor while anything else is unread: the write gate would
   // refuse every write below (paycalc-store.js), and this says which part, in the line a read that works
@@ -596,9 +607,7 @@ export function confirmSettings(calculate, { unread = null } = {}) {
   document.getElementById('setupBanner')?.classList.add('hidden');
   document.getElementById('settingsNewYearNotice')?.classList.add('hidden');
   // Header hint: periodRate's answer, period-aware, as the rate field and calculate() read it.
-  const hintEl = document.getElementById('settingsHint');
-  // No tax code here — one line at 390px.
-  if (hintEl) setStatus(hintEl, settingsSummary(curTy, curP));
+  paintSettingsHint(curTy, curP);
   // Brief "saved" confirmation then collapse — UNLESS the pension patch failed: that line asks the
   // member to act, so it STAYS and the card stays open.
   if (_pensionPatchNotKept) {
@@ -611,12 +620,29 @@ export function confirmSettings(calculate, { unread = null } = {}) {
     calculate();
     return;
   }
-  if (fb) sayOnSettingsCard(fb, '✓ Settings saved');
-  setTimeout(() => {
-    if (fb) fb.textContent = '';
+  if (fb) sayOnSettingsCard(fb, SETTINGS_SAVED);
+  _foldTimer = setTimeout(() => {
+    _foldTimer = null;
+    if (!fb || fb.textContent !== SETTINGS_SAVED) return;   // a later line is the member's to read, on an open card
+    fb.textContent = '';
     setSettingsCardOpen(false);
   }, 2500);
   calculate();
+}
+
+/**
+ * The Settings header's collapsed hint for the payslip on screen — `settingsSummary`, its ONE writer — on a
+ * tax year the member has checked (`settingsKey`); a year not yet checked keeps the markup's own words
+ * (`paintSettingsForYear`). Run wherever the rate under it can change: a change of payslip, Save, and a
+ * change of GRADE (paycalc-app.js → `_onGradeChange`), which re-prices the payslip without a Save — the
+ * header quoted the old grade's £/hr over a payslip priced at the new one (shell audit B3, 16 Dec 2026).
+ * @param {TaxYear|null|undefined} ty  the payslip's tax year
+ * @param {Period|null|undefined} p    the payslip on screen
+ */
+export function paintSettingsHint(ty, p) {
+  const hintEl = document.getElementById('settingsHint');
+  if (!hintEl || !ty || !lsGet(settingsKey(ty))) return;
+  setStatus(hintEl, settingsSummary(ty, p));   // no tax code: it wrapped at 390px
 }
 
 /** Programmatic open/close for the Settings card — keeps aria-expanded in
@@ -669,7 +695,7 @@ export function paintSettingsForYear(ty, p) {
   if (yearNotice && yearNotice.dataset.ty !== ty.label) yearNotice.classList.add('hidden');
   if (tyConfirmed) {
     /** @type {HTMLElement} */ (document.getElementById('setupBanner')).classList.add('hidden');
-    setStatus(hintEl, settingsSummary(ty, p));   // no tax code: it wrapped at 390px
+    paintSettingsHint(ty, p);
     return;
   }
   hintEl.textContent = _settingsHintDefault;
@@ -732,6 +758,10 @@ export function wireSettingsCard({ openCardNamedByHash }) {
   });
 }
 
+/** The Tax Code box's and the Student loan box's markup defaults, read by the first `loadSettings`: what a
+ *  setting with nothing stored shows. @type {string|null} */
+let _codeDefault = null, _slDefault = null;
+
 /** Did the last `loadSettings` READ the member's settings? False while storage refused a read: the
  *  page then prices nothing and no Settings save writes (paycalc-unread.js). */
 let _settingsRead = true;
@@ -746,32 +776,48 @@ export const settingsRead = () => _settingsRead && gradeSettingRead();
  * over the member's own (each edit saves every setting). A refused read changes nothing and paints nothing
  * but a blank tax code: `settingsRead()` is false, the estimate is withheld and the Settings card locked
  * until Try again loads them. Nothing saved still reads as before.
+ *
+ * EVERY CONTROL IS PAINTED FROM WHAT WAS READ, AN EMPTY ANSWER INCLUDED. It is also the re-read when another
+ * tab changes a setting (paycalc-app.js's `storage` listener, `again`), which exists so this tab does not write
+ * its old settings back. It skipped a falsy value, and "No — still deducted" is stored as '': another tab's
+ * cleared loan stop stayed on screen here, priced every payslip from it with no loan deduction, and this tab's
+ * next keystroke in any setting wrote the stop back (shell audit B1, 16 Dec 2026). A stored '' is painted as
+ * '', and nothing stored (null) as the markup's own default.
+ *
+ * `again`: a re-read part-way through a visit, never a first look — it raises no grade question or note
+ * (`loadGradeSetting`'s `mayAsk`) and does not open the card for a member with nothing set up.
+ * @param {{ again?: boolean }} [o]
  * @returns {boolean} false when a read failed
  */
-export function loadSettings() {
+export function loadSettings({ again = false } = {}) {
+  // The markup's defaults, read before anything is painted over them: what "nothing stored" shows.
+  const _codeEl = /** @type {HTMLInputElement} */ (document.getElementById('taxCode'));
+  const _slEl   = /** @type {HTMLSelectElement} */ (document.getElementById('studentLoan'));
+  _codeDefault ??= _codeEl.value;
+  _slDefault   ??= _slEl.value;
   // The rate is set per period by updateRateForPeriod() (onPeriodChange).
   const reads = [SK.code, SK.sl, SK.pgLoan, SK.setup, SK.slPaidOff, SK.pensionTimeline, SK.pensionOptOut].map(k => lsGetChecked(k));
   // The grade's own reads, and its one-time conversion, are loadGradeSetting's — run only on a full read.
-  _settingsRead = reads.every(r => r.ok) && loadGradeSetting();
+  _settingsRead = reads.every(r => r.ok) && (again ? loadGradeSetting({ mayAsk: false }) : loadGradeSetting());
   if (!_settingsRead) {
     /** @type {HTMLInputElement} */ (document.getElementById('taxCode')).value = '';   // never 1257L posing as theirs
     return false;
   }
   const [code, slRaw, pgRaw, done, _slPaidOff, tlRaw, legacyOut] = reads.map(r => r.value);
   let sl = slRaw, pgLoan = pgRaw;
-  if (code)    /** @type {HTMLInputElement} */ (document.getElementById('taxCode')).value     = code.toUpperCase();
+  _codeEl.value = code != null ? code.toUpperCase() : _codeDefault;
   // Migration: a saved 'postgrad' plan becomes plan 'none' + the separate Postgraduate Loan flag,
   // re-persisted ONCE so it never re-migrates — past the write gate, as the opt-out's conversion below.
   if (sl === 'postgrad') { sl = 'none'; pgLoan = '1'; lsSet(SK.sl, 'none'); lsSet(SK.pgLoan, '1'); }
-  if (sl)      /** @type {HTMLSelectElement} */ (document.getElementById('studentLoan')).value = sl;
+  _slEl.value = sl ?? _slDefault;
   /** @type {HTMLInputElement} */ (document.getElementById('pgLoanCheck')).checked = pgLoan === '1';
   // Loan-repaid cutover. A saved payslip the options no longer reach is offered first: assigning a
   // value no option carries selects NOTHING (selectedIndex −1, value '' — Chromium and WebKit), which
   // calculate() reads as "still deducted" (paycalc-3-8).
   const _slPaidOffEl = /** @type {HTMLSelectElement|null} */ (document.getElementById('slPaidOffFrom'));
-  if (_slPaidOffEl && _slPaidOff) {
-    offerRecordedPayslip(_slPaidOffEl, parseInt(_slPaidOff, 10));
-    _slPaidOffEl.value = _slPaidOff;
+  if (_slPaidOffEl) {
+    if (_slPaidOff) offerRecordedPayslip(_slPaidOffEl, parseInt(_slPaidOff, 10));
+    _slPaidOffEl.value = _slPaidOff ?? '';   // '' is "No — still deducted", the markup's first option
   }
   // THE GRADE SETTING was converted (once, if saved before grades had dates) and painted above, with its
   // "from which payslip?", the roster's line, the grade prompt and the one-time note (loadGradeSetting).
@@ -803,9 +849,9 @@ export function loadSettings() {
   /** @type {HTMLInputElement} */ (document.getElementById('pensionAmt')).value =
     isPensionOptedOut(_curP) ? '0.00' : periodDefaultPension(_curP).toFixed(2);
   applyPensionOptOutUI(_curP);
-  // Settings card starts closed in HTML. Open it only for first-time users.
+  // Settings card starts closed in HTML. Open it only for first-time users, on a first look.
   if (!done) {
-    setSettingsCardOpen(true);
+    if (!again) setSettingsCardOpen(true);
   } else {
     // One-time legacy migration: a member set up before per-tax-year confirmation has SK.setup but no
     // per-year flags — mark the tax years that exist NOW as confirmed. ONCE per member, and only for a member

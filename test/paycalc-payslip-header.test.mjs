@@ -14,6 +14,7 @@
 
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { domFrom, installDom } from './fake-dom.mjs';
 
 /** A recording fake element: a class set, attributes, text and a value. */
 function el(/** @type {string} */ value = '') {
@@ -41,8 +42,9 @@ beforeEach(() => {
     };
 });
 
-const { paintPayslipHeader, stampPaycalcPrintLine, periodFace, drawNowDot } = await import('../paycalc-payslip-header.js');
-const { visiblePeriods, todaysPeriodNum, periodByNum, payslipPeriodNum } = await import('../paycalc-periods.js');
+const { paintPayslipHeader, stampPaycalcPrintLine, periodFace, drawNowDot, buildTyTabs } = await import('../paycalc-payslip-header.js');
+const { visiblePeriods, todaysPeriodNum, periodByNum, payslipPeriodNum, offerRecordedPayslip, appendPayslipOptions,
+    setEarliestVisiblePeriod, CONFIG } = await import('../paycalc-periods.js');
 const { taxYearForPeriod } = await import('../paycalc-calc.js');
 const { fdLong } = await import('../paycalc-format.js');
 
@@ -141,5 +143,64 @@ describe('the print line', () => {
         delete els.periodSelect;
         stampPaycalcPrintLine();
         assert.ok(header.attrs['data-print-line'].startsWith('Pay Calculator · '), header.attrs['data-print-line']);
+    });
+});
+
+// ── THE RECORDED PAYSLIP IS OFFERED ONCE (periods audit G8) ────────────────────────────────────────
+// Every "from which payslip?" select calls this whenever it is filled, so without its check a second call
+// listed the recorded payslip twice. Drawn in a real DOM (test/fake-dom.mjs), as the page draws it.
+describe('offerRecordedPayslip', () => {
+    /** A page holding one empty select, as the document; returns the select and the restore. */
+    function page() {
+        const { document, window } = domFrom('<select id="from"></select>');
+        const restore = installDom(document, window);
+        return { sel: /** @type {HTMLSelectElement} */ (document.getElementById('from')), restore };
+    }
+
+    test('offers the recorded payslip ahead of the list, once however often it is asked', () => {
+        const { sel, restore } = page();
+        try {
+            const all = visiblePeriods();
+            appendPayslipOptions(sel, all.slice(-3));
+            const recorded = all[0].num;
+            offerRecordedPayslip(sel, recorded);
+            offerRecordedPayslip(sel, recorded);
+            const values = Array.from(sel.options).map(o => Number(o.value));
+            assert.equal(values.filter(v => v === recorded).length, 1, 'the recorded payslip was offered twice');
+            assert.equal(values[0], recorded, 'and ahead of the rest');
+            assert.equal(values.length, 4);
+        } finally { restore(); }
+    });
+
+    test('a payslip already in the list adds nothing', () => {
+        const { sel, restore } = page();
+        try {
+            const three = visiblePeriods().slice(-3);
+            appendPayslipOptions(sel, three);
+            offerRecordedPayslip(sel, three[1].num);
+            assert.equal(sel.options.length, 3);
+        } finally { restore(); }
+    });
+});
+
+// ── A JOINER GETS NO TAB FOR A YEAR BEFORE THEIRS (periods audit G9) ──────────────────────────────────
+describe('the tax-year tabs', () => {
+    test('a year before a joiner\'s gets no tab, and the ids keep their original index', () => {
+        const { document, window } = domFrom('<div id="tyTabs"></div>');
+        const restore = installDom(document, window);
+        const joinIdx = CONFIG.TAX_YEARS.findIndex((/** @type {any} */ t) => t.label === '2026/27');
+        assert.ok(joinIdx > 0, 'premise: there is an earlier year to leave out');
+        setEarliestVisiblePeriod(/** @type {any} */ ({ name: 'X. Joiner', startDate: new Date(2026, 5, 1) }));
+        try {
+            buildTyTabs(() => {});
+            const tabs = Array.from(/** @type {HTMLElement} */ (document.getElementById('tyTabs')).children);
+            const labels = tabs.map(b => b.textContent);
+            assert.ok(!labels.includes('2025/26'), `a joiner of June 2026 was given a tab for 2025/26: ${labels.join(', ')}`);
+            assert.equal(labels[0], '2026/27');
+            assert.equal(tabs[0].id, `tyTab${joinIdx}`);
+        } finally {
+            setEarliestVisiblePeriod(null);
+            restore();
+        }
     });
 });

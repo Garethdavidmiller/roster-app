@@ -1051,3 +1051,69 @@ describe('getRosterSuggestion — a bare Training day from the pattern on a bank
     assert.equal(getRosterSuggestion(period(BH), campbell), null);
   });
 });
+
+// ── PAY FOLLOWS WHAT THE CALENDAR SHOWS (owner, 16 Dec 2026; periods audit B2) ───────────────────────
+// The Calendar does not draw leave on a Sunday (`isOverrideDisplaySuppressed`, display layer 5): a legacy
+// record there shows the base, so a rostered Sunday reads as worked. The engine restated the Sunday and
+// Christmas rules inline for Other days and absence only, and priced that Sunday as leave — nothing — while
+// the Calendar drew 1.5× hours. It now asks the Calendar's own rule.
+describe('getRosterSuggestion — a record the Calendar does not draw is priced as the day underneath', () => {
+  test('legacy annual leave on a rostered Sunday pays as the worked Sunday the Calendar shows', () => {
+    const sun = '2026-05-10';   // L. Springer's base: 14:30-23:25
+    _setOverridesForTest(new Map([[sun, { type: 'annual_leave', value: 'AL', _ts: 1, _manual: true }]]));
+    const s = getRosterSuggestion(period(sun), lSpringer);
+    assert.ok(s, 'the Sunday the Calendar draws as worked was priced as leave: nothing');
+    assert.equal(s.sunH * 60 + s.sunM, 8 * 60 + 55);
+    assert.equal(s.sunFromOv, false, 'the hours are the roster\'s, not a recorded change\'s');
+    assert.equal(s.days[0].source, 'base');
+  });
+
+  test('CONTROL: annual leave on a rostered Saturday is still leave — AL is not resolved to the day underneath', () => {
+    const sat = '2026-05-09';   // L. Springer's base: 14:30-22:00
+    _setOverridesForTest(new Map([[sat, { type: 'annual_leave', value: 'AL', _ts: 1, _manual: true }]]));
+    assert.strictEqual(getRosterSuggestion(period(sat), lSpringer), null);
+  });
+
+  test('a legacy Other day on a rostered Sunday still pays as the base Sunday, through the same rule', () => {
+    const sun = '2026-05-17';   // L. Springer's base: 07:15-15:45
+    _setOverridesForTest(new Map([[sun, { type: 'other', value: 'TRG 09:00-12:00', _ts: 1, _manual: true }]]));
+    const s = getRosterSuggestion(period(sun), lSpringer);
+    assert.equal(s?.sunH * 60 + s?.sunM, 8 * 60 + 30);
+    assert.equal(s?.sunFromOv, false);
+  });
+});
+
+// ── THE FETCH LOOP RANKS TWO RECORDS FOR ONE DAY (periods audit G1, G2) ───────────────────────────────
+describe('fetchOverridesForPeriod — which record a day keeps, and a fetch the reset outdated', () => {
+  const date = '2026-04-11';   // C. Reen: a Saturday rest day, so a recorded shift is Saturday hours
+  const manual = { date, memberName: 'C. Reen', type: 'shift', value: '10:00-19:00', source: 'manual', createdAt: { toMillis: () => 1000 } };
+  const imported = { date, memberName: 'C. Reen', type: 'shift', value: '10:00-14:00', source: 'roster_import', createdAt: { toMillis: () => 2000 } };
+
+  test('a hand-made change outranks a LATER roster import of the same day, in the fetch itself', async () => {
+    _mockGetDocs = async () => mockSnap([manual, imported]);   // the import arrives last
+    resetOverrides('checking');
+    assert.equal(await fetchOverridesForPeriod(period(date), 'C. Reen'), 'loaded');
+    assert.equal(getRosterSuggestion(period(date), cReen)?.satH, 9,
+      'a re-import out-ranked the hand-made change in the pay suggestion');
+  });
+
+  test('CONTROL: between two hand-made changes the newer wins', async () => {
+    const newer = { ...manual, value: '10:00-15:00', createdAt: { toMillis: () => 3000 } };
+    _mockGetDocs = async () => mockSnap([manual, newer]);
+    resetOverrides('checking');
+    await fetchOverridesForPeriod(period(date), 'C. Reen');
+    assert.equal(getRosterSuggestion(period(date), cReen)?.satH, 5);
+  });
+
+  test('a fetch that SUCCEEDS after a reset says "cancelled" and writes nothing', async () => {
+    /** @type {(v: any) => void} */ let answer = () => {};
+    _mockGetDocs = () => new Promise(r => { answer = r; });
+    resetOverrides('checking');
+    const late = fetchOverridesForPeriod(period(date), 'C. Reen');
+    resetOverrides('checking');              // the member moved on, or the year fill started
+    answer(mockSnap([manual]));
+    assert.equal(await late, 'cancelled', 'the year card relies on a superseded fetch saying so');
+    assert.equal(getOverridesFetchState(period(date)), 'checking', 'a superseded answer was taken as this payslip\'s');
+    assert.strictEqual(getRosterSuggestion(period(date), cReen), null, '…and its recorded change was priced');
+  });
+});

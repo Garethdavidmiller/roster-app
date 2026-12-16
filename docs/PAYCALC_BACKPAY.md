@@ -79,8 +79,9 @@ below are in the comments of `prefillBackPay`, `restoreBpState` and `calcBackPay
   year's estimate never lingers under another year's label.
 - **Pure maths:** the per-period arithmetic is `_accrueBackPayPeriod` (pure, unit-tested in
   `paycalc-periods.test.mjs`) — `calcBackPay` only maps DOM/storage to numbers and renders. Do not
-  re-inline the arithmetic. The empty state renders in the **notice** element; an inverted Old/New pair
-  shows `#bpOrderWarn` instead of silently blanking; the paid-in notice is past-tense for a payday gone.
+  re-inline the arithmetic. The empty state renders in the **notice** element; an inverted RATE pair is
+  said by the story and the notice ('rate-order'), and an inverted LONDON pair beside a good rate pair
+  shows `#bpOrderWarn` (the lump is then priced without its London part) — never both for one fact; the paid-in notice is past-tense for a payday gone.
 - **Tax-year chip:** the back-pay, HPP AND Year to Date card headers each carry a `.card-year-chip`
   (`#bpYearChip` / `#hppYearChip` / `#ytdYearChip`), set by `paintPayslipHeader` (`paycalc-payslip-header.js`) from the viewed period's
   tax year, in the COMPACT form ("26/27"); the tax-year TABS keep the full "2026/27". **The longest
@@ -133,8 +134,8 @@ which also holds `calculate()` to handing the banners those same two sums.
   argued in `calcHPP`'s header, `paycalc-hpp.js`): every period is priced at its SETTLED rate
   (`settledRateFor`, each payslip at its own grade's — invariant 17), which already includes the award
   uplift. Whether Chiltern pays one combined HPP or a separate HPP on the lump, the TOTAL is every
-  period's variable pay at the new rate × 7.69%. `calcHPP()` takes no back-pay argument (`calcBackPay`
-  still returns `bpVarAmount`, unused). Do not re-thread back pay into HPP without switching the
+  period's variable pay at the new rate × 7.69%. `calcHPP()` takes no back-pay argument, and `calcBackPay`
+  no longer returns the lump's premium share at all (16 Dec 2026), so nothing can thread it in. Do not re-thread back pay into HPP without switching the
   whole-year pricing to period-aware rates — rejected, because it made the estimate shift with the
   viewed period.
 - **London Allowance does NOT accrue HPP** (invariant 6, owner-confirmed): the back-pay lump still
