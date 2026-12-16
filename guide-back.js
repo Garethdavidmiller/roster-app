@@ -13,7 +13,7 @@
  * How: nav-panel.js appends `?from=<page>` when it opens a guide; this rewrites the arrow to match. The value
  * is checked against an ALLOWLIST of the app's own pages, never used as a raw URL, so a crafted `?from=`
  * can't turn the back arrow into an off-site link. No `from` (a direct visit, a bookmark, a shared link)
- * leaves the authored href as written.
+ * leaves the authored href as written (and may still step back to it, below).
  *
  * THE FOOTER LINK FOLLOWS IT TOO (owner, Nov 2026). The Railcard, Rangers and FIP guides end with a "← Back
  * to calendar" link (`.guide-back-link`); it goes where the arrow goes and names that page as the arrow's
@@ -24,7 +24,11 @@
  * top of the guide, and the drawer opens a guide by REPLACING its own entry (nav-panel.js), so Admin → drawer
  * → guide → ← would leave Admin, guide, Admin, and the phone's Back from Admin landed on the guide again. So
  * when the page this guide was opened from IS the destination — same origin and path, from
- * `document.referrer` — the back links call `history.back()`. The href stays as the fallback, followed
+ * `document.referrer` — the back links call `history.back()`. THAT HOLDS WITH NO `from` TOO (guides check, 16 Dec
+ * 2026): a page's own link to its guide — the Pay Calculator's footer and About links, the Calendar's About — adds
+ * no `from`, and the guide's AUTHORED href is that very page, so Pay → guide → ‹ pushed a second Pay and the
+ * phone's Back from it landed on the guide again. The authored href is written in the page, never read from the
+ * address, so stepping back to it needs no allowlist. The href stays as the fallback, followed
  * whenever that is not certain: no referrer, another origin, a tab with no history, or a reader who has since
  * moved within the guide (the FIP guide's country links push a `#fragment` entry each). The entry the guide
  * LOADED on is marked in `history.state`, so the links know.
@@ -64,25 +68,33 @@
     }
 
     var dest = Object.prototype.hasOwnProperty.call(DESTINATIONS, from) ? DESTINATIONS[from] : null;
-    if (!dest) return;
-
-    back.setAttribute('href', dest.href);
-    back.setAttribute('aria-label', dest.label);
     var footer = document.querySelector('.guide-back-link');
-    if (footer) {
-        footer.setAttribute('href', dest.href);
-        footer.textContent = '← ' + dest.label;
+
+    if (dest) {
+        back.setAttribute('href', dest.href);
+        back.setAttribute('aria-label', dest.label);
+        if (footer) {
+            footer.setAttribute('href', dest.href);
+            footer.textContent = '← ' + dest.label;
+        }
     }
+    // Where the arrow goes: the named page, or with no (or an unknown) `from` the page's own authored href.
+    var backHref = dest ? dest.href : back.getAttribute('href');
+    if (!backHref) return;
 
     /** A page's path with any trailing `index.html` dropped: `/` and `/index.html` are one page. @param {string} p */
     function pagePath(p) { return p.replace(/\/index\.html$/, '/'); }
 
     var MARK = 'mybGuideLanding';
     var cameFromDest;
+    /** Whether the footer link goes where the arrow goes, so it may step back too. @type {boolean} */
+    var footerSame = false;
     try {
         var ref = document.referrer ? new URL(document.referrer) : null;
-        var target = new URL(dest.href, window.location.href);
-        cameFromDest = !!ref && ref.origin === window.location.origin
+        var target = new URL(backHref, window.location.href);
+        var footerHref = footer ? footer.getAttribute('href') : null;
+        footerSame = !!footerHref && pagePath(new URL(footerHref, window.location.href).pathname) === pagePath(target.pathname);
+        cameFromDest = !!ref && ref.origin === window.location.origin && target.origin === window.location.origin
             && pagePath(ref.pathname) === pagePath(target.pathname)
             && window.history.length > 1;
         if (cameFromDest) {
@@ -105,5 +117,5 @@
         window.history.back();
     }
     back.addEventListener('click', /** @type {EventListener} */ (goBack));
-    if (footer) footer.addEventListener('click', /** @type {EventListener} */ (goBack));
+    if (footer && footerSame) footer.addEventListener('click', /** @type {EventListener} */ (goBack));
 }());

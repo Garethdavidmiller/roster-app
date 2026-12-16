@@ -53,6 +53,10 @@ body {
 .section:first-child { margin-top: 0; }
 
 /* ── Railcard card ───────────────────────── */
+/* PAPER'S CARD, and the screen's before Satin. On screen Satin (guide-shell.css, the satinguide block) draws
+   `.rc` as a tinted box with no stripe, no shadow and a 14px corner: the stripe's meaning (green any time,
+   amber a morning rule, red Network, navy follows the ticket) is the TINT (guide-pages.md → Railcard guide).
+   A printed sheet still draws this white card with its 4px stripe. */
 .rc {
     background: var(--white);
     border-radius: 12px;
@@ -76,15 +80,18 @@ body {
     color: var(--navy);
     letter-spacing: -0.01em;
 }
-/* Cost/format as a quiet pill (v18.79) — was bare grey text that floated unanchored */
+/* Cost/format as a quiet pill (v18.79) — was bare grey text that floated unanchored. It wraps its own words
+   only when it alone is wider than the card (`.rc-top` wraps first), as the evidence pill does: nowrap, "With
+   annual season ticket" ran 27px past a 320px phone at 2× text (audit, 16 Dec 2026). A 1em corner, so two
+   lines make a rounded rectangle rather than a bubble. */
 .rc-cost {
     font-size: 10.5px;
     color: var(--mid);
     font-weight: 600;
-    white-space: nowrap;
     flex-shrink: 0;
+    max-width: 100%;
     background: var(--navy-bg);
-    border-radius: 99px;
+    border-radius: 1em;
     padding: 2px 9px;
 }
 .rc-who {
@@ -140,6 +147,9 @@ body {
     margin-top: 8px;
     line-height: 1.45;
 }
+/* A long compound ("spouse/civil/recognised", "Smartcard/Oyster") may break rather than run past a 320px phone
+   under the largest text (audit, 16 Dec 2026); at any ordinary size nothing breaks mid-word. */
+.rc-chiltern, .photo-table { overflow-wrap: anywhere; }
 .rc-chiltern .ct-label { color: var(--amber); font-weight: 700; margin-right: 0; }   /* the typed space is the gap: with a margin too it read as two (26 Nov 2026) */
 /* A link in the note is the shell's one link, navy: amber on this page means a morning rule (Nov 2026). */
 
@@ -211,6 +221,7 @@ body {
 }
 .gotcha {
     display: flex;
+    flex-wrap: wrap;   /* the words drop under the tag when they cannot keep 14em beside it (see .gotcha-text) */
     gap: 9px;
     padding: 11px 13px;
     border-bottom: 1px solid var(--border);
@@ -232,6 +243,12 @@ body {
     min-width: 100px;   /* the longest tag's width (was 90px, which two tags exceeded, so their text started further right — 26 Nov 2026) */
     text-align: center;
 }
+/* THE WORDS STACK UNDER THE TAG WHEN THEY CANNOT KEEP 14em BESIDE IT (audit, 16 Dec 2026). Under Android's
+   largest text (2×) on a 360px phone the tag column (100px, never wrapping) left the words narrower than their
+   longest word, and `.gotchas { overflow: hidden }` CUT them: "aged 5–15", "Oyster ca…", "contactle…". In em,
+   so one threshold answers for width and text size together, as `.rc-layer` asks its box; at the ordinary
+   size on a 320px phone the words keep their place beside the tag. `overflow-wrap` is the backstop. */
+.gotcha-text { flex: 1 1 14em; min-width: 0; overflow-wrap: anywhere; }
 .gotcha-text strong { color: var(--navy); }
 
 /* ── Checklist ───────────────────────────── */
@@ -374,15 +391,15 @@ div.check {
     border-radius: 999px;
     font-size: 11px;
     font-weight: 700;
-    white-space: nowrap;
+    /* No `nowrap` (audit, 16 Dec 2026): "Chiltern checked · Nov 2026" ran 10px past a 360px phone under the
+       largest text. The pill wraps only when it alone is wider than the column, as the Rangers guide's does;
+       `&nbsp;` in the markup keeps the month with its year and the "·" with the word before it, and Satin
+       gives it a 1em corner so two lines make a rounded rectangle (guide-pages.md → "Three text sizes"). */
+    max-width: 100%;
 }
-/* Same measured pair as the Rangers guide: the raw --green token on its own 10% tint is 4.49:1,
-   which fails AA by 0.01 and is invisible to review. 85% green / 15% black clears it. */
-.pill-checked {
-    background: color-mix(in srgb, var(--green) 10%, white);
-    color: color-mix(in srgb, var(--green) 85%, black);
-    border: 1px solid color-mix(in srgb, var(--green) 35%, transparent);
-}
+/* Its colour and edge are Satin's on screen (guide-shell.css: `--green`, which Satin sets to its own text
+   green, and no border) and the print block's on paper; only the tint is this rule's. */
+.pill-checked { background: color-mix(in srgb, var(--green) 10%, white); }
 /* Chiltern-sourced rather than national. Navy, not amber: amber on this page already means
    "morning restriction", and a source badge must not read as a time rule. */
 .pill-local {

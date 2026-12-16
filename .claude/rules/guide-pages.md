@@ -48,9 +48,11 @@ paths:
   A new list a guide restates gets a check there, not a reminder.
 - **Draw an app control as the app draws it.** A reader matches the page to the screen by sight, so
   a depicted control wears the real one's colours AND shape: the Staff Guide's five Calendar buttons
-  are rounded rectangles at the real corner's proportion (not pills, a shift badge's shape), and the
-  Pay Calculator Guide's rates are the Pay page's own rate badges, each in its row's colours.
-  `e2e/guides.spec.js` reads both off the real pages and compares them.
+  are pieces of the Calendar's Satin bar (2.11): the navy ground, the emoji on a tile tinted in the
+  button's colour (16% fill, 46% inset ring) and the word, Today's gold and the rest the bar's muted
+  white — beside the tile rather than under it, and smaller, at the real tile's corner share (a third of
+  its height); on paper a small inline tag — and the Pay Calculator Guide's rates are the Pay page's own rate badges, each in its row's
+  colours. `e2e/guides.spec.js` reads both off the real pages and compares them.
 - Guide pages do **not** import the app's `shared.css` (nav panel / lightbox / login chrome they don't
   use). All five share `guide-shell.css`; the two **document-style** guides (`staff-guide.html`,
   `paycalc-guide.html`) additionally load `guide-doc.css` (the shared two-column print layout + 760px
@@ -67,8 +69,9 @@ paths:
   the Firebase redirect and the stub — or it breaks old links for the larger half of the staff.
 - Guide pages use **no inline `<script>` or `onclick` handlers** — Firebase Hosting CSP
   (`script-src 'self'`) blocks them. All guide JS is in external files, and every guide loads the same
-  three: `guide-back.js`, `guide-print.js` (which also gives a Windows PC the app's emoji) and the chip bar's
-  `guide-chips.js`. The new design (Satin) is the guides' only design since v29.24: each wears `satinguide` and draws the
+  three of its own: `guide-back.js`, `guide-print.js` (which also gives a Windows PC the app's emoji) and the chip bar's
+  `guide-chips.js` — plus the app's `mirror-gate.js`, as every app page does (at the GitHub Pages mirror it
+  replaces the page with the "the app has moved" page when that copy is due to close). The new design (Satin) is the guides' only design since v29.24: each wears `satinguide` and draws the
   app's masthead and its own door in its markup, and Satin's rules end `guide-shell.css`. The FIP guide alone
   loads a fourth, `fip-guide.js`, AFTER `guide-chips.js`: its country finder, the opening of a country's
   `<details>` on a jump or deep link, and its print preparation. **Every guide has a chip bar and
@@ -78,15 +81,21 @@ paths:
   the FIP guide's order, no chip-bar calls in `fip-guide.js`, no top-level code in `guide-chips.js`,
   and a `#savePdfBtn.btn-print`. **Only `guide-print.js` prints**: a second `window.print()` handler
   would open two sheets or bypass the iOS 27 guard.
-- **Back buttons** link to `./` (not `./admin.html`) — guides are accessed from the nav panel;
+- **Back buttons** (the header's `‹`) link to `./` (not `./admin.html`) — guides are accessed from the nav panel;
   `paycalc-guide.html`'s links to `./paycalc.html`. **`guide-back.js` retargets that arrow at runtime**
-  when the guide was opened from the nav drawer: `nav-panel.js` appends `?from=<page>` and `←` points
+  when the guide was opened from the nav drawer: `nav-panel.js` appends `?from=<page>` and `‹` points
   back at that page, because guide links navigate in the SAME tab. `from` is allowlisted against the
   app's own pages; an absent or unknown value leaves the authored href alone. The footer
-  `.guide-back-link` follows it too. **Where the page before is the one named** (same origin and path,
-  by `document.referrer`), both call `history.back()` instead of linking, so Admin → drawer → guide → ←
-  leaves no second Admin over the guide for the phone's Back to land on; the href stays the fallback
-  (no referrer, no history, or a move within the guide since it loaded). `guide-back.js` has the why.
+  `.guide-back-link` follows it too. **Where the page before is the one the arrow names** (same origin
+  and path, by `document.referrer`), both call `history.back()` instead of linking, so Admin → drawer →
+  guide → ‹ leaves no second Admin over the guide for the phone's Back to land on. **That holds with no
+  `from` too** (guides check, 16 Dec 2026): a page's own link to its guide (Pay's footer and About links,
+  the Calendar's About) adds none, and the guide's AUTHORED href is that page, so the arrow steps back
+  to it — the authored href is written in the page, so it needs no allowlist. The href stays the
+  fallback (no referrer, another page before, no history, or a move within the guide since it loaded).
+  `guide-back.js` has the why; `test/guide-back.test.mjs` pins both routes, and `e2e/guides.spec.js`
+  drives them. Admin's Other-Staff card links the Staff Guide with no `from`, so its `‹` goes to the
+  Calendar — deliberately (owner's call, 16 Dec 2026): that reader is a login Admin has just turned away.
 
 ## Unified guide shell
 
@@ -105,40 +114,67 @@ guides keep their own four greys on purpose, and `--bg` means the page backgroun
   staff-guide/paycalc-guide via `guide-doc.css`), and every form control inherits it
   (`button, input, select, textarea { font-family: inherit }`), because a control does not take the
   page's font by itself.
-- **Header:** full-bleed sticky navy `.page-header` (`top: 0`): `←` `.btn-back` (left) · title `<h1>` +
-  `.sub` · `⤓ PDF` `.btn-pdf` (right, `margin-left:auto`). Top padding
-  `max(14px, env(safe-area-inset-top))` for the iOS notch. **3px gold bottom rule** — the navy-and-gold
-  brand echo; it prints too (the header doubles as the railcard/fip/rangers print banner).
+- **The design is Satin's** (docs/SATIN_ONLY_PLAN.md 2.7, v29.24; the accessibility pass of 10 Dec 2026):
+  its rules END `guide-shell.css`, under `body.satinguide`, and outrank the older ones above them. **Do
+  not "restore" a look the older rules or an old note describe** — the gold chosen chip, the gold header
+  rule, the gold-dash heading on screen, the `←` and the "⤓ PDF" button were all replaced on purpose. A
+  rule above the Satin block that Satin outranks on every guide is dead, and is deleted rather than
+  kept.
+- **Header:** full-bleed sticky navy `.page-header` (`top: 0`), a 56px bar: the `‹` `.btn-back` (a 40px
+  circle, left) and the app's masthead (`.sp-gbrand`: its icon and "Marylebone Roster"). No rule under it
+  on screen; Satin's navy corners hang 24px below it. Top padding `max(8px, env(safe-area-inset-top))`
+  for the iOS notch. On paper the Railcard, FIP and Rangers guides print it as their title banner, from
+  the copy of the title block each keeps in it (`.sp-gprint`, hidden on screen), over a 3px navy rule.
+- **The door** (`.sp-gdoor`, each guide's markup): the guide's tile, its `<h1>` title and question, and
+  the `⤓` button (`.btn-pdf`, a 36px circle, right). It is NOT sticky — it scrolls away with the page,
+  taking the ⤓ with it (owner, 16 Dec 2026). Hidden on paper.
 - **Chip bar and header alignment:** from 800px the chip bar's inline padding — and the header's, whose
   navy band stays full-bleed — is the 760px content column's own text edge, so the first chip and the
-  `←` start, and `⤓ PDF` ends, where the text does. It restates the 760/16 pair the three page CSS
-  files and `guide-doc.css` declare — change them together, with the railcard and rangers source
-  banners' 728px (760 less its two 16px sides).
-- **The `←` has one hover, gold, on every guide** (fine pointers only), at a specificity no page's own
-  `a:hover` reaches.
+  `‹` start where the text does; the door's tile and `⤓`, and the source banner's sunken box, take the
+  same edges. It restates the 760/16 pair the three page CSS files and `guide-doc.css` declare — change
+  them together, with the 728px (760 less its two 16px sides) of the door and the source banner.
+- **The `‹` has one hover on every guide** (fine pointers only): the circle deepens, its words stay white,
+  at a specificity no page's own `a:hover` reaches.
 - **Footer back link:** `.guide-back-link` is ONE recipe for railcard, rangers and FIP — centred, 44px
   tall, authored "← Back to calendar" to `./` and retargeted by `guide-back.js` with the header's `←`
   (opened from Admin it reads "← Back to Admin"; owner, Nov 2026), the last element of `<main>`,
   hidden in print — with ONE hover
   (navy words, gold underline) at (0,2,0). Do not restyle it per page; `e2e/guides.spec.js` fails if the
   three diverge.
-- **Chips:** desktop hover feedback on the shared `.chip` (border-darken + soft shadow, colour-fade
-  only — no transform), so a mouse gets an affordance as well as `:active`.
-- **The chosen chip is GOLD with navy words, on all five guides** (owner, 12 Nov 2026 — picked from
-  three, with screenshots: navy, each guide in its app page's colour, or gold on every guide). Navy is
-  the app's colour for a button that DOES something, and three of the five guides belong to no page.
-  A press is gold too, so a tap shows one colour. Giving one guide its app page's colour is a fresh
-  decision, not a tidy-up. **Under Windows High Contrast it is RINGED** (2px `Highlight`,
-  `6px double` when focused). Pinned by `e2e/guides.spec.js` → "the chosen section chip is gold with
-  navy words", `native-surface-parity.test.mjs` contract 14 and `e2e/forced-colors.spec.js` → "a guide:
-  the chosen section chip".
+- **Chips:** Satin's — a sunken fill, a hairline edge, a 12px corner, 34px tall. **A mouse gets a hover**
+  on an unchosen chip (a navy tint and edge, the FIP finder chips' recipe) and on the `⤓` (it deepens),
+  never on the chosen chip (css-tokens.md → "Hover never repaints a chosen control"). `e2e/guides.spec.js` → "an unchosen
+  section chip and the ⤓ answer a mouse on every guide" reads the change, not just the gate.
+- **The chosen chip is a breath of navy with a navy ring and navy words, on all five guides** (Satin,
+  v29.24, in place of the owner's gold of 12 Nov 2026). A press shows the same, so a tap shows one colour. Giving one guide
+  its app page's colour is a fresh decision, not a tidy-up. **Under Windows High Contrast it is RINGED**
+  (2px `Highlight`, `6px double` when focused). Pinned by `e2e/guides.spec.js` → "the chosen section
+  chip is a breath of navy with navy words", `native-surface-parity.test.mjs` contract 14 and
+  `e2e/forced-colors.spec.js` → "a guide: the chosen section chip".
+- **Under Windows High Contrast every Satin edge is a real one** (guides check, 16 Dec 2026). Satin draws
+  edges as inset shadows over `border: 0`, and the theme removes every shadow, so chips, the `‹`, the
+  `⤓`, cards, boxes, pills and tags all lost their edges. ONE `@media (forced-colors: active)` block at
+  the end of `guide-shell.css` gives each a 1px border in system colours (`ButtonText` round a control,
+  `CanvasText` round a card, box or badge). A new Satin box or control joins its selector list. Pinned
+  by `native-surface-parity.test.mjs` contract 14 (system colours only) and `e2e/forced-colors.spec.js`
+  → "a guide keeps its edges".
 - **One section heading on all five guides** (the owner's "must be consistent with the rest of the
-  app"): ONE rule on `h2` — navy words, a gold dash before, a hairline after that keeps 24px when a
-  heading wraps — and a page sets only its margins. The element is the selector because every guide
-  `<h2>` is a section heading (`scripts/guide-index-lib.mjs` refuses one with no id). Dash and hairline
-  are BORDERS, so paper keeps them. `e2e/guides.spec.js` → "every guide draws its section headings the
-  same way" also measures the hairline against its ground (an invisible one passed every other check);
-  `--rule` is its own token for that reason — never point it at a page ground.
+  app"): ONE rule on `h2`, and a page sets only its margins. The element is the selector because every
+  guide `<h2>` is a section heading (`scripts/guide-index-lib.mjs` refuses one with no id). **On screen
+  (Satin)** navy words at 18px under a hairline ABOVE every heading after the first; **on paper** navy
+  words with a navy dash before them and a hairline after, kept to 24px when a heading wraps — BORDERS,
+  so paper keeps them without "Background graphics". `e2e/guides.spec.js` → "every guide draws its
+  section headings the same way" reads both media, checks what is DRAWN (a hidden pseudo-element's
+  border still reads back from `getComputedStyle`, which is how the old test passed a dash nobody saw),
+  and measures the rule against its ground (an invisible one passed every other check); `--rule` is its
+  own token for that reason — never point it at a page ground. The Staff Guide's Admin Guide banner title
+  is an `h2` too, and keeps its own size and white words at Satin's weight — "the Admin Guide banner's title reads on its navy banner".
+- **The cards' colour is a TINT on screen** (owner's call on the guides check, 16 Dec 2026): Satin draws a
+  Railcard or Rangers card's Mon–Fri time rule (green, amber, red, navy) as a wash and ring over the whole
+  card, at a 14px corner with no shadow, where paper keeps the white card and the 4px stripe. The
+  meaning is unchanged; the stripe's rule in each page's section applies to the tint. A state that is
+  NOT the time rule (the Rangers guide's conflict and draft markers) takes a separate cue — a ring — so
+  one wash never carries two meanings.
 - **One link on all five guides:** the app's prose link — navy at 600, an underline tinted from the
   link's own colour, gold under a mouse. Never amber under a mouse (on the Railcard guide amber means a
   morning rule).
@@ -164,7 +200,8 @@ guides keep their own four greys on purpose, and `--bg` means the page backgroun
   FIP's "Amsterdam/Rotterdam/Antwerp" takes ONE `<wbr>`, after "Rotterdam/". **A `<wbr>` is not a last
   resort**: line-wrapping uses it wherever it helps, and five of them re-broke the Eurostar sentence at
   the default size on a 320px phone. Pinned by "<guide>: enlarged text runs nothing past a phone's
-  edge" (all five, at 375, 360 and 320px under 1.5× and 320px under 1.3×) and "rangers: a status badge
+  edge" (all five, at 375, 360 and 320px under 1.5×, 320px under 1.3× and — Android's largest text — 360px
+  under 2×; a small sideways scroll at 320px under 2× is accepted, owner's call, 16 Dec 2026) and "rangers: a status badge
   keeps to one line at the ordinary size, and wraps cleanly under large text".
 - **One sub-heading:** on screen an `<h3>` is the app's card title (body size, 700, navy, `-0.01em`); its
   paper size stays in the page's print block. The Railcard's and Rangers' card names are headings by
@@ -186,20 +223,26 @@ guides keep their own four greys on purpose, and `--bg` means the page backgroun
   window snapped to half a laptop screen is 683–768px wide (`guide-shell.css` has the figures). The page
   scripts watch the bar's own size as well as the header's: a wrapping bar gains or loses a row with no
   change to the header. Chip labels are short forms of their headings, "Holiday Pay Premium" spelt out.
-  guide-doc.css draws the bar on `--page-bg`, the page's own ground.
+  The bar's ground is Satin's surface on every guide.
 - **With no script the chip bar is not sticky** (`@media (scripting: none)`): its `top` is the script's
   measurement, no single fallback fits every header, and the chips do nothing without script either.
 - **Print:** `.page-header` goes `position: static` with `print-color-adjust: exact`; `.btn-back`,
-  `.btn-pdf`, `.chip-bar`, `.guide-back-link` and `.print-unavailable` are hidden. railcard/fip/rangers
-  print the sticky header as their title banner; staff-guide/paycalc-guide mark it `.no-print` and print
-  their own in-document `.guide-header` banner (its `print-color-adjust: exact` stays inline).
+  `.btn-pdf`, `.chip-bar`, `.guide-back-link` and `.print-unavailable` are hidden, and so are the door and
+  the masthead. railcard/fip/rangers print the sticky header as their title banner (its `.sp-gprint`
+  copy); staff-guide/paycalc-guide mark it `.no-print` and print their own in-document `.guide-header`
+  banner (its `print-color-adjust: exact` stays inline). Satin's paper block recolours only — never a
+  size, a margin or a padding — so the Staff & Admin Guide still prints on its two sheets.
+- **"Printing isn't available"** (an installed iOS 27 app, where `window.print()` does nothing):
+  `guide-print.js` puts the status line under the door, clear of the header's corners, and its "Open in
+  Safari" button is described by the line's words, so a screen reader hears why when focus lands there.
 
 **Still per-page in each page's own CSS file (keep aligned by eye):**
-- **Background:** flat, edge-to-edge — `#f4f5f8` on the FIP, Railcard and Rangers guides, `#eef1f6`
-  (`--page-bg`, `guide-doc.css`) on the Staff and Pay Calculator guides. No white "page" card. Apart on
-  purpose: the Railcard's Marylebone panel and the Rangers guide's quick answer are tinted exactly
-  `#eef1f6`, so one ground for all five would erase them, and the two shades are a hair apart.
-- **Card corner:** 12px on every guide's cards; a box nested in a card keeps a smaller one.
+- **Background:** on screen, Satin's surface on every guide (`--sg-surface`, which `--bg` points at under
+  `body.satinguide`). The per-page grounds — `#f4f5f8` on the FIP, Railcard and Rangers guides, `#eef1f6`
+  (`--page-bg`, `guide-doc.css`) on the Staff and Pay Calculator guides — are what each page declares,
+  and Satin covers them on screen. No white "page" card.
+- **Card corner:** on screen Satin's 14px on every guide's cards (10px on a box inside one); paper keeps
+  each page's 12px.
 - **The Pay Calculator Guide's rate cards are one column on screen** and two on paper: two to a row
   left each card about 120px of text, on a phone and in the desktop's half-page column alike (a
   description ran to nine lines); A4 has the width for two.
@@ -213,7 +256,8 @@ guides keep their own four greys on purpose, and `--bg` means the page backgroun
 - **Safe-area:** side insets `max(16px, env(safe-area-inset-*))` on the content wrapper; bottom
   `max(40px, env(safe-area-inset-bottom))`.
 - **PDF button markup:** `<button id="savePdfBtn" class="btn-print btn-pdf" type="button"
-  aria-label="PDF — save or print this guide">⤓ PDF</button>`. Wired by `guide-print.js`
+  aria-label="PDF — save or print this guide">⤓</button>`, in the door (`guide-door-parity.test.mjs`
+  pins the glyph alone). Wired by `guide-print.js`
   (`.btn-print`) on all five guides. No page script prints from it, but `fip-guide.js` adds a
   capture-phase click listener on the same button that prepares the page (expands every country)
   before `guide-print.js` prints. **A search prints its cards and the key rules, not the book**
@@ -286,7 +330,8 @@ this mid-transaction and get the right answer fast?"
 **Design principles — do not change without discussion:**
 - **"For dummies" clarity over completeness.** Plain language; no jargon. If adding a fact makes the page harder to scan, leave it out.
 - **Glanceable card layout.** One card per railcard. Rows: Save / When / Who (only where genuinely needed).
-- **Colour stripe = Mon–Fri time rule only.** Green = any time. Amber = morning restriction. Red = Network (strictest). Do not repurpose these colours.
+- **A card's colour = its Mon–Fri time rule only.** Green = any time. Amber = morning restriction. Red = Network (strictest). Navy = no Railcard time of its own (GroupSave, and Jobcentre Plus, whose source publishes none — green would assert "any time", which nobody has sourced; audit, 16 Dec 2026). Do not repurpose these colours. On screen Satin draws the colour as a tint over the whole card; on paper it is the 4px stripe (`railcard-guide.css` → the card).
+- **The quick check's colours mark the KIND of rule, a card's colour its own rule** (owner's call O4, 16 Dec 2026). So Two Together and the Gold Card sit in the red "Fixed Railcard cutoff" group while their cards are amber: the group says what kind of rule to apply, the ⊘ token and the words carry it, and the card says how strict. Do not recolour either to match the other. `guide-sources.test.mjs` → "the quick check lists each card under the kind its own When row shows" holds the group to each card's When token.
 - **£ / ⊘ tokens in the When row.** £ = the discount still applies, subject to a minimum fare. ⊘ = the discount is not available yet. Both symbols are defined in the key strip (with ↳, follows the ticket's own Off-Peak rule) — keep both.
 - **Weekend banner is deliberately simple.** Morning/min-fare limits usually don't apply at weekends — it does NOT say all restrictions lift. Do not broaden it back.
 - **Chiltern-specific callouts** (`rc-chiltern`) are amber banners inside the card — keep them.
@@ -297,6 +342,8 @@ this mid-transaction and get the right answer fast?"
 **What to care about:**
 - Factual accuracy per card — verify against nationalrail.co.uk before changing any rule.
 - Min-fare amounts (£12/£13) and the July/August waiver list (16-25, HM Forces, Veterans waived; 26-30 not waived) — reviewed annually; re-check each spring.
+- **The Anytime Day Travelcard minimum is every Railcard's, not Network's** — £23.60 on most, with HM Forces and the Gold Card setting their own (`rc-travelcard-min`). Calling it Network's alone, or any card's "no adult minimum", accepts an underpriced ticket. `guide-sources.test.mjs` holds every £ figure on the page to the four the register holds, so a fare changed in one place and not another fails.
+- **Family & Friends needs a cardholder and a child 5–15 — or an under-5 on a discounted child ticket** (`rc-ff-under5`). Wherever the page says who must travel (the card's Who row, the gotcha, check step 4), the exception goes with it: without it a member working the steps refuses a valid group.
 - Senior Railcard Chiltern note — must say "journeys within the Network area", not "all Marylebone services"; through journeys to Birmingham are different.
 - Family & Friends — the morning-peak restriction is on Network-area journeys only, not the whole card.
 - Two Together photocard — **confirmed** against the official Two Together T&Cs: a physically printed Two Together Railcard bought at a station is issued with a **separate Two Together Photocard** (carrying both holders' photos) that must be carried and presented alongside the card, and both named holders must travel together. Digital cards have no separate photocard.
@@ -352,7 +399,11 @@ owner's operational knowledge. Two rules came out of it:
 
 - **Direction of failure.** "Not valid past Banbury" refuses valid tickets; "valid to Birmingham"
   accepts invalid ones. On a revenue-facing page the second is worse, so a claim that loosens a
-  restriction needs **more** evidence than one that tightens it, not the same amount.
+  restriction needs **more** evidence than one that tightens it, not the same amount. **This rule is
+  about the EVIDENCE behind a claim the page makes, not what to do at the gate** (owner's call O5, 16 Dec
+  2026): the page's own step 6 — "Refusing a valid discounted ticket is the worse mistake", so check the
+  retail system before refusing — is about a member who is unsure in the moment, and stands. The two
+  answer different questions and do not conflict.
 - **A convenient inference is not evidence.** When a source nearly answers the question, state what
   it actually establishes and mark the rest unsettled — and when the owner's operational knowledge
   contradicts a fresh inference, the inference is the thing to re-examine first.
@@ -360,7 +411,9 @@ owner's operational knowledge. Two rules came out of it:
 ### Facts that are pinned — do not reintroduce the old claims
 
 - **The 16-17 Saver exists in physical form too.** Both formats are genuine; the real constraint is
-  that it is **not sold at stations**.
+  that it is **not sold at stations** — a claim that now rests on an omission: the explicit sentence
+  has left the product page, and on 16 Dec 2026 no current page stating it was found (`rc-1617` lists
+  what was read). Re-source it before the February review, or reword it to what the sources say.
 - **No 28-day deadline for a forgotten Railcard.** Chiltern's Charter allows one claim per 12 months
   and states no deadline.
 - **Network easements do not apply here.** The railcard's list of origin stations that may use the
@@ -387,6 +440,12 @@ next reader to re-read a page that already agrees. Two such non-conflicts, kept 
   Senior Railcard: 1/3 off **on Standard**. Other discount cards: Gold Cards: 1/3 off…"*. **"on
   Standard" binds to Senior**; Gold sits in a separate sentence with no class qualifier, and its own
   page says Standard *and* First twice.
+- **Senior First Class** (owner's call O2, 16 Dec 2026). That same generic sentence gives Senior "on
+  Standard", while the Senior product page lists Standard *and* First Class Anytime, Off-Peak, Super
+  Off-Peak and Advance, and its terms have no class clause. The product's own page is the more specific
+  source, the same kind `rc-1625-class` accepted, so the card says "Standard and First Class eligible
+  fares" (`rc-senior-class`). Because that LOOSENS the old "Standard. For First Class, check the retail
+  system", the card keeps the retail system as its fallback, and a test holds it there.
 - **Chiltern's £13 minimum.** Chiltern's railcard table is scoped by its preamble — *"Restrictions
   listed below are applicable Monday–Friday (excluding bank holidays)"* — so it agrees with RDG's
   Mon–Fri minimum (`GUIDE_SOURCES.md` → `rc-myb-restrictions`).
@@ -457,6 +516,9 @@ country page):
   operators", the card's "⚠ Other operators — FIP not valid" box gives that list as the page gives it,
   with its own register row, so a member planning a trip learns which trains in that country their
   coupon will not cover. A list the page calls not exhaustive is said to be not exhaustive.
+  **A name the page does not give never goes in that box** — and a warning that only LOOSENS when
+  deleted is not deleted on an absence either: it becomes a check line outside the box ("may not take
+  FIP either — ask before you board"), on a `Tip` row (Denmark's GoCollective, owner, 16 Dec 2026).
 
 **Its controls are the app's.** The country finder is the app's field — sunken, a 2px edge, the 12px
 corner, white with a soft ring while you are in it; the chips under it are the guide bar's chip; and
@@ -479,9 +541,14 @@ hide the table that answers the question about that country.
 sibling of the railcard guide and deliberately a **dialect of it**, not a new language: the colour
 stripe (green = any time, amber = a morning bar), the `⊘` token, the card/row rhythm and the amber
 Chiltern callout mean here exactly what they mean there, because the same people read both minutes
-apart. **It also LOOKS like it**: the Railcard's card (white, shadowed, a 4px stripe, the 12px corner)
-and amber Chiltern note with its amber edge. `e2e/guides.spec.js` → "the Rangers guide draws its cards
-and its Chiltern note as the Railcard guide does" compares the two pages' computed card and note.
+apart. **It also LOOKS like it**: on screen Satin draws both pages' cards the same way (the stripe's
+green or amber as a tint over the whole card, a 14px corner, no shadow), and on paper both keep the
+white card, the 4px stripe and the 12px corner; the amber Chiltern note is the Railcard's. `e2e/guides.spec.js`
+→ "the Rangers guide draws its cards and its Chiltern note as the Railcard guide does" compares the two
+pages' computed card and note. **The stripe (the tint) is amber whenever a card has ANY Mon–Fri bar**,
+out or back;
+`guide-sources.test.mjs` → "a card's stripe follows its time rows". A time row's token is the key's:
+`⊘` for a bar, `✓` for none, never `⚠`, which means a source that contradicts itself.
 
 ### It answers the MARYLEBONE question first
 
@@ -527,21 +594,29 @@ stops — Banbury is outside it" over any enumeration. Name a station individual
 near-miss whose neighbour differs: *Bicester Village but not Bicester North*, *Oxford but not Oxford
 Parkway*.
 
-### A rule that belongs to a CLASS does not go on one card
+### A rule that belongs to a CLASS does not go on one card — and is scoped to the class that states it
 
-"A Rover may not be issued more than 3 days ahead (5 by telesales/internet)" is on the **Rover ticket
-pages** (`he7`, `s37`), not on any one promotion page — so it is one entry in "How to check one"
-(`rr-advance-sale`), cited where it was read, and explicitly scoped to Rovers (the `ce1` Discoverer
-page carries a different limit). Ask of any new fact: *is this true of this product, or of its
-class?*
+"May not be issued more than 3 days ahead (5 by telesales/internet)" is on the **Rover ticket pages**
+(`he7`, `s37`), not on any one promotion page — so it is one entry in "How to check one"
+(`rr-advance-sale`), cited where it was read. **But it is not every Rover's** (guides audit, 16 Dec
+2026): the Shakespeare Explorer, "A Rover ticket" on `sh1`, states no limit, and the `ce1` Discoverer
+allows 7 days from a station. So the note names the two Rovers whose pages say it, and a test fails if
+it speaks for "a Rover" again. Ask of any new fact: *is this true of this product, of its class, or of
+the products whose pages I actually read?*
 
 ### Evidence state is PER PRODUCT, and there are three of them (owner)
 
 | Status | Pill | Card marker | Register class |
 |---|---|---|---|
-| Read at source, states what the source states | `✓ National Rail checked · Aug 2026` (green) | — | `National` |
+| Read at source, states what the source states | `✓ National Rail checked · <Mon Year>` (green; its row's `Reviewed`) | — | `National` |
 | Read at source, and the source will not settle it | `⚠ Source conflict · check retail system` (red) | `.rr-card--conflict` | `Conflict` |
 | Not yet read at source | `Draft · source not yet verified` (amber) | `.rr-card--draft` | `Draft` |
+
+**On screen a card marker is a RING, not a wash** (guides audit, 16 Dec 2026): Satin's tint carries the
+time rule over the whole card, so the conflict is a 2px red outline inside the card's edge and a draft
+a dashed amber one (`rangers-guide.css`; an outline survives Windows High Contrast). Paper keeps the white
+card, and the pill carries the state there. And the reverse holds: a block whose rows are all settled
+wears no marker (`guide-sources.test.mjs` → "a block whose register rows are all settled…").
 
 **A Conflict is not a stronger Draft, and they must never share a marker.** Draft means nobody has
 looked; Conflict means somebody did and the publisher contradicts itself. Re-reading fixes the first
@@ -557,9 +632,10 @@ older TR3/TR7 formal page says GWR only; the Marylebone answer is a clean no eit
 promotion lists GWR only, so the two durations must never be merged into one card. Report both
 readings and say what to do meanwhile.
 
-**The `✓ checked` pill's green is DARKER than the page's `--green` token, and that is measured** — the
-token on its own 10% tint is 4.49:1, under the AA floor (the comment beside `.pill-checked` in
-`rangers-guide.css` has the figures). Re-measure if either value moves.
+**The `✓ checked` pill's green is measured, not assumed.** On paper it is DARKER than the pre-Satin
+`--green` (`#2e7d32` on its own 10% tint was 4.49:1, under AA; the darker mix is 5.78:1 —
+`rangers-guide.css`, beside `.pill-checked`). On screen Satin draws it in its own `--green`
+(`--sg-green-text`) on that tint: 6.73:1 (guides check, 16 Dec 2026). Re-measure if either value moves.
 
 `guide-sources.test.mjs` enforces all of it: the class set, a per-class card marker on every anchored
 block, a banner that names every state actually present, and — because a classification with no
@@ -570,9 +646,10 @@ its marker. The banner goes when the last provisional row does.
 
 ### Design decisions
 
-- **It leads with "usually no" — but the products listed are a SHORTLIST, never a rule of
-  exclusion.** ~90 products exist nationally and a handful touch Chiltern, so opening with a long list
-  makes the common case slow and the rare case ambiguous. But refusing a valid pass is the worse
+- **It leads with the Marylebone answer — "A Ranger or Rover can be valid on Chiltern without being
+  valid at Marylebone" — and the products listed are a SHORTLIST, never a rule of exclusion.** It counts
+  nothing (a national total dated the page the moment the catalogue moved; removed at v20.10), and
+  opening with a long list makes the common case slow and the rare case ambiguous. But refusing a valid pass is the worse
   gateline failure, and the only one this page can cause. **Not on the list means CHECK** — the page
   says so where a reader who scrolled past the top meets it (`#rr-reported`, "Anything else — check,
   don't refuse"). A product reported to reach us becomes a full card, never a bare list entry: a card
@@ -584,13 +661,19 @@ its marker. The banner goes when the last provisional row does.
 - **The near-misses section is the point of the page**, not an appendix. Cotswolds Discoverer and
   Freedom of Severn & Solent both reach stations on our map and are not valid on us; saying so quickly
   is the answer no national page gives.
-- **No prices, ever.** Re-set annually and three-way variable; a stale one is a mis-sell. Deliberately
-  stricter than the railcard guide's two min-fare figures.
+- **No prices, ever.** Fares change from year to year and one product has several; a stale one is a
+  mis-sell. Deliberately stricter than the railcard guide's two min-fare figures. It is a page POLICY,
+  so it is a note of its own with no `✓ checked` pill — a pill certifies a sourced fact, never a policy.
 - **Not a national catalogue, and not customer-facing.** It is a Marylebone guide: `railrover.org` and
   National Rail already do the catalogue, and the page is written for staff at the gateline, as the
   railcard guide is.
 - **The date box gets the `.gotcha`.** It is the only ranger/rover rule a gateline can enforce by
   looking, and the one most likely to be unknown.
-- **A list of things we have NOT checked must not wear the "valid" tick.** The green ✓ is the token
-  the key strip defines as *valid on Chiltern*, so putting it on unchecked products makes the claim the
+- **A list of things we have NOT checked must not wear the "valid" tick.** The green `✓ Valid` badge
+  (`ch-status--yes`) is what the key strip defines as *valid on Chiltern* (the bare green ✓ token means
+  *no time restriction* in a When row), so putting either on unchecked products makes the claim the
   prose refuses to. Any such list that comes back needs its own neutral marker.
+- **The "Valid on Chiltern — but not at Marylebone" section holds the Thames Rover 7 Day**, whose
+  Chiltern answer is disputed (owner's call, 16 Dec 2026): the sections are decided by the Marylebone
+  answer, which is settled, and a fourth section for one card would cost more than it gains. The
+  section's introduction says the Thames answer is disputed, so the heading does not settle it.

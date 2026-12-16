@@ -51,7 +51,7 @@ test('calendar: a drawer guide link navigates same-tab (no new tab / Custom Tab)
     await guide.click();
     await page.waitForURL(/guide\.html/, { timeout: 4000 });     // same tab, after the ~120ms defer
     expect(popupSeen, 'no popup/new tab must open').toBe(false);
-    await expect(page.locator('.page-header h1')).toContainText('Staff & Admin Guide');
+    await expect(page.locator('.sp-gdoor h1#spGuideTitle'), 'the guide\'s door names it').toContainText('Staff & Admin Guide');
     // The guide's ← must come back HERE (v18.84 — guide-back.js reads the ?from= hint). Opened from
     // the calendar it stays './', but the hint must be present for the pages where it matters.
     expect(page.url()).toContain('from=');

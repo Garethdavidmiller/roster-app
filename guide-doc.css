@@ -71,10 +71,8 @@ body {
     padding: 18px max(16px, env(safe-area-inset-right)) 20px max(16px, env(safe-area-inset-left));
 }
 
-/* The section chip bar (guide-shell.css) on the page's own ground (v25.80). The shell paints it `--bg`,
-   the card guides' page colour, a hair lighter than this ground: here the bar read as a pale band laid
-   across the page rather than part of it. */
-.chip-bar { background: var(--page-bg); }
+/* The section chip bar is guide-shell.css's alone, its ground Satin's surface on every guide. The repaint onto this
+   page's `--page-bg` that stood here (v25.80) was outranked by Satin from v29.24 and is gone (guides check, 16 Dec 2026). */
 
 /* ── In-document banner (titles the printed page; also an on-screen divider) ── */
 .guide-header {
@@ -87,7 +85,7 @@ body {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    /* Gold brand rule + soft lift (v18.80) — echoes the sticky page-header; prints too */
+    /* A 3px rule + soft lift (v18.80), on screen and on paper, where the Satin paper block recolours it navy */
     border-bottom: 3px solid var(--gold);
     box-shadow: 0 2px 10px rgba(0, 30, 60, 0.10);
 }
@@ -97,8 +95,9 @@ body {
 .guide-header .sub { font-size: 11px; color: rgba(255,255,255,0.66); margin-top: 3px; }
 
 /* ── Section headings ────────────────────────────────── */
-/* What a heading LOOKS like is guide-shell.css's, the one recipe all five guides share (v25.84): the gold
-   dash, navy words and a hairline. Its hairline was --hair here, the page's own colour, so it never showed. */
+/* What a heading LOOKS like is guide-shell.css's, the one recipe all five guides share (v25.84): on screen Satin's
+   navy words under a hairline; on paper the dash, the words and a hairline after them. Its hairline was --hair here,
+   the page's own colour, so it never showed. */
 h2 { margin: 22px 0 10px; }
 h2:first-of-type { margin-top: 4px; }
 
@@ -111,7 +110,8 @@ h2:first-of-type { margin-top: 4px; }
    STATED AFTER THEM, because `h2:first-of-type` weighs the same as `.guide-header h2` and the banner's
    title is the first h2 of its own wrapper: written above it, the banner's `margin: 0` lost to the 4px
    on screen (paper zeroes both), so the Admin Guide banner stood 4px taller than its rule says
-   (whole-app review, Nov 2026). */
+   (whole-app review, Nov 2026). ON SCREEN its size and white words are restated at Satin's weight, in guide-shell.css:
+   Satin's heading rule outranks this one and drew the title navy on the navy banner (guides check, 16 Dec 2026). */
 .guide-header h2 { display: block; font-size: 17px; font-weight: 700; letter-spacing: -0.2px; line-height: 1.2; color: white; text-transform: none; border: none; padding: 0; margin: 0; }
 .guide-header h2::before,
 .guide-header h2::after { content: none; }

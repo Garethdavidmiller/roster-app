@@ -125,9 +125,11 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
                 <div class="nav-panel-section">
                     <!-- EXPANDED BY DEFAULT (owner): a collapsed section is one you have to know is
                          there, and the guides are what a reader does not know to look for. Still a
-                         real toggle. The measurements are nav-panel.js's header. -->
+                         real toggle. The measurements are nav-panel.js's header. It folds TWO
+                         siblings, the search zone (the results list lives inside it) and the guide
+                         list (nav-guide-fold.js), so aria-controls names both. -->
                     <button type="button" class="nav-panel-guides-toggle" id="navGuidesToggle"
-                            aria-expanded="true" aria-controls="navGuidesList">
+                            aria-expanded="true" aria-controls="navGuideSearchZone navGuidesList">
                         <span class="nav-panel-guides-heading">Reference</span>
                         <!-- The COLLAPSED header's count (css-tokens.md: a chip goes where a card is
                              often collapsed): closed, "Reference ▾" alone reads as a section that

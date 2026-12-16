@@ -20,7 +20,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildGuideIndex, extractGuideUnits, GUIDE_PAGES, PROVISIONAL_MARKERS } from '../scripts/guide-index-lib.mjs';
+import { buildGuideIndex, extractGuideUnits, GUIDE_PAGES, PROVISIONAL_MARKERS, CLAIM_MARKERS } from '../scripts/guide-index-lib.mjs';
 import { GUIDE_INDEX } from '../guide-index.js';
 import { searchGuideIndex } from '../guide-search.js';
 import { NAV_GUIDES } from '../nav-destinations.js';
@@ -95,8 +95,8 @@ test('contract 5 — the key legend is a definition, not a claim: no evidence fr
 });
 
 test('contract 6 — a search EXAMPLE is not an answer', () => {
-    // The Staff Guide tells the reader to try "boxing day" and "network railcard". Naming them put
-    // both phrases into the index, and because a body match scores 1 wherever it appears and ties
+    // The Staff Guide's tip told the reader to try "boxing day" and "network railcard" (it names only
+    // "boxing day" today; both queries stay pinned below). Naming them put both phrases into the index, and because a body match scores 1 wherever it appears and ties
     // break on index order — with the Staff Guide indexed first — the top hit for `boxing day`
     // became the paragraph that told you to search for it. Nothing was wrong with the index: it was
     // TRUE of the page, which is exactly why contract 1 could not see this.
@@ -116,6 +116,55 @@ test('contract 6 — a search EXAMPLE is not an answer', () => {
     }
 });
 
+test('contract 6b — an example that nests its own tag is refused, not half-dropped', () => {
+    // The drop ends at the first closing tag of the example's name, so a <div> inside a <div data-gs-example> ended it
+    // early and the rest of the example's words went back into the index (guides check, 16 Dec 2026: reproduced with
+    // "zebracorn" in a test example). No guide has one today; the extractor now refuses the shape outright.
+    const page = (/** @type {string} */ body) => `<main><h2 id="s1">Section</h2>${body}<p>real text</p></main>`;
+    assert.throws(() => extractGuideUnits(page('<div data-gs-example><div>try</div> searching zebracorn</div>'), 'x.html'),
+        /data-gs-example <div> holds a <div>/);
+    // …and the ordinary example still drops whole, nested OTHER tags and all.
+    const [unit] = extractGuideUnits(page('<div class="info tip" data-gs-example><strong>Try</strong> searching zebracorn</div>'), 'x.html');
+    assert.ok(!unit.k.split(' ').includes('zebracorn'), 'the example\'s words reached the index');
+    assert.ok(unit.k.split(' ').includes('real'), 'premise: the section\'s own words are indexed');
+});
+
+test('contract 5d — a claim-level marker is said to be one: the Shakespeare Explorer is not a product in conflict', () => {
+    // The page's rule is that one unresolved condition must not make a product's basic validity read as doubtful
+    // (guide-pages.md → "Evidence is per CLAIM, not per card"), and the drawer marked the whole Shakespeare Explorer
+    // "⚠ Source conflict" for its break-of-journey callout (rangers audit O3, 16 Dec 2026). `c` names the states a unit
+    // declares ONLY through a claim-level marker; `e` is unchanged.
+    for (const m of CLAIM_MARKERS) {
+        assert.ok(Object.values(PROVISIONAL_MARKERS).some(list => list.includes(m)), `${m} is a claim marker but no provisional marker`);
+    }
+    const by = (/** @type {string} */ id) => GUIDE_INDEX.find(u => u.id === id);
+    assert.deepEqual(by('rr-shakespeare')?.c, ['conflict'], 'the break-of-journey callout is one claim, not the card');
+    assert.deepEqual(by('country-lt')?.c, ['conflict'], 'the Vilnius–Riga callout is one claim on the Lithuania card');
+    assert.deepEqual(by('country-lv')?.c, ['conflict'], 'and on the Latvia card');
+    // The Thames card wears the CARD marker, so its conflict is the card's.
+    assert.deepEqual(by('rr-thames')?.e, ['conflict']);
+    assert.deepEqual(by('rr-thames')?.c, [], 'the Thames 7 Day\'s own Chiltern answer is in conflict — the card\'s, not one rule\'s');
+    for (const u of GUIDE_INDEX) {
+        for (const st of u.c || []) assert.ok(u.e.includes(st), `${u.id}: c names ${st}, which e does not`);
+    }
+});
+
+test('contract 11 — a card ends at the next element with an id: "Anything else — check, don\'t refuse" is not a near-miss card', () => {
+    // #rr-reported, the Rangers guide's most important safety rule, follows the last near-miss card with no card or
+    // heading between, so it was read as the Freedom of Severn & Solent's text: a search for it opened a product that is
+    // not valid on Chiltern (rangers audit B4, 16 Dec 2026).
+    const html = read('rangers-guide.html');
+    assert.match(html, /<div class="rr-notes" id="rr-reported">/, 'premise: the note is #rr-reported, after the near-miss cards');
+    const severn = GUIDE_INDEX.find(u => u.id === 'rr-severn-solent');
+    assert.ok(severn, 'premise: the Freedom of Severn & Solent is a unit');
+    for (const w of ['refuse', 'anything']) {
+        assert.ok(!severn.k.split(' ').includes(w), `the Severn & Solent card still indexes "${w}" from the note after it`);
+    }
+    // The note's words are still found — on its own section.
+    const top = searchGuideIndex(GUIDE_INDEX, 'check don\'t refuse')[0];
+    assert.notEqual(top?.id, 'rr-severn-solent', '"check, don\'t refuse" still leads to the Severn & Solent card');
+});
+
 test('contract 7 — result rows ride nav-panel\'s delegated guide-link handler', () => {
     const ui = read('nav-guide-search.js');
     const nav = read('nav-panel.js');
@@ -127,7 +176,7 @@ test('contract 7 — result rows ride nav-panel\'s delegated guide-link handler'
     assert.ok(nav.includes(".closest('.nav-panel-link--guide')"), 'the delegated handler no longer dispatches on the class');
     assert.ok(ui.includes('dataset.openId'), 'results no longer stamp data-open-id — opens would stop counting');
     // And the lazy boundary: the drawer must import the UI dynamically, never statically — a
-    // static import would put the ~90KB index into every page boot. Neither drawer module may.
+    // static import would put the ~100KB index into every page boot. Neither drawer module may.
     assert.ok(fold.includes("import('./nav-guide-search.js')"), 'the lazy import is gone');
     for (const [name, src] of [['nav-panel.js', nav], ['nav-guide-fold.js', fold]]) {
         assert.ok(!/^import .*nav-guide-search/m.test(src), `${name}: nav-guide-search must not be statically imported`);

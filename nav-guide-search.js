@@ -2,7 +2,7 @@
 /**
  * nav-guide-search.js — the cross-guide search box in the nav drawer's Reference zone.
  *
- * LAZY-LOADED: nav-guide-fold.js imports this module (and, through it, the ~90KB generated index) only when the
+ * LAZY-LOADED: nav-guide-fold.js imports this module (and, through it, the ~100KB generated index) only when the
  * search input first gains focus — the drawer must stay cheap on every page boot. It renders results; every
  * RULE lives elsewhere: matching in guide-search.js (pure, tested), the index's truth in
  * guide-index-parity.test.mjs, and navigation in nav-panel.js's delegated guide-link handler.
@@ -13,7 +13,14 @@
  * would fork that behaviour.
  *
  * Evidence chips: a provisional state the page declares is shown on the row, one chip per state, never merged
- * into a "worst" and never dropped (guide-search.js header, rule 1).
+ * into a "worst" and never dropped (guide-search.js header, rule 1). A state the unit declares only through ONE
+ * CLAIM inside it (the Shakespeare Explorer's break of journey, the Vilnius–Riga train on two FIP cards) says so —
+ * "one rule in conflict" — rather than marking the whole product as a source conflict (guides check, 16 Dec 2026;
+ * scripts/guide-index-lib.mjs → CLAIM_MARKERS).
+ *
+ * THE COUNT IS THE WHOLE COUNT (guides check, 16 Dec 2026). The rows stop at RESULT_LIMIT, and the line said
+ * "8 matches" for any query with more, read out as the whole answer through the live region: now "8 of 23 matches"
+ * when capped, "3 matches" when not.
  *
  * SEARCH MODE: while a query is active the drawer's pills and Latest section step aside, so the results sit
  * just under the box rather than ~500px down — under the iPhone keyboard, which does not resize the page. The
@@ -41,8 +48,30 @@ const PAGE_EVIDENCE_LABELS = {
     'fip-guide.html': { conflict: '⚠ Source conflict — ask Rail Staff Travel' },
     'railcard-guide.html': { draft: 'Draft — the source does not say' },
 };
+/**
+ * A state declared only by a claim-level marker: one rule in the card, not the card (header). The page's own
+ * advice is kept — the FIP guide's question is still for Rail Staff Travel.
+ * @type {Partial<Record<keyof typeof EVIDENCE_LABELS, string>>}
+ */
+const CLAIM_EVIDENCE_LABELS = { conflict: '⚠ One rule in conflict — see the card' };
+/** @type {Record<string, Partial<Record<keyof typeof EVIDENCE_LABELS, string>>>} */
+const PAGE_CLAIM_EVIDENCE_LABELS = {
+    'fip-guide.html': { conflict: '⚠ One rule in conflict — ask Rail Staff Travel' },
+};
 
 const RESULT_LIMIT = 8;
+
+/**
+ * The status line's words for a search: how many rows are shown, of how many matches.
+ * @param {number} shown the rows drawn (at most RESULT_LIMIT)
+ * @param {number} total every match
+ * @returns {string}
+ */
+export function searchStatusText(shown, total) {
+    if (total === 0) return 'No matches in the guides — try a different word';
+    const noun = total === 1 ? 'match' : 'matches';
+    return shown < total ? `${shown} of ${total} ${noun}` : `${total} ${noun}`;
+}
 
 /**
  * Wire the search box. Called once per drawer BUILD, by nav-guide-fold.js on the box's first focus — a
@@ -93,7 +122,7 @@ export function initGuideSearch({ guides }) {
     /** @param {import('./guide-search.js').GuideSearchResult} r @returns {HTMLLIElement|null} */
     function buildRow(r) {
         const g = byPage.get(r.page);
-        if (!g) return null;                        // an index page the drawer doesn't list — skip
+        if (!g) return null;                        // an index page the drawer doesn't list — skip (unreachable: guide-index-parity contract 2)
         const li = document.createElement('li');
         const a  = document.createElement('a');
         a.className = 'nav-panel-link nav-panel-link--guide nav-gs-result';
@@ -117,7 +146,10 @@ export function initGuideSearch({ guides }) {
             const flag = document.createElement('span');
             flag.className = `nav-gs-flag nav-gs-flag--${state}`;
             const key = /** @type {keyof typeof EVIDENCE_LABELS} */ (state);
-            flag.textContent = (PAGE_EVIDENCE_LABELS[r.page]?.[key] ?? EVIDENCE_LABELS[key]) || state;
+            const label = (r.claim || []).includes(state)
+                ? (PAGE_CLAIM_EVIDENCE_LABELS[r.page]?.[key] ?? CLAIM_EVIDENCE_LABELS[key])
+                : undefined;
+            flag.textContent = (label ?? PAGE_EVIDENCE_LABELS[r.page]?.[key] ?? EVIDENCE_LABELS[key]) || state;
             text.append(flag);
         }
 
@@ -148,7 +180,9 @@ export function initGuideSearch({ guides }) {
             syncSearchMode();
             return;
         }
-        const hits = searchGuideIndex(GUIDE_INDEX, q, { limit: RESULT_LIMIT });
+        // Every match is counted; the first RESULT_LIMIT are drawn (header: "The count is the whole count").
+        const all = searchGuideIndex(GUIDE_INDEX, q, { limit: Infinity });
+        const hits = all.slice(0, RESULT_LIMIT);
         results.textContent = '';
         for (const r of hits) {
             const row = buildRow(r);
@@ -158,9 +192,7 @@ export function initGuideSearch({ guides }) {
         list.hidden = true;
         // A live region, so the count reaches a screen reader without moving focus. Wording leads
         // with the number, never a glyph (status-glyph-parity).
-        status.textContent = hits.length === 0
-            ? 'No matches in the guides — try a different word'
-            : `${hits.length} ${hits.length === 1 ? 'match' : 'matches'}`;
+        status.textContent = searchStatusText(hits.length, all.length);
         syncSearchMode();
     }
 

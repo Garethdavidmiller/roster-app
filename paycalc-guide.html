@@ -37,14 +37,11 @@
 <!-- THE MASTHEAD AND THE DOOR, as every page's (Satin only since v29.24, docs/SATIN_ONLY_PLAN.md 2.7; satin-dress-guides.js
      built them until then). The bar is the app's: back, its icon and name. The guide's tile, title and the question it answers
      (the menu's own line, NAV_GUIDES `sub` in nav-destinations.js; test/guide-door-parity.test.mjs holds them equal) open the sheet
-     below it. Paper keeps the guide's own banner, `.sp-gprint`, which guide-shell.css shows in print only. -->
+     below it. This header is `no-print`: paper prints the document's own `.guide-header` banner instead, so it carries no
+     `.sp-gprint` copy of the title (the card guides print theirs from one; removed with its test, guides check, 16 Dec 2026). -->
 <header class="page-header no-print">
     <a href="./paycalc.html" class="btn-back" aria-label="Back to Pay Calculator">‹</a>
     <div class="sp-gbrand" aria-hidden="true"><img src="./icon-v2-192.png" alt=""><span class="sp-gname"><span class="sp-w1">Marylebone</span> <span class="sp-w2">Roster</span></span></div>
-    <div class="sp-gprint" aria-hidden="true">
-        <h1><span aria-hidden="true">💷</span> Pay Calculator Guide</h1>
-        <div class="sub">Chiltern Railways&nbsp;· MYB Station</div>
-    </div>
 </header>
 <section class="sp-gdoor" aria-labelledby="spGuideTitle">
     <span class="sp-gtile" aria-hidden="true">💷</span>
@@ -102,7 +99,7 @@
             <div class="info"><strong>Student loan — only if payroll deducts it.</strong> Repaying by direct debit? Leave it as <strong>None</strong>. A plan applies to <em>every</em> payslip once set. There’s a separate tick for a <strong>Postgraduate Loan</strong> (6%), which is repaid on top of any plan.</div>
 
             <h2 id="pg-choosing-a-period">Choosing a payslip</h2>
-            <p>Tabs at the top pick the <strong>tax year</strong>; below them the dropdown or <strong>← Earlier / Later →</strong> move between payslips, and <strong>📍</strong> jumps back to now. Each payslip is labelled with its payday and its payslip number — <em>Paid 25 September 2026 · P28</em>.</p>
+            <p>Tabs at the top pick the <strong>tax year</strong>. Tap the payslip to pick another, or use the <strong>‹ ›</strong> arrows either side of it; <strong>📍 Back to this pay period</strong> returns to now. Each payslip is labelled with its payday and its payslip number — <em>Paid 25 September 2026 · P28</em>.</p>
             <div class="info"><strong>Cut-off:</strong> the ✂️ marker on the roster is the Saturday before payday. Anything after it counts towards the <em>next</em> payslip.</div>
 
             <h2 id="pg-entering-your-hours">Entering your hours</h2>
