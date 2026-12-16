@@ -342,6 +342,12 @@ describe('a member whose saved changes have not arrived', () => {
         }
     });
 
+    test('a name the roster no longer has is SAID, never an empty card with no words (audit, 16 Dec 2026)', () => {
+        const g = renderFor('Nobody On The Roster');
+        assert.match(g.innerHTML, /<div class="week-empty">This staff member isn’t on the roster any more — choose another above\.<\/div>/);
+        assert.equal(byId.get('bulkBar').style.display, 'none');
+    });
+
     test('draws a LOADING state, never seven blank base-roster days', () => {
         _authority = false;
         const g = renderFor(MEMBER);
@@ -800,17 +806,18 @@ function draftRow({ date = '2026-12-08', type = '', existingId = '', prefilled =
         b.getAttribute = (/** @type {string} */ k) => attrs[k] ?? null;
         return b; });
     const otherOpts = makeEl(); otherOpts.hidden = true;
+    const rdHint = makeEl(); rdHint.hidden = true;
     const flavours = ['TRG', 'IND', 'SPARE'].map(f => { const b = makeEl('button'); b.dataset.flavour = f; return b; });
     const rdwCb = makeEl('input');
     const activeFlavour = () => flavours.find(f => f.classList.contains('active')) ?? null;
     r.querySelector = sel => ({
-        '.day-cb': checkbox, '.day-start': startEl, '.day-end': endEl, '.col-al-swap': swapBox,
+        '.day-cb': checkbox, '.day-start': startEl, '.day-end': endEl, '.col-al-swap': swapBox, '.col-rd-hint': rdHint,
         '.other-opts': otherOpts, '.other-rdw-cb': rdwCb, '.other-flavour-btn.active': activeFlavour(),
         '.other-flavour-btn.active[data-flavour="SPARE"]': activeFlavour()?.dataset.flavour === 'SPARE' ? activeFlavour() : null,
     })[sel] ?? null;
     r.querySelectorAll = sel => (sel === '.type-pill-btn' ? pills : sel === '.al-swap-btn' ? swapBtns
         : sel === '.other-flavour-btn' ? flavours : []);
-    return { r, pills, startEl, endEl, swapBox, swapBtns, flavours, rdwCb };
+    return { r, pills, startEl, endEl, swapBox, swapBtns, flavours, rdwCb, checkbox, rdHint };
 }
 /** A grid element holding `rows`. */
 const gridOf = (rows) => ({ querySelectorAll: sel => (sel === '.day-row' ? rows : []) });
@@ -1195,5 +1202,36 @@ describe('the week label', async () => {
 
     test('the week across New Year keeps the year it starts in', () => {
         assert.equal(read(shortWeekLabel(...week('2026-12-27'))), '27 Dec 2026–2 Jan');
+    });
+});
+
+// THE REST-DAY SHIFT HINT FOLLOWS THE ROW ON EVERY PATH (owner, 16 Dec 2026), as the rest-day leave warning does.
+// Set by the pill handler alone, it stayed on a row unticked or bulk-deselected to nothing, and never showed for
+// Shift that arrived by bulk apply or a kept draft.
+describe('the rest-day Shift hint follows the row, not the pill', () => {
+    test('shown for Shift staged on a base rest day by _activateRow (the pill and bulk apply), gone on _deactivateRow', () => {
+        const d = draftRow({ baseIsRd: '1' });
+        _activateRow(d.r, d.checkbox, d.pills, d.startEl, d.endEl, 'shift');
+        assert.equal(d.rdHint.hidden, false, 'Shift on a rest day: choose RDW if it was worked');
+        _deactivateRow(d.r, d.checkbox, d.pills, d.startEl, d.endEl);
+        assert.equal(d.rdHint.hidden, true, 'unticked or deselected to nothing: no hint left on an empty row');
+    });
+
+    test('never for another type, nor on a day the pattern works', () => {
+        const rest = draftRow({ baseIsRd: '1' });
+        _activateRow(rest.r, rest.checkbox, rest.pills, rest.startEl, rest.endEl, 'rdw');
+        assert.equal(rest.rdHint.hidden, true, 'RDW is the answer the hint asks for');
+        const work = draftRow({ baseIsRd: '' });
+        _activateRow(work.r, work.checkbox, work.pills, work.startEl, work.endEl, 'shift');
+        assert.equal(work.rdHint.hidden, true, 'a worked day: Shift is right');
+    });
+
+    test('a kept draft restoring Shift on a rest day shows it; a saved, untouched Shift there does not', () => {
+        const d = draftRow({ baseIsRd: '1' });
+        assert.equal(applyRowDraft(d.r, { date: '2026-12-08', type: 'shift', start: '09:00', end: '17:00' }), true);
+        assert.equal(d.rdHint.hidden, false);
+        const saved = draftRow({ baseIsRd: '1' });
+        prefillRow(saved.r, { id: 'ov1', type: 'shift', value: '09:00-17:00' });
+        assert.equal(saved.rdHint.hidden, true, 'not being changed: not hinted');
     });
 });

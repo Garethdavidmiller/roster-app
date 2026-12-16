@@ -207,12 +207,12 @@ function all(/** @type {any} */ el, /** @type {(e: any) => boolean} */ pred, /**
 
 describe('the Christmas row — every year already on screen, and a stored record deletable', () => {
     const XMAS = { '2026': ['2026-12-25', '2026-12-26'], '2027': ['2027-12-25'] };
-    const setup = (/** @type {any[]} */ entries, /** @type {string|null} */ pinYear = null, preferred = '2026') => {
+    const setup = (/** @type {any[]} */ entries, /** @type {string|null} */ pinYear = null, preferred = '2026', read = true) => {
         const els = { box: new El('div'), body: new El('div'), fb: new El('div') };
         /** @type {any[]} */ const deleted = [];
         const bp = createBookedPeriods({
             doc: { getElementById: (/** @type {string} */ id) => /** @type {any} */ (els)[id] || null, createElement: (/** @type {string} */ t) => new El(t), activeElement: null },
-            getEntries: () => entries, hasAuthority: () => true, memberFor: () => ({ name: 'X' }),
+            getEntries: () => entries, hasAuthority: () => read, memberFor: () => ({ name: 'X' }),
             isSunday: () => false, isRestGap: () => false,
             mergePeriods: (/** @type {string[]} */ dates) => dates.map(d => ({ start: d, end: d, count: 1 })),
             addDays: (/** @type {string} */ d) => d, memberDateMap: () => new Map(),
@@ -228,9 +228,16 @@ describe('the Christmas row — every year already on screen, and a stored recor
         const chips = all(els.body, e => e.className.includes('al-year-chip')).map(e => e.textContent);
         const active = all(els.body, e => e.className.includes('al-year-chip') && e.className.includes('is-active')).map(e => e.textContent)[0];
         const xmasRows = all(els.body, e => e.className.includes('al-period-row--christmas'));
-        return { chips, active, xmasRows, deleted };
+        return { chips, active, xmasRows, deleted, box: els.box };
     };
     const al = (/** @type {string} */ date) => ({ memberName: 'X', date, type: 'annual_leave', value: 'AL' });
+
+    it('NOT READ IS NOT NOTHING BOOKED: a member whose records are unread shows no list, though some rows are cached', () => {
+        // Admin audit, 16 Dec 2026 (G2): a capped All-staff read leaves SOME of a member's rows in the cache, and the
+        // list would present that partial history as the whole of it.
+        assert.equal(setup([al('2026-03-02')], null, '2026', false).box.hidden, true);
+        assert.equal(setup([al('2026-03-02')]).box.hidden, false, 'CONTROL: read, the same rows are listed');
+    });
 
     it('a later year with bookings shows its Christmas row — reached by the banner\'s year, with no pin', () => {
         const r = setup([al('2027-03-01')], null, '2027');
@@ -444,6 +451,16 @@ describe('periodDelete — what a row\'s ✕ deletes, and the line that says so'
         assert.deepEqual([...period.ids].sort(), ['q2026-12-24', 'q2026-12-28']);
         assert.equal(period.said, '✓ Deleted 2 days of Annual Leave for Q. Example');
         assert.deepEqual(ask(overrides, '2026-12-25', '2026-12-25', 1).ids, ['q2026-12-25']);
+    });
+
+    it('the Christmas row\'s ✕ names the days it took, never a count — that row says "Not counted" (Admin audit, 16 Dec 2026)', () => {
+        // "✓ Deleted 2 days of Annual Leave" about days the row marks as costing nothing read as two days given back.
+        const both = ['2026-12-25', '2026-12-26'].map(rec);
+        assert.equal(ask(both, '2026-12-25', '2026-12-26', 2).said,
+            '✓ Deleted the leave recorded on Christmas Day and Boxing Day for Q. Example');
+        assert.equal(ask(both, '2026-12-26', '2026-12-26', 1).said, '✓ Deleted the leave recorded on Boxing Day for Q. Example');
+        // CONTROL: an ordinary row keeps its count.
+        assert.equal(ask(['2026-12-21'].map(rec), '2026-12-21', '2026-12-21', 1).said, '✓ Deleted 1 day of Annual Leave for Q. Example');
     });
 
     it('the line names the uncounted days a row takes with the ones it listed', () => {

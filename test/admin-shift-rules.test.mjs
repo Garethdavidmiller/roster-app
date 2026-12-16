@@ -20,8 +20,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { checkShiftRules, constrainingTime, effectiveEndMins, parseMinutes, checkDayRules, isBoxingDay, christmasDayName, weekStepAllowed, linkableDate, sameWeek } from '../admin-shift-rules.js';
-import { CONFIG } from '../roster-data.js';
+import { checkShiftRules, constrainingTime, effectiveEndMins, parseMinutes, checkDayRules, isBoxingDay, christmasDayName, weekStepAllowed, weekStepTarget, linkableDate, sameWeek } from '../admin-shift-rules.js';
+import { CONFIG, parseISODate, formatISO } from '../roster-data.js';
 import { TYPES } from '../admin-shift-types.js';
 
 /** A harness with no neighbours unless the test supplies them. */
@@ -55,14 +55,14 @@ describe('a breach that must not be missed', () => {
         const { errors } = check([{ date: '2026-06-16', value: '07:00-15:00', type: 'shift' }],
             { shifts: { '2026-06-15': '14:00-22:00' } });
         assert.equal(errors.length, 1);
-        assert.match(errors[0], /only 9 hours’ rest after the 2026-06-15 shift — there must be at least 12$/);
+        assert.match(errors[0], /only 9 hours’ rest after the 2026-06-15 shift — there must be at least 12 hours’ rest$/);
     });
 
     test('too little rest BEFORE the next day is refused', () => {
         const { errors } = check([{ date: '2026-06-15', value: '14:00-22:00', type: 'shift' }],
             { shifts: { '2026-06-16': '07:00-15:00' } });
         assert.equal(errors.length, 1);
-        assert.match(errors[0], /only 9 hours’ rest before the 2026-06-16 shift — there must be at least 12$/);
+        assert.match(errors[0], /only 9 hours’ rest before the 2026-06-16 shift — there must be at least 12 hours’ rest$/);
     });
 
     // Shifts that OVERLAP are not "only -1h rest" (review, Nov 2026), and shifts back to back do not overlap:
@@ -88,7 +88,8 @@ describe('a breach that must not be missed', () => {
         // An hour's rest is singular.
         const hour = check([{ date: '2026-06-16', value: '07:00-15:00', type: 'shift' }],
             { shifts: { '2026-06-15': '22:00-06:00' } }).errors;
-        assert.equal(hour[0], '2026-06-16: only 1 hour’s rest after the 2026-06-15 shift — there must be at least 12');
+        // …and the rule names its unit, as the overlap form does (owner, 16 Dec 2026), never a bare "12".
+        assert.equal(hour[0], '2026-06-16: only 1 hour’s rest after the 2026-06-15 shift — there must be at least 12 hours’ rest');
     });
 
     test('a NIGHT shift is measured across midnight, not backwards', () => {
@@ -248,6 +249,17 @@ describe('checkDayRules — before the start date, and an Other day on Christmas
         assert.equal(christmasDayName('2026-12-24'), null);
     });
 
+    // The Absence card skips both days ("Christmas Day and Boxing Day skipped", admin-sick.js); the grid's Save
+    // refuses them the same way (owner, 16 Dec 2026). A removal is not in `toSave`, so a saved one can still go.
+    test('an absence on Christmas Day or Boxing Day is refused, in any year; the days around them are not', () => {
+        const { errors, failedDates } = checkDayRules({ member: { name: 'Any' }, formatDate: fmt, toSave: [
+            { date: '2026-12-25', type: 'sick' }, { date: '2029-12-26', type: 'sick' },
+            { date: '2026-12-24', type: 'sick' }, { date: '2026-12-27', type: 'sick' }, { date: '2026-12-26', type: 'annual_leave' }] });
+        assert.deepEqual(failedDates, ['2026-12-25', '2029-12-26']);
+        assert.deepEqual(errors, ['2026-12-25: an absence cannot be recorded on Christmas Day',
+                                  '2029-12-26: an absence cannot be recorded on Boxing Day']);
+    });
+
     test('a member with no start date, and an ordinary week, refuse nothing', () => {
         assert.deepEqual(checkDayRules({ member: { name: 'Any' }, formatDate: fmt, toSave: [{ date: '2026-06-01', type: 'shift' }] }),
             { errors: [], failedDates: [] });
@@ -263,11 +275,45 @@ describe('weekStepAllowed / linkableDate — the week grid stays inside CONFIG.M
 
     test('a week inside the years moves either way; one step past an edge is refused', () => {
         assert.equal(weekStepAllowed(`${MAX}-12-24`, 7), true, 'the last whole week of the last year');
-        assert.equal(weekStepAllowed(`${MAX}-12-26`, 7), false, 'into the next year');
+        assert.equal(weekStepAllowed(`${MAX}-12-31`, 7), false, 'into a week wholly in the next year');
         assert.equal(weekStepAllowed(`${MAX}-12-26`, -7), true);
         assert.equal(weekStepAllowed(`${MIN}-01-08`, -7), true);
-        assert.equal(weekStepAllowed(`${MIN}-01-03`, -7), false, 'into the year before');
+        assert.equal(weekStepAllowed(`${MIN}-01-01`, -7), false, 'into a week wholly in the year before');
         assert.equal(weekStepAllowed(`${MIN}-01-03`, 7), true);
+    });
+
+    // THE TARGET WEEK DECIDES, NOT THE DAY SELECTED (audit, 16 Dec 2026): asked of "selected day ± 7", the week
+    // across New Year at either edge opened from some days of the week beside it and not from others.
+    /** @param {string} iso @param {number} n */
+    const plus = (iso, n) => { const d = parseISODate(iso); d.setDate(d.getDate() + n); return formatISO(d); };
+    test('the week across New Year at the last edge opens from EVERY day of the week before it, and lands inside the years', () => {
+        let lastSun = `${MAX}-12-31`;
+        while (parseISODate(lastSun).getDay() !== 0) lastSun = plus(lastSun, -1);
+        for (let i = -7; i < 0; i++) {
+            const from = plus(lastSun, i), to = weekStepTarget(from, 7);
+            assert.ok(to, `${from} → the week of ${lastSun}`);
+            assert.equal(sameWeek(to, lastSun), true, `${from} lands in the week of ${lastSun}, not ${to}`);
+            assert.ok(Number(to.slice(0, 4)) <= MAX, `${from} lands on ${to}, inside the years`);
+        }
+        for (let i = 0; i < 7; i++) assert.equal(weekStepTarget(plus(lastSun, i), 7), null, `no week after ${lastSun}`);
+    });
+
+    test('the week across New Year at the first edge opens from EVERY day of the week after it, and lands inside the years', () => {
+        let firstSat = `${MIN}-01-01`;
+        while (parseISODate(firstSat).getDay() !== 6) firstSat = plus(firstSat, 1);
+        for (let i = 1; i <= 7; i++) {
+            const from = plus(firstSat, i), to = weekStepTarget(from, -7);
+            assert.ok(to, `${from} → the week of ${firstSat}`);
+            assert.equal(sameWeek(to, firstSat), true, `${from} lands in the week of ${firstSat}, not ${to}`);
+            assert.ok(Number(to.slice(0, 4)) >= MIN, `${from} lands on ${to}, inside the years`);
+        }
+        for (let i = 0; i < 7; i++) assert.equal(weekStepTarget(plus(firstSat, -i), -7), null, `no week before ${firstSat}`);
+    });
+
+    test('inside the years a step is exactly a week', () => {
+        assert.equal(weekStepTarget('2026-06-10', 7), '2026-06-17');
+        assert.equal(weekStepTarget('2026-06-10', -7), '2026-06-03');
+        assert.equal(weekStepTarget('2026-12-30', 7), '2027-01-06');
     });
 
     test('a week already outside (an old record’s ✎ Edit) may always step back towards the years', () => {

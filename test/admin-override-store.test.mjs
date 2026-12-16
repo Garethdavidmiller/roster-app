@@ -393,6 +393,22 @@ describe('2 · the cache claims to know what it never read', () => {
         assert.equal(store.loadFailedFor('A. One'), false, 'a success clears the failure');
     });
 
+    test('a COMPLETE All-staff read clears a member\'s failed read; a capped one does not', async () => {
+        // The failure and the authority must not disagree: covered by a complete read is not "couldn't load".
+        const { store } = await freshStore();
+        const cap = store.OVERRIDES_QUERY_CAP;
+        _handler = async () => { throw new Error('offline'); };
+        await store.loadOverrides({ member: 'A. One' });
+        _handler = async () => Array.from({ length: cap + 1 }, (_, i) => row(`x${i}`, 'B. Two', '2026-09-01'));
+        await store.loadOverrides({ everyone: true });
+        assert.equal(store.loadFailedFor('A. One'), true, 'a capped read does not answer for A. One');
+
+        _handler = async () => [row('a1', 'A. One', '2026-09-01')];
+        await store.loadOverrides({ everyone: true });
+        assert.equal(store.hasOverrideAuthorityFor('A. One'), true, 'premise: the complete read covers A. One');
+        assert.equal(store.loadFailedFor('A. One'), false, 'covered by a complete read, yet still reported as failed');
+    });
+
     // RETRY AFTER A CAPPED "ALL STAFF" READ (whole-app check, Nov 2026). Left to its default, a Retry asked
     // for everybody again — the capped collection, which never covers the member — so it redrew the same
     // failure for ever. Only switching away and back, or a reload, got out.
@@ -1008,6 +1024,30 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
         await assert.rejects(store.commitChecked(saveDay(), { shownFor: () => null, line }), refused(store));
         assert.equal(_server.get(FIXED)?.uploadId, 'LeaveSheetSave000001', 'the Save’s record was left as it was');
         assert.deepEqual(named, [[DAY]]);
+    });
+
+    // `lostAnswerOnly` — the leave sheet's Save (al-leave-save.js): its own write is recognised on a RE-RUN only.
+    // A record exactly like it, its Save id included, found on the FIRST read is the admin's own later booking of
+    // the day by hand, never this Save's (records audit M4, 16 Dec 2026: no test named the flag).
+    const sheetDay = (/** @type {any} */ w) => w.set({ id: FIXED }, { ...rec(), uploadId: 'LeaveSheetSave000001', createdAt: null });
+    test('lostAnswerOnly: a record exactly like the save, found on the FIRST read, is refused — without the flag it is "done"', async () => {
+        let store = await seed([]);
+        serverWrite(FIXED, { ...rec(), uploadId: 'LeaveSheetSave000001', createdAt: null });
+        assert.deepEqual(await store.commitChecked(sheetDay, { shownFor: () => null, line }), { checked: true, done: true },
+            'premise: an ordinary save takes the identical record for its own');
+        store = await seed([]);
+        serverWrite(FIXED, { ...rec(), uploadId: 'LeaveSheetSave000001', createdAt: null });
+        await assert.rejects(store.commitChecked(sheetDay, { shownFor: () => null, line, lostAnswerOnly: true }), refused(store),
+            'the leave sheet took a record already there on its first read for its own write');
+        assert.deepEqual(named, [[DAY]]);
+    });
+
+    test('lostAnswerOnly: a commit whose answer was lost is still recognised on the re-run — done, not refused', async () => {
+        const store = await seed([]);
+        _landsUnanswered = 1;
+        const res = await store.commitChecked(sheetDay, { shownFor: () => null, line, lostAnswerOnly: true });
+        assert.deepEqual(res, { checked: true, done: true });
+        assert.equal(_txRuns, 2, 'premise: the function ran again after the commit landed');
     });
 
     test('a colleague\'s IDENTICAL save is still a colleague\'s — refused, never taken for this one', async () => {

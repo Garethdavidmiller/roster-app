@@ -584,21 +584,6 @@ connect rather than what a signed-in client may read, and pays little for this t
 
 ---
 
-## A Boxing Day day in lieu can move an allowance THREE years on, and the save checks look at two — from Christmas 2028
-
-Which year a worked Boxing Day's day in lieu is spent in is a CHAIN (`boxingDayLieuYear`,
-`al-entitlement.js`), but the save checks read only the date's own year and the next
-(`allowanceYearsOf`, `christmas-leave.js`). So (a) a booking that puts year y+2 over its allowance saves
-WITHOUT the warning — the banner and the Calendar's leave panel then show it; (b) an absence can name a
-"day in lieu that goes" when the chain's total is unchanged. Found by the 24-hour review, 25 Nov 2026.
-
-- **Who notices:** a manager, after the save. Not reachable before December 2028: it needs a member
-  who works two Boxing Days running and books late-December leave past the allowance both years, and
-  Boxing Day 2027 is a Sunday, which earns nothing.
-- **Fix, before December 2028**, with `CONFIG.MAX_YEAR`: make `allowanceYearsOf` follow the chain while
-  each later Boxing Day was earned. Widening to every later year now would multiply the work of every
-  absence preview.
-
 ## Pay calculator
 
 ### The pay-period grid ends on 12 Mar 2027 — extend it once the 2027/28 figures are out, before 7 March

@@ -311,10 +311,10 @@ describe('which allowance a Boxing Day goes into — one rule, asked from either
     // Any day's leave can move a year's Boxing Day in lieu between that year and the next (25 Nov 2026,
     // `boxingDayLieuYear`), and a January day can be charged to the year before (leave-year.js).
     test('the years a record can move: its own and the next, and the year before for a January day', () => {
-        assert.deepEqual(allowanceYearsOf(CEA, '2026-12-26'), [2026, 2027]);
-        assert.deepEqual(allowanceYearsOf(CEA, '2026-12-25'), [2026, 2027]);
-        assert.deepEqual(allowanceYearsOf(CEA, '2026-06-10'), [2026, 2027]);
-        assert.deepEqual(allowanceYearsOf(CEA, '2027-01-04'), [2026, 2027, 2028]);
+        assert.deepEqual(allowanceYearsOf('2026-12-26'), [2026, 2027]);
+        assert.deepEqual(allowanceYearsOf('2026-12-25'), [2026, 2027]);
+        assert.deepEqual(allowanceYearsOf('2026-06-10'), [2026, 2027]);
+        assert.deepEqual(allowanceYearsOf('2027-01-04'), [2026, 2027, 2028]);
     });
 
     test('the year the day panel and Admin\'s row name is the year whose allowance holds the day — everybody, 2026 to 2029', () => {

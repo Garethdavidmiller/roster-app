@@ -127,7 +127,6 @@ export function collectWeekRows({ rows, memberName, formatDate }) {
         const typeMeta    = TYPES[type];
         const startEl = /** @type {HTMLInputElement} */ (row.querySelector('.day-start'));
         const endEl   = /** @type {HTMLInputElement} */ (row.querySelector('.day-end'));
-        const note    = '';
 
         let value;
         if (type === 'other') {
@@ -144,7 +143,7 @@ export function collectWeekRows({ rows, memberName, formatDate }) {
             }
             if (flavour === 'SPARE') {
                 // Spare is its OWN type — a standby placeholder, no RDW or times: written as spare_shift.
-                toSave.push({ memberName, date, type: 'spare_shift', value: 'SPARE', note, existingId: row.dataset.existingId || null });
+                toSave.push({ memberName, date, type: 'spare_shift', value: 'SPARE' });
                 return;
             }
             // composeOtherValue is the grammar's WRITER, beside its reader parseOtherValue. A rest-day
@@ -177,8 +176,10 @@ export function collectWeekRows({ rows, memberName, formatDate }) {
         }
 
         // `swapped` is a WRITE INSTRUCTION, not a field — admin-overrides.js strips it before the
-        // Firestore set, because `hasOnly()` in the rules would refuse a document carrying it.
-        toSave.push({ memberName, date, type, value, note, existingId: row.dataset.existingId || null,
+        // Firestore set, because `hasOnly()` in the rules would refuse a document carrying it. No `note` (the
+        // writer fills the empty one the rules require, `buildOverrideWrite`) and no `existingId`: the save
+        // re-reads the day's record at the moment it writes (`executeSave`), so a copy taken here was never read.
+        toSave.push({ memberName, date, type, value,
                       ...(type === 'annual_leave' && row.dataset.alSwap === 'yes' ? { swapped: true } : {}) });
     });
 

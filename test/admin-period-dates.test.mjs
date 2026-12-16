@@ -145,11 +145,11 @@ describe('the wording a manager reads', () => {
     });
 
     test('a range crossing a YEAR end names both months (same month NUMBER, different year)', () => {
-        // The same-month branch compares getMonth() alone, so a December→December range a year
-        // apart would collapse to one month label. Not reachable from the list — it merges
-        // consecutive dates — but the branch is one comparison away from being wrong, and this
-        // pins which side of it the code is on.
+        // The same-month branch compares the YEAR as well as the month (records audit, 16 Dec 2026: it
+        // compared getMonth() alone, so 5 Dec to 3 Dec a year later read "Sat 5 – Fri 3 Dec"). Near-impossible
+        // for leave, but the branch is one comparison away from being wrong, and this pins which side it is on.
         assert.equal(fmtPeriodRange('2026-12-30', '2027-01-02'), 'Wed 30 Dec – Sat 2 Jan');
+        assert.equal(fmtPeriodRange('2026-12-05', '2027-12-03'), 'Sat 5 Dec – Fri 3 Dec');
     });
 });
 

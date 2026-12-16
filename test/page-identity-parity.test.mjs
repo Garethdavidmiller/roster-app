@@ -247,7 +247,6 @@ const MEANING = {
         ],
         // Satin's own since 2.9 (SATIN_ONLY_PLAN.md), opening admin.css: the same meanings, said Satin's way.
         'Satin: the filter or row you picked is RAISED PAPER or a pale tint (a navy LINE marks it, never a navy fill — the solid navy of a button that acts)': [
-            'body.satinadmin .btn-show-all-overrides[aria-pressed="true"]', 'body.satinadmin .btn-show-all-overrides.active',
             'body.satinadmin .day-row.active .overwrite-badge',
         ],
         'Satin: a shift TYPE on Admin — the colour is the type, as the Calendar shows it': [

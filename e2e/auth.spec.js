@@ -1501,7 +1501,7 @@ test.describe('an Other Staff login — the Calendar, Trains and Settings, under
         await expect.poll(() => page.evaluate(() => (/** @type {any} */ (window).__E2E.setWrites || [])
             .some((/** @type {any} */ w) => String(w.path).startsWith('analytics/'))), 'the visit is counted').toBe(true);
         await expect(page).toHaveURL(/admin\.html/);
-        for (const hidden of ['.member-context-bar', '#change-shift', '#book-annual-leave', '#record-sick-days', '#overridesCard']) {
+        for (const hidden of ['#change-shift', '#book-annual-leave', '#record-sick-days', '#overridesCard']) {
             await expect(page.locator(hidden), `${hidden} shows behind the card`).toBeHidden();
         }
         // The ☰, or on a computer Satin's rail (Admin's only design since 2.9), always open.
@@ -1527,7 +1527,7 @@ test.describe('an Other Staff login — the Calendar, Trains and Settings, under
         await expect(page.locator('#adminRoleCard')).toBeVisible();
         await expect(page.locator('#adminRoleCard .role-card-title')).toHaveText('Admin is for staff on the roster');
         await expect(page.locator('#loginOverlay'), 'the sign-in card is taken down').toBeHidden();
-        for (const hidden of ['.member-context-bar', '#change-shift', '#book-annual-leave', '#record-sick-days', '#overridesCard']) {
+        for (const hidden of ['#change-shift', '#book-annual-leave', '#record-sick-days', '#overridesCard']) {
             await expect(page.locator(hidden), `${hidden} shows behind the card`).toBeHidden();
         }
         // The ☰, or on a computer Satin's rail (Admin's only design since 2.9), always open.

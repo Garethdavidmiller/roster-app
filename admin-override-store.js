@@ -611,6 +611,9 @@ async function _loadOverridesInner(opts) {
             _allOverrides = _overridesTruncated ? mergeCappedRead(_allOverrides, rows, _coverage.members) : rows;
             // A CAPPED read covers the LIST, never a write — see admin-override-coverage.js.
             _coverage = withAll(_coverage, { complete: !_overridesTruncated });
+            // …and a COMPLETE read answers for every member, so no member's earlier failed read is still the
+            // story: the two facts must not disagree (records audit, 16 Dec 2026). A capped one leaves them.
+            if (!_overridesTruncated) _loadFailedFor.clear();
             // So a member on screen whom only an earlier COMPLETE read covered has just lost cover, with
             // no read of their own coming (their week sat on "Loading…" for ever). Queue one.
             const onScreen = fieldMember?.value;

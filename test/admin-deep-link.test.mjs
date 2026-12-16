@@ -84,6 +84,13 @@ describe('opening too little — the link that appears to do nothing', () => {
         assert.equal(plan.folds[1].chevron, doc.getElementById('alBookedChevron'));
     });
 
+    test('…and names the box to land on LATER (`settleOn`) — a card link names nothing', () => {
+        // The caller hands this straight to the landing: null here and the second scroll never happens, the box
+        // left below the fold (the 6 Sep 2026 report).
+        assert.equal(resolveDeepLink('#alBookedBox', ADMIN()).settleOn, 'alBookedBox');
+        assert.equal(resolveDeepLink('#book-annual-leave', ADMIN()).settleOn, null);
+    });
+
     test('it scrolls to the CARD, because the box is hidden until its own render runs', () => {
         const doc = ADMIN();
         const plan = resolveDeepLink('#alBookedBox', doc);
@@ -218,6 +225,32 @@ describe('landing on the box — the scroll, and the one that has to be cancelle
         landing.settle('alBookedBox');
         f.flush();
         assert.deepEqual(f.log, [], 'a card link is on the page already — nothing to finish');
+    });
+
+    test('both frames are waited for: one frame still carries the geometry from before the folds opened', () => {
+        const f = fakeWin();
+        const frames = /** @type {any} */ (f.win);
+        /** @type {(()=>void)[]} */ const queued = [];
+        frames.requestAnimationFrame = (/** @type {()=>void} */ cb) => { queued.push(cb); return 1; };
+        createDeepLinkLanding(frames).arrive({ scrollTo: /** @type {any} */ (f.els.alBookedBox), settleOn: null });
+        queued.splice(0).forEach((cb) => cb());   // ONE frame
+        assert.deepEqual(f.log, [], 'scrolled after one frame, on the pre-open layout');
+        queued.splice(0).forEach((cb) => cb());   // the second
+        assert.equal(f.log.length, 2);
+    });
+
+    // Shell audit B4, 16 Dec 2026: a member with nothing LISTED never shows the box, so the wait outlived the arrival
+    // and the next booking that showed it — perhaps for somebody else — scrolled the page there.
+    test('a landing that is dropped does not scroll on a later render', () => {
+        const f = fakeWin();
+        const landing = createDeepLinkLanding(/** @type {any} */ (f.win));
+        landing.arrive({ scrollTo: /** @type {any} */ (f.els.alBookedBox), settleOn: 'alBookedBox' });
+        f.flush();
+        f.log.length = 0;
+        landing.drop();
+        landing.settle('alBookedBox');
+        f.flush();
+        assert.deepEqual(f.log, [], 'the box appearing later yanked the page');
     });
 
     test('settle on a box that has since left the DOM is silent, not a throw', () => {

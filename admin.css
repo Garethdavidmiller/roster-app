@@ -37,6 +37,11 @@
     body.satinadmin #thisWeekBtn { grid-column: 2; grid-row: 2; justify-self: center; }
     body.satinadmin #prevWeekBtn, body.satinadmin #nextWeekBtn { width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--primary-blue); color: white; font-size: 20px; line-height: 1; box-shadow: none; position: relative; }
     body.satinadmin #prevWeekBtn::before, body.satinadmin #nextWeekBtn::before { content: ''; position: absolute; inset: -4px; }
+    /* AN ARROW THAT CANNOT GO ON SAYS SO (Admin drawing audit, 16 Dec 2026). At the edge of the configured years the arrow is
+       `disabled` and was drawn exactly like a live one, navy with a pointer. The range picker's disabled arrow is the recipe
+       (`.rp-nav-btn[aria-disabled="true"]`, below): a pale tint, light ink, no pointer. A disabled control is exempt from the
+       contrast floor (WCAG 1.4.3), and no opacity, so no fade to argue (css-tokens.md). */
+    body.satinadmin #prevWeekBtn:disabled, body.satinadmin #nextWeekBtn:disabled { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-light); cursor: default; }
     body.satinadmin .week-nav-label, body.satinadmin .week-nav-label.is-current-week { height: auto; padding: 0 20px 0 0; background-color: transparent; border: 0; box-shadow: none; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; }
     body.satinadmin #thisWeekBtn { min-height: 24px; height: auto; width: auto; padding: 0 6px; border: 0; border-radius: var(--radius-xs); background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; position: relative; }
     body.satinadmin #thisWeekBtn::before { content: ''; position: absolute; inset: -10px -4px; }
@@ -120,7 +125,6 @@
     body.satinadmin #adminBadge { font-size: 0; gap: 0; }
     body.satinadmin .bulk-step { margin-top: 6px; }
     body.satinadmin #prevWeekBtn, body.satinadmin #nextWeekBtn { min-width: 0; }
-    body.satinadmin .member-context-bar { display: none; }
     body.satinadmin .week-nav .sp-sub { grid-column: 2; grid-row: 2; justify-self: center; display: flex; align-items: center; gap: 8px; min-width: 0; }
     body.satinadmin .sp-sub .fieldpick { width: auto; border: 0; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; }
     body.satinadmin .sp-sub .fieldpick-sizer { display: none; }
@@ -172,6 +176,14 @@
     body.satinadmin .btn-bulk-apply { min-height: 44px; }
     body.satinadmin .col-time input.time-input { min-height: 44px; }
     body.satinadmin:not(.member-locked) .selectors { position: sticky; top: 0; z-index: 6; margin-inline: -16px; padding: 8px 16px 10px; background: var(--surface); transition: box-shadow var(--dur-fast) var(--ease-standard); }
+    /* WHAT TAB REACHES IS NEVER UNDER THE HEADING (Admin drawing audit, 16 Dec 2026; WCAG 2.2 2.4.11). Going BACK with Shift+Tab,
+       the browser scrolled a pill or a time box only as far as the window's top edge, where the sticky heading above stood over
+       it: fifteen controls at 375px, four at 1280px. Forwards was clear, because the Unsaved bar's height is already the page's
+       scroll padding at the foot (admin-staged.css). The same at the top: the heading's own height, measured
+       (`--week-head-h`, admin-app.js, so larger text and a wrapped heading are counted), and 20px more: Safari brings a text
+       box's WORDS to the padding's edge, not the box, so 8px for the shadow left a time box's top 4px under the heading
+       (measured in WebKit); 20px clears the box. Only where the heading is sticky: a self-service member's is not. */
+    html:has(> body.satinadmin:not(.member-locked)) { scroll-padding-top: calc(var(--week-head-h) + 20px); }
     body.satinadmin:not(.member-locked) .selectors.is-stuck { box-shadow: 0 1px 0 var(--border-light), 0 6px 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent); }
     body.satinadmin .week-date-wrap { overflow: visible; }
     body.satinadmin .week-nav-label { z-index: 1; }
@@ -222,7 +234,6 @@
     body.satinadmin .override-selectall { color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; min-height: 44px; }
     body.satinadmin .btn-show-all-overrides { min-height: 32px; padding: 0 14px; border-radius: var(--radius-pill); position: relative; border: 0; background: white; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
     body.satinadmin .btn-show-all-overrides::before { content: ''; position: absolute; inset: -6px 0; }
-    body.satinadmin .btn-show-all-overrides[aria-pressed="true"], body.satinadmin .btn-show-all-overrides.active { background: color-mix(in oklab, var(--primary-blue) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 40%, white); font-weight: 700; }
     body.satinadmin .overrides-month-filter.fieldpick { height: 32px; margin-left: auto; padding: 0 16px 0 2px; position: relative; border: 0; box-shadow: none; background-color: transparent; background-position: right 0 center; background-size: 0.62em auto; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; }
     body.satinadmin .overrides-month-filter.fieldpick::before { content: ''; position: absolute; inset: -6px -4px; }
     body.satinadmin .overrides-month-filter .fieldpick-sizer { display: none; }
@@ -466,96 +477,6 @@
         }
 
 
-        /* ---- Member context bar — single member selector spanning all sections ---- */
-        .member-context-bar {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            background: var(--primary-blue);
-            border-radius: var(--radius-md);
-            padding: 6px 12px;
-            margin-bottom: 0;
-        }
-        .member-context-bar label {
-            font-size: var(--type-small);
-            font-weight: 700;
-            color: var(--on-navy-muted);
-            white-space: nowrap;
-            flex-shrink: 0;
-            -webkit-user-select: none;
-            user-select: none;
-            -webkit-touch-callout: none;
-        }
-        .member-context-bar select,
-        .member-context-bar .fieldpick {
-            flex: 1;
-            min-width: 0; /* allow shrink so a long name (e.g. "C. Francisco-Charles") can't push the bar past the canvas edge */
-            /* A WHITE field on the navy bar: with appearance:none Android takes a closed select's
-               text colour from its option, so a navy field went dark-on-navy. Dark chevron to match. */
-            -webkit-appearance: none;
-            appearance: none;
-            background-color: white;
-            background-image: var(--caret-chevron);
-            background-repeat: no-repeat;
-            background-position: right 8px center;
-            background-size: 1em;
-            border: 1.5px solid var(--border-light);
-            color: var(--text-dark);
-            border-radius: var(--radius-xs);
-            padding: 4px 26px 4px 8px;
-            font-size: var(--type-medium);
-            font-weight: 600;
-        }
-        .member-context-bar select:focus-visible,
-        .member-context-bar .fieldpick:focus-visible { border-color: var(--accent-gold); }
-        .member-context-bar select option { background: white; color: var(--text-dark); }
-
-        /* Sticky member bar below 1024px, ONLY where it is a selector: an admin or manager keeps
-           "who am I editing?" in view; a self-service member (body.member-locked) has one name, and
-           pinning it would waste screen. `.container`'s overflow: clip leaves sticky working. */
-        @media (max-width: 1023px) {
-            body:not(.member-locked) .member-context-bar {
-                position: sticky;
-                /* BELOW THE STATUS BAR, NOT UNDER IT: a sticky `top: 0` pins to the scrollport, so an
-                   iOS install running under the status bar pinned it beneath the clock. 0 elsewhere. */
-                top: env(safe-area-inset-top, 0px);
-                z-index: 30; /* above cards (0-1); the fixed bottom bars live at 7400+ */
-                box-shadow: 0 3px 10px -3px rgba(0, 0, 0, 0.4);
-            }
-            /* …and nothing scrolls past in the gap above it: a navy cover the height of that inset,
-               invisible at rest (it sits inside the body's own navy padding) and the only thing in the
-               status-bar band while the bar is pinned. */
-            body:not(.member-locked) .member-context-bar::before {
-                content: '';
-                position: absolute;
-                left: 0; right: 0; bottom: 100%;
-                height: env(safe-area-inset-top, 0px);
-                background: var(--primary-blue);
-            }
-            /* The bar is navy here, so the field takes the gold ring (a navy one is 1:1); from 1024px, navy. */
-            .member-context-bar select:focus-visible,
-            .member-context-bar .fieldpick:focus-visible { outline: var(--focus-outline-gold); }
-        }
-
-        /* Below 1024px the navy bar's 6px bottom padding reads as gap on the navy canvas (18px, not
-           the container's 12), so it is taken back. A negative margin in a GRID shrinks the margin box,
-           so the next row moves up WITHOUT the sticky bar overlapping the card (measured). */
-        @media (max-width: 1023px) {
-            .member-context-bar { margin-bottom: -6px; }
-        }
-
-        /* Phone: the member bar runs edge to edge (its rounded corners on the navy canvas read as a
-           chip); the padding is restored so the field stays aligned with the cards. */
-        @media (max-width: 768px) {
-            .member-context-bar {
-                border-radius: 0;
-                margin-left:  calc(-1 * max(10px, env(safe-area-inset-left)));
-                margin-right: calc(-1 * max(10px, env(safe-area-inset-right)));
-                padding-left:  calc(max(10px, env(safe-area-inset-left))  + 12px);
-                padding-right: calc(max(10px, env(safe-area-inset-right)) + 12px);
-            }
-        }
-
         /* ---- Selectors row (week nav only) ---- */
         .selectors {
             display: grid;
@@ -696,13 +617,6 @@
             background-position: right 10px center;
             padding-right: 30px;
         }
-        /* THE ONE CENTRED PICKER: the staff member is the page's headline choice, as the Calendar's name and
-           Pay's period are. Every other dropdown reads from the left, like the fields beside it. */
-        .member-context-bar :is(select, .fieldpick) {
-            text-align: center;
-            text-align-last: center;
-        }
-
         :where(.container) select:focus-visible, :where(.container) .fieldpick:focus-visible, :where(.container) input:not([type="checkbox"]):not([type="radio"]):focus-visible {
             border-color: var(--primary-blue);
             outline: var(--focus-outline);
@@ -767,7 +681,7 @@
             transition: background var(--dur-fast);
         }
 
-        @media (hover: hover) and (pointer: fine) { .week-nav-btn:hover { background: var(--primary-blue-dark); } }
+        @media (hover: hover) and (pointer: fine) { .week-nav-btn:hover:not(:disabled) { background: var(--primary-blue-dark); } }
         /* Navy: the ring sits 2px out on the white card, where gold is ~1.5:1 (desktop audit, Nov 2026). */
         .week-nav-btn:focus-visible {
             outline: var(--focus-outline);

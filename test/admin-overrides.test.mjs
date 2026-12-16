@@ -254,9 +254,10 @@ const {
     recordRangeOverrides,
     executeSave,
     loadOverrides,
-    isOverrideCacheLoaded,
     _hasStagedEdits,
 } = await import('../admin-overrides.js');
+// A test seam the app never asks, so it is imported from its own module, not the Change-a-Shift surface.
+const { isOverrideCacheLoaded } = await import('../admin-override-store.js');
 const { teamMembers } = await import('../roster-data.js');
 
 /**
@@ -316,7 +317,8 @@ describe('cache-load-failure guard (Finding #2)', () => {
         const err = await setLeaveYear({ memberName: 'G. Miller', date: '2027-01-05', leaveYear: 2026, changedBy: 'G. Miller' }).catch(e => e);
         auth.currentUser = null;
         assert.match(String(err?.message), /cache\/load-failed/);
-        assert.equal(saveFailureMessage(err), "This member’s saved changes couldn’t be loaded, so nothing was saved. Reload the page, then try again.");
+        // The range card's cure, not a reload, which throws away what is staged in the week grid (Admin audit, 16 Dec 2026).
+        assert.equal(saveFailureMessage(err), "This member’s saved changes couldn’t be loaded, so nothing was saved — open Saved Changes and select ↻ Try again.");
     });
 
     // A READ THE SERVER DID NOT ANSWER IS NOT A LOAD (v24.48, external review). Offline, `getDocs`
@@ -737,6 +739,24 @@ describe('the leave-year choice — what is written', () => {
             (/** @type {any} */ e) => /changed since the page loaded/.test(e.line));
     });
 
+    // Admin audit, 16 Dec 2026 (G3): `movedHere` — what lets a re-run call the move already made — had two of its
+    // clauses unprotected. Each case below is a day that LOOKS like this editor's move and is not.
+    test('…nor is this editor\'s own record in the OTHER year: a move to 2026 is not "already done" by a day left in 2027', async () => {
+        seed([leave({ changedBy: 'S. Manager' })]);
+        _server.set(FIXED, { ...leave(), changedBy: MEMBER });   // the member's own, another device — still its own year
+        await assert.rejects(setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER }),
+            (/** @type {any} */ e) => /changed since the page loaded/.test(e.line));
+        assert.equal(_server.get(FIXED)?.leaveYear, undefined, 'nothing was written over it');
+    });
+
+    test('…nor a move whose replaced import is STILL there: the move is made only once the import has gone', async () => {
+        seed([leave({ id: 'import-1', source: 'roster_import' })]);
+        _server.set(FIXED, { ...leave(), leaveYear: 2026, changedBy: MEMBER });   // the fixed id looks moved…
+        await assert.rejects(setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER }),
+            (/** @type {any} */ e) => /changed since the page loaded/.test(e.line));
+        assert.equal(_server.has('import-1'), true, '…but the import it replaces was never deleted');
+    });
+
     test('the rest of the day is carried from the SERVER copy: a note survives the move (v25.89)', async () => {
         // It was written as '' — dropping the note while the module promised "nothing else about it changes".
         seed([leave({ note: 'Booked at the October review' })]);
@@ -1110,7 +1130,7 @@ describe('validateShiftRules', () => {
         const errors = validateShiftRules(toSave, 'NONEXISTENT');
         assert.equal(errors.length, 1);
         assert.match(errors[0], /only 9 hours’ rest/);
-        assert.match(errors[0], /there must be at least 12$/);
+        assert.match(errors[0], /there must be at least 12 hours’ rest$/);
     });
 
     test('adequate 17h rest after previous day → no errors', () => {
@@ -1672,6 +1692,34 @@ describe('recordRangeOverrides — the Sunday correction is provably the booking
         assert.ok(corr, 'premise: the worked Sunday got its correction');
         const ids = computePeriodDeleteIds(all, { type: 'annual_leave', memberName: 'G. Miller', start: '2026-06-15', end: '2026-06-20' });
         assert.ok(ids.includes(corr.id), 'the edge Sunday shares the booking\'s stamp, so it is the booking\'s');
+    });
+
+    // THE WIRING, NOT ONLY THE RULE (records audit M16, 16 Dec 2026): `chunkByWrites` keeps a correction with its
+    // leave (override-utils.test.mjs), but nothing checked that `recordRangeOverrides` ASKS it to. Six worked days
+    // carrying 74 older manual copies each are 450 writes — the batch is full exactly where the Sunday comes.
+    test('a Sunday correction that falls where a batch is full still goes in its leave\'s batch', async () => {
+        const { computePeriodDeleteIds } = await import('../override-utils.js');
+        const week = ['2026-06-15', '2026-06-16', '2026-06-17', '2026-06-18', '2026-06-19', '2026-06-20'];
+        setAllOverrides(week.flatMap(date => Array.from({ length: 74 }, (_, i) =>
+            ({ id: `dup${i}-${date}`, memberName: 'G. Miller', date, type: 'shift', value: '12:00-19:00', source: 'manual', createdAt: { seconds: 100 + i } }))));
+        _commitSizes.length = 0;
+        await recordRangeOverrides({ type: 'annual_leave', value: 'AL', memberName: 'G. Miller', changedBy: 'G. Miller', dates: [...week, '2026-06-21'] });
+        assert.deepEqual(_commitSizes, [451], 'the correction was split from its leave into a batch of its own');
+        const all = getAllOverrides();
+        const corr = all.find(o => o.date === '2026-06-21' && o.type === 'correction');
+        assert.ok(corr, 'premise: the worked Sunday got its correction');
+        assert.ok(computePeriodDeleteIds(all, { type: 'annual_leave', memberName: 'G. Miller', start: '2026-06-15', end: '2026-06-20' }).includes(corr.id),
+            'so the period ✕ takes it with the leave');
+    });
+
+    // NO WORKING DAYS → NOTHING (records audit M45): the range cards mock this function, so nothing checked that it
+    // refuses, itself, to write a Sunday correction on its own — which would erase a worked Sunday with no booking.
+    test('a range of only a worked Sunday writes nothing — no correction without a booking', async () => {
+        _commitSizes.length = 0;
+        const res = await recordRangeOverrides({ type: 'annual_leave', value: 'AL', memberName: 'G. Miller', changedBy: 'G. Miller', dates: ['2026-06-21'] });
+        assert.deepEqual(res, { workingCount: 0, sundayCount: 0, cleared: [] });
+        assert.deepEqual(_commitSizes, [], 'a write was made');
+        assert.equal(getAllOverrides().length, 0, 'a lone correction was written over a worked Sunday');
     });
 });
 

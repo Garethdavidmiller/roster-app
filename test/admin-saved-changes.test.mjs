@@ -66,6 +66,7 @@
 
 import { test, describe, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { domFrom } from './fake-dom.mjs';
 
 // ── THE FAKE DOM ────────────────────────────────────────────────────────────────────────────────
 // Elements are created on demand so any id the module reaches for exists and is inspectable.
@@ -88,7 +89,7 @@ function makeEl(/** @type {string} */ id) {
         // checkboxes. The renderer now carries ticks across a rebuild by id (slow-save audit, 14 Dec 2026), and asks
         // the body afterwards — a fake still answering with the old ticks would report a selection nothing holds.
         get innerHTML() { return html; },
-        set innerHTML(v) { html = String(v ?? ''); if (id === 'overrideTableBody') _checked = []; },
+        set innerHTML(v) { html = String(v ?? ''); if (id === 'overrideTableBody') { _checked = []; kids = []; } },   // …and its old cards
         disabled: false,
         hidden: false,
         dataset: /** @type {Record<string, string>} */ ({}),
@@ -117,7 +118,17 @@ function makeEl(/** @type {string} */ id) {
         addEventListener(/** @type {string} */ t, /** @type {Function} */ fn) { (this._on[t] ??= []).push(fn); },
         appendChild(/** @type {any} */ child) { if (child) kids.push(child); return child; },
         querySelectorAll(/** @type {string} */ sel) {
-            if (id === 'overrideTableBody' && sel === '.row-select:checked') return _checked;
+            if (id === 'overrideTableBody') {
+                if (sel === '.row-select:checked') return _checked;
+                // Any other selector is answered by a REAL DOM drawn from the rebuilt cards' markup (test/fake-dom.mjs),
+                // so it finds what a browser would. Ticking a box found there ticks it in the list (block 18).
+                const { document: cards } = domFrom(kids.map(k => String(k.innerHTML ?? '')).join(''));
+                return [...cards.querySelectorAll(sel)].map(real => {
+                    const box = { dataset: { ...real.dataset }, _on: false,
+                        get checked() { return box._on; }, set checked(v) { box._on = !!v; if (v && !_checked.includes(box)) _checked.push(box); } };
+                    return box;
+                });
+            }
             return [];
         },
         /** setStatus reaches for this to build its nodes. */
@@ -198,6 +209,8 @@ let _coversAll = true;
  *  two answers that tell an unread member from one with nothing recorded (block 9). */
 let _authority = true;
 let _loadFailed = false;
+/** Whether the last ALL-STAFF read hit the collection cap (`isTruncated`) — store state a member read never resets (block 9). */
+let _truncated = false;
 
 /** The store's rule, over the mocked rows: the MANUAL records of the day that the deleted one OUTRANKS
  *  (v24.53). The real function is tested against a seeded cache in admin-override-store.test.mjs,
@@ -235,7 +248,7 @@ mock.module('../admin-override-store.js', {
         DELETE_REFUSED: 'overrides/delete-refused',
         deleteFailureLine,
         removeFromCache: (/** @type {string[]} */ ids) => { _removed.push([...ids]); },
-        isTruncated: () => false,
+        isTruncated: () => _truncated,
         coversAllStaff: () => _coversAll,
         hasOverrideAuthorityFor: () => _authority,
         loadFailedFor: () => _loadFailed,
@@ -306,6 +319,7 @@ function setup(roles = {}) {
     _coversAll = true;
     _authority = true;
     _loadFailed = false;
+    _truncated = false;
     _loads = [];
     for (const id of PAGE_IDS) {
         const e = el(id);
@@ -983,6 +997,34 @@ describe('9. an empty list for a member whose records were never read says so', 
         renderTable();
         assert.equal(el('listCount').textContent, '3 saved changes');
     });
+
+    // THE CAP NOTE NAMES THE CAPPED READ, NOT THE PAGE (records audit B1, 16 Dec 2026). The store's flag is set by
+    // an all-staff read and never reset by a member's, which is uncapped and complete.
+    const CAP_NOTE = ' — showing the 400 most recent; older changes aren’t listed';
+    test('a member read on their own after a capped All staff: their complete list carries no cap note', () => {
+        setup({ isAdmin: true });
+        selectMember('G. Miller');
+        _rows = [...MINE, ...THEIRS]; _truncated = true;   // the All staff read hit the cap; G. Miller was read uncapped
+        renderTable();
+        assert.equal(el('listCount').textContent, '2 saved changes', 'a complete one-member list was called partial');
+        assert.equal(el('overridesCountChip').textContent, '2', 'and the chip said "2+"');
+    });
+
+    test('...while the All-staff list, and a member known only from the capped read, keep it', async () => {
+        setup({ isAdmin: true });
+        selectMember('G. Miller');
+        _rows = [...MINE, ...THEIRS]; _truncated = true;
+        await fire('showAllOverridesBtn', 'click');
+        assert.equal(el('listCount').textContent, `5 saved changes (all staff)${CAP_NOTE}`);
+        assert.equal(el('overridesCountChip').textContent, '5+');
+
+        setup({ isAdmin: true });
+        selectMember('S. Silva');
+        _rows = [...THEIRS]; _truncated = true; _authority = false;   // never read on their own: what the cap kept
+        renderTable();
+        assert.equal(el('listCount').textContent, `3 saved changes${CAP_NOTE}`);
+        assert.equal(el('overridesCountChip').textContent, '3+');
+    });
 });
 
 describe('10. the list is newest first, whatever order the cache is in', () => {
@@ -1265,5 +1307,21 @@ describe('17. a delete that would leave somebody over their allowance raises the
         assert.equal(_planned.length, 1, 'it was asked');
         assert.deepEqual(_bars, []);
         assert.deepEqual(_deleted, ['bx']);
+    });
+});
+
+// ── 18. THE TICKS GO WITH THE RECORDS ACROSS A REBUILD (records audit M35, 16 Dec 2026) ────────────────────────
+// `renderTable` runs whenever a load or a write lands; a rebuild that dropped the ticks threw away a selection
+// and an armed "Delete N?". Only e2e/admin-saves.spec.js held this; the re-tick by id is driven here.
+describe('18. a rebuild of the list keeps the rows that were ticked', () => {
+    test('the ticked rows are ticked again by id, and a row that went is not', () => {
+        setup({ isAdmin: false, isManager: false });   // "All months": nothing filtered away
+        selectMember('G. Miller');
+        _rows = [...MINE];
+        renderTable();
+        _checked = [row(MINE[0].id), row('gone-id')];   // one listed row ticked, and one since deleted
+        renderTable();
+        assert.deepEqual(_checked.map(b => b.dataset.id), [MINE[0].id], 'the selection did not survive the rebuild');
+        assert.equal(el('bulkDeleteBtn').style.display, 'inline-block', 'Delete selected went with it');
     });
 });

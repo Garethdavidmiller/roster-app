@@ -592,7 +592,10 @@ export function sundaySafeValue(value) {
 /**
  * Split ordered override writes into batches under Firestore's 500-write cap, counted in WRITES and closed at
  * `max` (450). An item `keepWithPrevious` names never STARTS a batch: a Sunday correction must share its
- * leave's server stamp (`computePeriodDeleteIds`). Order kept, every item once. Pure.
+ * leave's server stamp (`computePeriodDeleteIds`) — unless keeping it would pass the HARD 500, where a batch
+ * Firestore refuses whole is worse than a split stamp. Unreachable from a range: a batch closes at 450, and a
+ * correction is one write plus the older copies of its Sunday it replaces, in practice never 50. Order kept,
+ * every item once. Pure.
  * @template T
  * @param {T[]} items
  * @param {(item: T) => number} writesFor

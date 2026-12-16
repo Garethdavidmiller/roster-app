@@ -4,9 +4,9 @@
  *
  * Owns: turning one `.day-row` on and off, drawing it from its saved record (`prefillRow`) and
  *   remembering which record that was (`drawnRecords` — what a staged removal is compared with), and
- *   keeping the four things that depend on a row's current type in step with it — the RDW warning,
+ *   keeping the five things that depend on a row's current type in step with it — the RDW warning,
  *   the Spare submenu mode (Spare pressed at once on a Spare-only day, admin-day-pills.js), the
- *   swapped-day question, and the overwrite badge. And a row's staged state AS DATA: `isStagedRow`
+ *   swapped-day question, the rest-day Shift hint, and the overwrite badge. And a row's staged state AS DATA: `isStagedRow`
  *   (the one test of "is this row staged?") and the reading and putting back of a week's staged rows
  *   that a kept draft is made of (`readWeekDraft` / `applyWeekDraft`, unsaved-draft.js).
  * Does NOT own: which rows exist, which week is shown, the bulk bar, the draft's storage, or any save.
@@ -170,6 +170,7 @@ export function _activateRow(row, checkbox, pills, startEl, endEl, type) {
         // Spare.
         if (type === 'other') _syncOtherSpareMode(row);
     }
+    _syncRdHint(row);
     _syncAlSwap(row);
     _syncOverwriteBadge(row);
 }
@@ -192,6 +193,19 @@ export function _syncAlSwap(row) {
     if (ask) return;
     delete row.dataset.alSwap;
     row.querySelectorAll('.al-swap-btn').forEach(b => b.setAttribute('aria-pressed', 'false'));
+}
+
+/**
+ * The rest-day Shift hint ("On your roster this is a rest day — if you worked it, choose RDW"; on a Christmas
+ * day due at work, "The station is closed…") follows the row on EVERY path, as the rest-day warning above does
+ * (owner, 16 Dec 2026). Left to the pill handler alone it stayed on a row unticked or bulk-deselected to
+ * nothing, and never showed for Shift that arrived by bulk apply or a restored draft. Shown for a STAGED Shift
+ * on a base rest day; a prefilled (saved, untouched) row is not being changed, so it is not hinted.
+ * @param {HTMLElement} row
+ */
+function _syncRdHint(row) {
+    const hint = /** @type {HTMLElement|null} */ (row.querySelector('.col-rd-hint'));
+    if (hint) hint.hidden = !(row.dataset.type === 'shift' && row.dataset.baseIsRd === '1' && !row.classList.contains('prefilled-existing'));
 }
 
 /**
@@ -273,9 +287,8 @@ export function prefillRow(row, existing) {
     _activateRow(row, checkbox, pills, startEl, endEl, isSpare ? 'other' : existing.type);
     _onToRemove(pills);
     if (checkbox) checkbox.checked = false;
-    const rdHint = /** @type {HTMLElement|null} */ (row.querySelector('.col-rd-hint'));
-    if (rdHint) rdHint.hidden = true;
     row.classList.add('prefilled-existing');
+    _syncRdHint(row);         // a saved, untouched row is not being changed — no hint
     _syncAlSwap(row);         // a saved, untouched row is not being booked — not asked
     _syncOverwriteBadge(row); // loaded + untouched → "✓ Saved" (not "Updating")
     const other   = existing.type === 'other' ? parseOtherValue(existing.value) : null;
@@ -338,6 +351,7 @@ export function _deactivateRow(row, checkbox, pills, startEl, endEl) {
         if (cb && !cb.disabled) cb.checked = false;   // rest-day rows keep their baked tick (RDW is automatic)
         _syncOtherRdwWarn(row);
     }
+    _syncRdHint(row);
     _syncAlSwap(row);
     _syncOverwriteBadge(row);
 }

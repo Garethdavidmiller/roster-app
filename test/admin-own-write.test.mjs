@@ -204,6 +204,14 @@ describe('syncWeekAfterOwnWrite — the week on screen after the page\'s own wri
         assert.equal(recounts, 1);
     });
 
+    test('the days cleared are named in DATE order, whatever order the write handed its rows in', () => {
+        drawWeek();
+        stage(rowOn(MON), 'sick'); stage(rowOn(TUE), 'sick'); stage(rowOn(FRI), 'sick');
+        cache.set(MON, rec(MON)); cache.set(TUE, rec(TUE)); cache.set(FRI, rec(FRI));
+        assert.deepEqual(syncWeekAfterOwnWrite([rec(FRI), rec(MON), rec(TUE)]), [MON, TUE, FRI],
+            'the line would name "Fri 28 Aug, Mon 24 Aug…"');
+    });
+
     test('deleting a staged day\'s record clears the edit and names it; the day then compares with nothing', () => {
         cache.set(MON, rec(MON)); drawWeek();
         stage(rowOn(MON), 'sick'); stage(rowOn(FRI), 'sick');

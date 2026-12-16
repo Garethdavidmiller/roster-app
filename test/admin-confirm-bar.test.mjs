@@ -41,8 +41,8 @@ function fakeDoc() {
             if (t === 'keydown') keys.push({ fn, capture: capture === true || capture?.capture === true });
         },
         /** One key press, as the browser delivers it to the document's listeners. @param {string} key */
-        press(key) {
-            const e = { key, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+        press(key, handled = false) {
+            const e = { key, defaultPrevented: handled, preventDefault() { this.defaultPrevented = true; } };
             for (const k of keys) k.fn(e);
             return e;
         },
@@ -56,16 +56,18 @@ function setUp({ busy = false, saveBatch } = {}) {
     page.active = null;
     const els = { bar: fakeEl('bar'), msg: fakeEl('msg'), sub: fakeEl('sub'), anyway: fakeEl('anyway'), cancel: fakeEl('cancel'),
                   weekSave: fakeEl('weekSave'), alSave: fakeEl('alSave'), sickSave: fakeEl('sickSave'), body: fakeEl('body'),
-                  receipt: fakeEl('receipt') };
+                  receipt: fakeEl('receipt'), listFeedback: fakeEl('listFeedback') };
     /** @type {any[][]} */ const saved = [];
     /** @type {string[]} */ const said = [];
-    let defaultResumes = 0, cancels = 0;
+    let defaultResumes = 0, cancels = 0, held = 0;
     const doc = fakeDoc();
     const above = { escape: false };
     const bar = createConfirmBar({
         bar: els.bar, msgEl: els.msg, subEl: els.sub, saveAnywayBtn: els.anyway, cancelBtn: els.cancel,
         activeElement: () => page.active, body: els.body,
-        fallbackOpener: ({ batch, resume }) => batch ? els.weekSave : resume ? els.sickSave : els.alSave,
+        // As admin-app.js maps it: by the card that asked.
+        fallbackOpener: ({ owner }) => ({ week: els.weekSave, al: els.alSave, sick: els.sickSave, saved: els.listFeedback })[owner],
+        beforeShow: () => { held++; },
         isSaveInFlight: () => busy, onBusy: (m) => { said.push(m); },
         saveBatch: async (...a) => { saved.push(a); await saveBatch?.(...a); },
         resumeDefault: () => { defaultResumes++; },
@@ -73,7 +75,8 @@ function setUp({ busy = false, saveBatch } = {}) {
         keyTarget: /** @type {any} */ (doc), escapeTakenElsewhere: () => above.escape,
         receipt: () => els.receipt,
     });
-    return { bar, els, saved, said, doc, above, get defaultResumes() { return defaultResumes; }, get cancels() { return cancels; } };
+    return { bar, els, saved, said, doc, above, get defaultResumes() { return defaultResumes; }, get cancels() { return cancels; },
+             get held() { return held; } };
 }
 const visible = (/** @type {any} */ els) => els.bar.classList.contains('visible');
 
@@ -184,6 +187,29 @@ describe('Cancel', () => {
         await t.els.cancel.press();
         assert.equal(page.active, t.els.weekSave);
     });
+
+    // Shell audit B2, 16 Dec 2026: the fallback was keyed on whether a resume was handed, so every delete that hands one
+    // (a Recorded-dates ✕, a Saved Changes ✕) was treated as the Absence card, and Cancel put the keyboard on its Record.
+    it('…keyed on the card that asked, not on whether it handed a resume: a delete is not the Absence card', async () => {
+        for (const [owner, want] of /** @type {const} */ ([['saved', 'listFeedback'], ['al', 'alSave'], ['sick', 'sickSave']])) {
+            const t = setUp();
+            page.active = t.els.body;
+            t.bar.show({ msg: 'Over', sub: '', resume: () => {}, owner });
+            await t.els.cancel.press();
+            assert.equal(page.active, t.els[want], `a ${owner} question's Cancel sent the keyboard to ${page.active?.name}`);
+        }
+    });
+});
+
+// The success line's fade must not take a question down (admin-feedback.js → holdLine): the bar asks for the hold on
+// EVERY show — the hold tested alone, the bar never calling it, protects nothing.
+describe('showing a question holds the success line first', () => {
+    it('beforeShow runs once per question asked', () => {
+        const t = setUp();
+        t.bar.show({ msg: 'Over', sub: '', batch: { toSave: [1], toDelete: [] } });
+        t.bar.show({ msg: 'Over', sub: '', owner: 'al' });
+        assert.equal(t.held, 2);
+    });
 });
 
 // Review, 30 Nov 2026: a bar raised against the code's allowance — over, or "couldn't be checked" — kept its old
@@ -204,6 +230,21 @@ describe('a question asked on figures the page had not got is asked again when t
         assert.equal(t.saved.length, 0);
         await t.els.anyway.press();
         assert.equal(t.saved.length, 1, 'and the press saves the held batch');
+    });
+
+    // Owner, 16 Dec 2026: a question up while the leave ON RECORD changes (a range booked, a day deleted) is asked again
+    // too — and when it now fits, the bar must not claim a check of the clerks' sheet that did not happen.
+    it('asked again because the RECORDS changed: a booking that now fits says so in words of its own', () => {
+        const t = setUp();
+        /** @type {any} */ let answer = { headline: 'Over by 2', detail: '34 of 32' };
+        t.bar.show({ msg: 'Over by 3', sub: '35 of 32', batch: { toSave: [1], toDelete: [] }, recheck: () => answer });
+        t.bar.recheck('records');
+        assert.deepEqual([t.els.msg.textContent, t.els.sub.textContent], ['Over by 2', '34 of 32']);
+        answer = null;
+        t.bar.recheck('records');
+        assert.equal(t.els.msg.textContent, 'Checked again on the leave now on record: within the allowance');
+        assert.equal(t.els.sub.textContent, 'Select Save anyway to go ahead, or Cancel.');
+        assert.ok(visible(t.els), 'still held: nothing is saved that was not pressed for');
     });
 
     it('a bar that is down, or asked with no re-check, is left alone', () => {
@@ -248,6 +289,14 @@ describe('Escape is Cancel while the bar is the topmost question', () => {
         assert.equal(t.doc.keys.length, 1);
         assert.equal(t.doc.keys[0].capture, true,
             'heard after them, the bar would find nothing above it and cancel too');
+    });
+
+    it('an Escape something else has already answered (defaultPrevented) is not a second Cancel', () => {
+        const t = setUp();
+        t.bar.show({ msg: 'Over', sub: '' });
+        t.doc.press('Escape', true);
+        assert.ok(visible(t.els), 'one Escape answered two questions');
+        assert.equal(t.cancels, 0);
     });
 
     it('does nothing with the bar down, or for another key', () => {

@@ -52,6 +52,18 @@ test('a success fades after 7 seconds and clearing it takes the week card\'s que
     assert.equal(hides(), 1);
 });
 
+// Shell audit, 16 Dec 2026: clearing the line changed only its class, and the words and any receipt stayed — while the
+// over-allowance bar reads the line's text to decide whether it is somewhere to send the keyboard.
+test('clearing the line clears its words and its receipt, not only the class that shows them', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { fb, line } = page();
+    fb.showSuccess('Saved 2 days', ['Mon 1 Dec: AL', 'Tue 2 Dec: AL']);
+    fb.hideFeedback();
+    assert.equal(line.className, 'feedback');
+    assert.equal(line.textContent, '');
+    assert.equal(line.children.length, 0, 'the receipt fold stayed in the hidden line');
+});
+
 test('a receipt never times out: its fold is a control', (t) => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     const { fb, line } = page();

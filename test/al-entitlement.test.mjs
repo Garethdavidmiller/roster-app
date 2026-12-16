@@ -439,8 +439,11 @@ describe('a role with no entitlement on record', () => {
     test('proRatedAL still wins for a real grade, and does NOT rescue an unknown one', () => {
         assert.equal(getALEntitlement(mk('CEA', { proRatedAL: { 2026: 19 } }), 2026, []), 19);
         // A pro-rated figure is an override of a known entitlement, not a substitute for having one
-        // — but it is checked FIRST, so this documents the real order rather than assuming it.
-        assert.equal(getALEntitlement(mk('Management', { proRatedAL: { 2026: 19 } }), 2026, []), 19);
+        // (admin audit, 16 Dec 2026, owner's call O1 as recommended: the role is asked FIRST). This line
+        // pinned the opposite, 19, under a title that said what it now asserts.
+        assert.equal(getALEntitlement(mk('Management', { proRatedAL: { 2026: 19 } }), 2026, []), null);
+        assert.equal(getALEntitlement(mk('Other', { proRatedAL: { 2026: 19 } }), 2026, []), null);
+        assert.equal(getALEntitlement(mk('CES', { proRatedAL: { 2026: 20 } }), 2026, []), 20, 'CONTROL: a real grade');
     });
 
     describe('alPosition propagates the refusal instead of doing arithmetic on it', () => {
@@ -811,6 +814,49 @@ describe('the January days the Admin card offers to move', () => {
         // one day short of used up: room for exactly one
         const one = leaveYearChoices({ overrides: [...spent.slice(1), al(JAN[0])], member: MEMBER, todayStr: NOV });
         assert.equal(one[0].prevOpen, true);
+    });
+
+    // B2 (admin audit, 16 Dec 2026): the earlier year at exactly 0, with its Boxing Day worked. A January day
+    // charged back is leave after 27 December in that year's allowance, so it spends the day in lieu there
+    // (owner, 25 Nov 2026: "a January day charged back included"): after the move 2026 is 33 of 33 and 2027
+    // keeps its figure. `remaining >= 1` alone refused it, saying "2026 has no days left".
+    test('THE CAP COUNTS THE DAY IN LIEU: at 0 with Boxing Day worked, a day may still move back', () => {
+        const due = teamMembers.find(m => ['CEA', 'CES'].includes(m.role) && !m.hidden && !m.startDate && !m.rosterChanges
+            && !m.roleHistory && isChristmasLeaveDay(m, new Date(2026, 11, 26)));
+        assert.ok(due, 'premise: a member due at work on Boxing Day 2026');
+        const P = { ...due, name: 'L. Lieu' };
+        let seq = 0;
+        const rec = (/** @type {string} */ date, /** @type {string} */ type, /** @type {string} */ value) =>
+            ({ id: `ly-${++seq}`, memberName: P.name, date, type, value, createdAt: { seconds: 1800000000 + seq } });
+        const costing = (/** @type {string} */ from, /** @type {number} */ n) => {
+            const out = [];
+            for (const d = parseISODate(from); out.length < n; d.setDate(d.getDate() + 1)) {
+                if (consumesEntitlement(P, formatISO(d), new Map()) && getBaseShift(P, d) !== 'SPARE') out.push(formatISO(d));
+            }
+            return out;
+        };
+        const ent = /** @type {number} */ (getALEntitlement(P, 2026));
+        const worked = rec('2026-12-26', 'shift', '06:00-14:00');
+        const spent = costing('2026-02-02', ent).map(d => rec(d, 'annual_leave', 'AL'));   // none in January 2026, so one group
+        assert.ok(spent.every(o => o.date < '2026-12-20'), 'premise: the year is spent before Christmas');
+        const jan = rec(costing('2027-01-04', 1)[0], 'annual_leave', 'AL');
+        const ovs = [worked, ...spent, jan];
+        const [g] = leaveYearChoices({ overrides: ovs, member: P, todayStr: NOV });
+        assert.equal(g.positions[2026].remaining, 0, 'premise: 2026 is exactly full');
+        assert.equal(g.prevOpen, true, 'the move spends Boxing Day 2026’s day in lieu, so 2026 stays at 0');
+        // …which is what the move gives, read as every surface reads it.
+        const moved = ovs.map(o => (o === jan ? { ...o, leaveYear: 2026 } : o));
+        assert.deepEqual(alPosition({ overrides: moved, member: P, year: 2026, todayStr: NOV }).remaining, 0);
+        assert.equal(alPosition({ overrides: moved, member: P, year: 2027, todayStr: NOV }).remaining, g.positions[2027].remaining,
+            'the later year loses the carried day and the day’s cost together');
+        // NOT where the move would take the year under: no Boxing Day worked, the cap is as it was.
+        const [plain] = leaveYearChoices({ overrides: [...spent, jan], member: P, todayStr: NOV });
+        assert.equal(plain.prevOpen, false);
+        // …nor once the day in lieu is spent: one moved already, a second cannot follow.
+        const second = rec(costing('2027-01-04', 2)[1], 'annual_leave', 'AL');
+        const [full] = leaveYearChoices({ overrides: [...moved, second], member: P, todayStr: NOV });
+        assert.equal(full.positions[2026].remaining, 0);
+        assert.equal(full.prevOpen, false, 'a second day would take 2026 to 34 of 33');
     });
 
     test('no January leave, or no member, gives nothing to offer', () => {

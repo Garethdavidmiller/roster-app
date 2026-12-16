@@ -19,6 +19,16 @@
  *
  * Assigning to `value` inside an `input` listener fires ANOTHER `input` event on iOS Safari (not on Android
  * Chrome). Without `_formatting` the handler reformats its own output.
+ *
+ * ── THE BOX IS SHAPED BEFORE ANYTHING READS IT (drawing audit, 16 Dec 2026) ─────────────────────
+ *
+ * Each row counts the line beside Save from its own `input` and `change` listeners on the box (admin-week-editor.js).
+ * Those run in the TARGET phase, which comes before a `document` listener in the bubble phase — so the count read
+ * "945" (no time, no line for that day) and the shaper wrote "09:45" after it, with no event to count again. So:
+ *   · the typing shaper listens in the CAPTURE phase, before the box's own listeners, which read the shaped value;
+ *   · settling a box that is left ("240" → "02:40") comes after `change` has fired, so when it changes the value
+ *     it says so with one `input` event of its own (under `_formatting`, so the shaper leaves it alone), and the
+ *     row counts the settled time.
  */
 
 import { shapeClockBoxInPlace, readClockBox, noteClockBoxBefore, isClockTime } from './clock-input.js';
@@ -35,7 +45,7 @@ export function initTimeInputs() {
         const t = /** @type {Element} */ (e.target);
         if (t?.classList?.contains('time-input')) noteClockBoxBefore(/** @type {HTMLInputElement} */ (t));
     });
-    // Typing 4 digits auto-inserts the colon: "0730" → "07:30"
+    // Typing 4 digits auto-inserts the colon: "0730" → "07:30". CAPTURE: shaped before the row reads it (header).
     document.addEventListener('input', e => {
         if (_formatting || !/** @type {Element} */ (e.target).classList.contains('time-input')) return;
         const timeInput = /** @type {HTMLInputElement} */ (e.target);
@@ -54,7 +64,7 @@ export function initTimeInputs() {
                 /** @type {HTMLElement|null} */ (document.getElementById('bulkEnd'))?.focus();
             }
         }
-    });
+    }, true);
 
     document.addEventListener('focusout', e => {
         if (!/** @type {Element} */ (e.target).classList.contains('time-input')) return;
@@ -62,7 +72,12 @@ export function initTimeInputs() {
         // Leaving the box is what settles a three-digit "240" as 02:40 (clock-input.js); the save
         // reads `.value`, so the settled form is the one written.
         const read = readClockBox(timeInput);   // the one reading of a box that is left (clock-input.js)
-        if (read.shown !== timeInput.value) timeInput.value = read.shown;
+        if (read.shown !== timeInput.value) {
+            timeInput.value = read.shown;
+            // …and the row counts what was settled (header): one `input`, which the shaper above lets pass.
+            _formatting = true;
+            try { timeInput.dispatchEvent(new Event('input', { bubbles: true })); } finally { _formatting = false; }
+        }
         if (read.status === 'empty') { timeInput.classList.remove('input-error'); timeInput.removeAttribute('aria-invalid'); return; }
         const invalid = read.status !== 'time';
         timeInput.classList.toggle('input-error', invalid);
