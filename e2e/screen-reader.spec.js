@@ -56,6 +56,14 @@ for (const [name, open] of PAGES) {
         expect(headings.length).toBeGreaterThan(0);
         const h1 = /** @type {RegExpMatchArray} */ (h1s[0].match(/"((?:[^"\\]|\\.)*)"/))[1];
         expect(h1, 'the <h1> names the app, or the guide, once').toBe(GUIDE[/** @type {keyof GUIDE} */ (name)] ?? 'Marylebone Roster');
+        // THE CALENDAR'S MONTH IS ITS SECOND HEADING (owner, 16 Dec 2026), and there is one of it: the instant copy and a
+        // swipe's neighbouring months must not add their own.
+        if (name === 'the Calendar') {
+            const levels = tree.map(l => l.match(/- heading "((?:[^"\\]|\\.)*)" \[level=(\d)\]/)).filter(m => m !== null).map(m => `h${m[2]} ${m[1]}`);
+            expect(levels[1], 'after the app\'s name, the month').toMatch(/^h2 [A-Z][a-z]+ \d{4}$/);
+            expect(levels.filter(l => /^h2 [A-Z][a-z]+ \d{4}$/.test(l)).length, 'one month heading').toBe(1);
+            expect(levels[1].slice(3), 'the month the page shows').toBe((await page.locator('#calendarDisplay .month-year').first().textContent())?.trim());
+        }
         // Beside the rail the header is clipped to nothing: nothing in it may take a Tab press, with nothing to see.
         const reachable = await page.evaluate(() => [...document.querySelectorAll('.app-header, .container > .header')].flatMap(h =>
             [...h.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')].filter(e => e.checkVisibility() && /** @type {HTMLElement} */ (e).tabIndex >= 0 && h.getBoundingClientRect().width <= 1)

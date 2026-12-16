@@ -103,8 +103,9 @@ for (const [label, url, appJs] of [
                 };
                 return { header: edges('.app-header'), band: edges('main.container') };
             });
-            // On a computer a Satin-only page (MOVED) has the rail and no header: nothing there to span.
-            if (railed) { expect(m.header, `at ${width}px the rail replaces the header`).toEqual([0, 0]); continue; }
+            // On a computer a Satin-only page (MOVED) has the rail and no header drawn: nothing there to span. The header stays
+            // in the tree, clipped to a pixel, as the page's banner and <h1> (screen-reader pass, 16 Dec 2026).
+            if (railed) { expect(m.header[1] - m.header[0], `at ${width}px the rail replaces the header`).toBeLessThanOrEqual(1); continue; }
             expect(m.header, `at ${width}px the header spans ${m.header}, the page ${m.band}`).toEqual(m.band);
         }
     });
