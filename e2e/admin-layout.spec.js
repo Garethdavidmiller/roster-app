@@ -532,8 +532,9 @@ test('admin: Apply is greyed out until a day is ticked AND a type is chosen, and
     expect(await look('#bulkApplyBtn'), 'Save\'s own disabled look, not a new one').toEqual(await look('#saveBtn'));
     // A screen reader reads the reason straight after the button, as it does Save's.
     const tree = (await page.locator('#bulkBar').ariaSnapshot()).split('\n').map(l => l.trim());
-    // Satin (Admin's only design since 2.9) writes a "·" after each step's number, which is read as part of the name.
-    const at = tree.findIndex(l => /^- button "3 ·? ?Apply to ticked days" \[disabled\]/.test(l));
+    // The step's number and Satin's "·" after it are drawn for the eye and hidden from a screen reader (aria-hidden,
+    // 16 Dec 2026): the button's name is what it does, not "3 · Apply" (before, "3Apply to ticked days").
+    const at = tree.findIndex(l => /^- button "Apply to ticked days" \[disabled\]/.test(l));
     expect(at, 'Apply is in the tree, unavailable').toBeGreaterThan(-1);
     expect(tree[at + 1], 'and the next thing read is why').toBe('- paragraph: Tick at least one day and choose a type');
     // The line sits under the button, read with it. Today's design started it at the button's left edge, not centred under

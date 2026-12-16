@@ -31,8 +31,9 @@ const PAGES = /** @type {Record<string, { BODY: string[], PRINT_MAST: boolean, s
  * THE PAGES THAT HAVE MOVED TO SATIN ONLY (docs/SATIN_ONLY_PLAN.md, Part 2). Their own markup now carries what their
  * module used to add (the body classes, the page's head, each section's datum on its hint) and their own stylesheet
  * their rules, so nothing of theirs is dressed. What every card page shares is still started here — the masthead's
- * words, the menu as a rail, the pills beside titles, Satin's paper, the shared dress on each pass — until the shared
- * layer itself moves (step 10). A page leaves PAGES and joins this table in the commit that deletes its module.
+ * words, the menu as a rail, the pills beside titles, Satin's paper, the shared dress on each pass — until Part 3
+ * deletes this machinery (the shared layer's RULES moved into shared.css at 2.10; what starts them is still here).
+ * A page leaves PAGES and joins this table in the commit that deletes its module.
  */
 const MOVED = /** @type {Record<string, { PRINT_MAST: boolean }>} */ ({
     settings: { PRINT_MAST: true },   // 2.1, 13 Dec 2026

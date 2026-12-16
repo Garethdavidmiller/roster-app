@@ -15,6 +15,35 @@ import { teamMembers, getBaseShift, parseISODate, CONFIG } from '../roster-data.
 import { formatDisplay } from '../admin-period-dates.js';
 import { inventedCea, serveInventedMember, openAdminOnDecember, unfoldBulkBar } from './admin-helpers.js';
 
+// AN UNTOUCHED DAY ANSWERS THE MOUSE (owner, 16 Dec 2026: every control answers the pointer, as the Calendar's days do).
+// Satin draws a row's edge as an inset shadow, so the old border hover changed nothing anybody could see. A worked day, a
+// rest day and today each change under the pointer; today keeps its gold ring. A fine pointer only: a touch has no hover.
+test('admin: an untouched day row answers the mouse, and today keeps its gold ring', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'hover is a fine pointer\'s');
+    await page.clock.setFixedTime(new Date('2026-12-16T09:00:00Z'));
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await seedSession(page, 'G. Miller');
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    await page.mouse.move(0, 0);
+    const untouched = '.day-row:not(.has-override):not(.active):not(.selected)';
+    const rows = {
+        worked: page.locator(`${untouched}:not(.today):has(.col-base .shift-badge:not(.badge-rest))`).first(),
+        rest: page.locator(`${untouched}:not(.today):has(.col-base .badge-rest)`).first(),
+        today: page.locator(`${untouched}.today`).first(),
+    };
+    for (const [kind, row] of Object.entries(rows)) {
+        await expect(row, `premise: an untouched ${kind} row this week`).toBeVisible();
+        const shadow = () => row.evaluate(r => getComputedStyle(r).boxShadow);
+        const before = await shadow();
+        await row.hover({ position: { x: 4, y: 4 } });
+        await expect.poll(shadow, `the ${kind} row changes under the pointer`).not.toBe(before);
+        if (kind === 'today') expect(await shadow(), 'today keeps its 2px gold ring').toContain('0px 0px 0px 2px inset');
+        await page.mouse.move(0, 0);
+        await expect.poll(shadow, `and the ${kind} row settles back`).toBe(before);
+    }
+});
+
 // ── THE WEEK GRID'S TIME BOXES, TYPED (admin-time-inputs.js, v24.64) ──────────────────────────
 // Nothing drove these before: the formatting, the focus move and the blur check were wired in the
 // editor and no spec typed into them. The keypad an iPhone shows for `inputmode="numeric"` has no
