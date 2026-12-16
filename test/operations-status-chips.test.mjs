@@ -19,7 +19,7 @@ const { docChip, accountsChip, initStatusChips, circularWeekStart, DOC_CHIP_IDS,
 const { recordDocDate, noteHuddleUploaded, docDate } = await import('../doc-dates.js');
 const { recordLatestNewsletter, noteNewsletterUploaded } = await import('../newsletter-recency.js');
 
-const NOW = new Date(2026, 11, 10, 9, 0);   // Thu 10 Dec 2026, 09:00
+const NOW = new Date(Date.UTC(2026, 11, 10, 9, 0));   // Thu 10 Dec 2026, 09:00
 
 beforeEach(() => { store.clear(); recordDocDate('huddle', null); recordDocDate('circular', null); recordLatestNewsletter(null); });
 
@@ -85,7 +85,7 @@ test('through the entry point: each read paints its chip, and keeps the date as 
         ready: Promise.resolve(true), doc, now: () => NOW,
         fetchLatest: {
             // The flow filed it under today, arriving at 13:00 — tomorrow's Huddle (doc-dates.js huddleForDate).
-            huddle: async () => ({ date: '2026-12-10', uploadedAt: new Date(2026, 11, 10, 13, 0), uploadedBy: 'power-automate', storageUrl: 'x' }),
+            huddle: async () => ({ date: '2026-12-10', uploadedAt: new Date(Date.UTC(2026, 11, 10, 13, 0)), uploadedBy: 'power-automate', storageUrl: 'x' }),
             circular: async () => ({ date: '2026-12-04', storageUrl: 'x' }),
             newsletter: async () => ({ date: '2026-12-01', storageUrl: 'x' }),
         },
@@ -157,7 +157,7 @@ test('a hand upload of an older Huddle does not replace a later one the device k
 // at once and reads again.
 test('refresh repaints against the clock at once — yesterday\'s Huddle is grey this morning, even if the read fails', async () => {
     const { doc, els } = fakeDoc();
-    let now = new Date(2026, 11, 15, 20, 0);   // Tue 15 Dec, 20:00
+    let now = new Date(Date.UTC(2026, 11, 15, 20, 0));   // Tue 15 Dec, 20:00
     let offline = false;
     /** @param {any} answer */
     const read = (answer) => async () => { if (offline) throw new Error('offline'); return answer; };
@@ -167,7 +167,7 @@ test('refresh repaints against the clock at once — yesterday\'s Huddle is grey
     await chips.settled;
     assert.equal(els[DOC_CHIP_IDS.huddle].textContent, 'for Tue 15 Dec');
     assert.ok(els[DOC_CHIP_IDS.huddle].classes.has('ops-chip--ok'), 'premise: today\'s Huddle is green');
-    now = new Date(2026, 11, 16, 7, 0);       // the next morning, the page left open
+    now = new Date(Date.UTC(2026, 11, 16, 7, 0));       // the next morning, the page left open
     const warn = console.warn; console.warn = () => {};
     try {
         offline = true;                        // every re-read fails: only the repaint itself can change a chip
@@ -179,13 +179,13 @@ test('refresh repaints against the clock at once — yesterday\'s Huddle is grey
 
 test('refresh reads again, and shows the Huddle delivered overnight; a cached answer is still refused', async () => {
     const { doc, els } = fakeDoc();
-    let now = new Date(2026, 11, 15, 20, 0);
+    let now = new Date(Date.UTC(2026, 11, 15, 20, 0));
     /** @type {any} */ let latest = { date: '2026-12-15', storageUrl: 'x' };
     let reads = 0;
     const chips = initStatusChips({ ready: Promise.resolve(true), doc, now: () => now,
         fetchLatest: { huddle: async () => { reads++; return latest; }, circular: async () => null, newsletter: async () => null } });
     await chips.settled;
-    now = new Date(2026, 11, 16, 7, 0);
+    now = new Date(Date.UTC(2026, 11, 16, 7, 0));
     latest = { date: '2026-12-16', storageUrl: 'x', fromCache: true };
     await chips.refresh();
     assert.equal(reads, 2, 'refresh asked the server again');
@@ -198,7 +198,7 @@ test('refresh reads again, and shows the Huddle delivered overnight; a cached an
 
 test('only the read asked last records: an earlier answer landing late cannot step a date back', async () => {
     const { doc, els } = fakeDoc();
-    const now = new Date(2026, 11, 16, 7, 0);
+    const now = new Date(Date.UTC(2026, 11, 16, 7, 0));
     /** @type {Array<(v: any) => void>} */ const land = [];
     const chips = initStatusChips({ ready: Promise.resolve(true), doc, now: () => now,
         fetchLatest: { huddle: () => new Promise(r => { land.push(r); }), circular: async () => null, newsletter: async () => null } });
