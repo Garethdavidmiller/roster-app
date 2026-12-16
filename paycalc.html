@@ -25,6 +25,7 @@
   <!-- Firebase Auth endpoints — overlap TLS with HTML parse so the first sign-in / token restore isn't cold. -->
   <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
   <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
+  <!-- GENERATED stylesheets: npm run generate:copies writes every line down to the END marker, from scripts/app-pages.mjs (shared.css, the page's alsoCss, its own sheet, each as STYLESHEET_PARTS lists it). The order is the cascade. Never edit them by hand. -->
   <link rel="stylesheet" href="./shared.css">
   <link rel="stylesheet" href="./shared-base.css">
   <link rel="stylesheet" href="./shared-overlays.css">
@@ -32,6 +33,13 @@
   <link rel="stylesheet" href="./shared-nav.css">
   <link rel="stylesheet" href="./shared-login.css">
   <link rel="stylesheet" href="./shared-cards.css">
+  <link rel="stylesheet" href="./paycalc.css">
+  <link rel="stylesheet" href="./paycalc-result.css">
+  <link rel="stylesheet" href="./paycalc-hours.css">
+  <link rel="stylesheet" href="./paycalc-layouts.css">
+  <link rel="stylesheet" href="./paycalc-panels.css">
+  <link rel="stylesheet" href="./paycalc-fields.css">
+  <!-- END GENERATED stylesheets -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="MYB Roster">
@@ -42,12 +50,6 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-v2-192.png">
   <link rel="icon" type="image/png" sizes="512x512" href="icon-v2-512.png">
   <title>Pay Calculator — Marylebone Roster</title>
-  <link rel="stylesheet" href="./paycalc.css">
-  <link rel="stylesheet" href="./paycalc-result.css">
-  <link rel="stylesheet" href="./paycalc-hours.css">
-  <link rel="stylesheet" href="./paycalc-layouts.css">
-  <link rel="stylesheet" href="./paycalc-panels.css">
-  <link rel="stylesheet" href="./paycalc-fields.css">
 
   <!--
     Module preload (v14.94 load-speed pass). paycalc's static import graph is the deepest

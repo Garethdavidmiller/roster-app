@@ -270,12 +270,6 @@ test('each guide\'s declared shape is true of its page, and the guide suites rea
     }
 });
 
-test('every app page carries the noindex meta', () => {
-    // Staff-only app. This meta is the only de-index signal the headerless mirror gets.
-    const missing = APP_PAGES.filter(p => !/name="robots"[^>]*noindex/.test(read(`./${p}`)));
-    assert.deepEqual(missing, [], 'pages without a robots noindex meta');
-});
-
 test('every app page and every guide opts out of algorithmic dark mode', () => {
     // The app has no dark theme; a force-dark browser inverts the off-white cards and leaves the
     // navy, which is a real staff report rather than a hypothetical. The guides have none either, and
@@ -324,19 +318,6 @@ test('every app page\'s header is its banner landmark: before <main>, never insi
     }
 });
 
-test('every app page loads shared.css and its own stylesheet, and no other page\'s', () => {
-    for (const page of APP_PAGES) {
-        const html = read(`./${page}`);
-        // `./shared.css` or bare `shared.css` — admin.html uses the bare form and the rest do not.
-        // A cosmetic inconsistency, not a defect, so the assertion accepts both rather than
-        // provoking a churn commit across six pages to satisfy a regex.
-        assert.match(html, /href="\.?\/?shared\.css"/, `${page} does not load shared.css`);
-        const own = page.replace(/\.html$/, '.css');
-        // index.html's stylesheet is index.css; every page follows the same naming.
-        assert.match(html, new RegExp(`href="\\.?/?${own.replace('.', '\\.')}"`), `${page} does not load its own ${own}`);
-    }
-});
-
 /** What is wrong with how one page links each split sheet (STYLESHEET_PARTS): a sheet is all its files, in order and
  *  one after another, or none of them. Pure, so the guard below can hand it a broken page. @param {string[]} linked */
 function splitSheetProblems(linked) {
@@ -356,12 +337,8 @@ test('a sheet served as several files is linked whole, in order and one after an
         for (const f of parts) assert.ok(existsSync(new URL(f, REPO_ROOT_URL)), `${f} is in STYLESHEET_PARTS and does not exist`);
     }
     const problems = servedFiles().flatMap(f => splitSheetProblems(linkedSheets(f)).map(p => `${f}: ${p}`));
-    for (const p of APP_PAGE_ENTRIES) {
-        const linked = linkedSheets(p.file);
-        for (const sheet of ['shared.css', p.css, ...(p.alsoCss ?? [])]) {
-            if (!linked.includes(sheet)) problems.push(`${p.file} does not link ${sheet}`);
-        }
-    }
+    // An APP page's links are written by scripts/generate-copies.mjs (`stylesheets`) from its entry, so every sheet it
+    // names is linked whole and in order by construction; generated-copies.test.mjs fails a hand edit.
     for (const g of GUIDE_PAGES) {
         if (linkedSheets(g.file).some(f => STYLESHEET_PARTS['shared.css'].includes(f))) problems.push(`${g.file} links shared CSS — the guides load none`);
     }

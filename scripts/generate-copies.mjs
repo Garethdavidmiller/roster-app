@@ -93,6 +93,13 @@
  *              spreads it, never runs another lane's spec. visual-webkit.spec.js once leaked into three
  *              lanes that way. runner-parity.test.mjs compared the two until 4 Dec 2026. Not served.
  *
+ *   stylesheets
+ *              every app page's <link rel="stylesheet"> tags, between its GENERATED markers: shared.css,
+ *              then the page's `alsoCss`, then its own `css`, each sheet as the files STYLESHEET_PARTS
+ *              lists for it (scripts/app-pages.mjs). The link order IS the cascade, so a sheet split into
+ *              parts is linked whole and in order on every page by construction (16 Dec 2026; nine
+ *              hand-kept blocks before, which page-contract-parity.test.mjs compared). Served: a bump.
+ *
  *   welcome-emails
  *              the four ready-made welcome emails in .claude/skills/new-starter/ (one per grade a
  *              colleague signs in under), below each one's own hand-written header, from the general
@@ -112,7 +119,7 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
-import { APP_PAGES, servedFiles } from './app-pages.mjs';
+import { APP_PAGES, servedFiles, sheetFiles } from './app-pages.mjs';
 import { gradeForRole, teamMembers, isOtherStaff } from '../roster-data.js';
 import { NAV_PAGES, pageName } from '../nav-destinations.js';
 import { OTHER_FLAVOURS } from '../other-day.js';
@@ -281,6 +288,33 @@ function modulePreloads(read) {
         if (all !== tags.length) {
             throw new Error(`${page.file}: ${all - tags.length} <link rel="modulepreload"> outside its GENERATED region — `
                 + 'delete it, or set `preloads` on the page in scripts/app-pages.mjs');
+        }
+        return /** @type {[string, string]} */ ([page.file, out]);
+    });
+}
+
+const SHEETS_BEGIN = '<!-- GENERATED stylesheets: npm run generate:copies writes every line down to the END marker, from '
+    + 'scripts/app-pages.mjs (shared.css, the page\'s alsoCss, its own sheet, each as STYLESHEET_PARTS lists it). '
+    + 'The order is the cascade. Never edit them by hand. -->';
+const SHEETS_END = '<!-- END GENERATED stylesheets -->';
+
+/** The stylesheet FILES an app page links, in cascade order: shared.css's parts, then each `alsoCss` sheet's, then
+ *  its own sheet's. @param {import('./app-pages.mjs').AppPage} page @returns {string[]} */
+export const pageSheetLinks = (page) => ['shared.css', ...(page.alsoCss ?? []), page.css].flatMap(sheetFiles);
+
+/** @param {Reader} read @returns {Owned} */
+function stylesheets(read) {
+    return APP_PAGES.map(page => {
+        const tags = pageSheetLinks(page).map(f => `<link rel="stylesheet" href="./${f}">`);
+        const out = replaceOne(read(page.file),
+            /^([ \t]*)<!-- GENERATED stylesheets[^\n]*-->\n[\s\S]*?^[ \t]*<!-- END GENERATED stylesheets -->/m,
+            m => [SHEETS_BEGIN, ...tags, SHEETS_END].map(l => m[1] + l).join('\n'),
+            page.file, 'GENERATED stylesheets region');
+        // A stylesheet outside the markers is a hand-kept list again — and a cascade nothing orders.
+        const all = (out.match(/rel="stylesheet"/g) || []).length;
+        if (all !== tags.length) {
+            throw new Error(`${page.file}: ${all - tags.length} <link rel="stylesheet"> outside its GENERATED region — `
+                + 'delete it, or name the sheet in the page\'s entry in scripts/app-pages.mjs (`css`, `alsoCss`, STYLESHEET_PARTS)');
         }
         return /** @type {[string, string]} */ ([page.file, out]);
     });
@@ -614,6 +648,7 @@ export const COPIES = Object.freeze(/** @type {Array<[string, (read: Reader) => 
     ['mammoth-version', mammothPins],   // before csp-meta, which copies the header it writes
     ['csp-meta', cspMeta],
     ['module-preloads', modulePreloads],
+    ['stylesheets', stylesheets],
     ['sdk-version', sdkVersion],
     ['sw-app-files', swAppFiles],
     ['rules-page-ids', rulesPageIds],

@@ -35,11 +35,10 @@ test('contract 1 — the committed index matches a fresh generation from the gui
         'guide-index.js is stale — run `npm run generate:guide-index` in the same commit as the guide change');
 });
 
-test('contract 2 — every drawer guide is represented, and the index names no page the drawer lacks', () => {
+test('contract 2 — every drawer guide is in the index, and the index names no page the drawer lacks', () => {
     const navGuides = NAV_GUIDES.map(g => g.url.replace(/^\.\//, ''));   // the drawer's list (nav-destinations.js)
     assert.deepEqual([...new Set(GUIDE_INDEX.map(u => u.page))].sort(), [...navGuides].sort());
-    assert.deepEqual([...GUIDE_PAGES].sort(), [...navGuides].sort(),
-        'GUIDE_PAGES (the generator) and NAV_GUIDES (the drawer) disagree about which guides exist');
+    // GUIDE_PAGES is built FROM NAV_GUIDES (scripts/app-pages.mjs), so the generator cannot name another set.
 });
 
 test('contract 3 — the provisional-marker vocabulary is guide-sources.test.mjs\'s own, both ways', () => {
