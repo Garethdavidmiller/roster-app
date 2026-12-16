@@ -217,8 +217,8 @@
     /* A button card's label runs into its sentence instead of standing on a line of its own, at the
        size it printed before v25.82 drew it as a bigger button on screen: on paper it is a tag in a
        line of text, and the screen size made every card's first line taller. */
-    .feature-label { margin: 0 5px 0 0; padding: 2px 8px 2px 2px; gap: 5px; font-size: 10.5px; border-radius: 6px; vertical-align: middle; }
-    .feature-ico { width: 22px; height: 17px; border-radius: 5px; font-size: 11px; }
+    .feature-label { margin: 0 5px 0 0; padding: 1px 7px 1px 1px; gap: 4px; font-size: 10.5px; line-height: 1.2; border-radius: 5px; vertical-align: baseline; }
+    .feature-ico { width: 18px; height: 13px; border-radius: 4px; font-size: 9px; }
     .feature-desc { display: inline; }
     .badge-grid, .nav-grid, .feature-row, .install-grid { gap: 3px; }
     .badge-item, .nav-tip, .feature-card, .install-card { padding: 2px 7px; border-radius: 6px; box-shadow: none; }
