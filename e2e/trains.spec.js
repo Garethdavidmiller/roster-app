@@ -1076,7 +1076,7 @@ test.describe('trains — the eight improvements (v24.94)', () => {
 
     // ── the 72-hour review (v24.96) ────────────────────────────────────────────────────────────
 
-    test('a tab that sleeps over midnight wakes on today\'s kind of day, unless a day was chosen', async ({ page }) => {
+    test('a tab that sleeps over midnight wakes on today\'s kind of day, unless a day was chosen that railway day', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-10-23T22:00:00Z'));   // a Friday evening
         await seedSession(page, 'G. Miller');
         await page.goto('/trains.html');
@@ -1089,11 +1089,15 @@ test.describe('trains — the eight improvements (v24.94)', () => {
         await wake();
         await expect(page.locator('[data-day="SO"]')).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('#trChangesHint')).toContainText('Saturdays');
-        // A chosen day is kept: pick Sundays, sleep into Monday, wake — still Sundays.
+        // A chosen day is kept for the railway day it was chosen on (owner, 15 Dec 2026): pick Sundays, sleep an hour, wake —
+        // still Sundays; sleep into Monday, wake — Weekdays, today's kind, as the day it was chosen on has gone.
         await page.locator('[data-day="SU"]').click();
-        await page.clock.setFixedTime(new Date('2026-10-26T08:00:00Z'));
+        await page.clock.setFixedTime(new Date('2026-10-24T09:00:00Z'));
         await wake();
         await expect(page.locator('[data-day="SU"]')).toHaveAttribute('aria-pressed', 'true');
+        await page.clock.setFixedTime(new Date('2026-10-26T08:00:00Z'));
+        await wake();
+        await expect(page.locator('[data-day="SX"]')).toHaveAttribute('aria-pressed', 'true');
     });
 
     test('a remembered station that is not in the table is ignored when the page would open on it', async ({ page }) => {
@@ -1462,17 +1466,31 @@ test('no view of the page runs off a phone\'s screen with larger text', async ({
             expect(await sideways(), `${at}: the page scrolls sideways`).toBe(0);
         }
     }
-    // The Day control's steps, each held: at 1.5 times on a 320px phone its segments tighten and stay on ONE line
-    // (the wrap below is for when even that cannot fit), and at 2 times they wrap inside the track rather than
-    // run off the screen.
-    const dayTabs = () => page.locator('.tr-tabs--seg .tr-tab').evaluateAll(tabs => tabs.map(t => {
-        const r = t.getBoundingClientRect();
-        return { top: Math.round(r.top), right: r.right, vw: document.documentElement.clientWidth };
+    // The Day control's and the view tabs' steps, each held by their WORDS (the Trains check, 15 Dec 2026): a button
+    // box can sit inside the screen while its words run out of it and over the next one ("Saturdays" 20px over
+    // "Sundays", "Stations" into "Where they stop"), which a box measure never sees. Each word's run of text stays
+    // inside its own button; where three thirds cannot hold them, the three stand one above another.
+    const spills = (/** @type {string} */ sel) => page.locator(sel).evaluateAll(tabs => tabs.flatMap(t => {
+        const range = document.createRange(); range.selectNodeContents(t);
+        const w = range.getBoundingClientRect(), b = t.getBoundingClientRect();
+        const by = Math.max(w.right - b.right, b.left - w.left);
+        return by > 1 ? [`"${t.textContent}" runs ${Math.round(by)}px out of its button`] : [];
     }));
-    await open(320, 1.5, 'changes');
-    expect(new Set((await dayTabs()).map(t => t.top)).size, 'the Day segments at 1.5 times on a 320px phone: one line').toBe(1);
+    const tops = (/** @type {string} */ sel) => page.locator(sel).evaluateAll(tabs => new Set(tabs.map(t => Math.round(t.getBoundingClientRect().top))).size);
+    const DAY = '.tr-tabs--seg .tr-tab', VIEWS = '.tr-tabs:not(.tr-tabs--seg):not(.tr-tabs--in-card) .tr-tab';
+    for (const [width, k] of [[320, 1.2], [320, 1.5], [320, 2], [360, 1.5], [360, 2], [412, 2]]) {
+        await open(width, k, 'changes');
+        expect([...await spills(DAY), ...await spills(VIEWS)], `the Day and view tabs at ${width}px, ${k} times`).toEqual([]);
+    }
+    // With "Day" gone its own track goes too: three equal thirds, not "Weekdays" at its full width beside two left over.
+    await open(320, 1.2, 'changes');
+    const widths = await page.locator(DAY).evaluateAll(tabs => tabs.map(t => Math.round(t.getBoundingClientRect().width)));
+    expect(new Set(widths).size, `the Day segments at 1.2 times on a 320px phone: ${widths}`).toBe(1);
+    // Premise, both ways: the normal size keeps one row each, and the steps really do stack.
+    await open(320, 1, 'changes');
+    expect([await tops(DAY), await tops(VIEWS)], 'at the normal size the Day and the views are a row each').toEqual([1, 1]);
     await open(320, 2, 'changes');
-    expect((await dayTabs()).filter(t => t.right > t.vw + 1), 'the Day segments at 2 times on a 320px phone: on the screen').toEqual([]);
+    expect([await tops(DAY), await tops(VIEWS)], 'at 2 times on a 320px phone each stands one above another').toEqual([3, 3]);
     // At 1.75 times on a 320px phone the train list is past help, but a station's figures are not: a figure's
     // label may break inside a word ("Beaconsfield") rather than push the table off the card.
     await open(320, 1.75, 'stations');
@@ -2032,7 +2050,9 @@ test.describe('trains — the totals and the header, measured', () => {
     });
 
 
-    test('on a touch screen the two small pills are drawn small, and still take a thumb', async ({ page }, info) => {
+    // The two pills that ACT, "Change station" and "Show every station", are a thumb's 44px on a touch screen: Satin draws
+    // them as full buttons (owner's call, the Trains check of 15 Dec 2026), so the 36px pill and its invisible band went.
+    test('on a touch screen the two pills that act are a thumb\'s height, and no taller', async ({ page }, info) => {
         test.skip(!isTouchProject(info), 'a coarse pointer is what sizes them');
         await page.clock.setFixedTime(new Date('2026-10-21T09:00:00Z'));
         await seedSession(page, 'A. Person');
@@ -2046,16 +2066,10 @@ test.describe('trains — the totals and the header, measured', () => {
             await page.locator(`[data-view="${view}"]`).click();
             const pill = page.locator(sel);
             await expect(pill).toBeVisible();
-            // To the middle of the screen first, as a thumb would have it: `elementFromPoint` sees only the window, and
-            // with Find a train above the grid the iPhone's window ended above this pill (27 Nov 2026).
-            await pill.evaluate(el => el.scrollIntoView({ block: 'center' }));
-            const b = /** @type {{ x: number, y: number, width: number, height: number }} */ (await pill.boundingBox());
-            // Satin (only, since 2.4) draws Change station as a full 44px button; never taller than a thumb's target.
-            expect(b.height, `${name}: drawn as a capsule twice the height of its words`).toBeLessThanOrEqual(44);
-            // 44px of target: a touch 3.5px above or below the pill's drawn edge still lands on it.
-            const lands = await page.evaluate(({ b, sel }) => [b.y - 3.5, b.y + b.height + 3.5].every(y =>
-                !!document.elementFromPoint(b.x + b.width / 2, y)?.closest(sel)), { b, sel });
-            expect(lands, `${name}: a thumb just off its edge misses it`).toBe(true);
+            const b = /** @type {{ height: number }} */ (await pill.boundingBox());
+            expect(Math.round(b.height), `${name}: a thumb's 44px`).toBe(44);
+            // Nothing reaches past the drawn edge: the old band stretched the target to 54px, over its neighbours.
+            expect(await pill.evaluate(el => getComputedStyle(el, '::before').content), `${name}: an invisible band is back`).toBe('none');
         }
     });
 });
@@ -2077,6 +2091,10 @@ test.describe('trains — Find a train', () => {
         await page.locator('#trLookupInput').fill(text);
         await page.locator('#trLookupInput').press('Enter');
     };
+    /** Where a chip under the answer, tapped or clicked, leaves the focus (owner, 15 Dec 2026): on a touch screen the new
+     *  answer's first line, where the keyboard would not rise over it; under a mouse, the box. @param {import('@playwright/test').Page} page */
+    const focusAfterChip = async (page) => (await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches))
+        ? page.locator('#trLookupResult > *').first() : page.locator('#trLookupInput');
 
     test('"Aylesbury, after 17:15": the first train, its route and the next two, the timetable and "Scheduled", stops on tap', async ({ page }) => {
         const errors = collectFatalErrors(page);
@@ -2165,7 +2183,7 @@ test.describe('trains — Find a train', () => {
         await expect(result.locator('.tr-lead').first()).toHaveText('No station matches “aylsbury”.');
         await result.locator('[data-journey="AYS"]').click();
         await expect(box).toHaveValue('Aylesbury, after 17:15');
-        await expect(box).toBeFocused();
+        await expect(await focusAfterChip(page)).toBeFocused();
         await expect(result.locator('.tr-jr-first .tr-jr-time')).toHaveText('17:30');
         // The other matches of a station found are offered too: "Or did you mean".
         await result.locator('.tr-jr-others [data-journey="AVP"]').click();
@@ -2301,10 +2319,13 @@ test.describe('trains — Find a train', () => {
         await open(page, '2026-12-25T10:00:00');
         await ask(page, '17:30');
         await expect(page.locator('#trLookupStatus')).toHaveText(/^No Chiltern trains run on Christmas Day\./);
-        // A date typed is such a note too: said, and then the answer, never the note alone (5 Dec 2026).
+        // A date the box cannot read is such a note too: said, and then the answer, never the note alone (5 Dec 2026). A date
+        // it can read is the day named (the Trains check, 15 Dec 2026): "24/12" is Thursday 24 December's trains.
         await open(page, '2026-12-05T12:00:00');
+        await ask(page, '30/2 17:00');
+        await expect(page.locator('#trLookupStatus')).toHaveText(/^This box reads a station and a time, so “30\/2” is not part of this answer\. No Saturday train leaves at exactly 17:00/);   // the note's first sentence only
         await ask(page, '24/12 17:00');
-        await expect(page.locator('#trLookupStatus')).toHaveText(/^This box reads a station and a time, so “24\/12” is not part of this answer\. No Saturday train leaves at exactly 17:00/);   // the note's first sentence only
+        await expect(page.locator('#trLookupStatus')).toHaveText(/^No Thursday train leaves at exactly 17:00/);
     });
 
     // A whole question fits the box: at 60 characters the end was cut off unseen and the rest answered — today's next train
@@ -2358,8 +2379,9 @@ test.describe('trains — Find a train', () => {
         await ask(page, 'Aylesbury 5.15');
         await expect(result.locator('.tr-readas')).toHaveText('“5.15” is read as 17:15. For 05:15, type “05:15”.');
         await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Aylesbury leaving after 17:15');
+        // The last train leaves after midnight, and its heading says so, with the date it leaves on (the Trains check, 15 Dec 2026).
         await ask(page, 'last train to Aylesbury');
-        await expect(result.locator('.tr-jr-ask')).toHaveText('Last train to Aylesbury');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('Last train to Aylesbury: it leaves after midnight, early on Saturday 28 November');
         await expect(result.locator('.tr-jr-then')).toHaveText('Earlier trains');
     });
 
@@ -2516,7 +2538,7 @@ test.describe('trains — Find a train', () => {
 
         await ways.locator('.tr-pick', { hasText: 'Leave by 17:15' }).click();
         await expect(box).toHaveValue('Aylesbury, leaving by 17:15');
-        await expect(box).toBeFocused();
+        await expect(await focusAfterChip(page)).toBeFocused();
         await expect(result.locator('.tr-jr-ask')).toHaveText('Last train to Aylesbury leaving by 17:15');
         await expect(first.locator('.tr-jr-time')).toHaveText('17:11');
         await expect(ways).toHaveCount(0);
@@ -2592,10 +2614,13 @@ test.describe('trains — Find a train', () => {
         await ask(page, 'get to Aylesbury from 00:20');
         await expect(ways.locator('.tr-pick')).toHaveText(['Leaving from 00:20', 'Arriving from 00:20']);
 
-        // "Or did you mean" stays: Ruislip is West Ruislip first, with South Ruislip offered.
+        // "Ruislip" is a later word of two stations' names, so the box asks which, rather than choose West Ruislip
+        // (owner's call, the Trains check of 15 Dec 2026); a station named whole is answered, still asking which reading.
         await ask(page, 'get to Ruislip from 5pm');
+        await expect(result.locator('.tr-lead').first()).toHaveText('Two stations have “Ruislip” in their name. Which one?');
+        await expect(ways).toHaveCount(0);
+        await ask(page, 'get to West Ruislip from 5pm');
         await expect(ways).toHaveCount(1);
-        await expect(result.locator('.tr-jr-others .tr-pick')).toHaveText(['South Ruislip']);
 
         // Christmas Day: no train runs, said as it always is — never a question about trains that do not run.
         await page.clock.setFixedTime(new Date('2026-12-24T12:00:00Z'));
@@ -2610,7 +2635,7 @@ test.describe('trains — Find a train', () => {
         await open(page, '2026-11-30T12:00:00Z');
         const result = page.locator('#trLookupResult');
         await ask(page, 'last train to Aylesbury arriving after 22:00');
-        await expect(result.locator('.tr-jr-ask')).toHaveText('Last train to Aylesbury arriving after 22:00');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('Last train to Aylesbury arriving after 22:00: it leaves after midnight, early on Tuesday 1 December');
         await expect(result.locator('.tr-jr-first .tr-jr-time')).toHaveText('00:10');
         await expect(result.locator('.tr-jr-then')).toHaveText('Earlier trains');
     });
@@ -2926,5 +2951,316 @@ test.describe('trains — Next out, and the page as the timetable', () => {
             await (overviewOpen ? body.toHaveClass(/\bopen\b/) : body.not.toHaveClass(/\bopen\b/));
             await expect(page.locator('[data-view="changes"]'), 'What changed is still a tab').toBeVisible();
         }
+    });
+});
+
+// ── THE TRAINS AUDIT OF 15 DECEMBER 2026: the coordinator's fixes ───────────────────────────────────────────────────
+// One block, its own: each test names the bug or the owner's decision it holds. The rules under them are unit-tested in
+// test/trains-cards.test.mjs, test/trains-next-card.test.mjs and test/trains-tips.test.mjs; these prove the page's wiring.
+test.describe('trains — the Trains audit of 15 December', () => {
+    /** Open the page with the clock running from `at`. @param {import('@playwright/test').Page} page @param {string} at */
+    const openAt = async (page, at) => {
+        await page.clock.install({ time: new Date(at) });
+        await seedSession(page, 'G. Miller');
+        await page.goto('/trains.html');
+        await expect(page.locator('#trLookupInput')).toBeVisible();
+    };
+    /** Ask the box, as Enter does. @param {import('@playwright/test').Page} page @param {string} text */
+    const ask = async (page, text) => {
+        await page.locator('#trLookupInput').fill(text);
+        await page.locator('#trLookupInput').press('Enter');
+    };
+
+    // Bug 1: an unclear question was redrawn each minute but never worked out again.
+    test('an unclear question left open is answered again as the minute moves its readings on', async ({ page }) => {
+        await openAt(page, '2026-12-15T09:56:30Z');
+        await ask(page, 'get to aylesbury from 10am');
+        const result = page.locator('#trLookupResult');
+        await expect(result).toContainText('Which did you mean?');
+        await page.clock.runFor('00:31');   // 09:57: both readings lead to one train
+        await expect(result).not.toContainText('Which did you mean?');
+        await expect(result.locator('.tr-jr-first')).toBeVisible();
+    });
+
+    // Bug 3: Find a train's opened stops folded shut as the train above them left.
+    test('Find a train: a train\'s stops, opened, stay open as the train above it leaves', async ({ page }) => {
+        await openAt(page, '2026-12-15T10:20:00Z');
+        await ask(page, 'aylesbury');
+        const result = page.locator('#trLookupResult');
+        await expect(result.locator('.tr-jr-first .tr-jr-time')).toHaveText('10:27');
+        const stops = result.locator('.tr-jr-list > li').filter({ has: page.locator('.tr-jr-time', { hasText: '10:57' }) }).locator('details.tr-jr-stops');
+        await stops.locator('summary').click();
+        await expect(stops).toHaveAttribute('open', '');
+        await page.clock.runFor('08:00');   // 10:28: the 10:27 has gone, and the 10:57 heads the answer
+        const first = result.locator('.tr-jr-first');
+        await expect(first.locator('.tr-jr-time')).toHaveText('10:57');
+        await expect(first.locator('details.tr-jr-stops'), 'still open after the redraw').toHaveAttribute('open', '');
+        await expect(first.locator('summary')).toBeFocused();
+    });
+
+    // Bug 2: Show fewer, pressed once the longer list had shrunk, took its button and the focus with it.
+    test('Show fewer pressed after the list has shrunk: focus goes to the first train, not the page', async ({ page }) => {
+        await openAt(page, '2026-12-24T22:30:00Z');
+        const more = page.locator('#trNextMore');
+        await more.click();
+        await expect(page.locator('#trNext .tr-next-row')).toHaveCount(8);
+        await page.clock.runFor('11:00');   // 22:41: six trains left before Christmas Day
+        await expect(page.locator('#trNext .tr-next-row')).toHaveCount(6);
+        await expect(more).toHaveText('Show fewer');
+        await more.focus();
+        await page.keyboard.press('Enter');
+        await expect(more).toHaveCount(0);
+        await expect(page.locator('#trNext .tr-next-row summary').first()).toBeFocused();
+    });
+
+    // Bug 4: a focused row whose train left dropped the focus to <body>.
+    test('Next out: focus on a train that leaves goes to the new first train', async ({ page }) => {
+        await openAt(page, '2026-12-14T17:33:50Z');
+        const first = page.locator('#trNext .tr-next-row').first();
+        await expect(first.locator('.tr-next-time')).toHaveText('17:33');
+        await first.locator('summary').focus();
+        await page.clock.runFor('00:15');   // 17:34
+        await expect(first.locator('.tr-next-time')).not.toHaveText('17:33');
+        await expect(first.locator('summary')).toBeFocused();
+    });
+
+    // Bug 8: a press on another card rewrote Next out's every row.
+    test('a press on another card leaves Next out\'s rows as they were — the same nodes', async ({ page }) => {
+        await openAt(page, '2026-12-15T10:00:00Z');
+        await page.locator('#trNext .tr-next-row').first().evaluate(row => { /** @type {any} */ (row).kept = true; });
+        await page.locator('[data-day="SO"]').click();
+        await expect(page.locator('[data-day="SO"]')).toHaveAttribute('aria-pressed', 'true');
+        expect(await page.locator('#trNext .tr-next-row').first().evaluate(row => /** @type {any} */ (row).kept === true)).toBe(true);
+    });
+
+    // Bug 5: the wide screen's "You looked at" was one draw behind.
+    test('a wide screen: the station just chosen from the jump chips is the one "You looked at" names', async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.clock.setFixedTime(new Date('2026-10-23T09:00:00Z'));
+        await seedSession(page, 'G. Miller');
+        await page.addInitScript(() => localStorage.removeItem('myb_trains_station'));
+        await page.goto('/trains.html');
+        const picks = page.locator('#trJumpPicks');
+        await expect(picks).toBeVisible();
+        await expect(picks, 'premise: nothing looked at yet').not.toContainText('You looked at');
+        const chosen = picks.locator('.tr-pick').nth(1);
+        const name = (await chosen.textContent()) ?? '';
+        await chosen.click();
+        await expect(page.locator('#trStationTitle')).toHaveText(name);
+        await expect(picks.locator('.tr-picks-label').first()).toHaveText('You looked at');
+        await expect(picks.locator('.tr-pick').first()).toHaveText(name);
+        // …and choosing another moves it straight away, not one press later.
+        const next = picks.locator('.tr-pick').nth(2);
+        const other = (await next.textContent()) ?? '';
+        await next.click();
+        await expect(page.locator('#trStationTitle')).toHaveText(other);
+        await expect(picks.locator('.tr-pick').first()).toHaveText(other);
+    });
+
+    // Bug 7: opening a folded Find a train from the page head jumped the page before its smooth scroll.
+    test('Find a train from the page head never focuses the box with a jump of its own', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await openAt(page, '2026-12-15T09:00:00Z');
+        await page.locator('#trLookupToggleHeader').click();   // folded
+        await expect(page.locator('#trLookupBody')).not.toHaveClass(/\bopen\b/);
+        await page.evaluate(() => {
+            const box = /** @type {HTMLElement} */ (document.getElementById('trLookupInput'));
+            /** @type {any} */ (window).focusCalls = [];
+            const own = box.focus.bind(box);
+            box.focus = (/** @type {FocusOptions|undefined} */ opts) => { /** @type {any} */ (window).focusCalls.push(!!opts?.preventScroll); own(opts); };
+        });
+        await page.locator('#trFindJump').click();
+        await expect(page.locator('#trLookupInput')).toBeFocused();
+        const calls = await page.evaluate(() => /** @type {any} */ (window).focusCalls);
+        expect(calls.length, 'premise: the box was focused').toBeGreaterThan(0);
+        expect(calls, 'every focus without its own scroll').toEqual(calls.map(() => true));
+    });
+
+    // Bug 6, and test gap 8: the two holidays after Boxing Day, in sentence case.
+    test('on the Christmas bank holiday and New Year\'s Day: "Usual weekday", in sentence case', async ({ page }) => {
+        for (const [at, day] of [['2026-12-28T10:00:00Z', 'The Christmas bank holiday'], ['2027-01-01T10:00:00Z', 'New Year’s Day']]) {
+            await page.clock.setFixedTime(new Date(at));
+            await seedSession(page, 'G. Miller');
+            await page.goto('/trains.html');
+            await expect(page.locator('#trNextHint'), at).toHaveText(`It is 10:00 · ${day} · Usual weekday times shown`);
+            await expect(page.locator('#trNext .tr-next-row').first().locator('.tr-next-day')).toHaveText('Usual weekday');
+            await expect(page.locator('#trNext .tr-next-in'), 'no countdown under reference times').toHaveCount(0);
+        }
+    });
+
+    // Owner's call 5: the line where the list stops names where those trains are.
+    test('where Next out stops short of a holiday, it points to the journey planner', async ({ page }) => {
+        await openAt(page, '2026-12-27T23:30:00Z');
+        const stopped = page.locator('#trNext .tr-next-stopped');
+        await expect(stopped).toHaveText('The Christmas bank holiday’s trains are not on this page. Check the journey planner.');
+        await expect(stopped.locator('a')).toHaveAttribute('href', 'https://www.nationalrail.co.uk/journey-planner/');
+        await expect(stopped.locator('a')).toHaveAttribute('target', '_blank');
+    });
+
+    // Owner's call 1: a chosen day lasts the railway day it was chosen on.
+    test('a day tab chosen holds until 03:00, then the page — and Find a train — is on today\'s kind of day again', async ({ page }) => {
+        await openAt(page, '2026-12-15T10:00:00Z');   // a Tuesday
+        await page.locator('[data-day="SO"]').click();
+        await ask(page, 'aylesbury');
+        await expect(page.locator('#trLookupResult .tr-jr-meta span').first()).toHaveText('Saturday 19 December');
+        await page.clock.fastForward('16:58:00');      // 02:58 on Wednesday: still Tuesday's railway day
+        await expect(page.locator('[data-day="SO"]')).toHaveAttribute('aria-pressed', 'true');
+        await page.clock.fastForward('02:00');         // 03:00: Wednesday's
+        await expect(page.locator('[data-day="SX"]')).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('#trLookupResult .tr-jr-meta span').first()).toHaveText('Wednesday 16 December');
+    });
+
+    // Owner's call 7: a chip under the answer, pressed on a touch screen, focuses the answer; from a keyboard, the box.
+    test('a reading chip: on a touch screen focus goes to the new answer, from a keyboard or a mouse to the box', async ({ page }) => {
+        // A coarse pointer, as a phone reports it — this project's own device may not.
+        await page.addInitScript(() => {
+            const own = window.matchMedia.bind(window);
+            window.matchMedia = (/** @type {string} */ q) => q === '(pointer: coarse)' ? /** @type {MediaQueryList} */ ({ ...own(q), matches: true, media: q }) : own(q);
+        });
+        await openAt(page, '2026-12-15T09:56:00Z');
+        await ask(page, 'get to aylesbury from 10am');
+        const result = page.locator('#trLookupResult');
+        await result.locator('button[data-ask]').first().click();
+        await expect(page.locator('#trLookupInput')).toHaveValue('Aylesbury, after 10am');
+        await expect(result.locator(':scope > *').first(), 'the answer\'s first line').toBeFocused();
+        await expect(result.locator(':scope > *').first()).toHaveAttribute('tabindex', '-1');
+        // From a keyboard the box keeps it, to type on from.
+        await ask(page, 'get to aylesbury from 10am');
+        await result.locator('button[data-ask]').first().focus();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('#trLookupInput')).toBeFocused();
+    });
+
+    test('a reading chip under a mouse puts the cursor back in the box', async ({ page }) => {
+        await openAt(page, '2026-12-15T09:56:00Z');
+        const coarse = await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches);
+        test.skip(coarse, 'a touch screen: the test above');
+        await ask(page, 'get to aylesbury from 10am');
+        await page.locator('#trLookupResult button[data-journey]').first().click();
+        await expect(page.locator('#trLookupInput')).toHaveValue(/Aylesbury Vale Parkway/);
+        await expect(page.locator('#trLookupInput')).toBeFocused();
+    });
+
+    // Owner's call 4: the panel says the Day row is below the box. Measured, at this project's size.
+    test('the Day row really is below the Find a train box', async ({ page }) => {
+        await openAt(page, '2026-12-15T10:00:00Z');
+        const box = await page.locator('#trLookupInput').boundingBox();
+        const row = await page.locator('.tr-tabs--seg[aria-label="Day"]').boundingBox();
+        expect(box && row && row.y >= box.y + box.height, `box ${JSON.stringify(box)}, row ${JSON.stringify(row)}`).toBe(true);
+    });
+});
+
+// ── THE PAGE'S DRAWING, MEASURED (the Trains check, 15 Dec 2026) ──────────────────────────────────────────────────
+// Each a fault no behaviour test could see: Next out drew two hairlines a row and turned an open row's arrow 270°,
+// its times ran over the destinations under larger text, most of Satin's controls had lost their hover while one kept
+// the retired design's, and paper printed fold arrows nobody can press and the Find box's focus ring.
+test.describe('trains — the page\'s drawing, measured', () => {
+    const openNext = async (/** @type {import('@playwright/test').Page} */ page, /** @type {number} */ width) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.clock.setFixedTime(new Date('2026-12-15T09:00:00'));
+        await seedSession(page, 'G. Miller');
+        await page.goto('/trains.html');
+        if (!(await page.locator('#trNextBody').evaluate(e => e.classList.contains('open')))) await page.locator('#trNextChevron').click();
+        await expect(page.locator('#trNext .tr-next-row').nth(2)).toBeVisible();
+    };
+
+    test('Next out: one hairline between rows, and an open row\'s arrow points up', async ({ page }) => {
+        await openNext(page, 375);
+        // One hairline: the box-shadow line, and no border beside it (the two drew a 2px grey band).
+        const lines = await page.locator('#trNext .tr-next-row + .tr-next-row, .tr-next-live').evaluateAll(els => els.map(e => {
+            const cs = getComputedStyle(e);
+            return `${cs.borderTopWidth} ${cs.boxShadow === 'none' ? 'no line' : 'a line'}`;
+        }));
+        expect(lines.length, 'premise: rows after the first, and the live line').toBeGreaterThan(2);
+        expect([...new Set(lines)], 'each boundary').toEqual(['0px a line']);
+        const summary = page.locator('#trNext .tr-next-row summary').nth(1);
+        const arrow = () => summary.evaluate(s => { const a = getComputedStyle(s, '::after'); return `${a.transform} ${a.rotate}`; });
+        expect(await arrow(), 'closed').toBe('none none');
+        await summary.click();
+        await expect(summary.locator('xpath=..')).toHaveAttribute('open', '');
+        await expect.poll(arrow, 'open: turned a quarter, to point up, and by nothing else').toBe('none -90deg');
+    });
+
+    test('Next out: a time never runs into its destination, with larger text', async ({ page }) => {
+        for (const [width, k] of [[375, 1], [375, 1.3], [320, 1.5], [360, 1.75]]) {
+            await openNext(page, width);
+            if (k !== 1) await scaleText(page, k);
+            const hits = await page.locator('#trNext .tr-next-row summary').evaluateAll(rows => rows.flatMap(s => {
+                const t = /** @type {Element} */ (s.querySelector('.tr-next-time')), d = /** @type {Element} */ (s.querySelector('.tr-next-dest'));
+                const r = document.createRange(); r.selectNodeContents(t);
+                const over = r.getBoundingClientRect().right - d.getBoundingClientRect().left;
+                return over > 0 ? [`${t.textContent} runs ${Math.round(over)}px into ${d.textContent}`] : [];
+            }));
+            expect(hits, `${width}px, ${k} times`).toEqual([]);
+        }
+    });
+
+    test('under a mouse every control says it can be pressed, in its own colour a shade deeper, and never repaints a choice', async ({ page }, info) => {
+        test.skip(isTouchProject(info), 'hover is a fine-pointer surface');
+        await openNext(page, 1366);
+        const ground = (/** @type {import('@playwright/test').Locator} */ l) => l.evaluate(e => getComputedStyle(e).backgroundColor);
+        /** @param {string} name @param {import('@playwright/test').Locator} l */
+        const changes = async (name, l) => {
+            await expect(l, name).toBeVisible();
+            await page.mouse.move(1, 1);
+            const idle = await ground(l);
+            await l.hover();
+            await expect.poll(() => ground(l), `${name} looks the same pointed at`).not.toBe(idle);
+            // Read once the fade has finished: mid-transition two identical hovers read as two colours.
+            await l.evaluate(e => Promise.all(e.getAnimations().map(a => a.finished)));
+            return ground(l);
+        };
+        await changes('a view tab not chosen', page.locator('.tr-tabs:not(.tr-tabs--seg):not(.tr-tabs--in-card) .tr-tab[aria-pressed="false"]').first());
+        await changes('a Day tab not chosen', page.locator('.tr-tabs--seg .tr-tab[aria-pressed="false"]').first());
+        await changes('a Next out row', page.locator('#trNext .tr-next-row summary').nth(1));
+        await changes('Show more', page.locator('#trNextMore'));
+        // A chosen tab keeps its raised paper.
+        const chosen = page.locator('.tr-tabs--seg .tr-tab[aria-pressed="true"]');
+        await page.mouse.move(1, 1);
+        const paper = await ground(chosen);
+        await chosen.hover();
+        expect(await ground(chosen), 'hover repainted the chosen Day').toBe(paper);
+
+        await page.locator('[data-view="stations"]').click();
+        await findStation(page, 'amersham');
+        await changes('a station chip', page.locator('#trStationPicks .tr-pick').first());
+        await page.locator('#trStationInput').press('Enter');
+        await changes('Train by train', page.locator('#trStation .tr-route-sum').first());
+        const change = await changes('Change station', page.locator('#trStationChange'));
+        // "Show every station" is Change station's twin: it wore the retired design's grey under a mouse.
+        await page.locator('[data-view="grid"]').click();
+        await page.locator('#trPattern [data-col="0"]').click();
+        expect(await changes('Show every station', page.locator('#trGridAll')), 'the two pills that act hover alike').toBe(change);
+    });
+
+    test('paper leaves out the fold arrows and a closed "Where it stops", and prints no focus ring', async ({ page }) => {
+        await openNext(page, 1280);
+        if (!(await page.locator('#trLookupBody').evaluate(e => e.classList.contains('open')))) await page.locator('#trLookupChevron').click();
+        await page.locator('#trLookupInput').fill('Oxford');
+        await page.locator('#trLookupInput').press('Enter');
+        const stops = page.locator('#trLookupResult .tr-jr-stops');
+        await expect(stops.nth(1)).toBeAttached();
+        await stops.first().locator('summary').click();
+        await page.locator('[data-view="stations"]').click();
+        await findStation(page, 'amersham');
+        await page.locator('#trStationInput').press('Enter');
+        await page.locator('#trLookupInput').focus();
+        await page.emulateMedia({ media: 'print' });
+        const seen = await page.evaluate(() => {
+            const cs = (/** @type {string} */ sel, /** @type {string|null} */ pseudo = null) => getComputedStyle(/** @type {Element} */ (document.querySelector(sel)), pseudo);
+            const box = cs('#trLookupInput');
+            return {
+                routeArrow: cs('#trStation .tr-route-sum', '::after').content,
+                openStops: cs('#trLookupResult .tr-jr-stops[open]').display,
+                openArrow: cs('#trLookupResult .tr-jr-stops[open] > summary', '::after').content,
+                closedStops: cs('#trLookupResult .tr-jr-stops:not([open])').display,
+                ring: `${box.outlineStyle} ${box.boxShadow}`,
+            };
+        });
+        expect(seen).toEqual({ routeArrow: 'none', openStops: 'block', openArrow: 'none', closedStops: 'none', ring: 'none none' });
+        await page.emulateMedia({ media: 'screen' });
+        // Premise: on screen the same box, focused, wears its ring, and the arrows are drawn.
+        expect(await page.locator('#trLookupInput').evaluate(b => getComputedStyle(b).boxShadow)).not.toBe('none');
+        expect(await page.locator('#trStation .tr-route-sum').evaluate(s => getComputedStyle(s, '::after').content)).not.toBe('none');
     });
 });

@@ -25,7 +25,10 @@
  * fits. `hidden` has its companion rule in trains.css.
  *
  * Owned by trains-app.js, which calls `syncGridMirror` after every render: the copy is rebuilt from whatever
- * grid is on the page, and torn down when there is none.
+ * grid is on the page, and torn down when there is none. A render that left the grid as it was (trains-cards.js → `setHTML`
+ * skips an unchanged one, so its box is the same element) keeps the copy, and only asks for it to be placed again on the
+ * next frame — rebuilt, every press on the grid view cloned every head and measured the page there and then (Trains
+ * audit, 15 Dec 2026).
  */
 import { watchOverflowHint } from './overflow-hint.js';
 
@@ -43,7 +46,7 @@ let swipeFit = null;
  * @param {number} scrollWidth @param {number} clientWidth
  * @returns {number}
  */
-function sideways(left, scrollWidth, clientWidth) {
+export function sideways(left, scrollWidth, clientWidth) {
     return Math.min(Math.max(left, 0), Math.max(0, scrollWidth - clientWidth));
 }
 
@@ -52,6 +55,8 @@ function sideways(left, scrollWidth, clientWidth) {
  * @param {HTMLElement|null} host   the element the grid is rendered into (#trPattern)
  */
 export function syncGridMirror(host) {
+    const wrap = /** @type {HTMLElement|null} */ (host?.querySelector('.tr-grid-wrap') ?? null);
+    if (mirror && wrap === mirror.wrap && wrap.isConnected && mirror.stick.isConnected) { mirror.onSync(); return; }   // the same grid
     swipeFit?.disconnect();
     swipeFit = null;
     if (mirror) {
@@ -61,7 +66,6 @@ export function syncGridMirror(host) {
         mirror.stick.remove();
         mirror = null;
     }
-    const wrap = /** @type {HTMLElement|null} */ (host?.querySelector('.tr-grid-wrap') ?? null);
     swipeFit = watchOverflowHint(wrap, /** @type {HTMLElement|null} */ (host?.querySelector('.tr-grid-swipe') ?? null));
     const heads = wrap ? /** @type {HTMLElement[]} */ ([...wrap.querySelectorAll('thead th')]) : [];
     if (!wrap || heads.length < 2) return;
@@ -78,7 +82,7 @@ export function syncGridMirror(host) {
     row.className = 'tr-grid-stick-row';
     for (const th of heads.slice(1)) {
         const cell = document.createElement('div');
-        // The column's route (trains-routes.js) goes with it, so the new design colours the copy as it does the head.
+        // The column's route (trains-routes.js) goes with it, so the copy is coloured as the head is.
         if (th.dataset.route) cell.dataset.route = th.dataset.route;
         // The head's visible spans, never its button: the mirror is not a control.
         for (const span of th.querySelectorAll('span:not(.sr-only)')) cell.appendChild(span.cloneNode(true));

@@ -17,7 +17,8 @@
  * the line, so a train whose time holds but end moves is a 'terminus' change ("Will end at Aylesbury",
  * `changeLabel`); each train still says where it ends.
  *
- * THE RAILWAY DAY STARTS AT 03:00: every ordering counts minutes from 03:00 (`serviceMinutes`).
+ * THE RAILWAY DAY STARTS AT 03:00 (`RAILWAY_DAY_START_HOUR`): every ordering counts minutes from 03:00
+ * (`serviceMinutes`), and before 03:00 it is still the day before (`railwayToday`).
  */
 
 import { WEEKDAYS, runsOn } from './trains-weekdays.js';
@@ -28,8 +29,16 @@ export const MAX_SHIFT_MIN = 20;
 
 /** The largest gap between a train that stops running and a new one still read as the same train
  *  going somewhere else. Tighter than MAX_SHIFT_MIN on purpose: across routes, nothing else ties
- *  the two together. */
-export const MAX_REROUTE_MIN = 5;
+ *  the two together. Read only here (`relinkAcrossRoutes`). */
+const MAX_REROUTE_MIN = 5;
+
+/**
+ * The hour the RAILWAY day starts (see the header): 03:00. The books file the 00:01, 00:05 and 00:10 under the evening
+ * before, and no train leaves Marylebone between those and the first of the morning, so the day turns while nothing is
+ * running. The one copy: `serviceMinutes`, `railwayToday` and `londonNow` read it, and so is the Christmas rule meant to
+ * (trains-journey.js → `christmasTrain`), rather than its own `< 3`.
+ */
+export const RAILWAY_DAY_START_HOUR = 3;
 
 /**
  * Lines that run on: the onward stops' trains are this line's trains (see the header). Keyed by the
@@ -63,8 +72,9 @@ export function lineDepth(station) {
     return -1;
 }
 
-/** The hours the basic pattern is read from — the middle of the day, which the page calls DAYTIME.
- *  Never "off-peak" on screen: at a ticket office that word means a fare (v24.83). */
+/** The hours the basic pattern is read from — the middle of the day, which the page calls DAYTIME: from 10:00
+ *  UNTIL 16:00, so a train at 16:00 is not in it (`to` is the first hour outside; the page says "until", owner,
+ *  15 Dec 2026). Never "off-peak" on screen: at a ticket office that word means a fare (v24.83). */
 export const PATTERN_HOURS = Object.freeze({ from: 10, to: 16 });
 
 /** @typedef {[string, string, string, string, string]} TrainRow  [time 'HH:MM', station, route, days, stops] */
@@ -89,20 +99,17 @@ export const PATTERN_HOURS = Object.freeze({ from: 10, to: 16 });
  * @property {string} key         station + route, e.g. 'AYSH'
  * @property {string} station
  * @property {string} via         '' | 'H' | 'A'
- * @property {number} nowCount
- * @property {number} decCount
  * @property {PairedTrain[]} trains
- * @property {Record<ChangeKind, number>} tally
  */
 
 /**
- * Minutes since 03:00 — the railway day.
+ * Minutes since 03:00 — the railway day (`RAILWAY_DAY_START_HOUR`).
  * @param {string} hhmm
  * @returns {number}
  */
 export function serviceMinutes(hhmm) {
     const h = Number(hhmm.slice(0, 2)), m = Number(hhmm.slice(3, 5));
-    return (h * 60 + m - 180 + 1440) % 1440;
+    return (h * 60 + m - RAILWAY_DAY_START_HOUR * 60 + 1440) % 1440;
 }
 
 /**
@@ -179,7 +186,9 @@ const OPPOSITE_DAYS = /** @type {Readonly<Record<string, string>>} */ (Object.fr
  * Tuesday to Thursday. December has one train. Alignment pairs one of the two and leaves the other
  * "no longer runs", which is wrong: it still runs, at the December time. So a left-over train with
  * a day exception is paired to its partner's December time when the partner carries the opposite
- * exception and the gap is within MAX_SHIFT_MIN.
+ * exception and the gap is within MAX_SHIFT_MIN — the NEAREST such partner, as `foldVariantsAt` takes
+ * at a station: the first in time order made a 17:37 "17 mins earlier" onto a 17:20 while its own
+ * Tuesday-to-Thursday twin at 17:33 became December's 17:33 (Trains audit, 15 Dec 2026).
  *
  * @param {PairedTrain[]} trains  one route, aligned
  * @returns {PairedTrain[]}
@@ -187,8 +196,9 @@ const OPPOSITE_DAYS = /** @type {Readonly<Record<string, string>>} */ (Object.fr
 export function foldWeekdayVariants(trains) {
     return trains.map((t) => {
         if (t.kind !== 'gone' || !OPPOSITE_DAYS[t.days] || !t.now) return t;
-        const partner = trains.find(p => p.days === OPPOSITE_DAYS[t.days] && p.now && p.dec
-            && Math.abs(serviceMinutes(/** @type {string} */ (p.dec)) - serviceMinutes(/** @type {string} */ (t.now))) <= MAX_SHIFT_MIN);
+        const away = (/** @type {PairedTrain} */ p) => Math.abs(serviceMinutes(/** @type {string} */ (p.dec)) - serviceMinutes(/** @type {string} */ (t.now)));
+        const partner = trains.filter(p => p.days === OPPOSITE_DAYS[t.days] && p.now && p.dec && away(p) <= MAX_SHIFT_MIN)
+            .sort((a, b) => away(a) - away(b))[0];
         if (!partner) return t;
         const shift = serviceMinutes(/** @type {string} */ (partner.dec)) - serviceMinutes(t.now);
         return { ...t, dec: partner.dec, decTo: partner.decTo, shift, kind: shift === 0 ? 'same' : shift > 0 ? 'later' : 'earlier' };
@@ -254,8 +264,10 @@ const byService = (rows) => [...rows].sort((x, y) => serviceMinutes(x[0]) - serv
 const stopCodes = (row) => (row?.[4] ?? '').split(' ').filter(Boolean).map(s => s.slice(0, 3));
 
 /**
- * Every route on one day and direction, compared. Busiest December route first; a route that
- * stops altogether sorts by its current count instead, so it is not buried.
+ * Every route on one day and direction, compared: each route's trains paired (`alignTimes`), and a train that left
+ * one route paired with one new on another (`relinkAcrossRoutes`). The routes come in the order the rows first name
+ * them; every reader flattens them (trains-render.js → the lookup, trains-stations.js → `stationTrains`), so no
+ * order and no count is kept here for a reader that does not exist (Trains audit, 15 Dec 2026).
  *
  * @param {TrainRow[]} nowRows
  * @param {TrainRow[]} decRows
@@ -279,11 +291,7 @@ export function compareRoutes(nowRows, decRows) {
         const trains = foldWeekdayVariants(alignTimes(byService(now), byService(dec))).map(t =>
             (t.kind === 'same' || t.kind === 'earlier' || t.kind === 'later') && t.nowTo && t.decTo && t.nowTo !== t.decTo
                 ? { ...t, kind: /** @type {ChangeKind} */ ('terminus') } : t);
-        return {
-            key, station: line?.station ?? sample[1], via: line?.via ?? sample[2],
-            nowCount: now.length, decCount: dec.length, trains,
-            tally: /** @type {Record<ChangeKind, number>} */ ({ same: 0, earlier: 0, later: 0, new: 0, gone: 0, rerouted: 0, terminus: 0 }),
-        };
+        return { key, station: line?.station ?? sample[1], via: line?.via ?? sample[2], trains };
     });
     // Two trains on different routes are one train going somewhere else only if they share a stop
     // beyond Marylebone. Coming back, two DIFFERENT trains reach Marylebone within minutes of each
@@ -300,8 +308,7 @@ export function compareRoutes(nowRows, decRows) {
         const [a, b] = rowsOf(gone, fresh).map(stopCodes);
         return !a.length || !b.length || a.some(c => b.includes(c));
     }, (gone, fresh, atLondon) => Math.min(atLondon, sharedStopsGap(...rowsOf(gone, fresh))));
-    for (const r of compared) for (const t of r.trains) r.tally[t.kind]++;
-    return compared.sort((x, y) => Math.max(y.decCount, y.nowCount) - Math.max(x.decCount, x.nowCount) || x.key.localeCompare(y.key));
+    return compared;
 }
 
 /**
@@ -336,7 +343,7 @@ function sharedStopsGap(a, b) {
  *   given the gap at Marylebone — `compareRoutes` takes the smaller of that and the gap where they share stops
  *   (`sharedStopsGap`); Marylebone's alone without it
  */
-export function relinkAcrossRoutes(routes, samePath = () => true, gapOf = (gone, fresh, atLondon) => atLondon) {
+function relinkAcrossRoutes(routes, samePath = () => true, gapOf = (gone, fresh, atLondon) => atLondon) {
     const gone = [], fresh = [];
     for (const r of routes) {
         for (const t of r.trains) {
@@ -429,9 +436,13 @@ export function parseTypedTime(text) {
  * NOW, ON A LONDON CLOCK, WHATEVER THE DEVICE IS SET TO (v27.61): a phone set to Paris answered with the
  * 18:30 where London's gave the 17:30. A Date whose LOCAL fields are London's wall clock (`londonDate`,
  * `londonClock`, via `Intl` Europe/London); only its fields are read, never its time value.
- * One hour a year cannot be held exactly: when the device's OWN zone skips forward (Paris: last Sunday of March; New
- * York/LA: second Sunday of March) while London reads 02:00–02:59, the time is held at the last minute before the
- * device's gap — the railway day stays London's. A device on London time is never affected.
+ * One hour a year cannot be held exactly: when the device's OWN zone skips forward while London's clock reads a time
+ * that does not exist on the device, the railway day still follows London's. Where London reads before 03:00 (Paris:
+ * last Sunday of March, at 02:00–02:59; New York/LA: second Sunday of March) the time is held at the last minute before
+ * the device's gap, still the night before; where London reads 03:00 or later (Athens, Helsinki, Kyiv, Bucharest, Sofia
+ * skip 03:00–03:59 on the last Sunday of March, London's 03:00–03:59 that morning) it goes on to the first minute after
+ * it, as the railway day has already turned — held back, it was 02:59, Saturday's timetable all that hour (Trains
+ * audit, 15 Dec 2026). A device on London time is never affected.
  * @param {number|Date} [at]  the instant, now by default
  * @returns {Date}
  */
@@ -439,9 +450,11 @@ export function londonNow(at = Date.now()) {
     const d = londonDate(at);
     const [h, m] = londonClock(at).split(':').map(Number);
     d.setHours(h, m, new Date(at).getSeconds(), 0);
-    // In the device's gap (the header) the Date lands an hour on, past 03:00, and the railway day turned early (external
-    // review, 3 Dec 2026).
-    if (d.getHours() !== h) d.setTime(d.getTime() - (d.getMinutes() + 1) * 60_000);
+    // In the device's gap (the header) the Date lands an hour on: before 03:00 London, past the railway day's turn, which
+    // came early (external review, 3 Dec 2026) — held back to the gap's last minute; from 03:00, left after the gap, on
+    // the side of the turn London is on. The minutes are taken off whole, so the hour stays the gap's end.
+    if (d.getHours() !== h && h < RAILWAY_DAY_START_HOUR) d.setTime(d.getTime() - (d.getMinutes() + 1) * 60_000);
+    else if (d.getHours() !== h) d.setTime(d.getTime() - d.getMinutes() * 60_000);
     return d;
 }
 
@@ -457,7 +470,7 @@ export function londonNow(at = Date.now()) {
  */
 export function railwayToday(now = londonNow()) {
     const d = new Date(now);
-    if (d.getHours() < 3) d.setDate(d.getDate() - 1);
+    if (d.getHours() < RAILWAY_DAY_START_HOUR) d.setDate(d.getDate() - 1);
     return d;
 }
 
@@ -531,7 +544,7 @@ export function changeLabel(t, stations = {}, dir = 'dep', { started = false, wi
                 : (started ? `Now ends at ${name}` : `Will end at ${name}`);
             return t.shift && withTime ? `${what}, ${t.dec}` : moved(what);
         }
-        default: {
+        case 'rerouted': {
             const o = /** @type {NonNullable<PairedTrain['other']>} */ (t.other);
             if (here && t.side !== 'new' && o.station === here) return moved(endsHere());
             const where = routeName(stations, o.station, o.via);
@@ -539,7 +552,21 @@ export function changeLabel(t, stations = {}, dir = 'dep', { started = false, wi
             const verb = dir === 'dep' ? (started ? 'Now runs to' : 'Will run to') : (started ? 'Now comes from' : 'Will come from');
             return t.shift && withTime ? `${verb} ${where}, ${o.time}` : moved(`${verb} ${where}`);
         }
+        // Every kind is named above. A new ChangeKind fails the typecheck here (`unworded` takes `never`) — it once fell
+        // into the rerouted words and would have thrown on a train with no `other` (Trains audit, 15 Dec 2026).
+        default: return unworded(t.kind);
     }
+}
+
+/**
+ * The words for a change kind `changeLabel` does not know: none, rather than a reroute's sentence about no other train.
+ * Its parameter is `never`, so only a kind the switch forgot can reach it, and the typecheck names that kind.
+ * @param {never} kind
+ * @returns {string}
+ */
+function unworded(kind) {
+    console.error(`changeLabel: no words for the change kind "${String(kind)}"`);
+    return '';
 }
 
 /**

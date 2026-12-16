@@ -511,8 +511,9 @@ export function initCalendarNotices({ after } = {}) {
     // offered — the record outlives the notice by months (`reviseArchivedNotice`).
     // The two New link records name the pill as it has been labelled since v27.15 ("🔁 New CEA Link"); the
     // Great Central record says Marylebone OPENED in 1899, as its notice does (its first day said "built").
-    // The team record no longer says where its button is: it is read in either design.
-    for (const record of [TIMETABLE_SOON_RECORD, TIMETABLE_COUNTDOWN_RECORD, NEWLINK_RECORD, NEWLINK_VOTE_RECORD, NEWLINK_VOTE_OPEN_RECORD, GREAT_CENTRAL_RECORD, TEAM_RECORD]) reviseArchivedNotice(record);
+    // The team record no longer says where its button is: it is read in either design. The launch record's title says the
+    // timetable STARTED (owner, 15 Dec 2026): it shared the timetable notice's title, two rows with one name.
+    for (const record of [TIMETABLE_SOON_RECORD, TIMETABLE_COUNTDOWN_RECORD, TIMETABLE_LAUNCH_RECORD, NEWLINK_RECORD, NEWLINK_VOTE_RECORD, NEWLINK_VOTE_OPEN_RECORD, GREAT_CENTRAL_RECORD, TEAM_RECORD]) reviseArchivedNotice(record);
     if (!lsAvailable()) return;
     if (after) _after = Promise.resolve(after).catch(() => {});
     // Asked for by address ("Read in full" on another page) — after the IIFEs below have built each lightbox, which

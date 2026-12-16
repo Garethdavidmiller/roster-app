@@ -41,8 +41,24 @@ const SHORT_FORMS = /** @type {Readonly<Record<string, readonly string[]>>} */ (
     great: ['gt'], street: ['st'], upon: ['on'],
 });
 
-/** A name or a query as the words a person types: lower case, "&" as "and", no apostrophes or hyphens. */
-const words = (/** @type {string} */ s) => s.toLowerCase().replace(/&/g, ' and ').replace(/['’.]/g, '').split(/[\s-]+/).filter(Boolean);
+/**
+ * A name or a query as the words a person types: lower case, "&" as "and", an apostrophe or full stop inside a word
+ * dropped ("king's" is "kings", "st." is "st"), and EVERY OTHER MARK that is not a letter or a digit a gap between words
+ * — a hyphen, a slash, a comma, a colon. Only the first two were taken out, so "denham:" stayed one word no name began
+ * with, and Enter opened Haddenham & Thame Parkway, whose run-together name holds "denham" (the Trains audit, 15 Dec 2026).
+ * @param {string} s
+ * @returns {string[]}
+ */
+const words = (s) => s.toLowerCase().replace(/&/g, ' and ').replace(/['’‘`.]/g, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+/**
+ * A name as the words to compare WHOLE — `words`, joined by single spaces: "Haddenham & Thame Parkway" and
+ * "haddenham and thame parkway:" are both "haddenham and thame parkway". The one copy: the station box (`matchStations`,
+ * `townStations`) and Find a train (trains-question.js → `findStation`) compare names through it.
+ * @param {string} s
+ * @returns {string}
+ */
+export const nameWords = (s) => words(s).join(' ');
 
 /**
  * Stations whose name matches what was typed, the way people type one: "wyc", "moor st", "gerrards x",
@@ -59,10 +75,11 @@ const words = (/** @type {string} */ s) => s.toLowerCase().replace(/&/g, ' and '
  * @returns {string[]}
  */
 export function matchStations(stations, typed, n = 6, prefer = []) {
-    const q = typed.trim().toLowerCase();
-    const qWords = words(q);
+    const qWords = words(typed);
     // Nothing but punctuation is nothing typed: an empty word list "matches" every name.
     if (!qWords.length) return [];
+    // The query as its words, so a mark typed after it ("wyc.", "denham:") is never part of the code or the fragment.
+    const q = qWords.join(' ');
     const compact = q.replace(/[^a-z]/g, '');
     /** @type {{ crs: string, name: string, rank: number, whole: boolean }[]} */
     const hits = [];
@@ -85,7 +102,7 @@ export function matchStations(stations, typed, n = 6, prefer = []) {
             : inOrder ? 2
             : compact.length >= 2 && initials.includes(compact) ? 3
             : compact.length >= 4 && runTogether.some(f => f.includes(compact)) ? 4
-            : q.length >= 3 && words(name).join(' ').includes(q) ? 4      // "hw" is in SmetHWick; a fragment needs three letters
+            : q.length >= 3 && nameWords(name).includes(q) ? 4      // "hw" is in SmetHWick; a fragment needs three letters
             : -1;
         return rank;
     };
@@ -99,7 +116,7 @@ export function matchStations(stations, typed, n = 6, prefer = []) {
             if (found < 0) continue;
             const r = found + (known === name ? 0 : 0.5);
             if (rank < 0 || r < rank) rank = r;
-            if (words(known).join(' ') === qWords.join(' ')) whole = true;
+            if (nameWords(known) === q) whole = true;
         }
         if (rank >= 0) hits.push({ crs, name, rank, whole });
     }
@@ -134,7 +151,7 @@ export function townStations(stations, typed) {
     const found = all.map(s => ({ ...s, town: s.names.map(opening).find(Boolean) })).filter(s => s.town);
     const town = found[0]?.town;
     // One town, shared by two stations or more, and no station's whole name: "ayl" opens Aylesbury, a station of its own.
-    if (found.length < 2 || found.some(s => s.town !== town) || all.some(s => s.names.some(n => words(n).join(' ') === town))) return [];
+    if (found.length < 2 || found.some(s => s.town !== town) || all.some(s => s.names.some(n => nameWords(n) === town))) return [];
     return found.sort((a, b) => a.name.localeCompare(b.name)).map(s => s.crs);
 }
 

@@ -115,7 +115,7 @@ test('the list itself: no question twice, every code a station, every field a va
         assert.ok(['after', 'arriveAfter', 'by', 'leaveBy', 'guess', ''].includes(row.cue), `“${row.ask}”: cue`);
         assert.ok(row.time === null || /^([01]\d|2[0-3]):[0-5]\d$/.test(row.time), `“${row.ask}”: time is 'HH:MM' or null`);
         assert.ok(row.asked === undefined || /^([01]\d|2[0-3]):[0-5]\d$/.test(row.asked), `“${row.ask}”: asked is 'HH:MM'`);
-        assert.ok(row.day === undefined || /^(today|tonight|tomorrow|(mon|tues|wednes|thurs|fri|satur|sun)day)$/.test(row.day), `“${row.ask}”: day`);
+        assert.ok(row.day === undefined || /^(today|tonight|tomorrow|(mon|tues|wednes|thurs|fri|satur|sun)day|(\d{4}-)?\d\d-\d\d)$/.test(row.day), `“${row.ask}”: day`);
         assert.ok(row.first === undefined || row.first === 'none' || /^\d\d:\d\d$/.test(row.first), `“${row.ask}”: first`);
         assert.ok(row.known === undefined || ['wrong', 'gap'].includes(row.known), `“${row.ask}”: known`);
         assert.ok(row.known !== 'wrong' || row.note, `“${row.ask}”: a known fault says what is wrong`);
@@ -128,7 +128,8 @@ test('the list itself: no question twice, every code a station, every field a va
 // 23:45 (external review, 3 Dec 2026), and "10 then 5" as "10 5", 13:05. A guess comes back as "after", the reading it took.
 test('every question asked again through a station chip keeps its reading', () => {
     /** @param {ReturnType<typeof parseQuestion>} q */
-    const key = (q) => [q.time, q.cue === 'guess' ? 'after' : q.cue, q.dir, q.day, q.last, q.first, q.either, q.half].join(' | ');
+    // `unclear` too, as the generated test's key has it: an unclear question must come back unclear (Trains audit, 15 Dec 2026).
+    const key = (q) => [q.time, q.cue === 'guess' ? 'after' : q.cue, q.dir, q.day, q.last, q.first, q.either, q.unclear, q.half].join(' | ');
     /** @type {string[][]} */
     const wrong = [];
     for (const row of QUESTIONS) {

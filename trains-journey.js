@@ -24,7 +24,7 @@
  * A TIME TYPED IN THE SMALL HOURS IS THE NEXT ONE TO COME (`journeyDateAt`); "today"/"tomorrow" count from the calendar.
  */
 
-import { serviceMinutes, timetablePhase, dateWords, routeKey, LINES, railwayToday } from './trains-change.js';
+import { serviceMinutes, timetablePhase, dateWords, routeKey, LINES, railwayToday, RAILWAY_DAY_START_HOUR } from './trains-change.js';
 import { callsOf, parseStops } from './trains-stations.js';
 import { WEEKDAYS, runsOn } from './trains-weekdays.js';
 import { DAY_NAMES_FULL } from './date-format.js';
@@ -37,7 +37,9 @@ import { DAY_NAMES_FULL } from './date-format.js';
 /**
  * The date a question's day names, or null for none / today ("today", "tonight" — kind from `dayKindAsked`):
  * "tomorrow" is the calendar's next date; a weekday the next date that is one (today, when today is — but "next
- * Wednesday" asked on a Wednesday is a week on: `next`).
+ * Wednesday" asked on a Wednesday is a week on: `next`). A DATE TYPED (trains-question.js → `takeDates`; owner, 15 Dec 2026):
+ * 'YYYY-MM-DD' is that date, and 'MM-DD' the next time it comes round on the calendar, today included — "5 January" asked in
+ * December is next year's, and "29 February" the next leap year's. A date past the books says so (`journey` → `beyond`).
  * @param {string} day  `Question.day` (trains-question.js)
  * @param {Date} now
  * @param {boolean} [next]  the day was said with "next" before it (`Question.dayText`)
@@ -45,6 +47,17 @@ import { DAY_NAMES_FULL } from './date-format.js';
  */
 export function dayDate(day, now, next = false) {
     if (day === 'tomorrow') return addDays(now, 1);
+    const typed = /^(?:(\d{4})-)?(\d\d)-(\d\d)$/.exec(day);
+    if (typed) {
+        const [m, d] = [Number(typed[2]), Number(typed[3])];
+        const on = (/** @type {number} */ y) => new Date(y, m - 1, d, 12);
+        if (typed[1]) return on(Number(typed[1]));
+        // The first year from this one whose date is real ("29 February") and not yet gone. Eight years hold a leap day.
+        for (let y = now.getFullYear(); y < now.getFullYear() + 8; y++) {
+            if (on(y).getMonth() === m - 1 && isoDate(on(y)) >= isoDate(now)) return on(y);
+        }
+        return null;   // no such date: trains-question.js reads none (`dateDay`)
+    }
     const k = DAY_NAMES_FULL.findIndex(d => d.toLowerCase() === day);
     return k < 0 ? null : addDays(now, (k - now.getDay() + 7) % 7 || (next ? 7 : 0));
 }
@@ -67,7 +80,13 @@ export function railwayDateAsked(day, time, now, next = false) {
     const date = dayDate(day, now, next);
     if (!date || !time || Number(time.slice(0, 2)) >= 3) return date;
     const before = addDays(date, -1);
-    return isoDate(before) < isoDate(railwayToday(now)) ? addDays(before, 7) : before;
+    if (isoDate(before) >= isoDate(railwayToday(now))) return before;
+    // Gone: a weekday's small hours are next week's; a date's, the next time the date comes round (`dayDate`) — and one
+    // typed with its year is that date's, as asked.
+    if (/^\d{4}-/.test(day)) return before;
+    if (!/^\d\d-\d\d$/.test(day)) return addDays(before, 7);
+    const again = dayDate(day, addDays(date, 1));
+    return again && addDays(again, -1);
 }
 
 /**
@@ -130,7 +149,7 @@ export function journeyDate(today, kind) {
  */
 export function christmasTrain(date, dep) {
     const christmas = (/** @type {Date} */ d) => d.getMonth() === 11 && d.getDate() === 25;
-    return christmas(date) || (!!dep && Number(dep.slice(0, 2)) < 3 && christmas(addDays(date, 1)));
+    return christmas(date) || (!!dep && Number(dep.slice(0, 2)) < RAILWAY_DAY_START_HOUR && christmas(addDays(date, 1)));
 }
 
 /**
@@ -154,11 +173,12 @@ const clockOf = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getM
 export const nightEnd = (t) => !!t && /^0[34]:/.test(t);
 /**
  * A deadline in railway minutes. One from 03:00 to 04:59 is the night's END, counted past the railway day's 1440, unless
- * it is still to come this morning: asked at 04:00, "by 04:30" is half an hour away, and no train makes it.
- * @param {string} t @param {string|null} [from]  the clock time asked at, on the deadline's own railway day
+ * it is still to come this morning: asked at 04:00, "by 04:30" is half an hour away, and no train makes it. 03:00 itself is
+ * always the night's end, even asked at 03:00: the railway day starts then, so nothing gets there by it this morning.
+ * @param {string} t @param {string|null} [from]  the clock time asked at, on the deadline's own railway day; null for none
  */
-export const deadlineMinutes = (t, from = null) => nightEnd(t) && (!from || serviceMinutes(t) < serviceMinutes(from))
-    ? 1440 + serviceMinutes(t) : serviceMinutes(t) || 1440;
+export const deadlineMinutes = (t, from = null) => nightEnd(t) && (!from || serviceMinutes(t) < serviceMinutes(from) || serviceMinutes(t) === 0)
+    ? 1440 + serviceMinutes(t) : serviceMinutes(t);
 /**
  * The date a journey is answered for from the clock and the typed time (the header's "small hours"). Outside
  * 00:00–03:00, or with no time, `journeyDate` on the railway day. In the small hours a typed time already
@@ -182,7 +202,7 @@ export const deadlineMinutes = (t, from = null) => nightEnd(t) && (!from || serv
  */
 export function journeyDateAt(now, kind, at, by = false, deadline = by) {
     const today = railwayToday(now);
-    if (!at || (!by && (isoDate(today) === isoDate(now) || Number(at.slice(0, 2)) < 3))
+    if (!at || (!by && (isoDate(today) === isoDate(now) || Number(at.slice(0, 2)) < RAILWAY_DAY_START_HOUR))
         || (by && deadline ? deadlineMinutes(at, clockOf(now)) : serviceMinutes(at)) >= serviceMinutes(clockOf(now))) return journeyDate(today, kind);
     const coming = addDays(today, 1);
     return kind === dayKindOf(today) ? coming : journeyDate(coming, kind);
@@ -272,6 +292,9 @@ export function viaMatters(rows, crs) {
 /** How many trains an answer lists: the first, then the next alternatives. */
 export const JOURNEY_TRAINS = 3;
 
+/** When the railway day starts: a question with no clock looks from here (`serviceMinutes` counts from it). */
+const DAY_START = '03:00';
+
 /**
  * @typedef {object} JourneyDay
  * @property {Date} date
@@ -318,7 +341,7 @@ export function journey({ crs, at, date, timetables, dates, count = JOURNEY_TRAI
     const leaves = !by && leaveBy;   // the deadline is when the train leaves, not when it gets there
     const arrival = !deadline && arriveAfter && at ? at : null;   // the earliest it may get there
     const latest = last && !deadline;   // the day's last trains: the last first
-    const start = (deadline || latest || arrival) && leaving ? leaving : '03:00';
+    const start = (deadline || latest || arrival) && leaving ? leaving : DAY_START;
     /** @returns {JourneyDay} */
     const on = (/** @type {Date} */ d, /** @type {string} */ from, /** @type {number} */ n, /** @type {string|null} */ until, desc = false, /** @type {string|null} */ reach = null) => {
         const timetable = timetableOn(d, dates);
@@ -333,7 +356,9 @@ export function journey({ crs, at, date, timetables, dates, count = JOURNEY_TRAI
         const missing = all.some(t => !t.dep || ((until && !leaves) || reach) && !t.arrives) ? 'times' : null;
         // Within the deadline. 03:00–04:59 is the railway day's END as a deadline, never its start (`nightEnd`): "by 3am" once
         // took no train at all, and "by 4am" did until the Trains audit of 4 December 2026.
-        const done = (/** @type {Departure} */ t) => mins(leaves ? t.dep : t.arrives) <= deadlineMinutes(/** @type {string} */ (until), from === '03:00' ? null : from);   // '03:00': the day's start, no clock
+        // Asked at the clock `leaving` — never a time read off `from`: at exactly 03:00 the day's start looked like no clock at all,
+        // and "by 4am" offered tonight's last trains there, where at 03:01 it said none (Trains audit, 15 Dec 2026).
+        const done = (/** @type {Departure} */ t) => mins(leaves ? t.dep : t.arrives) <= deadlineMinutes(/** @type {string} */ (until), leaving);
         const trains = missing || timetable.ended ? []
             : reach ? all.filter(t => mins(t.dep) >= serviceMinutes(from) && serviceMinutes(t.arrives ?? '') >= serviceMinutes(reach))
                 .sort((a, b) => (desc ? -1 : 1) * (serviceMinutes(a.arrives ?? '') - serviceMinutes(b.arrives ?? ''))).slice(0, n)
@@ -344,12 +369,12 @@ export function journey({ crs, at, date, timetables, dates, count = JOURNEY_TRAI
         return { ...base, trains, total: all.length, via: viaMatters(rows, crs), missing, leafFall: leaf };
     };
     // The last trains leave at or after the time asked and, today, from now: the later of the two.
-    const from = deadline || arrival ? start : latest && at && serviceMinutes(at) > serviceMinutes(start) ? at : latest ? start : at ?? '03:00';
+    const from = deadline || arrival ? start : latest && at && serviceMinutes(at) > serviceMinutes(start) ? at : latest ? start : at ?? DAY_START;
     const day = on(date, from, count, deadline, latest, arrival);
     const later = deadline && day.total ? on(date, start, 1, null) : null;   // a deadline missed: the next train to leave that day
     const next = day.trains.length || day.missing || day.beyond ? null
         : later?.trains.length ? later
-        : on(addDays(date, 1), '03:00', 1, null, latest);
+        : on(addDays(date, 1), DAY_START, 1, null, latest);
     return { ...day, at, dir, by: !!deadline && !leaves, leaveBy: !!deadline && leaves, arriveAfter: !!arrival, last: latest,
         leaving: deadline || latest || arrival ? leaving : null, next };
 }

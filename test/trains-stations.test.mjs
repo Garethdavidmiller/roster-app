@@ -19,9 +19,9 @@ import {
     stationView, stoppingGrid, orderStations, pairColumns,
     boardingTime, stationTrains, stopChanges, stationBands,
 } from '../trains-stations.js';
-import { busiestStations, matchStations } from '../trains-station-search.js';
+import { busiestStations, matchStations, nameWords, searchOrder, townStations } from '../trains-station-search.js';
 import { aRealDay, runsOn, onWeekday, weekdayGroups, weekdayWords, onWeekdayWords, daysCode, WEEKDAYS, REAL_DAY } from '../trains-weekdays.js';
-import { verdictFor, minutesWords, hourWords, hourNote, rateWords, balanceFacts, EDGE_SHIFT_MIN, JOURNEY_SHIFT_MIN } from '../trains-verdict.js';
+import { verdictFor, minutesWords, hourWords, hourNote, hourCount, rateWords, balanceFacts, minutesMoved, EDGE_SHIFT_MIN, JOURNEY_SHIFT_MIN } from '../trains-verdict.js';
 import { headlineChanges } from '../trains-headlines.js';
 import { renderHeadlines, renderStation, renderGrid, endWords, renderLookup as renderLookupHtml, renderTotals, renderLastTrains, renderPicks,
     leadWords, changesTitle, renderFurtherChanges, signInAbout, HEADLINES_SHOWN, partialStopsNote, wholeNameHtml, wholeNamesHtml } from '../trains-render.js';
@@ -81,6 +81,21 @@ describe('knowing December without its stops', () => {
         assert.equal(knowableWithoutStops(now, 'HWY'), false);
     });
 
+    test('further along the SAME line is knowable; short of it, or on another line, is not', () => {
+        // Snow Hill: a Stourbridge train calls there and ends further along the Moor Street line, so December's count of
+        // the trains ending at Snow Hill or beyond is its whole service.
+        assert.equal(knowableWithoutStops([row('10:36', 'SBJ', '', '', 'BMO1215 BSW1220 SBJ1250')], 'BSW'), true);
+        // A train that called at Snow Hill but ends back at Moor Street (no such train is printed) ends SHORT of it: a
+        // December count of the trains ending there would miss it.
+        assert.equal(knowableWithoutStops([row('10:36', 'BMO', '', '', 'BSW1210 BMO1215')], 'BSW'), false);
+        // A line's own station is passed by its onward trains, which end further along: Moor Street is knowable.
+        assert.equal(knowableWithoutStops([row('10:36', 'SBJ', '', '', 'BMO1215 BSW1220 SBJ1250')], 'BMO'), true);
+        // The Parkway is on the Amersham line, Snow Hill on Moor Street's: the line must be the station's own.
+        assert.equal(knowableWithoutStops([row('10:27', 'AVP', '', '', 'BSW1100 AYS1130 AVP1135')], 'BSW'), false);
+        // A station on no line is knowable only when every train calling there ends there.
+        assert.equal(knowableWithoutStops([row('10:06', 'OXF', '', '', 'OXF1112')], 'OXF'), true);
+    });
+
     test('once every December row carries its stops, every station is known', () => {
         const now = [row('10:06', 'OXF', '', '', 'GER1028 OXF1112')];
         assert.equal(decemberKnown(now, [row('10:08')], 'GER'), false);
@@ -133,6 +148,28 @@ describe('summarise — one station in numbers people already use', () => {
         assert.equal(s.last, '00:10', 'the railway day ends after midnight');
         assert.equal(s.fastest, 10, 'the 10:40 reaches Oxford at 10:50');
         assert.equal(summarise(rows, 'GER', 'dep').total, 7);
+    });
+
+    // DAYTIME MEANS 10:00 UNTIL 16:00 (owner, 15 Dec 2026): a train at 16:00 is outside it, in every figure it feeds.
+    test('daytime runs until 16:00: a 16:xx train is in the day\'s count, never the daytime\'s', () => {
+        const rows = [...hourly(6, 'OXF', ['OXF']), row('16:00', 'OXF', '', '', 'OXF1640'), row('16:06', 'OXF', '', '', 'OXF1650')];
+        const s = summarise(rows, 'OXF', 'dep');
+        assert.equal(s.total, 8);
+        assert.equal(s.daytime, 6);
+        assert.deepEqual(s.hourCounts, [1, 1, 1, 1, 1, 1]);
+        assert.deepEqual(s.minutes, [6]);
+        // …and 10:00 itself is inside it.
+        assert.equal(summarise([row('10:00', 'OXF'), row('09:59', 'OXF')], 'OXF', 'dep').daytime, 1);
+    });
+
+    // A minute past the hour is the station's when it repeats in MOST daytime hours: four of six, never three.
+    test('a minute that repeats in half the hours is not a minute past the hour; in more than half it is', () => {
+        const at = (/** @type {number[]} */ hours, /** @type {number} */ m) => hours.map(h => row(`${h}:${String(m).padStart(2, '0')}`, 'OXF', '', '', `OXF${h}59`));
+        assert.deepEqual(summarise([...at([10, 11, 12], 6), ...at([13, 14, 15], 9)], 'OXF', 'dep').minutes, []);
+        assert.deepEqual(summarise([...at([10, 11, 12, 13], 6), ...at([14, 15], 9)], 'OXF', 'dep').minutes, [6]);
+        // The grid's column has the same bar: three hours of six is not a column.
+        assert.deepEqual(stoppingGrid([...at([10, 11, 12], 6), ...at([13, 14, 15], 9)]).columns, []);
+        assert.deepEqual(stoppingGrid([...at([10, 11, 12, 13], 6), ...at([14, 15], 9)]).columns.map(c => [c.minute, c.hours]), [[6, 4]]);
     });
 
     test('no known stop times means no journey figure, never a guess', () => {
@@ -237,7 +274,16 @@ describe('finding a station', () => {
         assert.equal(w(1, [1, 1, 1, 1, 0, 0]), '1 (none in some hours)');
         assert.equal(w(null, [3, 3, 2, 2, 1, 1]), '1 to 3');
         assert.equal(w(null, [1, 0, 1, 0, 1, 0]), '1 every 2 hours');
-        assert.equal(w(0, [0, 0, 0, 0, 0, 0]), '0');
+        // No train is "none" wherever a count is said, as `hourNote` says it (owner, 15 Dec 2026): the real books have
+        // "none (1 in one hour)" at Sudbury & Harrow Road and "none to 2" at South Ruislip, weekdays coming back.
+        const real = (/** @type {string} */ crs) => hourWords(summarise(TIMETABLES.dec.SX.arr, crs, 'arr'));
+        assert.deepEqual([real('SUD'), real('SRU')], ['none (1 in one hour)', 'none to 2']);
+        assert.equal(w(0, [0, 0, 0, 0, 0, 0]), 'none');
+        assert.equal(w(0, [0, 0, 0, 0, 0, 1]), 'none (1 in one hour)');
+        assert.equal(w(0, [0, 0, 0, 0, 2, 1]), 'none (1 or 2 in some hours)');
+        assert.equal(w(null, [0, 0, 1, 1, 2, 2]), 'none to 2');
+        assert.equal(hourCount(0), 'none');
+        assert.equal(hourCount(3), '3');
         assert.equal(hourNote(/** @type {any} */ ({ typical: 2, hourCounts: [2, 2, 2, 2, 1, 1], hourRange: [1, 2] })), '1 in some hours');
         assert.equal(hourNote(/** @type {any} */ ({ typical: 2, hourCounts: [2, 2, 2, 2, 2, 2], hourRange: [2, 2] })), '');
         assert.equal(hourNote(/** @type {any} */ ({ typical: null, hourCounts: [3, 3, 2, 2, 1, 1], hourRange: [1, 3] })), '');
@@ -251,6 +297,21 @@ describe('finding a station', () => {
         assert.equal(r(null, [1, 3]), '1 to 3 an hour');
         assert.equal(r(null, [0, 1]), 'about 1 every 2 hours');
         assert.equal(r(0, [0, 0]), 'none in the daytime');
+        // Most hours with none and a few with a train: the real books' Saturday Hatton and Lapworth coming back.
+        assert.equal(r(0, [0, 1]), 'hardly any');
+        assert.equal(r(0, [0, 2], true), 'hardly any');
+        assert.equal(r(null, [0, 2]), 'none to 2 an hour');
+        assert.equal(r(null, [0, 2], true), 'none to 2');
+    });
+
+    test('minutesMoved: the same number of regular minutes on both sides, and different ones', () => {
+        const m = (/** @type {number[]} */ a, /** @type {number[]} */ b) => minutesMoved(/** @type {any} */ ({ minutes: a }), /** @type {any} */ ({ minutes: b }));
+        assert.equal(m([6], [10]), true);
+        assert.equal(m([6, 36], [10, 40]), true);
+        assert.equal(m([6], [6]), false, 'the same minutes have not moved');
+        assert.equal(m([13, 39], [39]), false, 'one minute only wobbling is not a move: the lists differ in length');
+        assert.equal(m([], []), false, 'no regular minute either side');
+        assert.equal(m([], [10]), false);
     });
 
     test('minutes past the hour read as a person says them', () => {
@@ -396,6 +457,69 @@ describe('headlineChanges — what you will be asked about', () => {
         assert.deepEqual(passes.map(h => h.crs), ['AYS']);
     });
 
+    // A HEADLINE LEADS WITH THE CARD'S FIRST FACT (owner, 15 Dec 2026): the daytime hour, then the trains a day, then the
+    // minutes past the hour. Ranked by score, "leave at :10 past the hour" (60) led a line whose card opened "2 more trains
+    // a day" (40 + 2) — the list and the card it opens told the colleague different first things.
+    test('a headline leads in the station card\'s order: the hour, then the count, then the minutes', () => {
+        const now = hourly(6, 'OXF', ['OXF']);
+        const dec = [...hourly(10, 'OXF', ['OXF']), row('07:00', 'OXF', '', '', 'OXF0750'), row('08:00', 'OXF', '', '', 'OXF0850')];
+        const [h] = headlineChanges(now, dec, STATIONS);
+        assert.equal(h.text, '2 more trains a day to Oxford (8, was 6); leave at :10 past the hour (was :06)');
+        assert.equal(h.lead, '2 more trains a day to Oxford');
+        assert.equal(h.chip, '+2 a day');
+        assert.match(stationView(now, dec, 'OXF', 'dep').verdict.text, /^2 more trains a day/, 'and the card opens with the same fact');
+        // The daytime hour leads however big the count: "Fewer in the daytime" over 45 more a day, as the card says it.
+        const evening = Array.from({ length: 45 }, (_, i) => row(`${16 + Math.floor(i / 6)}:${String(5 + 9 * (i % 6)).padStart(2, '0')}`, 'OXF', '', '', 'OXF2359'));
+        const busy = headlineChanges([...hourly(6, 'OXF', ['OXF']), ...hourly(36, 'OXF', ['OXF'])], [...hourly(6, 'OXF', ['OXF']), ...evening], STATIONS);
+        assert.match(busy[0].text, /^Fewer trains to Oxford: 1 an hour in the daytime \(was 2\); 39 more a day/);
+        assert.match(stationView([...hourly(6, 'OXF', ['OXF']), ...hourly(36, 'OXF', ['OXF'])], [...hourly(6, 'OXF', ['OXF']), ...evening], 'OXF', 'dep').verdict.text,
+            /^Fewer trains in the daytime/);
+        // The order of the LIST is still each station's biggest change: Oxford's trains moving to :10 (and 2 more a day)
+        // outranks Banbury's 5 more a day, as it did before the lead followed the card.
+        const ban = (/** @type {number} */ h) => row(`0${h}:15`, 'BAN', '', '', `BAN0${h}55`);
+        const list = headlineChanges([...now, ...hourly(36, 'BAN', ['BAN'])], [...dec, ...hourly(36, 'BAN', ['BAN']), ...[5, 6, 7, 8, 9].map(ban)], STATIONS);
+        assert.deepEqual(list.map(x => [x.crs, x.lead]), [['OXF', '2 more trains a day to Oxford'], ['BAN', '5 more trains a day to Banbury']]);
+    });
+
+    // A station folds only into a line of its own tone: Gerrards Cross's +2 a day are High Wycombe's trains, but High
+    // Wycombe's line LEADS with fewer trains in the daytime, and "they also stop at Gerrards Cross" under it would
+    // say Gerrards Cross loses trains too.
+    test('a station folds only into a line that leads the same way', () => {
+        const ger = (/** @type {number} */ h, /** @type {number} */ m) => row(`${h}:${String(m).padStart(2, '0')}`, 'GER', '', '', `GER${h}${String(m + 20).padStart(2, '0')}`);
+        const hwy = (/** @type {number} */ h, /** @type {number} */ m) => row(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`, 'HWY', '', '',
+            `GER${String(h).padStart(2, '0')}${String(m + 20).padStart(2, '0')} HWY${String(h).padStart(2, '0')}${String(m + 30).padStart(2, '0')}`);
+        // Gerrards Cross's own trains: 2 an hour in two hours, 1 in the rest, so its typical hour holds at 2 either way.
+        const own = [...[10, 11, 12, 13, 14, 15].map(h => ger(h, 6)), ger(10, 36), ger(11, 36)];
+        const now = [...own, ...[10, 11, 12, 13, 14, 15].map(h => hwy(h, 20))];
+        // December: High Wycombe loses four daytime trains and gains six before 10:00 — 2 more a day, 1 an hour fewer.
+        const dec = [...own, hwy(14, 20), hwy(15, 20), ...[4, 5, 6, 7, 8, 9].map(h => hwy(h, 0))];
+        const out = headlineChanges(now, dec, STATIONS);
+        assert.deepEqual(out.map(h => [h.crs, h.tone]).sort(), [['GER', 'more'], ['HWY', 'less']]);
+        assert.equal(out.find(h => h.crs === 'GER')?.text, '2 more trains a day to Gerrards Cross (16, was 14)');
+    });
+
+    // "Further along the books' order" is strict: two stations the books do not place are neither's destination.
+    test('a station off the books\' order is never folded into another off it', () => {
+        const st = { ...STATIONS, XAA: 'Alpha', XBB: 'Beta' };
+        const base = hourly(6, 'XBB', ['XAA', 'XBB']);
+        const extra = [row('07:00', 'XBB', '', '', 'XAA0710 XBB0720'), row('08:00', 'XBB', '', '', 'XAA0810 XBB0820')];
+        assert.deepEqual(headlineChanges(base, [...base, ...extra], st).map(h => h.crs).sort(), ['XAA', 'XBB']);
+    });
+
+    // Of two destinations a station's new trains all run to, the TIGHTEST fit: Oxford's three new trains, two of which stop
+    // at Gerrards Cross, rather than High Wycombe's four — the first in the list.
+    test('a station folds into the destination with the fewest trains of its own', () => {
+        const base = hourly(6, 'OXF', ['GER', 'HWY', 'OXF']);
+        const dec = [...base,
+            row('07:00', 'OXF', '', '', 'GER0720 HWY0735 OXF0810'), row('07:30', 'OXF', '', '', 'GER0750 HWY0805 OXF0840'),   // a, b
+            row('08:00', 'OXF', '', '', 'HWY0835 OXF0910'),                                                                 // c
+            row('08:30', 'HWY', '', '', 'HWY0905')];                                                                        // e
+        const out = headlineChanges(base, dec, STATIONS);
+        assert.deepEqual(out.map(h => h.crs).sort(), ['HWY', 'OXF']);
+        assert.equal(out.find(h => h.crs === 'OXF')?.text, '3 more trains a day to Oxford (9, was 6); 2 of them also stop at Gerrards Cross');
+        assert.equal(out.find(h => h.crs === 'HWY')?.text, '4 more trains a day to High Wycombe (10, was 6)');
+    });
+
     test('the real tables: one story, one line', () => {
         const sx = headlineChanges(TIMETABLES.now.SX.dep, TIMETABLES.dec.SX.dep, STATIONS);
         assert.equal(sx.find(h => h.crs === 'AYS')?.text, '6 more trains a day to Aylesbury (47, was 41); they also stop at Amersham, '
@@ -439,6 +563,19 @@ describe('the stopping-pattern grid', () => {
     test('a Monday/Friday-only train is not part of the basic hour', () => {
         const rows = hourly(6, 'OXF').map(r => /** @type {typeof r} */ ([r[0], r[1], r[2], 'MFO', r[4]]));
         assert.equal(stoppingGrid(rows).columns.length, 0);
+    });
+
+    // ONE REAL DAY, AS EVERY COUNT (Trains audit, 15 Dec 2026): a Tuesday-to-Thursday train is the real day's, so it is
+    // in the basic hour, and its Monday-and-Friday twin is not. Every coded row was left out, and an hour whose train is
+    // printed in two weekday versions read as an hour without it — "5 of 6 hours" where the station card counts 6.
+    test('a Tuesday-to-Thursday train is the basic hour\'s, and its Mondays-and-Fridays twin is not', () => {
+        const rows = hourly(6, 'OXF', ['OXF']).flatMap(r => r[0] === '12:06'
+            ? [/** @type {typeof r} */ ([r[0], r[1], r[2], 'MFX', r[4]]), /** @type {typeof r} */ ([r[0], r[1], r[2], 'MFO', r[4]])] : [r]);
+        const [col] = stoppingGrid(rows).columns;
+        assert.deepEqual([col.minute, col.hours, col.of], [6, 6, 6]);
+        assert.deepEqual(summarise(rows, 'OXF', 'dep').hourCounts, [1, 1, 1, 1, 1, 1], 'the station card counts the same hours');
+        assert.equal(stoppingGrid(rows.map(r => /** @type {typeof r} */ ([r[0], r[1], r[2], r[3] === 'MFX' ? 'WO' : r[3], r[4]]))).columns[0].hours, 5,
+            'a Wednesdays-only train is not the real day\'s either');
     });
 
     test('a column is every hour\'s train: a stop only some hours make is "some", and a part-time minute says so (v24.83)', () => {
@@ -1010,6 +1147,50 @@ describe('the UX pass (v24.92): leads and chips, the two lines, one train at a t
 });
 
 
+/**
+ * Every card trains-cards.js paints, drawn into a stand-in page at three instants — before the change, after it, and once
+ * both timetables have ended — on the clock the page reads (mock timers). Returns each element written, by id, with
+ * everything written into it; the card functions are the production path, so a line under any id is seen.
+ * @param {import('node:test').TestContext} t
+ * @returns {Promise<Map<string, string>>}
+ */
+async function paintedCards(t) {
+    /** @type {Map<string, string>} */
+    const written = new Map();
+    const node = (/** @type {string} */ id) => new Proxy(/** @type {Record<string, any>} */ ({ value: '', hidden: false, dataset: {} }), {
+        get: (o, k) => k in o ? o[k] : k === 'querySelectorAll' ? () => [] : k === 'classList' ? { add() {}, remove() {}, toggle() {}, contains: () => false } : () => null,
+        set: (o, k, v) => {
+            o[k] = v;
+            if (k === 'innerHTML' || k === 'textContent') written.set(id, `${written.get(id) ?? ''} ${v}`);
+            return true;
+        },
+    });
+    /** @type {Record<string, any>} */
+    const nodes = {};
+    /** @type {any} */ (globalThis).document = { getElementById: (/** @type {string} */ id) => nodes[id] ??= node(id), querySelectorAll: () => [], querySelector: () => null };
+    try {
+        const cards = await import('../trains-cards.js');
+        for (const instant of ['2026-11-20T10:00:00Z', '2026-12-20T10:00:00Z', '2027-05-20T10:00:00Z']) {
+            t.mock.timers.enable({ apis: ['Date'], now: new Date(instant) });
+            const p = cards.phase();
+            for (const day of /** @type {const} */ (['SX', 'SO', 'SU'])) for (const station of [null, 'AYS']) {
+                const state = /** @type {any} */ ({ day, view: 'changes', station, sdir: 'dep', grid: 'now', allHeads: true, allTrains: true,
+                    showTrains: true, pickerOpen: !station, gridCol: null });
+                cards.renderOverview(p);
+                cards.renderChanges(state);
+                cards.renderPattern(state);
+                cards.renderStationPicks(state);
+                cards.renderLast(state);
+                cards.renderStationCard(state);
+            }
+            t.mock.timers.reset();
+        }
+    } finally {
+        delete (/** @type {any} */ (globalThis)).document;
+    }
+    return written;
+}
+
 describe('the eight improvements (v24.94): Last trains, the remembered station, one list when the lists match', () => {
     const DATES = { change: CHANGE_DATE, festiveUntil: FURTHER_CHANGES_UNTIL, validUntil: DEC_VALID_UNTIL };
     const at = (/** @type {string} */ iso) => timetablePhase(new Date(iso), DATES);
@@ -1018,13 +1199,23 @@ describe('the eight improvements (v24.94): Last trains, the remembered station, 
     // December times can still change card. This is the confirmed final timetable." It went in every
     // phase (trains-change.js → JOURNEY_PLANNER_URL has why), so what is held now is the absence — and
     // that the journey planner the line linked is still offered, by the overview's ? panel.
-    test('no caveat line beneath the tabs, and the planner it linked is still one tap away (v25.13)', () => {
+    test('no caveat line beneath the tabs, and the planner it linked is still one tap away (v25.13)', async (t) => {
         const page = readFileSync(new URL('./trains.html', REPO_ROOT_URL), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
-        // The coordinator and the module that paints its cards — either could write the line again.
-        const app = ['./trains-app.js', './trains-cards.js'].map(f => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8')).join('\n');
         assert.doesNotMatch(page, /id="trCaveat"|tr-caveat-line/, 'the line is back in trains.html');
         assert.doesNotMatch(page, /can still change/i, 'the page says the timetable can still change');
-        assert.doesNotMatch(app, /trCaveat/, 'trains-app.js or trains-cards.js writes a caveat line again');
+        // WHAT THE PAGE WRITES, in every phase — not the source's spelling, which a line under another id would pass:
+        // every card trains-cards.js paints, drawn into a stand-in page before the change, after it and once the books
+        // end, and every element it writes held to the same two rules.
+        const written = await paintedCards(t);
+        assert.ok(written.size > 10, 'premise: the cards were drawn');
+        for (const [id, words] of written) {
+            assert.notEqual(id, 'trCaveat', 'a card writes the caveat line again');
+            assert.doesNotMatch(words, /can still change|they can change|tr-caveat-line/i, `#${id} says the timetable can still change`);
+        }
+        // trains-app.js, the coordinator, cannot be loaded without a browser (it starts the session and Firebase), so its
+        // source is still read: it must not write the line itself.
+        const app = readFileSync(new URL('./trains-app.js', REPO_ROOT_URL), 'utf8');
+        assert.doesNotMatch(app, /trCaveat|tr-caveat-line|can still change/i, 'trains-app.js writes a caveat line again');
         // The panels' own strings, as the lightbox renders them (JSON would escape the link's quotes).
         const html = (/** @type {any} */ panel) => panel.sections.flatMap((/** @type {any} */ s) => s.items.map((/** @type {any} */ i) => i.html)).join(' ');
         const all = Object.values(CARD_TIPS).map(html).join(' ');
@@ -1499,7 +1690,7 @@ describe('the days a figure is true of, and the rest of what changed (external r
         const ays = renderStation(view('dep', 'AYS'), { stations: STATIONS, dir: 'dep', showTrains: false });
         assert.match(ays, /<p class="tr-verdict tr-verdict--more">6 more trains a day: 47, was 41\. <span class="tr-verdict-also">First train earlier: 06:01, was 06:35\.<\/span> <span class="tr-verdict-also">Fastest journey 2 minutes longer: 53 min, was 51\.<\/span><\/p>/);
         // The table's minutes are taught under it once: ":27" is shorthand a colleague new to timetables may not read.
-        assert.match(ays, /Daytime means 10:00 to 16:00\. :27 means 27 minutes past every hour\.<\/p>/);
+        assert.match(ays, /Daytime means 10:00 until 16:00\. :27 means 27 minutes past every hour\.<\/p>/);
         const forged = { ...view('dep', 'AYS'), verdict: { tone: /** @type {const} */ ('more'), text: 'x', also: ['<b>y</b>'] } };
         assert.match(renderStation(forged, { stations: STATIONS, dir: 'dep', showTrains: false }), /<span class="tr-verdict-also">&lt;b&gt;y&lt;\/b&gt;<\/span>/);
     });
@@ -1727,6 +1918,15 @@ describe('the Trains review (Nov 2026): counts, pairings at the station, and the
         assert.deepEqual(['07:15', '07:19'].map(t => ays.find(x => x.nowAt === t)?.kind), ['later', 'same']);
     });
 
+    // Two trains at one minute HERE go by their Marylebone time: the order the line's routes were listed in once decided
+    // it, and Gerrards Cross's two 07:54s swapped places when that list's order changed (Trains audit, 15 Dec 2026).
+    test('two trains leaving the station at one minute are listed by their time into Marylebone', () => {
+        const at = stationView(TIMETABLES.now.SX.arr, TIMETABLES.dec.SX.arr, 'GER', 'arr').trains?.filter(t => (t.nowAt ?? t.decAt) === '07:54') ?? [];
+        assert.deepEqual(at.map(t => `${t.kind} ${t.now ?? t.dec}`), ['calls 08:18', 'gone 08:22']);
+        const later = stationView(TIMETABLES.now.SX.arr, TIMETABLES.dec.SX.arr, 'GER', 'arr').trains?.filter(t => (t.nowAt ?? t.decAt) === '16:17') ?? [];
+        assert.deepEqual(later.map(t => `${t.kind} ${t.now ?? t.dec}`), ['later 16:40', 'new 16:40'], 'one time into Marylebone: as the line lists them');
+    });
+
     test('a weekday headline folds a station into another\'s only when its trains are that station\'s own (`stationTrains`)', () => {
         const sx = headlineChanges(TIMETABLES.now.SX.dep, TIMETABLES.dec.SX.dep, STATIONS);
         // All five of Banbury's new trains stop at Bicester North, which also loses two: never "3 of them also stop".
@@ -1910,10 +2110,55 @@ describe('a train coming back that now starts further out (the Trains page check
 });
 
 describe('the station search splits on punctuation (the Trains page check, round three)', () => {
-    test('"denham:" is Denham, "islip)" Islip — never letters found inside another name', () => {
-        assert.equal(matchStations(STATIONS, 'denham:', 4)[0], 'DNM');
-        assert.equal(matchStations(STATIONS, 'islip)', 4)[0], 'ISP');
-        assert.equal(matchStations(STATIONS, 'warwick/', 4)[0], 'WRW');
+    // Asked with the page's own order (`searchOrder`), as the station box asks (trains-cards.js): with none, the alphabet
+    // put Denham first by luck, and the test passed while Enter, on the page, opened Haddenham & Thame Parkway — whose
+    // run-together name holds "denham" — because a colon after a word kept it from beginning any name (Trains audit, 15 Dec 2026).
+    test('"denham:" is Denham, "islip)" Islip, "warwick," Warwick — on either timetable, in the page\'s own order', () => {
+        for (const started of [false, true]) {
+            const prefer = searchOrder(TIMETABLES, started);
+            const first = (/** @type {string} */ q) => matchStations(STATIONS, q, 6, prefer)[0];
+            for (const q of ['denham:', 'denham?', 'denham.', 'Denham!']) assert.equal(first(q), 'DNM', `${q} (${started ? 'December' : 'today'})`);
+            for (const q of ['warwick', 'warwick,', 'warwick?', 'warwick/', 'warwick!', '"warwick"']) assert.equal(first(q), 'WRW', `${q} (${started ? 'December' : 'today'})`);
+            assert.equal(first('islip)'), 'ISP');
+            // A mark is never part of the code or the fragment either: "wyc." is High Wycombe, "hwy," its code.
+            assert.equal(first('wyc.'), 'HWY');
+            assert.equal(first('hwy,'), 'HWY');
+        }
+    });
+    test('nameWords: one normaliser for both searches — "&" is "and", an apostrophe or full stop joins, any other mark parts', () => {
+        assert.equal(nameWords('Haddenham & Thame Parkway'), 'haddenham and thame parkway');
+        assert.equal(nameWords('  Haddenham and Thame Parkway: '), 'haddenham and thame parkway');
+        assert.equal(nameWords('Harrow-on-the-Hill'), 'harrow on the hill');
+        assert.equal(nameWords("King's Sutton"), 'kings sutton');
+        assert.equal(nameWords('King’s Sutton'), 'kings sutton');
+        assert.equal(nameWords('St. Albans'), 'st albans');
+        assert.equal(nameWords('warwick/parkway,'), 'warwick parkway');
+        assert.equal(nameWords('?!'), '');
+    });
+});
+
+describe('the station search\'s order and its bars', () => {
+    // The order turns with the timetable (the header): busiest first on the one RUNNING, so it is asked for both.
+    test('searchOrder is the running timetable\'s weekday busyness, so it turns at the change', () => {
+        assert.deepEqual(searchOrder(TIMETABLES, false), busiestStations(TIMETABLES.now.SX.dep, Infinity));
+        assert.deepEqual(searchOrder(TIMETABLES, true), busiestStations(TIMETABLES.dec.SX.dep, Infinity));
+        assert.notDeepEqual(searchOrder(TIMETABLES, false), searchOrder(TIMETABLES, true), 'premise: the two timetables rank the stations differently');
+    });
+    test('a town half typed needs three letters: "su" names no town, "sud" the two Sudburys', () => {
+        assert.deepEqual(townStations(STATIONS, 'su'), []);
+        assert.deepEqual(townStations(STATIONS, 'sud'), ['SUD', 'SDH']);
+        assert.deepEqual(townStations(STATIONS, 'bic'), ['BCS', 'BIT']);
+        // A town that is also one station's whole name is that station: "oxford" opens Oxford, never "which Oxford?".
+        assert.deepEqual(townStations(STATIONS, 'oxford'), []);
+        assert.deepEqual(townStations({ OXF: 'Oxford', OXP: 'Oxford Parkway', OXX: 'Oxford Road' }, 'oxford'), []);
+        assert.deepEqual(townStations({ OXP: 'Oxford Parkway', OXX: 'Oxford Road' }, 'oxford'), ['OXP', 'OXX']);
+    });
+    test('a name run together needs four letters: three across a gap between words is noise', () => {
+        // "yhi" and "rst" are only inside "sudburyhillharrow" and "moorstreet"; four letters are a name typed without spaces.
+        assert.deepEqual(matchStations(STATIONS, 'yhi'), []);
+        assert.deepEqual(matchStations(STATIONS, 'rst'), []);
+        assert.deepEqual(matchStations(STATIONS, 'yhil'), ['SDH']);
+        assert.deepEqual(matchStations(STATIONS, 'orst'), ['BMO']);
     });
 });
 

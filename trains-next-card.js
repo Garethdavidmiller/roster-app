@@ -11,22 +11,41 @@
  * A tap opens the line's tag — the same tags as the station cards — and every stop with its time. Nothing is guessed: no platform and no length, which a
  * passenger timetable does not print (the roadmap's open question for the owner).
  *
- * The notes are the page's own words, reused rather than retyped: Christmas Day's (`CHRISTMAS_ANSWER`), a holiday's
- * (`holidayNote`), the further changes until 10 January (`renderFurtherChanges`), and an ended timetable.
+ * The notes are the page's own words, reused rather than retyped: Christmas Day's (`CHRISTMAS_ANSWER`, `BOXING_DAY_LINE`,
+ * `NO_TRAINS_CHRISTMAS`) and a holiday's (`holidayNote`), from trains-render-journey.js. The further changes until 10 January
+ * are not this module's: they are the Christmas caveat under the card's header (#trFestive), which trains-cards.js →
+ * `renderOverview` writes (`festiveLine`) on every whole-page draw, and which this card only reads.
+ *
+ * ── WHAT A REDRAW KEEPS ───────────────────────────────────────────────────────────────────────────
+ * The card is drawn on every press anywhere on the page, and each minute. A draw that would write the same HTML writes
+ * nothing, as every other card's (trains-cards.js → `setHTML`), so a screen reader's place in the list is not reset by a
+ * press on another card. A draw that does change it keeps what its reader had: a row they opened, and the focus — on a
+ * row, or on Show more. Focus on what has GONE (the train left, or the list shrank and took Show fewer with it) goes to the
+ * first row, or with no rows to the card's chevron: never to the page, from which the next Tab starts at the top.
  */
 import { STATIONS, TIMETABLES, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from './trains-data.js';
 import { escapeHtml as esc } from './roster-data.js';
 import { routeTag } from './trains-routes.js';
 import { nextOut, countdownWords, NEXT_COUNT } from './trains-next.js';
 import { holidayOf, holidayNote, CHRISTMAS_ANSWER, BOXING_DAY_LINE, NO_TRAINS_CHRISTMAS } from './trains-render-journey.js';
-import { railwayToday } from './trains-change.js';
+import { railwayToday, JOURNEY_PLANNER_URL } from './trains-change.js';
 
 const DATES = Object.freeze({ change: CHANGE_DATE, festiveUntil: FURTHER_CHANGES_UNTIL, validUntil: DEC_VALID_UNTIL });
+/** Each kind of day as a title opens with it ("Weekday timetable")… */
 const KIND_WORDS = /** @type {const} */ ({ SX: 'Weekday', SO: 'Saturday', SU: 'Sunday' });
+/** …and mid-phrase, in sentence case ("Usual weekday times shown"): Saturday and Sunday are names, a weekday is not (Trains
+ *  audit, 15 Dec 2026: "Usual Weekday" on the Christmas bank holiday and New Year's Day). */
+const KIND_INLINE = /** @type {const} */ ({ SX: 'weekday', SO: 'Saturday', SU: 'Sunday' });
+/** The journey planner, as a link in a sentence — as the page's other holiday lines write it (trains-render-journey.js). */
+const PLANNER = `<a href="${JOURNEY_PLANNER_URL}" target="_blank" rel="noopener noreferrer">the journey planner</a>`;
 /** How many stops a row names before "and N more". */
 const FIRST_STOPS = 3;
-/** What Show more adds, in words: never more than it will add. */
-const MORE_WORDS = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
+/** What Show more adds, in words: never more than it will add — and in figures past ten, never "Show undefined more". */
+const MORE_WORDS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+/** @param {number} n */
+const moreWords = (n) => MORE_WORDS[n] ?? String(n);
+/** The card's HTML as last written, so a draw that would write the same writes nothing (the header). */
+const written = new WeakMap();
 
 /**
  * One train as its row.
@@ -85,7 +104,7 @@ export function renderNext(now, state) {
     const holidayToday = !named && r.holiday ? r.holiday : null;
     if (hint) hint.textContent = r.ended ? 'Both timetables on this page have ended'
         : named ? `It is ${clock} · ${named.charAt(0).toUpperCase() + named.slice(1)}`
-        : holidayToday ? `It is ${clock} · ${holidayToday.charAt(0).toUpperCase() + holidayToday.slice(1)} · Usual ${KIND_WORDS[r.kind]} times shown`
+        : holidayToday ? `It is ${clock} · ${holidayToday.charAt(0).toUpperCase() + holidayToday.slice(1)} · Usual ${KIND_INLINE[r.kind]} times shown`
         : `It is ${clock} · ${KIND_WORDS[r.kind]} timetable · Scheduled times only`;
     // The Christmas caveat above the fold (#trFestive, the overview's renderOverview writes it) already leads with "no
     // trains today" on Christmas Day, so the answer below it does not say it again — only where Boxing Day's trains are.
@@ -96,7 +115,7 @@ export function renderNext(now, state) {
     if (r.ended || (!r.trains.length && r.booksEnd)) notes.push('<p class="card-explainer tr-lead">There are no next trains to show. Use Realtime Trains, below, for today’s.</p>');
     else if (r.holiday === 'Christmas Day' || (r.christmas && !r.trains.length)) notes.push(saidAbove ? BOXING_DAY_LINE : CHRISTMAS_ANSWER);
     else if (r.holiday) notes.push(holidayNote(railwayToday(now)));
-    const usual = holidayToday ? `Usual ${KIND_WORDS[r.kind]}` : null;
+    const usual = holidayToday ? `Usual ${KIND_INLINE[r.kind]}` : null;
     const list = shown.length ? `<ol class="tr-next-list">${shown.map(t => rowHtml(t, usual)).join('')}</ol>` : '';
     // Where the list stops short of a holiday, it says why. Christmas Day has no trains at all; on Christmas Day itself
     // the answer above already points at Boxing Day's, so nothing is said twice.
@@ -104,23 +123,38 @@ export function renderNext(now, state) {
     const stopped = !reachesEnd ? '' : !r.stoppedAt || christmasShown
         ? (r.booksEnd && r.trains.length ? '<p class="card-explainer tr-note tr-next-stopped"><strong>The timetables on this page end here.</strong> For later trains, use Realtime Trains, below.</p>' : '')
         : r.stoppedAt === 'Christmas Day' ? `<p class="card-explainer tr-note tr-next-stopped"><strong>${NO_TRAINS_CHRISTMAS}</strong> The list ends with Christmas Eve’s last train.</p>`
-        : `<p class="card-explainer tr-note tr-next-stopped"><strong>${esc(r.stoppedAt.charAt(0).toUpperCase() + r.stoppedAt.slice(1))}’s trains are not on this page.</strong></p>`;
+        // …and where they are, as every other holiday line says (owner, 15 Dec 2026): the line named what the page lacks and
+        // left the colleague on the gateline to find the planner for themselves.
+        : `<p class="card-explainer tr-note tr-next-stopped"><strong>${esc(r.stoppedAt.charAt(0).toUpperCase() + r.stoppedAt.slice(1))}’s trains are not on this page.</strong> Check ${PLANNER}.</p>`;
     // "Show fewer" stays whenever more is shown, even where the longer list has since run into a stop — or it could
     // not be folded back (the review, 13 Dec 2026).
     const moreBtn = state.more || extra > 0
-        ? `<button type="button" class="tr-more" id="trNextMore" aria-expanded="${state.more}">${state.more ? 'Show fewer' : `Show ${MORE_WORDS[extra]} more`}</button>` : '';
+        ? `<button type="button" class="tr-more" id="trNextMore" aria-expanded="${state.more}">${state.more ? 'Show fewer' : `Show ${moreWords(extra)} more`}</button>` : '';
     // A row someone has opened to read its stops stays open through the minute's redraw (it is keyed by its train),
     // and so does the focus — on a row, or on Show more just pressed — otherwise the list snapped shut under the reader
     // every minute, and a press of Show more dropped the focus to the page. (`details[open]`, not `:has`, so a browser
     // without `:has` cannot take the rest of the page's drawing down with it.)
+    const html = notes.join('') + list + stopped + moreBtn;
+    // The same card again writes nothing (the header): a press on another card redrew every row.
+    if (written.get(box) === html) return;
+    written.set(box, html);
     const opened = new Set([...box.querySelectorAll('.tr-next-row details[open]')].map(d => /** @type {HTMLElement|null} */ (d.closest('.tr-next-row'))?.dataset.key));
     const active = /** @type {HTMLElement|null} */ (document.activeElement);
-    const focusedRow = box.contains(active) ? /** @type {HTMLElement|null} */ (active?.closest('.tr-next-row') ?? null)?.dataset.key : undefined;
+    const held = !!active && box.contains(active);
+    const focusedRow = held ? /** @type {HTMLElement|null} */ (active?.closest('.tr-next-row') ?? null)?.dataset.key : undefined;
     const focusedMore = active?.id === 'trNextMore';
-    box.innerHTML = notes.join('') + list + stopped + moreBtn;
+    const focusedLink = held && active?.matches('a[href]') ? active.getAttribute('href') : null;   // the journey planner, in a note
+    box.innerHTML = html;
+    /** @type {HTMLElement|null} */
+    let back = null;
     for (const row of /** @type {HTMLElement[]} */ ([...box.querySelectorAll('.tr-next-row')])) {
         if (opened.has(row.dataset.key)) row.querySelector('details')?.setAttribute('open', '');
-        if (focusedRow && row.dataset.key === focusedRow) /** @type {HTMLElement|null} */ (row.querySelector('summary'))?.focus({ preventScroll: true });
+        if (focusedRow && row.dataset.key === focusedRow) back = row.querySelector('summary');
     }
-    if (focusedMore) document.getElementById('trNextMore')?.focus({ preventScroll: true });
+    if (focusedMore) back = document.getElementById('trNextMore');
+    if (focusedLink) back = /** @type {HTMLElement[]} */ ([...box.querySelectorAll('a[href]')]).find(a => a.getAttribute('href') === focusedLink) ?? null;
+    // What held the focus has gone — its train left, or Show fewer went with a list that had shrunk meanwhile (Trains audit,
+    // 15 Dec 2026): the first row takes it, or with none the card's chevron, never the page (the header).
+    if (held && !back) back = box.querySelector('.tr-next-row summary') ?? document.getElementById('trNextChevron');
+    back?.focus({ preventScroll: true });
 }

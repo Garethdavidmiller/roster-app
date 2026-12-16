@@ -18,12 +18,20 @@
  * ("Tomorrow", or the date), so a late turn sees the morning's first trains rather than an empty card.
  */
 import { railwayToday, serviceMinutes } from './trains-change.js';
-import { addDays, christmasTrain, dayKindOf, dayWord, rowsOn, timetableOn } from './trains-journey.js';
+import { addDays, christmasTrain, dayKindOf, dayWord, isoDate, rowsOn, timetableOn } from './trains-journey.js';
+import { DAY_NAMES, formatClock, formatDayMonth } from './date-format.js';
 import { parseStops } from './trains-stations.js';
 import { trainRoute } from './trains-routes.js';
 
 /** How many trains the card shows, and the most "Show more" adds. */
 export const NEXT_COUNT = 6;
+
+/**
+ * How many railway days the list may run across: today and the two after. With the real books one more day is always
+ * enough — the last trains leave after midnight and the first before six, so twelve trains never span a whole day —
+ * and the third is the margin, never a search to the end of the books.
+ */
+const DAYS_LOOKED_AHEAD = 3;
 
 /** @typedef {import('./trains-data.js').TrainRow} TrainRow */
 /**
@@ -38,11 +46,6 @@ export const NEXT_COUNT = 6;
  * @property {ReadonlyArray<{ crs: string, time: string }>} stops  every stop after Marylebone
  */
 
-/** A clock time as 'HH:MM'. @param {Date} d */
-const clockOf = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-/** A date as 'YYYY-MM-DD', on its own clock (never `toISOString`, which is UTC's). @param {Date} d */
-const dateOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
 /**
  * The next `count` trains out of Marylebone from `now`.
  * @param {Date} now  London's clock (`londonNow`)
@@ -54,14 +57,14 @@ const dateOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2,
  */
 export function nextOut(now, { timetables, dates, count = NEXT_COUNT, holidayOf = () => null }) {
     const today = railwayToday(now);
-    const from = serviceMinutes(clockOf(now));
+    const from = serviceMinutes(formatClock(now));
     const first = timetableOn(today, dates);
     /** @type {NextTrain[]} */
     const trains = [];
     let christmas = false;
     /** @type {string|null} */ let stoppedAt = null;
     let booksEnd = false;
-    for (let k = 0; k < 3 && trains.length < count; k++) {
+    for (let k = 0; k < DAYS_LOOKED_AHEAD && trains.length < count; k++) {
         const date = addDays(today, k);
         const tt = timetableOn(date, dates);
         // A later day past the books: the list stops there and says so, rather than simply running short.
@@ -76,19 +79,22 @@ export function nextOut(now, { timetables, dates, count = NEXT_COUNT, holidayOf 
         for (const [m, r] of rows) {
             if (trains.length >= count) break;
             trains.push({ dep: r[0], to: r[1], route: trainRoute(r[1], r[2]), inMinutes: m - from,
-                day: k === 0 ? null : dayLabel(date, now), date: dateOf(date), stops: parseStops(r) });
+                day: k === 0 ? null : dayLabel(date, now), date: isoDate(date), stops: parseStops(r) });
         }
     }
     return { trains, ended: first.ended, christmas, festive: first.festive, kind: dayKindOf(today),
         holiday: holidayOf(today), stoppedAt, booksEnd };
 }
 
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-/** A later railway day as the list marks it: "Tomorrow", "Today" (asked after midnight), else "Sat 26 Dec". @param {Date} date @param {Date} now */
+/**
+ * A later railway day as the list marks it: "Tomorrow", "Today" (asked after midnight), else "Sat 26 Dec" — the app's
+ * own day and month names (date-format.js).
+ * @param {Date} date @param {Date} now
+ * @returns {string}
+ */
 function dayLabel(date, now) {
     const w = dayWord(date, now);
-    return w === 'tomorrow' ? 'Tomorrow' : w === 'today' ? 'Today' : `${DAYS[date.getDay()]} ${date.getDate()} ${MONTHS[date.getMonth()]}`;
+    return w === 'tomorrow' ? 'Tomorrow' : w === 'today' ? 'Today' : `${DAY_NAMES[date.getDay()]} ${formatDayMonth(date)}`;
 }
 
 /**

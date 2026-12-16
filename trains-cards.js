@@ -17,7 +17,7 @@
 import { routeTagsHtml } from './trains-routes.js';
 import { lsGet, lsSet } from './ls.js';
 import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, LEAF_FALL } from './trains-data.js';
-import { daysUntil, timetablePhase, dateWords, railwayToday, londonNow, serviceMinutes, JOURNEY_PLANNER_URL } from './trains-change.js';
+import { daysUntil, timetablePhase, dateWords, railwayToday, londonNow, serviceMinutes, JOURNEY_PLANNER_URL, RAILWAY_DAY_START_HOUR } from './trains-change.js';
 import { parseQuestion, questionText, findStation } from './trains-question.js';
 import { journeyDateAt, journey, isoDate, dayDate, dayWord, dayKindAsked, dayKindOf, timetableOn, railwayDateAsked, addDays, nightEnd, christmasTrain, runsIntoChristmas } from './trains-journey.js';
 import { stationView, stoppingGrid, stopsKnown, stationBands, lastTrains } from './trains-stations.js';
@@ -26,9 +26,12 @@ import { headlineChanges } from './trains-headlines.js';
 import { sayLookup } from './trains-status.js';
 import { renderHeadlines, renderStation, renderGrid, renderLookup as lookupHtml, renderTotals, renderPicks, renderLastTrains, DAYTIME, DAY_NAMES,
     leadWords, renderFurtherChanges, partialStopsNote } from './trains-render.js';
-import { renderJourney, renderChoice, renderNoStation, renderWhichStation, timeHint, journeyHint, holidayOf, CHRISTMAS_ANSWER, holidayNote, unreadNote } from './trains-render-journey.js';
-/** The overview's first words on Christmas Day, when no Chiltern train runs. */
-const NO_TRAINS_TODAY = 'No Chiltern trains run today, Christmas Day.';
+import { renderJourney, renderChoice, renderNoStation, renderWhichStation, timeHint, journeyHint, holidayOf, CHRISTMAS_ANSWER, holidayNote, unreadNote,
+    NO_TRAINS_CHRISTMAS } from './trains-render-journey.js';
+/** The overview's first words on Christmas Day, when no Chiltern train runs: the answer's own sentence (`NO_TRAINS_CHRISTMAS`),
+ *  said of today — one fact typed once, so the two cannot come to say different things (Trains audit, 15 Dec 2026). Were its
+ *  words ever reworded so " on " no longer fits, the replace does nothing and the sentence is still true. */
+const NO_TRAINS_TODAY = NO_TRAINS_CHRISTMAS.replace(' on ', ' today, ');
 
 /** @typedef {'SX'|'SO'|'SU'} Day */
 /** @typedef {'dep'|'arr'} Dir */
@@ -47,7 +50,13 @@ const NO_TRAINS_TODAY = 'No Chiltern trains run today, Christmas Day.';
  * @property {number|null} gridCol   the grid column whose stops alone are shown
  */
 
-/** Whether every December train carries its stops — true since v24.80, when Chiltern's December books were parsed; false from a stopless source. */
+/**
+ * Whether every December train carries its stops — true since v24.80, when Chiltern's December books were parsed; false from a
+ * stopless source. KEPT WHILE IT IS TRUE (owner, 15 Dec 2026): a future book may be published before its stops are, and then
+ * the page says so — the overview's note (`#trPartial`, `partialStopsNote`), the changes list's `partial` and a grid that
+ * opens on the timetable that has them (trains-app.js → `state.grid`). Each is reached from here and nowhere else, so with
+ * every book's stops known, none of them shows.
+ */
 export const DEC_STOPS_KNOWN = Object.values(TIMETABLES.dec).every(d => d.dep.every(stopsKnown) && d.arr.every(stopsKnown));
 /** Where the page is in the timetable's life, read fresh each render (trains-app.js's header): from the railway day, and
  *  the countdown's words from the calendar date — the two differ for three hours after midnight (`timetablePhase`). */
@@ -124,13 +133,33 @@ export function renderPattern(state) {
     setHTML(el('trPattern'), renderGrid(stoppingGrid(day.dep), stoppingGrid(dec.dep), state.grid, STATIONS, { focus: state.gridCol, bands: BANDS }));
 }
 
+/** The search order on each timetable (`searchOrder`), worked out once: it depends only on the tables, which never change
+ *  while the page is open. @type {Map<boolean, string[]>} */
+const ORDER = new Map();
+/** The last search's matches, so the chips and the line under them share one search per keystroke (Trains audit, 15 Dec 2026). */
+let lastMatches = { key: '', found: /** @type {string[]} */ ([]) };
+
+/**
+ * The stations a typed search offers — up to six, in the order equal matches take on the timetable running.
+ * @param {string} typed  trimmed, never ''
+ * @param {boolean} started  the new timetable has started (`phase().started`)
+ * @returns {string[]}
+ */
+function stationMatches(typed, started) {
+    const key = `${started}|${typed}`;
+    if (lastMatches.key === key) return lastMatches.found;
+    const order = ORDER.get(started) ?? ORDER.set(started, searchOrder(TIMETABLES, started)).get(started);
+    lastMatches = { key, found: matchStations(STATIONS, typed, 6, order) };
+    return lastMatches.found;
+}
+
 /** The station chips alone — what typing in the station box changes. @param {PageState} state */
 export function renderStationPicks(state) {
     const typed = /** @type {HTMLInputElement|null} */ (el('trStationInput'))?.value.trim() ?? '';
     // Equal matches in the search's order (`searchOrder`), on the timetable RUNNING, as the chips are: counted on today's
     // for good, they described a stopped one from 13 December.
     const started = phase().started;
-    const offered = typed ? matchStations(STATIONS, typed, 6, searchOrder(TIMETABLES, started)) : busiestStations(TIMETABLES[started ? 'dec' : 'now'][state.day].dep);
+    const offered = typed ? stationMatches(typed, started) : busiestStations(TIMETABLES[started ? 'dec' : 'now'][state.day].dep);
     setHTML(el('trStationPicks'), renderPicks(offered, { typed: !!typed, selected: state.station, stations: STATIONS, last: lsGet(LAST_STATION_KEY) }));
 }
 
@@ -146,7 +175,7 @@ export function renderLast(state) {
 export function renderStationCard(state) {
     const name = state.station ? STATIONS[state.station] ?? state.station : null;
     setText('trStationTitle', name ?? 'Stations');
-    // The lines that call at the station, in words and their colour (trains-routes.js) — the new design shows them.
+    // The lines that call at the station, in words and their colour (trains-routes.js).
     setHTML(el('trStationLines'), name && state.station ? routeTagsHtml(state.station) : '');
     // The subtitle shows the journey the card is about, the way a departure board does — and the day,
     // which the day tabs cannot say on paper.
@@ -161,16 +190,16 @@ export function renderStationCard(state) {
     if (change) change.hidden = !folded;
     const dirs = el('trStationDir');
     if (dirs) dirs.hidden = !state.station;
+    const p = phase();
     if (!state.station) {
         // Not "Pick a station above" when what was typed matched none, so there is nothing above to pick: the chips' own
-        // line says how to find one then (`renderPicks`).
+        // line says how to find one then (`renderPicks`). The matches the chips were just drawn from (`stationMatches`).
         const typed = /** @type {HTMLInputElement|null} */ (el('trStationInput'))?.value.trim() ?? '';
-        const none = !!typed && !matchStations(STATIONS, typed, 1, searchOrder(TIMETABLES, phase().started)).length;
+        const none = !!typed && !stationMatches(typed, p.started).length;
         setHTML(el('trStation'), none ? '' : '<p class="card-explainer tr-lead tr-pick-hint">Pick a station above, or start typing its name.</p>');
         return;
     }
     lsSet(LAST_STATION_KEY, state.station);   // remembered for the chips, and for where the page opens once it opens on Stations
-    const p = phase();
     const view = stationView(TIMETABLES.now[state.day][state.sdir], TIMETABLES.dec[state.day][state.sdir], state.station, state.sdir, { change: CHANGE_DATE, started: p.started });
     const leaf = state.sdir === 'arr' && LEAF_FALL.stations.includes(state.station) && daysUntil(railwayToday(), LEAF_FALL.until) >= 0;
     setHTML(el('trStation'), renderStation(view, { stations: STATIONS, dir: state.sdir, showTrains: state.showTrains, allTrains: state.allTrains,
@@ -282,8 +311,10 @@ function answerLookup(state, submit) {
     const passed = !named && by && !ask.clock && !nightEnd(ask.time) && isoDate(date) !== isoDate(journeyDateAt(now, kind, ask.time));
     const p = phase();
     // The calendar date too: "today" and "tomorrow" are the calendar's (`dayWord`), and turn at midnight. The minute, for
-    // the next train from now, and for a deadline today, whose trains go as they leave.
-    const key = JSON.stringify([typed, state.day, isoDate(today), isoDate(now), isoDate(date), p.phase, ask.time, ask.place && (!ask.time || by || ask.last || ask.cue === 'arriveAfter' || now.getHours() < 3) && isToday ? hhmm(now) : '']);
+    // every question whose answer on today's date moves with it — by the SAME rule that decides whether the page's minute
+    // redraws it (`followsClock`): kept apart, an unclear question was redrawn each minute and never worked out again, and
+    // "Which did you mean?" stayed up after one reading had moved on (Trains audit, 15 Dec 2026).
+    const key = JSON.stringify([typed, state.day, isoDate(today), isoDate(now), isoDate(date), p.phase, ask.time, followsClock(ask, now) && isToday ? hhmm(now) : '']);
     if (key === lookupKey) return;   // nothing it answers from has changed: the answer on screen stands
     lookupKey = key;
     if (!typed) { setHTML(result, ''); return; }
@@ -306,20 +337,22 @@ function answerLookup(state, submit) {
         const on = named ?? (todayWord && at ? journeyDateAt(now, dayKindOf(today), at) : holidayToday ? bare : null);
         const onKind = on ? dayKindOf(on) : kind;
         // The calendar date the time falls on: after midnight, the day after the railway day (`renderLookup`, `askedOn`).
-        const fallsOn = on && at && Number(at.slice(0, 2)) < 3 ? addDays(on, 1) : on;
+        const fallsOn = on && at && Number(at.slice(0, 2)) < RAILWAY_DAY_START_HOUR ? addDays(on, 1) : on;
         const started = on ? timetableOn(on, DATES).side === 'dec' : p.started;
         // A date's trains are those that run: none that leaves on Christmas Day (`christmasTrain`), so "today 23:55" on
         // Christmas Eve lists none after midnight.
         const runs = (/** @type {import('./trains-change.js').TrainRow[]} */ rows) => on ? rows.filter(r => !christmasTrain(on, r[0])) : rows;
-        // A date typed is not read (trains-question.js → `takeDates`): said first, with how to ask for another day — never
-        // "Type a time like 17:15" when a time was typed with it (4 Dec 2026).
+        // A date typed that is NOT read — past the books, or no date at all ("30/2"; trains-question.js → `takeDates`): said
+        // first, with how to ask for another day — never "Type a time like 17:15" when a time was typed with it (4 Dec 2026).
+        // A date that IS read ("26 December", "Boxing Day") is the day named, as "Saturday" is.
         const dateSaid = unreadNote(ask.dateText);
         // A time that cannot be read says so after the date's sentence, so neither is lost ("24 December 5", as a station's
-        // question does); a date alone ("25 December") has only its own. Christmas Day's answer, by the rule a station's
-        // question asks too (`christmasTrain`; trains-render-journey.js → `renderJourney`): the time typed leaves on Christmas Day.
+        // question does). Christmas Day's answer, by the rule a station's question asks too (`christmasTrain`;
+        // trains-render-journey.js → `renderJourney`): the time typed leaves on Christmas Day — or, with no time, the date named
+        // IS Christmas Day ("25 December" alone was answered "Type a time like 17:15"; the Trains check, 15 Dec 2026).
         // Words with neither a station nor a time ("last train", "tomorrow"): the station is what is missing, so both ways to
         // ask are said, not "Type a time like 17:15" alone (6 Dec 2026).
-        setHTML(result, !at ? dateSaid + (ask.timeText ? timeHint(ask.timeText, typed) : dateSaid ? '' : journeyHint())
+        setAnswer(result, !at ? (on && christmasTrain(on, '') ? CHRISTMAS_ANSWER : dateSaid + (ask.timeText ? timeHint(ask.timeText, typed) : dateSaid ? '' : journeyHint()))
             : dateSaid + (on && christmasTrain(on, at) ? CHRISTMAS_ANSWER
             : (on ? holidayNote(on) : '') + lookupHtml({ at, day: onKind, nowRows: runs(TIMETABLES.now[onKind].dep), decRows: runs(TIMETABLES.dec[onKind].dep),
                 started, ended: on ? timetableOn(on, DATES).ended : p.phase === 'ended', labels: { old: p.oldLabel, new: p.newLabel }, change: CHANGE_DATE,
@@ -328,10 +361,10 @@ function answerLookup(state, submit) {
     }
     // Equal matches in the Stations tab's search order, on the timetable running (`searchOrder`); a town with two
     // stations is asked, never chosen (`which`).
-    const found = findStation(ask.place, STATIONS, searchOrder(TIMETABLES, p.started));
-    if (found.which) { setHTML(result, renderWhichStation(ask.place, found.which, STATIONS, [found.unused, ask.unread].filter(Boolean).join(' '), found.town)); return; }
-    if (!found.crs) { setHTML(result, renderNoStation(ask.place, found.closest, STATIONS)); return; }
-    if (ask.timeText && !ask.time) { setHTML(result, unreadNote(ask.dateText) + timeHint(ask.timeText, typed)); return; }
+    const found = findStation(ask.place, STATIONS, ORDER.get(p.started) ?? ORDER.set(p.started, searchOrder(TIMETABLES, p.started)).get(p.started));
+    if (found.which) { setAnswer(result, renderWhichStation(ask.place, found.which, STATIONS, [found.unused, ask.unread].filter(Boolean).join(' '), found.town)); return; }
+    if (!found.crs) { setAnswer(result, renderNoStation(ask.place, found.closest, STATIONS)); return; }
+    if (ask.timeText && !ask.time) { setAnswer(result, unreadNote(ask.dateText) + timeHint(ask.timeText, typed)); return; }
     // A small-hours time to leave at, gone tonight: answered from now, and said so — tonight's trains after it have left, and
     // the coming day's first follows (`journeyDateAt`; external review, 2 Dec 2026).
     const gone = !!ask.time && !by && !ask.last && isToday && now.getHours() < 3 && Number(ask.time.slice(0, 2)) < 3 && ask.time < hhmm(now);
@@ -372,7 +405,7 @@ function answerLookup(state, submit) {
                 { dir: ask.dir, cue: '', timeText: ask.timeText, dayText, halfText: ask.halfText, ...q });
             const asks = /** @type {[string, string]} */ (ask.unclear === 'firstOrBy' ? [reading({ first: true, timeText: '' }), reading({ cue: ask.cue, either: ask.either })]
                 : [reading({ cue: 'after' }), reading({ cue: ask.unclear === 'leaveOrBy' ? 'by' : 'arriveAfter' })]);
-            setHTML(result, renderChoice({ unclear: ask.unclear, crs, stations: STATIONS, dir: ask.dir, at: ask.time, leaveBy: ask.cue === 'leaveBy',
+            setAnswer(result, renderChoice({ unclear: ask.unclear, crs, stations: STATIONS, dir: ask.dir, at: ask.time, leaveBy: ask.cue === 'leaveBy',
                 either: !!ask.either, date: isoDate(j0.date) === isoDate(now) ? null : j0.date, others: found.others,
                 asks, unused: [found.unused, ask.unread].filter(Boolean).join(' ') }));
             return;
@@ -385,19 +418,31 @@ function answerLookup(state, submit) {
     const morning = ask.first && !ask.time && !named && isToday && now.getHours() < 3;
     const firstLeft = !morning && ask.first && isToday && j0.trains[0]?.dep && serviceMinutes(j0.trains[0].dep) < serviceMinutes(hhmm(now)) ? j0.trains[0].dep : '';
     const j = morning ? journey({ ...ask0, date: addDays(today, 1), leaving: null, at: null }) : firstLeft ? journey({ ...ask0, at: hhmm(now) }) : j0;
-    setHTML(result, renderJourney(j, { crs: found.crs, stations: STATIONS, asked: ask.time && !gone ? 'time' : isToday && !morning && (!ask.first || firstLeft) ? 'now' : 'day', now, gone: gone ? ask.time ?? '' : '', firstLeft,
+    setAnswer(result, renderJourney(j, { crs: found.crs, stations: STATIONS, asked: ask.time && !gone ? 'time' : isToday && !morning && (!ask.first || firstLeft) ? 'now' : 'day', now, gone: gone ? ask.time ?? '' : '', firstLeft,
         others: found.others, unused: [found.unused, ask.unread].filter(Boolean).join(' '), guessed: ask.cue === 'guess', passed, either: !!ask.either,
         readAs: ask.readAs, dayAsked: named ? ask.dayText : '', dayTyped: ask.dayText, askedOn, halfTyped: ask.halfText }));
 }
 
-/** Whether the lookup's answer moves on with the minute: "the next train from now" — a station with no time — and a
- *  deadline, whose trains go as they leave and whose date turns once it has passed; and, in the small hours, a station
- *  with a time, whose date turns once that time has passed (`journeyDateAt`); and a 12-hour time read from the clock,
- *  whose reading turns as the clock passes it (`readTime`), and the last trains, which go as they leave. */
-export function lookupFollowsClock() {
-    const ask = parseQuestion(/** @type {HTMLInputElement|null} */ (el('trLookupInput'))?.value ?? '');
+/**
+ * Whether the answer to `ask` moves on with the minute: "the next train from now" — a station with no time — and a
+ * deadline, whose trains go as they leave and whose date turns once it has passed; an unclear question, whose two readings
+ * are compared from the clock (`leaving`, `firstGone`); in the small hours, a station with a time, whose date turns once
+ * that time has passed (`journeyDateAt`); a 12-hour time read from the clock, whose reading turns as the clock passes it
+ * (`readTime`); and the last trains, which go as they leave. ONE rule for two questions — does the page's minute redraw the
+ * answer (`lookupFollowsClock`), and does a redraw work it out again (the answer's key) — so the two cannot drift. Pure.
+ * @param {import('./trains-question.js').Question} ask
+ * @param {Date} now  London's clock (`londonNow`)
+ * @returns {boolean}
+ */
+export function followsClock(ask, now) {
     return !!ask.place && (!ask.timeText || ask.cue === 'by' || ask.cue === 'leaveBy' || ask.cue === 'arriveAfter' || !!ask.unclear || ask.clock || ask.last
-        || londonNow().getHours() < 3);
+        || now.getHours() < 3);
+}
+
+/** Whether the question in the box moves on with the minute (`followsClock`): the page's minute redraws it then. */
+export function lookupFollowsClock() {
+    const now = londonNow();
+    return followsClock(parseQuestion(/** @type {HTMLInputElement|null} */ (el('trLookupInput'))?.value ?? '', now), now);
 }
 
 /**
@@ -422,6 +467,67 @@ export function askJourney(question) {
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Focus the answer's first line — made focusable for it (`tabindex="-1"`, never a Tab stop) — so a reader is taken to the
+ * answer a press produced, not back to the box. Its words are what a screen reader is told of the answer (trains-status.js).
+ * @param {FocusOptions} [opts]
+ * @returns {boolean} whether there was a line to focus
+ */
+export function focusAnswer(opts) {
+    const first = /** @type {HTMLElement|null} */ (el('trLookupResult')?.firstElementChild ?? null);
+    if (!first) return false;
+    if (!first.matches('a[href], button, input, summary, [tabindex]')) first.setAttribute('tabindex', '-1');
+    first.focus(opts);
+    return first === document.activeElement;
+}
+
+/**
+ * Each "Where it stops" in the answer, keyed by its TRAIN — the date line above it (`.tr-jr-meta`) and the train's own
+ * line: its time, where it ends and its route. Never by its place in the list, which moves up as a train leaves.
+ * @param {HTMLElement} node
+ * @returns {[string, HTMLElement][]}
+ */
+function stopsByTrain(node) {
+    let date = '';
+    /** @type {[string, HTMLElement][]} */
+    const out = [];
+    for (const n of /** @type {HTMLElement[]} */ ([...node.querySelectorAll('.tr-jr-meta, details.tr-jr-stops')])) {
+        if (n.matches('.tr-jr-meta')) { date = n.firstElementChild?.textContent ?? ''; continue; }
+        const line = [...(n.parentElement?.children ?? [])].find(c => c.matches('.tr-jr-line'));
+        out.push([`${date} · ${line?.textContent ?? ''}`, n]);
+    }
+    return out;
+}
+
+/** The attributes that name what a button in the answer does — a station, a station chip, a reading of the question. */
+const NAMES = /** @type {const} */ (['station', 'journey', 'ask']);
+
+/**
+ * Write the answer (`setHTML`), keeping what its reader had: a "Where it stops" they opened stays open while its train is
+ * still listed, and focus on it — or on a button that is still there — stays; focus on anything that has gone goes to the
+ * answer's first line, never to the page. Find a train redraws as the minute moves the list on, and without this the
+ * second train's stops folded shut as the first one left (Trains audit, 15 Dec 2026), as Next out's rows once did.
+ * @param {HTMLElement|null} node @param {string} html
+ */
+function setAnswer(node, html) {
+    if (!node || lastHtml.get(node) === html) return;
+    const before = stopsByTrain(node);
+    const opened = new Set(before.filter(([, d]) => d.hasAttribute('open')).map(([k]) => k));
+    const active = /** @type {HTMLElement|null} */ (document.activeElement);
+    const held = active && active !== node && node.contains(active) ? active : null;
+    const heldStops = held ? before.find(([, d]) => d.contains(held))?.[0] : undefined;
+    const heldName = held && !heldStops ? NAMES.find(k => held.dataset?.[k] !== undefined) : undefined;
+    const heldValue = heldName ? held?.dataset[heldName] : undefined;
+    setHTML(node, html);
+    const after = stopsByTrain(node);
+    for (const [k, d] of after) if (opened.has(k)) d.setAttribute('open', '');
+    if (!held) return;
+    const back = heldStops ? after.find(([k]) => k === heldStops)?.[1].querySelector('summary')
+        : heldName ? /** @type {HTMLElement[]} */ ([...node.querySelectorAll('button')]).find(b => b.dataset[heldName] === heldValue) : null;
+    if (back) back.focus({ preventScroll: true });
+    else focusAnswer({ preventScroll: true });
+}
 
 /** Write HTML only when it changed, so an unchanged live region is not announced again. */
 const lastHtml = new WeakMap();

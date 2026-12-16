@@ -306,12 +306,6 @@ export function stationTrains(nowRows, decRows, crs, dir, routes = compareRoutes
     const nowBy = new Map(nowRows.map(r => [key(r[0], r[1], r[3]), r]));
     const decBy = new Map(decRows.map(r => [key(r[0], r[1]), r]));          // a pair carries no December days
     const calls = (/** @type {TrainRow|undefined} */ r) => !!r && callsOf(r).includes(crs);
-    // Whether December's train still runs on PAST this station: it calls somewhere today's reaches
-    // only after it — going out, a later stop; coming back, an earlier one.
-    const runsPast = (/** @type {TrainRow} */ n, /** @type {TrainRow} */ d) => {
-        const a = callsOf(n), b = callsOf(d), i = a.indexOf(crs);
-        return (dir === 'dep' ? a.slice(i + 1) : a.slice(0, i)).some(c => b.includes(c));
-    };
     /** @type {{ t: PairedTrain, n: TrainRow|undefined, d: TrainRow|undefined }[]} */
     const pairs = [];
     for (const t of routes.flatMap(r => r.trains)) {
@@ -322,42 +316,7 @@ export function stationTrains(nowRows, decRows, crs, dir, routes = compareRoutes
     }
     uncross(pairs, crs, dir);
     foldVariantsAt(pairs, decRows, calls, (r) => serviceMinutes(boardingTime(r, crs, dir)));
-    /** @type {StationTrain[]} */
-    const out = [];
-    for (const { t, n, d } of pairs) {
-        const nHere = calls(n), dHere = calls(d);
-        /** @type {StationTrain} */
-        const s = { ...t, via: (n ?? d)?.[2] ?? '' };
-        // Gone from here: one that runs on past "no longer stops here" (the page's tip: it passes); one whose
-        // end moved SHORT of here keeps its own words — "Will end at Birmingham Moor Street".
-        if (nHere && !dHere) {
-            const short = !!d && !!n && (s.kind === 'terminus' || s.kind === 'rerouted') && !runsPast(n, d);
-            Object.assign(s, !d ? { kind: 'gone' } : short ? {} : { kind: 'passes' }, short ? { dec: null, shift: 0 } : { dec: null, decTo: undefined, shift: 0 });
-        }
-        if (!nHere && dHere) Object.assign(s, n ? { kind: 'calls' } : { kind: 'new' }, { now: null, nowTo: undefined, days: '', shift: 0 });
-        if (s.now && n) s.nowAt = boardingTime(n, crs, dir);
-        if (s.dec && d) s.decAt = boardingTime(d, crs, dir);
-        if (dir === 'arr') {
-            if (s.now) s.nowIn = s.now;
-            if (s.dec) s.decIn = s.dec;
-        }
-        // A train whose far end moved can still have moved HERE, where the passenger stands.
-        if ((s.kind === 'terminus' || s.kind === 'rerouted') && nHere && dHere && s.nowAt && s.decAt) {
-            s.atShift = serviceMinutes(s.decAt) - serviceMinutes(s.nowAt);
-        }
-        const kept = s.kind === 'same' || s.kind === 'earlier' || s.kind === 'later';
-        if (kept && n && d && s.nowAt && s.decAt) {
-            // A kept train's retiming is measured where the passenger gets on…
-            const shift = serviceMinutes(s.decAt) - serviceMinutes(s.nowAt);
-            s.shift = shift;
-            s.kind = shift === 0 ? 'same' : shift > 0 ? 'later' : 'earlier';
-            // …and where it gets them to is the second thing they ask: "Same time, gets there 5 mins later".
-            const end = (/** @type {TrainRow} */ r) => dir === 'dep' ? parseStops(r).find(x => x.crs === crs)?.time : r[0];
-            const a = end(n), b = end(d);
-            if (a && b) s.farShift = serviceMinutes(b) - serviceMinutes(a);
-        }
-        out.push(s);
-    }
+    const out = pairs.map(p => readHere(p, crs, dir));
     // A December train is listed once: a Monday-and-Friday train and its partner fold onto ONE December
     // train, and where neither stopped here both read "Will stop here", counted twice.
     const listed = new Set(out.filter(s => s.kind !== 'calls' && s.dec).map(s => `${s.dec} ${s.decTo}`));
@@ -376,7 +335,68 @@ export function stationTrains(nowRows, decRows, crs, dir, routes = compareRoutes
             decAt: boardingTime(d, crs, dir), ...(dir === 'arr' ? { decIn: d[0] } : {}) });
     }
     const at = (/** @type {StationTrain} */ s) => serviceMinutes(/** @type {string} */ (s.nowAt ?? s.decAt ?? s.now ?? s.dec));
-    return once.sort((a, b) => at(a) - at(b));
+    // Two trains here at one minute go by their Marylebone time, today's first as `at` reads it (coming back, Gerrards
+    // Cross's 07:54 into 08:18 before its 07:54 into 08:22) — never by the order the line's routes happened to be listed.
+    const atLondon = (/** @type {StationTrain} */ s) => serviceMinutes(/** @type {string} */ (s.now ?? s.dec));
+    return once.sort((a, b) => at(a) - at(b) || atLondon(a) - atLondon(b));
+}
+
+/**
+ * One of the line's pairs read AT a station (`stationTrains`): what the passenger standing there sees happen to it, and
+ * the times where they get on.
+ * @param {{ t: PairedTrain, n: TrainRow|undefined, d: TrainRow|undefined }} pair
+ * @param {string} crs
+ * @param {'dep'|'arr'} dir
+ * @returns {StationTrain}
+ */
+function readHere({ t, n, d }, crs, dir) {
+    const calls = (/** @type {TrainRow|undefined} */ r) => !!r && callsOf(r).includes(crs);
+    const nHere = calls(n), dHere = calls(d);
+    /** @type {StationTrain} */
+    const s = { ...t, via: (n ?? d)?.[2] ?? '' };
+    // Gone from here: one that runs on past "no longer stops here" (the page's tip: it passes); one whose
+    // end moved SHORT of here keeps its own words — "Will end at Birmingham Moor Street".
+    if (nHere && !dHere) {
+        const short = !!d && !!n && (s.kind === 'terminus' || s.kind === 'rerouted') && !runsPast(n, d, crs, dir);
+        Object.assign(s, !d ? { kind: 'gone' } : short ? {} : { kind: 'passes' }, short ? { dec: null, shift: 0 } : { dec: null, decTo: undefined, shift: 0 });
+    }
+    if (!nHere && dHere) Object.assign(s, n ? { kind: 'calls' } : { kind: 'new' }, { now: null, nowTo: undefined, days: '', shift: 0 });
+    if (s.now && n) s.nowAt = boardingTime(n, crs, dir);
+    if (s.dec && d) s.decAt = boardingTime(d, crs, dir);
+    if (dir === 'arr') {
+        if (s.now) s.nowIn = s.now;
+        if (s.dec) s.decIn = s.dec;
+    }
+    // A train whose far end moved can still have moved HERE, where the passenger stands.
+    if ((s.kind === 'terminus' || s.kind === 'rerouted') && nHere && dHere && s.nowAt && s.decAt) {
+        s.atShift = serviceMinutes(s.decAt) - serviceMinutes(s.nowAt);
+    }
+    const kept = s.kind === 'same' || s.kind === 'earlier' || s.kind === 'later';
+    if (kept && n && d && s.nowAt && s.decAt) {
+        // A kept train's retiming is measured where the passenger gets on…
+        const shift = serviceMinutes(s.decAt) - serviceMinutes(s.nowAt);
+        s.shift = shift;
+        s.kind = shift === 0 ? 'same' : shift > 0 ? 'later' : 'earlier';
+        // …and where it gets them to is the second thing they ask: "Same time, gets there 5 mins later".
+        const end = (/** @type {TrainRow} */ r) => dir === 'dep' ? parseStops(r).find(x => x.crs === crs)?.time : r[0];
+        const a = end(n), b = end(d);
+        if (a && b) s.farShift = serviceMinutes(b) - serviceMinutes(a);
+    }
+    return s;
+}
+
+/**
+ * Whether December's train still runs on PAST the station: it calls somewhere today's reaches only after it — going
+ * out, a later stop; coming back, an earlier one.
+ * @param {TrainRow} n  today's train
+ * @param {TrainRow} d  December's
+ * @param {string} crs
+ * @param {'dep'|'arr'} dir
+ * @returns {boolean}
+ */
+function runsPast(n, d, crs, dir) {
+    const a = callsOf(n), b = callsOf(d), i = a.indexOf(crs);
+    return (dir === 'dep' ? a.slice(i + 1) : a.slice(0, i)).some(c => b.includes(c));
 }
 
 /**
@@ -497,7 +517,10 @@ export function stoppingGrid(rows) {
     const byMinute = new Map();
     for (const r of rows) {
         const h = Number(r[0].slice(0, 2));
-        if (h < PATTERN_HOURS.from || h >= PATTERN_HOURS.to || r[3]) continue;
+        // One real day, as every count on the page (trains-weekdays.js): a Tuesday-to-Thursday train is in the basic
+        // hour and its Mondays-and-Fridays twin is not. Leaving out every coded row dropped the Tuesday-to-Thursday
+        // one too, and the hour it ran in read as an hour without the train (Trains audit, 15 Dec 2026).
+        if (h < PATTERN_HOURS.from || h >= PATTERN_HOURS.to || !runsOn(r[3], REAL_DAY)) continue;
         const m = Number(r[0].slice(3, 5));
         if (!byMinute.has(m)) byMinute.set(m, []);
         /** @type {TrainRow[]} */ (byMinute.get(m)).push(r);

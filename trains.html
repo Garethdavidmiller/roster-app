@@ -107,21 +107,15 @@
     <div class="sp-door-head sp-page-head"><span class="sp-ptile" aria-hidden="true" data-page="trains">🚆</span><h2 class="sp-door-title">Trains</h2><div class="sp-door-line">By station, by time, and where each train&nbsp;stops.</div>
         <!-- FIND A TRAIN, FROM THE TOP (the v29.28 review, 14 Dec 2026): the box a customer's question needs is the page's
              third card, under a screenful of departures on a phone and a laptop alike. This opens it — unfolding it when
-             folded — and puts the cursor in it (trains-app.js). A link to the card's id, so with no script it still jumps. -->
+             folded — and puts the cursor in it (trains-app.js). A link to the card's id, as what it opens is a place on the
+             page. With no script nothing on the page shows (the cards wait for `auth-ready`), so it never runs without one. -->
         <a class="btn-action btn-secondary tr-head-find" id="trFindJump" href="#trLookupCard"><span aria-hidden="true">🔎</span> Find a train</a></div>
 
     <!-- WHAT A SCREEN READER IS TOLD: one short line for each press — the list's day, a
-         station's journey and its answer, the grid's chosen train — written by trains-app.js (`statusLine`). The cards
+         station's journey and its answer, the grid's chosen train — written by trains-status.js (`statusLine`). The cards
          themselves are not live regions: as they were, every press read a whole card out. -->
     <p id="trStatus" class="sr-only" role="status"></p>
 
-    <!-- No page title and no hero on the canvas. The header already names the page, and every other page
-         opens straight onto its cards — the countdown is this card's header chip, the way Admin's "AL left"
-         and Settings' status chips carry a card's one datum.
-         OPEN ONCE, THEN COLLAPSED: trains-app.js folds this card on a return visit, because its prose stood
-         between a member and the first answer; the header carries everything it still needs to say. The one
-         caveat a member must not miss — Christmas — sits between the header and the fold, so a folded card
-         still shows it. -->
     <!-- NEXT OUT (owner, 13 Dec 2026, option A of ROADMAP's "Next out"): the next trains to leave Marylebone, read
          from the timetable running today, at the front of the page from the day the new timetable starts. Drawn by
          trains-next-card.js each minute. It says what it is — TIMETABLED times — and hands live running (delays,
@@ -142,8 +136,9 @@
         <!-- Chiltern's books say nothing about the further changes its timetable page announces for the
              weeks after the change (until FURTHER_CHANGES_UNTIL). Shown until then, OUTSIDE the fold: inside
              it, a folded card hid it, and nothing else on the page says it. It stood under the overview's header
-             until Next out became the page's first card (13 Dec 2026), and is said once, here. Worded by trains-app.js from the two dates (trains-render.js,
-             renderFurtherChanges): typed here, its dates and its "Christmas" would outlive the next books. -->
+             until Next out became the page's first card (13 Dec 2026), and is said once, here. Worded by trains-cards.js
+             (renderOverview → festiveLine) from the two dates (trains-render.js, renderFurtherChanges): typed here, its dates
+             and its "Christmas" would outlive the next books. -->
         <p class="card-explainer tr-festive" id="trFestive" hidden></p>
         <div class="card-collapsible-body open" id="trNextBody">
             <div class="card-body">
@@ -157,6 +152,10 @@
         </div>
     </div>
 
+    <!-- THE NEW TIMETABLE: the comparison. The countdown is this card's header chip, the way Admin's "AL left" and
+         Settings' status chips carry a card's one datum. OPEN ONCE, THEN COLLAPSED: trains-app.js folds it on a return
+         visit, and on every visit from the change, because its prose stood between a member and the first answer; the
+         header carries everything it still needs to say. -->
     <div class="card" id="trOverviewCard">
         <div class="card-header card-header-toggle" id="trOverviewToggleHeader">
             <div>
@@ -177,7 +176,7 @@
                 <!-- Two columns on a wide screen, each its own stack (the 2 Nov 2026 polish): as one grid of shared
                      rows, the totals' height opened a gap between the two paragraphs beside them. -->
                 <div class="tr-ov-main">
-                <!-- Worded by trains-app.js from the date (timetablePhase): "…compares today's timetable…" before
+                <!-- Worded by trains-cards.js (renderOverview) from the date (timetablePhase): "…compares today's timetable…" before
                      the change, "…the timetable that ran until…" after it. This text is what shows before the script runs. -->
                 <p class="card-explainer" id="trLead">This page compares today’s timetable with the new one that starts on Sunday
                     13 December. Both are Chiltern’s published timetables, not live running information.</p>
@@ -186,7 +185,9 @@
                     ended.</strong> Check the journey planner for today’s trains.</p>
                 </div>
                 <div class="tr-ov-side">
-                <!-- Its words are renderOverview's (trains-cards.js), the month read from the change date. -->
+                <!-- Its words are renderOverview's (trains-cards.js), the month read from the change date. Hidden while every
+                     book has its stops, as all shipped books do; kept for one published before its stops (trains-cards.js →
+                     DEC_STOPS_KNOWN). -->
                 <p class="card-explainer tr-note" id="trPartial" hidden></p>
                 <div class="tr-totals" id="trTotals"></div>
                 </div>
@@ -198,8 +199,8 @@
          the page at the gateline, the lookup should come first"). ONE box for where the customer is going and when —
          "Aylesbury, after 17:15" answers with the first train there, its route and the next two; a time alone,
          "17:15", compares that train in both timetables, as "Look up a time" did. It sits above the views, so it is
-         the same box whichever is open, and below the overview, whose Christmas line a folded card still shows
-         first. The busiest stations under the box open a station's card on a wide screen, as the desktop's "Jump
+         the same box whichever is open, and below Next out, whose Christmas line (#trFestive) a folded card still
+         shows first. The busiest stations under the box open a station's card on a wide screen, as the desktop's "Jump
          to a station" card did (trains.css shows them from 1024px). trains-cards.js → `renderLookup` answers. -->
     <div class="card" id="trLookupCard">
         <div class="card-header card-header-toggle" id="trLookupToggleHeader">
@@ -326,28 +327,28 @@
                 </div>
             </div>
         </div>
-    
-    <!-- LAST TRAINS (v24.94). The late turn's question — "what's the last train to X tonight?" — for every
-         station at once, the way a station's own poster answers it. Collapsed: a header saying it exists
-         is what a member needs to find it, and one tap opens the whole network. The day tabs choose the
-         day; trains-app.js writes the figures from the same rule as each station card's "Last train". -->
-    <div class="card" id="trLastCard">
-        <div class="card-header card-header-toggle" id="trLastToggleHeader">
-            <div>
-                <h2><span aria-hidden="true">🌙</span> Last trains</h2>
-                <span class="hint" id="trLastHint">The last train from Marylebone to every station</span>
+
+        <!-- LAST TRAINS (v24.94). The late turn's question — "what's the last train to X tonight?" — for every
+             station at once, the way a station's own poster answers it. Collapsed: a header saying it exists
+             is what a member needs to find it, and one tap opens the whole network. The day tabs choose the
+             day; trains-cards.js (renderLast) writes the figures from the same rule as each station card's "Last train". -->
+        <div class="card" id="trLastCard">
+            <div class="card-header card-header-toggle" id="trLastToggleHeader">
+                <div>
+                    <h2><span aria-hidden="true">🌙</span> Last trains</h2>
+                    <span class="hint" id="trLastHint">The last train from Marylebone to every station</span>
+                </div>
+                <div class="card-header-actions">
+                    <button type="button" class="btn-card-tips" data-card="last"
+                            aria-label="Tips for last trains">?</button>
+                    <span class="collapse-chevron open" id="trLastChevron">▾</span>
+                </div>
             </div>
-            <div class="card-header-actions">
-                <button type="button" class="btn-card-tips" data-card="last"
-                        aria-label="Tips for last trains">?</button>
-                <span class="collapse-chevron open" id="trLastChevron">▾</span>
+            <div class="card-collapsible-body open" id="trLastBody">
+                <div class="card-body"><div id="trLast"></div></div>
             </div>
         </div>
-        <div class="card-collapsible-body open" id="trLastBody">
-            <div class="card-body"><div id="trLast"></div></div>
-        </div>
-    </div>
-</section>
+    </section>
 
     <!-- ── THE BASIC HOUR: WHERE THEY STOP ──────────────────────────────────────────────────── -->
     <section class="tr-view" id="trViewGrid" aria-label="Where they stop" hidden>
@@ -355,7 +356,7 @@
             <div class="card-header card-header-toggle" id="trPatternToggleHeader">
                 <div>
                     <h2><span aria-hidden="true">🕰️</span> Where they stop</h2>
-                    <span class="hint" id="trPatternHint">The trains that leave at the same minutes in most hours from 10:00 to 16:00, and where each one stops</span>
+                    <span class="hint" id="trPatternHint">The trains that leave at the same minutes in most hours from 10:00 until 16:00, and where each one stops</span>
                 </div>
                 <div class="card-header-actions">
                     <button type="button" class="btn-card-tips" data-card="pattern"

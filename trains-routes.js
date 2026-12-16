@@ -35,7 +35,9 @@ export const ROUTES = Object.freeze([
 ]);
 
 const at = (/** @type {string} */ crs) => STATION_ORDER.indexOf(crs);
-/** Where each stretch of the printed order starts: Oxford's stations, then Birmingham's, then the Amersham line's. */
+/** Where each stretch of the printed order starts: Oxford's stations, then Birmingham's, then the Amersham line's. A
+ *  station the generator dropped would be -1 here and draw every train on the wrong line, so
+ *  test/trains-routes.test.mjs holds all three in the order, in this order. */
 const OXFORD_FROM = at('BIT'), BHAM_FROM = at('BCS'), AMERSHAM_FROM = at('HOH');
 
 /**
