@@ -20,7 +20,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    tsMillis, isDeleted, deletedLabel, sortByDeleted, deleteOutcomeLine, renameRefusedLine,
+    isDeleted, deletedLabel, sortByDeleted, deleteOutcomeLine, renameRefusedLine,
 } from '../link-designer-deletion.js';
 
 const DAY = 86_400_000;
@@ -165,6 +165,11 @@ describe('the lines a delete or a rename gives when the design was already gone'
             '“Option A” is in Recently deleted — someone had already deleted it.', 'no deleter invented');
         assert.equal(deleteOutcomeLine('gone', 'Option A'), '“Option A” had already been removed for good.');
     });
+    test('a delete QUEUED in this browser does not say it is done (16 Dec 2026)', () => {
+        const line = deleteOutcomeLine('deleted', 'Option A', null, { queued: true });
+        assert.match(line, /^“Option A” is in Recently deleted in this browser only — colleagues still see it until it uploads/);
+        assert.notEqual(line, deleteOutcomeLine('deleted', 'Option A'));
+    });
     test('a rename says it did not happen, and why — never "check your connection"', () => {
         assert.equal(renameRefusedLine('Option A', { deletedBy: 'S. Silva' }),
             '“Option A” was not renamed — S. Silva deleted it while it was open here. It is in Recently deleted.');
@@ -173,13 +178,3 @@ describe('the lines a delete or a rename gives when the design was already gone'
     });
 });
 
-describe('tsMillis', () => {
-    test('reads a timestamp, and answers null for everything that is not one', () => {
-        assert.equal(tsMillis(ts(1234)), 1234);
-        assert.equal(tsMillis(null), null);
-        assert.equal(tsMillis(undefined), null);
-        assert.equal(tsMillis({}), null);
-        assert.equal(tsMillis(ts(NaN)), null);
-        assert.equal(tsMillis(1234), null, 'a bare number is not a Firestore timestamp');
-    });
-});

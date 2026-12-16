@@ -6,8 +6,13 @@
  *
  * **1. A read that a write depends on happens INSIDE the write's transaction** — re-run on any change
  * underneath, so the decision is true at COMMIT.
- * **2. There is no weaker fallback while online.** Offline is a different kind of thing (no competing writer
- * to lose to); an online transaction failure is reported and the caller keeps its unsaved state.
+ * **2. There is no weaker fallback while online.** An online transaction failure is reported and the caller keeps
+ * its unsaved state. Offline is the one exception, and NOT because nobody competes: colleagues are online while this
+ * device is not. Offline a save consults what this device holds and is QUEUED as a plain write, which the server
+ * checks only against `firestore.rules`. They refuse one that would take a design out of the bin (`linkUnbinOk`), so a
+ * save queued while a colleague binned the design ends `'failed'` (rule 6). They do NOT compare revisions, so a save
+ * queued while a colleague SAVED replaces theirs unasked — an accepted limit while the page is paused
+ * (link-designer.md → Concurrency and load safety).
  * **3. The local baseline only advances to a revision this module verified.** Otherwise `baselineUnknown`,
  * and the next save prompts: once too often costs a tap; once too seldom, somebody's afternoon.
  * **4. A queued (offline) write is started, not awaited, and never stamps a revision a colleague's online
@@ -199,6 +204,8 @@ export function createDesignStore(deps) {
      * ours, the content is ours.
      * …AND ONLINE, ONCE SYNCED, every save and rename reads through the server, and the same checks catch a
      * colleague.
+     * Never pruned, on purpose: one small entry per design renamed offline in THIS page's life, and an entry
+     * outliving its rename matches nothing (`throughOwnRename` asks revision, stamp and saver all three).
      * @type {Map<string, {rev: number, before: number|null, stamp: number|null, by: string|null}>}
      */
     const ownRenames = new Map();
@@ -255,18 +262,21 @@ export function createDesignStore(deps) {
          * @param {string} o.currentUser       whose save this is — `conflictOf` needs it to tell a
          *                                     stranger's write from our own on an unknown baseline
          * @param {boolean} [o.forcing]        this is the second attempt, after the user accepted
-         *                                     an overwrite. `forceAgainstRevision` then names WHICH
-         *                                     revision they approved replacing.
+         *                                     an overwrite. `forceAgainstRev` (or, for a design with no
+         *                                     revision, `forceAgainstUpdatedAt`) then names WHICH version
+         *                                     they approved replacing.
          * @param {number|null} [o.loadedRevision]  the revision we hold — the exact identity
-         * @param {number|null} [o.forceAgainstRevision]  the `updatedAt` millis the conflict dialog
-         *                                     showed them, or null if it carried no timestamp
+         * @param {number|null} [o.forceAgainstUpdatedAt]  the `updatedAt` millis the conflict dialog
+         *                                     showed them, or null if it carried no timestamp (named
+         *                                     `forceAgainstRevision` until 16 Dec 2026, beside the field
+         *                                     that really carries the revision)
          * @param {number|null} [o.forceAgainstRev]  the REVISION that dialog showed them. Preferred
          *                                     over the timestamp; the timestamp remains for a design
          *                                     nobody has saved since v22.18
          * @returns {Promise<{status: 'saved'|'conflict'|'deleted-elsewhere'|'queued', conflict?: any, deletedData?: any, baseline?: any, updatedAt?: any, settled?: Promise<Settled>}>}
          */
         async save({ id, buildPayload, baseline, baselineUnknown, currentUser, loadedRevision = null,
-            forcing = false, forceAgainstRevision = null, forceAgainstRev = null }) {
+            forcing = false, forceAgainstUpdatedAt = null, forceAgainstRev = null }) {
             const ref = refFor(id);
             /** The revision this attempt actually COMMITTED — set inside the transaction, so the
              *  baseline needs no read-back and has no window in it. */
@@ -286,10 +296,10 @@ export function createDesignStore(deps) {
                  *  timestamp for a design with no revision. @param {import('firebase/firestore').DocumentData} d */
                 const movedOnOf = (d) => {
                     const liveRev = typeof d.revision === 'number' ? d.revision : null;
-                    const liveRevision = d.updatedAt?.toMillis?.() ?? null;
+                    const liveUpdatedAt = d.updatedAt?.toMillis?.() ?? null;
                     const moved = (liveRev !== null || forceAgainstRev !== null)
                         ? liveRev !== forceAgainstRev
-                        : liveRevision !== forceAgainstRevision;
+                        : liveUpdatedAt !== forceAgainstUpdatedAt;
                     return moved ? { by: d.updatedBy || 'Someone', at: d.updatedAt || null, rev: liveRev } : null;
                 };
                 try {
@@ -590,6 +600,7 @@ export function createDesignStore(deps) {
             let outcome = /** @type {'removed'|'gone'} */ ('removed');
             try {
                 await withClaimRetry(() => runTx([ref], async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
+                    outcome = 'removed';   // a retried transaction re-decides from scratch, as every other here does
                     const snap = await tx.get(ref);
                     if (!snap.exists()) { outcome = 'gone'; return; }
                     if (!isDeleted(snap.data())) throw new Error('design-restored');

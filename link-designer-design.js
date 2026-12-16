@@ -433,9 +433,11 @@ export function lineTotals(patterns, rotatingLines = ROTATING_LINES) {
         }
         const assumed = isCoverWeek(row);
         if (assumed) {
-            // `allMinutes` here is a timed RDW Sunday, if the cover week has one — real hours on top.
+            // `allMinutes` here is a timed RDW Sunday, if the cover week has one — real hours on top. An UNREADABLE
+            // Sunday is counted like any other, never zeroed: the with-Sundays figure is then a floor, and the grid says
+            // so (link audit, 16 Dec 2026 — it was hard-coded 0, so the cell claimed an exact figure).
             rows.push({ pos: w, exSundayMinutes: contractedMin, allMinutes: contractedMin + allMinutes,
-                days: null, assumed: true, unreadable: 0, loneSpare: 0, unfilled: false });
+                days: null, assumed: true, unreadable, loneSpare: 0, unfilled: false });
             continue;
         }
         if (timed) { daysTotal += days; daysLines++; if (unreadable || loneSpare) daysPartial = true; }

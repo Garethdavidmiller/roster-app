@@ -27,19 +27,21 @@
  * `loadedUpdatedAt`) or unsaved state, so moving them would export the editor's state — the reverse of this boundary.
  */
 
-import { CONFIG, escapeHtml } from './roster-data.js';
+import { escapeHtml } from './roster-data.js';
+import { rolesFor } from './auth-policy.js';
 import { serverTimestamp } from './firebase-client.js';
 import { createLightbox, confirmDialog } from './overlay.js';
+import { DISCARD_QUESTION } from './page-session.js';
 import { checkName, checkDesignName, nameConflict } from './link-designer-design-naming.js';
 import { ROTATING_LINES } from './link-designer-design.js';
 import { PROPOSAL_NAMES } from './link-designer-proposals.js';
-import { docPayload, restoredEntryFrom, binEntryFromDoc, binEntryFrom } from './link-designer-design-doc.js';
+import { docPayload, liveEntryFrom, binEntryFromDoc, binEntryFrom } from './link-designer-design-doc.js';
 import { isOlderDesign, olderDesigns, canKeepOnlyShortlist, keepOnlyShortlistMessage, keptOnlyShortlistLine, OLDER_BEFORE } from './link-designer-shortlist.js';
 import { formatDayMonthYear } from './date-format.js';
 import { parseDesignImport, summariseImport } from './link-designer-import.js';
 import { deletedLabel } from './link-designer-deletion.js';
 import { writeFailureLine } from './claim-retry.js';
-import { LOAD_FAILED_NO_MAKE } from './link-designer-action-words.js';
+import { LOAD_FAILED_NO_MAKE, QUEUED_SAVE } from './link-designer-action-words.js';
 
 /**
  * @typedef {object} LibraryContext
@@ -64,6 +66,8 @@ import { LOAD_FAILED_NO_MAKE } from './link-designer-action-words.js';
  *   (a create the store returned `queued`) — the coordinator's record, which the masthead's pill reads;
  *   `settled` says how that write ended (link-designer-design-store.js rule 6)
  * @property {() => boolean} [loadFailed]  the designs' last read FAILED: an import is refused until Try again answers
+ * @property {() => boolean} [isLoading]  the designs' first read has not answered yet: an import is refused, as
+ *   `createDesign` refuses, never resting on the shut ··· button alone
  * @property {() => (string|null)} [activeId]  the open SAVED design's id — null for a proposal's copy
  *   or an unsaved design. Without it, Keep only the shortlist cannot tell whether the open design is
  *   among those moving, and warns about unsaved work whenever there is any
@@ -72,8 +76,9 @@ import { LOAD_FAILED_NO_MAKE } from './link-designer-action-words.js';
 /** What Keep only the shortlist says when the open design moved while it was being edited. */
 const EDITS_KEPT = 'What you changed in the open design while they moved is still here, not saved — Save keeps it as a new design.';
 
-/** What a write still in this browser's queue is called — `saveChanges`'s words for a queued save. */
-const IN_THIS_BROWSER = 'Saved in this browser — it uploads the next time the Link Designer is open here with a connection.';
+/** What a write still in this browser's queue is called — `saveChanges`'s own words (`QUEUED_SAVE`), one sentence in
+ *  one place (it was spelt out again here until 16 Dec 2026). */
+const IN_THIS_BROWSER = `${QUEUED_SAVE}.`;
 
 /**
  * Build the library and wire its two panels. Call once, after the design store exists.
@@ -139,9 +144,13 @@ export function createDesignLibrary(ctx) {
         // Not while the designs' last read FAILED: an import opens a design, which takes the grid card's Try again away,
         // and its name would be checked against a list that is not there (LOAD_FAILED_NO_MAKE).
         if (ctx.loadFailed?.()) { ctx.actionStatus(LOAD_FAILED_NO_MAKE); return; }
+        // …nor while it is still LOADING: the design made would be checked against a list that has not arrived, and the
+        // load replaces the working copy when it lands (16 Dec 2026).
+        if (ctx.isLoading?.()) return;
         // An import ends in `_activateDesign`, so it replaces the working copy like the other paths
-        // that ask first — and asks here, before any typing, as `createDesign` does.
-        if (ctx.isDirty() && !await confirmDialog({ message: 'You have unsaved changes in the current design. Import a new one anyway? Your changes will be lost.', confirmLabel: 'Import', danger: true })) return;
+        // that ask first — and asks here, before any typing, as `createDesign` does: the page's ONE discard question,
+        // titled, with the action's own word on the button (16 Dec 2026).
+        if (ctx.isDirty() && !await confirmDialog({ ...DISCARD_QUESTION, confirmLabel: 'Import' })) return;
         const text = _importEl('linksImportText');
         const name = _importEl('linksImportName');
         if (!text) return;
@@ -202,7 +211,7 @@ export function createDesignLibrary(ctx) {
             const { id: importedId, updatedAt: ts, baseline: impBase, queued, settled } = await ctx.store.create(
                 docPayload({ name, patterns, window: null },
                            { updatedBy: ctx.currentUser, updatedAt: serverTimestamp() }));
-            const d = restoredEntryFrom({ id: importedId, name, patterns, window: null }, { updatedAt: ts, updatedBy: ctx.currentUser, revision: impBase.loadedRevision });
+            const d = liveEntryFrom({ id: importedId, name, patterns, window: null }, { updatedAt: ts, updatedBy: ctx.currentUser, revision: impBase.loadedRevision });
             ctx.addDesign(d);
             // Recorded BEFORE the open or repaint below, which draws the masthead's pill: unrecorded, a queued import's
             // pill said "Saved" under a line saying "in this browser".
@@ -277,7 +286,7 @@ export function createDesignLibrary(ctx) {
             // only as fresh as the bin's opening: pairing that stale copy with the server's new revision overwrote a
             // colleague's newer save without a prompt. The store always returns `data` with `ok`; the fallback is for a
             // malformed reply.
-            const restored = restoredEntryFrom(data ? binEntryFromDoc(id, data) : d,
+            const restored = liveEntryFrom(data ? binEntryFromDoc(id, data) : d,
                 { updatedAt: restoredTs, updatedBy: ctx.currentUser, revision: restoredRev });
             ctx.addDesign(restored);
             // Restoring into an EMPTY workspace OPENS the design — the masthead names the open one.
@@ -425,7 +434,7 @@ export function createDesignLibrary(ctx) {
     // its transaction (a design a colleague saved since the dialog opened is spared); then the list moving in memory
     // exactly as those transactions moved it, as a delete does.
 
-    const isAdmin = CONFIG.ADMIN_NAMES.includes(ctx.currentUser);
+    const isAdmin = rolesFor(ctx.currentUser).admin;   // auth-policy.js's one reading of the role, as the coordinator's
     let keeping = false;   // a press in flight: a second would list designs already on their way
     const keepOffered = () => !keeping && canKeepOnlyShortlist({ isAdmin, designs: ctx.getDesigns() });
 
@@ -471,7 +480,7 @@ export function createDesignLibrary(ctx) {
     const _beforeWords = formatDayMonthYear(new Date(_olderBefore.getUTCFullYear(), _olderBefore.getUTCMonth(), _olderBefore.getUTCDate()));
     document.getElementById('designMoreBtn')?.addEventListener('click', () => {
         if (!keepRow) return;
-        keepRow.style.display = keepOffered() ? '' : 'none';
+        keepRow.hidden = !keepOffered();
         const when = document.getElementById('keepShortlistBefore');
         if (when) when.textContent = _beforeWords;
     });

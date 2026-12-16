@@ -40,6 +40,15 @@ describe('grouping — your own first, others alphabetical, newest first inside 
         const mine = groupDesigns(designs, ME)[0].designs.map(d => d.id);
         assert.deepEqual(mine, ['b', 'a']);
     });
+    // THE ORDER AGREES WITH THE DATES SHOWN (16 Dec 2026). A row shows `lastSaveTime` — the newer of the server's stamp
+    // and this device's `savedAt` — but the sort read the stamp alone, so "Saved 10 Dec" sat above "Saved 16 Dec".
+    test('newest first by the time each row SHOWS — a stampless save counts by its own time', () => {
+        const g = groupDesigns([
+            { id: 'bravo', name: 'Bravo', updatedBy: ME, updatedAt: at(10_000) },
+            { id: 'alpha', name: 'Alpha', updatedBy: ME, updatedAt: at(1_000), savedAt: new Date(20_000) },
+        ], ME);
+        assert.deepEqual(g[0].designs.map(d => d.id), ['alpha', 'bravo']);
+    });
     test('a design with no saver is still offered — under the not-recorded group, last', () => {
         const g = groupDesigns([...designs, { id: 'x', name: 'Legacy', updatedAt: null }], ME);
         assert.equal(g.at(-1)?.label, 'Last saver not recorded');
@@ -676,6 +685,19 @@ describe('the picker face while the designs have not loaded', () => {
         const { els, h } = harness();
         h.render({ ...failed, pickerLocked: true });
         assert.equal(els.pickerButton.disabled, true);
+    });
+    // "Designs · 0 saved" above "Couldn't load your designs" (link audit, 16 Dec 2026): a failure is not an empty list.
+    test('while LOADING or FAILED no count is stated — not on the face, its accessible name, or the picker\'s head', () => {
+        const { els, h } = harness();
+        h.render({ ...failed, pickerLocked: true });
+        assert.equal(els.count.textContent, '');
+        assert.equal(els.count.hidden, true, 'hidden, so its separator goes with it');
+        assert.doesNotMatch(els.pickerButton.attrs['aria-label'], /saved/);
+        assert.equal(els.pickerSub.textContent, '3 shortlisted');
+        h.render({ ...failed, pickerLocked: false });
+        assert.equal(els.count.textContent, '0 saved', 'an ANSWERED empty list states its count');
+        assert.equal(els.count.hidden, false);
+        assert.equal(els.pickerSub.textContent, '3 shortlisted · 0 saved designs');
     });
     test('once the read has answered, the same state opens the shortlist — the lock is the only difference', () => {
         const { els, h } = harness();

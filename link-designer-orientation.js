@@ -18,6 +18,10 @@ import { createLightbox, openNoticeIfClear } from './overlay.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { lsGet, lsSet, lsAvailable } from './ls.js';
 import { leaveAfterAsking } from './page-session.js';
+import { MONTH_ABB } from './date-format.js';
+
+/** What About calls this page — here and on the paused page (link-designer-paused.js), one spelling. */
+export const LINKS_APP_LABEL = 'Marylebone Roster — Link Designer';
 
 /**
  * Wire About and the header logo. The page wires its `?` panels between this and `initLinksWelcome`, as it always has.
@@ -27,7 +31,7 @@ import { leaveAfterAsking } from './page-session.js';
  */
 export function initLinksAbout({ currentUser, isAdmin, isDirty }) {
     const about = initAboutLightbox({
-        appLabel: 'Marylebone Roster — Link Designer',
+        appLabel: LINKS_APP_LABEL,
         getUserName: () => currentUser,
     });
 
@@ -49,9 +53,9 @@ export function initLinksWelcome({ closeAbout }) {
     // ORIENTATION: the three things a newcomer cannot work out from the screen — nothing here touches the live roster,
     // the checks report rather than approve, and designs are shared. So it NEVER expires (as an expiring notice it was
     // marked seen unshown). The ANNOUNCEMENT half is archived once, on the first close, and listed in App Notices for
-    // 180 days. The old beta key stays on devices, inert.
+    // 180 days FROM THAT CLOSE: dated to the launch (2 Aug 2026), a newcomer's copy was listed under a day they never
+    // read it on, and from 29 Jan 2027 pruned the moment it was filed. The old beta key stays on devices, inert.
     (function () {
-        const NOTICE_DATE   = '2 Aug 2026';
         const WELCOME_KEY   = 'myb_links_welcome_seen';
         const lb = document.getElementById('linksWelcomeLb');
         if (!lb) return;
@@ -64,11 +68,12 @@ export function initLinksWelcome({ closeAbout }) {
                 // Archived once: a manual reopen would file it again under a date nobody read it on.
                 if (lsGet(WELCOME_KEY)) return;
                 lsSet(WELCOME_KEY, '1');
+                const today = new Date();
                 archiveNotice({
                     id:      'links-workspace-2026',
                     title:   'Link Designer',
                     section: 'Link Designer',
-                    date:    NOTICE_DATE,
+                    date:    `${today.getDate()} ${MONTH_ABB[today.getMonth()]} ${today.getFullYear()}`,   // "D Mon YYYY", the archive's key
                     body:    'Changes in the Link Designer only affect the designs saved here, never the live roster. The Design checks report which ORR fatigue factors a pattern features — they do not pass or fail a design. Designs are shared, and a deleted one stays in Recently deleted until someone removes it for good.',
                 });
             },

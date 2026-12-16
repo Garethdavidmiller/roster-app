@@ -178,3 +178,59 @@ describe('the reset', () => {
         assert.deepEqual(given, []);
     });
 });
+
+describe('a box commits on BLUR alone (rule 3)', () => {
+    test('an iPhone fires no change: leaving the box still takes the time', () => {
+        els.winMonSatStart.value = '05:30';
+        els.winMonSatStart.fire('blur', { relatedTarget: null });
+        assert.deepEqual(given.at(-1)?.monSat, { start: '05:30', end: DEFAULT_WINDOW.monSat.end });
+    });
+});
+
+describe('a row commits when focus leaves its PAIR (rule 6)', () => {
+    beforeEach(() => { design = { patterns: {}, window: { monSat: { ...DEFAULT_WINDOW.monSat }, sun: { start: '07:15', end: '12:00' } } }; paint(); });
+
+    /** Tab out of a box as Chromium and WebKit do (measured): `change` with focus on NOTHING yet, then `blur`
+     *  towards `to`. @param {string} id @param {any} to */
+    const tabOut = (id, to) => {
+        const doc = /** @type {any} */ (globalThis).document;
+        doc.activeElement = null;
+        try { els[id].fire('change'); } finally { delete doc.activeElement; }
+        els[id].fire('blur', { relatedTarget: to });
+    };
+
+    test('the start moved past the stored finish, then the finish: one edit, no refusal on the way', () => {
+        els.winSunStart.value = '13:00';
+        tabOut('winSunStart', els.winSunEnd);
+        assert.equal(els.winSunStart.value, '13:00', 'the typed start was put back to 07:15');
+        assert.equal(els.winStatus.textContent, '', 'refused while the pair was half-moved');
+        assert.deepEqual(given, []);
+        els.winSunEnd.value = '23:25';
+        tabOut('winSunEnd', null);
+        assert.deepEqual(given, [{ monSat: { ...DEFAULT_WINDOW.monSat }, sun: { start: '13:00', end: '23:25' } }]);
+    });
+
+    test('a change with focus still in the box (Enter) commits there and then — an explicit "take this"', () => {
+        /** @type {any} */ (globalThis).document.activeElement = els.winSunEnd;
+        try {
+            els.winSunEnd.value = '13:00';
+            els.winSunEnd.fire('change');
+            assert.deepEqual(given.at(-1)?.sun, { start: '07:15', end: '13:00' });
+        } finally { delete (/** @type {any} */ (globalThis).document.activeElement); }
+    });
+
+    test('moving within the pair settles the box left (clock-input.js)', () => {
+        els.winSunStart.value = '645';
+        els.winSunStart.fire('blur', { relatedTarget: els.winSunEnd });
+        assert.equal(els.winSunStart.value, '06:45');
+        assert.deepEqual(given, []);
+    });
+
+    test('leaving the pair with it still backwards is refused, as before', () => {
+        els.winSunStart.value = '13:00';
+        els.winSunStart.fire('blur', { relatedTarget: els.winMonSatStart });
+        assert.deepEqual(given, []);
+        assert.equal(els.winSunStart.value, '07:15');
+        assert.match(els.winStatus.textContent, /A finish must be after its start/);
+    });
+});

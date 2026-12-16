@@ -12,7 +12,9 @@
  *    SHARED `.picker-opt` classes of `select-sheet.js` — one dropdown in the app. `aria-current` plus a tick
  *    marks the open design; the aria-hidden face needs an `aria-label`. The sheet holds no value (it reports
  *    an id and closes), so a DECLINED switch cannot leave it naming a design nobody opened.
- * 2. **Grouped by designer, your own first, newest first within a group.** `groupDesigns` is the one
+ * 2. **Grouped by designer, your own first, newest first within a group** — newest by `lastSaveTime`, the time each
+ *    row SHOWS (16 Dec 2026: sorted on the server stamp alone, a row reading "Saved 10 Dec" sat above one reading
+ *    "Saved 16 Dec" whose newer save had no stamp yet). `groupDesigns` is the one
  *    ordering. It groups by `updatedBy` — LAST SAVED BY, not creator (owner accepted the wobble rather than a
  *    `createdBy` field, a backend-first rules change) — so **the LABELS say so**: "Last saved by you" / "Last
  *    saved by S. Silva", never an ownership claim the grouping cannot support. No filter-by-designer step: a
@@ -30,21 +32,19 @@
  */
 
 import { avatarInitials, avatarHue } from './roster-data.js';
-import { formatDayMonth, formatDayMonthYear, formatClock } from './date-format.js';
+import { formatDayMonth } from './date-format.js';
 import { nameConflict } from './link-designer-design-naming.js';
+import { timeMs, saveWhenWords } from './link-designer-design-doc.js';
 
 /**
  * @typedef {{ id: string, name: string, updatedAt?: any, savedAt?: any, updatedBy?: string, ref?: string }} DesignEntry
  * @typedef {{ label: string, own: boolean, designs: DesignEntry[] }} DesignGroup
  */
 
-/** Firestore Timestamp, Date, epoch ms or nothing → Date or null. @param {any} v */
+/** Firestore Timestamp, Date, epoch ms or nothing → Date or null, through the one reader (`timeMs`). @param {any} v */
 export function toDate(v) {
-    if (!v) return null;
-    if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : v;
-    if (typeof v.toDate === 'function') { const d = v.toDate(); return d instanceof Date && !Number.isNaN(d.getTime()) ? d : null; }
-    if (typeof v === 'number') return new Date(v);
-    return null;
+    const ms = timeMs(v);
+    return ms === null ? null : new Date(ms);
 }
 
 /**
@@ -103,8 +103,8 @@ export function groupDesigns(designs, currentUser) {
              : `Last saved by ${key}`,
         own: key === me,
         designs: /** @type {DesignEntry[]} */ (by.get(key)).slice().sort((x, y) => {
-            const tx = toDate(x.updatedAt)?.getTime() ?? 0;
-            const ty = toDate(y.updatedAt)?.getTime() ?? 0;
+            const tx = lastSaveTime(x)?.getTime() ?? 0;
+            const ty = lastSaveTime(y)?.getTime() ?? 0;
             if (ty !== tx) return ty - tx;
             return String(x.name || '').localeCompare(String(y.name || ''), 'en', { sensitivity: 'base' });
         }),
@@ -122,13 +122,10 @@ export function saveButtonLabel({ saved, dirty, proposal = false }) {
     return dirty ? 'Save' : 'Saved';
 }
 
-/** @param {Date} when @param {Date} now */
+/** A save's date for a picker row — the day and month, the year too in another year; today is a date like any other
+ *  here, because the row has no room for a time. @param {Date} when @param {Date} now */
 function shortDate(when, now) {
-    return when.getFullYear() === now.getFullYear() ? formatDayMonth(when) : formatDayMonthYear(when);
-}
-/** @param {Date} when @param {Date} now */
-function sameDay(when, now) {
-    return when.getFullYear() === now.getFullYear() && when.getMonth() === now.getMonth() && when.getDate() === now.getDate();
+    return saveWhenWords(when, now).date;
 }
 
 /**
@@ -151,9 +148,9 @@ export function statusCopy({ saved, dirty, saving = false, updatedAt = null, now
     if (queued)  return { tone: 'queued', long: 'Saved in this browser', short: 'Saved here' };
     const when = toDate(updatedAt);
     if (!when) return { tone: 'saved', long: 'Saved', short: 'Saved' };
-    const time = formatClock(when);   // the app's one 24-hour clock — the save row beside it uses it too
-    if (sameDay(when, now)) return { tone: 'saved', long: `Saved today at ${time}`, short: `Saved ${time}` };
-    const date = shortDate(when, now);
+    // The save row's reading (`saveWhenWords`, link-designer-design-doc.js), so the pill and the row beside it agree.
+    const { today, time, date } = saveWhenWords(when, now);
+    if (today) return { tone: 'saved', long: `Saved today at ${time}`, short: `Saved ${time}` };
     return { tone: 'saved', long: `Saved ${date} at ${time}`, short: `Saved ${date}` };
 }
 
@@ -392,23 +389,27 @@ export function createDesignHeader(els, handlers, extra = {}) {
                 }
             }
         }
-        // With the shortlist above them, "0 saved designs" over rows you can open reads as wrong.
-        if (els.pickerSub) els.pickerSub.textContent = (proposals.length ? `${proposals.length} shortlisted · ` : '')
-            + (designs.length === 1 ? '1 saved design' : `${designs.length} saved designs`);
+        // With the shortlist above them, "0 saved designs" over rows you can open reads as wrong. And while the designs'
+        // read is LOADING or has FAILED (`pickerLocked`), there is no count to state: "0 saved" above "Couldn't load your
+        // designs" read as the empty list a failure is not (link-designer.md → Empty and failed states; 16 Dec 2026).
+        const savedCount = pickerLocked ? '' : designs.length === 1 ? '1 saved design' : `${designs.length} saved designs`;
+        if (els.pickerSub) els.pickerSub.textContent = [proposals.length ? `${proposals.length} shortlisted` : '', savedCount]
+            .filter(Boolean).join(' · ');
         if (els.pickerButton) els.pickerButton.disabled = pickerLocked || (designs.length === 0 && !open && !proposals.length);
 
         // ── the face ──
         const name = open ? (design?.name || '').trim() || 'Untitled design' : 'No design open';
         const eyebrow = !open ? 'Designs' : saved ? 'Editing' : isProposal ? (dirty ? 'Copy of a proposal' : 'Shortlisted proposal') : 'New design';
-        const count = `${designs.length} saved`;
+        const count = pickerLocked ? '' : `${designs.length} saved`;
         if (els.faceName) els.faceName.textContent = name;
         if (els.eyebrow)  els.eyebrow.textContent = eyebrow;
-        if (els.count)    els.count.textContent = count;
+        // HIDDEN, not just emptied: the count's `·` separator is drawn by its own ::before.
+        if (els.count)    { els.count.textContent = count; els.count.hidden = !count; }
         // The face's spans are aria-hidden (a styled title, not a label), so the button needs a name saying WHICH
         // design is open. The face's own words in its order, then the action (WCAG 2.5.3 Label in Name): a voice user
         // says what they see. Below 760px only the name shows, from 760px the eyebrow and count too; this name holds
         // both.
-        els.pickerButton?.setAttribute('aria-label', `${eyebrow}, ${count}, ${name} — choose a different design`);
+        els.pickerButton?.setAttribute('aria-label', `${[eyebrow, count, name].filter(Boolean).join(', ')} — choose a different design`);
         els.masthead?.classList.toggle('is-unnamed', open && !saved && !isProposal);
         els.masthead?.classList.toggle('is-proposal', isProposal);
         els.masthead?.classList.toggle('is-empty', !open);

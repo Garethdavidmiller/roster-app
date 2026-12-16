@@ -156,9 +156,9 @@ describe('the wiring (link-designer-design-library.js, link-designer.html)', () 
     });
 
     test('the row is wired in the library, and starts hidden', () => {
-        assert.match(lib, code("keepRow.style.display = keepOffered() ? '' : 'none';"));
+        assert.match(lib, code("keepRow.hidden = !keepOffered();"));
         assert.match(lib, code("keepRow?.addEventListener('click', () => { const h = ctx.getHeader(); if (h) h.viaSheet(keepOnlyShortlist); else keepOnlyShortlist(); });"));
-        assert.match(html, code('<button class="dm-menu-btn" id="keepShortlistBtn" type="button" style="display:none">'));
+        assert.match(html, code('<button class="dm-menu-btn" id="keepShortlistBtn" type="button" hidden>'));
         // What the coordinator's `removeDesigns` does with them — compare reset and the page drawn again
         // (links-app-10), edits made meanwhile kept — is BEHAVIOUR, pinned in a browser:
         // e2e/link-designer.spec.js "links compare: Keep only the shortlist ends compare mode and puts the grid back"

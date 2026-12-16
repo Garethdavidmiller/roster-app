@@ -31,23 +31,26 @@
  * spread also FILTERS candidates; if all three fail, attempt 0 is used and the status line says so.
  */
 import { DAYS, startMinutes, restBetween, worstCaseWorkedRun, workedRunLengths, DEFAULT_MAX_RUN, isCoverWeek, isRest, MIN_REST_MINUTES } from './link-designer-design.js';
+import { WAVE_SPAN_MINUTES } from './link-designer-generate.js';
 
 /** The things the order can be TUNED for — one per checkbox on the generator card, whose `key` is
  *  what `reorderLines` and `cost` read. This array does not draw the switches: they are static markup
- *  in link-designer.html, worded there, so a label changed here changes nothing on screen. Rest across the
- *  week boundary is a constraint, like the spare spread — see `cost`. */
+ *  in link-designer.html (`#obj<Key>`), worded there, so no label is kept here to drift from them (one
+ *  had); `link-designer-adjacency.test.mjs` ties each key to its checkbox and to the press that reads it.
+ *  Rest across the week boundary is a constraint, like the spare spread — see `cost`. */
 export const OBJECTIVES = Object.freeze([
-    { key: 'variety',      label: 'Vary the shift type week to week' },
-    { key: 'maxRun',       label: 'Cap the shifts in a row' },
-    { key: 'gentle',       label: 'Gentle week-to-week change' },
-    { key: 'weekends',     label: 'Full weekends off' },
-    { key: 'longWeekends', label: 'Long weekends' },
+    { key: 'variety' },
+    { key: 'maxRun' },
+    { key: 'gentle' },
+    { key: 'weekends' },
+    { key: 'longWeekends' },
 ]);
 
 /** Minutes a start time may move between weeks before it counts as a real change. Doubles as the
  *  width of a BLOCK: lines whose working day sits within this of each other are the same sort of
- *  week, which is the same 2h the shift waves and FF19 use. */
-export const GENTLE_THRESHOLD_MINUTES = 2 * 60;
+ *  week. It IS the generator's wave span, which is FF19's threshold — read from there, never typed
+ *  again (three typed copies once each claimed to be "the same threshold FF19 uses"). */
+export const GENTLE_THRESHOLD_MINUTES = WAVE_SPAN_MINUTES;
 
 /** Weeks in a row on much the same shift before it reads as a block. Measured from the live roster:
  *  the main 20-week link's longest is 3 and the bilingual 8-week's is 2. */

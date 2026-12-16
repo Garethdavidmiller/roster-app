@@ -11,9 +11,10 @@ import { assessFatigue } from '../link-designer-fatigue.js';
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
-// Minimal DOM: getElementById returns a per-id stub element with { innerHTML, style }.
+// Minimal DOM: getElementById returns a per-id stub element with { innerHTML, style, hidden }. `hidden` starts
+// null, so a strict true/false below proves the render set it.
 const els = /** @type {Record<string, any>} */ ({});
-const el = () => ({ innerHTML: '', style: {} });
+const el = () => ({ innerHTML: '', style: {}, hidden: null });
 function resetDom() { for (const id of ['coverageHeatmap', 'coverageEmptyMsg', 'checksContent', 'linksSummary']) els[id] = el(); }
 resetDom();
 global.document = /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => els[id] || null });
@@ -68,8 +69,8 @@ test('empty state (getDesign → null) shows the empty messages and hides the he
     resetDom();
     const a = initLinksAnalysis({ getDesign: () => null });
     a.renderCoverageChart();
-    assert.equal(els.coverageHeatmap.style.display, 'none');
-    assert.equal(els.coverageEmptyMsg.style.display, '');   // shown
+    assert.equal(els.coverageHeatmap.hidden, true);
+    assert.equal(els.coverageEmptyMsg.hidden, false);   // shown
     a.renderDesignChecks();
     // Asserted on the STRUCTURE, not the sentence (v19.66). Pinning the copy made a wording change
     // fail a test whose subject is "does the empty branch render at all" — and `link-designer-empty-panel`
@@ -84,8 +85,8 @@ test('designed state renders the coverage heat map + the checks panel', () => {
     const a = initLinksAnalysis({ getDesign: () => design });
 
     a.renderCoverageChart();
-    assert.equal(els.coverageHeatmap.style.display, '');       // visible
-    assert.equal(els.coverageEmptyMsg.style.display, 'none');
+    assert.equal(els.coverageHeatmap.hidden, false);       // visible
+    assert.equal(els.coverageEmptyMsg.hidden, true);
     assert.match(els.coverageHeatmap.innerHTML, /cov-heat/);   // the table rendered
     assert.match(els.coverageHeatmap.innerHTML, /Peak this week/);
 
@@ -1162,6 +1163,13 @@ test('one unreadable cell on a readable line takes the tick away in the row and 
     assert.match(html, /1 worked cell from Monday to Saturday could not be read as a time and added no hours — the real figure is higher/);
     a.renderSummary();
     assert.match(els.linksSummary.innerHTML, /a week \(partial\)/, 'the strip does not say the figure is partial');
+    // The chip's own gate, on the one fixture that can tell it apart: the average is ON the contract, so only
+    // `complete` withholds the tick. (The unmeasured-line fixture above is off the half hour too, so it was amber
+    // either way and the gate went untested — generator audit, 16 Dec 2026.)
+    const strip = els.linksSummary.innerHTML;
+    const chip = strip.slice(0, strip.indexOf('a week'));
+    const own = chip.slice(chip.lastIndexOf('<span class="sum-chip'));
+    assert.match(own, /sum-chip--warn/, `the hours chip ticks a partial figure: ${own}`);
 });
 
 // ── AN UNREADABLE SUNDAY IS OUTSIDE THE FIGURE (4 Dec 2026) ─────────────────────────────────────

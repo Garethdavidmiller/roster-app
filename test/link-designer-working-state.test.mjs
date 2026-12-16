@@ -5,7 +5,7 @@
  *
  * Run: node scripts/run-tests.mjs test/link-designer-working-state.test.mjs   (part of `npm run test:hygiene`)
  *
- * Every input is what the coordinator really hands in: entries made by `restoredEntryFrom` (as a create, a copy or a
+ * Every input is what the coordinator really hands in: entries made by `liveEntryFrom` (as a create, a copy or a
  * first save lists them), the proposal entries built from `PROPOSALS`, a store's `{ loadedRevision, loadedUpdatedAt,
  * baselineUnknown }`, a kept draft's baseline through `draftBaseline`, and a save's `written` built as `buildDoc`
  * builds it. What these protect is a colleague's save: every wrong answer below either lets the next Save overwrite
@@ -14,7 +14,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorkingState } from '../link-designer-working-state.js';
-import { restoredEntryFrom, deepCopyPatterns } from '../link-designer-design-doc.js';
+import { liveEntryFrom, deepCopyPatterns } from '../link-designer-design-doc.js';
 import { PROPOSALS, proposalDisplayName } from '../link-designer-proposals.js';
 import { normaliseWindow } from '../link-designer-window.js';
 import { draftBaseline } from '../unsaved-draft.js';
@@ -22,7 +22,7 @@ import { draftBaseline } from '../unsaved-draft.js';
 /** A Firestore Timestamp, as far as the page reads one. @param {number} ms */
 const stamp = (ms) => ({ toMillis: () => ms });
 /** A saved design as the list holds it after a create or a load. @param {string} id @param {number|null} revision */
-const saved = (id, revision = 3, ms = 1_000) => restoredEntryFrom(
+const saved = (id, revision = 3, ms = 1_000) => liveEntryFrom(
     { id, name: `Design ${id}`, patterns: { 1: { mon: '06:20-14:20' } }, window: null },
     { updatedAt: stamp(ms), updatedBy: 'A Colleague', revision });
 /** A proposal entry, exactly as the coordinator builds PROPOSAL_ENTRIES. */

@@ -14,6 +14,12 @@
  *    written AFTER `paint()`, which clears the status line.
  * 3. **A box commits on BLUR as well as `change`.** Setting `.value` from `input` resets WebKit's change baseline
  *    (admin-week-editor.js), and `change` never fired on an iPhone. `commit` is idempotent.
+ * 6. **A ROW commits when focus LEAVES ITS PAIR, not each box** (`leavesPair`): a pair is one answer, so moving a row
+ *    past its own other end (07:15–12:00 to 13:00–23:25) takes the start first and is a backwards pair for a moment.
+ *    Committed per box, the 13:00 was refused and thrown away. Moving within the pair settles the box left (rule 4),
+ *    nothing more. So the BLUR decides, by its `relatedTarget`: a `change` fired by leaving the box runs first, with
+ *    focus on nothing yet (measured in Chromium and WebKit), and does nothing. Only a `change` with focus still in the
+ *    box — Enter — commits there and then: an explicit "take this".
  * 4. **A phone's numeric keypad has no colon**, so a time is shaped as typed and settled when the box is left
  *    (clock-input.js) — "240" is 02:40. **Only a whole time is taken**: what clock-input.js leaves unfinished after an
  *    edit ("6:30" from Delete at the front of 16:30) is refused by `windowEditRefusal`, never read as 06:30.
@@ -23,7 +29,7 @@
  * Tested through its listeners by link-designer-window-editor.test.mjs, and end to end in e2e/link-designer.spec.js.
  */
 
-import { normaliseWindow, isDefaultWindow, windowEditRefusal, canonicaliseWindowTime } from './link-designer-window.js';
+import { WINDOW_ROWS, normaliseWindow, isDefaultWindow, windowEditRefusal, canonicaliseWindowTime } from './link-designer-window.js';
 import { shapeClockBoxInPlace, readClockBox, noteClockBoxBefore } from './clock-input.js';
 
 /**
@@ -45,12 +51,22 @@ export function createWindowEditor({ getDesign, setWindow }) {
     const status = document.getElementById('winStatus');
     const moved  = /** @type {HTMLElement|null} */ (document.getElementById('winMoved'));
     const reset  = document.getElementById('winReset');
-    // Shaped as typed, and committed on BLUR as well as change (header rules 3 and 4).
-    for (const row of /** @type {const} */ (['monSat', 'sun'])) {
+    /** Does focus, going to `to` (a blur's `relatedTarget`), leave this row's pair (rule 6)?
+     *  @param {'monSat'|'sun'} row @param {unknown} to */
+    const leavesPair = (row, to) => !to || (to !== els[row].start && to !== els[row].end);
+    /** Leave a box: commit its row if focus left the pair, else only settle what the box shows (rule 4).
+     *  @param {'monSat'|'sun'} row @param {HTMLInputElement} el @param {unknown} to */
+    const leave = (row, el, to) => {
+        if (leavesPair(row, to)) { commit(row); return; }
+        el.value = readClockBox(el).shown;
+    };
+    // Shaped as typed, and committed on BLUR as well as change (header rules 3, 4 and 6).
+    for (const row of WINDOW_ROWS) {
         for (const el of [els[row].start, els[row].end]) {
             el?.addEventListener('beforeinput', () => noteClockBoxBefore(el));   // clock-input.js rule 7
             el?.addEventListener('input', e => { shapeClockBoxInPlace(el, /** @type {InputEvent} */ (e)); });
-            el?.addEventListener('blur', () => commit(row));
+            el?.addEventListener('blur', e => leave(row, el, /** @type {FocusEvent} */ (e)?.relatedTarget));
+            el?.addEventListener('change', () => { if (document.activeElement === el) commit(row); });   // Enter (rule 6)
         }
     }
 
@@ -60,7 +76,7 @@ export function createWindowEditor({ getDesign, setWindow }) {
         box.hidden = !design;
         if (!design) return;
         const w = normaliseWindow(design.window);
-        for (const row of /** @type {const} */ (['monSat', 'sun'])) {
+        for (const row of WINDOW_ROWS) {
             if (els[row].start) els[row].start.value = w[row].start;
             if (els[row].end)   els[row].end.value   = w[row].end;
         }
@@ -94,10 +110,6 @@ export function createWindowEditor({ getDesign, setWindow }) {
         setWindow(next);   // the working copy, `dirty`, and the Coverage card (which repaints this editor) and compare mode
     }
 
-    for (const row of /** @type {const} */ (['monSat', 'sun'])) {
-        els[row].start?.addEventListener('change', () => commit(row));
-        els[row].end?.addEventListener('change', () => commit(row));
-    }
     reset?.addEventListener('click', () => {
         const design = getDesign();
         if (!design) return;

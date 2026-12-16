@@ -32,7 +32,7 @@
  */
 
 import { dutyMinutes, CONTRACTED_HOURS_PER_WEEK, hmFromHours } from './link-designer-design.js';
-import { targetExSundayMinutes } from './link-designer-generate.js';
+import { targetExSundayMinutes, slotExSundayMinutes } from './link-designer-generate.js';
 
 /**
  * @typedef {{ time: string, weekday: number, sat: number, sun: number }} TargetSlot
@@ -53,17 +53,18 @@ export function assessTargetHours(slots, { spareLines, totalLines }) {
     const rows = Array.isArray(slots) ? slots : [];
     const workingLines = totalLines - spareLines;
 
-    // Mon–Fri counts five times, Saturday once. Sunday is deliberately absent — see rule 2.
+    // Mon–Fri counts five times, Saturday once, by the gate's own weights (`slotExSundayMinutes`). Sunday is
+    // deliberately absent — see rule 2.
     let minutes = 0;
     let unreadable = 0;
     for (const s of rows) {
-        const m = dutyMinutes(s.time);
+        const m = slotExSundayMinutes(s);
         // COUNTED WHETHER OR NOT IT CONTRIBUTES — because the GATE does, and the card predicts the gate:
         // `targetExSundayMinutes` returns null on ANY unreadable time before it looks at counts, so a garbled time on a
         // row asking for nobody still makes Generate refuse. Naming the row is the only way the note explains the
         // refusal beside it.
         if (m === null) { unreadable++; continue; }
-        minutes += m * (s.weekday * 5 + s.sat);
+        minutes += m;
     }
 
     const neededMinutes = workingLines * CONTRACTED_HOURS_PER_WEEK * 60;

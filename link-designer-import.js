@@ -45,14 +45,18 @@ import { MAX_DESIGN_NAME } from './link-designer-design-naming.js';
 const MAX_IMPORT_NAME = MAX_DESIGN_NAME;
 
 /**
- * Tokens meaning "not working that day", mapped to the app's one non-worked value. `NA` is why the map exists:
+ * Tokens meaning "not working that day", mapped to the app's one non-worked value, `RD`. `NA` is why the map exists:
  * Marylebone's Sundays are non-contracted, so a paper roster often writes `NA` for "no Sunday duty" and `RD` for a
  * contracted-week rest day. The app has ONE non-worked state, so the distinction cannot survive — and a warning says so
  * rather than leave a grid quietly disagreeing with its sheet.
+ *
+ * `OFF` and `O` FOLD INTO `RD` TOO (16 Dec 2026). They were stored as `OFF`: the grid draws that as "RD", but Compare
+ * read the raw value, so an imported design against the same design painted `RD` was outlined as different on cells
+ * that both read "RD". Nothing on the page offers `OFF`, so the import was the only way one got in.
  */
 const REST_TOKENS = new Map([
     ['RD', 'RD'], ['R', 'RD'], ['REST', 'RD'], ['REST DAY', 'RD'],
-    ['OFF', 'OFF'], ['O', 'OFF'],
+    ['OFF', 'RD'], ['O', 'RD'],
     ['NA', 'RD'], ['N/A', 'RD'], ['-', 'RD'], ['–', 'RD'], ['—', 'RD'],
 ]);
 
@@ -250,7 +254,7 @@ function nightDutyWarning(patterns) {
     const found = new Set();
     for (const row of Object.values(patterns)) {
         for (const s of Object.values(row)) {
-            if (s && s !== 'RD' && s !== 'OFF' && s !== 'SPARE' && !normaliseCustomShift(s)) found.add(s);
+            if (s && s !== 'RD' && s !== 'SPARE' && !normaliseCustomShift(s)) found.add(s);
         }
     }
     if (!found.size) return null;
@@ -348,7 +352,7 @@ export function summariseImport(patterns, lines = ROTATING_LINES) {
         for (const d of DAYS) {
             const s = row[d];
             if (s === 'SPARE') { spare++; holds = true; }
-            else if (s === 'RD' || s === 'OFF' || !s) rest++;
+            else if (s === 'RD' || !s) rest++;
             else { worked++; holds = true; }
         }
         if (holds) filled++;

@@ -35,6 +35,13 @@ const TOTAL_POS = ROTATING_LINES;
 /** The minimum rest in words, from the generator's own gate figure — never typed as "12". */
 const MIN_REST_HOURS = `${MIN_REST_MINUTES / 60} hours`;
 
+/** The slack either side of the contracted week, in hours, that still reads as on contract — the rounding of
+ *  duties measured to the minute (the reasoning is at the Hours a week row). ONE copy for the strip's chip and
+ *  the row: two copies of a tolerance are how a summary and its evidence start disagreeing. */
+const HOURS_TOLERANCE_H = 0.5;
+/** Is an average `off` hours from the contract within the tolerance? @param {number} off */
+const hoursOnTarget = (off) => Math.abs(off) <= HOURS_TOLERANCE_H;
+
 /**
  * The ORR family whose rows this panel ROLLS UP into one line while all are not-applicable. It must equal the `family`
  * `link-designer-fatigue.js` stamps — a mismatch silently stops the rollup and prints seven near-identical rows — so it
@@ -73,13 +80,13 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
         if (!wrap) return;
 
         if (!design) {
-            wrap.style.display = 'none';
-            if (emptyMsg) emptyMsg.style.display = '';
+            wrap.hidden = true;
+            if (emptyMsg) emptyMsg.hidden = false;
             return;
         }
 
-        if (emptyMsg) emptyMsg.style.display = 'none';
-        wrap.style.display = '';
+        if (emptyMsg) emptyMsg.hidden = true;
+        wrap.hidden = false;
 
         // Read the design against the service ONCE, and hand the same result to the rows and the prose: two
         // calls would be two chances for the cells and the sentence under them to disagree.
@@ -326,7 +333,7 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
                 // Same gate as the full row below: the chip is the only version of this
                 // figure most edits ever see, so a partial average must not wear the tick HERE
                 // either — that is the copy that would go on being trusted.
-                const ok = Math.abs(off) <= 0.5 && wh.complete;
+                const ok = hoursOnTarget(off) && wh.complete;
                 // "(partial)", the row's own word — a bare "*" pointed at a footnote the strip lacks (17 Nov 2026).
                 return chip(ok ? 'ok' : 'warn', ok ? '✓' : '⚠',
                     hoursFigure(wh).hm ?? '', hoursFigure(wh).partial ? 'a week (partial)' : 'a week');
@@ -486,7 +493,7 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
             // `complete` gates the TICK, not the number. A design with a cell nobody could read still
             // deserves its figure — what it must not get is the green tick, because the figure is a
             // floor: computed without that duty, or over a smaller rotation than the one on screen.
-            const withinTolerance = Math.abs(off) <= 0.5;
+            const withinTolerance = hoursOnTarget(off);
             const onTarget = withinTolerance && wh.complete;
             // Within the tolerance but PARTIAL, the gap is not why the tick is withheld — the partial reading is. Its
             // sign then says nothing: a figure of exactly 35h read as "0h 00m a week over contract … remove or shorten
@@ -494,9 +501,9 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
             // BELOW the tolerance a partial figure is no shortfall either: it is a FLOOR, and the very days that make it
             // partial carry the missing hours, so "add duties" could push the design over contract once they have times
             // (5 Dec 2026). Only a floor ABOVE the tolerance is a definite verdict — over, whatever those days add.
-            const partialOnly = !wh.complete && off <= 0.5;
+            const partialOnly = !wh.complete && off <= HOURS_TOLERANCE_H;
             // Read by the triage block below. Assigned from the row's OWN verdict, never recomputed
-            // there — a second copy of `Math.abs(off) <= 0.5` is how a summary and its evidence
+            // there — a second copy of `hoursOnTarget` is how a summary and its evidence
             // start disagreeing, which is the one thing this block must not do.
             hoursVerdict = { onTarget, partialOnly, off, hm: hmFromHours(Math.abs(off)) };
             const hm = hmFromHours;

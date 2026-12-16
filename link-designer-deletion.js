@@ -22,18 +22,9 @@
  * design opens the first of them, as Keep only the shortlist does.
  */
 
-const DAY_MS = 86_400_000;
+import { timeMs } from './link-designer-design-doc.js';
 
-/**
- * Millis from a Firestore Timestamp, or null when there isn't one yet. A `serverTimestamp()` write reads back **null on
- * the writing device** until the server resolves it — a normal state, not corruption.
- * @param {any} ts
- * @returns {number|null}
- */
-export function tsMillis(ts) {
-    const ms = ts?.toMillis?.();
-    return typeof ms === 'number' && Number.isFinite(ms) ? ms : null;
-}
+const DAY_MS = 86_400_000;
 
 /**
  * Is this design in the bin? Tests for the PRESENCE of the key, not a usable timestamp: right after a delete the
@@ -64,7 +55,7 @@ const startOfLocalDay = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0)
  */
 export function deletedLabel(data, nowMs) {
     const by   = (data?.deletedBy || '').trim();
-    const at   = tsMillis(data?.deletedAt);
+    const at   = timeMs(data?.deletedAt);
     const who  = by ? ` by ${by}` : '';
     if (at === null) return `Deleted${who}`;
     // CALENDAR days, not 24-hour periods (as `lastSavedLabel`): a design binned at 23:30 is not "Deleted today" at
@@ -85,8 +76,8 @@ export function deletedLabel(data, nowMs) {
  */
 export function sortByDeleted(entries) {
     return (entries || []).slice().sort((a, b) => {
-        const ka = tsMillis(a?.deletedAt);
-        const kb = tsMillis(b?.deletedAt);
+        const ka = timeMs(a?.deletedAt);
+        const kb = timeMs(b?.deletedAt);
         if (ka === null && kb === null) return 0;
         if (ka === null) return -1;
         if (kb === null) return 1;
@@ -98,13 +89,22 @@ export function sortByDeleted(entries) {
  * What a delete FOUND, in a sentence. The store answers `'deleted'`, `'already-deleted'` (with the binned copy) or
  * `'gone'`: the reader's own delete; a colleague's, attributed to THEM like the bin row, never the reader; a design
  * removed for good, with no bin row.
+ *
+ * A QUEUED delete (`queued`, the store's own flag: offline, only this browser has it) is not reported as done
+ * (16 Dec 2026): colleagues still see the design until it uploads, as a queued save says ("A queued save does not say
+ * ✓ Saved", link-designer.md). Only the reader's own delete is ever queued.
  * @param {'deleted'|'already-deleted'|'gone'} found @param {string} name @param {any} [deletedData]
+ * @param {{ queued?: boolean }} [o]
  * @returns {string}
  */
-export function deleteOutcomeLine(found, name, deletedData) {
+export function deleteOutcomeLine(found, name, deletedData, { queued = false } = {}) {
     if (found === 'gone') return `“${name}” had already been removed for good.`;
     if (found === 'already-deleted') {
         return `“${name}” is in Recently deleted — ${String(deletedData?.deletedBy ?? '').trim() || 'someone'} had already deleted it.`;
+    }
+    if (queued) {
+        return `“${name}” is in Recently deleted in this browser only — colleagues still see it until it uploads, the next `
+            + 'time the Link Designer is open here with a connection.';
     }
     return `“${name}” is in Recently deleted.`;
 }

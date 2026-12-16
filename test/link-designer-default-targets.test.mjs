@@ -25,10 +25,12 @@ import {
     TARGET_DAYS_PER_WEEK, EVENING_TURNS_FROM_22,
 } from '../link-designer-default-targets.js';
 import {
-    weeklyHours,
+    weeklyHours, lineTotals,
     CONTRACTED_HOURS_PER_WEEK, ROTATING_LINES, startMinutes, endMinutesAbs,
 } from '../link-designer-design.js';
 import { generateLink, targetExSundayMinutes } from '../link-designer-generate.js';
+import { assessFatigue } from '../link-designer-fatigue.js';
+import { reorderLines, applyOrder, OBJECTIVES } from '../link-designer-adjacency.js';
 import { DEFAULT_WINDOW, windowMinutes } from '../link-designer-window.js';
 import { DEC_2026_DEMAND } from '../link-designer-demand.js';
 import { buildRosterTargets } from '../link-designer-seed.js';
@@ -64,6 +66,25 @@ describe('the contract — the property that decides whether the card works on a
         const r = generateLink({ slots, spareLines, lines: ROTATING_LINES });
         assert.ok(r.patterns, `refused: ${r.reason}`);
         assert.equal(weeklyHours(r.patterns, ROTATING_LINES).exSunday, CONTRACTED_HOURS_PER_WEEK);
+    });
+
+    test('a default build rotates FORWARD: FF17 is not present, as built or with every switch on', () => {
+        // Generator audit, 16 Dec 2026: the settled construction walked every wave earliest first while its
+        // window slid back through the week, so each line stepped to EARLIER starts — FF17 (ORR's backward
+        // rotation) on every default build, 23 backward steps against 8 forward. A late wave is now walked
+        // latest first (`generateLink`). Through the real path a designer takes: build, then the reorder.
+        const built = generateLink({ slots, spareLines, lines: ROTATING_LINES }).patterns;
+        const ff17 = (/** @type {any} */ p) => assessFatigue(p, ROTATING_LINES).results.find(r => r.code === 'FF17');
+        assert.notEqual(ff17(built)?.status, 'present', `as built: ${ff17(built)?.value}`);
+        // ONLY the late waves: walked latest first, an early wave puts seven early starts in a row (FF15 7, FF8b 10).
+        const ff15 = assessFatigue(built, ROTATING_LINES).results.find(r => r.code === 'FF15');
+        assert.notEqual(ff15?.status, 'present', `as built, early shifts in a row: ${ff15?.value}`);
+        const every = Object.fromEntries(OBJECTIVES.map(o => [o.key, true]));
+        for (let attempt = 0; attempt <= 3; attempt++) {
+            const r = reorderLines(built, { on: every, attempt });
+            const f = ff17(applyOrder(built, r.order));
+            assert.notEqual(f?.status, 'present', `every switch on, attempt ${attempt}: ${f?.value}`);
+        }
     });
 
     test('the cover-week count is not free — one either side is refused, in opposite directions', () => {
@@ -158,9 +179,15 @@ describe('the 26-line rules (docs/links-26/RULES.md) — the table meets every o
         for (const t of closers) assert.ok(startMinutes(t) >= 15 * 60 + 45, `${t} starts before 15:45`);
     });
 
-    test('the days-a-week figure is what the table actually averages', () => {
+    test('the days-a-week figure is what the table actually averages — and what the built design shows', () => {
         const perWeek = (5 * dutiesOn('weekday').length + dutiesOn('sat').length) / WORKING;
         assert.ok(Math.abs(perWeek - TARGET_DAYS_PER_WEEK) < 1e-9);
+        // Through the generator to the figure a designer reads under the grid: a typed constant that only the
+        // table's own arithmetic checked could drift from the page unseen (generator audit, 16 Dec 2026).
+        const built = generateLink({ slots, spareLines, lines: ROTATING_LINES }).patterns;
+        const { daysAverage } = lineTotals(built, ROTATING_LINES);
+        assert.equal(daysAverage, Math.round(TARGET_DAYS_PER_WEEK * 100) / 100,   // `lineTotals` shows two places
+            `the built design averages ${daysAverage} days a week`);
     });
 });
 

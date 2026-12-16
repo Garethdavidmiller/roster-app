@@ -48,6 +48,16 @@ describe('analyse: one answer per CONTENT, shared by every panel', () => {
         design.patterns['1'].mon = 'RD';
         assert.equal(reading.hours.exSunday, expected);
     });
+    test('the answers are read-only all the way down: a consumer cannot empty what the next panel reads (rule 3)', () => {
+        // Only the outer reading was frozen, so `fatigue.results.length = 0` emptied the CACHED answer and every
+        // later panel reported no fatigue factors at all (generator audit, 16 Dec 2026).
+        const design = { patterns: { ...mornings(), 3: { ...mornings()['3'], wed: '08:00-16:00' } }, window: null };
+        const count = analyse(design).fatigue.results.length;
+        assert.ok(count > 0, 'premise: there are results to lose');
+        assert.throws(() => { analyse(design).fatigue.results.length = 0; }, TypeError);
+        assert.throws(() => { analyse(design).checks.balance.early = -1; }, TypeError);
+        assert.equal(analyse(design).fatigue.results.length, count);
+    });
     test('the window is part of the content', () => {
         const patterns = mornings();
         assert.notEqual(analyse({ patterns, window: null }).service,

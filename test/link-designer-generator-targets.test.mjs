@@ -12,6 +12,7 @@
 // listeners, so a test fires the events a designer would.
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { domFrom } from './fake-dom.mjs';
 
 // ── localStorage, for `ls.js` (each design's working table is remembered there) ────────────────────
 const stored = new Map();
@@ -48,6 +49,15 @@ function countBox(/** @type {number} */ slot, /** @type {string} */ cls, /** @ty
         closest(/** @type {string} */ sel) { return sel === '.gen-slot-count' ? this : null; },
     };
 }
+/** A row's time select, as the delegated change listener receives it. */
+const timeSelect = (/** @type {number} */ slot, /** @type {string} */ value) => ({
+    value, dataset: { slot: String(slot) },
+    closest(/** @type {string} */ sel) { return sel === '.gen-slot-time' ? this : null; },
+});
+/** A row's remove button, drawn in a real DOM (test/fake-dom.mjs) so `closest` answers as a browser's does. */
+const removeButton = (/** @type {number} */ slot) => /** @type {Element} */ (domFrom(
+    `<table><tbody><tr><td><button class="gen-remove-btn" data-slot="${slot}" type="button"></button></td></tr></tbody></table>`,
+).document.querySelector('.gen-remove-btn'));
 /** Let the queued promise chains (a list read, a save) run to the end. */
 const settle = () => new Promise(r => setImmediate(r));
 
@@ -59,6 +69,8 @@ const server = {
     /** `addDoc` never settles — the SDK's behaviour offline, where it resolves only on the server's ack. */
     hangAdd: false,
     /** @type {any} an error every transaction throws */ txFails: null,
+    /** @type {Promise<void>|null} a write is HELD here until the test releases it — a slow connection */ gate: null,
+    /** `getDocs` fails, as a list read on a dropped connection does */ readFails: false,
 };
 const stamp = () => { const n = ++server.clock; return { toMillis: () => n }; };
 const SILVA = { name: 'Winter', createdBy: 'S. Silva', updatedBy: 'S. Silva', spareLines: 5,
@@ -72,17 +84,20 @@ mock.module('../firebase-client.js', { namedExports: {
     collection: () => ({ path: 'linkTargetSets' }),
     doc: (/** @type {any} */ _db, /** @type {string} */ _path, /** @type {string} */ id) => ({ id }),
     serverTimestamp: () => 'SERVER_TS',
-    getDocs: async () => ({
+    getDocs: async () => server.readFails ? Promise.reject(new Error('read failed')) : ({
         forEach: (/** @type {Function} */ fn) => { for (const [id, data] of server.sets) fn({ id, data: () => data }); },
     }),
     addDoc: (/** @type {any} */ _col, /** @type {any} */ payload) => {
         server.writes.push({ op: 'add', payload });
         if (server.hangAdd) return new Promise(() => {});
         const id = `new-${server.writes.length}`;
-        server.sets.set(id, { ...payload, updatedAt: stamp() });
-        return Promise.resolve({ id });
+        return Promise.resolve(server.gate).then(() => {
+            server.sets.set(id, { ...payload, updatedAt: stamp() });
+            return { id };
+        });
     },
     runTransaction: async (/** @type {any} */ _db, /** @type {Function} */ fn) => {
+        await server.gate;
         if (server.txFails) throw server.txFails;
         /** @type {Function[]} */ const commit = [];
         await fn({
@@ -137,7 +152,7 @@ const remembered = () => JSON.parse(stored.get('myb_links_gen_d1') ?? 'null');
 beforeEach(() => {
     stored.clear();
     server.sets = new Map([['W', { ...SILVA, updatedAt: stamp() }], ['S', { ...MINE, updatedAt: stamp() }]]);
-    server.writes = []; server.hangAdd = false; server.txFails = null;
+    server.writes = []; server.hangAdd = false; server.txFails = null; server.gate = null; server.readFails = false;
     dialogs.confirm = true; dialogs.prompt = null; dialogs.asked = []; dialogs.prompted = 0; dialogs.promptAt = null;
 });
 
@@ -347,12 +362,6 @@ describe('a number box shows what the table holds once the typing is over', () =
 // The grid's Custom… explained a refused time from the start; the generator's closed exactly as Cancel did, so
 // "0930-1730" — a phone keypad has no colon — vanished with nothing said. One sentence serves both now.
 describe('a Custom… shift time in the table', () => {
-    /** The row's time select, as the delegated change listener receives it. */
-    const timeSelect = (/** @type {number} */ slot, /** @type {string} */ value) => ({
-        value, dataset: { slot: String(slot) },
-        closest(/** @type {string} */ sel) { return sel === '.gen-slot-time' ? this : null; },
-    });
-
     test('a refused time says why on the card and changes nothing; an accepted one clears it; Cancel says nothing', async () => {
         const panel = await openCard();
         const before = JSON.stringify(panel.getTable().slots);
@@ -426,5 +435,124 @@ describe('each working copy keeps its own table', () => {
         active.id = null;
         panel.adopt('proposal-lc');
         assert.equal(stored.get('myb_links_gen_unsaved'), '');
+    });
+});
+
+// ── A SAVE THAT LANDS LATE (generator audit, 16 Dec 2026) ───────────────────────────────────────────
+// Nothing holds the picker or the table while a setup write is out, so by the time it lands the table on
+// screen can be edited — or be another design's altogether. What the landing may claim is about the table
+// AS SENT, from the design it was sent from.
+describe('a setup save that lands after the table has moved on', () => {
+    /** Hold every write until the returned function is called. */
+    const hold = () => { /** @type {() => void} */ let release = () => {}; server.gate = new Promise(r => { release = r; }); return release; };
+
+    test('another design opened meanwhile is not stamped with the setup, and its row does not say "changed"', async () => {
+        const active = { id: 'd1' };
+        const tuned = { slots: [{ time: '09:00-17:00', weekday: 9, sat: 1, sun: 0 }], spareLines: 3,
+            source: 'default', ver: 'x', setName: '', setId: '' };
+        els = new Map();
+        el('genSpareLines').max = '25';
+        const panel = createTargetPanel({ getActiveDesignId: () => active.id, currentUser: 'M. Robson', isAdmin: false,
+            sessionReady: Promise.resolve(), buildShiftOptions: () => '', defaultSlotTime: '06:20-14:20' });
+        await settle();
+        await pick('S');
+        await fire('genSetLoadBtn', 'click');
+        await fire('genSlotRows', 'input', { target: countBox(0, 'weekday', '7') });
+        const sent = JSON.stringify(panel.getTable());
+        const release = hold();
+        const saving = fire('genSetSaveBtn', 'click');
+        await settle();
+        // Meanwhile: design d2, whose table this device remembers, untouched by anyone.
+        stored.set('myb_links_gen_d2', JSON.stringify({ ...tuned, source: 'edited' }));
+        active.id = 'd2';
+        panel.refreshForDesign();
+        release(); await saving; await settle();
+        const d2 = JSON.parse(stored.get('myb_links_gen_d2'));
+        assert.equal(d2.setId, '', 'd2 never loaded the setup');
+        assert.doesNotMatch(hint(), /You have changed the table/, 'nobody changed d2\'s table');
+        dialogs.asked = [];
+        await fire('genDefaultBtn', 'click');
+        assert.doesNotMatch(dialogs.asked.join(' '), /changed the table since loading it/, 'and the reset does not say so either');
+        // The design it WAS sent from is stamped: its table is the setup again, by name.
+        const d1 = JSON.parse(stored.get('myb_links_gen_d1'));
+        assert.equal(JSON.stringify({ slots: d1.slots, spareLines: d1.spareLines }), sent, 'premise: d1 holds what was sent');
+        assert.equal(d1.setId, 'S');
+        assert.equal(d1.setName, 'Spring');
+    });
+
+    test('an edit made while the save is out drops the setup\'s name and keeps its id (header rule 2)', async () => {
+        await openCard();
+        await pick('S');
+        await fire('genSetLoadBtn', 'click');
+        await fire('genSlotRows', 'input', { target: countBox(0, 'weekday', '7') });
+        const release = hold();
+        const saving = fire('genSetSaveBtn', 'click');
+        await settle();
+        await fire('genSlotRows', 'input', { target: countBox(0, 'weekday', '8') });
+        release(); await saving; await settle();
+        assert.equal(remembered().setName, '', 'the numbers on screen are not the setup any more');
+        assert.equal(remembered().setId, 'S');
+        assert.match(hint(), /You have changed the table since loading it/);
+    });
+});
+
+// ── A REFUSAL THE PAGE ALREADY KNEW IS GIVEN BEFORE THE QUESTION (generator audit, 16 Dec 2026) ─────
+describe('a table no setup may hold is refused before anything is asked', () => {
+    test('Save changes refuses without asking "Overwrite?", and Save as new without asking for a name', async () => {
+        await openCard();
+        await pick('S');
+        await fire('genSetLoadBtn', 'click');
+        // A time picked from a design that holds a night (an import keeps one, flagged): the select offers it.
+        await fire('genSlotRows', 'change', { target: timeSelect(0, '22:00-06:00') });
+        dialogs.asked = [];
+        await fire('genSetSaveBtn', 'click');
+        assert.deepEqual(dialogs.asked, [], 'no "Overwrite?" for a save that is refused');
+        assert.match(hint(), /“22:00-06:00” can't go in a staffing setup/);
+        dialogs.prompt = 'Summer';
+        await fire('genSetSaveAsBtn', 'click');
+        assert.equal(dialogs.prompted, 0, 'no name is asked for, only to be thrown away');
+        assert.match(hint(), /“22:00-06:00” can't go in a staffing setup/);
+        // An empty table, the refusal the rules would otherwise have given as "check you're signed in".
+        await fire('genSlotRows', 'click', { target: removeButton(0) });
+        await fire('genSetSaveBtn', 'click');
+        assert.deepEqual(dialogs.asked, []);
+        assert.match(hint(), /at least one shift row/);
+        assert.deepEqual(server.writes, [], 'and the rules were never asked');
+    });
+});
+
+// ── WHAT A REMEMBERED TABLE MAY BE (header rule 3; generator audit, 16 Dec 2026) ───────────────────
+describe('a remembered table is kept, retired or refused', () => {
+    const DESIGNED = { slots: [{ time: '09:00-17:00', weekday: 9, sat: 1, sun: 0 }], spareLines: 3 };
+
+    test('a DEFAULT stored under an older version is retired; the same table edited is kept', async () => {
+        stored.set('myb_links_gen_d1', JSON.stringify({ ...DESIGNED, source: 'default', ver: 'old', setName: '', setId: '' }));
+        let panel = await openCard();
+        assert.notDeepEqual(panel.getTable().slots, DESIGNED.slots, 'an app-stored default from an older release gives way');
+        stored.set('myb_links_gen_d1', JSON.stringify({ ...DESIGNED, source: 'edited', ver: 'old', setName: '', setId: '' }));
+        panel = await openCard();
+        assert.deepEqual(panel.getTable().slots, DESIGNED.slots, 'a designer\'s edit is kept whatever its version');
+    });
+
+    test('a NIGHT time refuses the whole memory, as it refuses a saved setup', async () => {
+        const night = { ...DESIGNED, slots: [...DESIGNED.slots, { time: '22:00-06:00', weekday: 1, sat: 0, sun: 0 }],
+            source: 'edited', ver: 'old', setName: '', setId: '' };
+        stored.set('myb_links_gen_d1', JSON.stringify(night));
+        const panel = await openCard();
+        assert.ok(!panel.getTable().slots.some((/** @type {any} */ s) => s.time === '22:00-06:00'), 'no night time reaches the table');
+    });
+});
+
+// ── A FAILED RE-READ KEEPS THE LAST GOOD LIST (whole-app review, Nov 2026) ───────────────────────────
+describe('a failed re-read of the setups', () => {
+    test('keeps the list it had, so Save as new still refuses a name already taken', async () => {
+        await openCard();
+        server.readFails = true;
+        await fire('genSetRetryBtn', 'click');
+        await settle();
+        dialogs.prompt = 'Spring';
+        await fire('genSetSaveAsBtn', 'click');
+        assert.deepEqual(server.writes, [], 'a second "Spring" was not written');
+        assert.match(hint(), /Spring/);
     });
 });

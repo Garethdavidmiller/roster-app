@@ -47,7 +47,7 @@ import { ROTATING_LINES, normaliseCustomShift, DAY_CLASS_NAME } from './link-des
 import { buildRosterTargets } from './link-designer-seed.js';
 import { buildDefaultTargets, sameTargetTable, isSupersededMemory } from './link-designer-default-targets.js';
 import { assessTargetHours, targetHoursLines, targetProvenanceNote } from './link-designer-target-hours.js';
-import { targetSetPayload, describeSetState, describeSetList, MAX_SET_NAME, SPARE_WEEKS_CAP, targetSetProblem } from './link-designer-target-sets.js';
+import { targetSetPayload, describeSetState, describeSetList, MAX_SET_NAME, SPARE_WEEKS_CAP, targetSetProblem, isSetupShiftTime } from './link-designer-target-sets.js';
 import { unconfirmedWriteLine } from './claim-retry.js';
 import { createTargetSetStore } from './link-designer-target-sets-store.js';
 import { isOfflineFailure } from './link-designer-design-store.js';
@@ -205,10 +205,25 @@ export function createTargetPanel(deps) {
      * 14 Dec 2026). The table stays editable while a save is out; copying it at the landing marked an edit made
      * meanwhile as saved, so "changed since" went quiet over numbers nobody had saved. Edited meanwhile, it keeps the
      * setup's id and drops its name, as any edit does (header rule 2).
+     * AND OF THE DESIGN IT WAS SENT FROM (generator audit, 16 Dec 2026): nothing holds the picker while a save is out,
+     * so the table on screen at the landing can be ANOTHER design's. Stamping that one gave it a setup it never loaded,
+     * restamped its default as `edited`, and made its row say "you have changed the table since loading it" — the
+     * premise for pushing an unrelated design's numbers over a shared setup. So a landing on another key touches
+     * nothing on screen; the sending design's stored table is stamped instead, and only if it is still what was sent.
      * @param {{ slots: any[], spareLines: any }} sent  `_copyTable()` taken just before the write
+     * @param {string} key  `_genTargetsKey()` taken with `sent`
      * @param {string} name @param {string} id
      */
-    const _savedAs = (sent, name, id) => {
+    const _savedAs = (sent, key, name, id) => {
+        if (_genTargetsKey() !== key) {
+            try {
+                const v = JSON.parse(lsGet(key) || 'null');
+                if (v && Array.isArray(v.slots) && sameTargetTable({ slots: v.slots, spareLines: v.spareLines }, sent)) {
+                    lsSet(key, JSON.stringify({ ...v, source: 'edited', ver: APP_VERSION, setName: name, setId: id }));
+                }
+            } catch { /* quota / private mode, or an unreadable memory — the row is merely less informed */ }
+            return;
+        }
         const editedSince = !sameTargetTable({ slots: genSlots, spareLines: genSpareLines }, sent);
         saveGenTargets('edited', editedSince ? '' : name, id);
         genOriginTable = sent;
@@ -269,7 +284,9 @@ export function createTargetPanel(deps) {
             // perfectly plausible default table. Reject only what is neither.
             const legacy = okCounts(v.spare);
             if (!int(v.spareLines) && !legacy) return null;
-            if (!v.slots.every((/** @type {any} */ sl) => sl && typeof sl.time === 'string' && okCounts(sl))) return null;
+            // A time is held to what a setup may hold (`isSetupShiftTime`), not merely to being a string: a night or
+            // wrapping time reads without complaint in the generator, and "no night time is offered anywhere".
+            if (!v.slots.every((/** @type {any} */ sl) => sl && isSetupShiftTime(sl.time) && okCounts(sl))) return null;
             // A remembered table the app stored ON ITS OWN must not outlive a changed default. TWO routes, because they
             // catch different devices:
             //
@@ -647,18 +664,20 @@ export function createTargetPanel(deps) {
             const set = _selectedSet();
             if (!set || setWriteInFlight || !describeSetState(set, { userName: currentUser, isAdmin: isAdmin }).canWrite) return;
             if (_offline()) { if (_setHint) _setHint.textContent = _offlineLine(`overwriting “${set.name}”`); return; }
+            // A refusal known before the question is given before it, as offline is: asking "Overwrite?" and then
+            // refusing for a reason the page already had wastes the yes (generator audit, 16 Dec 2026).
+            const _problem = targetSetProblem({ slots: genSlots, spareLines: genSpareLines });
+            if (_problem) { if (_setHint) _setHint.textContent = _problem; return; }
             const sure = await confirmDialog({
                 title: 'Overwrite this staffing setup?',
                 message: `Replace “${set.name}” with the table above? Everyone who loads it will get this version.`,
                 confirmLabel: 'Overwrite',
             });
             if (!sure) return;
-            const _problem = targetSetProblem({ slots: genSlots, spareLines: genSpareLines });
-            if (_problem) { if (_setHint) _setHint.textContent = _problem; return; }
             // `createdBy` passes through UNCHANGED — the rules refuse an update that moves it, so ownership survives
             // every overwrite including the admin's. The write lands only on the version the picker showed
             // (`writeIfUnchanged`, link-designer-target-sets-store.js).
-            const sent = _copyTable();   // what this save writes — the table can change while it is out (`_savedAs`)
+            const sent = _copyTable(), sentKey = _genTargetsKey();   // the table and design as written (`_savedAs`)
             const _payload = targetSetPayload({ name: set.name, slots: sent.slots, spareLines: sent.spareLines },
                 set.createdBy, currentUser ?? '', serverTimestamp());
             const r = await _heldWrite(`Saving “${set.name}”…`, () => setStore.writeIfUnchanged(set, _payload));
@@ -680,7 +699,7 @@ export function createTargetPanel(deps) {
             }
             // The table IS this set again, so the row stops saying "changed since". Through saveGenTargets so the
             // attribution is STORED too (the delete handler's rule).
-            _savedAs(sent, set.name, set.id);
+            _savedAs(sent, sentKey, set.name, set.id);
             await loadTargetSets();
         });
 
@@ -696,6 +715,9 @@ export function createTargetPanel(deps) {
                 if (_setHint) _setHint.textContent = _offlineLine('saving a staffing setup') + ' The table above is kept on this device.';
                 return;
             }
+            // Before the name is asked for, as Save changes: refused after it, the typed name was thrown away.
+            const _problem = targetSetProblem({ slots: genSlots, spareLines: genSpareLines });
+            if (_problem) { if (_setHint) _setHint.textContent = _problem; return; }
             const name = await promptDialog({
                 title: 'Save as a new staffing setup',
                 message: 'Name these staffing numbers — for example, Winter cover. Every designer can see it; only you or the admin can change or delete it.',
@@ -705,12 +727,10 @@ export function createTargetPanel(deps) {
             if (!name?.trim() || setWriteInFlight) return;
             const setCheck = checkName(name, { existing: targetSets, noun: 'staffing setup' });
             if (!setCheck.ok) { if (_setHint) _setHint.textContent = setCheck.message || ''; return; }
-            const _problem = targetSetProblem({ slots: genSlots, spareLines: genSpareLines });
-            if (_problem) { if (_setHint) _setHint.textContent = _problem; return; }
             // withSlowSaveNotice: past SLOW_SAVE_MS the page says the setup is held and waiting (slow-save.js). The
             // buttons stay held: the create can still land, so freeing them invites a second setup of the same name
             // (owner, 24 Nov 2026).
-            const sent = _copyTable();   // as Save changes: the table as written, not as it stands at the landing
+            const sent = _copyTable(), sentKey = _genTargetsKey();   // as Save changes: as written, not as at the landing
             const r = await _heldWrite(`Saving “${name.trim()}”…`, () => withSlowSaveNotice(writeWithClaimRetry(() => addDoc(SETS_COL,
                 targetSetPayload({ name, slots: sent.slots, spareLines: sent.spareLines },
                     author, author, serverTimestamp())))));
@@ -722,7 +742,7 @@ export function createTargetPanel(deps) {
             // Select the set just created: the picker sorts by name, so otherwise the selection lands on whatever sorts
             // first — the save looks lost, and Save changes points at another designer's set.
             const ref = r.value;
-            _savedAs(sent, name.trim(), ref?.id ?? '');   // stored, as above
+            _savedAs(sent, sentKey, name.trim(), ref?.id ?? '');   // stored, as above
             await loadTargetSets(ref?.id ?? '');
         });
 

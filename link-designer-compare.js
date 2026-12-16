@@ -239,8 +239,10 @@ export function initLinksCompare(deps) {
         const val = (/** @type {unknown} */ x, /** @type {unknown} */ y) =>
             `<span class="compare-sum-val${String(x) === String(y) ? ' compare-sum-val--same' : ''}">` +
             `${escapeHtml(String(x))} → ${escapeHtml(String(y))}</span>`;
+        // The label is TEXT, escaped here as the strip's `row` escapes its own: a helper that trusts every caller to
+        // escape is one forgotten call from markup in a label (generator audit, 16 Dec 2026). `extra` is markup.
         const row = (/** @type {string} */ label, /** @type {unknown} */ x, /** @type {unknown} */ y, extra = '') =>
-            `<li><span class="compare-sum-label">${label}</span>${val(x, y)}${extra}</li>`;
+            `<li><span class="compare-sum-label">${escapeHtml(label)}</span>${val(x, y)}${extra}</li>`;
         const group = (/** @type {string} */ title, /** @type {string} */ body, note = '') =>
             `<div class="compare-an-group"><h4 class="compare-an-head">${escapeHtml(title)}` +
             `${note ? ` <span class="compare-an-claim">${escapeHtml(note)}</span>` : ''}</h4>${body}</div>`;
@@ -255,10 +257,10 @@ export function initLinksCompare(deps) {
             r.service.busiest.map(p => {
                 // A class of several days reports its FEWEST, and says which day that is — otherwise a
                 // weekday figure would be read as every weekday's.
-                if (p.days === 1) return row(`On duty at the busiest hour — ${escapeHtml(p.label)} ${hh(p.hour)}`, p.a, p.b);
+                if (p.days === 1) return row(`On duty at the busiest hour — ${p.label} ${hh(p.hour)}`, p.a, p.b);
                 const on = (/** @type {string[]} */ ds) => ds.length === p.days ? 'every weekday' : ds.map(d => DAY_SHORT[d] ?? d).join(', ');
                 const which = `<span class="compare-an-where">${escapeHtml(`Fewest on: this design ${on(p.fewestOn.a)} · compared ${on(p.fewestOn.b)}`)}</span>`;
-                return row(`Fewest on duty at the busiest hour — ${escapeHtml(p.label)} ${hh(p.hour)}`, p.a, p.b, which);
+                return row(`Fewest on duty at the busiest hour — ${p.label} ${hh(p.hour)}`, p.a, p.b, which);
             }).join('') +
             `</ul>` +
             (r.windowsDiffer
@@ -272,7 +274,7 @@ export function initLinksCompare(deps) {
             ? (c.status === 'unknown' ? 'not assessable' : `${c.value}${c.status === 'breach' ? ` — ${OVER}` : ''}`)
             : '—';
         const limits = `<ul class="compare-an-list">` +
-            r.limits.map(c => row(escapeHtml(c.title), limitVal(c.a), limitVal(c.b))).join('') +
+            r.limits.map(c => row(c.title, limitVal(c.a), limitVal(c.b))).join('') +
             `</ul>`;
 
         // ── Fatigue factors ──

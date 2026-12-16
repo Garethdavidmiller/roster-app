@@ -18,14 +18,15 @@
  * **spread across the week, never front-loaded** — both were unfair links once. The rotating fallback
  * **refuses** (`no-rest`) when strides cannot fund a lap. Interleaving waves here is a WON'T-DO (tried and
  * reverted): the generator owns the SHAPE, `link-designer-adjacency.js` the ORDER; a test fails if it
- * returns.
+ * returns. **A LATE wave is walked latest first**, so a week rotates forward, never backward (FF17); an early
+ * wave keeps earliest first, or it runs seven early starts in a row (the note at `plans`).
  * **`generateLink` REFUSES targets that do not pay the contracted week EXACTLY** (`short-hours`,
  * `over-hours`), checked on the TARGETS, which no arrangement can rescue. A surplus commits the rotation to
  * undeclared overtime. Read the note at the check before adding a tolerance.
  */
 
 import { DAYS, ROTATING_LINES, MIN_REST_MINUTES, CONTRACTED_HOURS_PER_WEEK,
-         startMinutes, endMinutesAbs, dayClass, restBetween } from './link-designer-design.js';
+         startMinutes, endMinutesAbs, dayClass, restBetween, classifyShift } from './link-designer-design.js';
 
 /**
  * Auto-generate the rotating link from per-shift staffing targets: a list of slots, each with its time and
@@ -90,11 +91,24 @@ const CLASS_DAYS = /** @type {Record<string, number>} */ ({ weekday: 5, sat: 1, 
 export function targetExSundayMinutes(slots) {
     let total = 0;
     for (const s of slots || []) {
-        const a = startMinutes(s.time), b = endMinutesAbs(s.time);
-        if (a === null || b === null) return null;
-        total += (b - a) * (CLASS_DAYS.weekday * (s.weekday ?? 0) + CLASS_DAYS.sat * (s.sat ?? 0));
+        const m = slotExSundayMinutes(s);
+        if (m === null) return null;
+        total += m;
     }
     return total;
+}
+
+/**
+ * ONE slot's share of `targetExSundayMinutes`: its duty length times its Monday–Saturday headcount, each day class
+ * weighted by how many days carry it. The card's verdict (`assessTargetHours`) sums this rather than a copy of the
+ * weights, so card and gate cannot weigh a class differently.
+ * @param {Record<string, any>} s
+ * @returns {number|null} null when the slot's time cannot be read
+ */
+export function slotExSundayMinutes(s) {
+    const a = startMinutes(s.time), b = endMinutesAbs(s.time);
+    if (a === null || b === null) return null;
+    return (b - a) * (CLASS_DAYS.weekday * (s.weekday ?? 0) + CLASS_DAYS.sat * (s.sat ?? 0));
 }
 
 /**
@@ -360,7 +374,9 @@ export function repairShortRest(patterns, lines = ROTATING_LINES, minRest = MIN_
         let done = false;
         // Either duty of the pair can move: the LATER first; the EARLIER only if no swap of it works.
         for (const { w, d } of [{ w: bad[0].line, d: bad[0].day }, prevOf(bad[0].line, bad[0].day)]) {
-            if (done || isSpareLine(w)) continue;         // cannot move a cover week's day
+            // `isSpareLine(w)` cannot fire today — both cells of a breach are timed, so neither is on a cover line —
+            // and is kept as belt and braces: a cover week's day must never move, whatever reaches this loop.
+            if (done || isSpareLine(w)) continue;
             const mine = at(w, d);
             // Timed partners first (both lines keep their days-worked), then rest days.
             for (const wantTimed of [true, false]) {
@@ -429,9 +445,9 @@ export function generateLink({ slots, spareLines = 0, lines = ROTATING_LINES, se
     // ⚠️ AN EQUALITY OVER WHOLE DUTIES IS NOT ALWAYS SATISFIABLE, and that is not a defect to tolerance away:
     // the refusal names the gap both ways so the designer can lengthen, shorten or add/remove a cover week; a
     // tolerance would hide a design a few hours out. MINUTES, compared exactly.
-    // THE OPT-OUT IS NOT A BACK DOOR: `requireContract` defaults ON; `link-designer-app.js` never passes it
-    // (`link-designer-contract.test.mjs` fails if it does). Only the CONSTRUCTION tests pass `false`, whose
-    // fixtures describe a shape, not a week's work.
+    // THE OPT-OUT IS NOT A BACK DOOR: `requireContract` defaults ON; the page's caller,
+    // `link-designer-build-button.js`, never passes it (`link-designer-contract.test.mjs` fails if it does). Only
+    // the CONSTRUCTION tests pass `false`, whose fixtures describe a shape, not a week's work.
     if (requireContract) {
         const askedMin = targetExSundayMinutes(/** @type {any} */ (slots));
         if (askedMin === null) return fail('bad-time');
@@ -453,8 +469,19 @@ export function generateLink({ slots, spareLines = 0, lines = ROTATING_LINES, se
         if (alloc) {
             // Each wave owns a contiguous block of the working rotation, and slides its own window
             // inside it. A line therefore never leaves its wave, which is what makes the week settled.
+            // THE DIRECTION OF A WEEK (16 Dec 2026). `pos` FALLS day by day (`idx − starts[i]`), so a group walked
+            // earliest first steps a line to EARLIER starts through its week: ORR's backward rotation (FF17), on
+            // every default build (23 backward steps against 8 forward, as built). A LATE wave is therefore walked
+            // latest first, so its weeks rotate forward, as the fallback's already do. Measured on the default
+            // table, every switch on, the first four presses: FF17 gone every time, no hard-limit breach, the
+            // 55-hour worst case no higher. Reversing EVERY wave was measured and is worse: an early wave walked
+            // latest first gives 7 early starts in a row (FF15) and FF8b 10. Pinned by
+            // link-designer-default-targets.test.mjs.
             /** @type {Array<{group:Array<any>, n:number, starts:number[]}>} */
-            const plans = waves.map((w, i) => ({ group: w, n: alloc[i], starts: evenStarts(alloc[i]) }));
+            const plans = waves.map((w, i) => ({
+                group: classifyShift(w[0].time) === 'late' ? [...w].reverse() : w,
+                n: alloc[i], starts: evenStarts(alloc[i]),
+            }));
             /** @type {Array<[number, number]>} */
             const owner = [];
             plans.forEach((plan, wi) => { for (let k = 0; k < plan.n; k++) owner.push([wi, k]); });
