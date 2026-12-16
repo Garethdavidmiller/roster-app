@@ -70,7 +70,8 @@ export function fillHeading(heading, o) {
 
 /**
  * Every month panel's heading filled, the real controls in the panel on screen, and each name's line fitted.
- * @param {MonthControls & { lastFocus: { el: Element|null }, afterMove?: () => void, doc?: Document }} o
+ * @param {MonthControls & { lastFocus: { el: Element|null }, afterMove?: () => void, doc?: Document, fit?: (root: Element|null) => void }} o
+ *   `fit` fits the name lines (default: at once, `stackNameLines`); the page's watcher passes one that waits for the frame.
  */
 export function placeMonthControls(o) {
     const doc = o.doc ?? document;
@@ -78,7 +79,7 @@ export function placeMonthControls(o) {
     if (copy) {
         for (const h of copy.querySelectorAll('.calendar-container > .calendar-header')) fillHeading(h, o);
         nameTheCopy(copy);
-        stackNameLines(copy);
+        (o.fit ?? stackNameLines)(copy);
     }
     const display = doc.getElementById('calendarDisplay');
     if (!display) return;
@@ -93,7 +94,7 @@ export function placeMonthControls(o) {
             moved = true;
         }
     }
-    stackNameLines(display);
+    (o.fit ?? stackNameLines)(display);
     if (!moved) return;
     o.afterMove?.();
     const want = o.lastFocus.el;
@@ -142,8 +143,23 @@ export function initMonthHeads(controls) {
     /** The last element that had the keyboard's focus. @type {{ el: Element|null }} */
     const lastFocus = { el: null };
     doc.addEventListener('focusin', e => { lastFocus.el = /** @type {Element} */ (e.target); });
+    // ONE MEASURE A FRAME. The watcher hears every change to the page, and the name lines are fitted by measuring them; done
+    // on every change, that forced a layout each time start-up touched the page, and the stored copy waited longer behind
+    // the splash (2.11; with nav-panel.js's first refresh moved after the first frame, 128ms → 103ms in the instant-copy
+    // check, e2e/satin-pages.spec.js). The controls still move at once; the fitting waits for the frame, which runs before
+    // that frame is painted, so nothing is seen unfitted.
+    let fitQueued = false;
+    const fit = () => {
+        if (fitQueued) return;
+        fitQueued = true;
+        win.requestAnimationFrame(() => {
+            fitQueued = false;
+            stackNameLines(doc.getElementById('calendarSnapshot'));
+            stackNameLines(doc.getElementById('calendarDisplay'));
+        });
+    };
     const place = () => {
-        try { placeMonthControls({ ...controls, lastFocus, doc }); } catch (err) { console.error('[calendar] the month\'s heading:', err); }
+        try { placeMonthControls({ ...controls, lastFocus, doc, fit }); } catch (err) { console.error('[calendar] the month\'s heading:', err); }
     };
     place();
     const seen = new MutationObserver(() => { place(); seen.takeRecords(); });

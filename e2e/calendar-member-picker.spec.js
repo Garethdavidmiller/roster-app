@@ -318,9 +318,20 @@ test('overlay: a sign-in card mounted over an open dialog keeps the focus it tak
     expect(await focusIsIn(page)).toBe('sign-in');
 });
 
-/** Wait for an element's running transitions and animations to end — the sheets open with a scale. */
+/** Wait for an element to come to rest — its running transitions and animations ended AND its box unchanged across a frame.
+ *  The sheets open with a slide or a scale, and the finished promises alone were not enough: on iPhone WebKit the Satin
+ *  Calendar's sheet began its slide a frame after it was asked for, so there was nothing yet to wait on and the sheet was
+ *  read 717px below the screen (2.11). */
 const settledBox = (/** @type {import('@playwright/test').Locator} */ loc) => loc.evaluate(async el => {
-    await Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished.catch(() => {})));
+    const frame = () => new Promise(res => requestAnimationFrame(() => res(undefined)));
+    let prev = null;
+    for (let i = 0; i < 90; i++) {
+        await frame();
+        await Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished.catch(() => {})));
+        const r = el.getBoundingClientRect();
+        if (prev && Math.abs(prev.top - r.top) < 0.5 && Math.abs(prev.bottom - r.bottom) < 0.5) break;
+        prev = r;
+    }
     const r = el.getBoundingClientRect();
     return { top: r.top, bottom: r.bottom, viewport: window.innerHeight };
 });

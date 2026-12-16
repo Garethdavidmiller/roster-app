@@ -105,8 +105,10 @@ for (const [width, k] of [[320, 1], [333, 1], [360, 1], [375, 1], [412, 1], [320
         if (k < 2) {
             expect(bar.filter(b => b.inkLeft < b.left - 0.5 || b.inkRight > b.right + 0.5).map(b => b.word), 'a word past its own column').toEqual([]);
         } else {
-            const over = bar.slice(1).filter((b, i) => b.inkLeft < bar[i].inkRight - 0.5).map((b, i) => `${bar[i].word}|${b.word}`);
-            expect(over, 'a word over its neighbour\'s').toEqual([]);
+            // Not only apart, but with AIR between them: at 320px "Today" and "Team" stood 0.3px into each other on one Chromium
+            // and ran together as "TodayTeam" on CI's (16 Dec 2026). A renderer's spare pixel is not a margin.
+            const over = bar.slice(1).filter((b, i) => b.inkLeft < bar[i].inkRight + 2).map((b, i) => `${bar[i].word}|${b.word}`);
+            expect(over, 'a word over its neighbour\'s, or within 2px of it').toEqual([]);
         }
         if (width === 360) {
             // The toggle rewrites the Team button's word; the bar keeps its row through it.

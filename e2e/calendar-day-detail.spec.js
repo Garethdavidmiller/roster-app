@@ -1184,16 +1184,19 @@ for (const key of ['Enter', 'Space']) {
 }
 
 test('day detail: a day in the month’s last row stays in view above the sheet, and the page settles back on close', async ({ page }) => {
-    await page.setViewportSize(PHONE);
+    // A SHORT PHONE, and the one-off notification offer already answered: the offer stands 161px above the month wherever
+    // the browser can still ask (full Chrome), and not where it cannot (CI's headless shell reports `denied`), so on a
+    // taller phone the month's last row sat under the sheet in one and clear of it in the other (2.11).
+    await page.setViewportSize({ width: 375, height: 667 });
     await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
     // The swipe hint fades after 6s and takes its height with it, moving the grid under a measurement.
-    await page.addInitScript(() => localStorage.setItem('myb_swipe_hint_seen', '1'));
+    await page.addInitScript(() => { localStorage.setItem('myb_swipe_hint_seen', '1'); localStorage.setItem('myb_notif_prompt_done', '1'); });
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
     const last = page.locator('.calendar-day:not(.other-month)').last();
     await last.scrollIntoViewIfNeeded();                     // where the click would put it
     const before = await last.boundingBox();
-    const sheetTopIfUnmoved = PHONE.height - 200;
+    const sheetTopIfUnmoved = 667 - 200;
     expect(before && before.y + before.height > sheetTopIfUnmoved, 'premise: the last row sits where a sheet covers it').toBe(true);
     await last.click();
     await expect(page.locator('#dayDetailContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');

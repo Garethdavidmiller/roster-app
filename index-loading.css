@@ -497,6 +497,11 @@
     body.spsub #swipeHint { order: 1; padding: 0 16px 8px; }
     body.spsub .legend { order: 2; }
     body.spsub .sp-bar { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    /* A 320–340px PHONE (an older phone at a larger "Display size") gives each of five equal columns 62px, and at 2×
+       text "Today" and "Team" are each about 60px across: they met, "TodayTeam" (CI's Chromium, 16 Dec 2026). "AL" is
+       the shortest word in the bar, so its column gives up a little to the first two; each tile stays centred over its
+       word. Wider than 340px the five are equal again. (e2e/calendar-phone-layout.spec.js → the bar's five.) */
+    @media (max-width: 340px) { body.spsub .sp-bar:not(.sp-selbar) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, .8fr) minmax(0, 1fr) minmax(0, 1fr); } }
     body.spsub .sp-bar button.today-btn { width: auto; height: 52px; margin: 0; border-radius: var(--radius-button); align-self: end; justify-self: stretch; background: none; box-shadow: none; color: var(--accent-gold); font-size: var(--type-badge); }
     body.spsub .sp-bar button.today-btn > span[aria-hidden="true"] { line-height: 1; }
     body.spsub .sp-bar button.today-btn .today-word { display: block; position: static; transform: none; margin: 0; color: var(--accent-gold); font-size: var(--type-badge); }

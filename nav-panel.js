@@ -476,7 +476,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
     }
     _liveRowsHandler = () => { if (document.visibilityState === 'visible') _refreshLiveRows(); };
     window.addEventListener(DOC_DATES_CHANGED, _liveRowsHandler); document.addEventListener('visibilitychange', _liveRowsHandler);
-    _refreshLiveRows();
+    (globalThis.requestAnimationFrame ?? setTimeout)(() => setTimeout(_refreshLiveRows));   // after the first frame: it held the splash ~15ms
 
     // Register both with resetNavPanel's teardown list (an earlier init's were removed by its reset).
     _navLbKeyHandlers = [csLb.onKey, noticesLb.onKey];

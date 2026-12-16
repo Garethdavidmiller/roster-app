@@ -440,8 +440,8 @@ test('calendar: a Team View week across New Year names both years, shown and spo
 // page scrolled 284px and the date row ended at −35px. And at 1920×1080, where the grade fits, the
 // card ran 146px past its last name — so there the assertion is the other one: the box ends where the
 // table does.
-// IN SATIN (2.11) the table's cells stand 2px apart (`border-spacing`), so where nothing has scrolled the date row sits
-// that far inside the box's top; scrolled, it is held at the top itself.
+// IN SATIN (2.11) the table's cells stand 2px apart (`border-spacing`), so where the box has not scrolled the date row sits
+// that far inside its top; scrolled, even by less than a row, it is held at the top itself.
 for (const [width, height] of [[375, 667], [390, 844], [667, 375], [1366, 650], [1920, 1080]]) {
     test(`calendar: the Team View date row stays above the names as they scroll, at ${width}×${height}`, async ({ page }) => {
         await page.setViewportSize({ width, height });
@@ -466,16 +466,21 @@ for (const [width, height] of [[375, 667], [390, 844], [667, 375], [1366, 650], 
             const under = document.elementFromPoint(w.left + w.width / 2, head.bottom + 4)?.closest('tr');
             const spacing = parseFloat(getComputedStyle(/** @type {Element} */ (document.querySelector('.team-table'))).borderSpacing.split(' ').pop() || '0');
             return { vh: innerHeight, head, w, spacing, last: box(rows[rows.length - 1]), under: under ? rows.indexOf(under) : -1,
-                fits: wrap.scrollHeight <= wrap.clientHeight,
+                // Less than a row to scroll is not a scroll that can bring a name beneath the date row: at 390×844 Satin's
+                // denser grade overruns its box by 13px, under one 20px row (2.11).
+                fits: wrap.scrollHeight - wrap.clientHeight < rows[0].getBoundingClientRect().height, scrolled: wrap.scrollTop > 0,
                 table: box(/** @type {Element} */ (document.querySelector('.team-table'))) };
         });
         expect(g.head.top, 'the date row is off the top of the screen').toBeGreaterThanOrEqual(0);
         expect(g.head.bottom, 'the date row is off the bottom of the screen').toBeLessThanOrEqual(g.vh);
-        expect(Math.abs(g.head.top - g.w.top - (g.fits ? g.spacing : 0)), 'the date row is not at the top of the box the names scroll in').toBeLessThanOrEqual(1);
+        expect(Math.abs(g.head.top - g.w.top - (g.scrolled ? 0 : g.spacing)), 'the date row is not at the top of the box the names scroll in').toBeLessThanOrEqual(1);
         if (g.fits) {
-            // A grade the screen has room for: nothing to scroll, and nothing drawn past its last name.
-            expect(width, 'premise: only a large screen holds the whole grade').toBeGreaterThan(1024);
-            expect(Math.round(g.w.bottom - g.table.bottom), 'an empty band runs below the last name').toBeLessThanOrEqual(1);
+            // A grade the screen has room for: nothing to scroll. SATIN'S ROWS ARE DENSER (2.11), so a tall phone holds the
+            // whole CEA grade too; what must still scroll are the small screens, where the path below is the one tested. On a
+            // phone the names' box takes what the card leaves (`flex: 1 1 0`, index-team.css), so a few pixels may stand
+            // below the last name; on a computer the box ends where the table does (the 146px band of Nov 2026).
+            expect(height, 'premise: the smallest screens cannot hold the whole grade').toBeGreaterThan(667);
+            if (width > 1024) expect(Math.round(g.w.bottom - g.table.bottom), 'an empty band runs below the last name').toBeLessThanOrEqual(1);
             return;
         }
         expect(g.under, 'the first name is still under the date row — nothing scrolled beneath it').toBeGreaterThan(0);
