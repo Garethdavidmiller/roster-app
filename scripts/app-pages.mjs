@@ -34,6 +34,7 @@
  * app-side list (service worker, auth policy, nav, rules, reports, guide back-arrow) the page has
  * not joined yet.
  */
+import { NAV_GUIDES } from '../nav-destinations.js';
 
 /**
  * @typedef {object} AppPage
@@ -95,16 +96,30 @@ export const APP_PAGES = Object.freeze([
     app('links-selector.html', 'selector', { coordinator: 'links-selector-app.js', boot: 'links-selector-boot.js', cards: false, alsoCss: ['index.css'] }),
 ]);
 
-/** The printable guides — no shared.css, no drawer, no auth, no analytics id. In the drawer's order,
- *  which the guide search index is built in (scripts/guide-index-lib.mjs reads this list).
+/** How each guide is laid out: document-style or a card guide, and the selector of its content column. WHICH guides
+ *  exist, and in what order, is the drawer's (`NAV_GUIDES`, nav-destinations.js) — never restated here (16 Dec 2026).
+ *  @type {Record<string, [documentStyle: boolean, column: string]>} */
+const GUIDE_LAYOUT = {
+    'staff-guide.html':    [true,  '.page'],
+    'paycalc-guide.html':  [true,  '.page'],
+    'railcard-guide.html': [false, '.content'],
+    'rangers-guide.html':  [false, 'main'],
+    'fip-guide.html':      [false, '.content'],
+};
+
+/** The printable guides — no shared.css, no drawer, no auth, no analytics id. In the drawer's order, read from the
+ *  drawer's own list, which the guide search index is built in (scripts/guide-index-lib.mjs reads this list). A guide
+ *  in the drawer with no layout here, or a layout for no guide, stops every tool that loads this file.
  *  @type {ReadonlyArray<GuidePage>} */
-export const GUIDE_PAGES = Object.freeze(/** @type {Array<[string, boolean, string]>} */ ([
-    ['staff-guide.html',    true,  '.page'],
-    ['paycalc-guide.html',  true,  '.page'],
-    ['railcard-guide.html', false, '.content'],
-    ['rangers-guide.html',  false, 'main'],
-    ['fip-guide.html',      false, '.content'],
-]).map(([file, documentStyle, column]) => /** @type {GuidePage} */ ({ file, kind: 'guide', url: `/${file}`, documentStyle, column })));
+export const GUIDE_PAGES = Object.freeze(NAV_GUIDES.map(({ url }) => {
+    const file = url.replace(/^\.\//, '');
+    const layout = GUIDE_LAYOUT[file];
+    if (!layout) throw new Error(`scripts/app-pages.mjs: NAV_GUIDES names ${file}, and GUIDE_LAYOUT does not lay it out`);
+    return /** @type {GuidePage} */ ({ file, kind: 'guide', url: `/${file}`, documentStyle: layout[0], column: layout[1] });
+}));
+for (const file of Object.keys(GUIDE_LAYOUT)) {
+    if (!GUIDE_PAGES.some(p => p.file === file)) throw new Error(`scripts/app-pages.mjs: GUIDE_LAYOUT lays out ${file}, which NAV_GUIDES does not name`);
+}
 
 /** The three card guides (not document-style), in GUIDE_PAGES order. @returns {GuidePage[]} */
 export const cardGuides = () => GUIDE_PAGES.filter(p => !p.documentStyle);
@@ -150,8 +165,8 @@ export const pageStylesheets = () => Object.fromEntries(APP_PAGES.map(p => [p.fi
  * shared.css, index.css, admin.css, operations.css and paycalc.css had reached their size caps, so every visual fix deleted reasoning to make room; each
  * was cut, at component borders and with no rule changed, into files with caps of their own. Everywhere above,
  * `css`, `alsoCss` and the `'shared.css'` every page loads name the WHOLE sheet; this says which files that is.
- * A page links every file, in this order and one after another, because the order IS the cascade (checked
- * against each page by page-contract-parity.test.mjs). A test that reads a sheet whole reads `sheetFiles(sheet)`.
+ * A page links every file, in this order and one after another, because the order IS the cascade (an app page's
+ * links are WRITTEN from this by generate-copies.mjs → `stylesheets`; the rest are checked by page-contract-parity). A test that reads a sheet whole reads `sheetFiles(sheet)`.
  */
 export const STYLESHEET_PARTS = Object.freeze({
     'shared.css': Object.freeze(['shared.css', 'shared-base.css', 'shared-overlays.css', 'shared-header.css',

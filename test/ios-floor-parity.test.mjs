@@ -15,24 +15,23 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { read, servedModules, refusedUses } from './lib/source-scan.mjs';
 
-/** @type {Array<[RegExp, string]>} the call, and the Safari it arrived in */
+/** @type {import('./lib/source-scan.mjs').Refusal[]} the call, and the Safari it arrived in */
 const AFTER_16_4 = [
-    [/\.checkVisibility\s*\(/, 'Element.checkVisibility() — Safari 17.4'],
-    [/\.(union|intersection|difference|symmetricDifference|isSubsetOf|isSupersetOf|isDisjointFrom)\s*\(\s*new Set|\bSet\.prototype\.(union|intersection)/, 'Set methods — Safari 17.0'],
-    [/\b(Object|Map)\.groupBy\s*\(/, 'Object/Map.groupBy — Safari 17.4'],
-    [/\bPromise\.withResolvers\s*\(/, 'Promise.withResolvers — Safari 17.4'],
-    [/\bAbortSignal\.any\s*\(/, 'AbortSignal.any — Safari 17.4'],
-    [/\.showPopover\s*\(|\.togglePopover\s*\(/, 'the Popover API — Safari 17.0'],
-    [/\bstartViewTransition\s*\(/, 'View Transitions — Safari 18.0'],
-    [/\bscrollIntoViewIfNeeded\b(?!\s*\?)/, 'non-standard, absent from Firefox; never in app code'],
+    { re: /\.checkVisibility\s*\(/, label: 'Element.checkVisibility() — Safari 17.4' },
+    { re: /\.(union|intersection|difference|symmetricDifference|isSubsetOf|isSupersetOf|isDisjointFrom)\s*\(\s*new Set|\bSet\.prototype\.(union|intersection)/, label: 'Set methods — Safari 17.0' },
+    { re: /\b(Object|Map)\.groupBy\s*\(/, label: 'Object/Map.groupBy — Safari 17.4' },
+    { re: /\bPromise\.withResolvers\s*\(/, label: 'Promise.withResolvers — Safari 17.4' },
+    { re: /\bAbortSignal\.any\s*\(/, label: 'AbortSignal.any — Safari 17.4' },
+    { re: /\.showPopover\s*\(|\.togglePopover\s*\(/, label: 'the Popover API — Safari 17.0' },
+    { re: /\bstartViewTransition\s*\(/, label: 'View Transitions — Safari 18.0' },
+    { re: /\bscrollIntoViewIfNeeded\b(?!\s*\?)/, label: 'non-standard, absent from Firefox; never in app code' },
 ];
 /** @type {Record<string, string>} "<file>:<pattern label>" → why it is safe */
 const ALLOWED = {};
 
-const root = new URL('..', import.meta.url);
-const served = readdirSync(root).filter(f => f.endsWith('.js') && !/^(eslint\.config|playwright|pw-)/.test(f));
+const served = servedModules();
 
 test('the premise: the served modules are found', () => {
     assert.ok(served.length > 100, `only ${served.length} root modules found`);
@@ -40,12 +39,12 @@ test('the premise: the served modules are found', () => {
 });
 
 test('no served module calls a browser API newer than the oldest supported iPhone (iOS 16.4)', () => {
-    const found = [];
-    for (const f of served) {
-        const src = readFileSync(new URL(f, root), 'utf8')
+    const { found, stale } = refusedUses({
+        files: served, refusals: AFTER_16_4, allow: ALLOWED,
+        code: f => read(f)
             .replace(/\/\*[\s\S]*?\*\//g, '')          // comments may NAME a call; only code counts
-            .replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
-        for (const [re, label] of AFTER_16_4) if (re.test(src) && !ALLOWED[`${f}:${label}`]) found.push(`${f}: ${label}`);
-    }
-    assert.deepEqual(found, [], 'a call an iPhone on iOS 16.4 cannot make — feature-detect it or use an older equivalent');
+            .replace(/(^|[^:'"`])\/\/.*$/gm, '$1'),
+    });
+    assert.deepEqual(found.map(u => `${u.file}: ${u.label}`), [], 'a call an iPhone on iOS 16.4 cannot make — feature-detect it or use an older equivalent');
+    assert.deepEqual(stale, [], 'an ALLOWED entry excuses nothing any more — delete it, or it will excuse the next call');
 });

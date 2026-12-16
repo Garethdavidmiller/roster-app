@@ -8,7 +8,7 @@ paths:
 **`shared.css`, `index.css` and `admin.css` are each SEVEN files, `operations.css` and `paycalc.css` SIX, and
 `settings.css`, `links-selector.css`, `newlink.css` and `trains.css` ONE**, listed in cascade order once, in `STYLESHEET_PARTS` (`scripts/app-pages.mjs`); each keeps its own name for the
 first part (`:root` stays in `shared.css`). A page links every part, in order and side by side — the link order IS the cascade, so a rule
-moved between parts can change what wins (`page-contract-parity.test.mjs`). Below, "shared.css" means the sheet.
+moved between parts can change what wins (app pages' links are generated). Below, "shared.css" means the sheet.
 
 > *(base)*: Satin overrides it on every app page; `SATIN_DESIGN_LANGUAGE.md` wins there.
 
