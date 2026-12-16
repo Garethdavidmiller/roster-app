@@ -1204,7 +1204,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-month-head.js` — `ghost` · `fillHeading` · `placeMonthControls` · `nameTheCopy` · `stackNameLines` · `initMonthHeads`
 - `calendar-month-jump.js` — `initMonthJump`
 - `calendar-month-nav.js` — `monthAtBoundary` · `adminDateFor` · `updateNavButtonState` · `paintEndButton` · `pulseToday` · `announceMonthChange`
-- `calendar-notices.js` — `readNoticeAgain` · `initCalendarNotices`
+- `calendar-notices.js` — `readNoticeAgain` · `SEASON_NOTICES` · `HISTORY_NOTICES` · `initCalendarNotices`
 - `calendar-notif-prompt.js` — `initNotifPrompt`
 - `calendar-overrides.js` — `SERVED_FROM_CACHE` · `READ_SUPERSEDED` · `rosterOverridesCache` · `hasOverrideAccess` · `setOverrideAccessLostHandler` · `_initialFetchInProgress` · `setInitialFetchInProgress` · `addFetchedMonths` · `clearFetchedMonth` · `releaseStaleMonths` · `oweRecheck` · `monthKey` · `issueReadTicket` · `answerStillWanted` · `_monthSlices` · `fetchOverridesForRange` · `fetchOverridesForRangeFromCache` · `ensureOverridesCached` · `getShiftTypesInMonth`
 - `calendar-own-copy.js` — `ownCopyWindow` · `ownMonthsToStore` · `createOwnCopy`

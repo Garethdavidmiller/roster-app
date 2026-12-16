@@ -78,6 +78,12 @@ notice, and the Calendar stays put (block 13).
 | Local history (no page) | `📜 History` | `notice-badge--history` (sepia `--history`, white type) |
 | General / no specific page | `📣 General` | (no modifier — neutral white tint) |
 
+## On the Calendar, a plain notice is a ROW (16 Dec 2026)
+
+A dated notice for every member, answered by any close, linking only out of the app (History, a seasonal message), is
+a row of `SEASON_NOTICES` (first) or `HISTORY_NOTICES` (last) beside its markup and `*_RECORD`; `_wirePlainNotice`
+does the rest. An IIFE (below) is only for a notice that acts, changes its words by the day, or asks its own question.
+
 ## JS pattern — close-only notice (no CTA)
 
 The user reads the notice and closes it. `archiveNotice()` fires in `onClose` because there is only one dismissal path.
@@ -202,13 +208,10 @@ Each of these exists in `calendar-notices.js`, and the next notice reuses it as 
   read at WIRING time, so the notice never comes on the load where the other one is dismissed.
   `calendar-notices.test.mjs` pins `FOLLOWS` equal to the other IIFE's `DONE_KEY` and gives
   followers matrix rows of their own.
-- **And record the followed notice's END in `FOLLOWED_ENDS`**: its done key → the
-  `[day, days]` its own `isNoticeExpired` call takes. `followedDone` passes once the flag is set OR
-  that end has passed, because only the followed notice's own IIFE sets the flag, and the monthly
-  cleanup deletes that IIFE: a bare flag check would leave every device that never answered it
-  waiting for ever. **When you retire a notice, keep its `FOLLOWED_ENDS` entry while anything
-  follows it**; block 12 of the test fails on a followed key with no end, or an end that differs from
-  the live notice's own.
+- **And record the followed notice's END in `FOLLOWED_ENDS`** (its done key → the `[day, days]` of its own
+  `isNoticeExpired`): `followedDone` passes on the flag OR that end, because the monthly cleanup deletes the only code
+  that sets the flag. **Keep the entry while anything follows it**; block 12 fails on a followed key with no end, or a
+  different one.
 - **For a reader known only once access is decided** (e.g. "would the Pay Calculator price this
   member?"): pass a third argument, `_openWhenAudienceAllows(lb, 'members', () => …)`. It is read
   after the audience check, at open time, because a front-door sign-in has no session at wiring
@@ -220,7 +223,7 @@ Each of these exists in `calendar-notices.js`, and the next notice reuses it as 
 - **After a notice only some members get:** `const FOLLOWS_PAY = '<its DONE_KEY>'`, read at wiring
   time beside `FOLLOWS` (through `followedDone`, with its end in `FOLLOWED_ENDS`), and `alsoWhen` accepts it OR the member not being that notice's reader
   (`payCalcIsTheirs`). Waiting on a flag a member can never set would hold the
-  notice back until that one expires. The test matrix reads `FOLLOWS_PAY` like `FOLLOWS`.
+  notice back until that one expires.
 - **Copy that depends on the device:** put every variant in the markup, `hidden`, and choose in
   `onOpen` — not at the gate, if what decides it can change in the 1500ms between them. A test
   pins every variant line in the markup to the module that toggles it.
@@ -231,7 +234,7 @@ Each of these exists in `calendar-notices.js`, and the next notice reuses it as 
 - **After the install notice, only where that one is this DEVICE's:** `const FOLLOWS_INSTALL =
   '<its DONE_KEY>'`, read at wiring time through `followedDone`, and `alsoWhen` accepts it OR `!installRoute()` — a desktop
   or the installed app never gets the install notice, so waiting on its flag there reaches nobody at
-  a desk. The test matrix reads `FOLLOWS_INSTALL` like `FOLLOWS_PAY`.
+  a desk.
 - **A notice about a page goes only where the page would let them in — ask the page's OWN question**
   (`canOpenNewlink`, the drawer pill's), at open time through `alsoWhen`. Never a list of the
   notice's own: two lists of who a page is for drift. Block 11 drives it for every name on the roster.
@@ -295,8 +298,8 @@ Keep this table current. `CLAUDE.md` keeps the rules that apply to every notice 
 | `team-view-2026` | `index.html` | See who you’re on duty with | 📅 Calendar | 27 Nov 2026 | 90 days (to 24 Feb 2027) | ✅ live — `'members'` on the roster (never an Other Staff login; refused UNFLAGGED). After the timetable and install notices; the Links Selector and history notices follow it. Its button presses the page's own 👥 Team. App Notices can show it again | One-time; `myb_notice_team_view_2026_done` set on any dismissal; archived as it opens |
 | `links-selector-2026` | `index.html` | See the new link as a calendar | 🗓️ Links Selector | 28 Nov 2026 | ends 11 Dec 2026 | ⛔ inert since 12 Dec — was `'members'` the Links Selector admits (`canOpenSelector`, at open time). After the Team View and install notices; the history notices follow it. App Notices can show it again | One-time; `myb_notice_links_selector_2026_done` set on any dismissal; archived as it opens |
 | `christmas-2026`, `new-year-2027` | `index.html` | Christmas · New Year thoughts | seasonal cards; General | 22 Dec · 05:00 31 Dec | to 27 Dec · 3 Jan, then off App Notices (`until`) | ✅ `'members'`, wired 1st and 2nd; unsigned | One-time; `myb_notice_christmas_2026_done`, `…_new_year_2027_done` |
-| `balcombe-street-2026` | `index.html` | The siege beside the station | 📜 History (`notice-badge--history`, sepia — the first) | 2 Dec 2026 | ends 31 Jan 2027 | ✅ `'members'`, straight after the member's own previous notice (`FOLLOWS`, `FOLLOWS_TEAM`, `FOLLOWS_SELECTOR`, install likewise). No "Not now"; links open a new tab; photo whole on a tap; re-readable (`READ_AGAIN_IDS`) | One-time; `myb_notice_balcombe_street_2026_done` on any dismissal; archived as it opens |
-| `great-central-2026`, `beatles-2026`, `watkins-tower-2026`, `marylebone-closure-2026`, `marylebone-revamp-2026`, `marylebone-platforms-2026`, `west-hampstead-2026`, `baker-street-bank-2026`, `adrian-shooter-2026`, `project-evergreen-2026`, `christmas-carol-2026` | `index.html` | When Marylebone ran to Manchester · The Beatles at Marylebone · Wembley’s tower that never was · The station that nearly closed · How the line was rebuilt · The station meant to be twice the size · The interchange that never was · The Baker Street bank job · The founder of Chiltern Railways · Project Evergreen · Dickens and A Christmas Carol | 📜 History | 4–24 Dec 2026, every other day | all end 31 Jan 2027 | ✅ `'members'`, IN THAT ORDER after Balcombe Street, each built by `_historyLightbox` (photo, links out, no "Not now", re-readable). Words and sources beside each in index.html | One-time; each its own `myb_notice_…_2026_done` |
+| `balcombe-street-2026` | `index.html` | The siege beside the station | 📜 History (`notice-badge--history`, sepia — the first) | 2 Dec 2026 | ends 31 Jan 2027 | ✅ `'members'`, straight after the member's own previous notice (its `waitsFor`). No "Not now"; links open a new tab; photo whole on a tap; re-readable | One-time; `myb_notice_balcombe_street_2026_done` on any dismissal; archived as it opens |
+| `great-central-2026`, `beatles-2026`, `watkins-tower-2026`, `marylebone-closure-2026`, `marylebone-revamp-2026`, `marylebone-platforms-2026`, `west-hampstead-2026`, `baker-street-bank-2026`, `adrian-shooter-2026`, `project-evergreen-2026`, `christmas-carol-2026` | `index.html` | When Marylebone ran to Manchester · The Beatles at Marylebone · Wembley’s tower that never was · The station that nearly closed · How the line was rebuilt · The station meant to be twice the size · The interchange that never was · The Baker Street bank job · The founder of Chiltern Railways · Project Evergreen · Dickens and A Christmas Carol | 📜 History | 4–24 Dec 2026, every other day | all end 31 Jan 2027 | ✅ `'members'`, IN THAT ORDER after Balcombe Street, each a row of `HISTORY_NOTICES` (photo, links out, no "Not now", re-readable). Words and sources beside each in index.html | One-time; each its own `myb_notice_…_2026_done` |
 
 Retired or replaced, and what still refers to them: `newlink-2026`, `newlink-vote-2026` and `newlink-vote-open-2026`
 (replaced in turn) — their archived records are still corrected on every load, and nothing follows their keys. `timetable-2026` and `ytd-figures-2026` (the October pair, ended 31 Oct 2026, `OCTOBER_LAST_DAY`)

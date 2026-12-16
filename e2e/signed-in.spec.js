@@ -114,11 +114,11 @@ const AUTH_KEY = readFileSync(new URL('../session.js', import.meta.url), 'utf8')
     .match(/\bAUTH_KEY\s*=\s*'([^']+)'/)?.[1] ?? '';
 /**
  * Every one-time notice's "seen" key, read from calendar-notices.js where each notice declares it
- * (`DONE_KEY`), so a new notice is quietened here without anybody remembering to. The notices are
+ * (`DONE_KEY`, or a table row's `doneKey`), so a new notice is quietened here without anybody remembering to. The notices are
  * not what this lane tests, and a real one would sit over the page the journey is about.
  */
 const NOTICE_KEYS = [...readFileSync(new URL('../calendar-notices.js', import.meta.url), 'utf8')
-    .matchAll(/\bDONE_KEY\s*=\s*'([^']+)'/g)].map((m) => m[1]);
+    .matchAll(/\b(?:DONE_KEY\s*=|doneKey:)\s*'([^']+)'/g)].map((m) => m[1]);
 /** @param {import('@playwright/test').Page} page */
 function quietNotices(page) {
     return page.addInitScript((keys) => {
