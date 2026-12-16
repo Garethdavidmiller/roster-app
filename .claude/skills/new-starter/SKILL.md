@@ -141,7 +141,7 @@ difference is taken between wall-clock readings so a clock change cannot cost a 
 
 ## Removing a staff member
 
-**Use `/leaver`.** The full ordered procedure lives there — it is six steps, two of which do damage
+**Use `/leaver`.** The full ordered procedure lives there — it is a short ordered list (step 4 retired), two of which do damage
 in the wrong order, and it stopped fitting in a footnote here.
 
 The one line worth carrying in both places, because it is the step people get wrong and it belongs

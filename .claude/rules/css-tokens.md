@@ -5,10 +5,12 @@ paths:
 
 # CSS token and surface rules
 
-**`shared.css` and `index.css` are each EIGHT files, `admin.css` SEVEN, `operations.css` and `paycalc.css` SIX, and
-`settings.css`, `links-selector.css`, `newlink.css` and `trains.css` ONE** (15 Dec 2026: a page moved to Satin only keeps its Satin rules in its own sheet), listed in cascade order once, in `STYLESHEET_PARTS` (`scripts/app-pages.mjs`); each keeps its own name for the
+**`shared.css`, `index.css` and `admin.css` are each SEVEN files, `operations.css` and `paycalc.css` SIX, and
+`settings.css`, `links-selector.css`, `newlink.css` and `trains.css` ONE**, listed in cascade order once, in `STYLESHEET_PARTS` (`scripts/app-pages.mjs`); each keeps its own name for the
 first part (`:root` stays in `shared.css`). A page links every part, in order and side by side — the link order IS the cascade, so a rule
 moved between parts can change what wins (`page-contract-parity.test.mjs`). Below, "shared.css" means the sheet.
+
+> *(base)*: Satin overrides it on every app page; `SATIN_DESIGN_LANGUAGE.md` wins there.
 
 ## Three-surface model
 
@@ -78,15 +80,14 @@ is the shared micro field label ("Grade", "Tax code", …), in sentence case lik
   row (`align-items: baseline`, `gap: 0.25em`), so the emoji stays on the FIRST line and a second line
   starts under the words. ONLY where the emoji is the title's sole element — a title holding a second
   element ("Link design — `<span>`26`</span>` lines") stays inline (shared.css → "A WRAPPED TITLE HANGS
-  FROM ITS EMOJI"). `e2e/pages.spec.js` → "a card title's emoji sits inside its title, on its first
-  line, and a wrapped title hangs from it" measures all three on every card page at 320px.
+  FROM ITS EMOJI"). `card-header-parity.test.mjs` holds the markup (the e2e walk went at Satin's 2.9).
 - **The gap is a space, measured.** A space in Inter 700 at 14px is 3.19px; 0.25em is 3.5px. Pay's
   "🏖️ Holiday Pay Premium (HPP)" title fits one line at 360px and wraps at 340px (8 Dec 2026),
   so a wider gap, a wider header chip or a bigger title size spends that line.
 - **The header shares the card's surface**: `--surface` with a hairline beneath it, the title
   `--type-body` at 700 with `-0.01em` tracking and `text-wrap: balance`. The `?` Tips circle is the shared
-  `.btn-card-tips` (shared.css) on every card page, the Pay Calculator's included: 24px with
-  `--type-small`, and it keeps its 44px target.
+  `.btn-card-tips` (shared.css) on every card page, the Pay Calculator's included: 28px with
+  `--type-body` in Satin (`shared-cards.css`), and it keeps its 44px target.
 - **Settings' status chips are coloured by their card's state** (`data-tone`), by the SAME
   declarations as the summary strip, so the two cannot disagree; notifications switched off on purpose
   report `'plain'`, not `ok` (shared.css → "THE STATUS STRIP"). Pinned by
@@ -113,7 +114,7 @@ the Calendar's Circular/Newsletter viewer); full navy GLASS SHEETS (About, notic
 AL) use `--radius-panel` (24px). The Pay Calculator's `?` panels ARE the shared Tips panel (owner, Nov
 2026), not a see-through glass sheet.
 
-**Within the glass family, five are SOLID:** the one-time notices, the About panel, the drawer's
+**Within the glass family, five are SOLID** *(base)*: the one-time notices, the About panel, the drawer's
 App Notices and Coming Soon panels and the Calendar's leave panel share one opaque navy sheet
 (`.notice-lb-content, #iconLightboxContent, #navNoticesContent, #navComingSoonContent,
 #alLightboxContent` in shared.css — a panel that wants it joins the selector list, never copies it).
@@ -373,7 +374,7 @@ white-text orange — do not lighten it further. The Early cell, the Operations 
 Saturday pay badge share the one bright orange; the badge keeps its own token because white text caps
 its lightness well below the cell's.
 
-## Dark (navy) nav drawer + scoped tokens
+## Dark (navy) nav drawer + scoped tokens *(base)*
 
 The whole drawer is one continuous navy surface (`--nav-surface` = `--primary-blue`), matching the page
 header and the navy login overlay so the three read as one family. **Drawer-scoped tokens** on
@@ -392,7 +393,7 @@ Link Designer purple, Trains raspberry, New link teal, Settings indigo. The **Ad
 `--nav-raised` with gold text (not a navy fill, which would vanish on navy). Sign-out mixes
 `--error-red` 65% with white to clear AA on the dark footer. Do not revert the drawer to a white body.
 
-### A page is one colour and one emoji wherever it is named
+### A page is one colour and one emoji wherever it is named *(base)*
 
 Three surfaces name a page: its **header badge**, its **drawer pill**, and the badge in its **About
 panel**. They must agree: the drawer is the map, and the badge is where the map says you have arrived.
@@ -415,7 +416,7 @@ its header badge is worn differently (navy, gold ring), by decision. `page-ident
 requires the trio on every card page, refuses a page rule that colours a badge, and checks each page's
 colour against its drawer pill — the two hand-written places this identity lives.
 
-**Whatever you have chosen wears the page's colour** (owner, with screenshots). A chosen tab, segment,
+**Whatever you have chosen wears the page's colour** *(base)* (owner, with screenshots). A chosen tab, segment,
 chip or toggle fills with `--page-accent`, its text `--page-accent-ink`, and carries nothing else — no
 gold underline, no darker edge. A raised control keeps its siblings' `--shadow-1`; colour alone marks
 the choice, so one screen never shows two colours for one idea.
@@ -661,7 +662,7 @@ already do. A button capped narrower than the field above it leaves every card e
   `--amber`, `--error`. The bar and the tint carry the tone; the ink stays dark. The page's own class says
   what the note is and keeps only a margin, weight or size; a retone goes through `--note-tone`,
   `--note-ground`, `--note-ink`. (Pay's `.note` is a label's aside, not this.)
-- **A group label on the navy canvas is `.group-label`** (an h2; Settings and Operations).
+- **A group label is `.group-label`** (an h2; Settings and Operations) — in Satin a quiet label on the sheet.
 - **Error WORDS read `--error-text`**; `--error-red` is for borders, bars and fills
   (`css-scale-parity.test.mjs` refuses `color: var(--error-red)`).
 

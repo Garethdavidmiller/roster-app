@@ -48,9 +48,6 @@ durable lesson in the module header or contract that owns it, and any decision i
 - **Planned.** Part 3, no sooner than three weeks after the Calendar's move (`SATIN_ONLY_PLAN.md` → the settling window).
   `design/satin/SATIN_DESIGN_LANGUAGE.md` is the design; §13 lists what is not designed yet. iPhone Safari's engine
   runs its tests in CI, but nobody has read it through with a screen reader. `ROADMAP.md` → The new design.
-- **Closed at 2.11: the browser tests ran the previous design unless a test asked for Satin** (`e2e/fixtures.js` →
-  `window.__E2E_LEGACY_DESIGN`), so a fault needing Satin could pass unseen (v28.83's start-up error on the way to
-  "We've moved", caught only by `npm run test:live`). Every page now answers the seam with Satin.
 
 ## A searchable dropdown shows fewer matches above a phone keyboard — an owner decision (29 Nov 2026)
 
@@ -59,12 +56,11 @@ A list with a search box is a fixed 85svh bottom sheet (`.lb-sheet.picker-sheet-
 keyboard height, not seen on a phone). The option, not taken without the owner: grow the sheet to nearly
 full height while the box has focus on a phone.
 
-## A computer at the Pages mirror is turned away by a script, not a wall (v28.81)
+## The Pages mirror turns devices away by a script, not a wall (v28.81; every device from 18 Dec 2026)
 
-`mirror-gate.js` sends a computer at the mirror to “We’ve moved” (OPERATIONS_REFERENCE.md → "The Pages mirror"). It is
+`mirror-gate.js` sends a computer, and from 18 Dec 2026 every device, at the mirror to “We’ve moved” (OPERATIONS_REFERENCE.md → "The Pages mirror"). It is
 a courtesy, not access control — nothing at the mirror is secret that the main address protects. **What still opens
-the app there:** a touchscreen laptop whose PRIMARY pointer is coarse (counted as a tablet, by the rule the retired
-line used); a browser with scripts off (which cannot run the app either); and, by design, the Pay Calculator through
+the app there:** until 17 Dec, a touchscreen laptop with a coarse PRIMARY pointer; a browser with scripts off (which cannot run the app either); and, by design, the Pay Calculator through
 `?keep=pay` for a browser holding figures there, which keeps that door open for as long as those figures sit in it.
 **What would close it:** the mirror's retirement, which removes every page.
 
@@ -83,7 +79,7 @@ the full record waits for the card to open.
 GitHub Pages serves the app's JS/CSS with **gzip** where Firebase Hosting serves **brotli**. Across the
 Calendar's 52 critical-path files: `myb-roster.web.app` **339 KB**, the Pages mirror **409 KB**.
 
-- **Who notices:** nobody by eye — the staff on the mirror (most of them) pay it on every cold load and
+- **Who notices:** nobody by eye — the staff on the mirror (about half, until 18 Dec 2026) pay it on every cold load and
   after every release.
 - **Workaround / fix:** none in this repo; GitHub Pages chooses its own encoding and takes no headers.
   It prices the changeover to the canonical URL: `ROADMAP.md` → Address migration campaign.
@@ -756,7 +752,7 @@ What it leaves open — the admin's own look at each person before confirming is
 Every dialog traps Tab (the drawer, and every lightbox through `createLightbox`) and is `role="dialog"
 aria-modal="true"`, but a screen reader's browse mode can still reach the page behind it. **Who
 notices:** TalkBack and VoiceOver users alike. **Deferred:** `inert` on background content (used today
-only locally, in `operations-roster-upload.js`, `admin-week-editor.js` and `operations-al-sheet.js`).
+only locally, in `operations-roster-upload.js`, `admin-week-editor.js`, `operations-al-sheet.js` and `calendar-month-head.js`).
 
 ### The drawer does not pull back focus the iPhone keyboard's arrows move out of it
 
@@ -857,7 +853,7 @@ cheap HTML marker was removed — it made every bump touch ~8 files) or per-load
 a self-heal reload (a reload-loop hazard), both in the highest-outage-risk file. Revisit only if a real
 mixed-version incident is seen.
 
-### Dual hosting: web.app is canonical, and the github.io mirror still serves about half the staff
+### Dual hosting: web.app is canonical; the github.io mirror opens the app on no device from 18 Dec 2026
 
 - **`https://myb-roster.web.app`** (+ `myb-roster.firebaseapp.com`) — Firebase Hosting, **canonical**:
   the URL for any new install and the origin in notification payloads (`STAFF_SITE_URL`).
@@ -876,7 +872,7 @@ left on purpose — `.claude/rules/pwa.md` says why changing it would cost every
 **Both origins must stay in the GCP API-key referrer allowlist** until github.io is retired — dropping
 one silently breaks all Firebase Auth there (task #1 above).
 
-**Retiring github.io** (optional, no deadline): confirm staff have moved, remove its allowlist entry,
+**Turning Pages off** (the app stops opening there on 18 Dec 2026; no deadline): remove its allowlist entry,
 turn off Pages, and delete `.github/workflows/deploy-mirror.yml` in the same change (it fails, by design,
 when it cannot read the Pages setting). **Two things are silent if forgotten:** Pay Calculator figures
 are stored per address, so staff must move them with 💾 Move Your Pay Data first (OPERATIONS_REFERENCE.md

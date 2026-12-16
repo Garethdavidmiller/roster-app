@@ -38,7 +38,7 @@ the day conducting assessments of junior staff (most likely a CES duty). It is a
 exactly like delivering training, so the pay-as-the-day treatment and the 8h rest-day default are
 correct for it — do not shorten the default for assessments.
 
-**Worked-base RDW tick (owner, Jul 2026):** ticking "Rest day (RDW)" on a day whose base roster is a
+**Worked-base RDW tick (owner, Jul 2026):** ticking "Pay as Rest Day Working (RDW)" on a day whose base roster is a
 WORKED shift is ALLOWED (the admin may know the roster is wrong) but shows a brief warning line —
 "Originally rostered {base} this day — RDW pays it as rest-day working instead" (`.other-rdw-warn`,
 synced by `_syncOtherRdwWarn` on tick/activate/prefill). Rest-day rows never warn.
@@ -97,4 +97,4 @@ and the current one stated, with Evolution above as the authority; elsewhere rea
 | 9 | Sunday | **Blocked** — a Sunday can never be a training day (same enforcement-layer treatment as AL/Absent; the layers are enumerated in CLAUDE.md) |
 | 10 | Admin manual entry | Yes — **one** ~~"Training"~~ → **"Other"** pill in Change a Shift; picking it reveals the flavour chips (one must be chosen) + RDW tick + **optional** time boxes (blank = defaults) — Evolution → Manual UX |
 | 11 | Times storage | Optional, on the override value itself (the value grammar is `_OTHER_RE`, built from `OTHER_FLAVOURS` in `other-day.js`). Roster upload carries times for a **meeting** only (`"10:00-14:00 MTG"` imports as `MEET 10:00-14:00` — `functions/roster-other-days.js`); for every other flavour only manual admin entry does |
-| 12 | Worked-day status | Training counts as a **worked** day (a worked Boxing Day's day in lieu included; until 29 Nov 2026 a Dispatcher's BH training earned a lieu day too — those are the clerks' `lieuDays` now) |
+| 12 | Worked-day status | Training counts as a **worked** day (never on 25/26 Dec, so it earns no Boxing Day day in lieu; until 29 Nov 2026 a Dispatcher's BH training earned a lieu day too — those are the clerks' `lieuDays` now) |

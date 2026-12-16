@@ -814,7 +814,7 @@ difference is.
 | **Pro-rated joining year** | should agree | The workbook's allowance for a joiner — column D, or D less the undated part of column E where the clerks pro-rate there (§5) — should equal the app's `proRatedAL[2026]`. Check it — this is the cheapest real check in the whole reconciliation. |
 | **Dispatcher lieu days** | **agree** | **The app follows the sheet's figure** [owner, 29 Nov 2026]: a Dispatcher's allowance is 22 (or the joining year's `proRatedAL`) plus the days in lieu the clerks credit, transcribed onto the member's row as `lieuDays: { <year>: n }` (`al-contract.js`). The sheet's figure includes them (§10 question 4): on the copy of 27 Nov 2026 three Dispatcher rows read 24 — 22 and 2 days in lieu — and the rest 22. Until then the app counted one day for each bank holiday the pattern or a record had a Dispatcher at work, which put most rows above the sheet. A new figure on the sheet comes in through the leave sheet uploader, whose Save stores it (`alAllowances`, owner 30 Nov 2026); a hand edit of `lieuDays` is only the fallback, and nothing in a day's record moves either (MAINTENANCE_CALENDAR.md → "Each new leave workbook"). **Transcribe the clerks' count less a worked 26 December**, which the app adds itself (row below); a substitute bank holiday such as Mon 28 Dec 2026 stays in. |
 | **A SWAPPED working day booked off** | app shows **more** remaining | **The commonest real cause, ANSWERED BY THE OWNER 14 Sep 2026** — see below. |
-| **Employee of the Month** | **BOTH may show less entitlement** | **One extra AL day per award** [owner, 14 Sep 2026]. Neither system holds it: the workbook's allowance column reads a flat 32 for every CEA, and `getALEntitlement` returns a flat 32 too. **PARKED at the owner's request** — see below. |
+| **Employee of the Month** | **BOTH may show less entitlement** | **One extra AL day per award** [owner, 14 Sep 2026]. Neither system holds it: the workbook's allowance column reads a flat 32 for every CEA, and the app takes the sheet's figure (`alAllowances`, 30 Nov 2026), so it holds an award only if the sheet's allowance does. **PARKED at the owner's request** — see below. |
 | **Leavers** | app may show a stale row | A leaver is `hidden` in the app but keeps their workbook row and figures. |
 | **A grade change, and a move into management** | app may show **no figures at all** | The sheet keeps a member in their old grade's row and block until the clerks move them; the app's `role` is the grade NOW, with `roleHistory` for the past, and the allowance agrees while both carry the same figure [measured, 14 Nov 2026]. Since 16 Nov 2026 the app judges each year by the grade held on 31 December, or, where that is Management, the most recent graded post held during the year (`allowanceRole`, `al-contract.js` — owner: "role at the time"). So **a member who becomes a MANAGER keeps the figure of the year they moved in**, but has none for any later year (Management has no entitlement, `null`) and is off every staff list, while the sheet may still hold them. For those later years check the sheet only, and say so rather than reporting a mismatch. |
 | **Christmas Day and Boxing Day** | agree on the counts | The workbook marks both days `Closed` in every block, so neither is ever counted (§4). **The owner's rule [5 Nov 2026]:** anyone due at work on either day by their pattern — a named shift, never a Sunday — is on leave that costs them nothing, and from Christmas 2026 the app SHOWS it as annual leave and lists it in the member's leave records, marked as not counted. **Built at v25.37** (`christmas-leave.js`): derived from the pattern and never stored, so the counts are untouched and the two systems agree on the figures — the app only displays what the workbook's `Closed` already implies. **A SPARE day there is not due at work** [owner, 19 Nov 2026: the two days "cannot be spare days even if they fall in a usually spare week"]: it was counted as due until then, and is now a rest day. Leave somebody records on either day is not counted either. The published Christmas-week roster shows nothing for Christmas Day [owner, 5 Nov 2026], so no roster import will sit over it. |
@@ -840,9 +840,9 @@ that should never be guessed at in front of a member.
 **Neither system can hold it today:**
 
 - The workbook's **AL allowance** column is a flat 32 for every CEA row measured.
-- The app's `getALEntitlement` returns a flat 32 for a CEA (34 on a bilingual contract), with
-  `proRatedAL[year]` the only adjustment it accepts, and that is for a joining year rather than an
-  award; `entitlementFor` adds only the Boxing Day lieu day on top, which is earned, not awarded.
+- The app's `getALEntitlement` returns the grade figure (32 CEA, 34 on a bilingual contract) unless the
+  clerks' sheet figure is stored (`alAllowances`, 30 Nov 2026), which replaces it — so the app holds an award
+  only if the sheet's allowance does; `entitlementFor` adds only the Boxing Day lieu day on top, which is earned, not awarded.
 
 **It is the same SHAPE as carry-forward** (the row above), and the two should be thought about
 together when this is picked up: both are real, owner-known adjustments to an individual's
@@ -949,7 +949,7 @@ them change what a figure MEANS, so an unanswered one is not a tidiness problem.
 4. ~~**Dispatcher allowance** — does the workbook figure already include lieu days for bank holidays
    worked, or is it the base only?~~ **Answered [owner, 29 Nov 2026]: it includes them** — the clerks
    credit the lieu days ("The additional days are the lieu days on the dispatcher allowance"), so three
-   Dispatcher rows at 24 are 22 + 2. The app now takes the clerks' count (`lieuDays`) rather than its own (§9).
+   Dispatcher rows at 24 are 22 + 2. The app now takes the clerks' figure (`alAllowances`; `lieuDays` the fallback) rather than its own (§9).
 5. ~~**Carry-forward**~~ **Answered [owner, 3 and 15 Nov 2026]:** the app models it per day (§9, the
    carry-forward row); a January 2026 day can come out of 2025's allowance until 31 December 2026. On the
    2026 sheet such a day reads `carried` while column C covers it, `other-year` beyond (`al-leave-compare.js`).
@@ -1000,6 +1000,8 @@ them change what a figure MEANS, so an unanswered one is not a tidiness problem.
    with an app member because the dates are close.
 15. **Do the clerks know about §8 defects 9–11?** A misspelt block of nine days, a person with no
    totals row, and an unexplained column-E value each make that person's Remaining wrong, silently.
+
+*(Superseded: question 4 answered 29 Nov 2026.)*
 
 Toward question 4 [measured, 8 Nov 2026]: three of the eleven Dispatcher rows carry an allowance of
 **24** and the rest **22** — consistent with lieu days being included for some, and not proof of it.

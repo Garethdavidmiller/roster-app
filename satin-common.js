@@ -11,7 +11,7 @@
  * the card's own words and are read.
  */
 import { setNavRail } from './nav-rail.js';
-import { emojiOnWindows } from './satin-flag.js';
+import { emojiOnWindows } from './windows-emoji.js';
 
 /** The width at which the menu stands beside the page as a rail (the end of shared-cards.css asks the same). */
 export const RAIL_MIN_WIDTH = 1200;
@@ -26,7 +26,7 @@ export const RAIL_MIN_WIDTH = 1200;
  * @param {Window} [win]
  */
 export function railWhenWide(win = window) {
-    emojiOnWindows(win.document);   // the app's own emoji on a Windows computer (satin-flag.js)
+    emojiOnWindows(win.document);   // the app's own emoji on a Windows computer (windows-emoji.js)
     const mq = win.matchMedia(`(min-width: ${RAIL_MIN_WIDTH}px)`);
     const apply = () => { win.document.body.classList.toggle('sp-rail', mq.matches); setNavRail(mq.matches); };
     mq.addEventListener('change', apply);

@@ -473,6 +473,7 @@ const APP_FILES = [
     'usage-reporter.js',
     'usage-stats.js',
     'warm-connections.js',
+    'windows-emoji.js',
     'write-gate.js',
 ];
 // END GENERATED app files

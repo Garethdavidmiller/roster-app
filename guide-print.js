@@ -13,7 +13,7 @@
 // prepare in fip-guide.js runs before this for the same reason. Nothing here prepares anything;
 // it only decides between printing and explaining.
 import { printOrExplain, openInSafari, PRINT_UNAVAILABLE_TEXT, OPEN_IN_SAFARI_LABEL } from './print-guard.js';
-import { emojiOnWindows } from './satin-flag.js';
+import { emojiOnWindows } from './windows-emoji.js';
 
 // SATIN'S EMOJI ON A WINDOWS PC (moved here with the guides' move to Satin only, docs/SATIN_ONLY_PLAN.md 2.7, v29.24): Windows
 // draws its own flat emoji, so there the guides, as every page, take the app's Noto set (`html.sp-win`, the emoji block at the

@@ -119,8 +119,8 @@ The user reads the notice and closes it. `archiveNotice()` fires in `onClose` be
 ## JS pattern — actionable notice (has a CTA)
 
 > **What the live notices actually do: every `index.html` notice is a ONE-OFF** (owner, 10 Sep 2026):
-> every dismissal — the ×, the backdrop, Escape,
-> "Not now" and the link — sets the DONE key, and no notice declares a snooze key
+> every dismissal — the ×, the backdrop, Escape
+> and the link — sets the DONE key, and no notice declares a snooze key
 > (`calendar-notices.js`). Use the snooze below only for a notice the owner has asked to come back.
 > **And on `index.html`, drop the `getSession()` line:** a member who signs in at the Calendar's front
 > door has no session yet when notices are wired, so it would skip them on that load —
@@ -287,13 +287,13 @@ Keep this table current. `CLAUDE.md` keeps the rules that apply to every notice 
 | `hpp_2526` | `paycalc.html` | Estimate your January Holiday Pay Premium | 💷 Pay | 16 Nov 2026 | ends 8 Jan 2027 | ✅ live 16 Nov – 8 Jan — SECOND on the page, the load after `ytd_2627` (or its end), through `showPayNotice`. Only for a member with a 2025/26 payslip and no premium figure of their own (`premiumStillToEstimate`); otherwise shut UNFLAGGED. Its link opens the 13 Mar 2026 payslip | One-time; `myb_pc_hpp_notice_2526_shown` set on any answer; archived as it opens |
 | `links-workspace-2026` | `link-designer.html` | Link Designer | 📐 Link Designer | 2 Aug 2026 | **none** | ✅ permanent ORIENTATION, reopened from the About panel (`#linksHowBtn`). **Not a candidate for the 180-day removal** — it is no longer a notice (Lessons, below) | One-time on first visit; `myb_links_welcome_seen` set on close. The button ignores the flag |
 | `install-app-2026` | `index.html` | Put the roster on your home screen | 📣 General | 22 Oct 2026 | 90 days (to 23:00 on 19 Jan 2027) | ✅ live — `'members'`, on a phone or tablet in a browser only (`installRoute`, install-prompt.js). On the Pages mirror it sends staff to myb-roster.web.app. Answering it retires the install strip | One-time; `myb_notice_install_app_2026_done` set on any dismissal, its button and link included |
-| `timetable-launch-2026` | `index.html` | The new timetable starts today (then "is now running") | 🚆 Trains | 13 Dec 2026 | ends 15 Dec 2026 | ✅ live 13–15 Dec — `'members'`, FIRST | One-time |
-| `timetable-countdown-2026` | `index.html` | N days until the new timetable | 🚆 Trains | 8 Dec 2026 | ends 12 Dec 2026 | ✅ live 8–12 Dec, ONCE A DAY from 9 Dec — `'members'`, FIRST; replaces the row below | Daily: its key holds the day answered; sets `timetable-soon`'s |
-| `timetable-soon-2026` | `index.html` | The new timetable starts on Sunday 13 December | 🚆 Trains | 16 Nov 2026 | ends 12 Dec 2026 | ⛔ replaced from 8 Dec; code kept to the 12th (later notices follow its key) | One-time; `myb_notice_timetable_soon_2026_done` |
+| `timetable-launch-2026` | `index.html` | The new timetable starts today (then "is now running") | 🚆 Trains | 13 Dec 2026 | ends 15 Dec 2026 | ⛔ inert since 16 Dec — was `'members'`, FIRST | One-time |
+| `timetable-countdown-2026` | `index.html` | N days until the new timetable | 🚆 Trains | 8 Dec 2026 | ends 12 Dec 2026 | ⛔ inert since 13 Dec — was daily from 9 Dec, `'members'`, FIRST; replaced the row below | Daily: its key holds the day answered; sets `timetable-soon`'s |
+| `timetable-soon-2026` | `index.html` | The new timetable starts on Sunday 13 December | 🚆 Trains | 16 Nov 2026 | ends 12 Dec 2026 | ⛔ replaced from 8 Dec; code kept while later notices follow its key | One-time; `myb_notice_timetable_soon_2026_done` |
 | `newlink-result-2026` | `index.html` | The new CEA link: Balanced V6 | 🔁 New CEA Link | 8 Dec 2026 | 14 days (`isNoticeExpired(POSTED, DAYS)`) | ✅ live 8–21 Dec — `'members'` the New link page admits; after the install notice; nothing waits for it. A NEW key; links to `?weeks=` | One-time; `myb_notice_newlink_result_2026_done` |
 | `mirror-closing-2026` | `index.html` | This copy of the app closes tomorrow / today | 📣 General | 16 Dec 2026 | ends 17 Dec 2026 | ✅ live 16–17 Dec — replaces the 9 Dec "January" notice, NEW key. `'members'`, ONLY on the Pages mirror (`onPagesMirror`), every device there; first, waiting for nobody. **On EVERY Calendar load** (owner, 16 Dec 2026: "The app notice must appear every calendar open today for those affected") | **None by an answer**: `myb_notice_mirror_closes_17dec_2026_done` is set to `'1'` only at its end (and by test seeders); archived as it opens |
 | `team-view-2026` | `index.html` | See who you’re on duty with | 📅 Calendar | 27 Nov 2026 | 90 days (to 24 Feb 2027) | ✅ live — `'members'` on the roster (never an Other Staff login; refused UNFLAGGED). After the timetable and install notices; the Links Selector and history notices follow it. Its button presses the page's own 👥 Team. App Notices can show it again | One-time; `myb_notice_team_view_2026_done` set on any dismissal; archived as it opens |
-| `links-selector-2026` | `index.html` | See the new link as a calendar | 🗓️ Links Selector | 28 Nov 2026 | ends 11 Dec 2026 | ✅ live 28 Nov – 11 Dec — `'members'` the Links Selector admits (`canOpenSelector`, at open time). After the Team View and install notices; the history notices follow it. App Notices can show it again | One-time; `myb_notice_links_selector_2026_done` set on any dismissal; archived as it opens |
+| `links-selector-2026` | `index.html` | See the new link as a calendar | 🗓️ Links Selector | 28 Nov 2026 | ends 11 Dec 2026 | ⛔ inert since 12 Dec — was `'members'` the Links Selector admits (`canOpenSelector`, at open time). After the Team View and install notices; the history notices follow it. App Notices can show it again | One-time; `myb_notice_links_selector_2026_done` set on any dismissal; archived as it opens |
 | `christmas-2026`, `new-year-2027` | `index.html` | Christmas · New Year thoughts | seasonal cards; General | 22 Dec · 05:00 31 Dec | to 27 Dec · 3 Jan, then off App Notices (`until`) | ✅ `'members'`, wired 1st and 2nd; unsigned | One-time; `myb_notice_christmas_2026_done`, `…_new_year_2027_done` |
 | `balcombe-street-2026` | `index.html` | The siege beside the station | 📜 History (`notice-badge--history`, sepia — the first) | 2 Dec 2026 | ends 31 Jan 2027 | ✅ `'members'`, straight after the member's own previous notice (`FOLLOWS`, `FOLLOWS_TEAM`, `FOLLOWS_SELECTOR`, install likewise). No "Not now"; links open a new tab; photo whole on a tap; re-readable (`READ_AGAIN_IDS`) | One-time; `myb_notice_balcombe_street_2026_done` on any dismissal; archived as it opens |
 | `great-central-2026`, `beatles-2026`, `watkins-tower-2026`, `marylebone-closure-2026`, `marylebone-revamp-2026`, `marylebone-platforms-2026`, `west-hampstead-2026`, `baker-street-bank-2026`, `adrian-shooter-2026`, `project-evergreen-2026`, `christmas-carol-2026` | `index.html` | When Marylebone ran to Manchester · The Beatles at Marylebone · Wembley’s tower that never was · The station that nearly closed · How the line was rebuilt · The station meant to be twice the size · The interchange that never was · The Baker Street bank job · The founder of Chiltern Railways · Project Evergreen · Dickens and A Christmas Carol | 📜 History | 4–24 Dec 2026, every other day | all end 31 Jan 2027 | ✅ `'members'`, IN THAT ORDER after Balcombe Street, each built by `_historyLightbox` (photo, links out, no "Not now", re-readable). Words and sources beside each in index.html | One-time; each its own `myb_notice_…_2026_done` |
@@ -346,7 +346,7 @@ expiry (`sign-in-2026`, owner decision). Check what its tests carried first (an 
 
 Notices on one page open one per load, never two at once: each later one waits for the one before it
 (`FOLLOWS`). Two habits worth copying: a notice whose body names its menu route (☰ then 🚆 Trains)
-loses nothing when the reader taps "Not now"; and a notice whose link opens another notice's target
+loses nothing when the reader closes it; and a notice whose link opens another notice's target
 counts that other notice as seen, so the reader is not asked twice.
 
 ### "Read in full": App Notices can show a notice again (owner, 4 Dec 2026)
@@ -359,7 +359,7 @@ from another page via the Calendar's `?notice=<id>`.
 
 ### A notice must fit the smallest phone without scrolling — measure it before it ships
 
-A notice card stops at 80% of the screen (`.notice-lb-content`, `max-height: 80dvh`) and scrolls
+A notice card stops at 86% of the screen (`.notice-lb-content`, `var(--modal-max-h)`, 86dvh) and scrolls
 inside itself past that. A three-paragraph draft did so at 360x740 and 375x667, with every test passing and
 the card fine at 390. **Two paragraphs (the news, then the route) and a button of about 25 characters** is the
 rhythm of the notices beside it. Three habits:

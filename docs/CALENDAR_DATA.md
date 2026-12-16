@@ -72,5 +72,5 @@ than an assertion:
 
 - `experiments/firestore-offline-proof/` — does the local Firestore cache serve reads the rules would
   deny? (Yes. Which is why invariant 3 exists.)
-- `experiments/viewer-persistence-proof/` — does the shared viewer really die with the browser
-  session? (It did not, until the fix behind invariant 12.)
+- `experiments/viewer-persistence-proof/` — kept for history: the retired shared viewer's persistence
+  (invariant 12, retired 27 Nov 2026).

@@ -55,7 +55,7 @@ stale export line. A task that needs a file nobody would guess gets a line in th
 | Whether Calendar access is HELD right now — the one copy the roster gate and the document gate both read | `calendar-access-state.js` |
 | WHEN the Calendar page may draw — the start-up stage, the one wait for a swipe, the focus owed to the next grid | `calendar-redraw.js` |
 | The Calendar's menu — built for the saved session, and rebuilt in place for whoever signs in | `calendar-drawer.js` |
-| The notification prompt strip and silent renewal on the Calendar (never on the GitHub Pages mirror) | `calendar-notif-prompt.js` |
+| The notification prompt strip (never on the GitHub Pages mirror) and silent renewal on the Calendar | `calendar-notif-prompt.js` |
 | The install strip on the Calendar, and the route the install notice asks of it | `install-prompt.js` |
 | The Pages mirror sending a computer, and from 18 Dec 2026 every device, to “We’ve moved” instead of the app — the gate, the page, its look / the main address, the closing moment and the closing notice's words | `mirror-gate.js` · `moved.html` · `mirror-moved.css` / `mirror-move-words.js` — tested by `mirror-gate.test.mjs` and `e2e/mirror-gate.spec.js` |
 | Daily Huddle viewer — the `#huddle` hash, the subscription, the two render paths, the per-table scroll boxes (wrapTables) | `calendar-huddle-viewer.js` |
@@ -188,7 +188,7 @@ roster-app/
 ├── calendar-initial-fetch.js ← the Calendar's initial three-month override read and the sync chip: two-phase, cache first then the server (AUTH_AND_SESSIONS.md → "The two-phase load (E1)"). See also calendar-initial-fetch.test.mjs.
 ├── calendar-keyboard.js    ← keyboard navigation, the page shortcuts (`initCalendarShortcuts`: they press the page's own buttons) and the hover tooltip for index.html. See also calendar-keyboard.test.mjs, calendar-swipe-redraw.spec.js, calendar-day-detail.spec.js.
 ├── calendar-month-jump.js  ← the month/year jump picker opened from the month heading (`initMonthJump`). Tested by calendar-month-jump.test.mjs. See also calendar-access.spec.js.
-├── calendar-month-head.js  ← what the month's heading decides as the page lives: the real ‹ › and name picker in the month on screen, inert copies in every other panel, the name's line stacked when it cannot fit (Satin's dress until the Calendar's move, SATIN_ONLY_PLAN.md 2.11); the Links Selector's too. Tested by calendar-month-head.test.mjs; see also satin-calendar.spec.js
+├── calendar-month-head.js  ← what the month's heading decides as the page lives: the real ‹ › and name picker in the month on screen, inert copies in every other panel, the name's line stacked when it cannot fit (the page's own since SATIN_ONLY_PLAN.md 2.11); the Links Selector's too. Tested by calendar-month-head.test.mjs; see also satin-calendar.spec.js
 ├── calendar-month-nav.js ← where Prev/Next stop (`monthAtBoundary`), the date 📝 Admin opens on (`adminDateFor`), today's pulse and the month announcement. Tested by calendar-month-nav.test.mjs.
 ├── calendar-access.js ← the Calendar's ACCESS GATE: the front door or come-back card, `calendarAccessReady`; only a named member is granted. **Read its header first.** Tested by calendar-access.test.mjs. See also AUTH_AND_SESSIONS.md, calendar-access.spec.js.
 ├── calendar-lock-slot.js ← the ONE place a card can stand in for the Calendar grid, and the workspace it hides; at most one card, no decisions. Exercised through calendar-access.test.mjs and e2e/calendar-access.spec.js
@@ -225,8 +225,8 @@ roster-app/
 ├── nav-guide-search.js     ← the drawer's guide search box, lazy-loaded with the index on first focus
 ├── install-prompt.js ← the one-off "add to home screen" strip on the Calendar, plus `installRoute`; never shown with the notification prompt. Its header. See also install-route.test.mjs.
 ├── mirror-move-words.js ← the main address (`MAIN_ADDRESS`) and when the mirror closes (`MIRROR_CLOSES`, 18 Dec 2026), each held equal to mirror-gate.js's copy by mirror-gate.test.mjs; the Calendar's closing notice's day words (`mirrorClosingWords`); no imports
-├── mirror-gate.js ← CLASSIC (non-module) script: on a COMPUTER at the GitHub Pages mirror the app does not open; the page is replaced by `moved.html`, a page in the new design (Satin) saying the app has moved, linking to the same page at…
-├── calendar-notif-prompt.js ← the Calendar's one-off notification prompt and the silent subscription renewal; never for a leftover staff-PIN viewer. Its header. Tested by calendar-notif-prompt.test.mjs
+├── mirror-gate.js ← CLASSIC script: at the GitHub Pages mirror a computer, and from 18 Dec 2026 every device, is sent to moved.html, which it then fills. Tested by mirror-gate.test.mjs
+├── calendar-notif-prompt.js ← the Calendar's one-off notification prompt and the silent subscription renewal; for a member signed in by name only. Its header. Tested by calendar-notif-prompt.test.mjs
 ├── calendar-doc-access.js ← whether this Calendar may read the DOCUMENTS (Huddle, Circular, Newsletter): the gate their viewers and drawer links consult, read from `calendar-access-state.js`. Its header. Tested by calendar-doc-access.test.mjs
 ├── calendar-access-state.js ← whether Calendar access is HELD right now — the one copy, with one write, read by both the roster gate and the document gate. Its header. Tested by calendar-access-state.test.mjs
 ├── calendar-about.js ← the Calendar's About panel from its header logo, its "Calendar shown" report line (`calendarShownLine`), and Team View's ? panel. Tested by calendar-about.test.mjs.
@@ -341,7 +341,8 @@ roster-app/
 ├── settings-password-card.js ← the Settings Password card: migration status and the change-password form; `passwordSaving()` holds the reload and sign-out. Driven by e2e/settings.spec.js
 ├── settings-install-card.js ← the Settings Install card, and the hold on the browser's install offer from page start. Driven by e2e/settings.spec.js
 ├── settings-boot.js        ← two-line bootstrap for settings.html (CSP blocks inline module scripts)
-├── satin-flag.js           ← whether a page wears Satin ("the new design"): yes on every device since 2.0, no only where the browser suite asks (`legacyForTests`, `satinWanted`); Windows emoji. Tested by satin-flag.test.mjs
+├── satin-flag.js           ← whether a page wears Satin ("the new design"): yes on every device since 2.0, no only where the browser suite asks (`legacyForTests`, `satinWanted`). Goes in Part 3. Tested by satin-flag.test.mjs
+├── windows-emoji.js        ← the app's own emoji (Noto) on a Windows computer: `html.sp-win`, and the whole set fetched for offline. Every page (satin-common.js) and every guide (guide-print.js). Tested by windows-emoji.test.mjs
 ├── satin-common.js         ← what every Satin page shares at run time: the menu, the pop-ups, the sign-in cards, the sub-pages' masthead, Satin's paper masthead, and the watcher that keeps them dressed. Driven by e2e/satin-calendar.spec.js and e2e/satin-pages.spec.js
 ├── satin-dress-cards.js    ← Satin at run time on every app page (the Calendar's coordinator imports it statically since 2.11; each card page's, and satin-boot.js, on a Satin device): what every page shares, started by the page's key. Driven by e2e/satin-pages.spec.js
 ├── satin-early.js          ← CLASSIC (non-module) script, FIRST in the head of every card page (not the Calendar's since 2.11, nor the guides'): puts `satin-early` on <html> before the first paint on a device that will wear Satin, and adds the page's starter, satin-boot.js. It must give satin-flag.js's answer: tested by satin-early.test.mjs
@@ -367,7 +368,7 @@ roster-app/
 ├── admin-override-coverage.js ← what the Admin override cache KNOWS: authority comes from what was REQUESTED, never from the data. Pure; tested by admin-override-coverage.test.mjs
 ├── admin-shift-rules.js    ← shift-length, rest and day rules for Change a Shift; it decides, the caller paints. Its header. Tested by admin-shift-rules.test.mjs
 ├── admin-overrides.js      ← Change a Shift COORDINATION: the write paths, rule validation and the section wiring. See also admin-overrides.test.mjs.
-├── admin-week-head.js ← what the week's heading decides as the page lives: the hairline while it is stuck, the name and "This week" on one line, Many days at once folded on a computer (Satin's dress until Admin's move, SATIN_ONLY_PLAN.md 2.9). Covered by e2e/satin-pages.spec.js
+├── admin-week-head.js ← what the week's heading decides as the page lives: the hairline while it is stuck, the name and "This week" on one line, Many days at once folded on a computer (the page's own since Admin's move, SATIN_ONLY_PLAN.md 2.9). Covered by e2e/satin-pages.spec.js
 ├── admin-week-swipe.js ← the week-grid SWIPE on admin.html (Pointer Events; not shared with calendar-swipe.js). Covered by e2e/admin-week-grid.spec.js
 ├── admin-rangepicker.js    ← the inline date-range calendar. See also admin-rangepicker.test.mjs.
 ├── admin-deep-link.js ← where a hash on admin.html LANDS, including nested targets. Tested by admin-deep-link.test.mjs. See also admin-leave-booking.spec.js.
@@ -434,7 +435,7 @@ roster-app/
 ├── document-url.js         ← asks `getDocumentUrl` for a SHORT-LIVED document URL; null means "use the stored URL". Never throws. See also document-url.test.mjs.
 ├── function-url.js         ← the ONE address of the Cloud Functions, `functionUrl(name)`; every name passed is checked against the deployed list (functions-surface.test.mjs). Pure
 ├── client-errors.js        ← the pure RULES of the client error log. **A filter too broad silently swallows real errors.**. One row a fault (`groupClientErrors`) and the words a record's context and device are read in. See also error-reporter.test.mjs, client-errors-group.test.mjs.
-├── claim-retry.js          ← what a `permission-denied` means: one retry after a token refresh, or a refusal; what any failed write SAYS (`writeFailureLine`); re-exports the next two. Tested by claim-retry.test.mjs
+├── claim-retry.js          ← what a `permission-denied` means: one retry after a token refresh, or a refusal; what any failed write SAYS (`writeFailureLine`); re-exports write-gate.js and own-writes.js. Tested by claim-retry.test.mjs
 ├── write-gate.js           ← a write of unknown outcome stops the next; background writes
 ├── warm-connections.js ← open the connections a sign-in is about to use, while the member is still typing.
 ├── own-writes.js           ← the wait for this device's own queued writes
@@ -463,7 +464,7 @@ roster-app/
 ├── trains-change.js        ← PURE: which December train is "the same train", the time lookup and the page's words by date. Its header. Tested by trains-change.test.mjs
 ├── trains-render.js        ← the Trains page's HTML as strings. Pure; escapes every name. Tested by trains-stations.test.mjs
 ├── trains-render-journey.js ← Find a train's answer as HTML strings. Pure; escapes every name. Tested by trains-journey.test.mjs
-├── trains-routes.js ← which ROUTE a train runs, and which routes call at a station, so the new design can draw each Chiltern route in its own colour, as a line map does (owner, 10 Dec 2026: "Trains needs redesigning in Satin.
+├── trains-routes.js ← which ROUTE a train runs and which routes call at a station, so each Chiltern route can be drawn in its own colour (trains.css --route-*). Pure
 ├── trains-grid-mirror.js   ← the Trains grid's column heads kept in view (a fixed, aria-hidden mirror). Proven by e2e/trains.spec.js and trains-grid-mirror.test.mjs
 ├── trains-status.js       ← what a screen reader is told on trains.html: one short line per press. Proven by e2e/trains.spec.js
 ├── overflow-hint.js        ← a "swipe the table" line shown only while its table really scrolls sideways
@@ -478,7 +479,7 @@ roster-app/
 ├── trains-tips.js          ← CARD_TIPS for trains.html's `?` panels, with the page's caveats and sources
 ├── trains-next.js          ← PURE: "Next out" — the next trains to leave Marylebone from the clock, by the page's own rules (railway day, the timetable a date runs on, Christmas, the books' end). Tested by trains-next.test.mjs
 ├── trains-next-card.js     ← draws Next out, the first card on trains.html: timetabled times, live running handed to Realtime Trains. Proven by e2e/trains.spec.js and trains-next-card.test.mjs
-├── newlink.html            ← the new link page: the three shortlisted proposals for the new CEA link (from January 2027), presented evenly, and the pack. Signed-in only, never the staff PIN
+├── newlink.html            ← the new link page: the three shortlisted proposals for the new CEA link (from January 2027), presented evenly, and the pack. Signed-in only
 ├── newlink.css             ← CSS for newlink.html
 ├── newlink-app.js          ← coordinator for newlink.html: the gate (`requirePage('newlink')`), session wiring and the two choices; decides nothing
 ├── newlink-boot.js         ← 2-line bootstrap for newlink.html (CSP blocks inline module scripts)
@@ -500,7 +501,7 @@ roster-app/
 ├── link-designer-app.js            ← coordinator for link-designer.html: the working copy and `dirty`, the save conversation and the wiring; no Firestore I/O of its own. Body is `init()`, run by link-designer-boot.js. See also coordinator-ratchet.test.mjs.
 ├── link-designer-boot.js           ← two-line bootstrap for link-designer.html (CSP blocks inline module scripts)
 ├── link-designer-design-library.js ← the design library's panels: import and the Recently deleted bin. Its header. See also link-designer-design-library.test.mjs.
-├── link-designer-design-store.js ← the design collection's persistence lifecycle and concurrency protocol; the four rules it makes unwritable: its header. Tested by link-designer-design-store.test.mjs
+├── link-designer-design-store.js ← the design collection's persistence lifecycle and concurrency protocol; the six rules it makes unwritable: its header. Tested by link-designer-design-store.test.mjs
 ├── link-designer-queued-saves.js ← the Link Designer saves only this browser's queue holds until the server answers. Pure; the seven rules are its header
 ├── link-designer-concurrency.js    ← the PURE co-editing rules for the Link Designer. Tested by link-designer-concurrency.test.mjs. See also link-designer-design-store.test.mjs.
 ├── link-designer-fatigue.js ← the ORR fatigue factors assessed against a design. **It reports factors PRESENT and never passes or fails a design.** Tested by link-designer-fatigue.test.mjs
@@ -553,7 +554,8 @@ roster-app/
 ├── pdfjs/                  ← PDF.js 6.5.438, the legacy build, vendored for pdf-viewer.js in a folder named for its version; an upgrade is a NEW folder. dependency-pin-parity.test.mjs has the steps
 ├── service-worker.js       ← the single service worker for all pages; the cache name includes `APP_VERSION`. See also coordinator-ratchet.test.mjs.
 ├── manifest.json           ← PWA manifest for all pages
-├── guide.html · fip.html · links.html ← LEGACY URLs, kept as redirect stubs (the Pages mirror serves no redirects): the two old guide addresses, and links.html → link-designer.html (the page was renamed Link Designer); they go when the mirror does
+├── guide.html · fip.html · links.html · overtime.html ← LEGACY URLs, kept as redirect stubs (the Pages mirror serves no redirects): the two old guide addresses, and links.html → link-designer.html (the page was renamed Link Designer); they go when the mirror does
+├── moved.html · mirror-moved.css ← the page the Pages mirror shows instead of the app (NOTICE_PAGES); filled by mirror-gate.js
 ├── legacy-redirect.js      ← the one script those stubs carry, keeping the #fragment and ?query. See also page-contract-parity.test.mjs, guides.spec.js.
 ├── staff-guide.html / paycalc-guide.html / railcard-guide.html / fip-guide.html / rangers-guide.html ← printable guides (via nav panel)
 ├── rangers-guide.css ← the Rangers & Rovers guide's stylesheet. **Neither validity attribute may be inferred from the other.** `.claude/rules/guide-pages.md`; evidence: GUIDE_SOURCES.md
@@ -562,13 +564,14 @@ roster-app/
 ├── fip-guide.js                  ← JS for fip-guide.html: the country finder and print preparation (iOS fires no `beforeprint` for AirPrint)
 ├── guide-print.js          ← the shared ⤓ PDF button on every guide page, through print-guard.js
 ├── guide-back.js           ← the guides' back-arrow retarget; `from` must be one of the app's own pages
-├── icon-*.png              ← 6 sizes: 120, 152, 167, 180, 192, 512 · icon-badge.png (monochrome notification badge, 96px)
+├── icon-v2-*.png           ← the app icon, 6 sizes (120–512) · icon-v2-badge.png (monochrome badge, 96px); the old icon-*.png stay served, never redrawn
 ├── images/notices/         ← photos shown in a one-time notice, served from the app's own origin (the CSP's img-src) and not precached (the SW keeps one cache-first on first use) · `CREDITS.md` names each one's source, author and licence. A changed photo takes a NEW file name
 ├── fonts/
-│   └── inter-latin.woff2   ← self-hosted Inter variable font (latin, wght 100–900)
+│   ├── inter-latin.woff2   ← self-hosted Inter variable font (latin, wght 100–900)
+│   └── noto-emoji/          ← Noto Color Emoji in ten subsets + OFL.txt, used only on Windows (windows-emoji.js)
 ├── CLAUDE.md · docs/OPERATIONS_REFERENCE.md · docs/KNOWN_LIMITATIONS.md · docs/ROADMAP.md ← the four VERSION-STAMPED docs (re-stamped every 0.10 milestone; enforced by `sw-asset-check.test.mjs`)
 ├── README.md ← the FRONT DOOR: which commands need nothing installed and which lanes need an install. States no counts; checked by doc-parity.test.mjs
-├── docs/ ← every document except README.md and CLAUDE.md. `docs/**` is excluded from Firebase Hosting; the Pages mirror still serves it. `ARCHITECTURE.md` is the index; start there
+├── docs/ ← every document except README.md, CLAUDE.md, design/satin/'s and images/notices/CREDITS.md. `docs/**` is excluded from Firebase Hosting; the Pages mirror still serves it. `ARCHITECTURE.md` is the index; start there
 │   ├── links-26/ ← the new CEA link, **26 lines**, from January 2027: `RULES.md`, `30-days-off/` (the shortlist's designs), `proposals/`, `presentations/` and `tooling/`; README.md is the current state, HISTORY.md the record. The New link page serves its pack PDFs live from here on the Pages mirror (`PACK_BASE`, newlink-config.js)
 │   ├── links-bilingual/ ← a shorter bilingual link: the 6-line options sheet (PDF), `RULES.md`, and `tooling/` (`options.json` the rosters; `check.mjs` checks them, `search.mjs` finds them, `sheet.mjs` builds the PDF). A discussion draft; served publicly by the Pages mirror, so it never names a colleague
 │   ├── timetable-dec26/ ← `tooling/` builds `trains-data.js` (the Trains page) from Chiltern's public December 2026 timetable PDFs, which are never committed; its README has the inputs and the method
@@ -589,6 +592,7 @@ roster-app/
 │   ├── PAYCALC_REFERENCE.md ← the Pay Calculator in full: the pay FIGURES (their one home), the payroll mechanics, state and layout. The invariants are `.claude/rules/paycalc.md`
 │   ├── PAYCALC_BACKPAY.md ← how a pay award reaches the Pay Calculator: the back-pay card, the mid-year rate step, the back-pay assembly. The figures stay in PAYCALC_REFERENCE.md
 │   ├── BRASS_PLAN.md ← modelling BRASS (the RPS pension top-up) in the pay calculator; nothing ships until its owner questions are answered
+│   ├── SATIN_ONLY_PLAN.md ← moving every page to Satin only: Part 2 (done, 2.0–2.11), the settling window, Part 3 (removing the machinery)
 │   ├── OTHER_DAYS.md            ← the "Other" day family: the numbered design decisions cited from code, and the Phase B checklist
 │   ├── GUIDE_SOURCES.md         ← the source register for the operational guides; enforced by guide-sources.test.mjs
 │   ├── A11Y_BASELINE.md         ← the accessibility gate's record (e2e/axe.spec.js): fixes, waivers and known items
@@ -737,6 +741,7 @@ roster-app/
 │   ├── splash-watchdog.test.mjs ← the splash watchdog's recovery condition, from its real source
 │   ├── satin-day-kind.test.mjs ← the day sheet's tint is the tapped cell's kind (calendar-day-sheet.js → daySheetKind)
 │   ├── satin-early.test.mjs ← satin-early.js run against a fake page, held to satin-flag.js's answer on every device
+│   ├── windows-emoji.test.mjs ← only Windows takes the app's emoji, the whole set is warmed for offline, and nothing of Satin's machinery is asked
 │   ├── satin-badge-kinds.test.mjs ← every Satin family that dresses shift badges by kind dresses every kind shared-header.css defines
 │   ├── satin-dress-cards.test.mjs ← one Satin dress module per card page: every one on disk imported, shaped as the dispatcher reads it, and its page name one list with satin-boot.js and the app modules
 │   ├── warm-connections.test.mjs ← the sign-in form re-opens its connections to Google while the member types
@@ -995,8 +1000,9 @@ roster-app/
 │   ├── links-selector.spec.js ← the Links Selector through its real coordinator: the month, the pickers, the address and device memory, Next/Prev/swipe, the day panel, Christmas, and who is refused
 │   ├── link-designer-shortlist.spec.js ← the Link Designer "Keep only the shortlist" row pressed for real
 │   ├── responsive.spec.js  ← desktop geometry at 1024–1440px, no horizontal overflow
-│   ├── iphone-audit.spec.js ← every page on an iPhone SE, 15 and 15 Pro Max, the busiest also in landscape, both designs, the drawer and each page's sheet open: no sideways scroll, no cut-off words, nothing under 24px, no field that makes Safari zoom. Real WebKit in branch CI's mobile-safari lane
+│   ├── iphone-audit.spec.js ← every page on an iPhone SE, 15 and 15 Pro Max, the busiest also in landscape, the drawer and each page's sheet open: no sideways scroll, no cut-off words, nothing under 24px, no field that makes Safari zoom. Real WebKit in branch CI's mobile-safari lane
 │   ├── axe.spec.js         ← the accessibility gate (axe-core, WCAG A/AA), tagged `@a11y`, BLOCKING inside `npm run test:e2e`; baseline in A11Y_BASELINE.md
+│   ├── screen-reader.spec.js ← what a screen reader reads on every page, phone and rail: one <h1> and a banner each, no emoji or stray marks read as words, nothing tabbable in a clipped header
 │   ├── csp.spec.js         ← the deployed-CSP proof (`npm run test:csp`): the Hosting emulator serves the real header and any violation fails. Excluded from the smoke run
 │   ├── visual.spec.js ← visual-regression baselines (`npm run test:visual`). **Report-only in branch CI** — run it before merging a CSS change. Its header
 │   ├── print.spec.js ← **paper as a product surface**: the only spec that sees the print stylesheet. Its header
@@ -1040,6 +1046,7 @@ roster-app/
 │   ├── version-conflict.mjs      ← the rule the bump uses mid-merge: resolve a conflict block only where the version or generated lines alone differ (pure)
 │   ├── generate-roster-members.mjs ← `npm run generate:roster-members` — rebuilds functions/roster-members.json
 │   ├── generate-guide-index.mjs    ← `npm run generate:guide-index` — rebuilds guide-index.js from the guide pages
+│   ├── guide-index-lib.mjs         ← how the guide-search index is read out of the guides; shared by generate-guide-index.mjs and guide-index-parity.test.mjs
 │   ├── generate-copies.mjs         ← `npm run generate:copies` — WRITES the facts kept in more than one file from the one place each is edited; its header lists them
 │   ├── generate-file-index.mjs     ← `npm run generate:file-index` — a row in this file for every module that has none (from its header), none for a script that has gone, and the export list rewritten from the code; every other row left as written
 │   ├── module-exports.mjs          ← what each module exports, read from its code, and the format of this file's generated export list
@@ -1057,6 +1064,7 @@ roster-app/
 │   ├── mutation-sweep.mjs        ← `npm run test:mutation`: every manifest entry through mutate.mjs, one table; fails on a survivor or a stale entry. Weekly in `mutation.yml`. Its header
 │   ├── mutation-manifest.mjs     ← the WIRING lines that sweep breaks — money, access, naming — each with its narrowest test and what it would break. Its header
 │   ├── refresh-visual-baselines.mjs ← `npm run test:visual:refresh` — updates only the failed visual baselines, or copies CI's render from the artifact. Its header
+│   ├── refresh-baselines-from-pr.mjs ← `npm run test:visual:from-pr <PR>`: fetch a PR's visual-diff artifacts and refresh the failed baselines
 │   ├── typecheck.mjs             ← `npm run typecheck`; with no local compiler it REFUSES rather than run an unpinned `npx tsc`
 │   ├── jsconfig.sw.json          ← the service worker's own strict type-check, against the WebWorker lib (`npm run typecheck` runs it)
 │   ├── firebase-sdk.d.ts         ← each gstatic Firebase SDK URL firebase-client.js imports, declared as the npm `firebase` package's module (any version: it names none), for the root type-check
@@ -1421,7 +1429,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `satin-common.js` — `RAIL_MIN_WIDTH` · `railWhenWide` · `el` · `hide` · `watch` · `PAGE_DRAWN_EVENT` · `dressSubMasthead` · `chipsIntoHints` · `chipsBesideTitles` · `chipsBesideTitlesOnResize` · `dressShared` · `printedStamp` · `printDocument` · `refreshPrintMast` · `startPrintMast` · `dressPageHead` · `satinTipWords`
 - `satin-dress-cards.js` — `startSatinPage`
 - `satin-early.js` — none
-- `satin-flag.js` — `legacyForTests` · `satinWanted` · `startWhenParsed` · `isWindows` · `emojiOnWindows` · `NOTO_EMOJI_SUBSETS` · `notoEmojiUrls` · `warmEmojiFont`
+- `satin-flag.js` — `legacyForTests` · `satinWanted` · `startWhenParsed`
 - `select-sheet.js` — `readGroups` · `triggerLabel` · `widestOptionLabel` · `shouldOfferSearch` · `searchLabelFor` · `optionMatches` · `filterGroups` · `enhanceSelect` · `openOptionSheet` · `initSelectSheets`
 - `service-worker.js` — none
 - `session.js` — `terminalAuthEvent` · `AUTH_KEY` · `SESSION_MS` · `SESSION_VER` · `sessionReady` · `resolveSession` · `getFirebaseIdentity` · `firebaseSessionIsNamed` · `signedInAs` · `getFirebaseAuthError` · `AUTH_RESTORE_TIMEOUT_MS` · `restoreFirstAuthUser` · `primeAuth` · `ensureFirebaseSession` · `isTransientAuthError` · `ensureNamedSession` · `refreshClaimsIfStale` · `getSession` · `saveSession` · `clearSession` · `reconcileExpiredIdentity` · `renewWhenServerVouches` · `renewInstalledSession` · `releasePushForEndingHold` · `ACCESS_DECISION_BUDGET_MS`
@@ -1471,6 +1479,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `usage-reporter.js` — `recordUsage` · `recordOpen`
 - `usage-stats.js` — `ROLLING_WINDOW_DAYS` · `DAILY_RETENTION_DAYS` · `monthKey` · `prevMonthKey` · `dayKey` · `shouldCountMonth` · `rollingMove` · `recentDayKeys` · `sumDailyWindow` · `orderPageCounts` · `staleDailyKeys` · `originLabel` · `originKey` · `parseOriginKey` · `summariseOrigins` · `staleOriginKeys`
 - `warm-connections.js` — `SIGN_IN_HOSTS` · `WARM_EVERY_MS` · `warmSignInConnections` · `_resetWarmForTests`
+- `windows-emoji.js` — `isWindows` · `emojiOnWindows` · `NOTO_EMOJI_SUBSETS` · `notoEmojiUrls` · `warmEmojiFont`
 - `write-gate.js` — `SIGNED_OUT_CODE` · `signedOutLine` · `UNCONFIRMED_CODE` · `UNCONFIRMED_LINE` · `hasUnconfirmedWrite` · `_resetUnconfirmedWrites` · `trackBackgroundWrite` · `backgroundWritesInFlight` · `runGatedWrite` · `isUnknownOutcome` · `unconfirmedWriteLine`
 - `functions/account-lifecycle.js` — `passwordWriteRefused` · `unwrittenResetAnswer` · `elevatedClaimsLost` · `ELEVATED_CLAIMS` · `disabledLeaverUids` · `sweepAgainstPreview`
 - `functions/account-reads.js` — `buildAccountReadEndpoints` · `listAllUsers`

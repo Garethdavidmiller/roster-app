@@ -173,7 +173,7 @@ describe('a caller\'s own face and row names reach the control', () => {
             const trigger = body.children.find((/** @type {any} */ c) => c.id === 'periodSelectTrigger');
             const [shown, sizer] = trigger.children;
             assert.equal(shown.textContent, `shown:${option.textContent}`, 'the face is the caller\'s');
-            assert.equal(trigger.getAttribute('aria-label'), `Which pay period?. spoken:${option.textContent}`, 'and so is its name, after the title');
+            assert.equal(trigger.getAttribute('aria-label'), `Which pay period? spoken:${option.textContent}`, 'and so is its name, after the title');
             assert.equal(sizer.textContent, option.textContent, 'the sizer keeps the widest option\'s own words');
             trigger._fire('click');
             assert.deepEqual(drawn, [option.textContent, other.textContent], 'every row\'s name, in its own words, to the caller');
@@ -189,7 +189,14 @@ describe('a caller\'s own face and row names reach the control', () => {
         mod.enhanceSelect(select, { title: 'Whose?', createLightbox: fakeLightbox });
         const trigger = body.children.find((/** @type {any} */ c) => c.id === 'whoTrigger');
         assert.equal(trigger.children[0].textContent, 'A. Hared');
-        assert.equal(trigger.getAttribute('aria-label'), 'Whose?. A. Hared');
+        assert.equal(trigger.getAttribute('aria-label'), 'Whose? A. Hared');
+        // A title with no stop of its own still takes the full stop that separates it from the choice.
+        const option2 = { ...option };
+        const select2 = fakeEl('select');
+        Object.assign(select2, { children: [option2], options: [option2], value: 'a', selectedIndex: 0, labels: [], hidden: false, tabIndex: 0, id: 'who2' });
+        body.appendChild(select2);
+        mod.enhanceSelect(select2, { title: 'Member', createLightbox: fakeLightbox });
+        assert.equal(body.children.find((/** @type {any} */ c) => c.id === 'who2Trigger').getAttribute('aria-label'), 'Member. A. Hared');
     });
 });
 

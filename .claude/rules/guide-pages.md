@@ -34,7 +34,7 @@ paths:
   Card), and a *"What you get"* pair explains each. Judge a new guide against that opening. **The facts
   stay governed by `GUIDE_SOURCES.md` and its evidence classes** — this rule is about STRUCTURE, and no
   definition may be improved into the guide without its source.
-- **Searchability is not discoverability** (CLAUDE.md, same heading). A guide still owes its reader an
+- **Searchability is not discoverability** (`staff-copy.md`, same heading). A guide still owes its reader an
   orientation, conceptual headings and "you may also need…" signposting; never close a discovery gap by
   pointing at the search box.
 - **An example of a search is not an answer to it.** A search tip naming phrases to try puts them into
@@ -65,8 +65,8 @@ paths:
   HTML. No content, no stylesheet, ONE script — the shared `legacy-redirect.js` (owner, 10 Nov 2026),
   which keeps a bookmark's `#country` and `?from=`, with a meta refresh as the no-script fallback. They
   are NOT guides: `REDIRECT_PAGES` in `scripts/app-pages.mjs` (which also holds `links.html`, the Link Designer's old address), with their own contract
-  (`LEGACY_REDIRECTS`, `page-contract-parity.test.mjs`). **A future guide rename needs the same pair** —
-  the Firebase redirect and the stub — or it breaks old links for the larger half of the staff.
+  (`LEGACY_REDIRECTS`, `page-contract-parity.test.mjs`). **The two stubs go after the mirror's close** (owner,
+  16 Dec 2026; MAINTENANCE_CALENDAR.md); the 301s stay. From then a guide rename needs only the Firebase redirect.
 - Guide pages use **no inline `<script>` or `onclick` handlers** — Firebase Hosting CSP
   (`script-src 'self'`) blocks them. All guide JS is in external files, and every guide loads the same
   three of its own: `guide-back.js`, `guide-print.js` (which also gives a Windows PC the app's emoji) and the chip bar's
@@ -136,7 +136,7 @@ guides keep their own four greys on purpose, and `--bg` means the page backgroun
 - **The `‹` has one hover on every guide** (fine pointers only): the circle deepens, its words stay white,
   at a specificity no page's own `a:hover` reaches.
 - **Footer back link:** `.guide-back-link` is ONE recipe for railcard, rangers and FIP — centred, 44px
-  tall, authored "← Back to calendar" to `./` and retargeted by `guide-back.js` with the header's `←`
+  tall, authored "← Back to calendar" to `./` and retargeted by `guide-back.js` with the header's `‹`
   (opened from Admin it reads "← Back to Admin"; owner, Nov 2026), the last element of `<main>`,
   hidden in print — with ONE hover
   (navy words, gold underline) at (0,2,0). Do not restyle it per page; `e2e/guides.spec.js` fails if the
@@ -238,9 +238,8 @@ guides keep their own four greys on purpose, and `--bg` means the page backgroun
 
 **Still per-page in each page's own CSS file (keep aligned by eye):**
 - **Background:** on screen, Satin's surface on every guide (`--sg-surface`, which `--bg` points at under
-  `body.satinguide`). The per-page grounds — `#f4f5f8` on the FIP, Railcard and Rangers guides, `#eef1f6`
-  (`--page-bg`, `guide-doc.css`) on the Staff and Pay Calculator guides — are what each page declares,
-  and Satin covers them on screen. No white "page" card.
+  `body.satinguide`). The pre-Satin grounds — `--bg` `#f4f5f8` (`guide-shell.css`) on the FIP, Railcard and Rangers guides, `#eef1f6`
+  (`--page-bg`, `guide-doc.css`) on the Staff and Pay Calculator guides — are what Satin covers on screen. No white "page" card.
 - **Card corner:** on screen Satin's 14px on every guide's cards (10px on a box inside one); paper keeps
   each page's 12px.
 - **The Pay Calculator Guide's rate cards are one column on screen** and two on paper: two to a row
@@ -310,7 +309,7 @@ estimated honestly; each row was checked against the code. The last column says 
 | 12 | `guide-sources.test.mjs` | the two-way `data-guide-source` contract. It reads every guide from `GUIDE_PAGES`, so a block on the new page citing a missing row fails at once; for its OWN rows to need anchoring, add its Guide value to `ANCHORED` and the register's `GUIDES` | enforced; `ANCHORED` remembered |
 | 13 | `scripts/guide-index-lib.mjs` | if the guide has CARDS that should be search results of their own, a `CARD_RULES` entry (a tag, an id pattern and a class, in any attribute order), and a line in `guide-index-parity.test.mjs` contract 10 (or 9) so every card is checked to be a unit | remembered |
 | 14 | `guide-shell.css` | nothing to change, but confirm nothing new is needed | remembered |
-| 15 | `guide-back.js` | already generic: the `←` and, on a card guide, the footer `.guide-back-link` both follow `?from=` | — |
+| 15 | `guide-back.js` | already generic: the header's `‹` and, on a card guide, the footer `.guide-back-link` both follow `?from=` | — |
 | 16 | `e2e/visual.spec.js` + baselines | every guide is baselined — the document-style pair at desktop 900, the other three at mobile 390; pick the width that shows the new page's densest state | enforced (`page-contract-parity.test.mjs`) |
 | 17 | `.claude/rules/guide-pages.md` | its `paths:` globs **and** its per-guide section (this file) | remembered |
 | 18 | `docs/FILE_INDEX.md` | the file catalogue, same-commit rule | enforced for a new `.js` module (pre-commit, `doc-parity.test.mjs`); the page and stylesheet lines remembered |
@@ -351,7 +350,7 @@ this mid-transaction and get the right answer fast?"
 **What not to flag as defects:**
 - No Firebase and no app state — intentional. The page loads the shared `guide-chips.js` (chip bar,
   scrollspy, deep-link landing), `guide-back.js` and `guide-print.js`. `guide-print.js` is a module,
-  and its one import is the self-contained print guard (`print-guard.js`).
+  and it imports the print guard (`print-guard.js`) and the Windows emoji font (`windows-emoji.js`).
 - Sticky header + sticky chip bar eating vertical space on small phones — an accepted trade-off.
 - A–Z order with numeric cards first — intentional.
 - **"If in doubt, ask your supervisor"** (this footer and the Rangers guide's) — deliberate: in the middle of a
