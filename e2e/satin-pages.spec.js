@@ -1906,7 +1906,12 @@ test('satin pages: Pay\'s quiet act, field and group label are the ones Trains a
         await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity));
     };
     await settle();
-    const pay = { act: await look(page.locator('#hoursShowMore'), ACT), field: await look(page.locator('#satH'), FIELD),
+    // The field is an hours box holding no CALENDAR SUGGESTION: a suggested one is gold by decision (owner, 16 Dec 2026;
+    // e2e/paycalc-layout.spec.js → "a figure the calendar suggested is marked gold"), and this payslip suggests Saturday.
+    // Overtime's row always shows, and on this payslip the calendar has none.
+    const plainBox = page.locator('#otH:not(.roster-suggested)');
+    await expect(plainBox, 'premise: an hours box the calendar suggested nothing for').toBeVisible();
+    const pay = { act: await look(page.locator('#hoursShowMore'), ACT), field: await look(plainBox, FIELD),
         label: await look(page.locator('.sec-hd').first(), LABEL) };
 
     await page.goto('/trains.html');

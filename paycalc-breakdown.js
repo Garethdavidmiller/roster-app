@@ -11,16 +11,22 @@
 import { fmt, fmtRate, decimalToHM, estimated } from './paycalc-format.js';
 import { readTaxCode } from './paycalc-calc.js';
 
-/** A tax code fit to quote on the page — letters and digits, which every real PAYE code is — or null.
- *  Anything else is described, never written in, so nothing typed into the box becomes markup.
+/** A tax code fit to quote on the page — letters and digits, which every real PAYE code is, and the slash,
+ *  dash and brackets a payslip prints round a week 1 / month 1 marker ("1257L/M1", which `readTaxCode` reads
+ *  on purpose and this used to refuse — pay audit, 16 Dec 2026) — or null. None of those characters is
+ *  markup; anything else is described, never written in, so nothing typed into the box becomes markup.
  *  @param {unknown} code @returns {string|null} */
-const plainTaxCode = code => typeof code === 'string' && /^[A-Z0-9]{1,12}$/.test(code) ? code : null;
+const plainTaxCode = code => typeof code === 'string' && /^[A-Z0-9][A-Z0-9()/-]{0,19}$/.test(code) ? code : null;
 /** A code as a payslip prints it: the week 1 / month 1 marker is a word of its own ("1257L M1",
- *  v24.96; "1257L WK1" since the code reader learnt Wk1, 15 Nov 2026). @param {string} code */
+ *  v24.96; "1257L WK1" since the code reader learnt Wk1, 15 Nov 2026), the slash or dash before it
+ *  dropped. @param {string} code */
 const shownTaxCode = code => {
     const { marker } = readTaxCode(code);
-    return marker ? `${code.slice(0, code.length - marker.length)} ${marker}` : code;
+    return marker ? `${code.slice(0, code.length - marker.length)} ${marker.replace(/^[/-]/, '')}` : code;
 };
+/** The code without its marker, for the hints that read the code's own letters — "MONTH1" holds an O
+ *  that is no typo for 0T. @param {string} plain */
+const codeBase = plain => readTaxCode(plain).base;
 
 /**
  * What the page says when the Tax Code box holds a code `computeTax` does not recognise. Such a code is
@@ -34,8 +40,8 @@ const shownTaxCode = code => {
  */
 export function taxCodeNotRecognised(code) {
     const plain = plainTaxCode(code);
-    const hint = plain?.includes('O') ? ' 0T and D0 are written with a zero, not the letter O.'
-        : plain && /^\d+$/.test(plain) ? ' A tax code made of numbers ends in a letter, like the L in 1257L.'
+    const hint = plain && codeBase(plain).includes('O') ? ' 0T and D0 are written with a zero, not the letter O.'
+        : plain && /^\d+$/.test(codeBase(plain)) ? ' A tax code made of numbers ends in a letter, like the L in 1257L.'
         : '';
     return {
         row: plain
@@ -210,7 +216,9 @@ export function buildBreakdownRows(d) {
     // multiplication makes the figure beside it: a payslip across a change of grade is priced at a
     // blend like £22.3225, and a premium is not whole pence even on a whole-pence grade (£21.49 × 1.25
     // = £26.8625 — "16h × £26.86" sat beside £429.80). Six places for a premium: the blend's 1.25× needs
-    // them. The hours rows' badges stay to the penny — they carry no amount to multiply out to.
+    // them. A blend whose sevenths never end is the exception: it multiplies out to within a penny, not
+    // exactly (fmtRate says why). The hours rows' badges stay to the penny — they carry no amount to
+    // multiply out to.
     const fp = (/** @type {number} */ r) => fmtRate(r, 6);
     let bd = '';
     bd += `<div class="bd-row"><span class="b-lbl">Basic pay — Mon–Fri (${fh(nonBhNorm)} × ${fmtRate(rate)})</span><span class="b-val">${fmt(gBasicNorm)}</span></div>`;
@@ -299,7 +307,7 @@ export function buildActualCheck(actual, estimated, used = {}) {
     const ytdFrom = typeof used.ytdFrom === 'string' && /^[0-9]{1,2} [A-Z][a-z]{2}( [0-9]{4})?$/.test(used.ytdFrom) ? used.ytdFrom : '';
     // Each sentence is written out whole, so the words on screen can be found in this file.
     if (knowsCode && used.recognised === false) {
-        const zeroNotO = plainCode?.includes('O') ? ' — 0T and D0 are written with a zero, not the letter O' : '';
+        const zeroNotO = plainCode && codeBase(plainCode).includes('O') ? ' — 0T and D0 are written with a zero, not the letter O' : '';
         const notKnown = plainCode
             ? `The tax code in Your Settings, <strong>${shownCode}</strong>, isn’t one the calculator recognises, so this estimate uses the standard allowance instead. Check it against the Tax Code on your payslip${zeroNotO}.`
             : "The tax code in Your Settings isn’t one the calculator recognises, so this estimate uses the standard allowance instead. Check it against the Tax Code on your payslip.";

@@ -80,9 +80,12 @@ export function fillablePeriods({ periods, now, proRateFactor, priced, readSaved
 }
 
 /**
- * Run the fill. Sequential on purpose: the suggestion engine keeps one module-level override map
- * per fetch, so periods must be fetched and read one at a time — and the CALLER must re-fetch the
- * on-screen period afterwards, because the loop leaves that map pointing at the last period here.
+ * Run the fill. Sequential on purpose: each period's recorded changes are fetched, then read, before the
+ * next is asked for, so one slow answer never lands while another period is being priced. Each answer is
+ * kept under the payslip it is for (`_byPayslip`, paycalc-roster-suggestions.js), so the loop cannot price
+ * the payslip on screen from another's changes; but the year card resets the module before the loop
+ * (`resetOverrides`, which forgets every payslip's answer), so the CALLER must re-fetch the on-screen
+ * period afterwards, or its card is left on "haven’t loaded yet".
  *
  * @param {{ periods: any[], member: any, now: Date,
  *   deps: {
@@ -91,7 +94,7 @@ export function fillablePeriods({ periods, now, proRateFactor, priced, readSaved
  *     readSaved: (pNum: number) => {data: any, error?: any},
  *     fetchOverrides: (p: any, memberName: string) => Promise<string>,
  *     timeoutMs?: number,
- *     suggest: (p: any, member: any) => any,
+ *     suggest: (p: any, member: any) => import('./paycalc-roster-suggestions.js').RosterSuggestion|null,
  *     write: (pNum: number, data: Record<string, any>, snap: Record<string, any>) => boolean,
  *   } }} arg
  * @returns {Promise<{ filled: any[], unreached: any[], checked: any[], corrupt: any[], unsaved: any[] }>}
@@ -130,10 +133,11 @@ export async function fillYearFromCalendar({ periods, member, now, deps }) {
         const savedData = fresh?.data;
         const data = /** @type {Record<string, any>} */ ({ ...emptyPeriodData(), ...(savedData || {}) });
         const snap = /** @type {Record<string, any>} */ ({});
+        const byId = /** @type {Record<string, number>|null} */ (/** @type {unknown} */ (s));   // a figure by its field id
         for (const { hId, mId } of HM_PAIRS) {
-            data[hId] = s?.[hId] ?? 0;
-            data[mId] = s?.[mId] ?? 0;
-            snap[hId] = s ? s[hId] : 0; snap[mId] = s ? s[mId] : 0;   // rule 4 — same shape as _saveRosterSnap
+            data[hId] = byId?.[hId] ?? 0;
+            data[mId] = byId?.[mId] ?? 0;
+            snap[hId] = byId ? byId[hId] : 0; snap[mId] = byId ? byId[mId] : 0;   // rule 4 — same shape as _saveRosterSnap
         }
         if (!s) data.noSpecialHours = true;                            // the calendar's none, checked
         // RULE 6 — A RECEIPT ONLY COUNTS A VERIFIED WRITE. `lsSet` deliberately swallows a failed write (iOS

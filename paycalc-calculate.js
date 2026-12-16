@@ -37,7 +37,7 @@ import {
 } from './paycalc-settings.js';
 import { calcHPP } from './paycalc-hpp.js';
 import { readPayslipHpp } from './paycalc-hpp-reads.js';
-import { _bpAwardTaxYear, _backdatedFromPNum, bpState } from './paycalc-backpay.js';
+import { viewedAwardTaxYear, bpState } from './paycalc-backpay.js';
 import { SK, ytdSrcKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';
 import { fdShort, fmt } from './paycalc-format.js';
 import { renderYearCard } from './paycalc-year-card.js';
@@ -191,7 +191,9 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
       premium: { amount: _hppAmount, included: _hppIncluded },
       pensionBox: parseSmartFloatOrNull(/** @type {HTMLInputElement|null} */ (document.getElementById('pensionAmt'))?.value),
       pensionDefault: periodDefaultPension(_curP),
-      slStopShown: _slPaidOffSel?.value, slStopStored: lsGet(SK.slPaidOff),
+      // The select's choice only when it holds one: nothing selected is "not shown", never "No" (rule 4).
+      slStopShown: _slPaidOffSel && _slPaidOffSel.selectedIndex !== -1 ? _slPaidOffSel.value : null,
+      slStopStored: lsGet(SK.slPaidOff),
       ytdPay: parseSmartFloatOrNull(/** @type {HTMLInputElement|null} */ (document.getElementById('ytdPay'))?.value),
       ytdTax: parseSmartFloatOrNull(/** @type {HTMLInputElement|null} */ (document.getElementById('ytdTax'))?.value),
       ytdSrc: _ytdSrc,
@@ -286,7 +288,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
       available: _bpAvailableHere, included: _bpIncluded,
       copy: backPayBannerCopy({
         thisPeriod: _bpThisPeriod, amount: _bpAmount, isEstimate: _bpIsEstimate, fromPayslip: _bpFromPayslip,
-        aprilYear: _bpAvailableHere ? _bpAwardTaxYear(_backdatedFromPNum()).label.slice(0, 4) : '',
+        aprilYear: _bpAvailableHere ? viewedAwardTaxYear().label.slice(0, 4) : '',
         inHand: payslipMayBeInHand(_curP),
       }),
     });

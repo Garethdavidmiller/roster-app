@@ -26,6 +26,27 @@ export function numVal(id) {
 export function intVal(id)    { return Math.max(0, parseInt(/** @type {HTMLInputElement} */ (document.getElementById(id))?.value ?? '') || 0); }
 
 /**
+ * Can an hours box's text be READ at all? Blank, a whole number, a decimal (point or comma) or a clock time
+ * ("7:30") — and the shapes each passes through as it is typed ("7.", ".", "7:"), so nothing flashes a warning
+ * on the way to a figure. PURE.
+ *
+ * ANYTHING ELSE IS UNREADABLE, AND PRICES NOTHING (owner's call O2 on the shell audit, 16 Dec 2026). "7 30",
+ * "7h30", "1e3" and "-5" fell to `parseInt`, which priced and stored 7, 7, 1 and 0 while the box went on showing
+ * the text — what was priced and what was seen disagreed, with no preview and no split. Now such a box adds no
+ * hours (its minutes box still reads), is stored as no hours, keeps its text untruncated, and says why under it
+ * (`paintHoursWarning`) until it reads.
+ * @param {string} raw the hours box's text
+ * @returns {boolean}
+ */
+export function hoursTextReads(raw) {
+  const s = String(raw ?? '').trim();
+  return /^\d*(?:[.,]\d*)?$/.test(s) || /^\d*:\d{0,2}$/.test(s);
+}
+
+/** What an unreadable hours box says under it, in the Tax Code box's style. */
+export const HOURS_UNREADABLE = '⚠ Hours need a number like 7, 7.5 or 7:30';
+
+/**
  * What an hours box holding MORE than whole hours means, as hours + minutes — or null for whole hours or
  * nothing, which the box's own integer read handles. PURE. Two shapes:
  *  - a decimal, "7.5" → 7h 30m — and with a decimal COMMA, "7,5", which a decimal-comma region's
@@ -40,6 +61,7 @@ export function intVal(id)    { return Math.max(0, parseInt(/** @type {HTMLInput
  */
 export function hoursTextToHM(raw) {
   const s = String(raw ?? '').trim();
+  if (!hoursTextReads(s)) return null;   // "7.5.3" is not 7h 30m: an unreadable box prices nothing (hmPair)
   const clock = /^(\d*):(\d{0,2})$/.exec(s);
   if (clock) return clock[1] || clock[2] ? { h: parseInt(clock[1] || '0', 10), m: clampMinute(parseInt(clock[2] || '0', 10)) } : null;
   return /[.,]/.test(s) ? decimalToHM(Math.max(0, parseSmartFloat(s))) : null;
@@ -48,13 +70,17 @@ export function hoursTextToHM(raw) {
 /**
  * An hours/minutes pair as whole hours + minutes, reading a DECIMAL or a clock time still in the hours box
  * the way the blur split (`autoDecimalHours`) will write it (`hoursTextToHM`), the minutes box REPLACED —
- * otherwise "7.5" priced 7h live, and any autosave while the field was focused stored 7h.
+ * otherwise "7.5" priced 7h live, and any autosave while the field was focused stored 7h. An hours box that
+ * cannot be read (`hoursTextReads`) gives NO hours — never `parseInt`'s truncation — and the minutes box reads
+ * as it always does. The ONE reader for the price and the stored figure (paycalc-form-data.js), so the two
+ * agree on an unreadable box too.
  * @param {string} hId @param {string} mId
  * @returns {{ h: number, m: number }}
  */
 export function hmPair(hId, mId) {
-  const hm = hoursTextToHM(/** @type {HTMLInputElement} */ (document.getElementById(hId))?.value ?? '');
-  return hm ?? { h: intVal(hId), m: intVal(mId) };
+  const raw = /** @type {HTMLInputElement} */ (document.getElementById(hId))?.value ?? '';
+  const hm = hoursTextToHM(raw);
+  return hm ?? { h: hoursTextReads(raw) ? intVal(hId) : 0, m: intVal(mId) };
 }
 
 /**
@@ -166,6 +192,43 @@ export function paintTaxCodeWarning({ code, recognised }) {
     if (show) setStatus(warn, taxCodeNotRecognised(code).field);
     else warn.textContent = '';
     warn.classList.toggle('show', show);
+}
+
+/**
+ * An hours box's own warning while its text cannot be read (`hoursTextReads`): said under the row the box is in,
+ * in the Tax Code box's style (`paintTaxCodeWarning`) — a `.val-warn` built on first need, a status region, and
+ * named by the box's `aria-describedby`. Shown AS IT IS TYPED, unlike the tax code's: no figure passes through
+ * an unreadable shape on its way to a readable one, so the line never flashes for a figure being typed.
+ *
+ * It sits in the row's `.h-info`, beside Saturday's contracted-hours cap (`#satWarn`), in the same grid cell
+ * (paycalc-fields.css → `.hours-row .val-warn`). The two are never up together: an unreadable box adds no hours,
+ * so the cap's ⚠ (more hours than contracted) cannot hold while this one does.
+ *
+ * Painted by the coordinator before every price (paycalc-app.js → `calculate`), so a payslip loaded, cleared or
+ * filled over a box takes its line down with it. Writes only on a change, so a screen reader hears it once.
+ * @param {string} hId the hours box's id
+ * @returns {void}
+ */
+export function paintHoursWarning(hId) {
+  const input = document.getElementById(hId);
+  if (!input) return;
+  const show = !hoursTextReads(/** @type {HTMLInputElement} */ (input).value);
+  const id = `${hId}Unreadable`;
+  let warn = document.getElementById(id);
+  if (!warn) {
+    if (!show) return;
+    warn = document.createElement('div');
+    warn.id = id;
+    warn.className = 'val-warn';
+    warn.setAttribute('role', 'status');
+    (input.closest('.hours-row')?.querySelector('.h-info') ?? input.parentElement)?.append(warn);
+    const named = (input.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+    input.setAttribute('aria-describedby', [...named, id].join(' '));
+  }
+  if (show === warn.classList.contains('show')) return;
+  if (show) setStatus(warn, HOURS_UNREADABLE);
+  else warn.textContent = '';
+  warn.classList.toggle('show', show);
 }
 
 /**

@@ -6,10 +6,10 @@
  *
  * A small state machine: inputs are whether the result figure is in the viewport (IntersectionObserver),
  * whether a field is focused, and where the visual viewport sits; outputs are whether `#stickyTotal` shows,
- * how far up it is translated, and — with the keyboard up — a scroll that moves the field being typed in
- * clear of it. The decisions are the pure `stickyBarShows` and `scrollToClearBar`, unit-tested. It touches no
- * money, no period, no storage and no calculation — the figure inside it is written by `calculate()`, which
- * does not know this file exists.
+ * how far up it is translated, the height the page's foot reserves for it (`--pc-sticky-h`), and — with the
+ * keyboard up — a scroll that moves the field being typed in clear of it. The decisions are the pure
+ * `stickyBarShows` and `scrollToClearBar`, unit-tested. It touches no money, no period, no storage and no
+ * calculation — the figure inside it is written by `calculate()`, which does not know this file exists.
  *
  * ── THE PART THAT IS EASY TO BREAK, AND HAS BEEN ────────────────────────────────────────────────
  *
@@ -92,6 +92,16 @@ export function initPaycalcStickyTotal() {
   // header).
   if (stickyBar.dataset.obsInit) return;
   stickyBar.dataset.obsInit = '1';
+  // THE PAGE'S FOOT RESERVES THE BAR'S MEASURED HEIGHT (drawing audit B4, 16 Dec 2026). At larger text the bar's words
+  // wrap and it grows to 146–177px, and a fixed 70px reserve left the disclaimer under it. `body.sticky-active` and the
+  // scroll padding read `--pc-sticky-h` (paycalc-panels.css). A hidden bar measures 0 and keeps the last height, which
+  // is the one it will show at; the CSS keeps its fixed floor until the first measure.
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(() => {
+      const h = stickyBar.offsetHeight;
+      if (h) document.documentElement.style.setProperty('--pc-sticky-h', `${h}px`);
+    }).observe(stickyBar);
+  }
   // Observe the £ amount display specifically, not the whole card. threshold:0 fires when it fully leaves the
   // viewport. Show the bar whenever the figure is OFF-SCREEN IN EITHER DIRECTION: the result sits below Hours
   // on mobile, so a "scrolled off the top only" guard suppressed the bar for the whole hours-entry session.

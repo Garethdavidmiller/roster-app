@@ -274,3 +274,33 @@ test('paycalc: an edit passing through too many Saturday hours keeps the figure 
     await mins.press('5');
     await expect(mins).toHaveValue('35');
 });
+
+// ── AN HOURS ENTRY THAT CANNOT BE READ PRICES NOTHING, AND SAYS SO (owner's call O2 on the shell audit, 16 Dec 2026) ──
+// "7h30", "7 30" and "1e3" fell to parseInt: priced and saved as 7, 7 and 1 hours while the box went on showing the
+// text, with no preview and no split. The reading is unit-tested (`hoursTextReads`, paycalc-inputs.test.mjs); this
+// proves the page — the £, the stored figure, the line under the row, and a box left as it was typed.
+test('paycalc: "7h30" in an hours box prices nothing, is never truncated, and says it needs a number', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await page.clock.setFixedTime(new Date('2026-11-07T09:00:00Z'));
+    await seedSession(page);
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); });
+    await page.goto('/paycalc.html');
+    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+    const pNum = await page.locator('#periodSelect').inputValue();
+    const blank = await page.locator('#netDisplay').textContent();
+    const warn = page.locator('#otHUnreadable');
+    await page.locator('#otH').fill('7h30');
+    await expect(warn).toBeVisible();
+    await expect(warn).toHaveText('⚠ Hours need a number like 7, 7.5 or 7:30');
+    await expect(page.locator('#otH')).toHaveAttribute('aria-describedby', /\botHUnreadable\b/);
+    await expect(page.locator('#netDisplay'), 'priced as 7 hours, the parseInt truncation').toHaveText(/** @type {string} */ (blank));
+    const saved = await page.evaluate((n) => JSON.parse(localStorage.getItem(`myb_pc_gmiller_p${n}`) ?? 'null'), pNum);
+    expect(saved?.otH ?? 0, 'stored as 7 hours while the box read "7h30"').toBe(0);
+    await page.locator('#otH').blur();
+    await expect(page.locator('#otH'), 'the box is left as it was typed, never cut to "7"').toHaveValue('7h30');
+    await expect(warn).toBeVisible();
+    await page.locator('#otH').fill('7:30');
+    await expect(warn, 'once it reads, the line goes').toBeHidden();
+    await expect(page.locator('#netDisplay')).not.toHaveText(/** @type {string} */ (blank));
+    expect(errors).toHaveLength(0);
+});

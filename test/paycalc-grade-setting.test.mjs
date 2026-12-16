@@ -415,3 +415,77 @@ describe('the grade prompt\'s "Use", not kept', () => {
         assert.match(page.gradePromptDone.textContent, /^⚠ Not saved/);
     });
 });
+
+// ── A CHOSEN GRADE'S DATE BEFORE THE LIST STARTS IS KEPT (owner's call O3 on the shell audit, 16 Dec 2026) ────
+// The pension opt-out start and the loan stop each keep a payslip the list no longer offers (offerRecordedPayslip,
+// paycalc-3-8). The grade's date was CLAMPED to the first payslip on the list instead — and the next settings save
+// stored that clamp, re-dating the member's choice. One rule now for every dated setting. A start date added after
+// the choice was made is the real way a list comes to start later (the new-starter clamp).
+describe('a chosen grade dated before the payslip list starts', () => {
+    const SHORTER_LIST = { startDate: new Date(2026, 5, 15) };   // the list starts at that year's first payslip
+    test('is shown as it is on record, and the next save keeps it', (t) => {
+        load(STEADY_CES, {}, t, NOV_13);
+        P.setEarliestVisiblePeriod(SHORTER_LIST);
+        const RECORDED = P.visiblePeriods()[0].num - 3;
+        _ls.set(SK.grade, 'cea'); _ls.set(SK.gradeFrom, String(RECORDED));
+        openPage();
+        G.loadGradeSetting();
+        assert.equal(page.gradeFrom.value, String(RECORDED), 'the box named the first payslip on the list, not the one on record');
+        page.periodSelect = { value: '58' };
+        G.saveGradeSetting(58);                    // any settings save writes the grade with its date
+        assert.equal(_ls.get(SK.gradeFrom), String(RECORDED), 'the save re-dated the member\'s grade to the first payslip on the list');
+        assert.deepEqual(G.getGradeSetting(), { grade: 'cea', from: RECORDED });
+    });
+    test('CONTROL: a date on the list is shown as it is', (t) => {
+        load(STEADY_CES, { grade: 'cea', gradeFrom: '55' }, t, NOV_13);
+        assert.equal(page.gradeFrom.value, '55');
+    });
+});
+
+// ── THE QUESTION IS ABOUT THE PAYSLIP ON SCREEN, FROM THE PAYSLIP THE CHOSEN GRADE STARTS (shell audit test gap) ──
+// A grade chosen from a later payslip does not price the one on screen — the roster does — so there is nothing to
+// ask about it. Without the date test the page asked "switch to CES?" over a payslip already priced as CES.
+describe('the grade prompt asks only where the chosen grade prices the payslip', () => {
+    test('a chosen grade that starts after the payslip on screen is not asked about', (t) => {
+        load(STEADY_CES, { grade: 'cea', gradeFrom: '60' }, t, NOV_13);
+        assert.ok(P.todaysPeriodNum() < 60, 'premise: today\'s payslip is before the chosen grade starts');
+        assert.equal(page.gradePrompt.hidden, true, 'asked about a payslip the roster prices');
+    });
+    test('CONTROL: from the payslip on screen, it is asked', (t) => {
+        load(STEADY_CES, { grade: 'cea', gradeFrom: '50' }, t, NOV_13);
+        assert.ok(P.todaysPeriodNum() >= 50, 'premise');
+        assert.equal(page.gradePrompt.hidden, false);
+    });
+});
+
+// ── A RE-READ PART-WAY THROUGH A VISIT RAISES NOTHING (shell audit, technical debt) ──────────────────────────
+// Another tab changing a setting re-reads the settings here (paycalc-app.js's storage listener → loadSettings's
+// `again`), which ran this load as a first look: the grade question, or the one-time note, came up mid-visit
+// under the member's finger. `mayAsk: false` may take either down, never put it up.
+describe('loadGradeSetting with mayAsk: false', () => {
+    test('raises neither the grade question nor the note', (t) => {
+        load(STEADY_CES, { grade: 'roster' }, t, NOV_13);
+        assert.equal(page.gradePrompt.hidden, true, 'premise: nothing asked');
+        _ls.set(SK.grade, 'cea'); _ls.set(SK.gradeFrom, '50');   // another tab chooses CEA
+        G.loadGradeSetting({ mayAsk: false });
+        assert.equal(page.gradePrompt.hidden, true, 'the question came up mid-visit');
+        G.loadGradeSetting();
+        assert.equal(page.gradePrompt.hidden, false, 'CONTROL: a first look asks');
+    });
+    test('…and the note', (t) => {
+        load(PROMOTED, { grade: 'cea', gradeFrom: '50' }, t, NOV_13);
+        assert.equal(page.gradeNote.hidden, true, 'premise: a chosen grade gets no note');
+        _ls.set(SK.grade, 'roster'); _ls.delete(SK.gradeFrom);                           // another tab hands back to the roster
+        G.loadGradeSetting({ mayAsk: false });
+        assert.equal(page.gradeNote.hidden, true, 'the note came up mid-visit');
+        G.loadGradeSetting();
+        assert.equal(page.gradeNote.hidden, false, 'CONTROL: a first look says it');
+    });
+    test('…but takes a question that no longer applies down', (t) => {
+        load(STEADY_CES, { grade: 'cea', gradeFrom: '50' }, t, NOV_13);
+        assert.equal(page.gradePrompt.hidden, false, 'premise: asked');
+        _ls.set(SK.grade, 'roster'); _ls.delete(SK.gradeFrom);
+        G.loadGradeSetting({ mayAsk: false });
+        assert.equal(page.gradePrompt.hidden, true);
+    });
+});

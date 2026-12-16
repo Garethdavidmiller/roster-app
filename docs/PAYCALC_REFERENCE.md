@@ -63,6 +63,24 @@ empty while no award is pending). When its payslip lands: bump `GRADES.rate`, se
 `londonAllow`/`londonAllowPre`/`londonAllowFrom` on `TAX_YEARS`, drop `rateUnconfirmed`, and add the
 `PENSION_STEPS` step from the award payslip.
 
+**Before staff see the flagged year, finish the tests for the path only an unconfirmed award reaches**
+(owner, 16 Dec 2026 — extras audit O2). Nothing reaches it while no year carries `rateUnconfirmed`.
+Already pinned in `paycalc-backpay.test.mjs` against a year flagged for the case: the lump returned as an
+estimate, the "Pay rise %" field and `#bpEstimateNote` shown, "Pay rise %" never overwriting a corrected
+New box, `#bpOrderWarn` for a London pair typed the wrong way round, and `awardLumpNonPremium` refusing a
+pair the wrong way round. Still to write, each killed by `scripts/mutate.mjs`:
+- The result card's banner hedging the flagged year's lump ("Estimated … could land") through
+  `calculate()` — the hedge is pinned only in the pure copy builder.
+- `syncBackPayForViewedYear` re-seeding the "New came from the %" markers from restored boxes.
+- `prefillBackPay` opening the flagged year's Old rate from `AWARD_RATES` (`pre`) before the settled-rate
+  fallback — today the two agree, so deleting that line changes nothing a test can see.
+- The paid-in caps (`bpPNum - 1`, `todaysPeriodNum()`) and `restoreBpState`'s paid-in safety net, which
+  a decided award's `awardWindow` and derived paid-in make redundant today.
+- **The premium for that year** (invariant 5 stands): `settledRate` falls back to the pre-award `GRADES`
+  rate while the year is unconfirmed, so the hours estimate leaves out 7.69% of the premium arrears until
+  the award is confirmed. Decide then whether the premium card needs a line saying the estimate uses the
+  current rate.
+
 ### The tax year rollover
 
 **2027/28 must be live before Sun 7 Mar 2027** (its first payslip's shifts start then;
@@ -104,7 +122,8 @@ runs.
 - **'ytd' reads `#ytdPay` (Taxable Pay) directly** and `hppFromYtdTaxable` (pure, unit-tested) takes
   7.69% of what is left after `_expectedNonPremiumYtd(ty)` subtracts expected basic + London − pension
   over the covered periods (to the `ytdSrcKey` source, else the last PAID payslip) and the lumps the
-  app knows exactly (`knownYtdLumps`: peer-training pay, last year's premium, and the back-pay lump's
+  app knows exactly (`knownYtdLumps`: peer-training pay, a POSITIVE "Any other payslip adjustment" — a
+  negative one stays in (owner, 16 Dec 2026) — last year's premium, and the back-pay lump's
   basic and London arrears via `awardLumpNonPremium` — its premium share stays in). **What the record cannot split is SAID on the card, never guessed out**: a year whose old
   rate is not on record (CES 2025/26 — "may include back pay", owner, 10 Nov 2026), a premium no tax year on record claims
   (16 Jan 2026 carries 2024/25's — "may be a little high"), and a year ON record with no figure stored
@@ -337,7 +356,8 @@ one without confirmation. This is how each works.
   (setting the plan to None would wrongly strip them too). The `#slPaidOffFrom` select in Settings
   (visible only when a loan is active) records the **first payslip with no deduction** (p.num,
   member-level `SK.slPaidOff` — once-ever, NOT per tax year); `takeHomeInputs` (`paycalc-calc.js`,
-  rule 4) zeroes BOTH loan legs for `p.num >=` it — the select's choice, else the stored stop — the
+  rule 4) zeroes BOTH loan legs for `p.num >=` it — the select's choice when it holds one (a chosen
+  "No — still deducted" included, even when saving it was refused), else the stored stop — the
   summary row reads "Student Loan — not deducted from your ⟨date⟩ payslip
   onwards", and the cutover outranks the per-period `slSkip`. It applies to both loans together.
 
@@ -404,8 +424,11 @@ at base hours; a weekday contributes nothing extra (basic pay covers it); a base
 NOTHING — the overpay guard for blanket Mon–Fri "OD" weeks marked on long-term sick members (the
 upload also normalises absence-on-rest-day to RD so it is never even written, and a re-upload
 REMOVE_IMPORTs stale ones). Absence can never land on a Sunday. **AL is deliberately NOT
-full-pay-resolved** — it still suppresses the day; leave pay is payroll's own mechanism. Tests assert
-all of this in `paycalc-roster-suggestions.test.mjs`.
+full-pay-resolved** — it still suppresses the day; leave pay is payroll's own mechanism. **Pay follows
+what the Calendar shows** (owner, 16 Dec 2026): a record the Calendar does not draw — legacy leave or an
+Other day on a Sunday, an Other day or a Spare on 25/26 December — is priced as the day underneath, by
+the Calendar's own rule (`isOverrideDisplaySuppressed`), so a rostered Sunday under old leave pays as the
+worked Sunday it is drawn as. Tests assert all of this in `paycalc-roster-suggestions.test.mjs`.
 
 **Training / Induction / Assessment / Team Day pays as the day underneath (OTHER_DAYS.md, confirmed
 by Gareth Jul 2026).** A `training` override is the ONLY override that falls back to the base instead
@@ -519,7 +542,10 @@ screen under "⚠ Not saved — try again", and the next edit tries again. A Cle
 whose header holds the rule). The coordinator keeps the stored version its form was opened from; a save
 takes another tab's figures for the rows this tab did not change, and asks — in the app's own dialog —
 about a row both changed differently, or a payslip cleared elsewhere. The `storage` event only brings a
-quiet tab up to date early; every save checks storage itself.
+quiet tab up to date early; every save checks storage itself. A release's reload and a notification
+tap wait only while "⚠ Not saved" or a merge question is up (`_payBusy`; owner, 16 Dec 2026).
+
+**An hours box that cannot be read ("7h30") prices nothing**, and says so (`hoursTextReads`).
 
 **The two-tap "Clear all entries"** — `createClearConfirm` in `paycalc-clear-confirm.js` (25 Nov 2026;
 it was the coordinator's `_clearState`) holds the arm, the live countdown and both timers so they reset
@@ -638,7 +664,10 @@ The card's hint asks for the tax code to be checked against the same payslip, fo
 payslips — `computeYearSoFar(ty, opts)` in **`paycalc-year-summary.js`** (its header says what it
 re-runs and why) re-runs the same engine headlessly per paid payslip, non-cumulative, honouring the
 per-period `slSkip` and the stopped-deductions cutover, each payslip rounded as the result card shows
-it (`takeHomePay`), plus a projection deliberately labelled rough. Rendered by `renderYearCard`
+it (`takeHomePay`), plus a projection deliberately labelled rough. A ticked lump (back pay, the Holiday
+Pay Premium) joins the projection ONCE at its own net — a lump still to be paid this tax year too (owner,
+16 Dec 2026), priced on that payslip's saved hours or else its contracted pay — and is never in the
+per-payslip average it extrapolates. Rendered by `renderYearCard`
 (`paycalc-year-card.js`) after every `calculate()`; hidden until a payslip has hours; corrupt
 periods surface a "may be too low" warning (no silent caps). Unit-tested by
 `paycalc-year-summary.test.mjs` through the REAL calc engine.

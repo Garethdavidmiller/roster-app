@@ -68,6 +68,25 @@ test('fmtRate: a premium keeps its real places — up to six when asked, for the
     assert.equal(fmtRate(22.6 * 1.5, 6), '£33.90', 'a whole-pence figure still reads as fmt');
 });
 
+// A BLEND THAT NEVER ENDS MULTIPLIES OUT TO WITHIN A PENNY (pay audit B4, 16 Dec 2026). k CEA days of 28
+// is k/28ths, and a seventh never ends, so "140h × £22.5604" sits beside £3,158.45 and multiplies to
+// £3,158.46. The claim is a penny, and it holds over every split, at the basic and both premium rates
+// the breakdown prints (the default for basic pay, six for a premium — `fp` in paycalc-breakdown.js).
+test('fmtRate: every grade split\'s row multiplies out to within a penny of the figure beside it', () => {
+    const shown = (/** @type {string} */ label) => parseFloat(label.replace(/[£,]/g, ''));
+    let inexact = 0;
+    for (let cea = 1; cea <= 27; cea++) {
+        const rate = (cea * 21.49 + (28 - cea) * 22.6) / 28;
+        for (const [hours, r, places] of /** @type {const} */ ([[140, rate, undefined], [40, rate * 1.25, 6], [40, rate * 1.5, 6]])) {
+            const row = Number(fmt(hours * r).replace(/[£,]/g, ''));
+            const byLabel = Number(fmt(hours * shown(fmtRate(r, places))).replace(/[£,]/g, ''));
+            assert.ok(Math.abs(row - byLabel) <= 0.01 + 1e-9, `${cea} CEA days: ${hours}h × ${fmtRate(r, places)} is ${byLabel}, beside ${row}`);
+            if (row !== byLabel) inexact++;
+        }
+    }
+    assert.ok(inexact > 0, 'premise: some split is a penny out, so the claim is "within a penny" and not "exact"');
+});
+
 test('fmt signs a negative before the pound sign, as the subtracting rows do — and never a minus on nothing', () => {
     // It printed "£-500.00" beside rows reading "+£" and "−£" (whole-app review, Nov 2026).
     assert.equal(fmt(-42.1), '−£42.10');

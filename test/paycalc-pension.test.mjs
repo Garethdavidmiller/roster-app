@@ -156,6 +156,25 @@ describe('the parse boundary — what arrives from storage is a claim', () => {
         assert.equal(isOptedOutAt(tl, 60), true);
         assert.equal(isOptedOutAt(tl, 100), false);
     });
+
+    // TWO OUTS IN A ROW, from restored or hand-edited data (pay audit, 16 Dec 2026). Read payslip by
+    // payslip it meant "out from 50"; but Settings showed the spell starting at 55, and moving that start
+    // to 53 left the 50 standing — still out from 50, with the control saying 53.
+    test('redundant changes are collapsed on reading — every payslip answers as before, and the spell starts where it does', () => {
+        const raw = '[{"from":50,"out":true},{"from":55,"out":true}]';
+        const tl = parsePensionTimeline(raw);
+        assert.deepEqual(tl, [{ from: 50, out: true }]);
+        assert.equal(optOutStartsAt(tl), 50, 'Settings shows the spell from its real start');
+        assert.deepEqual(withOptOutStartAt(tl, 53), [{ from: 53, out: true }], 'moving the start moves it');
+        assert.equal(isOptedOutAt(withOptOutStartAt(tl, 53), 51), false, 'and payslip 51 is back in the scheme');
+        // A leading "back in" with no spell before it says nothing either.
+        assert.deepEqual(parsePensionTimeline('[{"from":40,"out":false},{"from":56,"out":true},{"from":95,"out":false},{"from":99,"out":false}]'),
+            [{ from: 56, out: true }, { from: 95, out: false }]);
+        // The collapse never changes a payslip's answer.
+        const loose = '[{"from":40,"out":false},{"from":50,"out":true},{"from":55,"out":true},{"from":70,"out":false},{"from":80,"out":false}]';
+        const strict = [{ from: 40, out: false }, { from: 50, out: true }, { from: 55, out: true }, { from: 70, out: false }, { from: 80, out: false }];
+        for (let n = 30; n <= 90; n++) assert.equal(isOptedOutAt(parsePensionTimeline(loose), n), isOptedOutAt(strict, n), `payslip ${n}`);
+    });
 });
 
 describe('migrating the v21.64 boolean', () => {

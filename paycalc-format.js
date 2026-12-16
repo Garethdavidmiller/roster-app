@@ -60,6 +60,12 @@ export const fmt = n => {
  * change of grade is priced at the two rates weighted by their days (paycalc-grade.js), and rounded to pence
  * "140h × £22.32" would sit beside £3,125.15, a sum the line's own arithmetic does not make.
  *
+ * EXACT WHEN THE RATE ENDS, TO WITHIN A PENNY WHEN IT DOES NOT (pay audit, 16 Dec 2026). A blend is k/28ths,
+ * and a seventh never ends: with 1 CEA day of 28 the rate is £22.560357…, shown "£22.5604", and "140h ×
+ * £22.5604" multiplies to £3,158.46 beside the £3,158.45 priced on the unrounded rate (invariant 17 prices
+ * unrounded, so the figure is the right one). Four places keep 140 hours inside a penny; more would not make
+ * a seventh end. paycalc-format.test.mjs pins the penny over every split.
+ *
  * A PREMIUM rate is the same on EVERY payslip: £21.49 × 1.25 is £26.8625, and "16h × £26.86" sat beside
  * £429.80. Its places follow from the multiplier (×1.25 adds two, ×1.5 one), so a whole-pence grade's premium
  * needs four at most and the four-place blend above needs six at 1.25× — the breakdown asks for six there

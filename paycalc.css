@@ -74,8 +74,9 @@
       font-size: var(--type-badge);
       line-height: 1.5;
       color: var(--on-navy-muted);
-      /* CENTRED by default: its one consumer is the paycalc ABOUT panel, where the 2-line note sits among
-         entirely centred siblings, so left-aligned it left "never shared." hanging flush-left. */
+      /* Centred here for the old navy About panel, where the 2-line note sat among centred siblings. Satin's
+         About is left-aligned, and Satin's own rule (paycalc-fields.css, `.lightbox-privacy`) aligns this note
+         left with it — so on screen this line no longer decides, and the dead-CSS release can take it. */
       text-align: center;
       text-wrap: var(--wrap-prose);
     }

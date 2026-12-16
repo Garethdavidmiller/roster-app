@@ -193,13 +193,28 @@ describe('over-reporting', () => {
     test('setup_years_migrated is not a tax year, and ytd_pay is not ytd_pay_2026_27', () => {
         // Three near-misses in one assertion, and this is the case that pins RULE 3. What keeps
         // them apart is the `\d{4}_\d{2}$` inside each KIND's own test — mutating that to
-        // `setup_.+` fails here. The end-anchor in `taxYearOf` looks like the guard and is not:
-        // removing it passes everything, because no key in today's vocabulary has anything after
-        // its year. Worth knowing before anyone "simplifies" the kind tests trusting that anchor.
+        // `setup_.+` fails here. The end-anchor in `taxYearOf` looks like the guard and is not, for
+        // these: no key in today's vocabulary has anything after its year. Worth knowing before anyone
+        // "simplifies" the kind tests trusting that anchor. The anchor's own case is the next test.
         assert.equal(classifyPayKey('setup_years_migrated').taxYear, '');
         assert.equal(classifyPayKey('setup_years_migrated').kind, 'settings');
         assert.equal(classifyPayKey('ytd_pay').taxYear, '');
         assert.equal(classifyPayKey('ytd_pay_2026_27').taxYear, '2026/27');
+    });
+
+    test('RULE 3 itself: a year in the MIDDLE of a tail is not a tax year (storage audit T9, 16 Dec 2026)', () => {
+        // The anchor above guards nothing in today's vocabulary, so this pins it on the case it is FOR: a
+        // kind from a later version, carried unknown, whose year is not at the end. Unanchored, the card
+        // would name a tax year it cannot vouch for.
+        assert.equal(classifyPayKey('future_2026_27_detail').kind, 'unknown', 'premise: a kind this version does not know');
+        assert.equal(classifyPayKey('future_2026_27_detail').taxYear, '');
+        assert.deepEqual(inventoryOf([k('future_2026_27_detail')], P).taxYears, []);
+    });
+
+    test('a tax year setup is said once, as its tax year — never a "tax year setup" line of its own (storage audit T10)', () => {
+        const inv = inventoryOf([k('setup_2026_27')], P);
+        assert.deepEqual(inventoryLines(inv), ['Tax year 2026/27']);
+        assert.equal(inventorySummary(inv).line, 'Tax year 2026/27');
     });
 
     test('an empty namespace claims nothing', () => {

@@ -44,7 +44,7 @@ import { isDataEmpty } from './paycalc-format.js';
  *   `bpLump.pNum`, and the Holiday Pay Premium on the tax year's first January payslip. Each is
  *   GROSS and folded into that payslip's gross before pension/tax/NI/SL — exactly as calculate()
  *   does — so the two surfaces agree; the projection adds the one-off lumps ONCE (never
- *   extrapolated across the year). `slPaidOffFromP` is the loan-repaid cutover (p.num of the first payslip
+ *   extrapolated across the year), a lump on a payslip not yet paid included (owner, 16 Dec 2026). `slPaidOffFromP` is the loan-repaid cutover (p.num of the first payslip
  *   without a deduction, 0/absent = still repaying — item 9). `now` is injectable for tests.
  * @returns {{ entered: number, paid: number, total: number, employed: number, taxable: number, tax: number,
  *             ni: number, sl: number, net: number, projectedNet: number, skipped: number, unread: number,
@@ -54,7 +54,8 @@ import { isDataEmpty } from './paycalc-format.js';
  *   total — the year's payslip count; employed — those of them the member works, which is what the
  *   projection extrapolates over (nothing is left to project once `entered` reaches it);
  *   money fields — sums over `entered`;
- *   projectedNet — (recurring net ÷ entered) × employed periods + lumps, 0 when nothing is entered;
+ *   projectedNet — (recurring net ÷ entered) × employed periods + each ticked lump of the year, paid or still to
+ *   come, at its own net; 0 when nothing is entered;
  *   skipped — unreadable periods, `unread` of them a read storage refused (the rest damaged); missing — paydays of PAID payslips with no saved hours (item 2);
  *   unpriced — the year's payslips worked under a role with no rates (pay-audience.js), which are in
  *   none of the counts above: the page has no figure for them, so neither has the year.
@@ -95,52 +96,58 @@ export function computeYearSoFar(ty, opts) {
   let netRecurring = 0, lumpNet = 0;
   const missing = /** @type {Date[]} */ ([]);
 
+  /** The opt-in lumps the caller is adding to the result card's take-home for this payslip, GROSS. At
+   *  most one back-pay payslip + one HPP (January) payslip per year. @param {Period} p */
+  const lumpGrossFor = p => ((opts.bpLump && opts.bpLump.pNum === p.num) ? opts.bpLump.amount : 0)
+                          + ((hppJanNum && hppJanNum === p.num && opts.hppLump) ? opts.hppLump.amount : 0);
+
+  /**
+   * One payslip priced by calculate()'s own pipeline, without and with its lumps. Same per-period engine as
+   * calculate(): period-aware rate (mid-year award step), pro-rated London, the payslip's own saved pension
+   * (else the period default, pro-rated on a joining period). _decodeHours names → computeGross names
+   * (ot→o, rdw→r, sun→s, box→b).
+   * @param {Period} p @param {Record<string, any>} d - the saved payslip ({} prices its contracted pay alone)
+   * @param {number} lumpGross
+   */
+  const priceSaved = (p, d, lumpGross) => {
+    const h = _decodeHours(p, d);
+    const proRate = getProRateFactor(p);
+    const g = computeGross({
+      // The rate the payslip was PAID at, by the grades of its days — calculate()'s one source.
+      rate:     /** @type {number} */ (periodRate(ty, p).rate),   // priced: isPeriodPriced, above
+      effContr: getEffectiveContr(p),
+      satHrs: h.satHrs, bhHrs: h.bhHrs, bhOtHrs: h.bhOtHrs,
+      oHrs: h.otHrs, rHrs: h.rdwHrs, sHrs: h.sunHrs, bHrs: h.boxHrs,
+      // A figure, as `_decodeHours` reads every hours field: a backup made elsewhere can hold "5".
+      peerDays: Number(d.peer) || 0,
+      london:   getLondonAllowanceForPeriod(p, ty) * proRate,
+      otherAdj: parseFloat(String(d.otherAdj ?? 0)) || 0,
+    });
+    // The pension the result card would price this payslip with — one rule for every reader of a
+    // saved payslip (savedPeriodPension): no pension inside an opt-out spell, whatever figure the
+    // payslip still holds; its own figure floored at £0, as the card floors the box (paycalc-2-16);
+    // else the period default, pro-rated on a joining period.
+    const pension  = savedPeriodPension(p, d, proRate);
+    const paidOff = !!(opts.slPaidOffFromP && p.num >= opts.slPaidOffFromP);
+    /** Take-home for a given gross-before-pension, priced by calculate()'s own pipeline
+     *  (pricePayslip): non-cumulative — no Year to Date figures, see the header note — with the
+     *  repaid cutover and this payslip's own skip, rounded as the result card rounds it. */
+    const netFor = (/** @type {number} */ grossBeforePension) => {
+      const r = pricePayslip({ gross: grossBeforePension, pension, taxCode: opts.taxCode, thresholds: T,
+        plan: opts.plan, pgLoan: opts.pgLoan, slSkip: !!d.slSkip, slPaidOff: paidOff });
+      return { sacGross: r.afterPension, pTax: r.tax, pNi: r.ni, pSl: r.sl, pNet: r.net };
+    };
+    // Lumps fold into gross BEFORE pension/tax/NI/SL exactly as calculate() does (grossWithBp).
+    const base = netFor(g.gross);
+    return { base, full: lumpGross > 0 ? netFor(g.gross + lumpGross) : base };
+  };
+
   for (const p of paidPeriods) {
     try {
       const parsed = readSavedPeriod(p.num);
       if (parsed.error) { skipped++; if (parsed.unread) unread++; console.warn('[PayCalc] Year-so-far unreadable period', p.num); continue; }
       if (!parsed.data || isDataEmpty(parsed.data)) { missing.push(p.payday); continue; }   // not entered — not an error
-      const d = parsed.data;
-      const h = _decodeHours(p, d);
-
-      const proRate = getProRateFactor(p);
-      // Same per-period engine as calculate(): period-aware rate (mid-year award step), pro-rated
-      // London, the payslip's own saved pension (else the period default, pro-rated on a joining
-      // period). _decodeHours names → computeGross names (ot→o, rdw→r, sun→s, box→b).
-      const g = computeGross({
-        // The rate the payslip was PAID at, by the grades of its days — calculate()'s one source.
-        rate:     /** @type {number} */ (periodRate(ty, p).rate),   // priced: isPeriodPriced, above
-        effContr: getEffectiveContr(p),
-        satHrs: h.satHrs, bhHrs: h.bhHrs, bhOtHrs: h.bhOtHrs,
-        oHrs: h.otHrs, rHrs: h.rdwHrs, sHrs: h.sunHrs, bHrs: h.boxHrs,
-        peerDays: d.peer || 0,
-        london:   getLondonAllowanceForPeriod(p, ty) * proRate,
-        otherAdj: parseFloat(String(d.otherAdj ?? 0)) || 0,
-      });
-      // The pension the result card would price this payslip with — one rule for every reader of a
-      // saved payslip (savedPeriodPension): no pension inside an opt-out spell, whatever figure the
-      // payslip still holds; its own figure floored at £0, as the card floors the box (paycalc-2-16);
-      // else the period default, pro-rated on a joining period.
-      const pension  = savedPeriodPension(p, d, proRate);
-
-      // Opt-in lumps the caller is adding to the result card's take-home for this same payslip —
-      // fold into gross BEFORE pension/tax/NI/SL exactly as calculate() does (grossWithBp). At most
-      // one bp payslip + one HPP (January) payslip per year.
-      const lumpGross = ((opts.bpLump && opts.bpLump.pNum === p.num) ? opts.bpLump.amount : 0)
-                      + ((hppJanNum && hppJanNum === p.num && opts.hppLump) ? opts.hppLump.amount : 0);
-
-      const paidOff = !!(opts.slPaidOffFromP && p.num >= opts.slPaidOffFromP);
-      /** Take-home for a given gross-before-pension, priced by calculate()'s own pipeline
-       *  (pricePayslip): non-cumulative — no Year to Date figures, see the header note — with the
-       *  repaid cutover and this payslip's own skip, rounded as the result card rounds it. */
-      const netFor = (/** @type {number} */ grossBeforePension) => {
-        const r = pricePayslip({ gross: grossBeforePension, pension, taxCode: opts.taxCode, thresholds: T,
-          plan: opts.plan, pgLoan: opts.pgLoan, slSkip: !!d.slSkip, slPaidOff: paidOff });
-        return { sacGross: r.afterPension, pTax: r.tax, pNi: r.ni, pSl: r.sl, pNet: r.net };
-      };
-
-      const base = netFor(g.gross);
-      const full = lumpGross > 0 ? netFor(g.gross + lumpGross) : base;
+      const { base, full } = priceSaved(p, parsed.data, lumpGrossFor(p));
 
       entered++;
       // The "so far" rows reflect the lump (faithful to the result card); the projection uses the
@@ -155,6 +162,27 @@ export function computeYearSoFar(ty, opts) {
     } catch (e) {
       skipped++;
       console.warn('[PayCalc] Year-so-far skipped period', p.num, e);
+    }
+  }
+
+  // A TICKED LUMP THAT LANDS LATER IN THIS TAX YEAR (owner, 16 Dec 2026). The member opted it into the
+  // take-home, and it is paid in this year, so the year's projection includes it — a December visit left
+  // out January's Holiday Pay Premium. Added ONCE, at its own net (what the lump adds to that payslip's
+  // take-home), and kept out of the per-payslip average the projection extrapolates. That payslip's own
+  // saved hours price it where it has them; otherwise its contracted pay alone, the figure the page
+  // already knows — the hours it will hold are not guessed (invariant 1). A payslip the member is not
+  // employed for, or that has no rates, carries no figure at all.
+  for (const p of priced) {
+    if (p.payday <= now || !(getProRateFactor(p) > 0)) continue;
+    const lumpGross = lumpGrossFor(p);
+    if (!(lumpGross > 0)) continue;
+    try {
+      const parsed = readSavedPeriod(p.num);
+      const d = (!parsed.error && parsed.data && !isDataEmpty(parsed.data)) ? parsed.data : {};
+      const { base, full } = priceSaved(p, d, lumpGross);
+      lumpNet += full.pNet - base.pNet;
+    } catch (e) {
+      console.warn('[PayCalc] Year-so-far could not price a later lump', p.num, e);
     }
   }
 

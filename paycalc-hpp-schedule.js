@@ -36,6 +36,20 @@ export function periodsInTaxYear(ty, periods) {
 }
 
 /**
+ * The FIRST January payslip inside `ty`'s own window — the one that carries the PRIOR year's premium, if any
+ * tax year claims it. The ONE answer to "which payslip is this year's January one": `hppPaidInTaxYear` below
+ * and the rough Year to Date route (`_expectedNonPremiumYtd`, paycalc-hpp.js) both ask it, where each had its
+ * own `find` (extras audit D2; invariant 4).
+ * @template {{ num: number, payday: Date }} P
+ * @param {{ first: number, last: number }} ty
+ * @param {P[]} periods
+ * @returns {P|null}
+ */
+export function januaryPayslipInTaxYear(ty, periods) {
+    return periodsInTaxYear(ty, periods).find(p => p.payday.getMonth() === 0) ?? null;
+}
+
+/**
  * The payslip that CARRIES a tax year's premium — the first January payday of `ty.hppPaidJan`.
  * Searched across the WHOLE grid, not `ty`'s own window: that January belongs to the NEXT tax year.
  *
@@ -90,7 +104,7 @@ export function hppTaxYearForPayslip(p, periods, taxYears) {
  *   holds no January payslip, or no tax year claims that January.
  */
 export function hppPaidInTaxYear(ty, periods, taxYears) {
-    const jan = periodsInTaxYear(ty, periods).find(p => p.payday.getMonth() === 0);
+    const jan = januaryPayslipInTaxYear(ty, periods);
     if (!jan) return null;
     const taxYear = hppTaxYearForPayslip(jan, periods, taxYears);
     return taxYear ? { taxYear, payslip: jan } : null;

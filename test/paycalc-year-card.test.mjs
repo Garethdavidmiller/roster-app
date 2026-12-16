@@ -717,3 +717,38 @@ describe('the premium paid in January 2027 is the 2025/26 one', () => {
         assert.equal(blockWith({ viewed: true }), none, 'the 2026/27 premium is paid in January 2028 — never in these totals');
     });
 });
+
+// ── THE PREMIUM TICKED ON A DECEMBER VISIT IS IN THE YEAR'S PROJECTION (owner, 16 Dec 2026) ──────────
+// January's payslip is not paid yet in December, and the projection added a lump only inside the loop
+// over PAID payslips — so the ticked premium was missing from "take-home ≈ … for the year" until January.
+// Through the rendered card: the projection's £ moves by the lump; the "so far" rows do not.
+describe('a ticked premium still to be paid this tax year is in the rendered projection', () => {
+    const TY2627 = /** @type {any} */ (CONFIG.TAX_YEARS.find((/** @type {any} */ t) => t.label === '2026/27'));
+    const TY2526 = TY;
+    const periods = periodsInTaxYear(TY2627, getPeriods());
+    const JAN = /** @type {any} */ (periods.find((/** @type {any} */ p) => p.payday.getMonth() === 0));
+    const NOV = /** @type {any} */ (periods.find((/** @type {any} */ p) => p.payday.getMonth() === 10));
+    beforeEach(() => { mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 20, 12) }); });
+    afterEach(() => { mock.timers.reset(); });
+
+    /** The 2026/27 block's `≈ £` figures, in order, and its projection line. @param {boolean} ticked */
+    const figures = ticked => {
+        _store.clear();
+        enter(NOV.num);
+        _store.set(hppEstKey(TY2526), '1000'); _store.set(hppIncKey(TY2526), ticked ? '1' : '0');
+        render({ ty: TY2627 });
+        const html = String(_block.innerHTML);
+        const rows = [...html.matchAll(/≈ £([\d,]+\.\d\d)/g)].map(m => Number(m[1].replace(/,/g, '')));
+        const proj = /take-home ≈ <strong>£([\d,]+\.\d\d)<\/strong>/.exec(html);
+        return { rows, proj: proj ? Number(proj[1].replace(/,/g, '')) : null };
+    };
+
+    test('the projection rises by the premium\'s net; the take-home so far does not', () => {
+        assert.ok(JAN && JAN.payday > new Date(), 'premise: January\'s payslip is still to come on the pinned clock');
+        const off = figures(false), on = figures(true);
+        assert.ok(off.proj != null && on.proj != null, 'premise: the projection is drawn');
+        assert.deepEqual(on.rows, off.rows, 'a lump not yet paid moved the "so far" rows');
+        const rise = /** @type {number} */ (on.proj) - /** @type {number} */ (off.proj);
+        assert.ok(rise > 500 && rise < 1000, `the ticked £1,000 premium moved the year by £${rise.toFixed(2)} — its net is missing`);
+    });
+});

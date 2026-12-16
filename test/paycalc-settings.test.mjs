@@ -782,6 +782,81 @@ describe('confirmSettings — the pension it writes into the viewed payslip obey
         const { said } = await saveRefusing(postAward(), []);
         assert.match(said, /Settings saved/);
     });
+
+    // SAVE'S FOLD-AWAY TAKES DOWN ONLY ITS OWN LINE (shell audit B2, 16 Dec 2026). "✓ Settings saved" then folds the
+    // card after 2.5 s; a setting refused in that time said "⚠ Not saved", and the old timer blanked that line and
+    // folded the card — the screen went on pricing the typed setting, and the next load reverted it unsaid.
+    /** Replace the card's body with one that records each fold, after `saveRefusing` built the page. */
+    const watchFolds = () => {
+        /** @type {boolean[]} */ const opens = [];
+        els.settingsBody = { ...makeEl(), contains: () => false,
+            classList: { add() {}, remove() {}, contains: () => false, toggle: (/** @type {string} */ _c, /** @type {boolean} */ on) => { opens.push(on); } } };
+        return opens;
+    };
+    test('a "Not saved" said within 2.5 s of "Settings saved" stays up, and the card stays open', async () => {
+        fresh();
+        const { saveSettings } = await import('../paycalc-settings.js');
+        const { said } = await saveRefusing(postAward(), []);
+        assert.match(said, /Settings saved/, 'premise');
+        const folds = watchFolds();
+        mock.timers.tick(1000);                                   // a second later she edits the tax code…
+        _refuse.add(SK.code);
+        try { saveSettings(); } finally { _refuse.clear(); }      // …and the device does not keep it
+        assert.match(els.settingsSaveFeedback.textContent, /Not saved/, 'premise: the card says Not saved');
+        mock.timers.tick(1600);                                   // where Save's 2.5 s timer was due
+        assert.match(els.settingsSaveFeedback.textContent, /Not saved/, 'the timer erased "Not saved" over a setting the device did not keep');
+        assert.deepEqual(folds, [], 'the card was folded away over the warning');
+    });
+    test('an edit that saves within 2.5 s keeps the card open under the member\'s finger', async () => {
+        fresh();
+        const { saveSettings } = await import('../paycalc-settings.js');
+        await saveRefusing(postAward(), []);
+        const folds = watchFolds();
+        mock.timers.tick(1000);
+        assert.equal(saveSettings(), true);
+        mock.timers.tick(1600);
+        assert.deepEqual(folds, [], 'the card folded away while she was still editing in it');
+    });
+    test('a line said without a save — Save pressed again while the page is unread — is not taken down either', async () => {
+        fresh();
+        const { confirmSettings } = await import('../paycalc-settings.js');
+        await saveRefusing(postAward(), []);
+        const folds = watchFolds();
+        mock.timers.tick(1000);
+        confirmSettings(() => {}, { unread: 'entries' });   // refused before any save: the old timer still pending
+        const line = els.settingsSaveFeedback.textContent;
+        assert.doesNotMatch(line, /Settings saved/, 'premise: another line is up');
+        mock.timers.tick(1600);
+        assert.equal(els.settingsSaveFeedback.textContent, line, 'Save\'s timer took down a line that was not its own');
+        assert.deepEqual(folds, []);
+    });
+    test('CONTROL: left alone, "Settings saved" goes and the card folds away', async () => {
+        fresh();
+        await saveRefusing(postAward(), []);
+        const folds = watchFolds();
+        mock.timers.tick(2600);
+        assert.equal(els.settingsSaveFeedback.textContent, '');
+        assert.deepEqual(folds, [false]);
+    });
+
+    // OUT OF THE SCHEME, SAVE LEAVES A PAYSLIP'S OWN FIGURE DORMANT (shell audit test gap): the box shows the lock's
+    // £0.00, and storing it would turn a figure the member typed into a £0 deduction once they rejoin.
+    test('Save while out of the scheme leaves the payslip\'s own pension figure as it was', async () => {
+        fresh();
+        const p = postAward();
+        _ls.set(SK.pensionTimeline, JSON.stringify([{ from: p.num - 2, out: true }]));
+        const { confirmSettings } = await import('../paycalc-settings.js');
+        els = {};
+        global.document = /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => (els[id] ??= makeEl()) });
+        els.periodSelect = makeEl(); els.periodSelect.value = String(p.num);
+        els.gradeSelect  = makeEl(); els.gradeSelect.value = 'cea';
+        els.pensionOptOutCheck = makeEl(); els.pensionOptOutCheck.checked = true;
+        els.pensionOptOutFrom = makeEl(); els.pensionOptOutFrom.value = String(p.num - 2);
+        els.pensionAmt   = makeEl(); els.pensionAmt.value = '0.00';   // the lock's
+        _ls.set(periodKey(p.num), JSON.stringify({ otH: 4, otM: 0, pension: 150 }));
+        confirmSettings(() => {});
+        assert.equal(JSON.parse(String(_ls.get(periodKey(p.num)))).pension, 150, 'the lock\'s £0.00 was stored over her own figure');
+    });
 });
 
 // ── A FAKE SETTINGS CARD, FOR THE BLOCKS BELOW THAT DRIVE loadSettings / saveSettings ─────────────
@@ -841,6 +916,9 @@ const fakeInput = () => {
     /** @type {any} */ const el = { checked: false, disabled: false, textContent: '', classList: classes(),
         get value() { return v; }, set value(x) { v = String(x); },
         closest: () => null, setAttribute() {}, focus() {}, querySelector: () => null, style: {},
+        // What setStatus builds a ⚠/✓ line with (a card that says "Not saved" is one of these too).
+        ownerDocument: { createElement: () => ({ setAttribute() {}, textContent: '' }), createTextNode: (/** @type {string} */ t) => ({ textContent: t }) },
+        appendChild(/** @type {any} */ n) { this.textContent += n.textContent; return n; },
         /** @type {Record<string, Function[]>} */ listeners: {},
         addEventListener(/** @type {string} */ t, /** @type {Function} */ f) { (this.listeners[t] ||= []).push(f); },
         fire(/** @type {string} */ t) { for (const f of this.listeners[t] || []) f({ target: this }); } };
@@ -1259,5 +1337,163 @@ describe('paintSettingsForYear — the hint, the setup banner and the "New tax y
         _ls.set(SK.setup, '1');
         S.paintSettingsForYear(Y('2025/26'), lastOf(Y('2025/26')));
         assert.equal(page.settingsBody?.classList.contains('open') ?? false, false);
+    });
+});
+
+// ── ANOTHER TAB'S EMPTY ANSWER IS PAINTED HERE TOO (shell audit B1, 16 Dec 2026) ─────────────────────────
+// paycalc-app.js re-runs loadSettings when another tab changes a setting, so this tab does not write its old
+// settings back. The paint skipped a falsy value, and "No — still deducted" is stored as '': tab A went on
+// showing the old stop, priced every payslip from it with no loan deduction (`takeHomeInputs` reads the select
+// first), and its next keystroke in any setting wrote the stop back over tab B's choice.
+describe('the settings re-read paints an empty answer, and never writes the old one back', () => {
+    /** @type {any} */ let P = null;
+    /** @type {any} */ let S = null;
+    before(async () => { P = await import('../paycalc-periods.js'); S = await import('../paycalc-settings.js'); });
+    beforeEach(() => { beNobody(); _ls.clear(); _ls.set(SK.grade, 'cea'); _ls.set(SK.setup, '1'); _ls.set(SK.sl, 'plan2'); _refuseReadOnce.clear(); });
+
+    test('a loan stop cleared in another tab is cleared here, and this tab\'s next setting keeps it cleared', async () => {
+        const RECORDED = P.todaysPeriodNum() - 4;
+        _ls.set(SK.slPaidOff, String(RECORDED));
+        await settingsCard(P.todaysPeriodNum());
+        S.loadSettings();
+        assert.equal(card.slPaidOffFrom.value, String(RECORDED), 'premise: tab A shows the stop');
+        _ls.set(SK.slPaidOff, '');                    // tab B: "No — still deducted"
+        S.loadSettings({ again: true });              // tab A: the storage listener's re-read
+        assert.equal(card.slPaidOffFrom.value, '', 'tab A still shows the old stop — and prices from it');
+        S.saveSettings();                             // tab A: one keystroke in any setting
+        assert.equal(_ls.get(SK.slPaidOff), '', 'tab A wrote the old stop back over tab B\'s choice');
+    });
+
+    test('a tax code emptied in another tab is emptied here; one no longer stored shows the markup\'s', async () => {
+        _ls.set(SK.code, 'BR');
+        await settingsCard(P.todaysPeriodNum());
+        S.loadSettings();
+        assert.equal(card.taxCode.value, 'BR', 'premise');
+        _ls.set(SK.code, '');
+        S.loadSettings({ again: true });
+        assert.equal(card.taxCode.value, '', 'an emptied code stayed on screen, and the next save writes it back');
+        _ls.set(SK.code, 'BR');
+        S.loadSettings({ again: true });
+        _ls.delete(SK.code);
+        S.loadSettings({ again: true });
+        assert.equal(card.taxCode.value, '1257L', 'a code no longer stored kept "BR" on screen, not the markup\'s default');
+    });
+
+    test('a student loan plan no longer stored shows the markup\'s default, not the old plan', async () => {
+        _ls.set(SK.sl, 'plan1');
+        await settingsCard(P.todaysPeriodNum());
+        card.studentLoan.value = 'plan2';             // the stand-in markup's default (settingsCard)
+        S.loadSettings();
+        assert.equal(card.studentLoan.value, 'plan1', 'premise');
+        _ls.delete(SK.sl);
+        S.loadSettings({ again: true });
+        assert.equal(card.studentLoan.value, 'plan2');
+    });
+
+    test('a re-read part-way through a visit never opens the card; a first look does', async () => {
+        _ls.delete(SK.setup);                         // nothing set up: a first look opens the card
+        await settingsCard(P.todaysPeriodNum());
+        card.settingsBody = { ...fakeInput(), contains: () => false };
+        S.loadSettings({ again: true });
+        assert.equal(card.settingsBody.classList.contains('open'), false, 'another tab\'s setting opened this tab\'s card');
+        S.loadSettings();
+        assert.equal(card.settingsBody.classList.contains('open'), true, 'CONTROL: a first look opens it');
+    });
+});
+
+// ── WHAT A REFUSED READ LEAVES ALONE (shell audit test gaps, 16 Dec 2026) ───────────────────────────────
+// Each guard below survived its mutation in the unit lanes; e2e held some of them, none here.
+describe('a read storage refused is never written back as nothing', () => {
+    /** @type {any} */ let P = null;
+    /** @type {any} */ let S = null;
+    before(async () => { P = await import('../paycalc-periods.js'); S = await import('../paycalc-settings.js'); });
+    beforeEach(() => { beNobody(); _ls.clear(); _ls.set(SK.grade, 'cea'); _ls.set(SK.setup, '1'); _refuseReadOnce.clear(); });
+
+    test('Year to Date figures storage would not read are not saved over as blanks by the next setting', async () => {
+        const V = P.todaysPeriodNum();
+        const ty = PERIOD_CONFIG.TAX_YEARS.find((/** @type {any} */ t) => V - 48 >= t.first && V - 48 <= t.last);
+        const { ytdPayKey, ytdTaxKey } = await import('../paycalc-migrations.js');
+        _ls.set(ytdPayKey(ty), '12345.67'); _ls.set(ytdTaxKey(ty), '1234.56');
+        await settingsCard(V);
+        S.loadSettings();
+        _refuseReadOnce.add(ytdPayKey(ty));
+        assert.equal(S.updateYtdForTaxYear(ty), false, 'premise: the read was refused');
+        assert.equal(card.ytdPay.value, '', 'premise: the box is blank');
+        S.saveSettings();
+        assert.equal(_ls.get(ytdPayKey(ty)), '12345.67', 'a blank was written over Taxable Pay nobody had read');
+        assert.equal(_ls.get(ytdTaxKey(ty)), '1234.56');
+    });
+
+    test('a pension timeline storage would not read is not written over as "contributing"', async () => {
+        const V = P.todaysPeriodNum();
+        const timeline = JSON.stringify([{ from: V - 3, out: true }]);
+        _ls.set(SK.pensionTimeline, timeline);
+        await settingsCard(V);
+        S.loadSettings();
+        card.pensionOptOutCheck.checked = false;      // a box painted from nothing reads "in the scheme"
+        _refuseReadOnce.add(SK.pensionTimeline);
+        assert.equal(S.saveSettings(), false, 'the card did not say it was not saved');
+        assert.equal(_ls.get(SK.pensionTimeline), timeline, 'a rejoin was written over the member\'s opt-out spell');
+    });
+
+    test('the one-time setup migration marks nothing while its own flag cannot be read', async () => {
+        const MIGRATED = `${SK.setup}_years_migrated`;
+        await settingsCard(P.todaysPeriodNum());
+        _refuseReadOnce.add(MIGRATED);
+        S.loadSettings();
+        assert.equal(_ls.get(MIGRATED), undefined, 'the migration ran on a flag nobody read');
+        assert.deepEqual([..._ls.keys()].filter(k => /setup_\d{4}_\d{2}$/.test(k)), [], 'every tax year was stamped confirmed');
+        S.loadSettings();
+        assert.equal(_ls.get(MIGRATED), '1', 'CONTROL: read, the migration runs once');
+    });
+
+    test('…nor while a tax year\'s own mark cannot be read', async () => {
+        const MIGRATED = `${SK.setup}_years_migrated`;
+        await settingsCard(P.todaysPeriodNum());
+        _refuseReadOnce.add(S.settingsKey(PERIOD_CONFIG.TAX_YEARS[0]));
+        S.loadSettings();
+        assert.equal(_ls.get(MIGRATED), undefined);
+    });
+});
+
+// ── THE HEADER'S £/hr FOLLOWS A CHANGE OF GRADE (shell audit B3, 16 Dec 2026) ─────────────────────────────
+// `_onGradeChange` re-prices the payslip without a Save, and the collapsed header went on quoting the old
+// grade's rate. paycalc-app.js now repaints it there through `paintSettingsHint`; e2e/paycalc-grades.spec.js
+// holds the wiring, this the rule: a checked year's hint is what the payslip is priced at, an unchecked one's
+// is left alone.
+describe('paintSettingsHint — the header quotes the rate the payslip is priced at, after a grade change too', () => {
+    /** @type {any} */ let P = null;
+    /** @type {any} */ let S = null;
+    before(async () => { P = await import('../paycalc-periods.js'); S = await import('../paycalc-settings.js'); });
+    beforeEach(() => { beNobody(); _ls.clear(); _ls.set(SK.setup, '1'); _ls.set(SK.grade, 'cea'); _ls.set(SK.gradeFrom, '1'); });
+    const hintEl = () => ({ textContent: '', setAttribute() {},
+        ownerDocument: { createElement: () => ({ setAttribute() {}, textContent: '' }), createTextNode: (/** @type {string} */ t) => ({ textContent: t }) },
+        appendChild(/** @type {any} */ n) { this.textContent += n.textContent; return n; } });
+
+    test('a checked year: CEA, then CES chosen — the hint follows', async () => {
+        const V = P.todaysPeriodNum(), p = P.periodByNum(V);
+        const ty = PERIOD_CONFIG.TAX_YEARS.find((/** @type {any} */ t) => V - 48 >= t.first && V - 48 <= t.last);
+        _ls.set(S.settingsKey(ty), '1');
+        await settingsCard(V);
+        S.loadSettings();
+        card.settingsHint = hintEl();
+        S.paintSettingsHint(ty, p);
+        assert.match(card.settingsHint.textContent, new RegExp(`£${S.periodRate(ty, p).rate.toFixed(2)}/hr`));
+        const cea = card.settingsHint.textContent;
+        card.gradeSelect.value = 'ces';               // the Grade box, as _onGradeChange sees it
+        S.saveSettings();
+        S.paintSettingsHint(ty, p);
+        assert.notEqual(card.settingsHint.textContent, cea, 'the header quoted the CEA rate over a payslip priced as CES');
+        assert.equal(card.settingsHint.textContent, S.settingsSummary(ty, p));
+        assert.match(card.settingsHint.textContent, new RegExp(`£${settledRate('ces', ty).toFixed(2)}/hr`));
+    });
+
+    test('a year not checked keeps the markup\'s own words', async () => {
+        const V = P.todaysPeriodNum();
+        const ty = PERIOD_CONFIG.TAX_YEARS.find((/** @type {any} */ t) => V - 48 >= t.first && V - 48 <= t.last);
+        await settingsCard(V);
+        card.settingsHint = hintEl(); card.settingsHint.textContent = 'Grade, tax code and pension';
+        S.paintSettingsHint(ty, P.periodByNum(V));
+        assert.equal(card.settingsHint.textContent, 'Grade, tax code and pension');
     });
 });

@@ -150,14 +150,16 @@ export const AWARD_RATES = {
 };
 
 /**
- * The pay-award rates for a grade + tax-year label, or null.
+ * The pay-award rates for a grade + tax-year label, or null. An unknown grade is null too — never CEA's
+ * rates in another grade's place (invariant 13; it fell back to CEA until the pay audit, 16 Dec 2026,
+ * unreachable then because every caller passes cea or ces).
  * @param {string} grade    - 'cea' | 'ces'
  * @param {string} tyLabel  - e.g. '2025/26'
  * @returns {{ rate: number|null, pre: number|null } | null}
  */
 export function awardRatesFor(grade, tyLabel) {
-  const g = AWARD_RATES[grade] || AWARD_RATES.cea;
-  return g[tyLabel] || null;
+  const g = Object.hasOwn(AWARD_RATES, grade) ? AWARD_RATES[grade] : null;
+  return (g && Object.hasOwn(g, tyLabel) ? g[tyLabel] : null) || null;
 }
 
 /**
@@ -229,6 +231,13 @@ const niPennies = x => {
 /** A figure to the penny exactly as `fmt` prints it (paycalc-format.js) — the same `toFixed(2)`,
  *  so a row and the arithmetic under it cannot round apart. @param {number} x */
 const shownPennies = x => Number(x.toFixed(2));
+/**
+ * Down to the WHOLE POUND, after the same clean-up — HMRC floors taxable pay to the pound before the bands,
+ * and a student loan deduction to the pound. A bare `Math.floor` here lost £1 whenever the figure was a
+ * whole pound that floating point stored a hair below it: 4169.23 − 2069.23 is 2099.9999999999995, so 9%
+ * of it floored to £188 where the payslip takes £189 (pay audit, 16 Dec 2026). @param {number} x
+ */
+const floorPounds = x => Math.floor(_clean(x) + 1e-9);
 
 /**
  * The summary's arithmetic: pay after the pension as its row shows it, less the deductions shown under it, so
@@ -553,6 +562,7 @@ export function computeTax(sacGross, taxCode, t, { ytdPay = null, ytdTax = null,
 
   function taxOnAmount(/** @type {number} */ amount, /** @type {number|null} */ scale) {
     if (baseCode === 'NT') return 0;
+    // The flat-rate codes are taxed on pay to the penny, unfloored — not yet checked: VAL-PAY-009.
     if (baseCode === 'BR' || baseCode === 'SBR') return amount * (isScottish ? SCOT.bands[1].rate : TAX.r20);
     // SD0 = Scottish INTERMEDIATE (21% = bands[2]); SD1 = Scottish HIGHER (42% = bands[3]).
     // (rUK D0 = higher 40%, D1 = additional 45%.)
@@ -566,7 +576,7 @@ export function computeTax(sacGross, taxCode, t, { ytdPay = null, ytdTax = null,
     const scaledPa = pa * (scale || 1);
     // HMRC floors taxable income to the nearest whole pound before applying rates.
     // Verified against reference payslips P20 (01/08/2025) and P28 (26/09/2025).
-    const taxable = Math.floor(Math.max(0, amount - scaledPa));
+    const taxable = floorPounds(Math.max(0, amount - scaledPa));
     if (isScottish) return calcBandedTax(taxable, SCOT.bands, scale || 1);
     // HMRC's tables band TAXABLE pay at fixed thresholds whatever the code's allowance: 20% to £37,700, 40%
     // to £125,140, 45% above. So the higher band's width is 125,140 − 37,700 = £87,440 — NOT TAX.h − TAX.b,
@@ -658,8 +668,9 @@ export function computeSL(sacGross, plan, slByYear, skip = false) {
   // ⚠️ Do NOT re-add a whole-pound floor on the excess: on a real Plan 1 payslip (excess £2377.88) it gave
   // £213 where the payslip says floor(214.009) = £214. Locked by the PAYSLIP_ACTUALS.sl regression in
   // paycalc.test.mjs.
+  // Annual ÷ 13 is not yet checked against HMRC's weekly × 4 for the four-weekly threshold: VAL-PAY-008.
   const threshold = Math.floor(slPlan.t * 100) / 100;   // penny-floored periodic threshold
-  return Math.floor(Math.max(0, sacGross - threshold) * slPlan.r);
+  return floorPounds(Math.max(0, sacGross - threshold) * slPlan.r);
 }
 
 /**
@@ -713,9 +724,12 @@ export function pricePayslip({ gross, pension, taxCode, thresholds, plan, pgLoan
  *    (retyping would flash a take-home inflated by the whole pension); a typed 0 is a genuine opt-out. A
  *    typed figure is floored at 0: a pasted negative would inflate the take-home.
  * 4. THE STUDENT-LOAN STOP: deductions end from ONE payslip onward while earlier ones keep theirs (setting
- *    the plan to None would strip those too); both loans stop together. The select's choice, else what is
- *    STORED: a stop naming a payslip the list no longer offers reads '' there and must stay in force
- *    (paycalc-periods.js → the rollover note).
+ *    the plan to None would strip those too); both loans stop together. The select's choice WHEN IT HOLDS
+ *    ONE, else what is STORED: a stop naming a payslip the list no longer offers selects nothing there and
+ *    must stay in force (paycalc-periods.js → the rollover note). But a CHOSEN "No — still deducted" ('')
+ *    is an answer and wins over the record — '' used to mean both "No" and "no choice", so a stored stop
+ *    overruled the "No" on screen whenever saving it was refused (pay audit, 16 Dec 2026). The same rule
+ *    as saveSettings, which writes the select only when it holds a choice (paycalc-settings.js).
  * 5. YEAR TO DATE FIGURES are used only on the payslip STRAIGHT AFTER the one they came from: anywhere else
  *    they would be read as last payslip's totals, skew the tax, and the chip and note would call them "in
  *    use". A blank or unreadable box is NULL, never 0: computeTax needs BOTH, and 0 is a figure (paycalc.md).
@@ -730,7 +744,8 @@ export function pricePayslip({ gross, pension, taxCode, thresholds, plan, pgLoan
  *   payslip (0 where none does) and the tick for its tax year
  * @param {number|null} i.pensionBox  the pension box, read (null: blank or unreadable)
  * @param {number} i.pensionDefault  this payslip's default pension (periodDefaultPension)
- * @param {string} [i.slStopShown]  the stop select's value ('' for "No — still deducted", or no choice)
+ * @param {string|null} [i.slStopShown]  the stop select's CHOICE ('' for "No — still deducted"), or
+ *   null/undefined when it holds none (nothing selected, or no select on the page)
  * @param {string|null} [i.slStopStored]  the stop as stored (SK.slPaidOff)
  * @param {number|null} i.ytdPay  the Taxable Pay box, read (null: blank or unreadable)
  * @param {number|null} i.ytdTax  the Tax Paid box, read (null: blank or unreadable)
@@ -751,7 +766,7 @@ export function takeHomeInputs({ p, ty, gross, backPay, premium, pensionBox, pen
   const hppForPeriod = premium.included ? premium.amount : 0;
   const grossWithBp  = gross + bpThisPeriod + hppForPeriod;
   const pension      = pensionBox != null ? Math.max(0, pensionBox) : pensionDefault;
-  const slStopFrom   = parseInt(slStopShown || slStopStored || '', 10) || 0;
+  const slStopFrom   = parseInt((slStopShown ?? slStopStored) || '', 10) || 0;
   const slPaidOff    = !!(slStopFrom && p.num >= slStopFrom);
   const anchored     = !!ytdSrc && p.num === ytdSrc + 1;
   const taxOptions   = { ytdPay: anchored ? ytdPay : null, ytdTax: anchored ? ytdTax : null, periodN: periodInTaxYear(p, ty) };

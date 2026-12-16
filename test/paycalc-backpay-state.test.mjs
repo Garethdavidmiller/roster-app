@@ -17,7 +17,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     BP_FIELDS, readBpFields, bpFieldWrites,
-    resolveAuthoritativeRates, allRatesOnRecord, resolvePaidInPeriod, blobFitsGrade,
+    resolveAuthoritativeRates, allRatesOnRecord, resolvePaidInPeriod, blobFitsGrade, newerSaveAction,
 } from '../paycalc-backpay-state.js';
 
 /** A blob-reader over a plain {id: value} map, matching what the coordinator passes. */
@@ -234,5 +234,33 @@ describe('a saved blob fits the grade it is read under', () => {
         // Nothing to compare (blank boxes, an unsettled award) reads as a fit, not as a mismatch.
         assert.equal(blobFitsGrade({ oldR: '21.09' }, 'ces', CES_25), true);
         assert.equal(blobFitsGrade(CEA_BLOB, 'ces', { oldRate: null, newRateInput: null, oldLondon: null, newLondon: null }), true);
+    });
+});
+
+// ── TWO TABS ON ONE CARD (extras audit B3, 16 Dec 2026) ─────────────────────────────────────────
+// The decision alone; the real card driving it is paycalc-backpay.test.mjs ("another tab's newer save").
+describe('what a recompute does with another tab\'s save', () => {
+    const base = { hasSeen: true, seen: 'A', dirty: false, unread: false };
+    const at = (/** @type {string|null} */ value, ok = true) => () => ({ ok, value });
+
+    test('storage moved since this tab last read or wrote it: adopt the newer save', () => {
+        assert.equal(newerSaveAction({ ...base, read: at('B') }), 'adopt');
+    });
+    test('storage unchanged: keep', () => {
+        assert.equal(newerSaveAction({ ...base, read: at('A') }), 'keep');
+    });
+    test('removed elsewhere: never written back', () => {
+        assert.equal(newerSaveAction({ ...base, read: at(null) }), 'removed');
+    });
+    test('this tab\'s member changed the card since its last save: their change is the latest, keep it', () => {
+        assert.equal(newerSaveAction({ ...base, dirty: true, read: at('B') }), 'keep');
+    });
+    test('nothing to compare (never read here), held unread, or the re-read refused: keep, and nothing adopted', () => {
+        let reads = 0;
+        const counted = () => { reads++; return { ok: true, value: 'B' }; };
+        assert.equal(newerSaveAction({ ...base, hasSeen: false, read: counted }), 'keep');
+        assert.equal(newerSaveAction({ ...base, unread: true, read: counted }), 'keep');
+        assert.equal(reads, 0, 'storage was read when no comparison was due');
+        assert.equal(newerSaveAction({ ...base, read: at(null, false) }), 'keep', 'a refused read taken for "removed"');
     });
 });

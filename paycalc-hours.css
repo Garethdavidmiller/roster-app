@@ -116,6 +116,9 @@
       -webkit-user-select: none;
       user-select: none; padding: 0 2px;
     }
+    /* The count's unit, for PAPER only (paycalc-fields.css's print block shows it): on screen the row's title and its
+       − / + say what is counted, and the count is spoken by its own aria-label. */
+    .stepper-unit { display: none; }
 
     /* Boxing Day banner — `position: relative` makes it a containing block, as `.bd-body`'s is. */
     .boxing-banner {
@@ -144,6 +147,11 @@
     /* Settings fields */
     .field { margin-bottom: 14px; }
     .field:last-child { margin-bottom: 0; }
+    /* A field that keeps 12px under it even when it is its card's last (the Holiday Pay Premium's confirmed amount, the
+       back pay's paid-in payslip), and a hint pushed 4px clear of the field above it — classes, where these were inline
+       `style="…"` spacings the stylesheet's own header said were not there (paycalc-fields.css; the drawing audit). */
+    .field.field--gap, .field.field--gap:last-child { margin-bottom: 12px; }
+    .field-hint--gap { padding-top: 4px; }
     .field > label {
       display: block; font-size: var(--type-small); font-weight: 600; color: var(--text-light);   /* = .field-eyebrow */
       margin-bottom: 6px;

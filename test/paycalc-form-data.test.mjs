@@ -442,4 +442,43 @@ describe('writeFormData — `only` writes just the named fields', () => {
         writeFormData({ ...emptyPeriodData(), satH: 3 });
         assert.equal(_els.satH.value, '3');
     });
+
+    // EVERY box, not just the three above (storage audit T2–T5, 16 Dec 2026): dropping `want(...)` from the
+    // pension, the payslip take-home, the other three payslip lines, the loan skip or the no-special tick
+    // left every test green — and each is a box a merge would rewrite under the member's cursor.
+    const SAVED = { ...emptyPeriodData(), satH: 3, pension: 150.12, actualNet: 1800.5, actualGross: 2500.25,
+        actualTax: 300.1, actualNi: 180.2, actualPension: 147.36, slSkip: true, noSpecialHours: true, otherAdj: 4, peer: 1 };
+    /** box id → [the field `only` names, what the member has in it, what the saved record would write] */
+    const BOXES = {
+        pensionAmt:         ['pension',        '14',  '150.12'],
+        actualNetInput:     ['actualNet',      '17.', '1800.5'],
+        actualGrossInput:   ['actualGross',    '25',  '2500.25'],
+        actualTaxInput:     ['actualTax',      '3',   '300.1'],
+        actualNiInput:      ['actualNi',       '1.',  '180.2'],
+        actualPensionInput: ['actualPension',  '14',  '147.36'],
+    };
+    test('a field `only` does not name is never written — every box, every tick', () => {
+        for (const [id, [, typed]] of Object.entries(BOXES)) _els[id].value = typed;
+        _els.slSkipCheck.checked = false;
+        _els.noSpecialCheck.checked = false;
+        writeFormData(SAVED, { only: new Set(['satH']) });
+        assert.equal(_els.satH.value, '3', 'premise: the named field is written');
+        for (const [id, [field, typed]] of Object.entries(BOXES)) {
+            assert.equal(_els[id].value, typed, `${field} was rewritten by a merge that did not name it`);
+        }
+        assert.equal(_els.slSkipCheck.checked, false, 'the loan-skip tick flipped under the member');
+        assert.equal(_els.noSpecialCheck.checked, false, 'the no-special tick flipped under the member');
+    });
+
+    test('…and each one IS written when `only` names it', () => {
+        for (const [id, [field, typed, saved]] of Object.entries(BOXES)) {
+            _els[id].value = typed;
+            writeFormData(SAVED, { only: new Set([field]) });
+            assert.equal(_els[id].value, saved, `${field} was not written when named`);
+        }
+        writeFormData(SAVED, { only: new Set(['slSkip']) });
+        assert.equal(_els.slSkipCheck.checked, true);
+        writeFormData(SAVED, { only: new Set(['noSpecialHours']) });
+        assert.equal(_els.noSpecialCheck.checked, true);
+    });
 });
