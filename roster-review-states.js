@@ -676,7 +676,8 @@ export function outcomeHtml(o) {
         ? `<p class="ro-hint">Ticked rows will save — tap a ✓ to skip that row.${
             o.anySuspect ? ' Rows flagged as possibly a day out start unticked; tick only what you have checked against the PDF.' : ''}</p>`
         : '';
-    return `<h4 class="ro-h">When you tap “Save changes”</h4>${lines.join('')}${hint}`;
+    // An h3: it sits straight under the card's h2 (axe heading-order; drawing audit B8 — it was an h4).
+    return `<h3 class="ro-h">When you tap “Save changes”</h3>${lines.join('')}${hint}`;
 }
 
 /** The states that get a row in the review: a change, a question, or a day the app declined to record.

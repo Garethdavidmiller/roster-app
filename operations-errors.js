@@ -321,6 +321,12 @@ async function initErrorLog(opts = {}) {
             if (err.stack) {
                 const pre = document.createElement('pre');
                 pre.className = 'error-stack';
+                // The stack scrolls inside its own box (Satin §6.9), so a keyboard must be able to reach it:
+                // a named region in the Tab order (axe: scrollable-region-focusable; drawing audit B7). Its
+                // ring is the page's `.error-stack:focus-visible` (operations-accounts.css).
+                pre.tabIndex = 0;
+                pre.setAttribute('role', 'region');
+                pre.setAttribute('aria-label', 'Technical details');
                 pre.textContent = err.stack;
                 details.appendChild(pre);
             }

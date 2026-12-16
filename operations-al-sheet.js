@@ -359,7 +359,10 @@ function render(root, file, c, todayStr, review) {
         root.append(el('h3', 'al-sheet-heading', CARD_WORDS.absent));
         // Each name one piece (polish, 29 Nov 2026): the list broke "A." / "Surname" across lines at 320px.
         const names = el('p', 'al-sheet-names');
-        c.absent.forEach((/** @type {string} */ n, /** @type {number} */ i) => names.append(...(i ? [', '] : []), el('span', 'al-sheet-whole', n)));
+        // The comma between two names is its own element, read and never drawn (the shared `.visually-hidden`): each
+        // name is a chip, and the commas keep a screen reader's pauses. A font-size of 0 on the list hid them once, and
+        // would have hidden any plain words added to the list later without a sound.
+        c.absent.forEach((/** @type {string} */ n, /** @type {number} */ i) => names.append(...(i ? [el('span', 'al-sheet-sep visually-hidden', ', ')] : []), el('span', 'al-sheet-whole', n)));
         root.append(names);
     }
     if (file.unplacedSundayTags > 0) {

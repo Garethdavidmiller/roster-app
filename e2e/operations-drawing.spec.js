@@ -135,6 +135,37 @@ test.describe('Operations drawing — a mouse gets hover (B3)', () => {
     });
 });
 
+test.describe('Operations drawing — what a row says by its look', () => {
+    test('a chosen file\'s row — the name and "Choose again to change it" — is drawn only once a file is chosen, on every upload card', async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 812 });
+        await openOperations(page);
+        const rows = page.locator('.huddle-file-chosen');
+        expect(await rows.count(), 'premise: the five upload cards each have the row').toBe(5);
+        for (let i = 0; i < 5; i++) await expect(rows.nth(i), 'nothing chosen: no row, no hint').toBeHidden();
+        await page.locator('#huddleFileInput').setInputFiles({ name: 'huddle.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 x') });
+        const huddle = page.locator('#huddleUploadCard .huddle-file-chosen');
+        await expect(huddle).toBeVisible();
+        await expect(huddle.locator('.huddle-filename-hint')).toHaveText('Choose again to change it');
+        await expect(page.locator('#huddleFileName'), 'the live line says the name alone').toHaveText('huddle.pdf');
+        await expect(page.locator('#circularUploadCard .huddle-file-chosen'), 'another card is untouched').toBeHidden();
+    });
+
+    test('Page popularity quietens a page nobody opened by its count, and only that page', async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 812 });
+        await openOperations(page);
+        const looks = await page.evaluate(() => [...document.querySelectorAll('#usageContent .usage-bar-row[data-page]')].map(r => {
+            const label = /** @type {Element} */ (r.querySelector('.usage-bar-label'));
+            return { count: /** @type {HTMLElement} */ (r).dataset.count, said: r.querySelector('.usage-bar-count')?.textContent, weight: getComputedStyle(label).fontWeight };
+        }));
+        expect(looks.some(l => l.said === '0'), 'premise: a page open to staff that nobody opened is listed at 0').toBe(true);
+        expect(looks.some(l => l.said !== '0'), 'premise: and pages that were opened').toBe(true);
+        for (const l of looks) {
+            expect(l.count, 'the row carries its count as data').toBe((l.said || '').replace(/,/g, ''));
+            expect(l.weight, `a page counted ${l.said} is drawn ${l.said === '0' ? 'quiet (400)' : 'at the row weight (600)'}`).toBe(l.said === '0' ? '400' : '600');
+        }
+    });
+});
+
 test.describe('Operations drawing — larger text stays on the card', () => {
     test('the two reporting cards share one headline figure size', async ({ page }) => {
         await page.setViewportSize({ width: 375, height: 812 });
@@ -247,6 +278,27 @@ test.describe('Operations drawing — larger text stays on the card', () => {
             return num && text && text.top < num.bottom - 1;
         }).length);
         expect(beside, 'at 2× text on a 360px phone a verdict\'s sentence still shares the line with its figure').toBe(0);
+    });
+
+    test('App Speed: a verdict\'s count stays on its panel at 320 × 1.3 and 360 × 1.5 (B4)', async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 800 });
+        await openOperations(page);
+        await page.locator('#pageSpeedContent .speed-toggle-btn').last().click();   // last month: the longest count
+        await expect(page.locator('#pageSpeedContent .speed-toggle-btn').last()).toHaveClass(/speed-toggle-btn--on/);
+        for (const [width, k] of [[320, 1.3], [360, 1.5]]) {
+            await page.setViewportSize({ width, height: 800 });
+            await scaleText(page, k);
+            const m = await page.evaluate(() => {
+                const panels = [...document.querySelectorAll('#pageSpeedContent .speed-verdict')];
+                return { counts: panels.filter(p => p.querySelector('.speed-verdict-count')).length, off: panels.flatMap(p => {
+                    const r = p.getBoundingClientRect();
+                    return [...p.querySelectorAll('.speed-nowrap')].filter(n => n.getBoundingClientRect().right > r.right + 0.5)
+                        .map(n => `"${n.textContent}" ends at ${Math.round(n.getBoundingClientRect().right)}, its panel at ${Math.round(r.right)}`);
+                }) };
+            });
+            expect(m.counts, 'premise: the panels carry their counts').toBeGreaterThan(0);
+            expect(m.off, `at ${width}px and ${k}× text:\n  ${m.off.join('\n  ')}`).toEqual([]);
+        }
     });
 
     test('at 2× text on a 360px phone the Staff Login Accounts chip wraps inside its card', async ({ page }) => {

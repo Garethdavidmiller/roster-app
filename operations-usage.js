@@ -96,6 +96,9 @@ async function initUsageCard() {
                 // Which page the bar counts, as an attribute (never markup), so Satin can draw it in that page's
                 // drawer colour (operations-reports.css). An unknown key is only ever a value, never parsed.
                 row.dataset.page = page;
+                // …and its count, so Satin quietens a page nobody opened by the NUMBER, not by matching the exact text
+                // of the fill's inline width (`[style*="width:0%"]` broke on any change to how that is written).
+                row.dataset.count = String(count);
                 row.innerHTML =
                     // The label WRAPS rather than ellipsising (`.usage-bar-label` in operations.css says
                     // why): "Weekly Retail Circular" must NOT be shortened — a canonical staff-facing term

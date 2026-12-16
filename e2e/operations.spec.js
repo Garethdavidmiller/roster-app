@@ -1019,8 +1019,9 @@ test('operations usage: the sign-in section holds its place while the figures lo
 // the shared focus ring — drawn 2px OUTSIDE a button — was cut away but for a hairline at the seam: a
 // keyboard user on "Last month" saw almost nothing. Geometry, because a focus state is in no
 // screenshot baseline. Satin only since 2.5: the tray no longer clips at all (each month reaches 6px past
-// it for a thumb, operations-reports.css), so the ring is whole wherever it is drawn — and if a clip ever
-// comes back, the ring must lie inside it, as before.
+// it for a thumb, operations-reports.css). The ring is still held INSIDE its segment, whatever the tray's
+// `overflow`: "clips: visible OR inside" passed on its first half alone, so the ring's own measure was never
+// asserted (drawing audit, 16 Dec 2026), and a clip that came back with an outward ring would have cut it.
 test('operations usage: the month toggle\'s focus ring is never cut away by the tray', async ({ page }) => {
     const card = await openUsageCard(page);
     for (const label of ['This month', 'Last month']) {
@@ -1041,7 +1042,7 @@ test('operations usage: the month toggle\'s focus ring is never cut away by the 
             };
         });
         expect(g.ring, `${label}: a keyboard focus draws a ring`).toBe(true);
-        expect(g.clips === 'visible' || g.inside, `${label}: the tray clips (${g.clips}) and the focus ring is drawn where it cuts it away`).toBe(true);
+        expect(g.inside, `${label}: the focus ring reaches past its segment (outline-offset), where the tray's edge can cut it (the tray's overflow is ${g.clips})`).toBe(true);
     }
 });
 
@@ -3582,15 +3583,18 @@ test('operations offline: a re-read the cache answers says "couldn’t check" on
     await expect(item, 'an unknown count says it could not check').toHaveAccessibleName('Password resets: couldn’t check');
     await expect(item.locator('.attn-count')).toHaveText('couldn’t check');
     await expect(item.locator('.attn-count'), 'not the count\'s alarm red').toHaveClass(/attn-count--unchecked/);
-    // …and the class does what it says: the PAINTED colour is not a count's red. (The class alone
-    // proves nothing if the rule that recolours it loses to .errorlog-count-chip.)
+    // …and the class does what it says: the PAINTED colour is not a count's. (The class alone proves nothing
+    // if the rule that recolours it loses to the counted chip's.) The alarm is a counted chip IN the strip.
     const painted = await item.locator('.attn-count').evaluate((el) => getComputedStyle(el).color);
     const alarm = await page.evaluate(() => {
-        const s = document.createElement('span');
-        s.className = 'card-year-chip errorlog-count-chip attn-count';
-        document.body.append(s);
+        const li = document.createElement('li'), a = document.createElement('a'), s = document.createElement('span');
+        a.className = 'attn-item';
+        s.className = 'card-year-chip attn-count';
+        a.append(s);
+        li.append(a);
+        /** @type {Element} */ (document.querySelector('#attentionStrip .attn-items')).append(li);
         const c = getComputedStyle(s).color;
-        s.remove();
+        li.remove();
         return c;
     });
     expect(painted, 'a failed check is painted in the count\'s alarm red').not.toBe(alarm);
@@ -5484,6 +5488,11 @@ test('operations annual leave sheet, in Satin: each day a tile of its kind, the 
     expect(await chip.evaluate(e => { const c = getComputedStyle(e); return { pad: c.paddingLeft, ground: c.backgroundColor }; }),
         'each name a chip').toEqual({ pad: '7px', ground: expect.not.stringMatching(/^rgba\(0, 0, 0, 0\)/) });
     await expect(result.locator('.al-sheet-names'), 'the commas stay, for a screen reader').toContainText(', ');
+    // …and they are drawn nowhere, by being elements of their own rather than by shrinking the whole list's text to
+    // nothing (drawing audit, 16 Dec 2026): any plain words added to the list would have vanished with them.
+    expect(await result.locator('.al-sheet-names').first().evaluate(e => getComputedStyle(e).fontSize), 'the list keeps a size').not.toBe('0px');
+    expect(await result.locator('.al-sheet-names > .al-sheet-sep').first().evaluate(e => e.getBoundingClientRect().width), 'a comma is not drawn')
+        .toBeLessThanOrEqual(1);
 });
 
 test('operations annual leave sheet: a hand-edited file is refused by its seal before anything is read', async ({ page }) => {

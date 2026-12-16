@@ -119,6 +119,8 @@ body.auth-ready .container { display: grid; }
        where it has to. */
     overflow-wrap: anywhere;
 }
+/* The chosen file's row, the name and its hint (operations.html): nothing until the page marks the name `.visible`. */
+.huddle-file-chosen:not(:has(> .huddle-filename.visible)) { display: none; }
 .huddle-upload-btn {
     display: block;
     width: 100%;

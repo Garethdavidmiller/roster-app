@@ -161,7 +161,10 @@
                     <label for="huddleFileInput" class="huddle-file-label">Choose file</label>
                     <input type="file" id="huddleFileInput" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden-file" aria-label="Choose file — the Daily Huddle, PDF or Word">
                 </div>
-                <p id="huddleFileName" class="huddle-filename" aria-live="polite"></p>
+                <div class="huddle-file-chosen">
+                    <p id="huddleFileName" class="huddle-filename" aria-live="polite"></p>
+                    <p class="huddle-filename-hint" aria-hidden="true">Choose again to change it</p>
+                </div>
                 <button type="button" id="huddleUploadBtn" class="huddle-upload-btn" disabled>Upload Huddle</button>
                 <div id="huddleFeedback" class="huddle-feedback" role="status" aria-live="polite"></div>
             </div>
@@ -187,7 +190,10 @@
                     <label for="circularFileInput" class="huddle-file-label">Choose file</label>
                     <input type="file" id="circularFileInput" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden-file" aria-label="Choose file — the Weekly Retail Circular, PDF or Word">
                 </div>
-                <p id="circularFileName" class="huddle-filename" aria-live="polite"></p>
+                <div class="huddle-file-chosen">
+                    <p id="circularFileName" class="huddle-filename" aria-live="polite"></p>
+                    <p class="huddle-filename-hint" aria-hidden="true">Choose again to change it</p>
+                </div>
                 <button type="button" id="circularUploadBtn" class="huddle-upload-btn" disabled>Upload Circular</button>
                 <div id="circularFeedback" class="huddle-feedback" role="status" aria-live="polite"></div>
             </div>
@@ -213,7 +219,10 @@
                     <label for="newsletterFileInput" class="huddle-file-label">Choose file</label>
                     <input type="file" id="newsletterFileInput" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden-file" aria-label="Choose file — the Marylebone Newsletter, PDF or Word">
                 </div>
-                <p id="newsletterFileName" class="huddle-filename" aria-live="polite"></p>
+                <div class="huddle-file-chosen">
+                    <p id="newsletterFileName" class="huddle-filename" aria-live="polite"></p>
+                    <p class="huddle-filename-hint" aria-hidden="true">Choose again to change it</p>
+                </div>
                 <button type="button" id="newsletterUploadBtn" class="huddle-upload-btn" disabled>Upload Newsletter</button>
                 <div id="newsletterFeedback" class="huddle-feedback" role="status" aria-live="polite"></div>
             </div>
@@ -277,7 +286,10 @@
                             <input type="file" id="rosterFileInput" accept=".pdf,application/pdf" class="visually-hidden-file" aria-label="Choose file — the weekly roster, PDF">
                         </div>
                     </div>
-                    <p id="rosterFileName" class="huddle-filename" aria-live="polite"></p>
+                    <div class="huddle-file-chosen">
+                        <p id="rosterFileName" class="huddle-filename" aria-live="polite"></p>
+                        <p class="huddle-filename-hint" aria-hidden="true">Choose again to change it</p>
+                    </div>
                     <button type="button" id="rosterParseBtn" class="huddle-upload-btn" disabled>Read roster</button>
                     <div id="rosterParseFeedback" class="huddle-feedback" role="status" aria-live="polite"></div>
                 </div>
@@ -324,7 +336,10 @@
                     <label for="alSheetFileInput" class="huddle-file-label">Choose leave file</label>
                     <input type="file" id="alSheetFileInput" accept=".json,application/json,text/plain,application/octet-stream" class="visually-hidden-file" aria-label="Choose leave file — the one made from the clerks’ workbook">
                 </div>
-                <p id="alSheetFileName" class="huddle-filename" aria-live="polite"></p>
+                <div class="huddle-file-chosen">
+                    <p id="alSheetFileName" class="huddle-filename" aria-live="polite"></p>
+                    <p class="huddle-filename-hint" aria-hidden="true">Choose again to change it</p>
+                </div>
                 <label class="al-sheet-paste-label" for="alSheetPaste">Or paste the file’s text</label>
                 <textarea id="alSheetPaste" class="al-sheet-paste" rows="3" spellcheck="false" autocomplete="off" placeholder="Paste here…"></textarea>
                 <button type="button" id="alSheetCheckBtn" class="huddle-upload-btn" disabled>Check against the app</button>

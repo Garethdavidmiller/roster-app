@@ -229,6 +229,8 @@ test('unchecked(): the item stays and says "couldn’t check" in neutral; a good
     const [link] = linksOf(container);
     const count = () => link.children.find((c) => typeof c === 'object' && c.tag === 'span' && c.className.includes('attn-count'));
     assert.equal(count().classList.contains('attn-count--unchecked'), false, 'premise: a real count wears the red');
+    // The strip's own name: the Error Log header's `errorlog-count-chip` would tie the two looks together.
+    assert.deepEqual(count().className.split(/\s+/).filter(Boolean).sort(), ['attn-count', 'card-year-chip']);
 
     strip.unchecked('resets');
     assert.equal(container.hidden, false, 'a failed check must not look like a clean queue');

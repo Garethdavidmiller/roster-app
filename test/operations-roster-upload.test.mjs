@@ -1616,6 +1616,8 @@ describe('reviewOutcome — what the summary and the Save button say', () => {
             'Rows flagged as possibly a day out start unticked']) {
             assert.ok(html.includes(words), `missing: ${words}`);
         }
+        // An h3, straight under the card's h2: an h4 skipped a level (axe heading-order; drawing audit B8).
+        assert.match(html, /^<h3 class="ro-h">When you tap “Save changes”<\/h3>/);
         assert.ok(!outcomeHtml({ ...zero, unreadable: 2 }).includes('Ticked rows will save'), 'no hint when nothing saves');
         assert.ok(outcomeHtml(reviewOutcome(states([{ state: 'DIFF', chosen: true, parsedShift: '07:00-15:00' }])))
             .includes('<strong>1</strong> day will be updated'), 'through the counts');

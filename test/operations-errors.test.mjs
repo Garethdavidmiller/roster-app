@@ -9,7 +9,8 @@
  * and nothing stopped an older one landing last and repainting the card, its header chip and the
  * Needs-attention strip with entries since resolved (whole-app review, 24 Nov 2026). The chip and the Resolve
  * tests are the Operations audit's (16 Dec 2026): "0+" on a folded card, "Error from unknown", a slow-save
- * diagnostic announced as an "Error", and focus left on <body> after a keyboard Resolve.
+ * diagnostic announced as an "Error", and focus left on <body> after a keyboard Resolve. The stack is a named,
+ * focusable region, because it scrolls in its own box (drawing audit B7).
  *
  * Driven through a small fake DOM, with the Firebase boundary mocked: the read is a promise the test
  * resolves by hand, in the order it chooses.
@@ -48,7 +49,9 @@ function fakeEl(tag) {
     /** @type {any} */
     const el = {
         tagName: tag.toUpperCase(), children: /** @type {any[]} */ ([]), attrs: /** @type {Record<string,string>} */ ({}),
-        className: '', textContent: '', parent: null, tabIndex: 0, get ownerDocument() { return doc; }, listeners: /** @type {Record<string, Function[]>} */ ({}),
+        className: '', textContent: '', parent: null,
+        // A browser's own default: a control is in the Tab order, anything else is not until code puts it there.
+        tabIndex: /^(BUTTON|A|INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(tag.toUpperCase()) ? 0 : -1, get ownerDocument() { return doc; }, listeners: /** @type {Record<string, Function[]>} */ ({}),
         _disabled: false,
         get disabled() { return el._disabled; },
         set disabled(/** @type {boolean} */ v) { el._disabled = v; if (v && doc.activeElement === el) doc.activeElement = doc.body; },
@@ -224,4 +227,14 @@ test('a row names its page from PAGE_META — the reports\' one table — with i
     await load({ errors: [entry('a', 'a fault')] });
     assert.equal(byClass('error-tile')[0].textContent, '🛠️');
     assert.equal(byClass('error-page')[0].textContent, 'Admin');
+});
+
+test('a stack, which scrolls in its own box, is a named region a keyboard can reach (axe scrollable-region-focusable)', async () => {
+    await load({ errors: [{ ...entry('a', 'a fault'), stack: 'at save (admin.js:12)' }, entry('b', 'no stack')] });
+    const stacks = byClass('error-stack').filter(c => c.className === 'error-stack');
+    assert.equal(stacks.length, 1, 'premise: one row has a stack, the other none');
+    assert.equal(stacks[0].tagName, 'PRE');
+    assert.equal(stacks[0].tabIndex, 0, 'in the Tab order');
+    assert.equal(stacks[0].attrs.role, 'region');
+    assert.equal(stacks[0].attrs['aria-label'], 'Technical details');
 });

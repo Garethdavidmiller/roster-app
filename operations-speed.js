@@ -135,13 +135,16 @@ const verdictBanner = (verdict, overall, total, unit, windowLabel, fillHint = fa
     // big number by the quick share, so naming the split removes the ambiguity where it arises.
     // EACH FIGURE WRAPS WHOLE: each figure carries its own "·" and breaks only between figures (never
     // "this / month" at 320px), and the count takes a line of its own below 480px
-    // (`.speed-verdict-count`), where it is a different kind of number from the split.
+    // (`.speed-verdict-count`), where it is a different kind of number from the split. The count is TWO
+    // pieces — the number with its noun, then the month — so at larger text on a phone "last month" takes a
+    // line of its own rather than the whole count running off the panel (drawing audit B4, 16 Dec 2026:
+    // "1,609 page opens last mo" at 320px under 1.3× text).
     const nowrap = (/** @type {string} */ t) => `<span class="speed-nowrap">${escapeHtml(t)}</span>`;
     const sub = total
         ? [`${compactPct(overall.pctQuick, overall.quick, total)} under 1s ·`,
            `${compactPct(overall.pctOk, overall.ok, total)} 1–3s ·`,
            `${compactPct(overall.pctSlow, overall.slow, total)} over 3s`].map(nowrap).join(' ')
-          + `<span class="speed-verdict-count"><span class="speed-sep"> · </span>${nowrap(`${total.toLocaleString('en-GB')} ${unit} ${windowLabel}`)}</span>`
+          + `<span class="speed-verdict-count"><span class="speed-sep"> · </span>${nowrap(`${total.toLocaleString('en-GB')} ${unit}`)} ${nowrap(windowLabel)}</span>`
         : (fillHint ? escapeHtml('Fills in as staff use the app over the coming days.') : '');
     // The WORD under the number: a red "46%" read as "46% bad"; it is 46% QUICK, under a panel coloured
     // by how many were slow.

@@ -248,7 +248,9 @@ export function createAttentionStrip({ container, onJump }) {
                 icon.setAttribute('aria-hidden', 'true');
                 icon.textContent = item.emoji;
                 const count = document.createElement('span');
-                count.className = 'card-year-chip errorlog-count-chip attn-count';
+                // The strip's own count class, not the Error Log header's `errorlog-count-chip`: the strip's look is
+                // `#attentionStrip .attn-count` (Satin's block, operations-reports.css), and a shared name tied the two.
+                count.className = 'card-year-chip attn-count';
                 a.append(icon, ` ${item.short} `, count);
                 li.append(a);
                 list.insertBefore(li, prev ? prev.li.nextSibling : list.firstChild);

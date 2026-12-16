@@ -295,6 +295,8 @@
     white-space: pre;
     max-height: 180px;
 }
+/* The stack is a Tab stop (it scrolls in its own box; operations-errors.js), so it wears the page's ring. */
+.error-stack:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
 .error-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* An error's two buttons sit side by side at their own width: `.btn-action` spans its card and stacks with a
