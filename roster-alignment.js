@@ -17,8 +17,18 @@
 
 import { teamMembers, getBaseShift, parseISODate, formatISO } from './roster-data.js';
 import { londonDate } from './date-format.js';
-import { isRdwEncoded, stripRdw, isUnknownEncoded } from './roster-cell-rules.js';
+import { isRdwEncoded, stripRdw, isUnknownEncoded, normRest } from './roster-cell-rules.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
+
+/**
+ * The member a review row belongs to — known to the roster and not hidden — or undefined. ONE test of
+ * "on the review", read by the verdict below, the review states and the page: a name it refuses gets no
+ * row and no say in the breaker (`assessRosterAlignment` says why that matters).
+ * @param {string} name @returns {TeamMember|undefined}
+ */
+export function memberOnReview(name) {
+    return teamMembers.find(m => m.name === name && !m.hidden);
+}
 
 /**
  * The week ending the upload form offers before anybody picks one (owner, 10 Nov 2026).
@@ -57,7 +67,6 @@ export function defaultWeekEnding(now) {
  */
 export function detectShiftedRow(member, shifts, dates) {
     if (!member || !shifts || !Array.isArray(dates) || dates.length < 7) return null;
-    const normRest = (/** @type {string} */ v) => (v === 'OFF' ? 'RD' : v);
     const parsedAt = (/** @type {string} */ date) => {
         const v = shifts[date];
         if (typeof v !== 'string' || v === '' ) return null;
@@ -113,7 +122,7 @@ export function assessRosterAlignment(parsedResult) {
     const byMember = new Map();
     const dates = parsedResult?.dates || [];
     for (const entry of (parsedResult?.parsed || [])) {
-        const member = teamMembers.find(m => m.name === entry.memberName && !m.hidden);
+        const member = memberOnReview(entry.memberName);
         if (!member) continue;
         const drift = detectShiftedRow(member, entry.shifts, dates);
         if (drift) byMember.set(entry.memberName, drift);
@@ -129,7 +138,7 @@ export function assessRosterAlignment(parsedResult) {
     // prints, refused by the grid, cannot make two real refusals into three and block the read under a name
     // the admin is never shown.
     const onReview = new Set((parsedResult?.parsed || []).map(e => e.memberName)
-        .filter(name => teamMembers.some(m => m.name === name && !m.hidden)));
+        .filter(name => !!memberOnReview(name)));
     const geometryRefused = new Set((Array.isArray(parsedResult?.geometryRefused) ? parsedResult.geometryRefused : [])
         .filter(name => onReview.has(name)));
     for (const name of geometryRefused) if (!byMember.has(name)) byMember.set(name, 'geometry');
@@ -190,7 +199,7 @@ export function driftCopy(drift, escapedName) {
     }
     // 'left' = each parsed value really belongs to the NEXT day (parsed[d] matches base[d+1]) — i.e. the
     // usual pattern appears a day EARLIER than it should.
-    return `${lead}${escapedName}'s week lines up better with their usual pattern shifted a day ${drift === 'left' ? 'earlier' : 'later'}, which usually means a column was skipped when the roster was read.${tail}`;
+    return `${lead}${escapedName}’s week lines up better with their usual pattern shifted a day ${drift === 'left' ? 'earlier' : 'later'}, which usually means a column was skipped when the roster was read.${tail}`;
 }
 
 /**

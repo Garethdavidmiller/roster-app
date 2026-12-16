@@ -35,7 +35,8 @@ function harness(opts = {}) {
         limit: (n) => ({ limit: n }),
         query: (col, ...parts) => ({ col: col.path, parts }),
         getDoc: async (ref) => {
-            if (opts.getDocThrows?.(ref.path)) throw new Error('read failed');
+            const thrown = opts.getDocThrows?.(ref.path);   // true, or the Firestore code to throw with
+            if (thrown) throw Object.assign(new Error('read failed'), typeof thrown === 'string' ? { code: thrown } : {});
             const d = docs.get(ref.path);
             return { exists: () => d !== undefined, data: () => d, metadata: { fromCache: !!opts.fromCache?.(ref.path) } };
         },
@@ -118,10 +119,26 @@ describe('telemetry never affects the app', () => {
         assert.equal(typeof stats.accountsLast30, 'number');
     });
 
+    // How Firestore says "no such document": the read RESOLVES, `exists()` false — never a throw.
     test('a missing origins document is the empty picture, not an error', async () => {
-        const { client } = harness({ getDocThrows: (p) => p === 'analytics/origins' });
+        const { client } = harness({ docs: { 'analytics/activeAccounts': { months: {}, daily: {} } } });
         const stats = await client.getUsageStats();
         assert.deepEqual(stats.origins, []);
+    });
+
+    // …and a read that FAILED is not that picture. Caught into an empty list, the card printed "No opens
+    // recorded yet" over a section whose read never answered (Operations audit, 16 Dec 2026). It is `null`, which
+    // the card says it could not load, and the figures that DID come back still draw.
+    test('a FAILED origins read is null — never "no opens recorded" — and the rest still loads', async () => {
+        const { client } = harness({ getDocThrows: (p) => p === 'analytics/origins' });
+        const stats = await client.getUsageStats();
+        assert.equal(stats.origins, null);
+        assert.equal(typeof stats.accountsThisMonth, 'number');
+    });
+    // A REFUSAL is not swallowed: it rejects, so `withClaimRetry` renews the claim and asks again, as for every read.
+    test('a REFUSED origins read still rejects, for the claim retry', async () => {
+        const { client } = harness({ getDocThrows: (p) => p === 'analytics/origins' && 'permission-denied' });
+        await assert.rejects(client.getUsageStats(), (e) => /** @type {any} */ (e).code === 'permission-denied');
     });
 });
 

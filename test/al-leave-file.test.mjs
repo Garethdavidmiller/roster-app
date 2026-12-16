@@ -189,6 +189,11 @@ describe('reading refuses by name, never by default', () => {
         const f = sample();
         /** @type {any} */ (f.people[0]).note = 'x';
         assert.deepEqual(codes(f), ['bad-field']);   // once — not again for each of their days
+        // And on a day: a free-text note there would reach nothing that reads it, and could carry anything.
+        const g = sample();
+        /** @type {any} */ (g.days[0]).note = 'x';
+        assert.deepEqual(validateLeaveFile(g).filter(r => r.code === 'bad-field'), [{ code: 'bad-field', field: 'days' }],
+            'refused as a field, and the day it was on is not counted (the sums then differ too)');
     });
 
     test('a place named after something every object has is not a place: refused, never thrown', async () => {

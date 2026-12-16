@@ -128,8 +128,8 @@ conflict would show "AL" on both sides, so its cost is asked by the leave sheet 
   unless a swapped-in shift is saved first.
 - **A day before the member's `startDate` writes nothing** (`isBeforeMemberStart`): anything but a
   rest day there is a GUARDED row under its own reason (`before-start`), asking nothing, whatever is
-  saved on the day; a rest day with nothing saved is a MATCH. Checked before every other branch,
-  unreadable cells included, so no answer or pick can write it either.
+  saved on the day; a rest day or an unread cell with nothing saved is a MATCH. Checked before every
+  other branch, Sunday questions included, so no answer or pick can write it.
 
 ### The `UNKNOWN|<raw>` sentinel
 
@@ -146,9 +146,8 @@ maps it to an **UNREADABLE** review row.
 - Unpicked is the default and writes nothing.
 - A reading of an absence on a base REST day is not offered at all (the guard would show it
   as "Rest"): the row shows what was read, and the entry below asks the swapped-day question. A reading
-  of leave there IS offered, and written as leave that counts (30 Nov 2026). A rest
-  day picked or entered over a base rest day writes nothing new, only clearing what the day held
-  (`restOverRest`).
+  of leave there IS offered, and written as leave that counts (30 Nov 2026). **An answer equal to the
+  base** (picked, entered, or "Use new roster") writes nothing, only clearing the day (`answerIsBase`).
 - An EMPTY cell — nothing, `BLANK`, `EMPTY` or a lone dash, hyphen, en or em (`BLANK_READINGS`, the
   one list every read shares) — is decided by the DAY (`blankCellMeaning`): `RD` on a Sunday, an
   UNREADABLE review row Monday to Saturday (below). The PDF grid asks the same of what is PRINTED: a
@@ -223,18 +222,17 @@ only genuinely independent evidence, so it must never be warn-only above a fully
 - **Do not send an unmarked plain-time Sunday to review, or require an RDW marker on one.** Real
   rosters never mark a worked Sunday (measured: 21 worked Sundays across the CEA, Supervisor and
   Dispatch sheets, none marked, while all 10 RDW markers sat on Mon–Sat) — RDW means *a rest day being
-  worked*, and Sunday work is inherently overtime. Such a rule also blinds the drift breaker exactly
-  where its strongest evidence is: on a left-shifted row the Sunday cell holds Monday's real value,
-  which matches the base roster at +1.
+  worked*, and Sunday work is inherently overtime. It would also blind the drift breaker where its
+  evidence is strongest: a left-shifted row's Sunday cell holds Monday's value, matching the base at +1.
 - **A blank cell is an answer on SUNDAY and a question everywhere else.** Mon–Sat unworked days are
   stated explicitly on every roster type — `RD`, `AL`, `SC`, `SN`, `OD`, `HA`, `ML`, `CL`, `NA` — so a
   blank there is a cell nobody read, not a rest day. The measured case is a person who appears on a
   second roster and works only its Saturday: writing RD across their Mon–Fri would overwrite what
   their primary roster's import had just written. The rule is applied at BOTH sites in
   `buildSafeEntries` (a day whose header the model never listed, and a header listed with nothing in
-  it); fixing one alone fixes nothing. **On a row whose Monday to Saturday were ALL unread, the review
-  treats the Sunday as a question too** (a decided default — `computeCellStates`), so that
-  member's blank Sunday is never pre-ticked as a rest day.
+  it); fixing one alone fixes nothing. **The review asks about the Sunday too on a row whose Mon–Sat
+  were ALL unread, and on a PARTLY unread row whose Sunday rest day would remove work** (base or saved;
+  owner, 16 Dec 2026; `computeCellStates`), so that blank Sunday is never pre-ticked as a rest day.
 - **`NA` and `NS` are REST DAYS, on every day** (owner, 6 Nov 2026, Sundays included). `normaliseShift` records both as `RD` beside
   `SN`, so `buildSafeEntries`, the column cross-check and the grid read's rest test all get the same
   answer; the tests pin all seven days (`functions/cell-day-rules.js`, whose recognisers — `N/A`,

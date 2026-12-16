@@ -18,7 +18,7 @@ import { createAttentionStrip, reportLoginAccounts, withdrawLoginAccounts } from
 import { initUsageCard } from './operations-usage.js';
 import { initPageSpeedCard } from './operations-speed.js';
 import { markPageReady } from './perf-reporter.js';
-import { initRosterUpload } from './operations-roster-upload.js';
+import { initRosterUpload, rosterUploadBusy } from './operations-roster-upload.js';
 import { functionUrl } from './function-url.js';
 import { initHuddleUpload } from './huddle.js';
 import { initDocumentUploadCards } from './operations-doc-uploads.js';
@@ -30,7 +30,7 @@ import { initDatePickers } from './date-picker.js';
 import { initSelectSheets } from './select-sheet.js';
 import { initNavPanel } from './nav-panel.js';
 import { getSession, sessionReady, getFirebaseAuthError, reconcileExpiredIdentity } from './session.js';
-import { signOutAndLeave, askBeforeSignOut, leaveAfterAsking } from './page-session.js';
+import { signOutAndLeave, askBeforeSignOut, leaveAfterAsking, warnOnUnload, askBeforeLeavingByDrawer } from './page-session.js';
 import { startPage } from './page-start.js';
 import { navGatesFor } from './auth-policy.js';
 import { initCardCollapse, confirmDialog, createLightbox, registerPopInterceptor, suppressNextPop, whenHistorySettled } from './overlay.js';
@@ -42,7 +42,16 @@ import { registerServiceWorker, reloadWhenNotBusy } from './sw-register.js';
 import { writesInFlight } from './slow-save.js';
 import { initStatusChips } from './operations-status-chips.js';
 
-
+/**
+ * WOULD LEAVING THIS PAGE LOSE WORK? The Annual Leave sheet's unsaved answers, or roster work at risk (a PDF being
+ * read, a review not yet saved: `rosterUploadBusy`). EVERY way off the page asks it — sign-out, the header logo, a
+ * drawer or About-panel link, the unload question — wired here once, not card by card: wired by the leave sheet
+ * alone, a roster review went without a word (Operations audit, 16 Dec 2026). A third card with work joins HERE.
+ * @returns {boolean}
+ */
+export function workUnsaved() {
+    return alSheetUnsaved() || rosterUploadBusy();
+}
 
 /**
  * The coordinator body, called by operations-boot.js (CSP `script-src 'self'` blocks an inline module
@@ -57,15 +66,16 @@ export function init() {
 
     // Register the service worker UNCONDITIONALLY, before the access gate: a signed-out or non-admin
     // visit returns early below and would otherwise never register or update it.
-    // An update reload waits — asked again at the moment of reloading — for the work a reload loses: a
-    // roster upload REVIEW on screen, a roster PARSE (#rosterType disabled), a document UPLOAD
-    // (`data-uploading`), any WRITE still on its way (`writesInFlight`, which includes one whose outcome
-    // is UNKNOWN and so holds it for good — AUTH_AND_SESSIONS 22), and a Document links check or run,
-    // whose report is the only record of what it did. An Annual Leave sheet check, running or on
-    // screen, holds an UPDATE; a tap waits only for its unsaved answers:
+    // An update reload waits — asked again at the moment of reloading — for the work a reload loses: roster
+    // work at risk (`rosterUploadBusy`: a PDF being read or saved, a review holding anything unsaved), a
+    // document UPLOAD (`data-uploading`), any WRITE still on its way (`writesInFlight`, which includes one
+    // whose outcome is UNKNOWN and so holds it for good — AUTH_AND_SESSIONS 22), and a Document links check
+    // or run, whose report is the only record of what it did. Each is ASKED of the module that owns the
+    // work, never read off its markup, where a renamed class would silently let a reload through — the one
+    // left is the upload cards' `data-uploading`, until doc-upload.js answers for itself. An Annual Leave
+    // sheet check, running or on screen, holds an UPDATE; a tap waits only for its unsaved answers:
     const _opsBusy = () =>
-        !!document.getElementById('rosterReviewSection')?.classList.contains('visible')
-        || !!/** @type {HTMLSelectElement|null} */ (document.getElementById('rosterType'))?.disabled
+        rosterUploadBusy()
         || !!document.querySelector('[data-uploading]')
         || writesInFlight() > 0
         || docLinksRequestInFlight();
@@ -91,9 +101,8 @@ export function init() {
     const currentSession = getSession();
     const currentUser    = currentSession?.name ?? null;
 
-    // The admin-gated reads below go through `withClaimRetry`: just after "Set up accounts" the token
-    // may not carry the `admin` claim yet, and one refresh picks it up.
-
+    // Each card's admin-gated read goes through `withClaimRetry` in that card's own module: just after "Set up
+    // accounts" the token may not carry the `admin` claim yet, and one refresh picks it up.
 
     // ============================================
     // PAGE INIT
@@ -113,8 +122,11 @@ export function init() {
         memberName:  currentUser,
         ...navGatesFor(currentUser),   // the pill gates (auth-policy.js); the page gate above already required the admin role
         onLogoClick: () => openAboutLightbox?.(),
-        onSignOut:   () => signOutAndLeave({ to: './' }), beforeSignOut: askBeforeSignOut(alSheetUnsaved),
+        onSignOut:   () => signOutAndLeave({ to: './' }), beforeSignOut: askBeforeSignOut(workUnsaved),
     });
+    // The other two ways off the page ask it too: a drawer or About-panel link (a phone never shows the browser's own question), and the tab.
+    warnOnUnload(workUnsaved);
+    askBeforeLeavingByDrawer(workUnsaved);
 
     // Each folded section's state on its row (operations-status-chips.js).
     const chips = initStatusChips({ ready: sessionReady,
@@ -221,14 +233,19 @@ export function init() {
         }
         whenHistorySettled(() => followDeepLink(hash, true));
     });
-    // Back to a tab left open: the queue may have grown while it was hidden, and the audit's answer —
-    // gaps and leavers — may be out of date.
+    // Back to a tab left open: the queue may have grown while it was hidden, the audit's answer — gaps and
+    // leavers — may be out of date, new errors may have been logged, and each date chip is a question about
+    // TODAY (operations-status-chips.js), which a page left open overnight answers with yesterday.
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState !== 'visible') return;
         // A REFRESH, not a re-open: the admin may have closed the card. The list and the chip still update.
         initResetRequests({ autoOpen: false });
         authSetup.refresh();
         accountStatus.then(c => c.refresh());
+        // The Error Log quietly: its card stays as the admin left it, open or closed, and its reads are
+        // sequenced, so this cannot paint over a newer one (operations-errors.js, `_loadSeq`).
+        void initErrorLog(errorLogOpts);
+        chips.refresh().catch(() => {});   // each chip logs its own failed read; this only stops an unhandled rejection
     });
 
     // The Needs-attention strip — an index the cards feed; it runs no reads of its own (operations-attention.js).
@@ -236,13 +253,17 @@ export function init() {
         container: document.getElementById('attentionStrip'),
         onJump: (hash) => openDeepLinkedCard(hash),
     });
+    // The Error Log's options, ONE object for its first read and the re-read on a return to the tab, so the two
+    // feed the strip alike (operations-errors.js says why a re-entry without them broke the strip).
+    /** @type {Parameters<typeof initErrorLog>[0]} */
+    const errorLogOpts = { onAttention: (n, extra) => attention.report('errors', n, extra), onWithdraw: () => attention.withdraw('errors') };
 
     // Staff Login Accounts, AFTER the strip exists — not left to timing. The audit feeds the strip only
     // when it ANSWERED (unreported is UNKNOWN, absent reads as nothing to do), and a check that fails
     // after one that answered WITHDRAWS what that one reported.
     const authSetup = initAuthSetup({
-        onAttention: (counts) => { reportLoginAccounts(attention, counts); chips?.accounts(counts); },   // operations-attention.js
-        onWithdraw: () => { withdrawLoginAccounts(attention); chips?.accounts(null); },
+        onAttention: (counts) => { reportLoginAccounts(attention, counts); chips.accounts(counts); },   // operations-attention.js
+        onWithdraw: () => { withdrawLoginAccounts(attention); chips.accounts(null); },
         onRun: () => accountStatus.then(c => c.refresh()),   // a run can reset somebody: their row must not stay "Own"
     });
 
@@ -277,7 +298,7 @@ export function init() {
         });
         if (about) openAboutLightbox = about.open;
 
-        wireHeaderLogo(() => leaveAfterAsking(alSheetUnsaved, () => { window.location.href = './'; }));   // asks first, as the drawer does
+        wireHeaderLogo(() => leaveAfterAsking(workUnsaved, () => { window.location.href = './'; }));   // asks first, as the drawer does
     })();
 
     // ============================================
@@ -289,7 +310,7 @@ export function init() {
     // ============================================
     // ERROR LOG CARD
     // ============================================
-    initErrorLog({ onAttention: (n, extra) => attention.report('errors', n, extra), onWithdraw: () => attention.withdraw('errors') });
+    initErrorLog(errorLogOpts);
     initUsageCard();
     initPageSpeedCard();
 

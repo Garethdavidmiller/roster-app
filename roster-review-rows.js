@@ -24,14 +24,14 @@
  */
 
 import { escapeHtml as esc } from './roster-data.js';
-import { entryControlHtml, entryLeftAsRest } from './roster-entry-control.js';
-import { guardedRowHtml, unreadableTagClass, CHRISTMAS_NOTE } from './roster-review-states.js';
+import { entryControlHtml, entryLeftAsRest, unreadableTag } from './roster-entry-control.js';
+import { guardedRowHtml, CHRISTMAS_NOTE } from './roster-review-states.js';
 
 /**
  * One review row: its classes and its inner HTML.
- * @param {{ key: string, s: any, date: string, dayName: string, dateStr: string,
+ * @param {{ key: string, s: import('./roster-review-states.js').CellState, date: string, dayName: string, dateStr: string,
  *           shiftDisplay: (shift: string, date?: string|null) => string,
- *           manualShiftDisplay: (s: any) => string }} a
+ *           manualShiftDisplay: (s: { manualValue: string|null, manualType?: string|null }, date?: string|null) => string }} a
  *   `key` is `member|date`; `s` that cell's state; `dayName` / `dateStr` how the day is named ("Mon",
  *   "2 Nov"); the two displays draw a value's badge (operations-roster-upload.js).
  * @returns {{ className: string, html: string }}
@@ -39,12 +39,27 @@ import { guardedRowHtml, unreadableTagClass, CHRISTMAS_NOTE } from './roster-rev
 export function reviewRow({ key, s, date, dayName, dateStr, shiftDisplay, manualShiftDisplay }) {
     /** @type {string[]} */
     const cls = ['roster-change-row'];
+    // WHAT THE DAY HOLDS NOW, wearing its badge, dated so a Sunday time reads as RDW on every row (B5).
+    const heldNow = (/** @type {typeof s} */ st) => manualShiftDisplay(st, date);
+    // An UNREADABLE row's tag, and its "couldn't read" tint only while the tag says so: one rule with the
+    // patch that follows every keystroke (`unreadableTag`), so a row redrawn after a refused Save keeps its answer.
+    const tag = unreadableTag(s);
+    const tagHtml = `<span class="roster-act ${tag.cls}">${tag.text}</span>`;
+    // THE SAVED RECORD AN ANSWER REPLACES IS SHOWN, whoever wrote it (O3, 16 Dec 2026): an earlier upload's
+    // entry is what the Calendar shows today, and Save deletes it — it is not only a hand-made one at stake.
+    const savedLine = s.manualId && s.manualValue != null ? `<div class="roster-cb-opt">
+                    <span class="roster-cb-lab">Saved</span>
+                    <span class="roster-cv-manual">${heldNow(s)}</span>
+                </div>` : '';
     if (s.state === 'CONFLICT') cls.push('roster-change-conflict');
     else if (s.state === 'DIFF' || s.state === 'REMOVE_IMPORT') cls.push('roster-change-diff');
     /** @type {string} */ let html;   // every branch below draws one
     if (s.state === 'DIFF') {
         const approved = s.chosen !== false;
         if (!approved) cls.push('is-skipped');
+        // FROM IS WHAT THE DAY HOLDS NOW (O3): an earlier upload's entry when there is one — the row then says
+        // so, as "Back to normal" does — else the base roster's day.
+        const replacesUpload = !!s.manualId && s.manualValue != null;
         html = `
             <button type="button" class="roster-tick${approved ? '' : ' off'}" data-key="${esc(key)}" aria-pressed="${approved}" aria-label="Save this change">${approved ? '✓' : ''}</button>
             <div class="roster-chg-day">
@@ -52,9 +67,10 @@ export function reviewRow({ key, s, date, dayName, dateStr, shiftDisplay, manual
                 <span class="roster-day-date">${dateStr}</span>
             </div>
             <div class="roster-chg-vals">
-                <span class="roster-from-val">${shiftDisplay(s.baseShift)}</span>
+                <span class="roster-from-val">${replacesUpload ? heldNow(s) : shiftDisplay(s.baseShift, date)}</span>
                 <span class="roster-to-val"><span class="roster-arrow" aria-hidden="true">→</span>${shiftDisplay(s.displayShift ?? s.parsedShift, date)}</span>
-                ${s.christmas ? `<span class="roster-remove-note">${CHRISTMAS_NOTE}</span>` : ''}
+                ${s.christmas ? `<span class="roster-remove-note">${CHRISTMAS_NOTE}</span>`
+                    : replacesUpload ? '<span class="roster-remove-note">Replaces an earlier upload’s entry</span>' : ''}
             </div>
             <span class="roster-act act-update">Update</span>`;
     } else if (s.state === 'REMOVE_IMPORT') {
@@ -70,7 +86,7 @@ export function reviewRow({ key, s, date, dayName, dateStr, shiftDisplay, manual
                 <span class="roster-day-date">${dateStr}</span>
             </div>
             <div class="roster-chg-vals">
-                <span class="roster-from-val">${manualShiftDisplay(s)}</span>
+                <span class="roster-from-val">${heldNow(s)}</span>
                 <span class="roster-to-val"><span class="roster-arrow" aria-hidden="true">→</span>${shiftDisplay(s.baseShift, date)}</span>
                 <span class="roster-remove-note">${s.christmas ? CHRISTMAS_NOTE : 'Earlier upload’s entry — this roster shows the normal day'}</span>
             </div>
@@ -78,14 +94,14 @@ export function reviewRow({ key, s, date, dayName, dateStr, shiftDisplay, manual
     } else if (s.state === 'GUARDED') {
         // Said / did / why, plus the rest-day swap question (v24.42) — roster-review-states.js.
         cls.push('roster-change-guarded');
-        html = guardedRowHtml({ key, s, dayName, dateStr, badgeHtml: shiftDisplay(s.parsedShift, date), esc, heldDisplay: manualShiftDisplay });
+        html = guardedRowHtml({ key, s, dayName, dateStr, badgeHtml: shiftDisplay(s.parsedShift, date), esc, heldDisplay: heldNow });
     } else if (s.state === 'UNREADABLE' && s.options) {
         // The two reads disagreed and we know BOTH readings — offer them rather than a dead end (owner, Jul
         // 2026: "there is no way to choose the correct option from the results screen"). Same control as a
         // CONFLICT row, with one difference that matters: there is no safe default here, so it starts on
         // NEITHER. `chosen` stays null until the admin picks, and null writes nothing.
         const picked = typeof s.chosen === 'number' ? s.chosen : -1;
-        if (picked < 0) cls.push('roster-change-unreadable');
+        if (tag.cls === 'act-read') cls.push('roster-change-unreadable');
         html = `
             <div class="roster-choicebox">
                 <div class="roster-cb-day">
@@ -93,12 +109,9 @@ export function reviewRow({ key, s, date, dayName, dateStr, shiftDisplay, manual
                         <span class="roster-day-abbr">${dayName}</span>
                         <span class="roster-day-date">${dateStr}</span>
                     </div>
-                    <span class="roster-act ${unreadableTagClass(s)}">${picked < 0 && s.chosen !== 'entered' ? 'Couldn’t read' : 'Your choice'}</span>
+                    ${tagHtml}
                 </div>
-                ${s.isManual && s.manualValue ? `<div class="roster-cb-opt">
-                    <span class="roster-cb-lab">Saved</span>
-                    <span class="roster-cv-manual">${manualShiftDisplay(s)}</span>
-                </div>` : ''}
+                ${savedLine}
                 <div class="roster-pick" role="group" aria-label="Choose the correct value">
                     ${s.options.map(/** @param {any} o @param {number} i */ (o, i) => `<button type="button" class="roster-choice-btn ${picked === i ? 'is-chosen' : ''}" data-key="${esc(key)}" data-opt="${i}" aria-pressed="${picked === i}">${shiftDisplay(o.display, date)}</button>`).join('')}
                     <button type="button" class="roster-choice-btn roster-choice-btn--skip ${picked < 0 && s.chosen !== 'entered' ? 'is-chosen' : ''}" data-key="${esc(key)}" data-opt="skip" aria-pressed="${picked < 0 && s.chosen !== 'entered'}">Skip</button>
@@ -109,7 +122,8 @@ export function reviewRow({ key, s, date, dayName, dateStr, shiftDisplay, manual
     } else if (s.state === 'UNREADABLE') {
         // No readings to offer: the cell couldn't be parsed. No tick, and nothing is written
         // unless the admin enters the day below (roster-entry-control.js).
-        cls.push('roster-change-unreadable', 'roster-change-row--stacked');
+        if (tag.cls === 'act-read') cls.push('roster-change-unreadable');
+        cls.push('roster-change-row--stacked');
         // The head keeps the ordinary day/value pairing side by side; the ROW becomes a column so the entry
         // control sits underneath at full width. Without the wrapper the row's own flex made the pills a
         // ~90px vertical column (measured on a screenshot; the source reads fine).
@@ -119,7 +133,7 @@ export function reviewRow({ key, s, date, dayName, dateStr, shiftDisplay, manual
                     <span class="roster-day-abbr">${dayName}</span>
                     <span class="roster-day-date">${dateStr}</span>
                 </div>
-                <span class="roster-act ${entryLeftAsRest(s) ? 'act-none' : unreadableTagClass(s)}">${s.chosen === 'entered' && s.entered ? 'Your entry' : entryLeftAsRest(s) ? 'Not recorded' : 'Couldn’t read'}</span>
+                ${tagHtml}
                 <div class="roster-chg-vals">
                     ${shiftDisplay(s.parsedShift)}
                     <span class="roster-remove-note">${s.chosen === 'entered' && s.entered
@@ -127,10 +141,7 @@ export function reviewRow({ key, s, date, dayName, dateStr, shiftDisplay, manual
                         : entryLeftAsRest(s) ? 'a rest day \u2014 nothing is recorded' : 'check the paper roster, or enter it below'}</span>
                 </div>
             </div>
-            ${s.isManual && s.manualValue ? `<div class="roster-cb-opt">
-                <span class="roster-cb-lab">Saved</span>
-                <span class="roster-cv-manual">${manualShiftDisplay(s)}</span>
-            </div>` : ''}
+            ${savedLine}
             <button type="button" class="roster-choice-btn roster-choice-btn--enter ${s.chosen === 'entered' ? 'is-chosen' : ''}${s.draft?.open ? ' is-open' : ''}" data-key="${esc(key)}" data-opt="enter" data-idle="Enter the shift" data-done="Entered — change it" aria-pressed="${s.chosen === 'entered'}">${s.chosen === 'entered' && s.entered ? 'Entered — change it' : 'Enter the shift'}</button>
             ${s.draft?.open ? entryControlHtml(key, s, date) : ''}`;
     } else {
@@ -149,7 +160,7 @@ export function reviewRow({ key, s, date, dayName, dateStr, shiftDisplay, manual
                 </div>
                 <div class="roster-cb-opt">
                     <span class="roster-cb-lab">Saved</span>
-                    <span class="roster-cv-manual${usesPDF ? ' cv-dim' : ''}">${manualShiftDisplay(s)}</span>
+                    <span class="roster-cv-manual${usesPDF ? ' cv-dim' : ''}">${heldNow(s)}</span>
                 </div>
                 <div class="roster-cb-opt">
                     <span class="roster-cb-lab">New roster</span>

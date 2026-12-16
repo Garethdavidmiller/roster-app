@@ -149,3 +149,66 @@ test('a hand upload of an older Huddle does not replace a later one the device k
     noteHuddleUploaded('2026-12-12');
     assert.equal(docDate('huddle'), '2026-12-12');
 });
+
+// ── A CHIP IS TRUE OF NOW, NOT OF THE LOAD (an audit, 16 Dec 2026) ─────────────────────────────────
+// The chips were painted once, as each read answered. An Operations page left open overnight — the installed app
+// resumes it without a reload — went on calling yesterday's Huddle current the next morning, and never showed the one
+// the flow delivered overnight. `refresh()`, which the page calls on a return to the tab, repaints against the clock
+// at once and reads again.
+test('refresh repaints against the clock at once — yesterday\'s Huddle is grey this morning, even if the read fails', async () => {
+    const { doc, els } = fakeDoc();
+    let now = new Date(2026, 11, 15, 20, 0);   // Tue 15 Dec, 20:00
+    let offline = false;
+    /** @param {any} answer */
+    const read = (answer) => async () => { if (offline) throw new Error('offline'); return answer; };
+    const chips = initStatusChips({ ready: Promise.resolve(true), doc, now: () => now,
+        fetchLatest: { huddle: read({ date: '2026-12-15', uploadedBy: 'G. X', storageUrl: 'x' }),
+            circular: read({ date: '2026-12-11', storageUrl: 'x' }), newsletter: read(null) } });
+    await chips.settled;
+    assert.equal(els[DOC_CHIP_IDS.huddle].textContent, 'for Tue 15 Dec');
+    assert.ok(els[DOC_CHIP_IDS.huddle].classes.has('ops-chip--ok'), 'premise: today\'s Huddle is green');
+    now = new Date(2026, 11, 16, 7, 0);       // the next morning, the page left open
+    const warn = console.warn; console.warn = () => {};
+    try {
+        offline = true;                        // every re-read fails: only the repaint itself can change a chip
+        await chips.refresh();
+    } finally { console.warn = warn; }
+    assert.equal(els[DOC_CHIP_IDS.huddle].textContent, 'for Tue 15 Dec', 'a failed re-read keeps the date it heard');
+    assert.ok(!els[DOC_CHIP_IDS.huddle].classes.has('ops-chip--ok'), 'yesterday\'s Huddle was still green the next morning');
+});
+
+test('refresh reads again, and shows the Huddle delivered overnight; a cached answer is still refused', async () => {
+    const { doc, els } = fakeDoc();
+    let now = new Date(2026, 11, 15, 20, 0);
+    /** @type {any} */ let latest = { date: '2026-12-15', storageUrl: 'x' };
+    let reads = 0;
+    const chips = initStatusChips({ ready: Promise.resolve(true), doc, now: () => now,
+        fetchLatest: { huddle: async () => { reads++; return latest; }, circular: async () => null, newsletter: async () => null } });
+    await chips.settled;
+    now = new Date(2026, 11, 16, 7, 0);
+    latest = { date: '2026-12-16', storageUrl: 'x', fromCache: true };
+    await chips.refresh();
+    assert.equal(reads, 2, 'refresh asked the server again');
+    assert.equal(els[DOC_CHIP_IDS.huddle].textContent, 'for Tue 15 Dec', 'the device\'s copy is not the server\'s');
+    latest = { date: '2026-12-16', storageUrl: 'x' };
+    await chips.refresh();
+    assert.equal(els[DOC_CHIP_IDS.huddle].textContent, 'for Wed 16 Dec');
+    assert.ok(els[DOC_CHIP_IDS.huddle].classes.has('ops-chip--ok'));
+});
+
+test('only the read asked last records: an earlier answer landing late cannot step a date back', async () => {
+    const { doc, els } = fakeDoc();
+    const now = new Date(2026, 11, 16, 7, 0);
+    /** @type {Array<(v: any) => void>} */ const land = [];
+    const chips = initStatusChips({ ready: Promise.resolve(true), doc, now: () => now,
+        fetchLatest: { huddle: () => new Promise(r => { land.push(r); }), circular: async () => null, newsletter: async () => null } });
+    const second = chips.refresh();
+    for (let i = 0; i < 10; i++) await Promise.resolve();   // both reads are out
+    assert.equal(land.length, 2, 'premise: two reads are out');
+    land[1]({ date: '2026-12-16', storageUrl: 'x' });   // the later read answers first…
+    await second;
+    land[0]({ date: '2026-12-15', storageUrl: 'x' });   // …and the load's, from before the overnight upload, lands after
+    await chips.settled;
+    assert.equal(els[DOC_CHIP_IDS.huddle].textContent, 'for Wed 16 Dec', 'an older answer painted over the newer one');
+    assert.equal(docDate('huddle'), '2026-12-16');
+});

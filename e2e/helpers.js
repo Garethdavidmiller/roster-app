@@ -207,7 +207,10 @@ export const ROSTER_REVIEW_PARSE = {
     parsed: [{
         memberName: 'G. Miller',
         shifts: {
-            '2026-08-02': 'RD',
+            // A worked time, not RD: this row is PARTLY read (Wed–Fri are questions), so a Sunday REST day over
+            // G. Miller's worked Sunday would itself be a question (owner, 16 Dec 2026). A different worked time keeps
+            // the Sunday the ticked change this fixture's counts are built on.
+            '2026-08-02': '08:00-16:00',
             '2026-08-03': '06:00-14:00',
             '2026-08-04': '13:00-21:00',
             '2026-08-05': 'UNKNOWN|XZ9 GARBLED',

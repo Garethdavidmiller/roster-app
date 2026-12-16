@@ -25,7 +25,8 @@ import { readFileSync } from 'node:fs';
 import { getBaseShift, parseISODate, isSunday, isBankHoliday } from '../roster-data.js';
 import { comparePerson } from '../al-leave-compare.js';
 import { planPerson, dayKey } from '../al-leave-plan.js';
-import { logFields, logLists } from '../al-leave-log.js';
+import { logFields, logLists, oldestKeptLogYear } from '../al-leave-log.js';
+import { oldestSaveableYear } from '../al-leave-plan.js';
 import { manualOverrideId } from '../override-id.js';
 import { buildOverrideWrite } from '../override-utils.js';
 import { SIGNED_OUT_CODE, UNCONFIRMED_CODE } from '../claim-retry.js';
@@ -505,6 +506,19 @@ describe('the upload log', () => {
         cached = false;
         assert.equal(await pruneUploadLogs(2025), 1);
         assert.deepEqual([...server.keys()].sort(), ['alUploads/b', 'alUploads/c']);
+    });
+
+    test('THE PRUNE THE CARD RUNS KEEPS EVERY LOG THE OLDEST SAVEABLE SHEET READS — the first Save of a new year deleted them (audit, 16 Dec 2026)', async () => {
+        // On 10 January 2027 the 2026 sheet can still be saved, and its check reads the 2025 logs, which protect
+        // its first January days. The card prunes with `oldestKeptLogYear`; with the saveable year it lost them.
+        const today = '2027-01-10';
+        for (const [id, year] of [['y2023', 2023], ['y2024', 2024], ['y2025', 2025], ['y2026', 2026], ['y2027', 2027]]) {
+            serverWrite(`alUploads/${id}`, { year });
+        }
+        assert.equal(await pruneUploadLogs(oldestKeptLogYear(today)), 2);
+        assert.deepEqual((await readUploadLogs(oldestSaveableYear(today))).map(l => l.id).sort(), ['y2025', 'y2026'],
+            'everything the oldest saveable sheet’s check reads is still there');
+        assert.deepEqual([...server.keys()].sort(), ['alUploads/y2025', 'alUploads/y2026', 'alUploads/y2027']);
     });
 
     test('a stale-claim refusal retried sends a FRESH batch: the one that was refused cannot commit again (review, 15 Nov 2026)', async () => {
@@ -1087,6 +1101,17 @@ describe('the allowance a Save sets', () => {
         const out = await saveLeavePlans([plan], { uploadId: SAVE_ID });
         assert.deepEqual([...out.refused.keys()], [CEA.name]);
         assert.equal(server.has(KEY), false);
+    });
+
+    test('…but the Save’s own figure met on the FIRST attempt is somebody else’s — another tab’s Save of the same file — and is refused (audit, 16 Dec 2026)', async () => {
+        // The same figure, from the same file, by the same admin: only a RE-RUN may take it for this write landed
+        // with its answer lost. On the first attempt it was set after the check, so the check was wrong.
+        const plan = await allowancePlan(null, false);
+        serverWrite(KEY, { memberName: CEA.name, year: YEAR, allowance: 30, source: 'leave_sheet', fileDigest: DIGEST,
+            setAt: { toMillis: () => ++clock }, setBy: ADMIN });
+        const out = await saveLeavePlans([plan], { uploadId: SAVE_ID });
+        assert.deepEqual(out.allowancesRefused, [CEA.name]);
+        assert.deepEqual(out.allowancesSet, []);
     });
 
     test('a set that landed with its answer lost is its own on the re-run, not refused', async () => {

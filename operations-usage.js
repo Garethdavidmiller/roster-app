@@ -9,7 +9,7 @@
 import { sessionReady } from './session.js';
 import { withClaimRetry, getUsageStats, getSignInStats } from './firebase-client.js';
 import { escapeHtml } from './roster-data.js';
-import { PRIVACY_FOOTER, PAGE_META, OPEN_META, staffPageIds, withEveryStaffPage, _cardLoadError, _monthToggle, _usageMonthLabel } from './operations-reports.js';
+import { PRIVACY_FOOTER, PAGE_META, OPEN_META, metaFor, reportHeading, staffPageIds, withEveryStaffPage, cardLoadError, monthToggle, monthLabel } from './operations-reports.js';
 
 // ============================================
 // USAGE CARD
@@ -40,13 +40,13 @@ async function initUsageCard() {
         // another word on the other read as two measures. Last month's full figure sits beside this month's,
         // named by its month so it cannot be confused with "last 30 days": early in a month it is the only
         // thing that says whether a small number is small. Absent when there is no last month on record.
-        content.appendChild(_sectionHeading('\u{1F465}', 'Roster in use — member-devices'));
+        content.appendChild(reportHeading(3, '\u{1F465}', 'Roster in use — member-devices'));
         const prevMonthCount = Number((stats.monthsHistory || {})[stats.prevMonth]) || 0;
         const accounts = document.createElement('div');
         accounts.className = 'usage-stats';
         accounts.append(_stat(stats.accountsThisMonth, 'this month'));
         if (prevMonthCount) {
-            const prev = _stat(prevMonthCount, `in ${_monthName(stats.prevMonth)}`);
+            const prev = _stat(prevMonthCount, `in ${monthLabel(stats.prevMonth, { year: false })}`);
             prev.classList.add('usage-stat--context');
             accounts.appendChild(prev);
         }
@@ -67,11 +67,11 @@ async function initUsageCard() {
 
         // Which ADDRESS is each account on — the migration picture while the app is served
         // from both myb-roster.web.app and the GitHub Pages mirror.
-        _appendOriginSection(content, stats.origins || []);
+        _appendOriginSection(content, stats.origins ?? null);
 
         // Page popularity — This month / Last month toggle (trend; stable early in a month).
         /** @type {'this'|'last'} */ let popActive = 'this';
-        const heading = _sectionHeading('\u{1F440}', 'Page popularity', true);
+        const heading = reportHeading(3, '\u{1F440}', 'Page popularity', { rule: true });
         const headingText = /** @type {HTMLElement} */ (heading.lastElementChild);
         const popBody = document.createElement('div');
 
@@ -83,7 +83,7 @@ async function initUsageCard() {
             const list = document.createElement('div');
             list.className = 'usage-bars';
             items.forEach(({ page, count }) => {
-                const meta  = Object.hasOwn(metaMap, page) ? metaMap[page] : null;   // own entries only
+                const meta  = metaFor(metaMap, page);
                 const emoji = meta ? meta.emoji : '📄';
                 // Known labels are static/safe; an unknown page key (a tampered client
                 // could write one) is escaped before it reaches innerHTML.
@@ -115,13 +115,13 @@ async function initUsageCard() {
             // Split the shared counts map: page views vs document/guide opens.
             // THIS month lists every page open to staff, at 0 where nobody has opened it yet (owner, 28 Nov 2026); last
             // month is left as it was counted — a page that opened since had no month to be quiet in.
-            const viewed = all.filter(c => !OPEN_META[c.page]);
+            const viewed = all.filter(c => !metaFor(OPEN_META, c.page));
             const counts = popActive === 'this' ? withEveryStaffPage(viewed, staffPageIds()) : viewed;
-            const opens  = all.filter(c => OPEN_META[c.page]);
+            const opens  = all.filter(c => metaFor(OPEN_META, c.page));
             // Emoji + label on every section heading, one pattern, so the sections read as a sequence rather
             // than a pile. NOT \u{1F4CA} — that is the Usage card's OWN header icon, and a section should not
             // wear its parent's identity. \u{1F440} says what the number is: what gets looked at.
-            headingText.textContent = `Page popularity — ${_usageMonthLabel(month)}`;
+            headingText.textContent = `Page popularity — ${monthLabel(month)}`;
             popBody.innerHTML = '';
             // Only LAST month can be empty: this month always lists every page open to staff, at 0 or more.
             if (!counts.length && !opens.length) {
@@ -136,15 +136,12 @@ async function initUsageCard() {
             if (counts.length) popBody.appendChild(_bars(counts, PAGE_META, scaleMax));
             if (opens.length) {
                 // One rank down — the opens share Page popularity's month and its scale.
-                const openLbl = document.createElement('h4');
-                openLbl.className = 'speed-subhead speed-subhead--sub speed-subhead--rule';
-                openLbl.innerHTML = '<span aria-hidden="true">\u{1F4C4}</span> <span>Documents &amp; guides — opens</span>';
-                popBody.appendChild(openLbl);
+                popBody.appendChild(reportHeading(4, '\u{1F4C4}', 'Documents & guides — opens', { rule: true }));
                 popBody.appendChild(_bars(opens, OPEN_META, scaleMax));
             }
         };
 
-        const popToggle = _monthToggle((which) => { popActive = which; renderPop(); });
+        const popToggle = monthToggle((which) => { popActive = which; renderPop(); });
 
         // Heading FIRST, then its toggle: the other way round, the "This month / Last month" buttons sat
         // above the only text that says what they filter, and read as controlling the section before them.
@@ -160,30 +157,10 @@ async function initUsageCard() {
 
     } catch (e) {
         console.error('[Usage]', e);
-        _cardLoadError(content, 'Couldn’t load usage — check your connection.', initUsageCard);
+        cardLoadError(content, 'Couldn’t load usage — check your connection.', initUsageCard);
     } finally {
         content.removeAttribute('aria-busy');
     }
-}
-
-/**
- * A section heading: an `h3` under the card's `h2`, the same class the App Speed card's sections wear, so the
- * two reporting cards share one rank and one look, and a screen-reader user can move between the sections of
- * the longest card on the page. The label is its own span, so a heading that changes (the month) can be
- * re-written without re-parsing HTML.
- * @param {string} emoji @param {string} label @param {boolean} [rule] a divider above — every section but the first
- * @returns {HTMLHeadingElement}
- */
-function _sectionHeading(emoji, label, rule = false) {
-    const h = document.createElement('h3');
-    h.className = 'speed-subhead' + (rule ? ' speed-subhead--rule' : '');
-    const icon = document.createElement('span');
-    icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = emoji;
-    const text = document.createElement('span');
-    text.textContent = label;
-    h.append(icon, text);
-    return h;
 }
 
 /**
@@ -203,13 +180,6 @@ function _stat(num, label) {
     l.textContent = label;
     box.append(n, l);
     return box;
-}
-
-/** "September" for '2026-09' — the month alone, for a line too narrow for the year. @param {string} ym */
-function _monthName(ym) {
-    const [y, m] = String(ym).split('-').map(Number);
-    if (!y || !m) return ym;
-    return new Date(y, m - 1, 1).toLocaleString('en-GB', { month: 'long' });
 }
 
 /** Short labels for the addresses the app is served from, each with the text that says what it
@@ -246,7 +216,7 @@ const originMeta = (origin) => (Object.hasOwn(ORIGIN_META, origin) ? ORIGIN_META
  * the caveat load-bearing rather than boilerplate.
  *
  * @param {HTMLElement} content
- * @param {Array<{origin:string,accounts:number,installed:number}>} rows
+ * @param {Array<{origin:string,accounts:number,installed:number}>|null} rows  null: the read failed, said as such
  */
 function _appendOriginSection(content, rows) {
     // Its own wrapper, headed like every section after the first: a rule ABOVE the heading, so one divider
@@ -255,8 +225,18 @@ function _appendOriginSection(content, rows) {
     sec.className = 'usage-origins';
     content.appendChild(sec);
 
-    sec.appendChild(_sectionHeading('\u{1F6A6}', 'Which address staff are on', true));
+    sec.appendChild(reportHeading(3, '\u{1F6A6}', 'Which address staff are on', { rule: true }));
 
+    if (!rows) {
+        // The addresses alone could not be read (analytics-client.js → `getUsageStats`): said, never drawn as
+        // "no opens", which would be a figure the server never gave. The sections above it did load.
+        const failed = document.createElement('p');
+        failed.className = 'usage-empty';
+        failed.textContent = 'Couldn’t load which address staff are on. The rest of this card loaded: '
+            + 'reload the page to try this part again.';
+        sec.appendChild(failed);
+        return;
+    }
     if (!rows.length) {
         const empty = document.createElement('p');
         empty.className = 'usage-empty';
@@ -329,13 +309,12 @@ function _appendOriginSection(content, rows) {
     // The KEY. Built from the rows actually SHOWN, in bar order, one line each — so it
     // never names an address nobody is on, and the eye can map each line back onto its bar. A
     // run-on sentence ("web.app is X, GitHub Pages is Y") is the shape that cannot be mapped back.
+    // One line per row with no check for a repeat: `summariseOrigins` (usage-stats.js) already folds every
+    // address it does not name into the single `other` row, so no two rows share an entry here.
     const key  = document.createElement('ul');
-    const seen = new Set();
     key.className = 'usage-origin-addr';
     rows.forEach(({ origin }) => {
         const meta = originMeta(origin);
-        if (seen.has(meta.label)) return;
-        seen.add(meta.label);
         const li = document.createElement('li');
         const name = document.createElement('b');
         name.textContent = meta.label;
@@ -369,7 +348,7 @@ function _appendOriginSection(content, rows) {
  * Runs detached and swallows its own failure: it is a second network call (a Cloud Function, not
  * Firestore) hanging off a card that already has everything else it needs. A slow or failed call
  * must degrade to "this section is absent", never to a failed Usage card — so this is intentionally
- * NOT awaited by initUsageCard and never calls _cardLoadError.
+ * NOT awaited by initUsageCard and never calls cardLoadError.
  *
  * @param {HTMLElement} content
  * @returns {void}
@@ -382,7 +361,7 @@ function _appendSignInSection(content) {
     // It holds its place from the start: the heading and three boxes with a dash, and the figures land in
     // them. A failure still removes the whole section, which is rare and is the jump this cannot avoid.
     wrap.setAttribute('aria-busy', 'true');
-    wrap.appendChild(_sectionHeading('\u{1F511}', 'Accounts that have signed in', true));
+    wrap.appendChild(reportHeading(3, '\u{1F511}', 'Accounts that have signed in', { rule: true }));
     const nums = document.createElement('div');
     nums.className = 'usage-stats';
     // Labels are terse ("last 30 days", not "in the last 30 days"): at 375px the longer form wrapped to three

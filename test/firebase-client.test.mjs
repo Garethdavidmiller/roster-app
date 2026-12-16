@@ -793,7 +793,9 @@ describe('the Usage read', () => {
         const u = await fc.getUsageStats();
         await settle();
         assert.equal(u.accountsThisMonth, 3);
-        assert.deepEqual(u.origins, []);
+        // The addresses alone are unknown — null, which the card says it could not load (operations-usage.js) — never
+        // the empty list it once was, which the card drew as "No opens recorded yet" (Operations audit, 16 Dec 2026).
+        assert.equal(u.origins, null);
     });
 });
 

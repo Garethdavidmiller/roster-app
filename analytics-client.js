@@ -306,7 +306,7 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
     /**
      * Read the usage figures for the Operations "Usage" card (admin-only). Also prunes daily buckets outside
      * the retention window, fire-and-forget, so the rolling doc stays bounded.
-     * @returns {Promise<{ month: string, prevMonth: string, pageCounts: Array<{page: string, count: number}>, prevPageCounts: Array<{page: string, count: number}>, accountsThisMonth: number, accountsLast30: number, monthsHistory: Record<string, number>, origins: Array<{origin: string, accounts: number, installed: number}> }>}
+     * @returns {Promise<{ month: string, prevMonth: string, pageCounts: Array<{page: string, count: number}>, prevPageCounts: Array<{page: string, count: number}>, accountsThisMonth: number, accountsLast30: number, monthsHistory: Record<string, number>, origins: Array<{origin: string, accounts: number, installed: number}>|null }>}
      */
     async function getUsageStats() {
         const now = new Date();   // what the card SHOWS — the prunes below never read it
@@ -316,15 +316,24 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
             getDoc(doc(db, collections.analytics, `pv_${m}`)),
             getDoc(doc(db, collections.analytics, `pv_${pm}`)),
             getDoc(doc(db, collections.analytics, 'activeAccounts')),
-            // Missing until the first write after v19.23 — an absent doc is the empty picture, not an error.
-            getDoc(doc(db, collections.analytics, 'origins')).catch(() => null),
+            // An ABSENT document is the empty picture: `getDoc` RESOLVES for one, with `exists()` false, and
+            // `originDaily` below reads that as no rows. A read that FAILED is not "none": it is `origins: null`,
+            // which the card draws as its own "Couldn't load" — never "No opens recorded yet", the answer the
+            // server never gave, on the section that is the evidence for retiring an address (Operations audit,
+            // 16 Dec 2026). The rest of the card still loads: its figures came back. A REFUSAL still rejects,
+            // so `withClaimRetry` sees it and renews the claim, as for the three reads beside it.
+            getDoc(doc(db, collections.analytics, 'origins')).catch((/** @type {{ code?: string }|null} */ e) => {
+                if (e?.code === 'permission-denied') throw e;
+                console.warn('[usage] the addresses read failed:', e?.code ?? e);
+                return null;
+            }),
             pruneClock(),
         ]);
         const pruneAt = serverNow === null ? null : new Date(serverNow);   // no server time, no prune (the header)
         // Origins too: a CACHED copy is not an absent document but an offline device, whose every figure
         // here is as old as that copy — so it fails the card rather than reading "No opens recorded yet".
         // Before the prunes below, so neither works from the cache's copy.
-        for (const snap of [pvSnap, pvPrevSnap, aaSnap, orgSnap]) refuseCachedRead(snap);
+        for (const snap of [pvSnap, pvPrevSnap, aaSnap, orgSnap]) refuseCachedRead(snap);   // a failed origins read is null: passed through
         const pv = pvSnap.exists() ? /** @type {import('firebase/firestore').DocumentData} */ (pvSnap.data()) : { counts: {} };
         const pvPrev = pvPrevSnap.exists() ? /** @type {import('firebase/firestore').DocumentData} */ (pvPrevSnap.data()) : { counts: {} };
         const aa = aaSnap.exists() ? /** @type {import('firebase/firestore').DocumentData} */ (aaSnap.data()) : { months: {}, daily: {} };
@@ -345,7 +354,7 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
 
         // Same prune for the per-address counters, on the same terms (FieldPath, never a dotted string —
         // an origin key contains hyphens AND a `|`, so a dotted path would throw synchronously).
-        const originDaily = (orgSnap && orgSnap.exists() ? /** @type {import('firebase/firestore').DocumentData} */ (orgSnap.data()).daily : null) || {};
+        const originDaily = (orgSnap?.exists() ? /** @type {import('firebase/firestore').DocumentData} */ (orgSnap.data()).daily : null) || {};
         try {
             const staleO = pruneAt ? staleOriginKeys(originDaily, pruneAt) : [];
             if (staleO.length) {
@@ -364,7 +373,7 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
             accountsThisMonth: Number((aa.months || {})[m]) || 0,
             accountsLast30: sumDailyWindow(daily, now),
             monthsHistory: aa.months || {},
-            origins: summariseOrigins(originDaily, now),
+            origins: orgSnap ? summariseOrigins(originDaily, now) : null,   // null: the read failed (above)
         };
     }
 

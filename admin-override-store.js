@@ -36,7 +36,7 @@ import { sessionReady } from './session.js';
 import { manualOverrideId } from './override-id.js';
 import { withOutrankedManualCopies } from './override-utils.js';
 import { sameOverrideRecord, overrideFromSnapshot } from './override-compare.js';
-import { unconfirmedWriteLine, failureAdvice } from './claim-retry.js';
+import { unconfirmedWriteLine, failureAdvice, NO_SERVER_CODES as NO_SERVER } from './claim-retry.js';
 import { emptyCoverage, withMember, withAll, hasAuthorityFor, coversEveryone, replaceMemberSlice, mergeCappedRead } from './admin-override-coverage.js';
 import { ADMIN_YEARS } from './al-allowance-read.js';
 import { retryButtonHtml } from './admin-period-dates.js';
@@ -495,8 +495,6 @@ export async function deleteIfUnchanged(items) {
 // attempt landed. Likewise when this device's earlier saves are still queued: the held batch joins behind
 // them, in order.
 
-/** How a transaction ends when it never reached the server — asked with an error's code, which may be missing. @type {Set<string|undefined>} */
-const NO_SERVER = new Set(['unavailable', 'deadline-exceeded']);
 
 /**
  * Commit an ordinary save of days: checked in ONE transaction when the server is reachable, held as a batch
