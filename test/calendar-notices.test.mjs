@@ -1697,35 +1697,43 @@ describe('14 · where storage will not keep a flag, no notice opens — and arch
     });
 });
 
-describe('15 · the GitHub Pages copy closes in January: only on the mirror, SECOND behind the timetable notice, 9 Dec – 31 Jan', () => {
+describe('15 · the GitHub Pages copy closes at the end of Thursday 17 December: only on the mirror, first, on EVERY Calendar load on the 16th and 17th', () => {
     // Owner, 26 Nov 2026: "a sequential app notice on calendar" for those still on the GitHub Pages copy — reinstall
-    // from the main address, and how to move their pay data. RE-POSTED 9 Dec 2026 on a new key, with the closing month:
-    // "restarted second in the queue behind the timetable notice … warning them that it will close in January". Organised
-    // by what a wrong answer costs: shown on the main address it tells somebody already there to move; missing a desk or
-    // the installed app on the mirror misses the stragglers it is for; sharing a visit breaks one-at-a-time; flagged where
-    // refused, that device never sees it; and on the old key, everyone who closed the first post would never see it.
+    // from the main address, and how to move their pay data. Re-posted 9 Dec 2026 with the closing month (January). 16
+    // Dec 2026: "replace that with a warning that this version of the app will close tomorrow with how to migrate along
+    // with their pay data. The tomorrow part needs to add a sense of urgency"; asked whether it really closes: "Yes, close
+    // 17 Dec"; then "The app notice must appear every calendar open today for those affected". Organised by what a wrong
+    // answer costs: shown on the main address it tells somebody already there to move; missing a desk or the installed
+    // app on the mirror misses the stragglers it is for; marked seen by a close, it stops coming before they have moved;
+    // "tomorrow" on the Thursday is false; on an old key, everyone who closed the January notice would never see it.
     const MV   = /** @type {{ overlay: string, audience: string, follows: string|null, followsInstall: string|null, starts: number|null }} */ (NOTICES.find(n => n.overlay === 'moveNoticeLb'));
     const SOON = /** @type {{ overlay: string }} */ (NOTICES.find(n => n.overlay === 'timetableSoonNoticeLb'));
     const INST = /** @type {{ overlay: string }} */ (NOTICES.find(n => n.overlay === 'installNoticeLb'));
     const DONE = DONE_KEY_OF(MV);
     const IIFE = IIFE_OF('moveNoticeLb');
-    const NOV_27 = new Date(2026, 11, 16, 9, 0).getTime();   // the timetable notices over: this one's turn
+    const at = (/** @type {number} */ day, h = 9, m = 0) => mock.timers.setTime(new Date(2026, 11, day, h, m).getTime());
     const opened = () => /** @type {any} */ (_openedViaHelper.find(lb => lb._cfg.overlay.id === MV.overlay));
-    /** The October notices ended (the timetable notices are over by the day these tests run on). */
+    /** The October notices ended (the timetable notices are over by the days these tests run on). */
     const AFTER_TIMETABLE = { [OCT_TIMETABLE_KEY]: '1', [OCT_YTD_KEY]: '1' };
+    const WORDS = ['moveNoticeTitle', 'moveNoticeWhen', 'moveNoticeAfter'];
     const ON_MIRROR = { accessType: /** @type {const} */ ('named'), mirror: true, route: null, store: AFTER_TIMETABLE,
-                        present: [MV.overlay, 'moveNoticeGo', 'moveNoticePay'] };
+                        present: [MV.overlay, 'moveNoticeGo', 'moveNoticePay', ...WORDS] };
+    /** Every end by the real clock (the harness's default ends only October's). */
+    const byTheClock = (/** @type {string} */ day, /** @type {number} */ days) => Date.now() >= new Date(day).getTime() + days * 86_400_000;
+    const title = () => _els.get('moveNoticeTitle')?.textContent;
 
-    test('in the matrix, members only, a NEW key, no snooze, 9 December to the end of 31 January, waiting for nobody', () => {
+    test('in the matrix, members only, a NEW key that no answer sets, 16 December to the end of 17 December, waiting for nobody', () => {
         assert.ok(MV, 'found by the same pattern as every other notice');
         assert.equal(MV.audience, 'members');
-        assert.equal(DONE, 'myb_notice_mirror_closing_2026_done', 'a re-post on the first post\'s key reaches nobody who closed it');
-        assert.doesNotMatch(IIFE, /myb_notice_move_to_main_2026_done/);
-        assert.doesNotMatch(IIFE, /SNOOZE_KEY/, 'a one-off declares no snooze');
-        assert.equal(MV.starts, new Date(2026, 11, 9).getTime(), 'STARTS is its posting day, read from the source');
-        assert.match(IIFE, /const LAST_DAY\s*=\s*'31 Jan 2027'/);
-        assert.match(IIFE, /isNoticeExpired\(LAST_DAY, 1\)/);
-        assert.equal(MV.follows, null, 'second in the queue by its WIRING, never by waiting for an answer');
+        assert.equal(DONE, 'myb_notice_mirror_closes_17dec_2026_done', 'a new notice on the January notice\'s key reaches nobody who closed it');
+        assert.doesNotMatch(IIFE, /myb_notice_move_to_main_2026_done|myb_notice_mirror_closing_2026_done/);
+        assert.doesNotMatch(IIFE, /SNOOZE_KEY/, 'no snooze');
+        assert.equal(MV.starts, new Date(2026, 11, 16).getTime(), 'STARTS is its posting day, read from the source');
+        assert.match(IIFE, /const LAST_DAY\s*=\s*'17 Dec 2026'/);
+        assert.match(IIFE, /isNoticeExpired\(LAST_DAY, 1\)\) \{ lsSet\(DONE_KEY, '1'\); return; \}/, '\'1\' once its days are over');
+        assert.match(IIFE, /if \(lsGet\(DONE_KEY\) === '1'\) return;/, 'the seeders\' flag, and its end, keep it shut');
+        assert.equal((IIFE.match(/lsSet\(/g) ?? []).length, 1, 'the one write is the end\'s: no answer marks it seen');
+        assert.equal(MV.follows, null, 'first in the queue by its WIRING, never by waiting for an answer');
         assert.equal(MV.followsInstall, null);
         assert.match(IIFE, /onPagesMirror\(\)/, 'the mirror is asked on every device, not through installRoute()');
     });
@@ -1737,28 +1745,32 @@ describe('15 · the GitHub Pages copy closes in January: only on the mirror, SEC
         assert.ok(at < order.indexOf(SOON.overlay) && at < order.indexOf(INST.overlay), 'ahead of the old timetable notice and the install notice');
     });
 
-    test('on a mirror phone with nothing answered: the timetable notice first, this one the next load', async () => {
-        // Every notice drawn, and every end by the real clock (the harness's default ends only October's).
-        const byTheClock = (/** @type {string} */ day, /** @type {number} */ days) => Date.now() >= new Date(day).getTime() + days * 86_400_000;
+    test('the words of each day, whatever the hour: "closes tomorrow" on the 16th, "closes today" on the 17th', async () => {
+        const { mirrorClosingWords, MIRROR_CLOSES } = await import('../mirror-move-words.js');
+        assert.equal(MIRROR_CLOSES.getTime(), new Date(2026, 11, 18).getTime(), 'local midnight starting Friday 18 December');
+        for (const [h, m] of [[0, 0], [9, 0], [23, 59]]) {
+            assert.deepEqual(mirrorClosingWords(new Date(2026, 11, 16, h, m).getTime()),
+                { title: 'This copy of the app closes tomorrow', closes: 'tomorrow, Thursday 17 December', after: 'Friday' }, `16 Dec ${h}:${m}`);
+            assert.deepEqual(mirrorClosingWords(new Date(2026, 11, 17, h, m).getTime()),
+                { title: 'This copy of the app closes today', closes: 'at the end of today, Thursday 17 December', after: 'tomorrow' }, `17 Dec ${h}:${m}`);
+        }
+        // Never offered before the 16th: it names the date there, never a "tomorrow" that is not.
+        assert.doesNotMatch(JSON.stringify(mirrorClosingWords(new Date(2026, 11, 15, 9).getTime())), /tomorrow|today/);
+    });
+
+    test('on a mirror phone with nothing answered, on the 16th and on the 17th: this notice first, the only one that load', async () => {
         const opens = () => _openedViaHelper.map(lb => lb._cfg.overlay.id);
-        for (const [day, first] of /** @type {const} */ ([[10, 'timetableCountdownNoticeLb'], [14, 'timetableLaunchNoticeLb']])) {
-            const phone = { ...ON_MIRROR, route: /** @type {any} */ ({ how: 'menu', mirror: true }), present: undefined, expired: byTheClock };
-            mock.timers.setTime(new Date(2026, 11, day, 9, 0).getTime());
-            await wire({ ...phone, store: {} });
+        for (const day of [16, 17]) {
+            at(day);
+            await wire({ ...ON_MIRROR, route: /** @type {any} */ ({ how: 'menu', mirror: true }), present: undefined, expired: byTheClock, store: {} });
             _oneScreen = true;
             await settleAccess();
-            assert.deepEqual(opens(), [first], `${day} Dec: the timetable notice alone`);
-            const timetableDone = first === 'timetableLaunchNoticeLb' ? { myb_notice_timetable_launch_2026_done: '1' }
-                : { myb_notice_timetable_countdown_daily_2026_done: `2026-12-${day}`, [DONE_KEY_OF(SOON)]: '1' };
-            await wire({ ...phone, store: timetableDone });
-            _oneScreen = true;
-            await settleAccess();
-            assert.deepEqual(opens(), [MV.overlay], `${day} Dec: then this one, ahead of the install notice`);
+            assert.deepEqual(opens(), [MV.overlay], `${day} Dec: ahead of the install notice and every other notice owed`);
         }
     });
 
     test('on the mirror it opens on a desk, in the installed app and in a phone browser after the install notice', async () => {
-        mock.timers.setTime(NOV_27);
+        at(16);
         for (const [what, route, extra] of /** @type {const} */ ([
             ['a desk', null, {}],
             ['the installed app', null, {}],
@@ -1772,53 +1784,85 @@ describe('15 · the GitHub Pages copy closes in January: only on the mirror, SEC
     });
 
     test('on the main address it never opens — and nothing is flagged', async () => {
-        mock.timers.setTime(NOV_27);
+        at(16);
         await wire({ ...ON_MIRROR, mirror: false });
         await settleAccess();
         assert.equal(opened(), undefined, 'it told somebody already on the main address to move');
         assert.ok(!_writes.some(([k]) => k === DONE), 'refused, so left unflagged');
     });
 
-    test('a member who closed the first post (26 November) is told again', async () => {
-        mock.timers.setTime(NOV_27);
-        await wire({ ...ON_MIRROR, store: { ...AFTER_TIMETABLE, myb_notice_move_to_main_2026_done: '1' } });
+    test('a member who closed the January notice, or the first post (26 November), is told', async () => {
+        at(16);
+        await wire({ ...ON_MIRROR, store: { ...AFTER_TIMETABLE, myb_notice_move_to_main_2026_done: '1', myb_notice_mirror_closing_2026_done: '1' } });
         await settleAccess();
         assert.ok(opened());
     });
 
-    test('after 31 January it is flagged unseen; before 9 December nothing is offered', async () => {
-        mock.timers.setTime(new Date(2027, 1, 1, 0, 1).getTime());
-        await wire({ ...ON_MIRROR, expired: (/** @type {string} */ day, /** @type {number} */ days) => day === '31 Jan 2027' && days === 1 });
+    // EVERY CALENDAR LOAD (owner, 16 Dec 2026: "The app notice must appear every calendar open today for those affected").
+    test('EVERY LOAD, on Wednesday the 16th and Thursday the 17th: closed or followed, it opens again on the next load — nothing is marked seen', async () => {
+        for (const [day, words] of /** @type {const} */ ([
+            [16, ['This copy of the app closes tomorrow', 'tomorrow, Thursday 17 December', 'Friday']],
+            [17, ['This copy of the app closes today', 'at the end of today, Thursday 17 December', 'tomorrow']]])) {
+            for (const [h, how] of /** @type {const} */ ([[7, 'close'], [12, 'link'], [22, 'close']])) {
+                at(day, h);
+                await wire(ON_MIRROR);
+                await settleAccess();
+                const lb = opened();
+                assert.ok(lb, `${day} Dec ${h}:00: it opens again`);
+                lb._cfg.onOpen();
+                assert.deepEqual([title(), _els.get('moveNoticeWhen')?.textContent, _els.get('moveNoticeAfter')?.textContent], words, `${day} Dec: the day's words`);
+                if (how === 'close') lb._cfg.onClose();
+                else _listeners.get('moveNoticeGo:click')?.({ type: 'click', button: 0 });
+                assert.deepEqual(_writes, [], `${day} Dec ${h}:00: a ${how} marks nothing seen`);
+            }
+        }
+    });
+
+    test('from Friday the 18th it is flagged unseen (the mirror opens no app by then); before the 16th nothing is offered', async () => {
+        at(18, 0, 1);
+        await wire({ ...ON_MIRROR, expired: byTheClock });
         await settleAccess();
         assert.equal(opened(), undefined);
         assert.deepEqual(_writes.filter(([k]) => k === DONE), [[DONE, '1']]);
-        mock.timers.setTime(new Date(2026, 11, 8, 23, 59).getTime());
-        await wire(ON_MIRROR);
+        at(18, 9);
+        await wire({ ...ON_MIRROR, store: { ...AFTER_TIMETABLE, [DONE]: '1' }, expired: byTheClock });
+        await settleAccess();
+        assert.equal(opened(), undefined, 'and not again');
+        at(17, 23, 59);
+        await wire({ ...ON_MIRROR, expired: byTheClock });
+        await settleAccess();
+        assert.ok(opened(), 'still offered in the last minute of the Thursday');
+        at(15, 23, 59);
+        await wire({ ...ON_MIRROR, expired: byTheClock });
+        await settleAccess();
+        assert.equal(opened(), undefined);
+        assert.deepEqual(_writes, [], 'not flagged before its start');
+    });
+
+    test('the browser suites\' seeders keep it shut with \'1\', so it opens over no other journey at the mirror', async () => {
+        at(16);
+        await wire({ ...ON_MIRROR, store: { ...AFTER_TIMETABLE, [DONE]: '1' } });
         await settleAccess();
         assert.equal(opened(), undefined);
     });
 
-    test('every dismissal marks it done; it is archived on OPEN, and its link replaces the notice\'s history entry', async () => {
-        mock.timers.setTime(NOV_27);
+    test('it is archived on OPEN, and its link replaces the notice\'s history entry', async () => {
+        at(16);
         await wire(ON_MIRROR);
         await settleAccess();
         const lb = opened();
         assert.ok(lb);
-        const click = { type: 'click', button: 0 };
-        _listeners.get('moveNoticeGo:click')?.(click);
-        assert.deepEqual(_writes, [[DONE, '1']], 'the link marks it done before the page is left');
+        _listeners.get('moveNoticeGo:click')?.({ type: 'click', button: 0 });
         assert.equal(_followed.length, 1);
         assert.equal(_followed[0].lb, lb);
-        _writes = [];
-        lb._cfg.onClose();
-        assert.deepEqual(_writes, [[DONE, '1']], 'so does a close');
         lb._cfg.onOpen();
         const filed = _archived.find(n => n.id === 'mirror-closing-2026');
-        assert.ok(filed, 'archived on OPEN, before the link takes the member to the other address');
+        assert.ok(filed, 'archived on OPEN, before the link takes the member to the other address — the January record\'s id, so it replaces it');
         assert.equal(filed.section, 'General');
-        assert.equal(filed.date, '9 Dec 2026');
-        assert.match(filed.title + filed.body, /closes in January 2027/, 'the closing month, a date that stays true');
-        assert.doesNotMatch(filed.title + filed.body, /\bsoon\b|will close|before then/i, 'the record says what stays true after it closes');
+        assert.equal(filed.date, '16 Dec 2026');
+        assert.equal(filed.title, 'The app’s old address closes on 17 December 2026');
+        assert.match(filed.body, /^The copy of Marylebone Roster at garethdavidmiller\.github\.io closes on 17 December 2026\. Marylebone Roster’s main address is myb-roster\.web\.app\./);
+        assert.doesNotMatch(filed.title + filed.body, /\bsoon\b|tomorrow|today|closed|January|will close|before then/i, 'a date, not a tense: true whenever App Notices is read');
     });
 
     // PAY WORDS ONLY WHERE THE PAY PAGE PRICES THE MEMBER (external review of v26.92), as the install notice does: a
@@ -1826,7 +1870,7 @@ describe('15 · the GitHub Pages copy closes in January: only on the mirror, SEC
     test('a member the Pay page does not price is told nothing about moving pay figures — on screen or in App Notices', async () => {
         const notPriced = teamMembers.find(m => !m.hidden && !payCalcFor({ name: m.name }))?.name;
         assert.ok(notPriced, 'precondition: the roster has somebody the Pay page does not price');
-        mock.timers.setTime(NOV_27);
+        at(16);
         await wire({ ...ON_MIRROR, session: { name: notPriced } });
         await settleAccess();
         opened()._cfg.onOpen();
@@ -1836,11 +1880,11 @@ describe('15 · the GitHub Pages copy closes in January: only on the mirror, SEC
         assert.match(filed.body, /myb-roster\.web\.app/);
     });
 
-    // A COPY FILED UNDER THE OLD WORDS IS CORRECTED FOR ITS READER (review of v26.94). Before v26.94 every reader's
-    // record carried the pay paragraph, and `moveRecord(pay)` reached only copies filed after it. The words depend on
-    // who reads, and a front-door sign-in has no session at wiring time, so the correction waits for access — and for
-    // a member it can name. It runs whether or not the notice is still due (its done flag set here), as the record
-    // outlives the notice.
+    // A COPY FILED UNDER THE OLD WORDS IS CORRECTED FOR ITS READER (review of v26.94): the words depend on who reads, and
+    // a front-door sign-in has no session at wiring time, so the correction waits for access — and for a member it can
+    // name. It runs whether or not the notice is still due, as the record outlives the notice. The closing record is
+    // corrected under BOTH dates it has been filed with — the January notice's 9 December copy said "closes in January
+    // 2027" — because `reviseArchivedNotice` matches the id AND the date.
     test('an archived copy is revised to this reader\'s words once access is decided — never before, never for nobody', async () => {
         const notPriced = teamMembers.find(m => !m.hidden && !payCalcFor({ name: m.name }))?.name;
         assert.ok(notPriced, 'precondition: the roster has somebody the Pay page does not price');
@@ -1848,7 +1892,7 @@ describe('15 · the GitHub Pages copy closes in January: only on the mirror, SEC
         const moveRevisions = () => _revised.filter(r => r.id === 'move-to-main-2026');
         const closingRevisions = () => _revised.filter(r => r.id === 'mirror-closing-2026');
         for (const [name, pay] of /** @type {const} */ ([[notPriced, false], ['G. Miller', true]])) {
-            mock.timers.setTime(NOV_27);
+            at(16);
             await wire({ ...ON_MIRROR, session: { name }, store: { ...AFTER_TIMETABLE, [DONE]: '1' } });
             assert.deepEqual(moveRevisions(), [], `${name}: not at wiring time, when a front-door sign-in has no session`);
             await settleAccess();
@@ -1857,10 +1901,12 @@ describe('15 · the GitHub Pages copy closes in January: only on the mirror, SEC
             assert.equal(opened(), undefined, 'premise: the notice itself is done and did not open');
             assert.equal(r.date, '26 Nov 2026', 'the date the archived copy carries, which `reviseArchivedNotice` matches on');
             assert.equal(/pay/i.test(r.body), pay, `${name}: "${r.body}"`);
-            const [c] = closingRevisions();
-            assert.equal(closingRevisions().length, 1, `${name}: the re-post's record revised once too`);
-            assert.equal(c.date, '9 Dec 2026');
-            assert.equal(/pay/i.test(c.body), pay, `${name}: "${c.body}"`);
+            assert.deepEqual(closingRevisions().map(c => c.date).sort(), ['16 Dec 2026', '9 Dec 2026'], `${name}: the closing record, under both dates`);
+            for (const c of closingRevisions()) {
+                assert.equal(c.title, 'The app’s old address closes on 17 December 2026');
+                assert.doesNotMatch(c.title + c.body, /January/, 'the January words corrected');
+                assert.equal(/pay/i.test(c.body), pay, `${name}: "${c.body}"`);
+            }
         }
         // Nobody to name — a locked page, or a member grant whose session cannot be read: the record is left alone,
         // rather than stripped of a priced member's pay words.
@@ -1872,7 +1918,7 @@ describe('15 · the GitHub Pages copy closes in January: only on the mirror, SEC
     });
 
     test('a member the Pay page prices is told, and told WHERE to restore — never "there"', async () => {
-        mock.timers.setTime(NOV_27);
+        at(16);
         await wire(ON_MIRROR);
         await settleAccess();
         opened()._cfg.onOpen();
@@ -1885,20 +1931,24 @@ describe('15 · the GitHub Pages copy closes in January: only on the mirror, SEC
         assert.match(html, /then restore it at <strong class="notice-address">myb-roster\.web\.app<\/strong>\./);
     });
 
-    test('its words name both addresses and the Pay page\'s own card, and its link is the install notice\'s', () => {
+    test('its words: the day\'s title naming the dialog, both addresses, why, how, the Pay page\'s own card, and the install notice\'s link', () => {
         const here = new URL('.', REPO_ROOT_URL);
         const html = readFileSync(new URL('./index.html', here), 'utf8');
-        const at = html.indexOf('id="moveNoticeLb"');
+        const at = html.indexOf('<div id="moveNoticeLb"');
         const block = html.slice(at, html.indexOf('<!--', at));
         const text = block.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
-        assert.match(text, /garethdavidmiller\.github\.io/);
-        assert.match(text, /This copy of the app closes in January/);
-        assert.match(text, /garethdavidmiller\.github\.io \. It closes in January 2027, so move before then\./);
-        assert.match(text, /Posted 9 December 2026/);
-        assert.match(text, /Before this copy closes, save a copy here/);
-        assert.match(text, /myb-roster\.web\.app/);
-        // Notifications on at the main address AND off here, or each one arrives twice (owner, 26 Nov 2026).
-        assert.match(text, /turn notifications on there in ☰ then ⚙️ Settings\. Then turn them off here, or you will get each one twice\./);
+        assert.ok(block.includes('role="dialog" aria-labelledby="moveNoticeTitle"'), 'named by its own title, so what is read out is the day\'s');
+        assert.ok(block.includes('<div class="lightbox-app-name" id="moveNoticeTitle">This copy of the app closes tomorrow</div>'), 'the 16th\'s words, until it opens');
+        assert.ok(block.includes('<div class="notice-date">Posted 16 December 2026</div>'));
+        assert.ok(block.includes('It closes <strong id="moveNoticeWhen">tomorrow, Thursday 17 December</strong>. From <span id="moveNoticeAfter">Friday</span> it will only show a page saying the app has moved.'));
+        assert.match(text, /You are using an old copy of Marylebone Roster at garethdavidmiller\.github\.io \./);
+        assert.match(text, /Why: two copies split everyone’s sign-in, settings and notifications between two addresses\. From now on the app lives at one\./);
+        // Notifications on at the main address AND this copy gone, or each one arrives twice (owner, 26 Nov 2026).
+        assert.match(text, /Move now: open myb-roster\.web\.app , sign in, and add it to your home screen\. Turn notifications on there in ☰ then ⚙️ Settings\. Then delete this copy from your home screen, so you don’t get each one twice\./);
+        assert.match(text, /Your Pay Calculator figures don’t move by themselves\. Before you go, open the Pay page here/);
+        assert.equal((block.match(/class="notice-body"/g) ?? []).length, 4, 'what, why, how, and the pay figures');
+        assert.ok(!block.includes('notice-later'), 'no "Not now" button');
+        assert.doesNotMatch(text, /!/, 'calm: no exclamation mark');
         // The card's name as the Pay page heads it, emoji and all: a renamed card would send people looking for nothing.
         const pay = readFileSync(new URL('./paycalc.html', here), 'utf8');
         const card = /<h2><span aria-hidden="true">([^<]+)<\/span> (Move Your Pay Data)<\/h2>/.exec(pay);

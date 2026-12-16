@@ -136,6 +136,7 @@
     <link rel="modulepreload" href="./last-error.js">
     <link rel="modulepreload" href="./leave-year.js">
     <link rel="modulepreload" href="./ls.js">
+    <link rel="modulepreload" href="./mirror-move-words.js">
     <link rel="modulepreload" href="./nav-bell.js">
     <link rel="modulepreload" href="./nav-destinations.js">
     <link rel="modulepreload" href="./nav-drawer-lightboxes.js">
@@ -368,20 +369,24 @@
         </div>
     </div>
 
-    <!-- One-time notice: the GitHub Pages copy closes in January (calendar-notices.js). Offered only on
-         garethdavidmiller.github.io, installed or in a browser, 9 December 2026 to 31 January 2027 — the 26 November "move"
-         notice re-posted with the closing month (owner, 9 Dec 2026). -->
-    <div id="moveNoticeLb" class="lb-overlay" role="dialog" aria-label="This copy of the app closes in January" aria-modal="true">
+    <!-- One-time notice, once a day on 16 and 17 December 2026: the GitHub Pages copy closes at the end of Thursday
+         17 December (owner, 16 Dec 2026; calendar-notices.js). Offered only on garethdavidmiller.github.io, installed or
+         in a browser; from the 18th that address opens no app at all (mirror-gate.js). The title, when it closes and the
+         day after are the reader's day, written as it opens (mirror-move-words.js → mirrorClosingWords): these are the
+         16th's. The pay paragraph only for a member the Pay page prices. -->
+    <div id="moveNoticeLb" class="lb-overlay" role="dialog" aria-labelledby="moveNoticeTitle" aria-modal="true">
         <div id="moveNoticeContent" class="lb-content notice-lb-content">
             <button id="moveNoticeClose" class="lb-close" type="button" aria-label="Close">✕</button>
             <div class="notice-head">
                 <div class="notice-badge">📣 General</div>
-                <div class="lightbox-app-name">This copy of the app closes in January</div>
-                <div class="notice-date">Posted 9 December 2026</div>
+                <div class="lightbox-app-name" id="moveNoticeTitle">This copy of the app closes tomorrow</div>
+                <div class="notice-date">Posted 16 December 2026</div>
             </div>
             <div class="notice-main">
-                <p class="notice-body">You are using an older copy of Marylebone Roster at <strong class="notice-address">garethdavidmiller.github.io</strong>. It closes in January 2027, so move before then. The same app is at <strong class="notice-address">myb-roster.web.app</strong>: sign in there, add it to your home screen, and turn notifications on there in ☰&nbsp;then ⚙️&nbsp;Settings. Then turn them off here, or you will get each one twice.</p>
-                <p id="moveNoticePay" class="notice-body" hidden>Pay Calculator figures do not move by themselves. Before this copy closes, save a copy here with 💾&nbsp;Move Your Pay&nbsp;Data on the Pay page, then restore it at <strong class="notice-address">myb-roster.web.app</strong>.</p>
+                <p class="notice-body">You are using an old copy of Marylebone Roster at <strong class="notice-address">garethdavidmiller.github.io</strong>. It closes <strong id="moveNoticeWhen">tomorrow, Thursday 17 December</strong>. From <span id="moveNoticeAfter">Friday</span> it will only show a page saying the app has moved.</p>
+                <p class="notice-body">Why: two copies split everyone’s sign-in, settings and notifications between two addresses. From now on the app lives at one.</p>
+                <p class="notice-body">Move now: open <strong class="notice-address">myb-roster.web.app</strong>, sign in, and add it to your home screen. Turn notifications on there in ☰&nbsp;then ⚙️&nbsp;Settings. Then delete this copy from your home screen, so you don’t get each one twice.</p>
+                <p id="moveNoticePay" class="notice-body" hidden><strong>Your Pay Calculator figures don’t move by themselves.</strong> Before you go, open the Pay page here, choose 💾&nbsp;Move Your Pay&nbsp;Data and save a backup, then restore it at <strong class="notice-address">myb-roster.web.app</strong>.</p>
             </div>
             <div class="notice-actions">
                 <a href="https://myb-roster.web.app/" id="moveNoticeGo" class="notice-cta">Open myb-roster.web.app &rarr;</a>
