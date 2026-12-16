@@ -121,8 +121,8 @@ function reportHeading(rank, emoji, label, { rule = false } = {}) {
 function cardLoadError(content, message, retryFn) {
     content.innerHTML = '';
     const p = document.createElement('p');
-    p.className = 'auth-desc';
-    p.style.color = 'var(--error-text)';
+    // The error's words colour is the stylesheet's (`.card-load-error`, operations-accounts.css), not an inline style.
+    p.className = 'auth-desc card-load-error';
     p.textContent = message;
     const btn = document.createElement('button');
     btn.type = 'button';

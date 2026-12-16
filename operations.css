@@ -28,7 +28,6 @@ body {
     width: 100%;
     margin: 0 auto;
     display: none;
-    gap: 12px;
     box-sizing: border-box;
     overflow-x: hidden; overflow-x: clip;
 }
@@ -41,78 +40,33 @@ body {
 /* The items get it too, as the pair admin.css keeps. Below 1024px the column wrappers are
    `display: contents`, so the cards are the grid's items and are named here too. */
 .container > *, .ops-left-column > *, .ops-right-column > * { min-width: 0; }
-/* The header is <main>'s sibling (inside it, it was not the banner landmark), so it takes here what
-   the grid gave it: the page's band, 4px above the first card at every width as on Settings, and
-   the hide until sign-in. e2e/pages.spec.js holds all three. */
-.app-header { margin-bottom: 4px; }
+/* The header is <main>'s sibling (inside it, it was not the banner landmark), so the grid cannot hide
+   it: it takes the hide until sign-in here. Its band and the 4px above the first card are the card
+   pages' Satin recipe's (shared-cards.css). e2e/pages.spec.js holds all three. */
 body:not(.auth-ready) .app-header { display: none; }
 body.auth-ready .container { display: grid; }
 /* ── Needs attention strip ─────────────────────────────────────────────────────────────────
    The shared STATUS STRIP (shared.css) — the band, its line and its green/amber tone are Settings'
-   summary's (owner, 29 Nov 2026) — holding, when something is wrong, a row of pills. Each pill is a
-   MINIATURE OF THE CARD HEADER it opens — emoji, name and the same .card-year-chip count — so what you
-   tap looks like where you land. No author `display:` here: the module toggles `hidden`. */
-.attn-items {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-.attn-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 8px 9px 8px 13px;
-    background: var(--surface);
-    border-radius: var(--radius-pill);
-    box-shadow: var(--shadow-2);
-    color: var(--primary-blue);
-    font-size: var(--type-label);
-    font-weight: 700;
-    text-decoration: none;
-    transition: transform 0.1s;
-}
-@media (hover: hover) and (pointer: fine) { .attn-item:hover { transform: translateY(-1px); } }
+   summary's (owner, 29 Nov 2026) — holding, when something is wrong, one 44px row a thing to do, each
+   with the same count chip as the card it opens. Satin draws the rows (the end of operations-reports.css);
+   here only the press and the ring. No author `display:` here: the module toggles `hidden`. */
+.attn-item { transition: transform 0.1s; }
 .attn-item:active { transform: scale(var(--press-scale)); }
 /* The navy ring: the pills sit on the strip's light band, where gold would be ~1.5:1. */
 .attn-item:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 .attn-count { flex-shrink: 0; }
-/* A reset queue that could not be read (owner, 10 Nov 2026): "couldn't check" in place of a count.
-   Neutral, not the count's red — it is a gap in what the page knows, not a backlog. Two classes, so
-   it beats .errorlog-count-chip's red wherever that rule sits in the file. */
-.attn-count.attn-count--unchecked { color: var(--text-mid); }
+/* A reset queue that could not be read (owner, 10 Nov 2026) says "couldn't check" in place of a count, in the
+   sunken neutral, not the count's orange: it is a gap in what the page knows, not a backlog (Satin's block). */
 
-/* .btn-card-tips, tips lightbox — consolidated into shared.css */
-
-/* .card-header/.card-body, .card-collapsible-*, .collapse-chevron,
-   .btn-action/.btn-primary/.btn-secondary — consolidated into shared.css */
-.card {
-    background: var(--surface);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-2);
-    overflow: hidden;
-}
-
-/* ---- Save button ---- */
+/* The card, its header, the Tips `?`, the fold and the page's buttons are the shared ones (shared-cards.css). */
+.card { overflow: hidden; }
 
 /* ---- Huddle upload card ---- */
 .huddle-row {
     display: flex;
-    gap: 10px;
     align-items: center;
     flex-wrap: wrap;
     margin-bottom: 10px;
-}
-.huddle-row input[type="date"] {
-    /* Layout-only: the shared `select, input[type=text], input[type=date]` rule below governs
-       the field surface (--field-bg), border, radius and the focus-brighten-to-white cue — this
-       rule must NOT re-set background/radius or its higher specificity would override the focus
-       rule and leave this the one field that never brightens on focus (three-surface rule). */
-    flex: 1;
-    min-width: 0;
-    box-sizing: border-box;
 }
 /* THE DATE SITS BESIDE "Choose file" WHEREVER THE TWO FIT (22 and 24 Nov 2026). The trigger's shared
    `flex: 1` is a ZERO basis, so the row never wrapped and the words ran under the button instead
@@ -124,37 +78,27 @@ body.auth-ready .container { display: grid; }
    WHAT DECIDES THE LAYOUT IS THE WORDS. With the month in full ("Wed 30 September 2026", v26.55) the
    pair stopped fitting on a phone and each card became three stacked full-width controls; the owner
    asked for that to be reversed (24 Nov 2026), so every Operations date writes the short month
-   (`shortLabel`, date-picker.js) and sits beside its button from 360px — measured: 170px of date, 10 of
-   gap, 109 of "Choose file", in a 308px row. A 320px phone gives the row 268 and wraps. On the Weekly
+   (`shortLabel`, date-picker.js) and sits beside its button from 360px — measured (16 Dec 2026): 172px of
+   date at its widest, 8 of gap, 124 of "Choose file", in Satin's 306px well; the button's sizes and why are
+   Satin's (the end of operations-reports.css). A 320px phone gives the row 266 and wraps. On the Weekly
    Roster the roster-type menu joins the same line where all three fit, and on a phone takes the first line
    with the week beside "Choose file" on the second (`.roster-type-select`, below). */
 .huddle-row > .date-trigger { flex: 999 1 auto; white-space: normal; text-wrap: balance; }
 .huddle-row > .huddle-file-label { flex: 1 1 auto; justify-content: center; }
-/* The FIELD's corner and edge (desktop audit, Nov 2026): it sits beside the date field on the same row,
-   which wears `--radius-field` and `--field-border`; at 8px and a faint 1.5px hairline the button read
-   as a lighter kind of control than the box next to it. */
+/* "Choose file" is a label over a hidden file input; Satin draws it (the end of operations-reports.css). */
 .huddle-file-label {
     display: inline-flex;
     align-items: center;
-    padding: 8px 14px;
-    min-height: 44px;
-    border: var(--field-border);
-    border-radius: var(--radius-button);
-    font-size: var(--type-body);
-    font-weight: 600;
-    color: var(--primary-blue);
-    background: var(--bg-light);
     cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
     touch-action: manipulation;
     white-space: nowrap;
 }
-@media (hover: hover) and (pointer: fine) { .huddle-file-label:hover { border-color: var(--primary-blue); } }
 /* File inputs are visually hidden but MUST stay focusable (display:none
    drops them from the tab order, so a keyboard admin couldn't reach
-   "Choose file"/"Choose PDF" at all). Hide via the clip technique and
-   ring the styled label when the input behind it takes keyboard focus. */
+   "Choose file" at all). Hide via the clip technique; Satin rings the
+   styled label when the input behind it takes keyboard focus. */
 .visually-hidden-file {
     position: absolute;
     width: 1px; height: 1px;
@@ -163,11 +107,6 @@ body.auth-ready .container { display: grid; }
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
     border: 0;
-}
-.huddle-file-label:has(+ .visually-hidden-file:focus-visible) {
-    border-color: var(--primary-blue);
-    outline: var(--focus-outline);
-    outline-offset: 2px;
 }
 .huddle-filename {
     display: none;
@@ -180,7 +119,6 @@ body.auth-ready .container { display: grid; }
        where it has to. */
     overflow-wrap: anywhere;
 }
-.huddle-filename.visible { display: block; }
 .huddle-upload-btn {
     display: block;
     width: 100%;
@@ -188,18 +126,10 @@ body.auth-ready .container { display: grid; }
        inherit the page font, and these nine were Arial on the station PC, Roboto on Android. */
     font-family: inherit;
     padding: 11px 16px;
-    min-height: 44px;
-    background: var(--primary-blue);
-    color: white;
-    border: none;
-    border-radius: var(--radius-button);
-    font-size: var(--type-button);
-    font-weight: 700;
     cursor: pointer;
     touch-action: manipulation;
     transition: background var(--dur-fast), transform var(--dur-fast) var(--ease-standard);
 }
-@media (hover: hover) and (pointer: fine) { .huddle-upload-btn:hover { background: var(--primary-blue-dark); } }
 .huddle-upload-btn:active:not(:disabled) { transform: scale(var(--press-scale)); }
 /* Navy, the light-surface ring (desktop audit, Nov 2026): it is drawn 2px out on the white card, where
    the gold it was is ~1.5:1. */

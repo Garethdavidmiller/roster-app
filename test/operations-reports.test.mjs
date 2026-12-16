@@ -9,7 +9,8 @@
  * - `metaFor`: a table's OWN entry only — "constructor" is not a page.
  * - `OPEN_META`: every guide row is the drawer's own (`NAV_GUIDES`), never a hand copy beside it.
  * - `monthLabel`: one parser for "2026-09", with or without the year.
- * - `cardLoadError`: a keyboard press on "Try again" leaves the focus on the card, not on <body>.
+ * - `cardLoadError`: a keyboard press on "Try again" leaves the focus on the card, not on <body>; the message
+ *   takes its colour from the `.card-load-error` class, not an inline style.
  *
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/operations-reports.test.mjs
  */
@@ -91,6 +92,9 @@ test('"Try again" pressed from the keyboard moves the focus to the card before t
     cardLoadError(content, 'Couldn’t load usage — check your connection.', () => { retried++; });
     const [msg, btn] = content.children;
     assert.equal(msg.textContent, 'Couldn’t load usage — check your connection.');
+    // The error's colour is the stylesheet's `.card-load-error` (operations-accounts.css), never an inline style.
+    assert.match(msg.className, /\bcard-load-error\b/);
+    assert.deepEqual(msg.style, {}, 'no inline style: the class carries the colour');
     btn.focus();
     btn.click();
     assert.equal(retried, 1);

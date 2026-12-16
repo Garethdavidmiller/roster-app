@@ -984,6 +984,7 @@ roster-app/
 │   ├── clock-box-properties.spec.js ← a real text clock box under seeded random edit sequences: never a time nobody typed, never a caret thrown past a digit. Desktop projects only; its header
 │   ├── link-designer.spec.js       ← the Link Designer in a real browser (the shortlist's own row is link-designer-shortlist.spec.js)
 │   ├── operations.spec.js  ← Operations in a real browser
+│   ├── operations-drawing.spec.js ← how Operations is DRAWN: a mouse's hover on every control, larger text on a phone, the fold arrows' names (High Contrast is forced-colors.spec.js's)
 │   ├── al-sheet-fixture.js ← a sealed leave file built at test time; members chosen BY RULE, never typed by name
 │   ├── settings.spec.js    ← Settings in a real browser
 │   ├── guides.spec.js      ← the guide pages in a real browser

@@ -384,10 +384,17 @@ test('operations date fields: each sits beside its file button, and no field is 
         const broken = fields.filter(f => f.clipped || f.outside || f.covered)
             .map(f => `"${f.text}"${f.clipped ? ' runs out of its box' : ''}${f.outside ? ' leaves its row' : ''}${f.covered ? ' is covered by its button' : ''}`);
         expect(broken, `at ${width}px and ${scale}× text:\n  ${broken.join('\n  ')}`).toEqual([]);
-        // A date and its file button share a line, or stack at the row's full width (Satin's tray, since 2.5) — never a
-        // button left half beside a squeezed date.
-        expect(fields.map(f => f.oneLine || f.stacked), `at ${width}px and ${scale}× text each date and its file button share a line or stack cleanly`)
-            .toEqual([true, true, true, true]);
+        // FROM 360px AT THE NORMAL SIZE THE TWO SHARE ONE LINE — the owner's rule (operations.md). Below it, or under
+        // larger text, they may stack at the row's full width instead (Satin's well) — never a button left half beside a
+        // squeezed date. v29.22 loosened this to "a line OR a clean stack" at every width, and every upload card stacked
+        // at 360 for three weeks with the test green (B5, 16 Dec 2026): so at 360+ it is a line, and nothing else.
+        if (width >= 360 && scale === 1) {
+            expect(fields.map(f => f.oneLine), `at ${width}px each date shares ONE line with its file button (operations.md: "from 360px")`)
+                .toEqual([true, true, true, true]);
+        } else {
+            expect(fields.map(f => f.oneLine || f.stacked), `at ${width}px and ${scale}× text each date and its file button share a line or stack cleanly`)
+                .toEqual([true, true, true, true]);
+        }
     }
 });
 
@@ -425,14 +432,13 @@ test('operations upload cards: the Weekly Roster card\'s controls match the othe
         expect(m.weights[0], 'the menu\'s words weigh what the date\'s do').toBe(m.weights[1]);
         expect(m.labels, 'every document and roster file button says the same thing').toEqual(['Choose file', 'Choose file', 'Choose file', 'Choose file']);
         // Satin (only, since 2.5): the three share a line where the card is wide enough; else the menu takes the row above
-        // at the row's full width, and the week keeps its button beside it — or, on a narrow phone, the two stack at full width.
+        // at the row's full width, and the week keeps its button beside it — at every width here, 360px included (the
+        // owner's "from 360px"; the clean-stack fallback this once accepted belongs to 320px only).
         const beside = Math.abs(m.week.top - m.file.top) < 2;
-        const stacked = m.file.top >= m.week.top + m.week.h - 1 && Math.abs(m.file.left - m.week.left) < 2 && Math.abs(m.file.right - m.week.right) < 2;
-        expect(beside || stacked, `at ${width}px the week and its file button share a line or stack cleanly`).toBe(true);
+        expect(beside, `at ${width}px the week keeps its file button beside it`).toBe(true);
         const menuInLine = Math.abs(m.menu.top - m.week.top) < 2;
         const menuAbove = m.menu.top + m.menu.h <= m.week.top + 1 && Math.abs(m.menu.left - m.week.left) < 2 && Math.abs(m.menu.right - m.file.right) < 2;
         expect(menuInLine || menuAbove, `at ${width}px the menu shares the line or spans the row above`).toBe(true);
-        if (width >= 768) expect(beside, `at ${width}px the week keeps its file button beside it`).toBe(true);
     }
 });
 

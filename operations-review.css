@@ -18,8 +18,6 @@
    roster" onto two lines at ordinary size, so its value sat a line above the label's end. The
    guarded row's "Roster" / "Saved now" share it, so a value starts at the same place on both. */
 .roster-cb-lab, .roster-guard-lab { flex: 0 0 auto; min-width: 7em; white-space: nowrap; }
-.roster-cb-lab { font-size: var(--type-badge); font-weight: 700;
-                 color: var(--conflict-text); }
 .roster-cv-manual, .roster-cv-pdf { font-size: var(--type-small); font-weight: 600; }
 /* Strikethrough only (the dims note): this is the option the admin may switch TO.
    THE SECOND RULE IS NOT A TIDY-UP: `text-decoration` does not inherit into an atomic inline box,
@@ -39,7 +37,6 @@
 .roster-pick {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 10em), 1fr));
-    gap: 8px;
     margin-top: 3px;
 }
 /* FOUR OPTIONS ARE TWO BY TWO (5 Dec 2026). In the wide desktop column three tracks fit, so the fourth,
@@ -50,24 +47,19 @@
 }
 .roster-choice-btn {
     flex: 1 1 auto;
-    font-family: inherit; font-size: var(--type-badge); font-weight: 700;
-    padding: 7px 11px; border-radius: var(--radius-sm);
-    border: 1.5px solid var(--border-light);
-    background: white; color: var(--text-mid);
+    font-family: inherit;
+    padding: 7px 11px;
     /* A long choice ("💼 RDW 14:30-22:00") ran into its own border: it wraps instead. */
     cursor: pointer; white-space: normal; text-wrap: balance;
     transition: background var(--dur-med), color var(--dur-med), border-color var(--dur-med);
 }
-.roster-choice-btn.is-chosen { background: var(--success-green); color: white; border-color: var(--success-green); }
 /* The swapped-day answer in a guarded row is a question about ANNUAL LEAVE — leave's colour, as in the
    hand-entry box and on Admin (v25.21). A blocked row's rule above still wins: it names this selector too. */
 .roster-choice-btn[data-swap] { color: var(--al-deep); border-color: color-mix(in oklch, var(--al-deep) 38%, transparent); }
 .roster-choice-btn[data-swap].is-chosen { background: var(--al-deep); color: var(--surface); border-color: var(--al-deep); }
-/* Skip is the ONE choice that means "write nothing", so it must not wear the success green every
-   other chosen button wears — on a flagged row Skip is the DEFAULT, and a green default read as
-   "this will be saved" when it means exactly the opposite (caught by rendering it, v19.32). Filled
-   neutral still says "this is the current selection" without claiming an outcome. */
-.roster-choice-btn--skip.is-chosen { background: var(--text-mid); color: white; border-color: var(--text-mid); }
+/* A chosen answer — Skip included — is Satin's raised paper in its track (the end of operations-reports.css):
+   on a flagged row Skip is the DEFAULT, and a green default once read as "this will be saved" when it means
+   exactly the opposite (caught by rendering it, v19.32), so no chosen answer claims an outcome by its colour. */
 /* Skip used to need `flex: 0 0 auto` so a three-button row did not strand it alone at full width on
    a narrow card (v19.32, caught by rendering the real table). `.roster-pick` is a GRID since v22.17
    and every cell is equal by construction, so the special case is gone — the arrangement no longer
@@ -80,7 +72,7 @@
    every row sat at .35 and the scan came back clean, in violations and in `incomplete` alike.
    So this one is held by the opacity contract in `e2e/axe.spec.js` rather than by the scan. */
 .section-skipped .roster-change-row { pointer-events: none; }
-.section-skipped .roster-skip-all-btn { background: var(--primary-blue); color: white; border-color: var(--primary-blue); }
+.section-skipped .roster-skip-all-btn { border-color: var(--primary-blue); }
 .roster-no-changes {
     padding: 18px; text-align: center;
     font-size: var(--type-label); font-weight: 600;
@@ -91,38 +83,14 @@
     margin-bottom: 14px;
 }
 /* UNREADABLE — a PDF cell normaliseShift couldn't parse (UNKNOWN|). Skip-only: surfaced so a
-   garbled real shift isn't silently dropped, but never written. Amber (a warning), not red. */
-/* The LEFT ACCENT is the app's existing "this row needs a decision" mark — the conflict row has
-   worn it since v15.66 and this one, the row that most needs one, was the flattest thing on the
-   page (v22.51). Amber not red: a warning, not an error. */
-.roster-change-row.roster-change-unreadable {
-    background: color-mix(in oklch, var(--warning-amber) 10%, white);
-    border-left: 4px solid var(--warning-amber);
-}
-/* ── SET ASIDE: ONE RULE, DECLARED LAST ──────────────────────────────────────────────────────
-   A skipped row, a skipped member and a refused read all recede onto the sunken surface. DECLARED
-   AFTER the conflict and unreadable rows, which carry the same specificity and would otherwise win
-   (a set-aside conflict came out LIGHTER than its neighbours). A conflict loses its warm tint when
-   set aside — in a refused read nothing is decidable. */
-.roster-change-row.is-skipped,
-.section-skipped .roster-change-row,
-.roster-blocked .roster-change-row { background: var(--surface-sunken); }
-
-/* A tag on its own row's tint reads as a patch of background: white ground separates it without
-   adding a colour — the unreadable row's tag and the conflict's "Your choice" alike. */
-.roster-change-conflict .act-choice,
-.roster-change-unreadable .act-read {
-    background: white;
-    border: 1px solid color-mix(in oklch, var(--warning-amber) 35%, white);
-}
-.roster-change-conflict .act-choice { border-color: color-mix(in oklch, var(--conflict-strong) 35%, white); }
-.review-shift-unreadable { font-size: var(--type-small); font-weight: 600; color: var(--warning-amber); }
+   garbled real shift isn't silently dropped, but never written. Its row wears the page's one decision
+   colour, as a conflict does, and a skipped, set-aside or refused row recedes onto the sunken surface:
+   both are Satin's rules (the end of operations-reports.css), the set-aside one after the decision one. */
+.review-shift-unreadable { font-size: var(--type-small); font-weight: 600; }
 /* GUARDED — the PDF carried a value the app's rules will not record on that day. NOT amber: this is
    the app working correctly, with no control on it, and a problem colour would send an admin
    hunting for a tick that is deliberately absent. */
 .roster-change-row.roster-change-guarded {
-    background: var(--surface-sunken);
-    border-left: 4px solid var(--border-light);
     /* A COLUMN, each part on its own line (the "Your choice" card's shape): nothing shares a line
        with the badge, so no text size can draw it over the tag. */
     flex-direction: column; align-items: stretch; gap: 6px;
@@ -172,27 +140,15 @@
 /* REMOVE_IMPORT — a stale PDF import whose day now matches base; approving deletes it (no write). */
 .roster-remove-note { font-size: var(--type-badge); color: var(--text-light); font-style: italic; }
 .roster-cancel-btn {
-    display: block; width: 100%;
-    /* The page's secondary button (.btn-secondary): grey on nothing read as disabled beside a disabled button. */
-    background: white; border: 1.5px solid var(--border-mid);
-    color: var(--primary-blue); padding: 11px; border-radius: var(--radius-button);
-    font-size: var(--type-button); font-weight: 600; cursor: pointer;
+    display: block; width: 100%; padding: 11px; cursor: pointer;
     margin-top: 10px; font-family: inherit;
     transition: border-color var(--dur-med), color var(--dur-med);
 }
 /* When the read is refused, the remedy stops being the quiet secondary. DECLARED AFTER
    `.roster-cancel-btn`, and load-bearing: both are single classes, so the later one wins. */
 .roster-cancel-btn--primary {
-    background: var(--primary-blue);
-    color: white;
     border-color: var(--primary-blue);
     font-weight: 700;
-}
-/* …but order does not reach the HOVER rule, which outweighs the variant (0,2,0 to 0,1,0): the
-   primary darkens under a mouse, as the page's other navy buttons do. */
-@media (hover: hover) and (pointer: fine) {
-    .roster-cancel-btn:not(.roster-cancel-btn--primary):hover { border-color: var(--primary-blue); color: var(--primary-blue); }
-    .roster-cancel-btn--primary:hover { background: var(--primary-blue-dark); border-color: var(--primary-blue-dark); }
 }
 /* `display: block` above out-ranks `[hidden]`: the Annual Leave sheet's Clear hides until a check shows. */
 .roster-cancel-btn[hidden] { display: none; }
@@ -230,12 +186,6 @@
     box-shadow: var(--focus-ring);
     /* Brighten to white when active — the field 'fills in' on focus */
     background-color: white;
-}
-
-
-/* ── Tablet: 768px ── */
-@media (min-width: 768px) {
-    .container { gap: 14px; }
 }
 
 /* ── Desktop: 1024px — wrapper columns (as admin.html's col-main/col-side) ──
@@ -285,7 +235,6 @@
     .ops-right-column {
         display: flex;
         flex-direction: column;
-        gap: 16px;
         min-width: 0;
     }
     .ops-left-column  { grid-column: 1; }
