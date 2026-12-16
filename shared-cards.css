@@ -999,6 +999,11 @@ label.field-eyebrow { display: block; }
         body.satinnav.satinpage #calendarDisplay, body.satinnav.satinpage .calendar-container { flex: none; }
         body.satinnav.satinpage #calendarDisplay .calendar-grid, body.satinnav.satinpage #calendarSnapshot .calendar-grid { flex: none; grid-auto-rows: auto; }
         body.satinnav.satinpage #calendarDisplay .calendar-day, body.satinnav.satinpage #calendarDisplay .cp-d, body.satinnav.satinpage #calendarSnapshot .calendar-day, body.satinnav.satinpage #calendarSnapshot .cp-d { aspect-ratio: 16 / 10; min-height: 84px; }
+        /* …WITHIN ITS COLUMN: through the 16:10, the 84px floor asked every day for 134px across, wider than a column
+           under about 1400px, so the days ran 10px past their columns, over the gaps and each other, and the grid landed
+           off the skeleton that drew it (found on the Calendar's move to Satin only, SATIN_ONLY_PLAN.md 2.11;
+           e2e/calendar-access.spec.js → "the grid lands where the skeleton drew it"). The day takes its column's width. */
+        body.satinnav.satinpage #calendarDisplay .calendar-day, body.satinnav.satinpage #calendarDisplay .cp-d, body.satinnav.satinpage #calendarSnapshot .calendar-day, body.satinnav.satinpage #calendarSnapshot .cp-d { min-width: 0; justify-self: stretch; }
         body.satinnav.satinpage #calendarDisplay .calendar-day:not(.other-month), body.satinnav.satinpage #calendarSnapshot .calendar-day:not(.other-month) { display: flex; flex-direction: column; justify-content: center; }
         body.satinnav.satinpage #calendarDisplay .sf-body, body.satinnav.satinpage #calendarSnapshot .sf-body { margin-top: 10px; padding-bottom: 0; }
         body.satinnav.satinpage #calendarDisplay .sf-start, body.satinnav.satinpage #calendarDisplay .sf-end, body.satinnav.satinpage #calendarSnapshot .sf-start, body.satinnav.satinpage #calendarSnapshot .sf-end { font-size: var(--type-medium); line-height: 1.2; }
@@ -1043,7 +1048,7 @@ label.field-eyebrow { display: block; }
         body.satinpage .calendar-day.today:not(.other-month):hover { transform: none; box-shadow: 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold), 0 4px 12px var(--gold-glow); }
         body.satinpage .calendar-day:not(.other-month):not(.today):not(.selector-blank):hover { border-color: color-mix(in oklab, var(--k) 80%, var(--primary-blue)); box-shadow: 0 2px 8px color-mix(in srgb, var(--primary-blue) 14%, transparent); }
         body.satinnav .card-header-toggle:hover, body.satinnav .content-card .card-header-toggle:hover { background: color-mix(in oklab, var(--primary-blue) 3%, transparent); }
-        body.satinpage .calendar-header button#prevMonth:hover, body.satinpage .calendar-header button#nextMonth:hover { background: color-mix(in oklab, var(--primary-blue) 84%, black); box-shadow: var(--shadow-2); }
+        body.satinpage .calendar-header button#prevMonth:not([aria-disabled="true"]):hover, body.satinpage .calendar-header button#nextMonth:not([aria-disabled="true"]):hover { background: color-mix(in oklab, var(--primary-blue) 84%, black); box-shadow: var(--shadow-2); }
         body.satinpage .btn-burger:hover, body.satinmast .btn-burger:hover { background: var(--on-navy-raised-strong); }
     }
     /* ── THE EMOJI on Windows (satin-flag.js → emojiOnWindows) ── */

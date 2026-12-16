@@ -45,12 +45,13 @@ import { registerServiceWorker } from './sw-register.js';
 import { markPageReady, clearLoginStart } from './perf-reporter.js';
 import { enhanceSelect } from './select-sheet.js';
 import { wireSheetDrag } from './sheet-drag.js';
-import { liftDayAboveSheet } from './calendar-day-sheet.js';
+import { liftDayAboveSheet, daySheetKind } from './calendar-day-sheet.js';
 import { initSwipeHandler, isSwipeCooldown, isSwipeGestureActive } from './calendar-swipe.js';
 import { rovingCellFor } from './calendar-renderer.js';
 import { paintEndButton } from './calendar-month-nav.js';
 import { initCalendarTooltip, initCalendarKeyboard, initCalendarShortcuts } from './calendar-keyboard.js';
 import { initMonthJump } from './calendar-month-jump.js';
+import { initMonthHeads } from './calendar-month-head.js';
 import { lsGet, lsSet, lsAvailable } from './ls.js';
 import { CARD_TIPS } from './links-selector-tips.js';
 import { formatDayMonth, formatDayMonthYear, formatClock, printedStamp, DAY_NAMES_FULL } from './date-format.js';
@@ -113,8 +114,8 @@ function wordDecided() {
 const NEWLINK_WORDS = WINNER ? 'Read about the new link on New CEA Link' : 'Compare the proposals on New CEA Link';
 
 /**
- * Satin's start: what every page shares (satin-dress-cards.js) at once, and the Calendar's month dressing
- * (satin-common.js) handed on, for `dressSelector` once a month is drawn. Started in `init`, read in `runSelector`.
+ * Satin's start: what every page shares (satin-dress-cards.js) at once, and its watcher (satin-common.js) handed on, for
+ * `dressSelector` once a month is drawn. Started in `init`, read in `runSelector`.
  * @type {Promise<typeof import('./satin-common.js')>|null}
  */
 let satinReady = null;
@@ -126,10 +127,10 @@ let refreshPrintMast = () => {};
 /** Coordinator body, invoked by links-selector-boot.js. */
 export function init() {
     // THE NEW DESIGN IS THIS PAGE'S OWN (docs/SATIN_ONLY_PLAN.md 2.2): its markup carries the body classes, the head,
-    // the sheet, the labelled choices and the bar; links-selector.css its rules; its words are written in Satin's. What
-    // every page shares is still started by satin-dress-cards.js until the shared layer moves (step 10), and the
-    // Calendar's month dressing it borrows until the Calendar moves (step 11); where satin-early.js has already started
-    // it, the first call does nothing.
+    // the sheet, the labelled choices and the bar; links-selector.css its rules; its words are written in Satin's; and
+    // the month is drawn in Satin's shape by the Calendar's own render code (2.11). What every page shares at run time —
+    // the menu as a rail, Satin's paper — is still started by satin-dress-cards.js until Part 3; where satin-early.js has
+    // already started it, the first call does nothing.
     satinReady = Promise.all([import('./satin-dress-cards.js'), import('./satin-common.js')])
         .then(([cards, common]) => { cards.startSatinPage('selector'); return common; });
 
@@ -227,46 +228,33 @@ function placeSelectorBar(bar, controls, win = window) {
 /**
  * What the page still does at run time, on every change to it (satin-common.js → watch). Started only for a reader the
  * page admits (`runSelector`), so a refused page watches nothing. The bar waits, hidden, until the first month is drawn
- * — never behind the sign-in screen — and then takes its place for the screen's width. The month's heading takes the arrows beside its name, and each day its cell's dress, by the Calendar's
- * own month dressing, which the Selector borrows until the Calendar moves to Satin only (step 11). The day sheet takes
- * the tapped day's kind.
+ * — never behind the sign-in screen — and then takes its place for the screen's width. (The month's arrows are the
+ * Calendar's month heading's to place, calendar-month-head.js, and the day sheet's tint is set as it opens.)
  * @param {typeof import('./satin-common.js')} common
  */
 function dressSelector(common) {
     refreshPrintMast = () => common.refreshPrintMast?.();
-    const prev = document.getElementById('prevMonth'), next = document.getElementById('nextMonth');
     const bar = document.getElementById('selectorBar'), controls = document.getElementById('selectorControls');
     const display = document.getElementById('calendarDisplay');
-    const lastFocus = { el: /** @type {Element|null} */ (null) };
-    document.addEventListener('focusin', e => { lastFocus.el = /** @type {Element} */ (e.target); });
     let placed = false;
     common.watch(() => {
-        if (!controls?.isConnected || !display?.childElementCount) return;
-        if (!placed && bar && bar.isConnected) {
+        if (placed || !controls?.isConnected || !display?.childElementCount) return;
+        if (bar && bar.isConnected) {
             placed = true;
             placeSelectorBar(bar, controls);
             bar.hidden = false;
-        }
-        common.dressMonthPanels({ prev, next, lastFocus });
-        common.dressCells(display);
-        const sheet = document.getElementById('dayDetailContent');
-        if (sheet) {
-            const kind = common.daySheetKind(document.querySelector('.dd-open-day'), document.getElementById('dayDetailShiftWords')?.textContent ?? '');
-            if (sheet.dataset.kind !== kind) sheet.dataset.kind = kind;
         }
     });
 }
 
 /**
- * IF SATIN CANNOT START, THE PAGE STILL WORKS. The arrows wait unseen in their park and the bar is hidden until Satin's
- * month dressing places them (`dressSelector`): with Satin failed to load, a colleague would be left a month with no
- * Prev, Next, Start or views. So they are shown where they stand — the arrows under the pickers, the bar in its place —
- * and the failure is thrown on (`runSelector`), so the error reporter records it rather than the console alone.
+ * IF SATIN CANNOT START, THE PAGE STILL WORKS. The bar is hidden until Satin's watcher places it (`dressSelector`): with
+ * Satin failed to load, a colleague would be left a month with no Start or views. So it is shown in its place, and the
+ * failure is thrown on (`runSelector`), so the error reporter records it rather than the console alone. The arrows are
+ * the Calendar's month heading's (calendar-month-head.js), which needs nothing of Satin's.
  */
 function showBareControls() {
     const bar = document.getElementById('selectorBar'), controls = document.getElementById('selectorControls');
-    const park = document.querySelector('.sp-arrow-park');
-    if (park instanceof HTMLElement) park.hidden = false;
     if (bar && controls) { placeSelectorBar(bar, controls); bar.hidden = false; }
 }
 
@@ -327,6 +315,7 @@ function wireDayPanel(el) {
         openCell?.classList.remove('dd-open-day');
         openCell = cell;
         cell.classList.add('dd-open-day');
+        el('dayDetailContent').dataset.kind = daySheetKind(cell, d.detailShiftWords || '');   // the tint of the day tapped
         dayLb.open();
     };
 }
@@ -389,8 +378,10 @@ function runSelector(member, tips) {
     const display = el('calendarDisplay');
     const announcer = document.getElementById('ariaAnnouncer');
 
-    // SATIN'S MONTH DRESSING, once a month is here to dress (`dressSelector`) — or, if Satin could not start, the bare
-    // controls, with the failure thrown on to the error reporter (`showBareControls`).
+    // THE MONTH'S HEADING: the real arrows in the month on screen, copies beside it (calendar-month-head.js), from the
+    // first month drawn. Then Satin's watcher, for the bar (`dressSelector`) — or, if Satin could not start, the bar in its
+    // place, with the failure thrown on to the error reporter (`showBareControls`).
+    initMonthHeads({ prev: document.getElementById('prevMonth'), next: document.getElementById('nextMonth') });
     satinReady?.then(dressSelector).catch(err => { showBareControls(); throw err; });
 
     const choice = initialChoice(location.search, storedChoice(), WINNER);

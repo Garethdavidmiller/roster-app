@@ -2037,14 +2037,14 @@ describe('16 · see who you are on duty with: Team View, last in the queue, for 
         assert.ok(filed);
         assert.equal(filed.section, 'Calendar');
         assert.equal(filed.date, '27 Nov 2026');
-        // Where Team is, in words true in either design: the new design's bar at the foot, today's above the month (v28.77).
+        // Where Team is, in words that stay true: the bar at the foot of the Calendar (the only design since 2.11).
         assert.match(filed.body, /👥\u00a0Team on the Calendar/);
         assert.doesNotMatch(filed.title + filed.body, /\bnew\b|\bsoon\b|\btoday\b/i, 'nothing that dates');
         const html = readFileSync(new URL('./index.html', REPO_ROOT_URL), 'utf8');
         const at = html.indexOf('id="teamNoticeLb"');
         const text = html.slice(at, html.indexOf('</div>\n    </div>', at)).replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
-        assert.match(text, /👥 Team , in the bar at the foot of your calendar/, 'where the button is in the new design');
-        assert.match(text, /above your calendar ,/, 'and in today\'s (one shows: calendar-notices.js → onOpen)');
+        assert.match(text, /👥 Team , in the bar at the foot of your calendar,/, 'where the button is');
+        assert.doesNotMatch(text, /above your calendar/, 'the previous design\'s place went with it (docs/SATIN_ONLY_PLAN.md 2.11)');
         assert.match(text, /📅 Month brings your calendar back/, 'and the way back, in the words the button then shows');
         // The screen's own name, as its About badge and the Team button's spoken label give it.
         assert.match(text, /Open Team Week View &rarr;/, 'its button, with the arrow every "Open …" call to action carries');

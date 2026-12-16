@@ -7,9 +7,9 @@
  * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
  * calendar-access.spec.js.
  */
-import { test, expect, asStaffSee } from './fixtures.js';
+import { test, expect } from './fixtures.js';
 import { seedSession, seedMember, seedCalendarMember, seedMemberSession } from './helpers.js';
-import { openGuideSearch } from './calendar-helpers.js';
+import { openGuideSearch, openAbout } from './calendar-helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
 // The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
@@ -272,7 +272,7 @@ test('overlay: focus that lands behind an open dialog comes back to it — and o
     await seedMember(page);
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
-    await page.locator('.title-icon').first().click();   // the Calendar's header logo opens About
+    await openAbout(page);   // the Calendar's header logo (on a computer the rail's brand) opens About
     await expect(page.locator('#iconLightbox')).toHaveClass(/open/);
 
     await page.evaluate(() => document.getElementById('prevMonth')?.focus());
@@ -305,7 +305,7 @@ test('overlay: a sign-in card mounted over an open dialog keeps the focus it tak
     await seedMember(page);
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
-    await page.locator('.title-icon').first().click();
+    await openAbout(page);
     await expect(page.locator('#iconLightbox')).toHaveClass(/open/);
     await expect(page.locator('#loginOverlay')).toHaveCount(0);   // or initLoginOverlay's idempotence no-ops
     await page.evaluate(async () => {
@@ -318,9 +318,20 @@ test('overlay: a sign-in card mounted over an open dialog keeps the focus it tak
     expect(await focusIsIn(page)).toBe('sign-in');
 });
 
-/** Wait for an element's running transitions and animations to end — the sheets open with a scale. */
+/** Wait for an element to come to rest — its running transitions and animations ended AND its box unchanged across a frame.
+ *  The sheets open with a slide or a scale, and the finished promises alone were not enough: on iPhone WebKit the Satin
+ *  Calendar's sheet began its slide a frame after it was asked for, so there was nothing yet to wait on and the sheet was
+ *  read 717px below the screen (2.11). */
 const settledBox = (/** @type {import('@playwright/test').Locator} */ loc) => loc.evaluate(async el => {
-    await Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished.catch(() => {})));
+    const frame = () => new Promise(res => requestAnimationFrame(() => res(undefined)));
+    let prev = null;
+    for (let i = 0; i < 90; i++) {
+        await frame();
+        await Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished.catch(() => {})));
+        const r = el.getBoundingClientRect();
+        if (prev && Math.abs(prev.top - r.top) < 0.5 && Math.abs(prev.bottom - r.bottom) < 0.5) break;
+        prev = r;
+    }
     const r = el.getBoundingClientRect();
     return { top: r.top, bottom: r.bottom, viewport: window.innerHeight };
 });
@@ -366,8 +377,6 @@ for (const [label, size] of /** @type {const} */ ([['wider than a phone', { widt
 }
 
 test('guide search: while searching, the results sit under the box — and the drawer comes back', async ({ page }) => {
-    // Satin, as staff see it: today's shared layer went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10).
-    await asStaffSee(page);
     // ~500px of page pills and Latest sat above the box, so at 390×844 its results began below the
     // fold — under the iPhone keyboard. While a query is active those step aside.
     await page.setViewportSize({ width: 390, height: 844 });

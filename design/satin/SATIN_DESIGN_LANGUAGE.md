@@ -27,21 +27,16 @@ section says what to *type*: which token, class or helper carries each role, whi
 examples, how to prove the result, and what to do when nothing here fits. Every path, token, class and helper below was
 checked against the repository on 10 December 2026; if one has moved, fix this section in the same change.
 
-**How Satin reaches a page — two layers, one markup.** You write ordinary app markup with the **shared classes** below.
-Today's design draws them from the live stylesheets (`shared.css` and its parts, each page's own CSS). Satin — on every device,
-with no switch since 13 December 2026; only the browser suite can still ask for the previous design
-(`window.__E2E_LEGACY_DESIGN`, `e2e/fixtures.js`) — adds body classes (`satinpage` on the
-Calendar and Links Selector, `satinadmin satinmast` plus `satinpay`, `satinsettings`, `satinops`, `satintrains`,
-`satinnewlink` on the card pages; `satinday`, `satinal` for the day and leave sheets) and dresses the same elements from
-the Calendar's sources in `design/satin/index/`, which [`join-satin.py`](join-satin.py) joins into the served
-`index-satin.css`. Every other page's Satin, and the layer every page shares (the pop-ups, the menu, the sign-in
-screens, the card recipe; the Satin block that closes `shared-cards.css` since 2.10), is its stylesheet's own.
-So: **never edit `index-satin.css` by hand**; change the source under `design/satin/index/` and run
-`python3 -I design/satin/join-satin.py`. A screen built from the shared parts is Satin on every device; the previous
-design under it must keep working only while its page has not yet moved (`docs/SATIN_ONLY_PLAN.md` Part 2).
+**How Satin reaches a page — one layer, one markup.** You write ordinary app markup with the **shared classes** below,
+and the page's stylesheets draw it in Satin: every page draws itself in Satin since its move to Satin only
+(`docs/SATIN_ONLY_PLAN.md` Part 2, the Calendar last, at 2.11). Each page's markup carries its body classes (`satinpage`
+on the Calendar and Links Selector, `satinadmin satinmast` plus `satinpay`, `satinsettings`, `satinops`, `satintrains`,
+`satinnewlink` on the card pages; `satinday`, `satinal` for the day and leave sheets), and its rules are its own sheet's:
+the Calendar's close `index-loading.css`, the layer every page shares (the pop-ups, the menu, the sign-in screens, the
+card recipe) closes `shared-cards.css`. Edit them there like any other rule. The classes keep their names until Part 3.
 
 **Themes.** The app has **one theme, light**. There is no dark mode to support. The screen design is wrapped in
-`@media screen` by the join; paper has its own block, appended after it (§6.12). The colour meanings below are therefore one set, used everywhere.
+`@media screen` in each sheet; paper has its own block, after it (§6.12). The colour meanings below are therefore one set, used everywhere.
 
 ### 0.1 Which style do I use?
 
@@ -252,8 +247,8 @@ What the classes cannot tell you:
   jump) — and on a computer every sheet becomes a centred pop-up at one of the three widths (the day sheet's 360px is the one exception, by decision).
 
 **B — A compact operational view: the Calendar's day.** A month cell is built in JavaScript
-([`calendar-renderer.js`](../../calendar-renderer.js)) and dressed by Satin ([`satin-common.js`](../../satin-common.js) →
-`dressCells`). The decisions are in what each line chooses:
+([`calendar-renderer.js`](../../calendar-renderer.js)), its Satin face with it (`cellFace`, `drawCellFace`). The decisions are
+in what each line chooses:
 
 ```js
 // calendar-renderer.js — the day's kind is a CLASS, so every surface that draws a day takes the same --k / --ink
@@ -266,9 +261,11 @@ if (isToday) dayCell.classList.add('today');                  // gold = now, and
 ```
 
 ```js
-// satin-common.js → dressCells — Satin adds an aria-hidden body and DRAWS the words, it writes none
-const body = hide(el('div', 'sf-body'));
-body.append(word2('sf-kind', word), word2('sf-start', s), word2('sf-end', e));   // painted from data-t by CSS
+// calendar-renderer.js → drawCellFace — an aria-hidden body that DRAWS the words, it writes none
+const body = document.createElement('div');
+body.className = 'sf-body';
+body.setAttribute('aria-hidden', 'true');
+for (const [cls, t] of face.words) { const w = span(cls); w.dataset.t = t; body.appendChild(w); }   // painted from data-t by CSS
 ```
 
 What the code cannot tell you:
@@ -1117,8 +1114,8 @@ printout LOOKS, never WHAT prints: each page's own print stylesheet still decide
 paper. Every rule is `@media print` under a Satin body class, so a device on today's design prints today's sheet, pixel for
 pixel (all eighteen documents compared). The masthead every printout opens with, and the note Admin, Settings and
 Operations print, end `shared-cards.css` (Satin's block, since 2.10; their sources were `design/satin/shared/print-masthead.css`
-and `print-notice.css`); the Calendar's paper is `design/satin/index/print.css`, appended by the join after
-`index-satin.css`'s screen block; every other page's paper is the end of its own sheet (the Pay Calculator's
+and `print-notice.css`); the Calendar's paper (the month and Team week, the Links Selector's month with them) is the end of
+`index-loading.css` since 2.11; every other page's paper is the end of its own sheet (the Pay Calculator's
 `paycalc-fields.css` since v29.34, the guides' `guide-shell.css` since v29.24, the Links Selector's `links-selector.css`
 since v29.19, New CEA Link's `newlink.css` since v29.20, Trains' `trains.css` since v29.21).
 
@@ -1188,22 +1185,18 @@ Links Selector's month arrows waited for its first month; since v29.19 they wait
 
 **Nothing moves once the page is shown** (the speed audit, 10 Dec 2026). The audit measured every page as it loads and
 found three ways a Satin page jumped under the reader's thumb. Each now has a rule:
-- **The Calendar starts early too, with its own starter.** Its tag says `data-satin-boot="calendar"`: on a Satin device
-  `satin-boot-calendar.js` starts the Calendar's dress beside the page's own script, not after it, and without the card
-  pages' wait (the Calendar has its splash). **Each kind of page has its own starter, and each imports its dress directly,
-  never with `import()`:** an `import()` is answered only after the page's own script has run. On Pay that put its
-  first content 0.7s later; on the Calendar the splash, waiting for the dress, outlasted the member's instant copy of
-  their month, which was then never seen (0 of 7 return visits). `test/satin-early.test.mjs` holds both.
+- **The starter imports its dress directly, never with `import()`:** an `import()` is answered only after the page's
+  own script has run, and on Pay that put its first content 0.7s later. (The Calendar had a starter of its own until it
+  drew itself in Satin, 2.11: with `import()`, its splash outlasted the member's instant copy of their month, which was
+  then never seen, 0 of 7 return visits.) `test/satin-early.test.mjs` holds it.
 - **A dress lands in the same frame as what it dresses, once the page is shown.** After the page has loaded, `watch()`
   (satin-common.js) re-dresses inside the MutationObserver callback, before the paint: a frame later, the reader sees
   today's row for one frame and then it moves. While the page is still loading it dresses once a frame instead —
   behind the splash or the loading sheet nobody sees that frame, and dressing after every small step cost Trains and Pay
   about 0.15s each.
-- **The splash waits for the dress** (`afterSatinDressed`, satin-flag.js). The Calendar's splash lifts only once Satin
-  has dressed the page, so any change Satin makes happens under it. It never waits more than 3s. **And the dress must
-  be on before the instant copy is drawn**, or the wait hides the copy: with Satin on, the splash lifts at 1.01s on a
-  return visit with the copy showing, against 0.91s in today's design (`e2e/satin-pages.spec.js` → "the Calendar's
-  instant copy is seen on a Satin phone").
+- **The Calendar's splash waited for its dress** until 2.11, when the page began to draw itself in Satin: its month, the
+  stored copy included, is drawn in Satin by the render code, so the splash lifts on it with nothing to wait for
+  (`e2e/satin-pages.spec.js` → "the Calendar's instant copy is seen on a Satin phone").
 - **A card page's sheet waits until the page has drawn, not only until Satin has dressed it** (v28.77). Satin's first
   class came at 0.5s on a first visit, but the page's own script waits behind the Firebase download: the sheet lifted
   over bare section headings and the page filled in at 1.9s, everything below the first section moving down at once
@@ -1217,9 +1210,9 @@ found three ways a Satin page jumped under the reader's thumb. Each now has a ru
   the sign-in card asks again once the page is drawn (`whenPageDrawn`); and once it is drawn the dress runs before the
   paint, not a frame later (satin-common.js → `watch`), or Pay's payslip title showed once unshortened and moved the
   page 24px.
-- **All of this is transitional.** The starters, the splash's wait and the dress timing exist only because Satin is
-  dressed over today's design. When Satin is each page's only design (owner, 10 Dec 2026: it replaces today's), the page
-  draws itself in Satin and they go.
+- **All of this is transitional.** The starter and the dress timing exist only because Satin was dressed over today's
+  design. Every page now draws itself in Satin (owner, 10 Dec 2026: it replaces today's); what is left of them goes in
+  Part 3 of `docs/SATIN_ONLY_PLAN.md`.
 - **A panel holds its place while its data loads.** Hide a panel until its data arrives and everything under it jumps
   down when it does: Admin's many-days panel did that, by its own height (~320px on a phone; a layout shift of 0.55).
   Show it while it waits, but **inert** — on screen, but no tap, Tab or screen reader reaches it — and hide it only when

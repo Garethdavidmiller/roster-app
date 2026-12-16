@@ -462,10 +462,10 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
     // tap explains itself in the info panel). Wired once; `openPanel` refreshes it on every open (nav-bell.js).
     const _refreshBell = wireNavBell({ currentPage, _closePanelVisualOnly, _openComingSoon });
 
-    /** THE ROWS THAT CHANGE WITH THE PAGE OPEN — the bell (permission can change at OS level), the Newsletter's row (an
-     *  issue turns six weeks old, or one is recorded) and each document's date — on opening, AND when a date changes
-     *  (doc-dates.js, newsletter-recency.js announce it) or the page comes back into view: on a wide screen the menu is a
-     *  RAIL that never opens (nav-rail.js), and it named the Huddle before the one just uploaded (review, 10 Dec 2026). */
+    /** THE ROWS THAT CHANGE WITH THE PAGE OPEN — the bell, the Newsletter's row and each document's date — on opening, AND
+     *  when a date changes (doc-dates.js, newsletter-recency.js) or the page comes back into view, AND once as it is built:
+     *  on a wide screen the menu is a RAIL that never opens (nav-rail.js); it named a stale Huddle (10 Dec 2026) and offered
+     *  a gone account's session the bell (2.11). A closed drawer is hidden, so that first paint shows on a rail alone. */
     function _refreshLiveRows() {
         _refreshBell();
         const nl = panel.querySelector('.nav-panel-link--newsletter')?.parentElement; if (nl) nl.hidden = !newsletterInMenu();
@@ -475,8 +475,8 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         });
     }
     _liveRowsHandler = () => { if (document.visibilityState === 'visible') _refreshLiveRows(); };
-    window.addEventListener(DOC_DATES_CHANGED, _liveRowsHandler);
-    document.addEventListener('visibilitychange', _liveRowsHandler);
+    window.addEventListener(DOC_DATES_CHANGED, _liveRowsHandler); document.addEventListener('visibilitychange', _liveRowsHandler);
+    (globalThis.requestAnimationFrame ?? setTimeout)(() => setTimeout(_refreshLiveRows));   // after the first frame: it held the splash ~15ms
 
     // Register both with resetNavPanel's teardown list (an earlier init's were removed by its reset).
     _navLbKeyHandlers = [csLb.onKey, noticesLb.onKey];

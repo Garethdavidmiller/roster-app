@@ -1,7 +1,7 @@
 // @ts-check
 // @lane unit
 /**
- * satin-day-kind.test.mjs — the Satin day sheet takes the tint of the day that was tapped (satin-common.js → daySheetKind).
+ * satin-day-kind.test.mjs — the day sheet takes the tint of the day that was tapped (calendar-day-sheet.js → daySheetKind; satin-common.js's until the Calendar's move to Satin only, 2.11).
  *
  * The sheet's colour must match the cell it opened from (calendar-al-lightbox.js: "the panel can never colour a shift
  * differently from the cell that was tapped"). Guessed from the sheet's words, a Training day on a rest day ("Training —
@@ -11,7 +11,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { daySheetKind } from '../satin-common.js';
+import { daySheetKind } from '../calendar-day-sheet.js';
 
 const cell = (/** @type {string} */ cls) => /** @type {Element} */ (/** @type {unknown} */ ({ className: `calendar-day ${cls}` }));
 

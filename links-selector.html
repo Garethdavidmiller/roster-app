@@ -57,7 +57,6 @@
   <link rel="stylesheet" href="./index-panels.css">
   <link rel="stylesheet" href="./index-viewers.css">
   <link rel="stylesheet" href="./index-loading.css">
-  <link rel="stylesheet" href="./index-satin.css">
   <link rel="stylesheet" href="./links-selector.css">
 </head>
 <body spellcheck="false" class="satinpage satinsel satinday satinmast satinnav satinteam spbar">
@@ -216,8 +215,8 @@
             </div>
         </div>
         <!-- THE MONTH'S ARROWS wait here, unseen, until the first month is drawn: the page wires them by id, then the
-             Calendar's month dressing (satin-common.js → dressMonthPanels) moves each into the month's heading, beside its
-             name, and back again as the month changes. Until the Calendar moves to Satin only (step 11), that move is its. -->
+             Calendar's month heading (calendar-month-head.js) moves each into the month on screen, either side of its
+             name, and on into the next month drawn. -->
         <div class="sp-arrow-park" hidden>
             <button type="button" id="prevMonth" aria-label="Prev month">‹</button>
             <button type="button" id="nextMonth" aria-label="Next month">›</button>

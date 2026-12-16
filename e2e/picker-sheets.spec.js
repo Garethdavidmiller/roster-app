@@ -13,7 +13,7 @@
  * closes it, and that a pick is written exactly as before. The day and leave sheets keep their own specs
  * (calendar-day-detail, calendar-leave-panel).
  */
-import { test, expect, appTab, asStaffSee } from './fixtures.js';
+import { test, expect, appTab } from './fixtures.js';
 import { seedCalendarMember, seedSession } from './helpers.js';
 
 const PHONE = { width: 375, height: 812 };
@@ -27,6 +27,7 @@ const OPEN = 'matrix(1, 0, 0, 1, 0, 0)';
  */
 /** @type {Picker[]} */
 const PICKERS = [
+    // The Calendar is Satin only since 2.11 (`satin`), so its own pickers are held to its day sheet in Satin.
     {
         name: 'the month picker',
         panel: '#monthJumpCard', overlay: '#monthJumpOverlay', grab: '#monthJumpGrab', close: '#monthJumpCancel', opener: '.month-year',
@@ -35,6 +36,7 @@ const PICKERS = [
             await page.goto('/');
             await expect(page.locator('.calendar-day').first()).toBeVisible();
         },
+        satin: true,
     },
     // A dropdown list is the shared layer's, Satin only since its move (2.10, `satin`): the Calendar's, as staff see it.
     {
@@ -42,7 +44,6 @@ const PICKERS = [
         panel: '.picker-sheet', overlay: '.picker-sheet-overlay', grab: '.picker-sheet .lb-sheet-grab', close: '.picker-sheet .lb-close',
         opener: '#teamMemberSelectTrigger',
         go: async (page) => {
-            await asStaffSee(page);
             await seedCalendarMember(page);
             await page.goto('/');
             await expect(page.locator('#teamMemberSelectTrigger')).toBeVisible();
@@ -78,7 +79,6 @@ const PICKERS = [
 
 /** The Calendar's day panel's backdrop at 1280px, in Satin. @param {import('@playwright/test').Page} page */
 async function deskVeil(page) {
-    await page.addInitScript(() => localStorage.setItem('myb_satin_calendar', '1'));
     await page.setViewportSize(DESK);
     await page.clock.setFixedTime(new Date('2026-10-02T09:00:00Z'));
     await seedCalendarMember(page);
@@ -141,10 +141,9 @@ const shape = (page, panel, grab) => page.evaluate(([p, g]) => {
         motion: [cs.transitionProperty, cs.transitionDuration, cs.transitionTimingFunction] };
 }, [panel, grab]);
 
-/** The day sheet's shape, the family's first member, at the phone size, in Satin where the picker's page has only Satin.
- *  @param {import('@playwright/test').Page} page @param {boolean} [satin] */
-async function daySheetShape(page, satin = false) {
-    if (satin) await page.addInitScript(() => localStorage.setItem('myb_satin_calendar', '1'));
+/** The day sheet's shape, the family's first member, at the phone size: the Calendar's, which is Satin only since 2.11.
+ *  @param {import('@playwright/test').Page} page */
+async function daySheetShape(page) {
     await page.setViewportSize(PHONE);
     await page.clock.setFixedTime(new Date('2026-10-02T09:00:00Z'));
     await seedCalendarMember(page);
@@ -157,7 +156,7 @@ async function daySheetShape(page, satin = false) {
 for (const p of PICKERS) {
     test.describe(`picker sheet: ${p.name}`, () => {
         test('on a phone it is a sheet on the bottom edge, full width, shaped, veiled and moving as the day sheet is', async ({ page, context }) => {
-            const day = await daySheetShape(await appTab(context), p.satin);
+            const day = await daySheetShape(await appTab(context));
             await openAt(page, p, PHONE);
             const it = await shape(page, p.panel, p.grab);
             expect([it.b, it.l, it.r], 'not on the bottom edge, across the width').toEqual([0, 0, 0]);
@@ -291,8 +290,10 @@ test('picker sheet: Go to month on the phone sheet moves the Calendar to the mon
 });
 
 // THE MONTH PICKER'S TWO ROWS ARE A THUMB'S (the 44px rule the day sheet's actions keep): the selects and the buttons
-// each a row of equal halves across the sheet, Cancel first. Centred, they keep their compact size.
-test('picker sheet: the month sheet’s selects and buttons are equal 44px halves across it; centred they are not', async ({ page }) => {
+// each a row of equal halves across the sheet, Cancel first. Centred (Satin's dialog, since the Calendar's move to Satin
+// only, 2.11) every control keeps Satin's 44px target — the previous design's compact size went with it — and the selects
+// keep their own widths: the sheet's halves do not reach the dialog.
+test('picker sheet: the month sheet’s selects and buttons are equal 44px halves across it; centred the selects are not', async ({ page }) => {
     await openAt(page, PICKERS[0], PHONE);
     const rows = () => page.evaluate(() => {
         const box = (/** @type {Element} */ e) => e.getBoundingClientRect();
@@ -311,7 +312,8 @@ test('picker sheet: the month sheet’s selects and buttons are equal 44px halve
     }
     await page.setViewportSize(DESK);
     const d = await rows();
-    for (const c of d.buttons) expect(c.h, 'the centred dialog’s buttons grew').toBeLessThan(44);
+    for (const c of [...d.selects, ...d.buttons]) expect(c.h, 'a centred control is under Satin’s 44px target').toBeGreaterThanOrEqual(44);
+    expect(Math.abs(d.selects[0].w - d.selects[1].w), `the sheet’s equal halves reached the centred dialog: ${JSON.stringify(d.selects)}`).toBeGreaterThan(1);
 });
 
 // A LONG LIST WITH A SEARCH BOX KEEPS ITS HEIGHT WHILE IT FILTERS (iPhone audit, 7 Nov 2026, carried onto the sheet):

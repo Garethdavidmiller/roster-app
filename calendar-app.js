@@ -68,7 +68,8 @@ import { initCalendarTooltip, initCalendarKeyboard, initCalendarShortcuts } from
 
 import { setStatus } from './status-text.js';
 import { signOutAndLeave, reloadIfRestoredForSomeoneElse, rebaseRestoreGuard } from './page-session.js';
-import { satinWanted, afterSatinDressed } from './satin-flag.js';
+import { startSatinPage } from './satin-dress-cards.js';
+import { initMonthHeads } from './calendar-month-head.js';
 // ── THE CALENDAR ACCESS BOOTSTRAP ───────────────────────────────────────────────────────────────
 // There is NO anonymous sign-in here, and it must not come back "so telemetry keeps working": override reads
 // need a real member `name` claim, so an anonymous token is accepted by no rule (AUTH_AND_SESSIONS.md 9).
@@ -122,8 +123,8 @@ let openAboutLightbox = null;
 // scheduler's `nameApplied` (below) closes the AL lightbox on a change of member (its figures would be the
 // previous name's). Both are ready before the swipe init.
 // NOT deferred behind Calendar access, and checked rather than assumed: this attaches handlers and fetches
-// nothing. The AL lightbox reads in its `onOpen`, from `#alBtn` inside `#calendarControls` (hidden while
-// locked), and that read REFUSES an answer the offline cache gave (CALENDAR_DATA.md 16). The same holds for
+// nothing. The AL lightbox reads in its `onOpen`, from `#alBtn` in the bar, and that read REFUSES an answer the offline
+// cache gave (CALENDAR_DATA.md 16). The same holds for
 // `initCalendarTooltip`/`initCalendarKeyboard` below: with `#calendarDisplay` empty they have nothing to act
 // on, so the stored copy painted in the lock slot is read, never used.
 const { openDayDetail, closeALLightbox } = initCalendarLightboxes({ navigateToPaycalc, isTeamView: () => teamView.isTeamViewMode(),
@@ -194,12 +195,21 @@ function changeMonth(delta) {
 // compact where five buttons would otherwise wrap (text-scale.js has the reasoning and the numbers).
 applyTextScale(document);
 
-// THE NEW DESIGN (Satin; owner, 7 Dec 2026, on by default since 10 Dec 2026): on every device that has not turned it off
-// (satin-flag.js) — the sign-in screen too, before anybody is signed in. A device with it off never loads it, and a
-// Satin that fails to start leaves today's page as it is (satin-dress-calendar.js says how it moves the page's own controls rather than replacing them).
-if (satinWanted()) {
-    import('./satin-dress-calendar.js').then(m => m.startSatinCalendar()).catch(err => console.error('[satin] could not start:', err));
-}
+// THE NEW DESIGN IS THE CALENDAR'S OWN (docs/SATIN_ONLY_PLAN.md 2.11, 15 Dec 2026): index.html carries the body classes,
+// the masthead and the bar; index-loading.css the rules; the render code the month's heading and each day's face. What
+// still runs here is what the page decides as it lives: the real ‹ › and name picker in the month on screen
+// (calendar-month-head.js), and what every page shares — the menu as a rail on a wide screen, Satin's paper, the shared
+// pop-ups' marks — started by satin-dress-cards.js until Part 3. Both before the first month is drawn, and before the
+// splash lifts (below), so nothing is drawn one way and redrawn another.
+try { startSatinPage('calendar'); } catch (err) { console.error('[satin] could not start:', err); }
+initMonthHeads({
+    prev: document.getElementById('prevMonth'),
+    next: document.getElementById('nextMonth'),
+    name: /** @type {HTMLElement|null} */ (document.querySelector('#navRow .control-group--stacked')),
+    // The page sets the arrows' first/last-month state in the step that redraws the month, while they are, for that
+    // moment, out of the page; so it is set again once they are back.
+    afterMove: updateNavButtonState,
+});
 
 // The one-time swipe hint on a touch screen (calendar-swipe-hint.js): shown once the Calendar is open, and
 // retired for good by the first month navigation (`changeMonth`, above) or after 6s.
@@ -565,11 +575,9 @@ try {
     // Outside the workspace function DELIBERATELY: a locked Calendar would otherwise sit behind the splash
     // for ever, its sign-in card never seen. (splash-watchdog.js is the backstop for the module graph
     // failing, not for this.) It goes AT ONCE, a frame after the first render (index.css's splash block says
-    // why there is no fade).
-    // On a device wearing the new design it waits for the dress, at most 3s (satin-flag.js → afterSatinDressed): on a
-    // return visit the month was drawn before Satin could dress it, and jumped in front of the reader.
+    // why there is no fade). Nothing waits for a design now: the page draws in Satin from its first frame (2.11).
     const splash = document.getElementById('splash');
-    if (splash) requestAnimationFrame(() => afterSatinDressed(() => splash.remove()));
+    if (splash) requestAnimationFrame(() => splash.remove());
 
         // ── ICON LIGHTBOX / ABOUT PANEL ── calendar-about.js: the shared about-lightbox.js, with content that swaps
         // with the team-view mode. Its open is kept so the nav-panel drawer logo opens the same panel.

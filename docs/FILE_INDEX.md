@@ -40,6 +40,7 @@ stale export line. A task that needs a file nobody would guess gets a line in th
 | Calendar first three-month read and the sync chip | `calendar-initial-fetch.js` |
 | Calendar keyboard navigation, the page shortcuts and hover tooltip | `calendar-keyboard.js` |
 | Calendar month/year jump picker (from the month heading) | `calendar-month-jump.js` |
+| The month heading's real ‹ › and name picker in the month on screen, copies beside it, the name's line stacking | `calendar-month-head.js` |
 | Calendar month controls' rules, swipe hint, stale-name banner and first-run prompt, About, first grant | `calendar-month-nav.js` · `calendar-swipe-hint.js` · `calendar-member-messages.js` · `calendar-about.js` · `calendar-first-grant.js` |
 | Calendar override cache | `calendar-overrides.js` |
 | What the Calendar knows about each month, and so what it may show | `calendar-data-state.js` |
@@ -183,10 +184,11 @@ roster-app/
 ├── calendar-swipe.js       ← Pointer Events swipe carousel for index.html: initSwipeHandler, isSwipeCooldown. See also calendar-swipe-redraw.spec.js.
 ├── calendar-swipe-hint.js ← the Calendar's one-time swipe hint on a touch screen (`initSwipeHint`, `dismissSwipeHint`). Tested by calendar-swipe-hint.test.mjs; see also calendar-swipe-redraw.spec.js.
 ├── calendar-al-lightbox.js ← the Calendar's annual-leave panel and day-detail panel (`initCalendarLightboxes`), every badge from the grid's own authorities. Tested by calendar-al-lightbox.test.mjs. See also lightbox-transform-parity.test.mjs, day-detail-explains.test.mjs.
-├── calendar-day-sheet.js ← the tapped day kept above the phone day sheet (`liftDayAboveSheet`). Tested by calendar-day-sheet.test.mjs.
+├── calendar-day-sheet.js ← the tapped day kept above the phone day sheet (`liftDayAboveSheet`), and the sheet's tint from the day tapped (`daySheetKind`). Tested by calendar-day-sheet.test.mjs and satin-day-kind.test.mjs.
 ├── calendar-initial-fetch.js ← the Calendar's initial three-month override read and the sync chip: two-phase, cache first then the server (AUTH_AND_SESSIONS.md → "The two-phase load (E1)"). See also calendar-initial-fetch.test.mjs.
 ├── calendar-keyboard.js    ← keyboard navigation, the page shortcuts (`initCalendarShortcuts`: they press the page's own buttons) and the hover tooltip for index.html. See also calendar-keyboard.test.mjs, calendar-swipe-redraw.spec.js, calendar-day-detail.spec.js.
 ├── calendar-month-jump.js  ← the month/year jump picker opened from the month heading (`initMonthJump`). Tested by calendar-month-jump.test.mjs. See also calendar-access.spec.js.
+├── calendar-month-head.js  ← what the month's heading decides as the page lives: the real ‹ › and name picker in the month on screen, inert copies in every other panel, the name's line stacked when it cannot fit (Satin's dress until the Calendar's move, SATIN_ONLY_PLAN.md 2.11); the Links Selector's too. Tested by calendar-month-head.test.mjs; see also satin-calendar.spec.js
 ├── calendar-month-nav.js ← where Prev/Next stop (`monthAtBoundary`), the date 📝 Admin opens on (`adminDateFor`), today's pulse and the month announcement. Tested by calendar-month-nav.test.mjs.
 ├── calendar-access.js ← the Calendar's ACCESS GATE: the front door or come-back card, `calendarAccessReady`; only a named member is granted. **Read its header first.** Tested by calendar-access.test.mjs. See also AUTH_AND_SESSIONS.md, calendar-access.spec.js.
 ├── calendar-lock-slot.js ← the ONE place a card can stand in for the Calendar grid, and the workspace it hides; at most one card, no decisions. Exercised through calendar-access.test.mjs and e2e/calendar-access.spec.js
@@ -200,7 +202,7 @@ roster-app/
 ├── calendar-notices.js     ← the Calendar page's one-time notices (`initCalendarNotices`); new index.html notices land here. Live ones: the new-notice skill
 ├── calendar-member.js      ← team member selection for index.html (dropdown, current member, stale-name handling). See also calendar-member.test.mjs.
 ├── calendar-member-messages.js ← the stale-member banner's words (`staleMemberLine`) and the first-run "Choose your name" prompt; WHEN each shows is calendar-app.js's. Tested by calendar-member-messages.test.mjs.
-├── calendar-renderer.js    ← the Calendar's cells and grid, and what a month shows (`monthOnScreen`, which the legend asks too). See also calendar-renderer.test.mjs, calendar-day-detail.spec.js.
+├── calendar-renderer.js    ← the Calendar's cells and grid in Satin's shape (each day's face, `cellFace`; the heading's places for its controls), and what a month shows (`monthOnScreen`, which the legend asks too). See also calendar-renderer.test.mjs, calendar-day-detail.spec.js.
 ├── shift-words.js          ← the words for a day, one ladder for every surface. Pure. Tested by day-detail-explains.test.mjs
 ├── calendar-huddle-viewer.js    ← the Huddle viewer overlay (`#huddle`), including the per-table scroll boxes. See also calendar-huddle-viewer.test.mjs.
 ├── huddle-table-grid.js ← which Huddle cells are really in COLUMN 1, walking the grid as the browser does. Pure. Tested by huddle-table-grid.test.mjs. See also pages.spec.js.
@@ -339,13 +341,11 @@ roster-app/
 ├── settings-password-card.js ← the Settings Password card: migration status and the change-password form; `passwordSaving()` holds the reload and sign-out. Driven by e2e/settings.spec.js
 ├── settings-install-card.js ← the Settings Install card, and the hold on the browser's install offer from page start. Driven by e2e/settings.spec.js
 ├── settings-boot.js        ← two-line bootstrap for settings.html (CSP blocks inline module scripts)
-├── satin-flag.js           ← whether a page wears Satin ("the new design"): yes on every device since 2.0, no only where the browser suite asks (`legacyForTests`, `satinWanted`); Windows emoji; waiting for the dress. Tested by satin-flag.test.mjs
-├── satin-dress-calendar.js ← the Satin Calendar, loaded by calendar-app.js only when satin-flag.js says so: the body classes that switch on index-satin.css and Satin's shared block (the end of shared-cards.css), and the moves the design makes to the page's OWN controls (never replacements). Driven by e2e/satin-calendar.spec.js
-├── satin-common.js         ← what every Satin page shares: the menu, the pop-ups, the sign-in cards, the sub-pages' masthead, and the watcher that keeps them dressed. Driven by e2e/satin-calendar.spec.js and e2e/satin-pages.spec.js
-├── satin-dress-cards.js    ← Satin on every CARD page, loaded by each page's coordinator (and satin-boot.js) only when satin-flag.js says so: the dress every card page shares, then the page's own dress module by key. Driven by e2e/satin-pages.spec.js
-├── satin-early.js          ← CLASSIC (non-module) script, FIRST in the head of index.html and every card page: puts `satin-early` on <html> before the first paint on a device that will wear Satin, and adds the page's starter: satin-boot.js on a card page, satin-boot-calendar.js on the Calendar. It must give satin-flag.js's answer: tested by satin-early.test.mjs
+├── satin-flag.js           ← whether a page wears Satin ("the new design"): yes on every device since 2.0, no only where the browser suite asks (`legacyForTests`, `satinWanted`); Windows emoji. Tested by satin-flag.test.mjs
+├── satin-common.js         ← what every Satin page shares at run time: the menu, the pop-ups, the sign-in cards, the sub-pages' masthead, Satin's paper masthead, and the watcher that keeps them dressed. Driven by e2e/satin-calendar.spec.js and e2e/satin-pages.spec.js
+├── satin-dress-cards.js    ← Satin at run time on every app page (the Calendar's coordinator imports it statically since 2.11; each card page's, and satin-boot.js, on a Satin device): what every page shares, started by the page's key. Driven by e2e/satin-pages.spec.js
+├── satin-early.js          ← CLASSIC (non-module) script, FIRST in the head of every card page (not the Calendar's since 2.11, nor the guides'): puts `satin-early` on <html> before the first paint on a device that will wear Satin, and adds the page's starter, satin-boot.js. It must give satin-flag.js's answer: tested by satin-early.test.mjs
 ├── satin-boot.js           ← starts THE NEW DESIGN (Satin) on a card page WITHOUT waiting for the page's own script (added by satin-early.js on a Satin device only); it imports satin-dress-cards.js statically, never with import()
-├── satin-boot-calendar.js  ← the Calendar's own early start: imports satin-dress-calendar.js statically, so the page is dressed before the instant copy is drawn and the splash lifts on it (added by satin-early.js on a Satin device only)
 ├── huddle.js               ← the Daily Huddle manual upload card on Operations. See also dependency-pin-parity.test.mjs.
 ├── notif-card.js           ← the Settings Notifications card's wiring. Tested by notif-card.test.mjs. See also settings.spec.js.
 ├── notif-card-core.js      ← what that card SAYS for each device and state. Pure; tested by notif-card-core.test.mjs
@@ -451,7 +451,7 @@ roster-app/
 ├── analytics-client.js ← the Firestore I/O of the error log and the usage and speed counters; the decisions are elsewhere. Tested by analytics-client.test.mjs
 ├── doc-retention.js ← the six-month sweep behind Circular and Newsletter uploads — the browser's only destructive operation on shared data. Tested by doc-retention.test.mjs
 ├── index.css / admin.css / paycalc.css / operations.css / settings.css ← page-specific CSS
-├── index-layouts.css / index-team.css / index-print.css / index-panels.css / index-viewers.css / index-loading.css ← the rest of index.css, linked after it in this order
+├── index-layouts.css / index-team.css / index-print.css / index-panels.css / index-viewers.css / index-loading.css ← the rest of index.css, linked after it in this order; index-loading.css ends with the Calendar's Satin rules (and the Links Selector's month), its only design since 2.11
 ├── admin-bulk.css / admin-grid.css / admin-saved.css / admin-leave.css / admin-layouts.css / admin-staged.css ← the rest of admin.css, linked after it in this order
 ├── operations-roster.css / operations-review.css / operations-accounts.css / operations-leave.css / operations-reports.css ← the rest of operations.css, linked after it in this order
 ├── paycalc-result.css / paycalc-hours.css / paycalc-layouts.css / paycalc-panels.css / paycalc-fields.css ← the rest of paycalc.css, linked after it in this order
@@ -546,7 +546,6 @@ roster-app/
 ├── link-designer-orientation.js ← About for this page, the header logo's leave, and the orientation panel that never expires (`initLinksAbout`, `initLinksWelcome`). See also link-designer.spec.js.
 ├── shared.css              ← CSS shared by every app page — NOT the guides
 ├── shared-base.css / shared-overlays.css / shared-header.css / shared-nav.css / shared-login.css / shared-cards.css ← the rest of shared.css, linked after it in this order; shared-cards.css ends with Satin's shared layer (the pop-ups, the menu, the sign-in screens, the card recipe, the paper's masthead)
-├── index-satin.css ← the Calendar's new design (Satin), GENERATED by design/satin/join-satin.py: inert until satin-dress-calendar.js adds its body classes
 ├── guide-shell.css         ← shared chrome for every guide page, including the Inter @font-face and `--font-sans`; its end is the guides' Satin, their only design
 ├── guide-doc.css           ← shared styles for the two document-style guides (staff-guide.html, paycalc-guide.html)
 ├── staff-guide.css / paycalc-guide.css / fip-guide.css ← page-specific guide CSS
@@ -596,7 +595,7 @@ roster-app/
 │   ├── ANDROID_RELEASE_CHECKLIST.md ← the Android release pass no test here can run, on a real phone
 │   └── IPHONE_RELEASE_CHECKLIST.md ← the iPhone release pass no test here can run, on real devices
 ├── design/
-│   └── satin/ ← THE NEW DESIGN's live sources: one folder per served sheet (`index/`, the last; each moved page's and `shared/` went with them), `join-satin.py` that writes the root `index-satin.css` from it, and `SATIN_DESIGN_LANGUAGE.md`. Not served by Hosting (`design/**`); its README says what goes where and how each leaves in Part 2 of SATIN_ONLY_PLAN.md
+│   └── satin/ ← THE NEW DESIGN's guide, `SATIN_DESIGN_LANGUAGE.md`, and its README. Its sources, one folder per served sheet, and `join-satin.py` that joined them, went page by page in Part 2 of SATIN_ONLY_PLAN.md (the last, `index/`, at 2.11). Not served by Hosting (`design/**`)
 ├── experiments/
 │   ├── firestore-offline-proof/ ← the proof AUTH_AND_SESSIONS.md → "The local cache does not ask the rules" asked for: the local Firestore cache serves reads the rules would deny. Not a CI gate
 │   ├── auth-firestore-split-proof/ ← does taking Firestore off the auth path speed a saved sign-in? **No** — the wall is network. Not a CI gate
@@ -736,12 +735,12 @@ roster-app/
 │   ├── sw-fetch-doc.test.mjs   ← the worker's document and JS/CSS fetch branches
 │   ├── sw-lifecycle.test.mjs ← the worker's install and activate steps
 │   ├── splash-watchdog.test.mjs ← the splash watchdog's recovery condition, from its real source
-│   ├── satin-day-kind.test.mjs ← the Satin day sheet's tint is the tapped cell's kind (satin-common.js → daySheetKind)
+│   ├── satin-day-kind.test.mjs ← the day sheet's tint is the tapped cell's kind (calendar-day-sheet.js → daySheetKind)
 │   ├── satin-early.test.mjs ← satin-early.js run against a fake page, held to satin-flag.js's answer on every device
 │   ├── satin-badge-kinds.test.mjs ← every Satin family that dresses shift badges by kind dresses every kind shared-header.css defines
 │   ├── satin-dress-cards.test.mjs ← one Satin dress module per card page: every one on disk imported, shaped as the dispatcher reads it, and its page name one list with satin-boot.js and the app modules
 │   ├── warm-connections.test.mjs ← the sign-in form re-opens its connections to Google while the member types
-│   ├── satin-join-fresh.test.mjs ← every served *-satin.css is what design/satin/join-satin.py writes from its sources, and every served sheet parses as rules
+│   ├── satin-join-fresh.test.mjs ← every served stylesheet parses as rules: no prose escaped from a comment (it held the joined Satin sheets to their sources until the join went, 2.11)
 │   ├── admin-week-head.test.mjs ← Admin's week heading on its real markup: the quiet line's order and names, the bulk bar folding on a computer
 │   ├── satin-admin-rules.test.mjs ← the card pages' shared Satin recipe holds no rule that styles only Admin's parts (those open admin.css since Admin's move to Satin only)
 │   ├── satin-move-marks.test.mjs ← every rule in today's stylesheets that exists only because of Satin is tagged SATIN-MOVE, listed by the page whose move must delete or keep it
@@ -762,7 +761,8 @@ roster-app/
 │   ├── overlay-parity.test.mjs ← the lightbox rules across every page
 │   ├── overlay-history.test.mjs ← the Android-Back overlay history stack
 │   ├── calendar-state.test.mjs / calendar-member.test.mjs / calendar-overrides.test.mjs ← the Calendar's state, member and override modules, including bounded reads (--experimental-test-module-mocks)
-│   ├── calendar-renderer.test.mjs   ← the Calendar's cells and grid with the roster rules real (--experimental-test-module-mocks)
+│   ├── calendar-renderer.test.mjs   ← the Calendar's cells and grid with the roster rules real (--experimental-test-module-mocks), each day's face included
+│   ├── calendar-month-head.test.mjs ← the month heading on index.html's own controls: copies in every waiting panel, the real controls in the month on screen
 │   ├── calendar-initial-fetch.test.mjs ← the initial fetch, the sync chip and the two-phase load
 │   ├── calendar-initial-fetch-midload.test.mjs ← back in view while the first load is out: a locked Calendar draws nothing (--experimental-test-module-mocks)
 │   ├── paycalc-periods.test.mjs ← the pay periods and their helpers (--experimental-test-module-mocks)
@@ -1179,7 +1179,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-al-lightbox.js` — `initCalendarLightboxes`
 - `calendar-app.js` — none
 - `calendar-data-state.js` — `noteKnowledge` · `noteCheckFailed` · `forget` · `knowledgeOf` · `worstKnowledge` · `decideDisplay` · `showsRoster` · `_reset`
-- `calendar-day-sheet.js` — `SHEET_GAP_PX` · `liftFor` · `liftDayAboveSheet`
+- `calendar-day-sheet.js` — `SHEET_GAP_PX` · `liftFor` · `liftDayAboveSheet` · `daySheetKind`
 - `calendar-doc-access.js` — `hasDocumentAccess` · `onDocumentAccess` · `documentAccess` · `_clearDocumentSubscribersForTests`
 - `calendar-doc-viewer.js` — `initDocViewer`
 - `calendar-drawer.js` — `calendarDrawerOptions` · `wireCalendarDrawer` · `rewireCalendarDrawer`
@@ -1192,6 +1192,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-lock-slot.js` — `mountLockCard` · `unmountLockCard` · `lockCardId` · `armSkeleton` · `showBootSkeleton` · `setWorkspaceHidden`
 - `calendar-member-messages.js` — `staleMemberLine` · `showStaleMemberBanner` · `showFirstRunPrompt`
 - `calendar-member.js` — `takeStaleMemberName` · `getDefaultMemberIndex` · `isFirstRun` · `getSelectedMemberIndex` · `rebaseSelectionOnSignIn` · `_resetSelectionFallbackForTest` · `saveSelectedMember` · `populateTeamMemberDropdown` · `getCurrentMember` · `validateTeamMembers`
+- `calendar-month-head.js` — `ghost` · `fillHeading` · `placeMonthControls` · `nameTheCopy` · `stackNameLines` · `initMonthHeads`
 - `calendar-month-jump.js` — `initMonthJump`
 - `calendar-month-nav.js` — `monthAtBoundary` · `adminDateFor` · `updateNavButtonState` · `paintEndButton` · `pulseToday` · `announceMonthChange`
 - `calendar-notices.js` — `readNoticeAgain` · `initCalendarNotices`
@@ -1199,7 +1200,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-overrides.js` — `SERVED_FROM_CACHE` · `READ_SUPERSEDED` · `rosterOverridesCache` · `hasOverrideAccess` · `setOverrideAccessLostHandler` · `_initialFetchInProgress` · `setInitialFetchInProgress` · `addFetchedMonths` · `clearFetchedMonth` · `releaseStaleMonths` · `oweRecheck` · `monthKey` · `issueReadTicket` · `answerStillWanted` · `_monthSlices` · `fetchOverridesForRange` · `fetchOverridesForRangeFromCache` · `ensureOverridesCached` · `getShiftTypesInMonth`
 - `calendar-own-copy.js` — `ownCopyWindow` · `ownMonthsToStore` · `createOwnCopy`
 - `calendar-redraw.js` — `GESTURE_POLL_MS` · `START_STAGES` · `createRedrawScheduler`
-- `calendar-renderer.js` — `changeProvenance` · `dayMarkers` · `weekContext` · `createCalendarHeader` · `dayCellParts` · `dayCellName` · `createDayCell` · `getSwipeDirection` · `setSnapshotSource` · `monthOnScreen` · `buildCalendarContainer` · `rovingCellFor`
+- `calendar-renderer.js` — `changeProvenance` · `dayMarkers` · `weekContext` · `createCalendarHeader` · `dayCellParts` · `dayCellName` · `createDayCell` · `cellFace` · `drawCellFace` · `getSwipeDirection` · `setSnapshotSource` · `monthOnScreen` · `buildCalendarContainer` · `rovingCellFor`
 - `calendar-snapshot.js` — `MAX_AGE_MS` · `MONTHS_BEFORE` · `MONTHS_AFTER` · `inWindow` · `clearSnapshot` · `readSnapshot` · `readLeaveBalance` · `saveLeaveBalance` · `sweepRetiredLeaveKeys` · `snapshotMonth` · `saveSnapshotMonths`
 - `calendar-state.js` — `BROWSED_MONTH_KEPT_MS` · `getDisplayMonth` · `getDisplayYear` · `setDisplayMonth` · `setDisplayYear` · `changeDisplay` · `addMonths` · `watchLocalDate` · `persistViewedMonth`
 - `calendar-swipe-hint.js` — `initSwipeHint` · `dismissSwipeHint`
@@ -1415,13 +1416,11 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `roster-review-rows.js` — `reviewRow`
 - `roster-review-states.js` — `CHRISTMAS_NOTE` · `RDW_PREFIX` · `isRdwEncoded` · `stripRdw` · `UNKNOWN_PREFIX` · `isUnknownEncoded` · `stripUnknown` · `alignmentOf` · `computeCellStates` · `guardCopy` · `swapQuestionApplies` · `guardedWriteValue` · `replacedFromState` · `guardedWrites` · `restOverRest` · `answerIsBase` · `collectRosterWrites` · `reviewOutcome` · `outcomeHtml` · `personSummary` · `guardedRowHtml` · `unreadableTagClass` · `carryReviewAnswers` · `pressTick` · `skipRow` · `answerSwap` · `pickReading` · `toggleEntryOpen` · `pickConflict` · `unsavedWork`
 - `roster-roles.js` — `roleOn` · `rolesInRange`
-- `satin-boot-calendar.js` — none
 - `satin-boot.js` — `BOOT_PAGES` · `bootPage`
-- `satin-common.js` — `RAIL_MIN_WIDTH` · `railWhenWide` · `el` · `hide` · `watch` · `PAGE_DRAWN_EVENT` · `dressSubMasthead` · `stackNameLines` · `chipsIntoHints` · `chipsBesideTitles` · `chipsBesideTitlesOnResize` · `dressShared` · `dressMonthPanels` · `daySheetKind` · `dressCells` · `printedStamp` · `printDocument` · `refreshPrintMast` · `startPrintMast` · `dressPageHead` · `satinTipWords`
-- `satin-dress-calendar.js` — `startSatinCalendar`
+- `satin-common.js` — `RAIL_MIN_WIDTH` · `railWhenWide` · `el` · `hide` · `watch` · `PAGE_DRAWN_EVENT` · `dressSubMasthead` · `chipsIntoHints` · `chipsBesideTitles` · `chipsBesideTitlesOnResize` · `dressShared` · `printedStamp` · `printDocument` · `refreshPrintMast` · `startPrintMast` · `dressPageHead` · `satinTipWords`
 - `satin-dress-cards.js` — `startSatinPage`
 - `satin-early.js` — none
-- `satin-flag.js` — `legacyForTests` · `satinWanted` · `startWhenParsed` · `isWindows` · `emojiOnWindows` · `NOTO_EMOJI_SUBSETS` · `notoEmojiUrls` · `warmEmojiFont` · `afterSatinDressed`
+- `satin-flag.js` — `legacyForTests` · `satinWanted` · `startWhenParsed` · `isWindows` · `emojiOnWindows` · `NOTO_EMOJI_SUBSETS` · `notoEmojiUrls` · `warmEmojiFont`
 - `select-sheet.js` — `readGroups` · `triggerLabel` · `widestOptionLabel` · `shouldOfferSearch` · `searchLabelFor` · `optionMatches` · `filterGroups` · `enhanceSelect` · `openOptionSheet` · `initSelectSheets`
 - `service-worker.js` — none
 - `session.js` — `terminalAuthEvent` · `AUTH_KEY` · `SESSION_MS` · `SESSION_VER` · `sessionReady` · `resolveSession` · `getFirebaseIdentity` · `firebaseSessionIsNamed` · `signedInAs` · `getFirebaseAuthError` · `AUTH_RESTORE_TIMEOUT_MS` · `restoreFirstAuthUser` · `primeAuth` · `ensureFirebaseSession` · `isTransientAuthError` · `ensureNamedSession` · `refreshClaimsIfStale` · `getSession` · `saveSession` · `clearSession` · `reconcileExpiredIdentity` · `renewWhenServerVouches` · `renewInstalledSession` · `releasePushForEndingHold` · `ACCESS_DECISION_BUDGET_MS`

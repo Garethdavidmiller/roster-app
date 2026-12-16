@@ -1,56 +1,38 @@
 /**
- * satin-calendar.spec.js — Satin, the new design, on the Calendar. It began as a switch in Settings (7 Dec 2026), was on
- * by default from v28.77, and since 2.0 of SATIN_ONLY_PLAN.md (13 Dec 2026) is on every device with no switch: "off"
- * below is the browser suite's own default (e2e/fixtures.js), kept until the Calendar's move deletes it.
+ * satin-calendar.spec.js — Satin, the Calendar's only design since its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.11,
+ * 15 Dec 2026). It began as a switch in Settings (7 Dec 2026), was on by default from v28.77, and from 2.0 was on every
+ * device with no switch; at 2.11 the page began to draw itself in Satin — its markup, its own rules, its render code —
+ * and the dress that restyled it after it was drawn went.
  *
  * What it must never do, first:
- *   · OFF, the Calendar is today's — for the admin as for everybody: no Satin class, every button where it was, and the
- *     module never even downloaded.
- *   · ON is each person's own choice, on their own phone: a colleague who turns it on gets it, as the admin does.
- *   · ON, Satin MOVES the Calendar's own controls (satin-dress-calendar.js) — so the arrows still change the month, by a
- *     press and by the keyboard, after the month has been redrawn under them, and the bar's buttons still act.
- *   · A PRINTOUT stays today's: the bar and the words Satin draws in each day are hidden on paper.
- *   · EVERY DEVICE (owner, 9 Dec 2026; phones only before): a computer with the switch on wears it, with the menu as a
- *     rail and the bar as a dock. The tests that measure the phone's layout run on the phone project only.
- * And the switch itself: every signed-in member sees the Settings card, and ticking it is what the Calendar reads.
+ *   · Every colleague's Calendar is Satin, as the admin's is, whatever an old switch's key says.
+ *   · The month's REAL controls stand in the month on screen (calendar-month-head.js) — so the arrows still change the
+ *     month, by a press and by the keyboard, after the month has been redrawn under them, and the bar's buttons act.
+ *   · A PRINTOUT shows the day's badge and time, never the bar or the words drawn in each day on screen.
+ *   · EVERY DEVICE (owner, 9 Dec 2026; phones only before): a computer wears it, with the menu as a rail and the bar as a
+ *     dock. The tests that measure the phone's layout run on the phone project only.
  */
-import { test, expect, withOtherStaff, asStaffSee } from './fixtures.js';
+import { test, expect, withOtherStaff } from './fixtures.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
 import { seedCalendarMember, seedMemberSession, isTouchProject } from './helpers.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 const COLLEAGUE = /** @type {string} */ (teamMembers.find(m => !m.hidden && m.role === 'CEA' && !CONFIG.ADMIN_NAMES.includes(m.name))?.name);
+/** The old switch's key: a device that turned Satin off still holds '0', and nothing reads it (SATIN_ONLY_PLAN.md 2.0). */
 const KEY = 'myb_satin_calendar';
 /** The tests that measure the phone's layout run on the phone projects; a computer's is tested on its own.
  *  @param {import('@playwright/test').TestInfo} info */
 const onPhone = info => test.skip(!isTouchProject(info), 'these measure the phone\'s layout; a computer\'s is tested on its own');
 
 /** @param {import('@playwright/test').Page} page */
-const switchOn = page => page.addInitScript(k => localStorage.setItem(k, '1'), KEY);
-/** @param {import('@playwright/test').Page} page */
 const openCalendar = async page => { await page.goto('/'); await expect(page.locator('.calendar-day:not(.other-month)').first()).toBeVisible(); };
-/** Did this page load the Satin module at all? Off, or for anybody else, it must not.
- *  @param {import('@playwright/test').Page} page */
-const loadedSatin = page => page.evaluate(() => performance.getEntriesByType('resource').some(e => e.name.endsWith('/satin-dress-calendar.js')));
 
-test('satin: off, the admin\'s Calendar is today\'s', async ({ page }) => {
-    await seedCalendarMember(page, ADMIN);
-    await openCalendar(page);
-    await expect(page.locator('body')).not.toHaveClass(/satinpage/);
-    await expect(page.locator('.sp-bar')).toHaveCount(0);
-    await expect(page.locator('#navRow #prevMonth')).toHaveCount(1);
-    await expect(page.locator('.controls #todayBtn')).toHaveCount(1);
-    expect(await loadedSatin(page), 'satin-dress-calendar.js is not even downloaded with the switch off').toBe(false);
-});
-
-test('satin: a colleague who turns it on gets it on their phone, as the admin does', async ({ page }, info) => {
+test('satin: every colleague\'s Calendar is Satin, as the admin\'s is', async ({ page }, info) => {
     onPhone(info);
     await seedMemberSession(page, COLLEAGUE);
-    await switchOn(page);
     await openCalendar(page);
     await expect(page.locator('body')).toHaveClass(/satinpage/);
     await expect(page.locator('.sp-bar #todayBtn')).toHaveCount(1);
-    expect(await loadedSatin(page), 'satin-dress-calendar.js is loaded for a colleague who chose it').toBe(true);
 });
 
 // AN OTHER STAFF LOGIN CHOOSES WHOSE ROSTER TO READ (the Satin check, 11 Dec 2026): with no roster of their own, the
@@ -60,7 +42,6 @@ test('satin: an Other Staff login\'s first visit shows the name picker it asks f
     await withOtherStaff(page, 'Q. Example');
     await seedMemberSession(page, 'Q. Example');
     await page.addInitScript(() => localStorage.removeItem('myb_roster_selected_member'));
-    await switchOn(page);
     await page.goto('/');
     await expect(page.locator('.first-run-prompt')).toBeVisible();
     await expect(page.locator('body')).toHaveClass(/satinpage/);
@@ -79,7 +60,6 @@ for (const size of [null, { width: 1440, height: 1000 }]) {
         if (size) await page.setViewportSize(size);
         await page.clock.setFixedTime(new Date('2026-12-10T09:00:00Z'));
         await seedMemberSession(page, 'G. Miller');
-        await switchOn(page);
         await page.addInitScript(() => {
             const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
             w.__E2E.docs = [{ id: 'x25', memberName: 'G. Miller', date: '2026-12-25', type: 'rdw', value: '09:00-17:00', note: '' }];
@@ -105,7 +85,6 @@ test('satin: a value the app cannot read stays on show in its cell, and its shee
     onPhone(info);
     await page.clock.setFixedTime(new Date('2026-12-10T09:00:00Z'));
     await seedMemberSession(page, 'G. Miller');
-    await switchOn(page);
     await page.addInitScript(() => {
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         w.__E2E.docs = [{ id: 'x14', memberName: 'G. Miller', date: '2026-12-14', type: 'shift', value: '07:00-1500', note: '' }];
@@ -138,19 +117,10 @@ test('satin: a value the app cannot read stays on show in its cell, and its shee
     expect(to).toEqual({ edge: 'none', fill: tile.fill });
 });
 
-test('satin: a colleague who has turned it off keeps today\'s Calendar', async ({ page }) => {
-    await seedMemberSession(page, COLLEAGUE);
-    await openCalendar(page);
-    await page.waitForTimeout(400);
-    await expect(page.locator('body')).not.toHaveClass(/satinpage/);
-    expect(await loadedSatin(page), 'satin-dress-calendar.js is not downloaded for a colleague who has not chosen it').toBe(false);
-});
-
-test('satin: a computer with the switch on wears it — the menu a rail, the bar a dock under the month', async ({ page }, info) => {
+test('satin: a computer wears it — the menu a rail, the bar a dock under the month', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'the computer\'s layout (the end of shared-cards.css)');
     await page.setViewportSize({ width: 1366, height: 768 });
     await seedCalendarMember(page, ADMIN);
-    await switchOn(page);
     await openCalendar(page);
     await expect(page.locator('body')).toHaveClass(/satinpage/);
     await expect(page.locator('body')).toHaveClass(/sp-rail/);
@@ -179,7 +149,6 @@ for (const [label, width, height] of /** @type {const} */ ([['a computer', 1366,
         await page.clock.setFixedTime(new Date('2027-01-12T09:00:00Z'));   // a six-week month, for the short laptop's rule
         await page.setViewportSize({ width, height });
         await seedMemberSession(page, 'G. Miller');
-        await switchOn(page);
         await page.addInitScript(() => {
             const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
             w.__E2E.docs = ['2027-01-05', '2027-01-06', '2027-01-13'].map((date, i) =>
@@ -206,7 +175,6 @@ for (const width of [700, 1366]) test(`satin: the leave pop-up reads title, then
     test.skip(isTouchProject(info), 'the dialog, not the phone\'s sheet');
     await page.setViewportSize({ width, height: 768 });
     await seedCalendarMember(page, ADMIN);
-    await switchOn(page);
     await openCalendar(page);
     await page.locator('#alBtn').click();
     await expect(page.locator('#alLightboxClose')).toBeVisible();
@@ -220,13 +188,11 @@ for (const width of [700, 1366]) test(`satin: the leave pop-up reads title, then
     expect(apart(close, next), 'the ✕ does not sit on the next-year arrow').toBe(true);
 });
 
-test('satin: on, the Calendar wears it, and every moved control still works', async ({ page }, info) => {
+test('satin: the Calendar wears it, and every control in the month\'s heading and the bar still works', async ({ page }, info) => {
     onPhone(info);
     await seedCalendarMember(page, ADMIN);
-    await switchOn(page);
     await openCalendar(page);
     await expect(page.locator('body')).toHaveClass(/satinpage/);
-    expect(await loadedSatin(page), 'satin-dress-calendar.js is loaded with the switch on').toBe(true);
     // The bar holds the Calendar's own five buttons, with their ids.
     for (const id of ['todayBtn', 'teamViewBtn', 'alBtn', 'adminBtn', 'payBtn']) await expect(page.locator(`.sp-bar #${id}`)).toHaveCount(1);
     // The real arrows and name picker sit in the month's heading; the days have Satin's layout.
@@ -262,13 +228,12 @@ test('satin: on, the Calendar wears it, and every moved control still works', as
     await expect(page.locator('.team-table')).toBeVisible();
 });
 
-// The Calendar sets the arrows' last-month state in the same step that redraws the month, while Satin's arrows are, for
-// that moment, out of the page; Satin sets it again once they are back (satin-dress-calendar.js). At the last month the real
-// › must say so, or a press on it would be offered and refused.
+// The Calendar sets the arrows' last-month state in the same step that redraws the month, while the arrows are, for that
+// moment, out of the page; it is set again once they are back (calendar-month-head.js → afterMove). At the last month the
+// real › must say so, or a press on it would be offered and refused.
 test('satin: at the last month the moved › says it goes no further', async ({ page }, info) => {
     onPhone(info);
     await seedCalendarMember(page, ADMIN);
-    await switchOn(page);
     await openCalendar(page);
     await expect(page.locator('body')).toHaveClass(/satinpage/);
     const next = page.locator('#nextMonth');
@@ -282,10 +247,9 @@ test('satin: at the last month the moved › says it goes no further', async ({ 
     await expect(page.locator('#prevMonth')).toHaveAttribute('aria-disabled', 'false');
 });
 
-test('satin: a printout stays today\'s', async ({ page }, info) => {
+test('satin: a printout shows each day\'s badge, never the bar or the words drawn on screen', async ({ page }, info) => {
     onPhone(info);
     await seedCalendarMember(page, ADMIN);
-    await switchOn(page);
     await openCalendar(page);
     await expect(page.locator('body')).toHaveClass(/satinpage/);
     await page.emulateMedia({ media: 'print' });
@@ -295,10 +259,9 @@ test('satin: a printout stays today\'s', async ({ page }, info) => {
 });
 
 // NO SWITCH (SATIN_ONLY_PLAN.md 2.0, 13 Dec 2026): the Settings card that turned Satin off is gone, and a Calendar whose
-// device had turned it off wears Satin all the same. `asStaffSee` sets aside the suite's default, the previous design.
+// device had turned it off wears Satin all the same.
 test('satin: Settings has no design switch, and the Calendar wears Satin where the old switch was off', async ({ page }) => {
     await seedCalendarMember(page, ADMIN);
-    await asStaffSee(page);
     await page.addInitScript(k => localStorage.setItem(k, '0'), KEY);
     await page.goto('/settings.html');
     await expect(page.locator('#settingsSummary')).toBeVisible();
@@ -318,7 +281,6 @@ test('satin: Team Week View opens with today clear of the names, and its gold ed
     // names, and a Thursday opens already scrolled as far as the week goes).
     await page.clock.setFixedTime(new Date('2026-12-07T09:00:00Z'));
     await seedCalendarMember(page, ADMIN);
-    await switchOn(page);
     await openCalendar(page);
     await page.locator('#teamViewBtn').click();
     const wrap = page.locator('.team-table-wrap');
@@ -354,7 +316,6 @@ test('satin: on a phone, the day sheet\'s card wears the tint of the day it open
     await page.setViewportSize({ width: 375, height: 812 });
     await page.clock.setFixedTime(new Date('2026-12-10T09:00:00Z'));
     await seedCalendarMember(page, ADMIN);
-    await switchOn(page);
     await openCalendar(page);
     const fill = (/** @type {import('@playwright/test').Locator} */ l) => l.evaluate(e => {
         const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
@@ -385,7 +346,6 @@ test('satin: Team Week View\'s head is a ruled edge the rows pass under, with no
     await page.setViewportSize({ width: 375, height: 812 });
     await page.clock.setFixedTime(new Date('2026-12-10T09:00:00Z'));
     await seedCalendarMember(page, ADMIN);
-    await switchOn(page);
     await openCalendar(page);
     await page.locator('#teamViewBtn').click();
     await expect(page.locator('.team-table tbody tr').nth(5)).toBeVisible();
@@ -418,7 +378,6 @@ test('satin: a long name keeps its weeks beside it, and where it cannot, they st
     const longest = /** @type {string} */ (teamMembers.filter(m => !m.hidden && m.role === 'CEA').map(m => m.name).sort((a, b) => b.length - a.length)[0]);
     await page.clock.setFixedTime(new Date('2026-12-09T09:00:00Z'));
     await seedCalendarMember(page, longest);
-    await switchOn(page);
     const line = () => page.evaluate(() => {
         const s = /** @type {HTMLElement} */ (document.querySelector('#calendarDisplay > .calendar-container:not(.carousel-panel) .calendar-header .sp-sub'));
         const name = /** @type {HTMLElement} */ (s.querySelector('.control-group, .fieldpick, .sp-ghost'));
@@ -438,9 +397,11 @@ test('satin: a long name keeps its weeks beside it, and where it cannot, they st
 });
 
 // The owner, 9 Dec 2026: "the legacy team view is better than the satin team view. Look at how it fits three days in".
-// Measured against today's table in the same browser: the names and three days must take no more width in Satin than
-// in today's design, and leave the third day no more cut than today's leaves it. A long name ends in "…", as today.
-test('satin: Team Week View fits as many days beside the names as today\'s does', async ({ page }, info) => {
+// Measured against the previous design's table in the same browser until the Calendar's move to Satin only (2.11), when
+// that table went: at 352px its names and three days needed 23px more than the room (measured at the move, 15 Dec 2026,
+// on both projects). Satin's must leave the third day no more cut than that. A long name ends in "…", as it did.
+const PREVIOUS_DESIGN_SHORT_PX = 23;
+test('satin: Team Week View fits as many days beside the names as the previous design did', async ({ page }, info) => {
     onPhone(info);
     await page.setViewportSize({ width: 352, height: 760 });
     await page.clock.setFixedTime(new Date('2026-12-09T10:27:00Z'));
@@ -456,56 +417,42 @@ test('satin: Team Week View fits as many days beside the names as today\'s does'
             const cells = [...document.querySelectorAll('.team-table tbody tr:first-child > *')].map(c => c.getBoundingClientRect().width);
             const spacing = parseFloat(getComputedStyle(/** @type {Element} */ (document.querySelector('.team-table'))).borderSpacing) || 0;
             const names = [...document.querySelectorAll('.team-table tbody th.tv-name-col')];
-            return { satin: document.body.classList.contains('satinteam'), room: wrap.clientWidth, need: cells[0] + Math.max(...cells.slice(1)) * 3 + spacing * 4,
+            return { room: wrap.clientWidth, need: cells[0] + Math.max(...cells.slice(1)) * 3 + spacing * 4,
                 oneLine: names.every(th => th.getBoundingClientRect().height < 40), ellipsis: getComputedStyle(names[0]).textOverflow };
         });
     };
-    const today = await measure();
-    expect(today.satin, 'premise: the first measure is today\'s design').toBe(false);
-    await page.evaluate(k => localStorage.setItem(k, '1'), KEY);
     const satin = await measure();
-    expect(satin.satin, 'premise: the second is Satin').toBe(true);
-    expect(satin.need - satin.room, `three days cut no more than today's (today ${today.need - today.room}px short)`).toBeLessThanOrEqual(today.need - today.room + 4);
+    expect(satin.need - satin.room, `three days cut no more than the previous design's (${PREVIOUS_DESIGN_SHORT_PX}px short)`).toBeLessThanOrEqual(PREVIOUS_DESIGN_SHORT_PX + 4);
     expect(satin.oneLine, 'every name on one line').toBe(true);
-    expect(satin.ellipsis, 'a long name ends in "…", as today').toBe('ellipsis');
+    expect(satin.ellipsis, 'a long name ends in "…", as it did').toBe('ellipsis');
 });
 
 // THE LAUNCH IN SATIN (owner, 9 Dec 2026: "the splash and loading screens need giving the highly designed cohesive satin
-// design"). The splash is up from the first frame, before any module runs, so satin-early.js (a classic script) marks
-// <html> for it; off, it stays today's. The splash is HELD by never answering calendar-app.js.
-test('satin: the launch splash wears it from its first frame with the switch on, on a phone or a computer', async ({ page }, info) => {
+// design"). The splash is up from the first frame, before any module runs; since the Calendar's move to Satin only (2.11)
+// its rules are its own (the end of index-loading.css), keyed on nothing a script adds, so no early script is loaded for
+// it. The splash is HELD by never answering calendar-app.js.
+test('satin: the launch splash wears it from its first frame, on a phone or a computer, with no early script', async ({ page }, info) => {
     await seedCalendarMember(page, ADMIN);
-    await switchOn(page);
     await page.route('**/calendar-app.js', () => {});
     await page.goto('/', { waitUntil: 'commit' });
     await expect(page.locator('#splash-icon')).toBeVisible();
     const look = () => page.evaluate(() => ({
-        early: document.documentElement.classList.contains('satin-early'),
+        early: !!document.querySelector('script[src*="satin-early"]'),
         tile: getComputedStyle(/** @type {Element} */ (document.getElementById('splash-icon'))).width,
         w2: getComputedStyle(/** @type {Element} */ (document.querySelector('#splash-title .splash-w2'))).fontWeight,
         bar: getComputedStyle(/** @type {Element} */ (document.querySelector('#splash-bar > span'))).backgroundColor,
     }));
     // The masthead's pieces: the framed tile, the name in two weights, and no gold — gold is NOW in Satin.
-    expect(await look(), info.project.name).toEqual({ early: true, tile: '64px', w2: '600', bar: 'rgba(255, 255, 255, 0.7)' });
+    expect(await look(), info.project.name).toEqual({ early: false, tile: '64px', w2: '600', bar: 'rgba(255, 255, 255, 0.7)' });
 });
 
-test('satin: off, the launch splash is today\'s', async ({ page }) => {
-    await seedCalendarMember(page, ADMIN);
-    await page.route('**/calendar-app.js', () => {});
-    await page.goto('/', { waitUntil: 'commit' });
-    await expect(page.locator('#splash-icon')).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.classList.contains('satin-early'))).toBe(false);
-    await expect(page.locator('#splash-icon')).toHaveCSS('width', '100px');
-});
-
-// The skeleton is the page about to arrive (calendar-access.spec.js holds today's to that). Under Satin it drew today's
-// controls card and floating grid, and the month landed 119px above where it was drawn.
+// The skeleton is the page about to arrive. Under Satin it once drew the previous design's controls card and floating
+// grid, and the month landed 119px above where it was drawn.
 for (const width of [375, 320]) test(`satin: the Satin skeleton is the sheet about to arrive, at ${width}px`, async ({ page }, info) => {
     onPhone(info);
     test.setTimeout(60_000);
     await page.setViewportSize({ width, height: 812 });
     await seedCalendarMember(page);
-    await switchOn(page);
     await page.addInitScript(() => {
         for (const k of ['myb_notif_prompt_done', 'myb_swipe_hint_seen', 'myb_install_prompt_done']) localStorage.setItem(k, '1');
         window.__E2E = Object.assign(window.__E2E || {}, { authRestoreDelayMs: 6000 });
@@ -536,7 +483,6 @@ for (const [state, setup] of /** @type {const} */ ([['checking', { docsDelayMs: 
         await page.setViewportSize({ width: 393, height: 851 });
         await page.clock.setFixedTime(new Date('2026-12-11T09:00:00Z'));
         await seedCalendarMember(page);
-        await switchOn(page);
         await page.addInitScript((s) => { window.__E2E = Object.assign(window.__E2E || {}, s); }, setup);
         await page.goto('/');
         await expect(page.locator('body')).toHaveClass(/satinpage/);
@@ -567,15 +513,3 @@ for (const [state, setup] of /** @type {const} */ ([['checking', { docsDelayMs: 
     });
 }
 
-test('satin: off, the withheld month is today\'s panel — no ghost, the message laid out as before', async ({ page }) => {
-    await page.setViewportSize({ width: 393, height: 851 });
-    await seedCalendarMember(page);
-    await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { docsDelayMs: 60_000 }); });
-    await page.goto('/');
-    const panel = page.locator('.calendar-pending');
-    await expect(panel).toBeVisible();
-    await expect(page.locator('body')).not.toHaveClass(/satinpage/);
-    await expect(panel.locator('.cp-ghost')).toBeHidden();
-    expect(await panel.locator('.cp-card').evaluate(c => getComputedStyle(c).display)).toBe('contents');
-    await expect(panel.locator('h2')).toHaveText('Checking this month');
-});

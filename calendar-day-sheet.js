@@ -4,7 +4,8 @@
  * bottom sheet, the tapped day is kept in view above it.
  *
  * Owns: the lift (`liftDayAboveSheet`) and the decision it makes as a pure function (`liftFor`, for
- * calendar-day-sheet.test.mjs).
+ * calendar-day-sheet.test.mjs); and the sheet's KIND, the tint it wears (`daySheetKind`), for the Calendar's and the
+ * Links Selector's day panel alike.
  * Does NOT own: the sheet — whether a panel is one, and the drag on its handle — which is every sheet's
  * (sheet-drag.js), nor its shape and slide (shared.css, `.lb-sheet`), the panel's content
  * (calendar-al-lightbox.js) or its lifecycle (`createLightbox`, overlay.js).
@@ -64,3 +65,23 @@ export function liftDayAboveSheet(cell, overlay, panel) {
     page.style.setProperty('--dd-lift', `${Math.round(by)}px`);
 }
 
+/**
+ * THE DAY SHEET'S KIND, from the day that was tapped (the Satin check, 11 Dec 2026). The sheet's tint must match the cell
+ * it opened from (calendar-al-lightbox.js: "the panel can never colour a shift differently from the cell that was
+ * tapped"), so it reads the cell's own class — the class the app's `getShiftClass` gave it — and only when no cell is
+ * given does it fall back to the sheet's words. Guessed from words alone, a Training day on a rest day ("Training —
+ * Rest Day Working") turned RDW pink over a green cell, and a value the app cannot read turned green over a grey one.
+ * One function for the Calendar and the Links Selector, whose copies of the word list had already drifted apart.
+ * Since the Calendar's move to Satin only (docs/SATIN_ONLY_PLAN.md 2.11) each panel sets it as it opens; Satin's dress
+ * set it before (satin-common.js).
+ * @param {Element|null} cell the tapped day, if any
+ * @param {string} words the sheet's shift words
+ * @returns {string} early, late, night, spare, rdw, al, sick, other, rest or unknown
+ */
+export function daySheetKind(cell, words) {
+    const m = (cell?.className ?? '').match(/\b(early|late|night)-shift\b|\b(spare|rdw|al|sick|other|rest|unknown)-day\b/);
+    if (m) return m[1] ?? m[2];
+    return /Rest Day Working|RDW/i.test(words) ? 'rdw' : /Early/i.test(words) ? 'early' : /Late/i.test(words) ? 'late'
+        : /Night/i.test(words) ? 'night' : /Spare/i.test(words) ? 'spare' : /leave/i.test(words) ? 'al' : /Absent/i.test(words) ? 'sick'
+        : /Rest/i.test(words) ? 'rest' : /Not recognised|Unknown/i.test(words) ? 'unknown' : 'other';
+}

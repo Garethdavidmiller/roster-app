@@ -33,25 +33,24 @@ durable lesson in the module header or contract that owns it, and any decision i
   and the day it draws the new link from, Sunday 17 January 2027, is PROVISIONAL (`STARTS` in `links-selector-core.js`): when the day
   is set, change it and `newlink-config.js` → `STARTS` together (`links-selector-core.test.mjs` holds the month).
 
-## The new design (Satin) is drawn over the previous one, which is being removed
+## The new design (Satin) is every page's only design; its run-time machinery waits for Part 3
 
 - **What happens.** Every device wears Satin, and since 2.0 of `docs/SATIN_ONLY_PLAN.md` (13 December 2026) nobody can
-  turn it off: the switch in Settings is gone (`satin-flag.js`). It dresses every app page, the menu, every pop-up, the
-  sign-in screens and the guides, on a phone, a tablet and a computer. The previous design is still in the code under
-  it until each page's move takes it out.
-- **Who notices.** Everybody. It changes how pages look, never what they show or who may see it. Each card page waits
-  behind Satin's loading sheet until it is dressed and drawn (`satin-early.js`, `markPageDrawn`), at most 3s.
-- **Workaround.** None for staff. A revert of 2.0 brings the switch back, and a device that had turned it off keeps
-  its old choice (`myb_satin_calendar` = `'0'`, unread since 2.0, never deleted); the previous design is kept for good at
-  the tag `legacy-design-final` (`docs/archive/legacy-design/README.md`).
-- **Planned.** Satin only, page by page (`SATIN_ONLY_PLAN.md` Part 2), then the machinery goes (Part 3).
+  turn it off: the switch in Settings is gone (`satin-flag.js`). Since the Calendar's move (2.11, 15 December 2026) every
+  page draws itself in Satin, on a phone, a tablet and a computer: the previous design is no longer in the code. What
+  still runs at run time is the shared machinery (`satin-dress-cards.js`, `satin-common.js`: the menu as a rail, Satin's
+  paper masthead, a few shared marks), which Part 3 folds into the pages.
+- **Who notices.** Nobody, as a limitation: it changes how pages look, never what they show or who may see it. A card
+  page waits behind Satin's loading sheet until drawn (`markPageDrawn`), at most 3s.
+- **Workaround.** None for staff. The previous design is kept for good at the tag `legacy-design-final`
+  (`docs/archive/legacy-design/README.md`); until Part 3, reverting the page moves and 2.0 brings it back with its switch,
+  and a device that had turned it off keeps its old choice (`myb_satin_calendar` = `'0'`, unread since 2.0, never deleted).
+- **Planned.** Part 3, no sooner than three weeks after the Calendar's move (`SATIN_ONLY_PLAN.md` → the settling window).
   `design/satin/SATIN_DESIGN_LANGUAGE.md` is the design; §13 lists what is not designed yet. iPhone Safari's engine
   runs its tests in CI, but nobody has read it through with a screen reader. `ROADMAP.md` → The new design.
-- **The browser tests still run the previous design unless a test asks for Satin** (`e2e/fixtures.js` →
-  `window.__E2E_LEGACY_DESIGN`, the only thing that can turn Satin off), the opposite of what staff get. So a fault that
-  needs Satin passes the suite unseen: the start-up error on the way to "We've moved" did (v28.83, caught only by `npm
-  run test:live`). A test of anything that runs for every device asks for Satin itself. **Closes** page by page, as
-  each move stops its tests asking.
+- **Closed at 2.11: the browser tests ran the previous design unless a test asked for Satin** (`e2e/fixtures.js` →
+  `window.__E2E_LEGACY_DESIGN`), so a fault needing Satin could pass unseen (v28.83's start-up error on the way to
+  "We've moved", caught only by `npm run test:live`). Every page now answers the seam with Satin.
 
 ## A searchable dropdown shows fewer matches above a phone keyboard — an owner decision (29 Nov 2026)
 

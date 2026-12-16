@@ -32,8 +32,8 @@ const PAGES = ['settings', 'links-selector', 'newlink', 'trains', 'operations', 
 /** THE CHECKLIST: page → what its move does with each tagged rule (the rule's selector, as written). */
 const EXPECTED = {
     // shared: its two (Satin's print rule for the page head, and the rail's reading sizes) stayed where they were, the
-    // shared sheets' own, at its move (2.10, 15 Dec 2026).
-    calendar: ['delete .calendar-pending .cp-ghost', 'delete .calendar-pending .cp-card'],
+    // shared sheets' own, at its move (2.10, 15 Dec 2026). calendar: its two (today's design hiding the withheld month's
+    // ghost and card) went with its move (2.11, 15 Dec 2026). Every page has moved: nothing is left to tag.
 };
 
 /** The pages that have MOVED (Part 2), by their own stylesheet: Satin's rules are the page's own there, under its body
@@ -41,7 +41,8 @@ const EXPECTED = {
 const MOVED_SHEETS = new Set(['settings.css', 'links-selector.css', 'newlink.css', 'trains.css',
     'operations-reports.css', 'link-designer.css', 'guide-shell.css',
     'paycalc-fields.css', 'admin.css',   // 2.1–2.9, 13–15 Dec 2026 (Operations' and Pay's rules end their last parts; Admin's open its first)
-    'shared-cards.css']);                // 2.10, 15 Dec 2026: the shared layer's, closing shared.css's last part
+    'shared-cards.css',                  // 2.10, 15 Dec 2026: the shared layer's, closing shared.css's last part
+    'index-loading.css']);               // 2.11, 15 Dec 2026: the Calendar's, closing index.css's last part
 
 const MARK = /\/\*\s*SATIN-MOVE\s+(\S+)\s+(\S+?):[^]*?\*\//y;
 
@@ -106,8 +107,9 @@ test('the checklist: each page\'s tagged rules, as its move must find them', () 
 
 test('no untagged rule in today\'s stylesheets styles a part only Satin draws', () => {
     const untagged = all.filter(r => !r.tag && !r.selector.startsWith('@') && /(?<![\w-])\.sp-/.test(r.selector))
-        // `body[class*="satin"]`: the shared layer's rules for every Satin page at once (the sign-in card's lead line).
-        .filter(r => !(MOVED_SHEETS.has(r.f) && /^body(?:\.satin[\w-]+|\[class\*="satin"\])[\s.:#[]/.test(r.selector)))
+        // `body[class*="satin"]`: the shared layer's rules for every Satin page at once (the sign-in card's lead line);
+        // `body.spbar`, `body.spsub`: the Calendar's (its bar, and its sub-line under the month), as its markup carries them.
+        .filter(r => !(MOVED_SHEETS.has(r.f) && /^body(?:\.(?:satin[\w-]+|spbar|spsub)|\[class\*="satin"\])[\s.:#[]/.test(r.selector)))
         .map(r => `${r.f}: ${r.selector}`);
     assert.deepEqual(untagged, [], 'tag each SATIN-MOVE <page> keep (or delete) and list it in EXPECTED');
 });

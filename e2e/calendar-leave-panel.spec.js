@@ -53,27 +53,30 @@ test('calendar: the leave panel\'s labels are sentence case, untracked, and fit 
     }
 });
 
-test('calendar: the leave panel is the opaque navy sheet, the day panel still glass', async ({ page }) => {
-    // Wider than a phone: on a phone both are sheets on one ground (the next test).
+// IN SATIN (the Calendar's only design since 2.11) the two panels are one white surface, wider than a phone as on it:
+// the previous design's navy leave sheet over the glass day panel went with it. Held: both stand on the page's surface,
+// opaque, with nothing blurred behind.
+test('calendar: the leave panel and the day panel are Satin\'s one opaque surface', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await seedMember(page);
     await seedMemberSession(page);
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
-    const navy = await page.evaluate(() => {
+    const surface = await page.evaluate(() => {
         const probe = document.createElement('div');
-        probe.style.backgroundColor = 'var(--primary-blue)';
+        probe.style.backgroundColor = 'var(--surface)';
         document.body.append(probe);
         const c = getComputedStyle(probe).backgroundColor; probe.remove(); return c;
     });
     await page.locator('#alBtn').click();
     await expect(page.locator('#alLightboxContent')).toBeVisible();
-    await expect(page.locator('#alLightboxContent')).toHaveCSS('background-color', navy);
+    await expect(page.locator('#alLightboxContent')).toHaveCSS('background-color', surface);
+    await expect(page.locator('#alLightboxContent')).toHaveCSS('backdrop-filter', 'none');
     await page.locator('#alLightboxClose').click();
     await page.locator('.calendar-day:not(.other-month)').nth(10).click();
     await expect(page.locator('#dayDetailContent')).toBeVisible();
-    expect(await page.locator('#dayDetailContent').evaluate(el => getComputedStyle(el).backgroundColor),
-        'the day panel looks at the day behind it, so it stays see-through').not.toBe(navy);
+    await expect(page.locator('#dayDetailContent')).toHaveCSS('background-color', surface);
+    await expect(page.locator('#dayDetailContent')).toHaveCSS('backdrop-filter', 'none');
 });
 
 // …BUT ON A PHONE THE TWO SHEETS SHARE ONE GROUND (owner, 29 Nov 2026: "we must be consistent"): rising from the same
@@ -320,7 +323,7 @@ test('calendar: the leave panel steps to next year and links to that year\'s rec
     const view = page.locator('#alLbViewLink');
     await expect(year).toHaveText('2026');
     await expect(view).toBeVisible();
-    await expect(view).toHaveText('Leave dates');
+    await expect(view).toHaveAccessibleName('Leave dates');   // its words: in Satin a hidden tile stands before them
     await expect(view).toHaveAttribute('href', 'admin.html?alYear=2026#alBookedBox');
 
     await page.locator('#alLbNextYear').click();
@@ -369,7 +372,9 @@ test('calendar: the leave panel\'s › keeps the keyboard focus when it reaches 
     await expect(year, 'the last year\'s › still stepped').toHaveText('2030');
 });
 
-test('calendar: the leave panel\'s two links take the gold focus ring on its navy glass', async ({ page }) => {
+// IN SATIN (the Calendar's only design since 2.11) the panel is white and its links navy, so the ring is the navy one, set
+// 2px off the link onto the white: the gold was the previous design's, for its navy glass.
+test('calendar: the leave panel\'s two links take the navy focus ring, off the link on the white panel', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.clock.setFixedTime(new Date('2026-10-02T09:00:00Z'));
     await seedMemberSession(page, 'G. Miller');
@@ -384,20 +389,23 @@ test('calendar: the leave panel\'s two links take the gold focus ring on its nav
         probe.remove();
         return c;
     }, token);
-    const gold = await ringOf('--focus-outline-gold');
-    expect(gold, 'premise: the gold and navy rings are two colours').not.toBe(await ringOf('--focus-outline'));
+    const navy = await ringOf('--focus-outline');
+    expect(navy, 'premise: the gold and navy rings are two colours').not.toBe(await ringOf('--focus-outline-gold'));
     for (const name of ['Record leave', 'Leave dates']) {
         let ring = null;
         for (let i = 0; i < 12 && !ring; i++) {
             await page.keyboard.press('Tab');
             ring = await page.evaluate((n) => {
                 const el = document.activeElement;
-                if (!el?.matches('.al-lb-link') || el.textContent !== n) return null;
+                // Its words, without the tile Satin stands before them (aria-hidden).
+                const words = el ? [...el.childNodes].filter(c => !(c instanceof Element && c.getAttribute('aria-hidden') === 'true'))
+                    .map(c => c.textContent).join('').trim() : '';
+                if (!el?.matches('.al-lb-link') || words !== n) return null;
                 const cs = getComputedStyle(el);
-                return { style: cs.outlineStyle, width: cs.outlineWidth, colour: cs.outlineColor };
+                return { style: cs.outlineStyle, width: cs.outlineWidth, colour: cs.outlineColor, offset: cs.outlineOffset };
             }, name);
         }
-        expect(ring, `"${name}"`).toEqual({ style: 'solid', width: '2px', colour: gold });
+        expect(ring, `"${name}"`).toEqual({ style: 'solid', width: '2px', colour: navy, offset: '2px' });
     }
 });
 
@@ -529,13 +537,13 @@ for (const size of [{ width: 1280, height: 800 }, { width: 768, height: 1024 }])
         expect(Math.abs(g.cx - g.vw / 2), 'not centred across').toBeLessThanOrEqual(1);
         expect(Math.abs(g.cy - g.vh / 2), 'not centred down').toBeLessThanOrEqual(1);
         expect(g.w).toBe(340);
-        expect([g.foot, g.edge, g.pad]).toEqual(['24px', '1px', '32px 20px 28px']);
-        await expect(page.locator('#alLightbox'), 'the centred panel keeps today’s blurred backdrop').toHaveCSS('backdrop-filter', 'blur(6px)');
+        expect([g.foot, g.edge, g.pad], 'in Satin (2.11) no edge line').toEqual(['24px', '0px', '32px 20px 28px']);
+        await expect(page.locator('#alLightbox'), 'the centred panel dims the page, with no blur (Satin, 2.11)').toHaveCSS('backdrop-filter', 'none');
         await expect(page.locator('#alLightboxGrab')).toBeHidden();
-        // The two links stay a row of equal halves, sized to their words.
+        // IN SATIN (2.11) the two links stack, each a full-width row of the panel, 44px or more, its tile first.
         const [a, b] = await page.locator('.al-lb-link').evaluateAll(els => els.map(e => e.getBoundingClientRect()));
-        expect(a.top, 'the links are not side by side').toBe(b.top);
-        expect(a.height).toBeLessThan(44);
+        expect(b.top, 'the links are not stacked').toBeGreaterThanOrEqual(a.bottom);
+        expect([a.width, a.height >= 44, b.height >= 44], 'each a full row, 44px or more').toEqual([b.width, true, true]);
     });
 }
 
@@ -659,7 +667,8 @@ test('leave sheet: the page behind it is not lifted, even after a day sheet lift
 test('leave sheet: under reduced motion it appears and goes without sliding', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openLeaveAt(page, PHONE);
-    await expect(page.locator('#alLightboxContent')).toHaveCSS('transition-duration', '0s');
+    // Satin's reduced motion is 0.01ms, not 0 (a transition that never runs fires no transitionend); either is no slide.
+    expect(await page.locator('#alLightboxContent').evaluate(el => parseFloat(getComputedStyle(el).transitionDuration))).toBeLessThan(0.001);
 });
 
 // ── AN ALLOWANCE FROM THE CLERKS' SHEET (owner, 30 Nov 2026) ─────────────────────────────────────

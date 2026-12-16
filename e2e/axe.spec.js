@@ -11,10 +11,12 @@
 
 // test/expect come from fixtures.js (NOT @playwright/test) so the hermetic Firebase stub is
 // installed — otherwise the SDK-dependent pages never render and the scan can't reach them.
-import { test, expect, asStaffSee } from './fixtures.js';
+import { test, expect } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
 import { seedSession, seedMember, seedMemberSession, seedCalendarMember, clearNoticeFlags, sheetAction, openRosterReview, ROSTER_REVIEW_DATES, isTouchProject, asMirror } from './helpers.js';
 import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
+import { openAbout } from './calendar-helpers.js';
+import { drawerAsDialog } from './admin-helpers.js';
 import { alSheetFixture } from './al-sheet-fixture.js';
 import { SAVE_WORDS } from '../al-leave-words.js';
 
@@ -243,8 +245,6 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     // (a caption at 4.36:1) were both on them. Each is opened the way a member opens it and scanned with
     // the page behind it, which the scans above already cover.
     test('calendar — the day, leave and Team View help panels, open', async ({ page }) => {
-        // Satin, as staff see it: today's shared layer went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10).
-        await asStaffSee(page);
         await seedMemberSession(page, 'G. Miller');
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
@@ -999,6 +999,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
 
     test('nav drawer open (calendar)', async ({ page }) => {
         await seedMember(page);
+        await drawerAsDialog(page);   // the drawer, which on a computer is Satin's rail (the Calendar's only design since 2.11)
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
         await page.locator('#navMenuBtn').click();
@@ -1061,7 +1062,6 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
                 await page.goto('/admin.html');
                 await page.waitForSelector('.day-row', { timeout: 10000 });
             } else {
-                await asStaffSee(page);   // Satin, as staff see it: today's App Notices went with the shared layer (SATIN_ONLY_PLAN.md 2.10)
                 await seedMember(page);
                 await page.goto('/');
                 await expect(page.locator('.calendar-day').first()).toBeVisible();
@@ -1081,7 +1081,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await seedMember(page);
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
-        await page.locator('.title-icon').first().click();   // calendar header logo → About
+        await openAbout(page);   // calendar header logo (on a computer the rail's brand) → About
         await expect(page.locator('#iconLightbox')).toBeVisible();
         const v = await scan(page, { exclude: ['.other-month'] });
         expect(v.length, report(v)).toBe(0);
@@ -1151,7 +1151,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
             await seedMember(page);
             await page.goto('/');
             await expect(page.locator('.calendar-day').first()).toBeVisible();
-            await page.locator('.title-icon').first().click();
+            await openAbout(page);
             await expect(page.locator('#iconLightbox')).toBeVisible();
             // After refreshUpdateStatus has settled, so this wins rather than racing it.
             await expect(page.locator('#lightboxUpdateStatus')).not.toBeEmpty();
@@ -1333,8 +1333,6 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     });
 
     test('a notice photo shown whole, and App Notices with "Read in full" (calendar) — the photo button, the viewer and the gold buttons (owner, 4 Dec 2026)', async ({ page }) => {
-        // Satin, as staff see it: today's shared layer went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10).
-        await asStaffSee(page);
         // The photo is a button holding an image (its name: words for a screen reader, then the photo's alt); the viewer
         // is a dialog of a photo and a credit of links on the dimmed ground; App Notices gains a gold button per card.
         await page.clock.setFixedTime(new Date('2026-12-05T09:00:00Z'));

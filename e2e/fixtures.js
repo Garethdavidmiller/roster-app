@@ -26,7 +26,7 @@ import { readFileSync } from 'node:fs';
 import { test as base, expect } from '@playwright/test';
 // The key the app keeps the latest Newsletter's date under — the app's own constant, so there is one spelling.
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
-import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
+import { APP_PAGES, GUIDE_PAGES } from '../scripts/app-pages.mjs';
 
 // The Firebase SDK stub — every gstatic entrypoint is served this one module. It is a real file
 // (test-fixtures/e2e-firebase-stub.js, whose header says what it answers) so ESLint and the type-checker
@@ -168,23 +168,26 @@ export function chooseNewLink(page, name) {
 }
 
 /**
- * Let this page see what staff see: Satin, whatever the old switch's key says. Undoes the suite's default (the previous
- * design, `test` → context, below) for one page. Call it BEFORE page.goto().
+ * Let this page see what staff see: Satin, whatever the old switch's key says. Since the Calendar's move to Satin only
+ * (SATIN_ONLY_PLAN.md 2.11) every page already does, so no test needs it; it stays, with the seam, until Part 3.
+ * Call it BEFORE page.goto().
  * @param {import('@playwright/test').Page} page
  */
 export function asStaffSee(page) {
     return page.addInitScript(() => { Object.defineProperty(window, '__E2E_LEGACY_DESIGN', { configurable: true, value: false }); });
 }
 
-/** The pages that have moved to Satin only (SATIN_ONLY_PLAN.md Part 2), by file: a page joins in the commit that moves it. */
-export const SATIN_ONLY_PAGES = Object.freeze(['settings.html', 'links-selector.html', 'newlink.html', 'trains.html',
-    'operations.html', 'link-designer.html', ...GUIDE_PAGES.map(g => g.file), 'paycalc.html', 'admin.html']);
+/** The pages that have moved to Satin only (SATIN_ONLY_PLAN.md Part 2), by file: a page joined in the commit that moved
+ *  it. Every app page and guide since the Calendar's move (2.11), so the list is the whole family, read from the one list
+ *  of pages, and the seam reaches no page: nothing draws the previous design. */
+export const SATIN_ONLY_PAGES = Object.freeze([...APP_PAGES.map(p => p.file), ...GUIDE_PAGES.map(g => g.file)]);
 
 export const test = base.extend({
-    // THE PREVIOUS DESIGN IS THE SUITE'S DEFAULT, Satin each test's choice. Staff get Satin on every device and cannot
-    // turn it off (satin-flag.js, SATIN_ONLY_PLAN.md 2.0), but most of this suite was written for the previous design,
-    // which stays in the code until each page's move takes it out. So the suite alone can still ask for it, through
-    // `window.__E2E_LEGACY_DESIGN`, the only thing satin-flag.js and satin-early.js let turn Satin off.
+    // THE SEAM TO THE PREVIOUS DESIGN, which no page answers any more. Staff get Satin on every device and cannot turn it
+    // off (satin-flag.js, SATIN_ONLY_PLAN.md 2.0); while most of this suite was written for the previous design, the suite
+    // alone could still ask for it, through `window.__E2E_LEGACY_DESIGN`, the only thing satin-flag.js and satin-early.js
+    // let turn Satin off. Each page's move took its previous design out, the Calendar's last (2.11): every page is in
+    // SATIN_ONLY_PAGES, so the getter below answers false everywhere. It goes in Part 3, with satin-flag.js.
     //
     // It is a GETTER over the old switch's key, read when a page asks, not set once: a test asks for Satin by writing
     // '1' (`switchOn`, or the key set itself) in an init script of its own, which runs AFTER this one, so a value fixed
@@ -197,7 +200,8 @@ export const test = base.extend({
     // does — New CEA Link scrolled to a proposal's weeks and then grew Satin's rail beside them, out of view (2.3).
     context: async ({ context }, use) => {
         await context.addInitScript(({ key, satinOnly }) => {
-            const moved = satinOnly.some(f => location.pathname.endsWith('/' + f));
+            // The Calendar is served at its folder's own address too ('/', '/roster-app/').
+            const moved = location.pathname.endsWith('/') || satinOnly.some(f => location.pathname.endsWith('/' + f));
             Object.defineProperty(window, '__E2E_LEGACY_DESIGN', { configurable: true, get() {
                 if (moved) return false;
                 try { return localStorage.getItem(key) !== '1'; } catch { return true; }

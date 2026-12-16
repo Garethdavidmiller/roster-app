@@ -19,8 +19,9 @@
 import { test, expect, isoDaysAgo, withKnownNewsletter, withServerNewsletter } from './fixtures.js';
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
 import { seedMember, seedMemberSession, seedSession, seedCalendarMember, signInThroughOverlay, collectFatalErrors, clearNoticeFlags, suppressCalendarNotices, isTouchProject, recordFirstFrameText, firstFrameText } from './helpers.js';
-import { forcePasswordSet, asStaffSee } from './fixtures.js';
+import { forcePasswordSet } from './fixtures.js';
 import { NOTICE_FLAGS } from './notice-flags.js';
+import { openMenu, drawerAsDialog } from './admin-helpers.js';
 
 // (Until v24.34 every test here pinned `CONFIG.CALENDAR_PIN_ACCESS` on, and four more proved the
 // "switched OFF" Calendar. The switch was retired — the rules had long since stopped letting its
@@ -48,10 +49,11 @@ test('a fresh browser gets the SIGN-IN card first, and NO roster data', async ({
     await expect(page.locator('#calLockPin')).toHaveCount(0);
     await expect(page.locator('#loginAlternative')).toHaveCount(0);
     await expect(page.locator('#loginNotice'), 'nobody held the PIN here, so nothing is said about it').toBeEmpty();
-    // Inline, not a modal: no dialog role, no scroll lock, and the drawer's burger is still there.
+    // Inline, not a modal: no dialog role, no scroll lock, and the menu is still there — the ☰ on a phone, Satin's rail
+    // on a computer.
     await expect(page.locator('#loginOverlay')).not.toHaveAttribute('role', 'dialog');
     await expect(page.locator('body')).not.toHaveClass(/lb-open/);
-    await expect(page.locator('#navMenuBtn')).toBeVisible();
+    await expect(page.locator('#navMenuBtn, body.sp-rail #navPanel').filter({ visible: true }), 'the menu is the way out').toHaveCount(1);
 
     // THE ASSERTION THIS FILE EXISTS FOR. Not "hidden" — ABSENT. The workspace is never built while
     // locked, so the grid has no children and the member dropdown has no options. A design that
@@ -109,7 +111,7 @@ test('signing in from the front door SAVES the session and lands on the roster �
     expect(await stillThisPage(page), 'the sign-in reloaded the page').toBe(true);
 
     // What the reload used to rebuild: the menu, built at load for nobody, is now the member's…
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);
     await expect(page.locator('#navPanel')).toBeVisible();
     await expect(page.locator('#navPanelMember')).toHaveText('G. Miller');
     await expect(page.locator('#navSignOutBtn')).toBeVisible();
@@ -163,14 +165,13 @@ test('no connection: a held session is told the connection is the problem, never
 });
 
 // …AND IN THE NEW DESIGN IT IS NEVER HEADED "SIGN IN" (owner, 12 Dec 2026: "highly designed and highly polished cohesive
-// satin design"). Satin dresses every card in this slot with a door head, and dressed the "sign in again" card's way by
-// default: the no-connection card must carry its own state as the title, in the family's spacing and act.
+// satin design"). Satin draws every card in this slot with a door head (the Calendar's only design since 2.11), and drew the
+// "sign in again" card's way by default: the no-connection card must carry its own state as the title, in the family's spacing and act.
 test('no connection, in the new design: the door head names the state, never "Sign in", and the card keeps the family\'s rhythm', async ({ page }) => {
     test.setTimeout(60_000);
     await seedSession(page, 'G. Miller');
     await seedMember(page, 'G. Miller');
     await page.addInitScript(() => {
-        localStorage.setItem('myb_satin_calendar', '1');
         window.__E2E = Object.assign(window.__E2E || {}, { failSignIn: true, failSignInCode: 'auth/network-request-failed' });
     });
     await page.goto('/index.html');
@@ -277,7 +278,7 @@ test('the nav drawer and the guides stay reachable while locked', async ({ page 
     // documents are deliberately outside the gate.
     await page.goto('/index.html');
     await expect(page.locator('#calendarLock #loginCard')).toBeVisible();
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);
     await expect(page.locator('#navPanel')).toBeVisible();
     await expect(page.locator('#navPanel')).toContainText('Railcard');
 });
@@ -289,7 +290,7 @@ test('locked: App Notices lists this device\'s records but offers no "Read in fu
         section: 'History', date: '2 Dec 2026', title: 'The siege beside the station', body: 'x', archivedAt: new Date().toISOString() }])));
     await page.goto('/index.html');
     await expect(page.locator('#calendarLock #loginCard')).toBeVisible();
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);
     await page.locator('.nav-panel-link--notices').first().click();
     await expect(page.locator('#navNoticesList .notices-item')).toHaveCount(1);
     await expect(page.locator('#navNoticesList .notices-item-more')).toHaveCount(0);
@@ -312,7 +313,7 @@ test('locked: a Daily Huddle tap says what to do, and issues NO read', async ({ 
     await page.goto('/');
     await expect(page.locator('#calendarLock')).toBeVisible();
     const before = await docReads(page);
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);
     await page.locator('#navPanel a[href="./#huddle"]').click();
     await expect(page.locator('#huddleViewerBody')).toContainText('Sign in to read the Daily Huddle');
     await expect(page.locator('#huddleViewer')).toHaveClass(/open/);
@@ -365,7 +366,7 @@ test('locked: a Daily Huddle tap is FINISHED by a sign-in', async ({ page }) => 
     }, stored);
     await page.goto('/');
     await expect(page.locator('#calendarLock #loginCard')).toBeVisible();
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);
     await page.locator('#navPanel a[href="./#huddle"]').click();
     await expect(page.locator('#huddleViewerBody')).toContainText('Sign in to read the Daily Huddle');
     await page.locator('#huddleViewerClose').click();
@@ -386,7 +387,7 @@ test('locked: the Newsletter check asks nothing, and the menu offers what this d
     await withServerNewsletter(page, isoDaysAgo(60));   // would hide it, were it asked
     await page.goto('/');
     await expect(page.locator('#calendarLock')).toBeVisible();
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);
     const row = page.locator('#navPanel .nav-panel-link--newsletter');
     await expect(row).toBeVisible();
     // ABSOLUTE: a locked Calendar reads nothing at all, so one read here is the check going through the lock.
@@ -402,7 +403,7 @@ test('locked: the drawer refuses a Circular tap without opening a tab', async ({
     const before = await docReads(page);
     const popups = [];
     page.on('popup', p => popups.push(p));
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);
     await page.locator('#navPanel .nav-panel-link--circular').click();
     await expect(page.locator('#navComingSoonLightbox')).toBeVisible();
     await expect(page.locator('#navComingSoonLightbox')).toContainText('Sign in to read the Weekly Retail Circular.');
@@ -427,6 +428,7 @@ test('a public guide loads with no member sign-in', async ({ page }) => {
 
 test('the locked Calendar\'s menu, rebuilt in place after a sign-in, is the member\'s — once, and it still works', async ({ page }) => {
     const errors = collectFatalErrors(page);
+    await drawerAsDialog(page);   // opened, closed and opened again: the drawer, not a computer's rail
     await page.goto('/index.html');
     await expect(page.locator('#calendarLock #loginCard')).toBeVisible();
 
@@ -581,7 +583,7 @@ test('a re-lock by a MONTH read shuts the documents too — a Huddle tap behind 
     // Behind the card. Reads would SUCCEED again from here, so "nothing was read" is the gate's doing.
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.failGetDocs = false; });
     const before = await docReads(page);
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);
     await page.locator('#navPanel a[href="./#huddle"]').click();
     await expect(page.locator('#huddleViewerBody')).toContainText('Sign in to read the Daily Huddle');
     expect(await docReads(page), 'a re-locked Calendar read or listened for a document').toBe(before);
@@ -915,8 +917,6 @@ test("Admin's sign-in card says what Admin is for, and why you sign in as yourse
 // ── Accessibility + layout ──────────────────────────────────────────────────────────────────────
 
 test('the card does not overflow at 360px, nor sprawl at 1440px', async ({ page }) => {
-    // Satin, as staff see it: today's shared layer went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10).
-    await asStaffSee(page);
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto('/index.html');
     await expect(page.locator('#calendarLock')).toBeVisible();
@@ -939,7 +939,7 @@ test('the nav drawer shows NO footer while the Calendar is locked', async ({ pag
     // the footer stays a signed-in member's.
     await page.goto('/index.html');
     await expect(page.locator('#calendarLock')).toBeVisible();
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);
     await expect(page.locator('#navPanel')).toBeVisible();
     await expect(page.locator('.nav-panel-footer')).toBeHidden();
     await expect(page.locator('#navNotifBell')).toHaveCount(0);
@@ -949,6 +949,7 @@ test('the nav drawer shows NO footer while the Calendar is locked', async ({ pag
 // and not the guide search box, so here — a drawer with no footer — a search that matched nothing made the box the
 // last stop Tab could reach, and one Tab from it walked out of the drawer onto the locked page behind.
 test('locked: with the guide search matching nothing, Tab from its box stays in the drawer', async ({ page }) => {
+    await drawerAsDialog(page);   // the Tab trap is the drawer's, a dialog's; a computer's rail traps nothing
     await page.goto('/index.html');
     await expect(page.locator('#calendarLock')).toBeVisible();
     await page.locator('#navMenuBtn').click();
@@ -972,7 +973,7 @@ test('a session whose account has gone keeps its footer — but gets no bell', a
     await seedSession(page, 'G. Miller');           // the local session only: no Firebase identity
     await page.goto('/index.html');
     await expect(page.locator('#calLockWho')).toContainText('G. Miller');   // the member card: auth has settled
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);
     await expect(page.locator('#navSignOutBtn')).toBeVisible();
     const pushCapable = await page.evaluate(() => 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window);
     test.skip(!pushCapable, 'no Web Push in this browser, so no bell either way');
@@ -990,7 +991,7 @@ for (const pageUrl of ['/index.html', '/paycalc.html']) {
         const pushCapable = await page.evaluate(() => 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window);
         test.skip(!pushCapable, 'no Web Push in this browser, so no bell either way');
         // Early — the restore is still running. (On a computer Pay's menu is Satin's rail, always open: Satin only since 2.8.)
-        if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
+        if (await page.locator('#navMenuBtn').isVisible()) await openMenu(page);
         // Past the bell's 3s check AND the 5s restore. Asserting at once passes on the broken code too:
         // the bell is drawn before its check runs, and the check is what hid it.
         await page.waitForTimeout(6500);
@@ -1004,7 +1005,7 @@ test('a signed-in member keeps the full footer — name, bell and sign out', asy
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/index.html');
     await expect(page.locator('#calendarDisplay')).toBeVisible();
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);
     await expect(page.locator('.nav-panel-footer')).toBeVisible();
     await expect(page.locator('#navPanelMember')).toHaveText('G. Miller');
     await expect(page.locator('#navSignOutBtn')).toBeVisible();

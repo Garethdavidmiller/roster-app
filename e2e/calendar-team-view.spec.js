@@ -7,7 +7,7 @@
  * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
  * calendar-access.spec.js.
  */
-import { test, expect, asStaffSee } from './fixtures.js';
+import { test, expect } from './fixtures.js';
 import { teamMembers, getBaseShift, SHIFT_TIME_REGEX } from '../roster-data.js';
 import { seedMember, seedCalendarMember, seedMemberSession, isTouchProject } from './helpers.js';
 
@@ -102,7 +102,7 @@ test('calendar: → on the focused team week table scrolls it, and the week stay
     await seedMemberSession(page);
     await page.setViewportSize({ width: 375, height: 820 });
     await page.goto('/');
-    await page.waitForSelector('.control-group--actions', { state: 'attached' });
+    await page.waitForSelector('#teamViewBtn');
     await page.locator('#teamViewBtn').click();
     const panel = page.locator('#gradeTabPanel');
     const week = page.locator('.team-week-text').first();
@@ -149,7 +149,7 @@ for (const [width, fontPx] of [[320, 14], [360, 14], [390, 14], [412, 14], [412,
         await seedMemberSession(page);
         await page.setViewportSize({ width, height: 820 });
         await page.goto('/');
-        await page.waitForSelector('.control-group--actions', { state: 'attached' });
+        await page.waitForSelector('#teamViewBtn');
         if (fontPx !== 14) {
             await page.addStyleTag({ content:
                 `.controls select, .controls button, .team-week-text, .tv-week-nav { font-size: ${fontPx}px !important; }` });
@@ -217,7 +217,7 @@ test('calendar: the team week is ANNOUNCED with the full month name, not the on-
     await seedMemberSession(page);
     await page.setViewportSize({ width: 390, height: 820 });
     await page.goto('/');
-    await page.waitForSelector('.control-group--actions', { state: 'attached' });
+    await page.waitForSelector('#teamViewBtn');
     await page.locator('#teamViewBtn').click();
     await page.waitForSelector('.team-week-text');
     await page.locator('#tvNextWeek').click();
@@ -304,7 +304,7 @@ test.describe('the team week jump', () => {
         await seedMemberSession(page);
         await page.setViewportSize({ width: 390, height: 820 });
         await page.goto('/');
-        await page.waitForSelector('.control-group--actions', { state: 'attached' });
+        await page.waitForSelector('#teamViewBtn');
         await page.locator('#teamViewBtn').click();
         await page.waitForSelector('.team-week-text');
 
@@ -352,7 +352,7 @@ test.describe('the team week jump', () => {
         await seedMember(page);
         await seedMemberSession(page);
         await page.goto('/');
-        await page.waitForSelector('.control-group--actions', { state: 'attached' });
+        await page.waitForSelector('#teamViewBtn');
         await page.locator('#teamViewBtn').click();
         await page.waitForSelector('.team-week-text');
         const before = await page.locator('.team-week-text').innerText();
@@ -378,7 +378,7 @@ test('calendar: Team View opens on the month you were browsing, not the current 
     await seedMemberSession(page);
     await page.setViewportSize({ width: 390, height: 820 });
     await page.goto('/');
-    await page.waitForSelector('.control-group--actions', { state: 'attached' });
+    await page.waitForSelector('#teamViewBtn');
 
     // Three months forward — past any week that today's week could reach by accident.
     const thisMonth = await page.locator('.month-year').innerText();
@@ -440,6 +440,8 @@ test('calendar: a Team View week across New Year names both years, shown and spo
 // page scrolled 284px and the date row ended at −35px. And at 1920×1080, where the grade fits, the
 // card ran 146px past its last name — so there the assertion is the other one: the box ends where the
 // table does.
+// IN SATIN (2.11) the table's cells stand 2px apart (`border-spacing`), so where the box has not scrolled the date row sits
+// that far inside its top; scrolled, even by less than a row, it is held at the top itself.
 for (const [width, height] of [[375, 667], [390, 844], [667, 375], [1366, 650], [1920, 1080]]) {
     test(`calendar: the Team View date row stays above the names as they scroll, at ${width}×${height}`, async ({ page }) => {
         await page.setViewportSize({ width, height });
@@ -462,17 +464,23 @@ for (const [width, height] of [[375, 667], [390, 844], [667, 375], [1366, 650], 
             const w = box(wrap);
             const rows = [...document.querySelectorAll('.team-table tbody tr')];
             const under = document.elementFromPoint(w.left + w.width / 2, head.bottom + 4)?.closest('tr');
-            return { vh: innerHeight, head, w, last: box(rows[rows.length - 1]), under: under ? rows.indexOf(under) : -1,
-                fits: wrap.scrollHeight <= wrap.clientHeight,
+            const spacing = parseFloat(getComputedStyle(/** @type {Element} */ (document.querySelector('.team-table'))).borderSpacing.split(' ').pop() || '0');
+            return { vh: innerHeight, head, w, spacing, last: box(rows[rows.length - 1]), under: under ? rows.indexOf(under) : -1,
+                // Less than a row to scroll is not a scroll that can bring a name beneath the date row: at 390×844 Satin's
+                // denser grade overruns its box by 13px, under one 20px row (2.11).
+                fits: wrap.scrollHeight - wrap.clientHeight < rows[0].getBoundingClientRect().height, scrolled: wrap.scrollTop > 0,
                 table: box(/** @type {Element} */ (document.querySelector('.team-table'))) };
         });
         expect(g.head.top, 'the date row is off the top of the screen').toBeGreaterThanOrEqual(0);
         expect(g.head.bottom, 'the date row is off the bottom of the screen').toBeLessThanOrEqual(g.vh);
-        expect(Math.abs(g.head.top - g.w.top), 'the date row is not at the top of the box the names scroll in').toBeLessThanOrEqual(1);
+        expect(Math.abs(g.head.top - g.w.top - (g.scrolled ? 0 : g.spacing)), 'the date row is not at the top of the box the names scroll in').toBeLessThanOrEqual(1);
         if (g.fits) {
-            // A grade the screen has room for: nothing to scroll, and nothing drawn past its last name.
-            expect(width, 'premise: only a large screen holds the whole grade').toBeGreaterThan(1024);
-            expect(Math.round(g.w.bottom - g.table.bottom), 'an empty band runs below the last name').toBeLessThanOrEqual(1);
+            // A grade the screen has room for: nothing to scroll. SATIN'S ROWS ARE DENSER (2.11), so a tall phone holds the
+            // whole CEA grade too; what must still scroll are the small screens, where the path below is the one tested. On a
+            // phone the names' box takes what the card leaves (`flex: 1 1 0`, index-team.css), so a few pixels may stand
+            // below the last name; on a computer the box ends where the table does (the 146px band of Nov 2026).
+            expect(height, 'premise: the smallest screens cannot hold the whole grade').toBeGreaterThan(667);
+            if (width > 1024) expect(Math.round(g.w.bottom - g.table.bottom), 'an empty band runs below the last name').toBeLessThanOrEqual(1);
             return;
         }
         expect(g.under, 'the first name is still under the date row — nothing scrolled beneath it').toBeGreaterThan(0);
@@ -529,7 +537,10 @@ test('calendar: a printed Team View is not cut to the phone\'s scroll box', asyn
 // THE BAND IS MEASURED TO THE CARD'S LAST THING SHOWN: the swipe hint where a touch screen still shows
 // it, the box everywhere else. The floor has its own assertion, because only a short screen reaches it
 // and nothing else here would notice it gone.
-for (const [width, height, taller] of [[360, 695, 0], [360, 695, 55], [390, 844, 0], [667, 375, 0]]) {
+// IN SATIN (the Calendar's only design since 2.11) the card keeps a 6px foot under its box (`--team-foot`, its curve
+// less the box's — the fade test below), so the band allowed is that foot, read off the card. And Satin's rows are
+// shorter, so at 390×844 the whole grade fits its box and there is nothing to fill; a 760px-tall window stands in.
+for (const [width, height, taller] of [[360, 695, 0], [360, 695, 55], [390, 760, 0], [667, 375, 0]]) {
     test(`calendar: the Team View table fills its card at ${width}×${height}${taller ? `, the page ${taller}px taller than the screen` : ''}`, async ({ page }) => {
         await page.setViewportSize({ width, height });
         await seedMemberSession(page, 'G. Miller');
@@ -547,12 +558,13 @@ for (const [width, height, taller] of [[360, 695, 0], [360, 695, 55], [390, 844,
             const card = /** @type {Element} */ (document.querySelector('.team-view-container'));
             const shown = [...card.children].filter(e => e.getBoundingClientRect().height > 0);
             const box = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect();
-            return { vh: innerHeight, card: card.getBoundingClientRect().bottom, last: shown[shown.length - 1].getBoundingClientRect().bottom,
+            return { vh: innerHeight, card: card.getBoundingClientRect().bottom - parseFloat(getComputedStyle(card).paddingBottom),
+                last: shown[shown.length - 1].getBoundingClientRect().bottom,
                 wrap: box('.team-table-wrap').height, table: box('.team-table').height, pageH: document.documentElement.scrollHeight };
         });
         expect(g.table, 'premise: a grade taller than its box, or there is nothing to fill').toBeGreaterThan(g.wrap);
         if (taller) expect(g.pageH - g.vh, 'premise: the page is taller than the screen, as on the owner\'s phone').toBeGreaterThanOrEqual(taller - 1);
-        expect(Math.round(g.card - g.last), 'an empty band runs under the last name').toBeLessThanOrEqual(1);
+        expect(Math.round(g.card - g.last), 'an empty band runs under the last name, inside the card\'s foot').toBeLessThanOrEqual(1);
         expect(g.wrap, 'the box is under half the screen: two or three rows where the screen is short').toBeGreaterThanOrEqual(g.vh / 2 - 1);
     });
 }
@@ -564,7 +576,6 @@ for (const [width, height, taller] of [[360, 695, 0], [360, 695, 55], [390, 844,
 // the box's corners are the card's curve.
 test('calendar: the Team View box fades its foot while names lie below, and ends on the card\'s curve', async ({ page }) => {
     await page.setViewportSize({ width: 412, height: 790 });
-    await page.addInitScript(k => localStorage.setItem(k, '1'), 'myb_satin_calendar');
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => {
         for (const k of ['myb_notif_prompt_done', 'myb_install_prompt_done', 'myb_team_scroll_seen']) { try { localStorage.setItem(k, '1'); } catch { /* private mode */ } }
@@ -594,7 +605,12 @@ test('calendar: the Team View box fades its foot while names lie below, and ends
 // band under the card at every laptop size, where the month's key and the page's sides have 16px. The
 // band is measured against the body's own bottom padding, not a number, and the page must not scroll:
 // on Windows a fraction of a pixel over the window draws a scrollbar.
-for (const [width, height] of /** @type {const} */ ([[1024, 600], [1280, 593], [1366, 650], [1536, 735]])) {
+// IN SATIN (the Calendar's only design since 2.11) the five actions are a dock under the card, so the band measured is the
+// card's foot to the dock's top. Without the rail (under 1200px) a masthead stands over the page as well, and the box's
+// cap there is Satin's own (index-loading.css → A COMPUTER WITHOUT THE RAIL): the shared 272px let the page scroll 39px.
+// THE FLOOR: the box never goes under half the window, so on a window too short for the cap (1024×600, without the rail)
+// the floor is what sets it, and the page scrolls by the few pixels the floor adds — held under 5% of the window.
+for (const [width, height] of /** @type {const} */ ([[1024, 600], [1024, 700], [1280, 593], [1366, 650], [1536, 735]])) {
     test(`calendar: on a laptop the Team View card ends where the month does, ${width}×${height}`, async ({ page }, info) => {
         test.skip(isTouchProject(info), 'a laptop window');
         await page.setViewportSize({ width, height });
@@ -609,13 +625,14 @@ for (const [width, height] of /** @type {const} */ ([[1024, 600], [1280, 593], [
         await expect(page.locator('.team-table tbody tr').nth(15), 'a grade long enough to need scrolling').toBeAttached();
         const g = await page.evaluate(() => {
             const box = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect();
-            return { vh: innerHeight, below: innerHeight - box('.team-view-container').bottom,
+            return { vh: innerHeight, below: box('.sp-bar').top - box('.team-view-container').bottom,
                 pad: parseFloat(getComputedStyle(document.body).paddingBottom),
                 wrap: box('.team-table-wrap').height, table: box('.team-table').height, pageH: document.documentElement.scrollHeight };
         });
         expect(g.table, 'premise: a grade taller than its box, so the cap is what sets the card').toBeGreaterThan(g.wrap);
-        expect(g.pageH, 'the page does not scroll').toBeLessThanOrEqual(g.vh);
-        expect(g.below, `the band under the card is ${g.below.toFixed(1)}px, the page's own margin is ${g.pad}px`).toBeLessThanOrEqual(g.pad + 2);
+        if (Math.abs(g.wrap - g.vh / 2) <= 1) expect(g.pageH - g.vh, 'on its floor the box scrolls the page by a few pixels at most').toBeLessThan(g.vh * 0.05);
+        else expect(g.pageH, 'the page does not scroll').toBeLessThanOrEqual(g.vh);
+        expect(g.below, `the band between the card and the dock is ${g.below.toFixed(1)}px, the page's own margin is ${g.pad}px`).toBeLessThanOrEqual(g.pad + 2);
         expect(g.below).toBeGreaterThanOrEqual(g.pad);
     });
 }
@@ -627,8 +644,6 @@ for (const [width, height] of /** @type {const} */ ([[1024, 600], [1280, 593], [
 // in sight, so nothing reads as cut off with no way out.
 for (const [width, height] of /** @type {const} */ ([[1280, 593], [1366, 650]])) {
     test(`calendar: on a laptop the Team View help stays in the window, its title in sight when scrolled, ${width}×${height}`, async ({ page }, info) => {
-        // Satin, as staff see it: today's shared layer went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10).
-        await asStaffSee(page);
         test.skip(isTouchProject(info), 'a laptop window');
         await page.setViewportSize({ width, height });
         await seedMemberSession(page, 'G. Miller');
@@ -655,8 +670,6 @@ for (const [width, height] of /** @type {const} */ ([[1280, 593], [1366, 650]]))
 // key's entries included, now ends inside the panel at 320, 375 and 414.
 for (const width of [320, 375, 414]) {
     test(`calendar: Team View's ? panel — nothing runs past its right edge at ${width}px`, async ({ page }) => {
-        // Satin, as staff see it: today's shared layer went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10).
-        await asStaffSee(page);
         await page.setViewportSize({ width, height: 800 });
         await seedMemberSession(page, 'G. Miller');
         await page.goto('/');

@@ -1185,8 +1185,9 @@ still runs: the scheduled retention purge (`functions/overtime-purge.js`), which
 
 The new design (Satin) is on **every device**, and since 13 December 2026 it **cannot be turned off**: the switch that
 was in Settings is gone (owner: "The new design is reliable"). Nothing anybody has recorded changes with it. A colleague
-who asks for the previous design back: it is a revert of one release (`SATIN_ONLY_PLAN.md` 2.0), which returns the
-switch and every device's own earlier choice; the previous design is kept for good at the tag `legacy-design-final`.
+who asks for the previous design back: until Part 3 of `SATIN_ONLY_PLAN.md` it is a revert of each page's move and of
+2.0, which returns the switch and every device's own earlier choice (the plan's settling window says what each costs); the
+previous design is kept for good at the tag `legacy-design-final`.
 `KNOWN_LIMITATIONS.md` → The new design.
 
 ## The Trains page's timetables

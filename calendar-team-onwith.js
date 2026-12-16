@@ -217,7 +217,11 @@ export function buildOnWithCard({ onWith, effectiveDay, cellDisplay, monthKey, t
             + `<span class="tv-onwith-when"><span class="visually-hidden">together </span>${togetherWords(mine, sp)}</span>`).join(''), spans.length));
         const unknown = timesUnknown.filter(m => m.role === role).map(m => row(m, shiftChip(cellDisplay, m, date), 1));
         const id = `tvOnWithRole-${escapeHtml(role)}`;
-        return `<div class="tv-onwith-group"><h3 class="tv-onwith-role" id="${id}">${escapeHtml(role)}</h3>`
+        // Each role's count beside it (index-loading.css): the colleagues CONFIRMED on with you, the list the heading
+        // names. A colleague whose times are not recorded is listed under "Also working" and is not counted (the Satin
+        // check, 11 Dec 2026): counted, "CEA 2" stood over "No confirmed overlap".
+        const count = on.length ? ` data-count="${on.length}"` : '';
+        return `<div class="tv-onwith-group"><h3 class="tv-onwith-role" id="${id}"${count}>${escapeHtml(role)}</h3>`
             + (on.length ? `<ul class="tv-onwith-list" aria-labelledby="${id}">${on.join('')}</ul>`
                 // …and a colleague whose untimed work last night (or tomorrow) could reach the shift is not "nobody"
                 // either (team-overlap.js rule 8): named by no row, but the line says only what is known.

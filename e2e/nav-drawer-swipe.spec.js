@@ -7,14 +7,17 @@
  * Real touch is a Chromium DevTools call (a synthetic PointerEvent cannot be captured), so the touch tests run on
  * Chromium, where they also prove `touch-action` lets a sideways move reach the page; the mouse test runs everywhere.
  */
-import { test, expect, asStaffSee } from './fixtures.js';
+import { test, expect } from './fixtures.js';
 import { seedCalendarMember } from './helpers.js';
-import { RAIL_MIN_WIDTH } from '../satin-common.js';
+import { drawerAsDialog } from './admin-helpers.js';
 
 test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
 
-/** Open the Calendar's drawer and wait for it to have slid in. @param {import('@playwright/test').Page} page */
+/** Open the Calendar's drawer and wait for it to have slid in — under the rail's width, where it is a drawer: on a computer
+ *  the Calendar's menu is Satin's rail (its only design since SATIN_ONLY_PLAN.md 2.11), which no swipe closes.
+ *  @param {import('@playwright/test').Page} page */
 async function openDrawer(page) {
+    await drawerAsDialog(page);
     await page.goto('/');
     await expect(page.locator('#teamMemberSelect option').first()).toBeAttached();
     await page.locator('#navMenuBtn').click();
@@ -116,12 +119,7 @@ test('drawer: a mouse dragged left closes it as a finger does, and a tap still t
 });
 
 test('drawer: a mouse dragged left inside the guide search selects text and leaves the drawer open', async ({ page }) => {
-    // Satin, as staff see it: today's shared layer went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10). Under the
-    // rail's width, so the menu is the drawer that slides, as on a phone.
-    await asStaffSee(page);
-    const size = page.viewportSize();
-    if (size && size.width >= RAIL_MIN_WIDTH) await page.setViewportSize({ width: RAIL_MIN_WIDTH - 80, height: size.height });
-    await openDrawer(page);
+    await openDrawer(page);   // under the rail's width, so the menu is the drawer that slides, as on a phone
     const search = page.locator('#navGuideSearchInput');
     await expect(search, 'premise: the drawer has a search field').toBeVisible();
     await search.fill('railcard rules');
@@ -214,13 +212,5 @@ test('drawer: closed by Escape mid-drag and reopened by key, the first click on 
     await expect.poll(() => page.url(), { message: 'the old drag was not still held, swallowing this click' }).toContain(String(href).replace(/^\.\//, ''));
 });
 
-test('drawer: in the new design the same swipe closes it', async ({ page, browserName }) => {
-    test.skip(browserName !== 'chromium', 'real touch input is a Chromium DevTools call');
-    test.skip((page.viewportSize()?.width ?? 0) >= RAIL_MIN_WIDTH, 'on a wide screen the new design stands the drawer as a rail, never opened');
-    await page.addInitScript(k => localStorage.setItem(k, '1'), 'myb_satin_calendar');
-    const box = await openDrawer(page);
-    await expect(page.locator('body')).toHaveClass(/\bsatinnav\b/);
-    const y = box.y + box.height / 2;
-    await swipe(page, { x: box.x + box.width - 30, y }, { x: box.x + 20, y });
-    await expect(page.locator('#navMenuBtn')).toHaveAttribute('aria-expanded', 'false');
-});
+// ("In the new design the same swipe closes it" went with the Calendar's move to Satin only, SATIN_ONLY_PLAN.md 2.11: the
+// Calendar's drawer is Satin's on every device, so the first test above is that swipe.)

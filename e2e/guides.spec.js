@@ -1585,53 +1585,55 @@ test('rangers: on a desktop the quick answer\'s type steps up to fill its box, a
     await page.emulateMedia({ media: 'screen' });
 });
 
-// The Staff guide drew every Calendar button it describes in navy, while the real ones are gold 📍,
-// navy 👥 Team, teal 🏖️ AL, navy-with-gold 📝 Admin and green 💷 Pay (desktop audit, Nov 2026) — five
-// buttons a reader could not match to the screen by sight. Compared with the REAL buttons, read off
-// the Calendar, within a whisker: the guides keep their own print-friendly palette, which mirrors the
-// app's by eye (guide-colour-parity.test.mjs), so a near-match is the contract, not an exact one.
-// AND ITS SHAPE (v25.82): the labels were 10.5px pills — a shift badge's shape — beside bold rounded
-// rectangles, so the guide showed a reader a badge where the screen has a button. The corner is
-// compared as a share of the height (a radius over half the height draws a pill whatever it says),
-// because the drawn button is deliberately smaller than the real one.
-test('staff guide: each button it describes wears the real button\'s colours and corners', async ({ page }) => {
+// The Staff guide drew every Calendar button it describes in navy, while the real ones were coloured (desktop audit,
+// Nov 2026) — five buttons a reader could not match to the screen by sight. AND ITS SHAPE (v25.82): a pill where the
+// screen had a button. SATIN'S BAR SINCE THE CALENDAR'S MOVE TO SATIN ONLY (2.11): the buttons are words on the navy bar,
+// each under its emoji on a pale tile tinted in the button's colour, and the guide still drew the old coloured blocks.
+// So three things are read off the REAL Calendar and compared within a whisker (the guides keep their own palette,
+// which mirrors the app's by eye: guide-colour-parity.test.mjs): the bar behind the button (its first ancestor with a
+// fill), the word's ink over that bar, and the emoji's tile — its fill, and its corner as a share of its height, since
+// the drawn tile is deliberately smaller than the real one.
+test('staff guide: each button it describes is drawn as the real one on the Calendar\'s bar', async ({ page }) => {
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
     const ids = { today: '#todayBtn', team: '#teamViewBtn', al: '#alBtn', admin: '#adminBtn', pay: '#payBtn' };
-    /** @param {string} css */
-    const rgb = (css) => page.evaluate((c) => {
+    /** A colour as it shows over `under` (both CSS colours), as 0–255 RGB. @param {string} css @param {string} under */
+    const rgb = (css, under = 'white') => page.evaluate(([c, u]) => {
         const ctx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+        ctx.fillStyle = u; ctx.fillRect(0, 0, 1, 1);
         ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1);
         return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
-    }, css);
-    // The corner as a share of the height, capped where CSS caps it: past half the height it is a pill.
-    /** @type {Record<string, { fill: number[], ink: number[], corner: number }>} */
+    }, [css, under]);
+    /** Read a button (or a guide label) and its emoji tile, once their transitions finish: iPhone WebKit read the Today
+     *  button mid-fade. @param {import('@playwright/test').Locator} loc @param {string} tileSel */
+    const read = (loc, tileSel) => loc.evaluate((el, ts) => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished.catch(() => {})))
+        .then(() => {
+            let bar = /** @type {Element|null} */ (el);
+            while (bar && getComputedStyle(bar).backgroundColor.replace(/\s/g, '').match(/^rgba\(0,0,0,0\)$|^transparent$/)) bar = bar.parentElement;
+            const tile = /** @type {Element} */ (el.querySelector(ts));
+            const h = tile.getBoundingClientRect().height;
+            return { bar: bar ? getComputedStyle(bar).backgroundColor : 'white',
+                ink: getComputedStyle(el.querySelector('.today-word') ?? el).color,
+                tile: getComputedStyle(tile).backgroundColor,
+                corner: Math.min(parseFloat(getComputedStyle(tile).borderTopLeftRadius), h / 2) / h };
+        }), tileSel);
+    /** @param {{ bar: string, ink: string, tile: string, corner: number }} cs */
+    const solid = async (cs) => ({ bar: await rgb(cs.bar), ink: await rgb(cs.ink, cs.bar), tile: await rgb(cs.tile), corner: cs.corner });
+    /** @type {Record<string, { bar: number[], ink: number[], tile: number[], corner: number }>} */
     const real = {};
-    for (const [k, sel] of Object.entries(ids)) {
-        // Once its transitions finish: iPhone WebKit read the Today button mid-fade (243,200,34).
-        const cs = await page.locator(sel).evaluate(el => Promise.all(el.getAnimations().map(a => a.finished.catch(() => {})))
-            .then(() => {
-                const h = el.getBoundingClientRect().height;
-                return { fill: getComputedStyle(el).backgroundColor, ink: getComputedStyle(el).color,
-                    corner: Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius), h / 2) / h };
-            }));
-        real[k] = { fill: await rgb(cs.fill), ink: await rgb(cs.ink), corner: cs.corner };
-    }
+    for (const [k, sel] of Object.entries(ids)) real[k] = await solid(await read(page.locator(sel), '.btn-ico, span[aria-hidden="true"]'));
     await page.goto('/staff-guide.html');
     for (const k of Object.keys(ids)) {
-        const cs = await page.locator(`.feature-label--${k}`).evaluate(el => {
-            const h = el.getBoundingClientRect().height;
-            return { fill: getComputedStyle(el).backgroundColor, ink: getComputedStyle(el).color,
-                corner: Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius), h / 2) / h };
-        });
-        const label = { fill: await rgb(cs.fill), ink: await rgb(cs.ink) };
-        for (const part of /** @type {const} */ (['fill', 'ink'])) {
+        const label = await solid(await read(page.locator(`.feature-label--${k}`), '.feature-ico'));
+        for (const part of /** @type {const} */ (['bar', 'ink', 'tile'])) {
             const off = Math.max(...label[part].map((v, i) => Math.abs(v - real[k][part][i])));
-            expect(off, `${k}: the guide's ${part} ${label[part]} — the real button's ${real[k][part]}`).toBeLessThanOrEqual(24);
+            // The tiles are pale tints, 16% of each colour, so two buttons' tiles sit closer together than the whisker:
+            // a tile is held to the guide's mirror of the exact colour (a teal AL tile drawn blue was inside 24).
+            expect(off, `${k}: the guide's ${part} ${label[part]} — the real button's ${real[k][part]}`).toBeLessThanOrEqual(part === 'tile' ? 4 : 24);
         }
-        expect(Math.abs(cs.corner - real[k].corner),
-            `${k}: the guide's corner is ${cs.corner.toFixed(2)} of its height, the real button's ${real[k].corner.toFixed(2)} — 0.50 is a pill`).toBeLessThanOrEqual(0.1);
+        expect(Math.abs(label.corner - real[k].corner),
+            `${k}: the guide's tile corner is ${label.corner.toFixed(2)} of its height, the real tile's ${real[k].corner.toFixed(2)}`).toBeLessThanOrEqual(0.1);
     }
 });
 

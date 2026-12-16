@@ -9,7 +9,8 @@
  * developed. Neither is an iPhone: no Safari toolbar, no home indicator inset (`env(safe-area-inset-*)` is 0), no
  * on-screen keyboard, no home-screen app — those need a device, and the audit's report says so.
  *
- * Each page is read signed in as the person it is for (a member, or the admin), in today's design and in Satin, and
+ * Each page is read signed in as the person it is for (a member, or the admin), in Satin — every page's only design since
+ * the Calendar's move to Satin only (docs/SATIN_ONLY_PLAN.md 2.11), which took the last "today's design" run with it — and
  * the controls behind it are opened: the drawer on every page, and the page's own sheet or picker where it has one.
  * On each, what an iPhone shows badly and a test can see:
  *   · the page pushed sideways (a horizontal scroll a thumb finds by accident);
@@ -21,11 +22,9 @@
  */
 import { test, expect } from './fixtures.js';
 import { seedMemberSession, seedSession } from './helpers.js';
-import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
 
 const STAFF = 'C. Francisco-Charles';   // a member with a long name, on the main link
 const ADMIN = 'G. Miller';
-const SATIN_KEY = 'myb_satin_calendar';
 
 /** The phones: the smallest still sold, the common size, the largest. Landscape for the three busiest pages. */
 const IPHONES = /** @type {const} */ ([
@@ -149,18 +148,14 @@ async function settled(page, sel) {
     await page.evaluate(() => { /** @type {any} */ (window).__settle = undefined; });
 }
 
-const MOVED_TO_SATIN = new Set(['/settings.html', '/links-selector.html', '/newlink.html', '/trains.html', '/operations.html', '/link-designer.html',
-    ...GUIDE_PAGES.map(g => g.url), '/paycalc.html', '/admin.html']);   // 2.1–2.9
-for (const satin of [false, true]) {
-    const design = satin ? 'Satin' : "today's design";
+{
+    const design = 'Satin';
     for (const p of PAGES) {
-        // A page that has moved to Satin only has no today's design left to audit (Satin-only plan, from 2.1, v29.18).
-        if (!satin && MOVED_TO_SATIN.has(p.url)) continue;
         const sizes = [...IPHONES, ...(p.landscape ? [LANDSCAPE] : [])];
         test(`iPhone audit: ${p.page} in ${design} — no sideways scroll, no cut-off words, nothing too small, no zooming field, every sheet on screen`, async ({ page }, info) => {
             test.setTimeout(120_000);
             if (p.who === ADMIN) await seedSession(page, ADMIN); else await seedMemberSession(page, p.who);
-            await page.addInitScript(([k, on]) => { try { localStorage.setItem(/** @type {string} */ (k), on ? '1' : '0'); for (const f of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_cfranciscocharles_setup', 'myb_links_selector_welcome_seen']) localStorage.setItem(f, '1'); } catch { /* */ } }, [SATIN_KEY, satin]);
+            await page.addInitScript(() => { try { for (const f of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_cfranciscocharles_setup', 'myb_links_selector_welcome_seen']) localStorage.setItem(f, '1'); } catch { /* */ } });
             /** @type {string[]} */ const findings = [];
             for (const size of sizes) {
                 await page.setViewportSize({ width: size.width, height: size.height });
@@ -170,18 +165,12 @@ for (const satin of [false, true]) {
                     if (!(await page.locator('tr.tv-my-row').count())) await page.locator('#teamViewBtn').click();
                 }
                 await page.locator(p.drawn).first().waitFor({ state: p.page === 'Trains' ? 'attached' : 'visible', timeout: 20_000 });
-                // Both ways, as a premise: off is the key '0', and an absent key is Satin (satin-flag.js), so a "today's
-                // design" run that only removed the key audited Satin twice under two names.
-                if (satin) await expect(page.locator('body')).toHaveClass(/satin/);
-                else await expect(page.locator('body')).not.toHaveClass(/satin/);
+                await expect(page.locator('body'), 'premise: the page wears Satin').toHaveClass(/satin/);
                 await page.waitForTimeout(400);   // fonts and late dressing settle
                 for (const f of await page.evaluate(readFindings, null)) findings.push(`${size.name}: ${f}`);
                 const drawer = { name: 'the drawer', open: async (/** @type {import('@playwright/test').Page} */ pg) => { await pg.locator('#navMenuBtn').click(); }, sheet: '#navPanel', close: '#navPanelClose' };
                 for (const o of [drawer, ...p.opens]) {
                     if (!(await page.locator('#navMenuBtn').isVisible()) && o === drawer) continue;
-                    // Today's drawer went with the shared layer's move to Satin only (docs/SATIN_ONLY_PLAN.md 2.10): only
-                    // Satin's is left, and the Satin run audits it. The suite's legacy Calendar draws the rest of today's.
-                    if (!satin && o === drawer) continue;
                     await o.open(page);
                     // Until the sheet has stopped moving, not a fixed time: on CI's WebKit the slide outlasted 450ms, and the
                     // drawer read as off the screen's side and each sheet's close as below it (10 Dec 2026).

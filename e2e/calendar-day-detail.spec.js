@@ -65,10 +65,18 @@ test('day detail: names the roster it was changed from, and opens at full size',
     // in the order it happened. Asserted by COLOUR CLASS, because the colour is the point — a
     // spare week is a different KIND of week, not a different time, and that is what the pair
     // makes visible at a glance.
+    // IN SATIN (the Calendar's only design since 2.11) the pair is said once, not twice: the day's own card above it is
+    // the new shift, with a "Changed" chip, and the row under it is the roster's badge, struck through — so the arrow
+    // and the second badge are not drawn, and stay in the sentence a screen reader hears.
     const change = page.locator('#dayDetailChange');
     await expect(change).toBeVisible();
     await expect(change.locator('.ddc-badge.badge-spare')).toBeVisible();
-    await expect(change.locator('.ddc-badge.badge-early')).toBeVisible();
+    expect(await change.locator('.ddc-badge.badge-spare > span:not([aria-hidden])').evaluate(el => getComputedStyle(el).textDecorationLine),
+        'the roster\'s badge is struck through').toBe('line-through');
+    await expect(change.locator('.ddc-to'), 'the new shift is the card above, not a second badge').toBeHidden();
+    await expect(page.locator('#dayDetailShiftWords')).toContainText('Early');
+    await expect(page.locator('#dayDetailContent')).toHaveAttribute('data-changed', '');
+    await expect(page.locator('#dayDetailChangeSaid')).toHaveText(/Spare.*changed to Early/);
     // An Early shift says what it is in its name: no sentence under it (the Spare it replaced is the pair's).
     await expect(page.locator('#dayDetailKindNote')).toBeHidden();
     // A TIMED pill shows its TIME, not its kind. Without that a time tweak — early to early —
@@ -313,9 +321,11 @@ test('day detail: says whose day it is, under the date and in the dialog\'s name
     await expect(page.locator('#dayDetailLightbox')).toHaveAttribute('aria-label', `Day details, ${first}`);
     const g = await page.evaluate(() => {
         const b = (/** @type {string} */ s) => { const r = /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
-        return { week: b('#dayDetailWeek'), who: b('#dayDetailWho'), shift: b('#dayDetailShift'), close: b('#dayDetailClose') };
+        return { date: b('#dayDetailDate'), week: b('#dayDetailWeek'), who: b('#dayDetailWho'), shift: b('#dayDetailShift'), close: b('#dayDetailClose') };
     });
-    expect(g.who.t, 'the name sits under the date and its week').toBeGreaterThanOrEqual(g.week.b - 1);
+    // IN SATIN (2.11) the name and the week share the line under the date, the name first.
+    expect(g.who.t, 'the name sits under the date').toBeGreaterThanOrEqual(g.date.b - 1);
+    expect(Math.abs(g.who.t - g.week.t) <= 1 && g.who.r <= g.week.l + 1, 'the name leads the week\'s line').toBe(true);
     expect(g.shift.t, 'and above the shift').toBeGreaterThanOrEqual(g.who.b - 1);
     expect(g.who.l < g.close.r && g.who.r > g.close.l && g.who.t < g.close.b && g.who.b > g.close.t,
         'the name runs under the close button').toBe(false);
@@ -849,7 +859,7 @@ for (const [label, sel, landed] of /** @type {const} */ ([
         await expect(page.locator('.calendar-day').first()).toBeVisible();
         await page.locator('#alBtn').click();
         await expect(page.locator(sel)).toBeVisible();
-        await expect(page.locator(sel)).toHaveText(label);
+        await expect(page.locator(sel)).toHaveAccessibleName(label);   // its words: in Satin a hidden tile stands before them
         await page.locator(sel).click();
         await oneBackReturnsToCalendar(page, landed);
         expect(errors).toHaveLength(0);
@@ -1018,9 +1028,17 @@ test('day detail: on a phone the panel is a sheet on the bottom edge, full width
     expect(Math.abs(g.b - g.vh), `the sheet's bottom edge (${g.b}) is not the screen's (${g.vh})`).toBeLessThanOrEqual(1);
     expect([g.l, g.r], 'the sheet does not span the width').toEqual([0, g.vw]);
     expect([g.top, g.foot, g.edge], 'top corners rounded, bottom square, no bottom border').toEqual(['24px', '0px', '0px']);
-    // The page is DIMMED, not blurred, so the day above the sheet stays readable; the glass is the sheet's own.
+    // The page is DIMMED, not blurred, so the day above the sheet stays readable. IN SATIN (2.11) the sheet is opaque, its
+    // own ground (`--sheet-ground`), where the previous design's was glass.
     await expect(page.locator('#dayDetailLightbox')).toHaveCSS('backdrop-filter', 'none');
-    await expect(page.locator('#dayDetailContent')).toHaveCSS('backdrop-filter', 'blur(14px)');
+    await expect(page.locator('#dayDetailContent')).toHaveCSS('backdrop-filter', 'none');
+    expect(await page.locator('#dayDetailContent').evaluate(el => {
+        const probe = el.appendChild(document.createElement('i'));
+        probe.style.backgroundColor = 'var(--sheet-ground)';
+        const ground = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return getComputedStyle(el).backgroundColor === ground;
+    }), 'the sheet stands on its own ground').toBe(true);
     // The handle and, beside it, the ✕ — the one close a keyboard and a screen reader are given.
     await expect(page.locator('#dayDetailGrab')).toBeVisible();
     await expect(page.locator('#dayDetailClose')).toBeVisible();
@@ -1051,8 +1069,9 @@ for (const size of [{ width: 1280, height: 800 }, { width: 768, height: 1024 }])
         expect(Math.abs(g.cx - g.vw / 2), 'not centred across').toBeLessThanOrEqual(1);
         expect(Math.abs(g.cy - g.vh / 2), 'not centred down').toBeLessThanOrEqual(1);
         expect(g.w, 'the centred panel is 360px, so a long date and a shift’s times sit on one line').toBe(360);
-        expect([g.foot, g.edge]).toEqual(['24px', '1px']);
-        await expect(page.locator('#dayDetailLightbox'), 'the centred panel keeps today’s blurred backdrop').toHaveCSS('backdrop-filter', 'blur(6px)');
+        // IN SATIN (2.11) the panel has no edge line, and the page behind is dimmed, not blurred, as under the sheet.
+        expect([g.foot, g.edge]).toEqual(['24px', '0px']);
+        await expect(page.locator('#dayDetailLightbox'), 'the centred panel dims the page, with no blur').toHaveCSS('backdrop-filter', 'none');
         await expect(page.locator('#dayDetailGrab')).toBeHidden();
     });
 }
@@ -1165,16 +1184,19 @@ for (const key of ['Enter', 'Space']) {
 }
 
 test('day detail: a day in the month’s last row stays in view above the sheet, and the page settles back on close', async ({ page }) => {
-    await page.setViewportSize(PHONE);
+    // A SHORT PHONE, and the one-off notification offer already answered: the offer stands 161px above the month wherever
+    // the browser can still ask (full Chrome), and not where it cannot (CI's headless shell reports `denied`), so on a
+    // taller phone the month's last row sat under the sheet in one and clear of it in the other (2.11).
+    await page.setViewportSize({ width: 375, height: 667 });
     await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
     // The swipe hint fades after 6s and takes its height with it, moving the grid under a measurement.
-    await page.addInitScript(() => localStorage.setItem('myb_swipe_hint_seen', '1'));
+    await page.addInitScript(() => { localStorage.setItem('myb_swipe_hint_seen', '1'); localStorage.setItem('myb_notif_prompt_done', '1'); });
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
     const last = page.locator('.calendar-day:not(.other-month)').last();
     await last.scrollIntoViewIfNeeded();                     // where the click would put it
     const before = await last.boundingBox();
-    const sheetTopIfUnmoved = PHONE.height - 200;
+    const sheetTopIfUnmoved = 667 - 200;
     expect(before && before.y + before.height > sheetTopIfUnmoved, 'premise: the last row sits where a sheet covers it').toBe(true);
     await last.click();
     await expect(page.locator('#dayDetailContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
