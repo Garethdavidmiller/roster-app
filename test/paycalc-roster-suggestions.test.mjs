@@ -676,7 +676,7 @@ describe('fetchOverridesForPeriod — override priority', () => {
       { date, memberName: 'C. Reen', type: 'shift', value: '10:00-19:00', source: 'manual',        createdAt: { toMillis: () => 500  } },
     ]);
     resetOverrides('checking');
-    await fetchOverridesForPeriod({ start: new Date(date), cutoff: new Date(date) }, 'C. Reen');
+    await fetchOverridesForPeriod(period(date), 'C. Reen');
     // manual value (10:00-19:00 = 9h) wins despite lower timestamp.
     // 2026-04-11 is a Saturday with C. Reen base=RD; a plain shift there is a rostered Saturday.
     const s = getRosterSuggestion(period(date), cReen);
@@ -691,7 +691,7 @@ describe('fetchOverridesForPeriod — override priority', () => {
       { date, memberName: 'C. Reen', type: 'shift', value: '10:00-19:00', source: 'manual', createdAt: { toMillis: () => 2000 } }, // 9h newer
     ]);
     resetOverrides('checking');
-    await fetchOverridesForPeriod({ start: new Date(date), cutoff: new Date(date) }, 'C. Reen');
+    await fetchOverridesForPeriod(period(date), 'C. Reen');
     // 2026-04-11 is a Saturday with C. Reen base=RD; a plain shift there is a rostered Saturday.
     const s = getRosterSuggestion(period(date), cReen);
     assert.ok(s);
@@ -704,7 +704,7 @@ describe('fetchOverridesForPeriod — override priority', () => {
       { date, memberName: 'G. Miller', type: 'shift', value: '08:00-16:00', source: 'manual', createdAt: { toMillis: () => 1000 } },
     ]);
     resetOverrides('checking');
-    await fetchOverridesForPeriod({ start: new Date(date), cutoff: new Date(date) }, 'C. Reen');
+    await fetchOverridesForPeriod(period(date), 'C. Reen');
     // No override for C. Reen → base Sat=RD → null
     assert.strictEqual(getRosterSuggestion(period(date), cReen), null);
   });
@@ -722,7 +722,7 @@ describe('fetchOverridesForPeriod — override priority', () => {
     assert.equal(getRosterSuggestion(period(date), cReen)?.satH, 9, 'premise: the stale override would be suggested');
     _mockGetDocs = async () => { throw new Error('network error'); };
     resetOverrides('checking');
-    const result = await fetchOverridesForPeriod({ start: new Date(date), cutoff: new Date(date) }, 'C. Reen');
+    const result = await fetchOverridesForPeriod(period(date), 'C. Reen');
     assert.equal(result, 'base-only');
     assert.equal(getOverridesFetchState(), 'base-only', 'the badge must say the recorded changes are not included');
     // Nothing cached → the base roster alone → C. Reen's base Saturday is a rest day → nothing to suggest.
@@ -740,7 +740,7 @@ describe('fetchOverridesForPeriod — override priority', () => {
       { date, memberName: 'C. Reen', type: 'shift', value: '10:00-19:00', source: 'manual', createdAt: { toMillis: () => 1 } },
     ]), metadata: { fromCache: true } });
     resetOverrides('checking');
-    const result = await fetchOverridesForPeriod({ start: new Date(date), cutoff: new Date(date) }, 'C. Reen');
+    const result = await fetchOverridesForPeriod(period(date), 'C. Reen');
     assert.equal(result, 'cached');
     assert.equal(getOverridesFetchState(), 'base-only', 'the badge must not claim recorded changes are included');
     assert.strictEqual(getRosterSuggestion(period(date), cReen), null, 'an unconfirmed cache answer is not applied');
@@ -750,7 +750,7 @@ describe('fetchOverridesForPeriod — override priority', () => {
     const date = '2026-04-11';
     _mockGetDocs = async () => ({ ...mockSnap([]), metadata: { fromCache: false } });
     resetOverrides('checking');
-    assert.equal(await fetchOverridesForPeriod({ start: new Date(date), cutoff: new Date(date) }, 'C. Reen'), 'loaded');
+    assert.equal(await fetchOverridesForPeriod(period(date), 'C. Reen'), 'loaded');
     assert.equal(getOverridesFetchState(), 'loaded');
   });
 
