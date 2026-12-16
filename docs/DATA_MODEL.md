@@ -134,7 +134,7 @@ Read/written/deleted by: `getStaffContact` / `saveStaffContact` / `deleteStaffCo
 
 **passwordStatus** (`AUTH_AND_SESSIONS.md` → "Password migration status")
 ```
-memberName   Must match teamMembers[n].name exactly — used as the document ID
+(doc id)     the member's name, exactly as teamMembers[n].name — not a stored field
 passwordSetAt  Firestore server timestamp — the LAST time the member set their own password (Settings → Password). Written by the client (owner only).
 resetAt        Firestore server timestamp — the last time this member's account was put back on their surname default: an admin reset (resetMemberPassword), or Set up accounts creating a new account, taking back an account registered outside the app or re-enabling a disabled one (setupRosterAuth). Written only by those Cloud Functions (Admin SDK, bypasses rules), and always BEFORE the password changes.
 ```
@@ -201,7 +201,7 @@ Written by `savePushSubscription`, deleted by `deletePushSubscription` in `fireb
 Each document ID is a SHA-256 hash of the endpoint URL (first 20 hex chars). One doc per subscribed browser/device.
 Read by the push senders in `functions/push.js` (Admin SDK) — `fanOutPush` for the broadcasts, `sendTargetedPush` for a notice addressed to named members (one person, or the pay reminder's CEA and CES members); a send that meets a 410/404 deletes that record server-side.
 Client read: denied (`allow read: if false`) — no client may enumerate endpoints/keys.
-Create/update: a signed-in member or the admin (never an anonymous token or the retired PIN viewer),
+Create/update: a signed-in member or the admin (never an anonymous token),
 never from a member's sign-in older than their last `resetAt` (`signedInSinceLastReset`: a reset's
 revocation reaches a token only when it renews, up to an hour later), shape-validated (`endpoint`,
 `keys.p256dh`, `keys.auth`, `subscribedAt`, and the optional `owner`). When `owner` is present the rules
@@ -212,7 +212,7 @@ phone must be able to re-save it. A session can only ever claim a subscription i
 legacy doc with NO `owner` may be claimed only with its `endpoint` unchanged, or anybody could repoint a
 colleague's record at another URL and silently end their notifications.
 **Delete (per-owner, A5 / F-SEC-5):** a signed-in member or the admin (`isKnownIdentity` — never an
-anonymous token, and never the PIN viewer) may delete a doc **only if `resource.data.owner ==
+anonymous token) may delete a doc **only if `resource.data.owner ==
 request.auth.uid`**, OR the doc carries **no `owner`** (legacy docs — kept deletable so VAPID-rotation
 cleanup can't be locked out; orphans left by a uid change are swept server-side by `fanOutPush`'s 410/404
 cleanup), OR the doc is **already gone** — a no-op, so a second sign-out is not read as a refusal that
@@ -395,7 +395,7 @@ against the app both ways, so a missing id is a test failure rather than a silen
 page id also needs an entry in `PAGE_META` (`operations-reports.js`), or BOTH reporting cards print the
 bare id and a generic 📄; `page-contract-parity.test.mjs` fails on either omission. Opens are
 incremented by `recordOpen(itemId, signedIn)` in `usage-reporter.js` at the real "opened" moments
-(Huddle viewer auto-open in `calendar-huddle-viewer.js`; the nav-drawer Circular/Newsletter open and the
+(Huddle viewer auto-open in `calendar-huddle-viewer.js`; the nav-drawer Circular/Newsletter open in `nav-latest-doc.js`, the
 guide-link taps in `nav-panel.js` — the static guides have no Firebase, so their only in-app route is
 where the open is counted; the notification-tap doc viewer's Open button in `calendar-doc-viewer.js`).
 Same write-time admin exclusion as page views; no dedup — every open counts. **The guide id lives on its
@@ -426,7 +426,7 @@ Read: admin only (`request.auth.token.admin == true`).
 Written by: `recordPageView` / `recordActiveAccount` in `analytics-client.js`, called from `usage-reporter.js` (`recordUsage`) on every page. Read by: `getUsageStats` in `analytics-client.js`, which also prunes daily buckets older than `DAILY_RETENTION_DAYS` (usage-stats.js) by the same server-proved clock, never the device's, called from the Usage card in `operations-usage.js`. The aggregation maths is the pure `usage-stats.js`.
 The `perf_<YYYY-MM>` doc: `recordPageLatency(page, identity?)` in `perf-reporter.js` records the metrics above and calls `recordPerfSample` (analytics-client.js), batched into one merged write per open; the key dimensions are non-identifying — no member, no raw ms. The Operations "App speed" card (`getPerfStats` → `initPageSpeedCard`, `operations-speed.js`) reads THIS month + LAST month (what it shows: its own header). The maths is the pure `perf-stats.js`: `THIN_SAMPLE` governs the whole card, a value that is not a whole-number count is refused when read (any signed-in session writes the values), and the three percentages always add to 100. Versions roll up into ranges (`v20.10–v20.19`) for the reason in `perf-stats.js`'s header, and no range crosses v24.98, where the way of timing changed.
 
-**Per-address migration counters (`analytics/origins`).** While the app is served from BOTH `myb-roster.web.app` and the GitHub Pages mirror, this is the only record of how far the move has got. Keys are `YYYY-MM-DD|<origin>` and `YYYY-MM-DD|<origin>|pwa`; `<origin>` is a closed label set (`web`/`pages`/`fb`/`other`, from `originLabel` — never a raw hostname, whose dots would nest the map key). Deduped client-side per member, and each count MOVES to its member-device's latest day on that address like the account count: `+1` on today, `-1` on the day it left, never anything that names who.
+**Per-address migration counters (`analytics/origins`).** Recorded while the app was served from BOTH `myb-roster.web.app` and the GitHub Pages mirror (the mirror opens the app on no device from 18 Dec 2026): the only record of how far the move got. Keys are `YYYY-MM-DD|<origin>` and `YYYY-MM-DD|<origin>|pwa`; `<origin>` is a closed label set (`web`/`pages`/`fb`/`other`, from `originLabel` — never a raw hostname, whose dots would nest the map key). Deduped client-side per member, and each count MOVES to its member-device's latest day on that address like the account count: `+1` on today, `-1` on the day it left, never anything that names who.
 
 **Two INDEPENDENT dedup flags** (`myb_origin_seen_<member>` and `myb_origin_pwa_<member>`), not one, or whichever mode an account used first would freeze and an install would never be counted; `recordOriginUse({ countVisit, installed, fromDay, fromPwaDay })` takes the two gates separately (why: `usage-reporter.js`). **Deduped on the acting identity** — the signed-in member, or with nobody signed in the Calendar's selected member, so calendar-only staff appear; a signed-in admin records nothing, and an admin SELECTION records the page view but no member-device and no address. The identity never leaves the device. **A SEPARATE doc from `activeAccounts`, deliberately**: that doc's `hasOnly(['months','daily'])` would deny every later write if a client wrote a key ahead of the rules (`recordOriginUse`'s JSDoc in `analytics-client.js`).
 
@@ -449,6 +449,7 @@ uploadedBy   Member name string
 Read: a bound member identity (`isMember()` — AUTH_AND_SESSIONS.md invariant 19) or `admin` (matches the Huddle model). Write: admin only (Storage rules also enforce PDF-or-DOCX, ≤20 MB).
 Written by: `uploadCircular(date, file, uploadedBy)` in `firebase-client.js`, called from `operations-doc-uploads.js` (the card's settings for `doc-upload.js`).
 Read by: `getLatestCircular()` in `firebase-client.js`, called from **`nav-panel.js`** (☰ → Weekly Retail Circular — opens **directly** in a new tab, one tap: a PDF by its URL, a Word doc via the Office Online viewer; the URL is a short-lived one from `getDocumentUrl` when the server grants it, else the stored `storageUrl`) and from **`calendar-doc-viewer.js`** (the `#circular` in-app viewer used by **notification taps only**, which have no user gesture to open the file directly).
+Also read once per Calendar load, for the latest issue's `date` only (`checkLatestCircular`, `doc-dates.js`; kept as `myb_circular_latest`).
 Auto-prunes: documents older than 6 months are deleted (Firestore doc + Storage file) fire-and-forget on every upload via `pruneOldDocs()` in `doc-retention.js`.
 
 **newsletters** — the same fields, rules and retention as **circulars**, under `newsletters/`
