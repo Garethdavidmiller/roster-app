@@ -395,7 +395,10 @@ const CAPS = {
     // the timetable notice for its last five days. Its one rule, the day's count, is a pure export with a test of its own
     // (`timetableCountdownWords`); the rest is wiring. It ends on 12 December and leaves with the clean-up, the old
     // timetable notice with it — and the ceiling comes back down then.
-    'calendar-notices.js':     1250,
+    // 1250 → 1150 on 16 Dec 2026, at 1,080: the "one list of the history notices" above, done — the twelve history
+    // notices and the two seasonal messages are rows of a table one engine wires (`_wirePlainNotice`), each a few lines
+    // of data. A new plain notice is a row; only a notice that acts or changes its words with the day is code.
+    'calendar-notices.js':     1150,
                                        //   ← 1320 until v23.69, when the month LEGEND left for calendar-legend.js (1264 then)
     'roster-data.js':          1050,   // mostly data, not logic
     // 1250 → 1200 on 16 Nov 2026 (v26.2x), an EXTRACT at 1250 of 1250: the seam the v22.50 note below names,

@@ -16,6 +16,12 @@
  * WHERE STORAGE WILL NOT KEEP A FLAG, NO NOTICE OPENS (24 Nov 2026): a silently failing `lsSet` made a
  * "one-time" notice open on every load. Asked once by write-and-read-back (`lsAvailable`) before anything is
  * wired.
+ *
+ * TWO KINDS OF NOTICE (16 Dec 2026). A PLAIN one — a history notice, a seasonal message: dated, for every member,
+ * answered by any close — is a ROW (`SEASON_NOTICES`, `HISTORY_NOTICES`) that one engine wires (`_wirePlainNotice`),
+ * so a new one is its markup, its record and a row. A notice that ACTS (installs, opens Team View), changes its words
+ * with the day, or asks a question of its own reader stays HAND-WRITTEN, in its own IIFE in `initCalendarNotices`:
+ * putting its special case into a table would hide it, not remove it.
  */
 
 import { lsGet, lsSet, lsAvailable } from './ls.js';
@@ -426,36 +432,6 @@ function _wireNoticeLink(id, lb, answered) {
 }
 
 /**
- * A HISTORY NOTICE'S LIGHTBOX — the shape every 📜 History notice shares (Dec 2026), built once here so a new one is
- * its markup, its record, its dates and one call. Archived on OPEN (its links leave the app, and a member may never
- * come back to close it); ANY close answers it — there is no "Not now"; every link named answers it too and opens
- * outside the app (`_wireNoticeLink`'s out-of-app case); and it is registered for App Notices' "Read in full"
- * (`_readAgain`). Called BEFORE the notice's own checks, so a notice already answered can still be shown again.
- * WHEN it opens stays in each notice — its done key, start, last day and the notice it follows — beside the
- * `_openWhenAudienceAllows` that is the one gate.
- * @param {HTMLElement|null} overlay  the notice's `.lb-overlay` (null: not on this page, and nothing is built)
- * @param {string} prefix  its ids' stem: `${prefix}Content`, `${prefix}Close`
- * @param {{ id: string, section: string, date: string, title: string, body: string }} record  what App Notices keeps
- * @param {string} doneKey  the flag any answer sets
- * @param {string[]} linkIds  its links, each out of the app (`target="_blank"`)
- * @returns {ReturnType<typeof createLightbox>|null}
- */
-function _historyLightbox(overlay, prefix, record, doneKey, linkIds) {
-    if (!overlay) return null;
-    const markDone = () => lsSet(doneKey, '1');
-    const lb = createLightbox({
-        overlay,
-        content:  /** @type {HTMLElement} */ (document.getElementById(`${prefix}Content`)),
-        closeBtn: /** @type {HTMLElement} */ (document.getElementById(`${prefix}Close`)),
-        onOpen() { archiveNotice(record); },
-        onClose() { markDone(); },
-    });
-    for (const id of linkIds) _wireNoticeLink(id, lb, markDone);
-    _readAgain.set(record.id, lb);
-    return lb;
-}
-
-/**
  * Would the Pay Calculator price THIS member, or show them its refusal card? `payCalculatorPrices`
  * (pay-audience.js) is the Pay page's own test, by the role AT THE TIME: asked here with no payslips,
  * so only TODAY's grade counts — a notice invites work on the payslip being earned — and the page,
@@ -503,6 +479,148 @@ function _reviseMoveRecordForReader() {
 }
 
 /**
+ * WHOSE TURN IT IS, for a plain notice that waits for another only where that one is THIS reader's (`waitsFor`'s
+ * `ifTheirs`). Each is the followed notice's own audience question, asked at OPEN time: a front-door sign-in has no
+ * session at wiring time.
+ * @type {Record<'team'|'selector'|'install', () => boolean>}
+ */
+const THEIRS = {
+    team:     () => signedInRowIsNotOtherStaff(),               // the Team View notice's audience
+    selector: () => canOpenSelector(getSession()?.name),        // the Links Selector notice's: the page's own door
+    install:  () => !!installRoute(),                           // the install notice's: a phone or tablet in a browser
+};
+
+/**
+ * A PLAIN NOTICE — one row, and `_wirePlainNotice` does the rest (16 Dec 2026). The shape every 📜 History notice and
+ * both seasonal messages share: for every member (`'members'`); built from its markup's ids (`<overlay minus Lb>Content`,
+ * `…Close`); archived on OPEN (a link may leave the app, and a member may never come back to close it); ANY close
+ * answers it, and so does each link named (`_wireNoticeLink`, out of the app); offered from `starts` (before it,
+ * unflagged) through the whole of `lastDay` (after it, flagged unseen); a ONE-OFF, no "Not now".
+ * `waitsFor`: the done keys it waits behind — read at WIRING time, so it never comes on the load another is answered,
+ * each through its END too (`FOLLOWED_ENDS`). A bare key is every member's; `{ key, ifTheirs }` is waited for only
+ * where `THEIRS[ifTheirs]` says that notice is this reader's, asked at OPEN time.
+ * App Notices shows it again in full exactly when its record's id is on `READ_AGAIN_IDS` (notice-archive.js).
+ * A notice that ACTS, or whose words change with the day, is not plain: it keeps its own IIFE below.
+ * @typedef {{ overlay: string, record: { id: string, section: string, date: string, title: string, body: string, until?: string },
+ *   doneKey: string, starts: Date, lastDay: string,
+ *   waitsFor?: ReadonlyArray<string | { key: string, ifTheirs: keyof typeof THEIRS }>, links?: readonly string[] }} PlainNotice
+ */
+
+/**
+ * WIRED FIRST, before every hand-written notice, waiting for nobody: on its days each opens before whatever else is
+ * due (openNoticeIfClear leaves the rest unflagged for the next load). Both are about this season, so neither is
+ * offered again in full, and each record LEAVES App Notices once its last day has passed (`until`, notice-archive.js).
+ * @type {readonly PlainNotice[]}
+ */
+export const SEASON_NOTICES = Object.freeze([
+    // ── A thought for Christmas (owner, 5 Dec 2026) ── from Tuesday 22 December through the whole of Sunday the 27th.
+    { overlay: 'christmasNoticeLb', record: CHRISTMAS_RECORD, doneKey: 'myb_notice_christmas_2026_done',
+      starts: new Date(2026, 11, 22), lastDay: '27 Dec 2026' },
+    // ── A thought for the New Year (owner, 5 Dec 2026) ── its sibling, behind it (whose days are over by then): from
+    // 05:00 on Thursday 31 December (owner) through the whole of Sunday 3 January.
+    { overlay: 'newYearNoticeLb', record: NEW_YEAR_RECORD, doneKey: 'myb_notice_new_year_2027_done',
+      starts: new Date(2026, 11, 31, 5, 0), lastDay: '3 Jan 2027' },
+]);
+
+/**
+ * THE 📜 HISTORY SERIES (owner, 2–5 Dec 2026), WIRED LAST, in this order, each straight after the one before: a
+ * vendored photo a tap shows whole, links that open outside the app, re-readable from App Notices. What each says, and
+ * why, is beside its markup in index.html; every one names nobody (staff-copy rules). All end with Sunday 31 January
+ * 2027 (the first extended on 4 Dec 2026 to match), and each one's end is in `FOLLOWED_ENDS`.
+ * @type {readonly PlainNotice[]}
+ */
+export const HISTORY_NOTICES = Object.freeze([
+    // ── The siege beside the station: Balcombe Street, 6–12 December 1975 ── The first: behind whatever THIS member's
+    // queue has before it, never a notice that is not theirs — the timetable notice (every member's), then Team View,
+    // the Links Selector and the install notice only where each is theirs. Its links: the article, and the BBC
+    // programme told by people who were there.
+    { overlay: 'historyNoticeLb', record: HISTORY_RECORD, doneKey: 'myb_notice_balcombe_street_2026_done',
+      starts: new Date(2026, 11, 2), lastDay: '31 Jan 2027',
+      waitsFor: ['myb_notice_timetable_soon_2026_done',
+          { key: 'myb_notice_team_view_2026_done', ifTheirs: 'team' },
+          { key: 'myb_notice_links_selector_2026_done', ifTheirs: 'selector' },
+          { key: 'myb_notice_install_app_2026_done', ifTheirs: 'install' }],
+      links: ['historyNoticeGo', 'historyNoticeListen'] },
+    // ── When Marylebone ran to Manchester: the Great Central, to the Beeching closure of 1966 ──
+    { overlay: 'greatCentralNoticeLb', record: GREAT_CENTRAL_RECORD, doneKey: 'myb_notice_great_central_2026_done',
+      starts: new Date(2026, 11, 4), lastDay: '31 Jan 2027', waitsFor: ['myb_notice_balcombe_street_2026_done'],
+      links: ['greatCentralNoticeGo', 'greatCentralNoticeWatch'] },
+    // ── The Beatles at Marylebone: the opening of A Hard Day's Night, April 1964 ──
+    { overlay: 'beatlesNoticeLb', record: BEATLES_RECORD, doneKey: 'myb_notice_beatles_2026_done',
+      starts: new Date(2026, 11, 6), lastDay: '31 Jan 2027', waitsFor: ['myb_notice_great_central_2026_done'],
+      links: ['beatlesNoticeGo'] },
+    // ── Wembley's tower that never was: Watkin's Tower, 1890s–1907 ──
+    { overlay: 'watkinNoticeLb', record: WATKIN_RECORD, doneKey: 'myb_notice_watkins_tower_2026_done',
+      starts: new Date(2026, 11, 8), lastDay: '31 Jan 2027', waitsFor: ['myb_notice_beatles_2026_done'],
+      links: ['watkinNoticeGo'] },
+    // ── The station that nearly closed: the 1984 closure plan and the 30 April 1986 reprieve ──
+    { overlay: 'closureNoticeLb', record: CLOSURE_RECORD, doneKey: 'myb_notice_marylebone_closure_2026_done',
+      starts: new Date(2026, 11, 10), lastDay: '31 Jan 2027', waitsFor: ['myb_notice_watkins_tower_2026_done'],
+      links: ['closureNoticeGo'] },
+    // ── How the line was rebuilt: the modernisation after the reprieve, about 1988–1992 ──
+    { overlay: 'revampNoticeLb', record: REVAMP_RECORD, doneKey: 'myb_notice_marylebone_revamp_2026_done',
+      starts: new Date(2026, 11, 12), lastDay: '31 Jan 2027', waitsFor: ['myb_notice_marylebone_closure_2026_done'],
+      links: ['revampNoticeGo'] },
+    // ── The station meant to be twice the size: eight platforms planned, four built ──
+    { overlay: 'platformsNoticeLb', record: PLATFORMS_RECORD, doneKey: 'myb_notice_marylebone_platforms_2026_done',
+      starts: new Date(2026, 11, 14), lastDay: '31 Jan 2027', waitsFor: ['myb_notice_marylebone_revamp_2026_done'],
+      links: ['platformsNoticeGo'] },
+    // ── The interchange that never was: Chiltern platforms at West Hampstead, 2001–2011 ──
+    { overlay: 'westHampsteadNoticeLb', record: WEST_HAMPSTEAD_RECORD, doneKey: 'myb_notice_west_hampstead_2026_done',
+      starts: new Date(2026, 11, 16), lastDay: '31 Jan 2027', waitsFor: ['myb_notice_marylebone_platforms_2026_done'],
+      links: ['westHampsteadNoticeGo'] },
+    // ── The Baker Street bank job: the Lloyds Bank vault, September 1971 ──
+    { overlay: 'bankJobNoticeLb', record: BANK_JOB_RECORD, doneKey: 'myb_notice_baker_street_bank_2026_done',
+      starts: new Date(2026, 11, 18), lastDay: '31 Jan 2027', waitsFor: ['myb_notice_west_hampstead_2026_done'],
+      links: ['bankJobNoticeGo'] },
+    // ── The founder of Chiltern Railways: Adrian Shooter, what he did for Chiltern ──
+    { overlay: 'shooterNoticeLb', record: SHOOTER_RECORD, doneKey: 'myb_notice_adrian_shooter_2026_done',
+      starts: new Date(2026, 11, 20), lastDay: '31 Jan 2027', waitsFor: ['myb_notice_baker_street_bank_2026_done'],
+      links: ['shooterNoticeGo'] },
+    // ── Project Evergreen: Chiltern rebuilding its own railway, 1998–2016 ──
+    { overlay: 'evergreenNoticeLb', record: EVERGREEN_RECORD, doneKey: 'myb_notice_project_evergreen_2026_done',
+      starts: new Date(2026, 11, 22), lastDay: '31 Jan 2027', waitsFor: ['myb_notice_adrian_shooter_2026_done'],
+      links: ['evergreenNoticeGo'] },
+    // ── Dickens and A Christmas Carol: written at 1 Devonshire Terrace, 1843 ── the last of the twelve.
+    { overlay: 'carolNoticeLb', record: CAROL_RECORD, doneKey: 'myb_notice_christmas_carol_2026_done',
+      starts: new Date(2026, 11, 24), lastDay: '31 Jan 2027', waitsFor: ['myb_notice_project_evergreen_2026_done'],
+      links: ['carolNoticeGo'] },
+]);
+
+/**
+ * Wire one plain notice (`PlainNotice`, above): THE ENGINE every row runs through. A function, so its early `return`s
+ * leave only this notice's wiring. Built BEFORE the checks, so a notice already answered can still be shown again from
+ * App Notices; then done, past its end, not yet due, waiting — and the one gate, `_openWhenAudienceAllows`.
+ * @param {PlainNotice} n
+ * @returns {void}
+ */
+function _wirePlainNotice(n) {
+    const overlay = document.getElementById(n.overlay);
+    if (!overlay) return;
+    const prefix = n.overlay.replace(/Lb$/, '');
+    const markDone = () => lsSet(n.doneKey, '1');
+    const lb = createLightbox({
+        overlay,
+        content:  /** @type {HTMLElement} */ (document.getElementById(`${prefix}Content`)),
+        closeBtn: /** @type {HTMLElement} */ (document.getElementById(`${prefix}Close`)),
+        onOpen() { archiveNotice(n.record); },
+        onClose() { markDone(); },
+    });
+    for (const id of n.links ?? []) _wireNoticeLink(id, lb, markDone);
+    if (noticeReadsAgain(n.record.id)) _readAgain.set(n.record.id, lb);
+
+    if (lsGet(n.doneKey)) return;
+    if (isNoticeExpired(n.lastDay, 1)) { markDone(); return; }
+    if (Date.now() < n.starts.getTime()) return;
+    const waits = (n.waitsFor ?? []).map(w => typeof w === 'string' ? { key: w, ifTheirs: undefined } : w);
+    if (!waits.every(w => w.ifTheirs || followedDone(w.key))) return;
+    // Flags at WIRING time; whose each one is, at OPEN time.
+    const theirsToWaitFor = waits.filter(w => w.ifTheirs && !followedDone(w.key)).map(w => THEIRS[/** @type {keyof typeof THEIRS} */ (w.ifTheirs)]);
+
+    _openWhenAudienceAllows(lb, 'members', () => theirsToWaitFor.every(isTheirs => !isTheirs()));
+}
+
+/**
  * Wire every one-time notice this page carries. Called once from calendar-app.js.
  * @param {{ after?: Promise<any> }} [opts]  `after` — settle before any notice opens. The coordinator
  *   passes the forced set-password step's promise, so a notice can never race a mandatory overlay
@@ -522,59 +640,11 @@ export function initCalendarNotices({ after } = {}) {
     // this reaches only once access is decided.
     queueMicrotask(_openRequestedNotice);
     _reviseMoveRecordForReader();
-    // Each notice keeps its own IIFE ON PURPOSE: their early `return`s (done, snoozed, expired) in plain
-    // blocks would leave THIS function, so one dismissed notice silenced every later one.
-    // ── A thought for Christmas (owner, 5 Dec 2026) ── WIRED FIRST: from 22 to 27 December it opens before whatever
-    // else is due, waiting for nobody (openNoticeIfClear leaves the rest unflagged for the next load). Every member;
-    // no link, no "Not now"; archived as it opens, never offered again in full, and its record LEAVES App Notices once
-    // 27 December has passed (`until`, notice-archive.js) — it is about this Christmas.
-    (function () {
-        const DONE_KEY = 'myb_notice_christmas_2026_done';
-        const STARTS   = new Date(2026, 11, 22);   // local midnight, Tuesday 22 December
-        const LAST_DAY = '27 Dec 2026';            // offered through the whole of the Sunday
-
-        const overlay = document.getElementById('christmasNoticeLb');
-        if (!overlay) return;
-        const lb = createLightbox({
-            overlay,
-            content:  /** @type {HTMLElement} */ (document.getElementById('christmasNoticeContent')),
-            closeBtn: /** @type {HTMLElement} */ (document.getElementById('christmasNoticeClose')),
-            onOpen() { archiveNotice(CHRISTMAS_RECORD); },
-            onClose() { lsSet(DONE_KEY, '1'); },
-        });
-
-        if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
-        if (Date.now() < STARTS.getTime()) return;
-
-        _openWhenAudienceAllows(lb, 'members');
-    }());
-
-    // ── A thought for the New Year (owner, 5 Dec 2026) ── The Christmas message's sibling: wired SECOND, behind it
-    // (whose days are over by then), ahead of every other notice; from 05:00 on 31 December through the whole of
-    // 3 January it waits for nobody. Every member; no link, no "Not now"; archived as it opens, never offered again in
-    // full, and its record leaves App Notices once the 3rd has passed (`until`).
-    (function () {
-        const DONE_KEY = 'myb_notice_new_year_2027_done';
-        const STARTS   = new Date(2026, 11, 31, 5, 0);   // 05:00 on Thursday 31 December (owner)
-        const LAST_DAY = '3 Jan 2027';                   // offered through the whole of the Sunday
-
-        const overlay = document.getElementById('newYearNoticeLb');
-        if (!overlay) return;
-        const lb = createLightbox({
-            overlay,
-            content:  /** @type {HTMLElement} */ (document.getElementById('newYearNoticeContent')),
-            closeBtn: /** @type {HTMLElement} */ (document.getElementById('newYearNoticeClose')),
-            onOpen() { archiveNotice(NEW_YEAR_RECORD); },
-            onClose() { lsSet(DONE_KEY, '1'); },
-        });
-
-        if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
-        if (Date.now() < STARTS.getTime()) return;
-
-        _openWhenAudienceAllows(lb, 'members');
-    }());
+    // Each hand-written notice keeps its own IIFE ON PURPOSE (and each row is its own call of the engine): their early
+    // `return`s (done, snoozed, expired) in plain blocks would leave THIS function, so one dismissed notice silenced
+    // every later one.
+    // The two seasonal messages first (`SEASON_NOTICES`), then the hand-written notices, then the history series.
+    for (const n of SEASON_NOTICES) _wirePlainNotice(n);
 
     // ── The new timetable starts today (owner, 9 Dec 2026: "a new timetable launch notice on Sunday 13th") ── Members,
     // 13–15 December (three days, so a Sunday rest day still hears), a ONE-OFF, FIRST: the countdown is over by the 13th.
@@ -958,245 +1028,7 @@ export function initCalendarNotices({ after } = {}) {
             () => canOpenSelector(getSession()?.name) && (installNoticeDone || !installRoute()));
     }());
 
-    // ── The siege beside the station: Balcombe Street, 6–12 December 1975 (owner, 2 Dec 2026) ── The first 📜 History
-    // notice (`SECTION_MODS`): what happened and where, naming nobody (staff-copy rules); built by `_historyLightbox`.
-    // FOR EVERY MEMBER, an Other Staff login included. IN SEQUENCE, straight after whatever THIS member's queue has before
-    // it, never a notice that is not theirs: the timetable notice (`FOLLOWS`, every member's), then Team View
-    // (`FOLLOWS_TEAM`, a row that is not Other Staff), the Links Selector (`FOLLOWS_SELECTOR`, `canOpenSelector`) and the
-    // install notice (`FOLLOWS_INSTALL`, `installRoute`) only where each is theirs. Flags at WIRING time, who at OPEN
-    // time; all four ends in `FOLLOWED_ENDS`. A ONE-OFF from `STARTS` through 31 January 2027 (`LAST_DAY`, extended
-    // 4 Dec 2026 to match the notices that follow). No "Not now" (owner, 4 Dec 2026): every close retires it.
-    (function () {
-        const DONE_KEY        = 'myb_notice_balcombe_street_2026_done';
-        const STARTS          = new Date(2026, 11, 2);     // local midnight, Wednesday 2 December — its posting day
-        const LAST_DAY        = '31 Jan 2027';             // offered through the whole of the Sunday
-        const FOLLOWS          = 'myb_notice_timetable_soon_2026_done';   // every member's
-        const FOLLOWS_TEAM     = 'myb_notice_team_view_2026_done';        // …where that notice is the member's
-        const FOLLOWS_SELECTOR = 'myb_notice_links_selector_2026_done';   // …where that notice is the member's
-        const FOLLOWS_INSTALL  = 'myb_notice_install_app_2026_done';      // …where that notice is this device's
-
-        // Its two links: the article, and the BBC programme told by people who were there.
-        const lb = _historyLightbox(document.getElementById('historyNoticeLb'), 'historyNotice', HISTORY_RECORD, DONE_KEY,
-            ['historyNoticeGo', 'historyNoticeListen']);
-        if (!lb) return;
-
-        if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
-        if (Date.now() < STARTS.getTime()) return;
-        if (!followedDone(FOLLOWS)) return;
-        const teamNoticeDone     = followedDone(FOLLOWS_TEAM);
-        const selectorNoticeDone = followedDone(FOLLOWS_SELECTOR);
-        const installNoticeDone  = followedDone(FOLLOWS_INSTALL);
-
-        _openWhenAudienceAllows(lb, 'members',
-            () => (teamNoticeDone || !signedInRowIsNotOtherStaff())
-                && (selectorNoticeDone || !canOpenSelector(getSession()?.name))
-                && (installNoticeDone || !installRoute()));
-    }());
-
-    // THE HISTORY NOTICES AFTER BALCOMBE STREET (owner, 4 Dec 2026), each in its shape (`_historyLightbox`): a vendored
-    // photo a tap shows whole, links that open outside the app, no "Not now", re-readable from App Notices. FOR EVERY
-    // MEMBER, IN SEQUENCE: each straight after the one before (`FOLLOWS`, read at WIRING time, so two never share a
-    // load; each end is in `FOLLOWED_ENDS`), so none needs any other key. A ONE-OFF from `STARTS` (before it,
-    // unflagged) through Sunday 31 January 2027 (`LAST_DAY`). What each says, and why, is beside its markup in index.html.
-
-    // ── When Marylebone ran to Manchester: the Great Central, to the Beeching closure of 1966 ── After Balcombe Street.
-    (function () {
-        const DONE_KEY = 'myb_notice_great_central_2026_done';
-        const STARTS   = new Date(2026, 11, 4);   // local midnight, Friday 4 December
-        const LAST_DAY = '31 Jan 2027';   // offered through the whole of the Sunday
-        const FOLLOWS  = 'myb_notice_balcombe_street_2026_done';
-
-        const lb = _historyLightbox(document.getElementById('greatCentralNoticeLb'), 'greatCentralNotice', GREAT_CENTRAL_RECORD, DONE_KEY, ['greatCentralNoticeGo', 'greatCentralNoticeWatch']);
-        if (!lb) return;
-
-        if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
-        if (Date.now() < STARTS.getTime()) return;
-        if (!followedDone(FOLLOWS)) return;
-
-        _openWhenAudienceAllows(lb, 'members');
-    }());
-
-    // ── The Beatles at Marylebone: the opening of A Hard Day's Night, April 1964 ── After the Great Central.
-    (function () {
-        const DONE_KEY = 'myb_notice_beatles_2026_done';
-        const STARTS   = new Date(2026, 11, 6);   // local midnight, Sunday 6 December
-        const LAST_DAY = '31 Jan 2027';   // offered through the whole of the Sunday
-        const FOLLOWS  = 'myb_notice_great_central_2026_done';
-
-        const lb = _historyLightbox(document.getElementById('beatlesNoticeLb'), 'beatlesNotice', BEATLES_RECORD, DONE_KEY, ['beatlesNoticeGo']);
-        if (!lb) return;
-
-        if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
-        if (Date.now() < STARTS.getTime()) return;
-        if (!followedDone(FOLLOWS)) return;
-
-        _openWhenAudienceAllows(lb, 'members');
-    }());
-
-    // ── Wembley's tower that never was: Watkin's Tower, 1890s–1907 ── After the Beatles.
-    (function () {
-        const DONE_KEY = 'myb_notice_watkins_tower_2026_done';
-        const STARTS   = new Date(2026, 11, 8);   // local midnight, Tuesday 8 December
-        const LAST_DAY = '31 Jan 2027';   // offered through the whole of the Sunday
-        const FOLLOWS  = 'myb_notice_beatles_2026_done';
-
-        const lb = _historyLightbox(document.getElementById('watkinNoticeLb'), 'watkinNotice', WATKIN_RECORD, DONE_KEY, ['watkinNoticeGo']);
-        if (!lb) return;
-
-        if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
-        if (Date.now() < STARTS.getTime()) return;
-        if (!followedDone(FOLLOWS)) return;
-
-        _openWhenAudienceAllows(lb, 'members');
-    }());
-
-    // ── The station that nearly closed: the 1984 closure plan and the 30 April 1986 reprieve ── After Watkin's Tower.
-    (function () {
-        const DONE_KEY = 'myb_notice_marylebone_closure_2026_done';
-        const STARTS   = new Date(2026, 11, 10);   // local midnight, Thursday 10 December
-        const LAST_DAY = '31 Jan 2027';   // offered through the whole of the Sunday
-        const FOLLOWS  = 'myb_notice_watkins_tower_2026_done';
-
-        const lb = _historyLightbox(document.getElementById('closureNoticeLb'), 'closureNotice', CLOSURE_RECORD, DONE_KEY, ['closureNoticeGo']);
-        if (!lb) return;
-
-        if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
-        if (Date.now() < STARTS.getTime()) return;
-        if (!followedDone(FOLLOWS)) return;
-
-        _openWhenAudienceAllows(lb, 'members');
-    }());
-
-    // ── How the line was rebuilt: the modernisation after the reprieve, about 1988–1992 ── After the closure notice.
-    (function () {
-        const DONE_KEY = 'myb_notice_marylebone_revamp_2026_done';
-        const STARTS   = new Date(2026, 11, 12);   // local midnight, Saturday 12 December
-        const LAST_DAY = '31 Jan 2027';   // offered through the whole of the Sunday
-        const FOLLOWS  = 'myb_notice_marylebone_closure_2026_done';
-
-        const lb = _historyLightbox(document.getElementById('revampNoticeLb'), 'revampNotice', REVAMP_RECORD, DONE_KEY, ['revampNoticeGo']);
-        if (!lb) return;
-
-        if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
-        if (Date.now() < STARTS.getTime()) return;
-        if (!followedDone(FOLLOWS)) return;
-
-        _openWhenAudienceAllows(lb, 'members');
-    }());
-
-    // ── The station meant to be twice the size: eight platforms planned, four built ── After the rebuilding notice.
-    (function () {
-        const DONE_KEY = 'myb_notice_marylebone_platforms_2026_done';
-        const STARTS   = new Date(2026, 11, 14);   // local midnight, Monday 14 December
-        const LAST_DAY = '31 Jan 2027';   // offered through the whole of the Sunday
-        const FOLLOWS  = 'myb_notice_marylebone_revamp_2026_done';
-
-        const lb = _historyLightbox(document.getElementById('platformsNoticeLb'), 'platformsNotice', PLATFORMS_RECORD, DONE_KEY, ['platformsNoticeGo']);
-        if (!lb) return;
-
-        if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
-        if (Date.now() < STARTS.getTime()) return;
-        if (!followedDone(FOLLOWS)) return;
-
-        _openWhenAudienceAllows(lb, 'members');
-    }());
-
-    // ── The interchange that never was: Chiltern platforms at West Hampstead, 2001–2011 ── After the platforms notice.
-    (function () {
-        const DONE_KEY = 'myb_notice_west_hampstead_2026_done';
-        const STARTS   = new Date(2026, 11, 16);   // local midnight, Wednesday 16 December
-        const LAST_DAY = '31 Jan 2027';   // offered through the whole of the Sunday
-        const FOLLOWS  = 'myb_notice_marylebone_platforms_2026_done';
-
-        const lb = _historyLightbox(document.getElementById('westHampsteadNoticeLb'), 'westHampsteadNotice', WEST_HAMPSTEAD_RECORD, DONE_KEY, ['westHampsteadNoticeGo']);
-        if (!lb) return;
-
-        if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
-        if (Date.now() < STARTS.getTime()) return;
-        if (!followedDone(FOLLOWS)) return;
-
-        _openWhenAudienceAllows(lb, 'members');
-    }());
-
-    // ── The Baker Street bank job: the Lloyds Bank vault, September 1971 ── After West Hampstead. Names no one.
-    (function () {
-        const DONE_KEY = 'myb_notice_baker_street_bank_2026_done';
-        const STARTS   = new Date(2026, 11, 18);   // local midnight, Friday 18 December
-        const LAST_DAY = '31 Jan 2027';   // offered through the whole of the Sunday
-        const FOLLOWS  = 'myb_notice_west_hampstead_2026_done';
-
-        const lb = _historyLightbox(document.getElementById('bankJobNoticeLb'), 'bankJobNotice', BANK_JOB_RECORD, DONE_KEY, ['bankJobNoticeGo']);
-        if (!lb) return;
-
-        if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
-        if (Date.now() < STARTS.getTime()) return;
-        if (!followedDone(FOLLOWS)) return;
-
-        _openWhenAudienceAllows(lb, 'members');
-    }());
-
-    // ── The founder of Chiltern Railways: Adrian Shooter, what he did for Chiltern ── After the bank job.
-    (function () {
-        const DONE_KEY = 'myb_notice_adrian_shooter_2026_done';
-        const STARTS   = new Date(2026, 11, 20);   // local midnight, Sunday 20 December
-        const LAST_DAY = '31 Jan 2027';   // offered through the whole of the Sunday
-        const FOLLOWS  = 'myb_notice_baker_street_bank_2026_done';
-
-        const lb = _historyLightbox(document.getElementById('shooterNoticeLb'), 'shooterNotice', SHOOTER_RECORD, DONE_KEY, ['shooterNoticeGo']);
-        if (!lb) return;
-
-        if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
-        if (Date.now() < STARTS.getTime()) return;
-        if (!followedDone(FOLLOWS)) return;
-
-        _openWhenAudienceAllows(lb, 'members');
-    }());
-
-    // ── Project Evergreen: Chiltern rebuilding its own railway, 1998–2016 ── After the Adrian Shooter notice.
-    (function () {
-        const DONE_KEY = 'myb_notice_project_evergreen_2026_done';
-        const STARTS   = new Date(2026, 11, 22);   // local midnight, Tuesday 22 December
-        const LAST_DAY = '31 Jan 2027';   // offered through the whole of the Sunday
-        const FOLLOWS  = 'myb_notice_adrian_shooter_2026_done';
-
-        const lb = _historyLightbox(document.getElementById('evergreenNoticeLb'), 'evergreenNotice', EVERGREEN_RECORD, DONE_KEY, ['evergreenNoticeGo']);
-        if (!lb) return;
-
-        if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
-        if (Date.now() < STARTS.getTime()) return;
-        if (!followedDone(FOLLOWS)) return;
-
-        _openWhenAudienceAllows(lb, 'members');
-    }());
-
-    // ── Dickens and A Christmas Carol: written at 1 Devonshire Terrace, 1843 ── After Project Evergreen; the last of twelve.
-    (function () {
-        const DONE_KEY = 'myb_notice_christmas_carol_2026_done';
-        const STARTS   = new Date(2026, 11, 24);   // local midnight, Thursday 24 December
-        const LAST_DAY = '31 Jan 2027';   // offered through the whole of the Sunday
-        const FOLLOWS  = 'myb_notice_project_evergreen_2026_done';
-
-        const lb = _historyLightbox(document.getElementById('carolNoticeLb'), 'carolNotice', CAROL_RECORD, DONE_KEY, ['carolNoticeGo']);
-        if (!lb) return;
-
-        if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
-        if (Date.now() < STARTS.getTime()) return;
-        if (!followedDone(FOLLOWS)) return;
-
-        _openWhenAudienceAllows(lb, 'members');
-    }());
+    for (const n of HISTORY_NOTICES) _wirePlainNotice(n);
 }
 
 /** The install notice's archived how-to, per route — what the drawer's App Notices keeps of the lines

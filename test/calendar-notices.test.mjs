@@ -237,11 +237,30 @@ const LIVE_DAY = new Date(2026, 10, 16, 9, 0).getTime();
  *  where the member is on the roster (`followsTeam`) and the Links Selector notice only where that page admits them
  *  (`followsSelector`, the history notice, 2 Dec 2026). A notice may also
  *  have a final week from which it waits for none of them (`finalWeek`, v26.21). */
-const NOTICES = [...SOURCE.matchAll(/getElementById\('(\w+NoticeLb)'\)[\s\S]*?_openWhenAudienceAllows\(lb, '([a-z-]+)'[,)]/g)]
-    .map(m => ({ overlay: m[1], audience: m[2], follows: FOLLOWS_OF(m[1]), followsPay: FOLLOWS_PAY_OF(m[1]),
+/** THE PLAIN NOTICES ARE DATA (16 Dec 2026): rows of `SEASON_NOTICES` and `HISTORY_NOTICES`, which one engine wires
+ *  (`_wirePlainNotice`). Imported, never parsed, and turned into the same shape as a hand-written notice's, so every
+ *  block below asks the same questions of both. A bare `waitsFor` key is `follows`; `ifTheirs` names the column. */
+const { SEASON_NOTICES, HISTORY_NOTICES } = await import('../calendar-notices.js?table');
+/** @param {any} row */
+function FROM_ROW(row) {
+    const waits = (row.waitsFor ?? []).map((/** @type {any} */ w) => typeof w === 'string' ? { key: w } : w);
+    const bare = waits.filter((/** @type {any} */ w) => !w.ifTheirs);
+    assert.ok(bare.length <= 1, `${row.overlay} waits behind ${bare.length} notices for every member: the matrix reads one`);
+    const theirs = (/** @type {string} */ t) => waits.find((/** @type {any} */ w) => w.ifTheirs === t)?.key ?? null;
+    return { overlay: row.overlay, audience: 'members', plain: row, doneKey: row.doneKey, follows: bare[0]?.key ?? null,
+             followsPay: null, followsInstall: theirs('install'), followsNewlink: null, followsTeam: theirs('team'),
+             followsSelector: theirs('selector'), starts: row.starts.getTime(), finalWeek: null };
+}
+/** A plain notice's row, by overlay, or undefined for a hand-written one. @param {string} overlay */
+const ROW_OF = overlay => [...SEASON_NOTICES, ...HISTORY_NOTICES].find(r => r.overlay === overlay);
+const HAND_WRITTEN = [...SOURCE.matchAll(/getElementById\('(\w+NoticeLb)'\)[\s\S]*?_openWhenAudienceAllows\(lb, '([a-z-]+)'[,)]/g)]
+    .map(m => ({ overlay: m[1], audience: m[2], plain: null, doneKey: null, follows: FOLLOWS_OF(m[1]), followsPay: FOLLOWS_PAY_OF(m[1]),
                  followsInstall: FOLLOWS_INSTALL_OF(m[1]), followsNewlink: FOLLOWS_NEWLINK_OF(m[1]),
                  followsTeam: FOLLOWS_KEY_OF(m[1], 'FOLLOWS_TEAM'), followsSelector: FOLLOWS_KEY_OF(m[1], 'FOLLOWS_SELECTOR'),
                  starts: STARTS_OF(m[1]), finalWeek: FINAL_WEEK_OF(m[1]) }));
+/** Every notice, IN WIRING ORDER: the seasonal rows, the hand-written notices, the history rows (block 3 holds the
+ *  module to that order). */
+const NOTICES = [...SEASON_NOTICES.map(FROM_ROW), ...HAND_WRITTEN, ...HISTORY_NOTICES.map(FROM_ROW)];
 
 /** The two October notices' done keys (`timetable-2026`, `ytd-figures-2026`). Both were RETIRED on 22 Nov 2026 —
  *  markup and code gone, three weeks after they went inert — so no IIFE declares them any more; the install notice
@@ -256,6 +275,7 @@ assert.ok(OCT_TIMETABLE_KEY && OCT_YTD_KEY, 'FOLLOWED_ENDS no longer records the
  *  (This was an 800-character window before the overlay line, which is right until a notice with a
  *  long comment sits after a short one and the window reaches back into its neighbour.) */
 function IIFE_OF(/** @type {string} */ overlay) {
+    if (ROW_OF(overlay)) throw new Error(`${overlay} is a row of the plain notices' table: ask its row (ROW_OF), not its source`);
     const at = SOURCE.indexOf(`getElementById('${overlay}')`);
     if (at < 0) throw new Error(`no notice declares ${overlay}`);
     return SOURCE.slice(SOURCE.lastIndexOf('(function () {', at), SOURCE.indexOf('}());', at));
@@ -263,6 +283,8 @@ function IIFE_OF(/** @type {string} */ overlay) {
 
 /** The notice's own done key, read from the IIFE that declares the overlay — never guessed from its id. */
 function DONE_KEY_OF(/** @type {{overlay: string}} */ n) {
+    const row = ROW_OF(n.overlay);
+    if (row) return row.doneKey;
     const m = /const DONE_KEY\s*=\s*'([^']+)'/.exec(IIFE_OF(n.overlay));
     if (!m) throw new Error(`no DONE_KEY declared in ${n.overlay}'s notice`);
     return m[1];
@@ -395,8 +417,8 @@ describe('1 · a notice reaching somebody it is not addressed to', () => {
         assert.equal(NOTICES.length >= 1, true, `found ${NOTICES.length} notices`);
         assert.deepEqual(NOTICES.filter(n => !n.audience), [], 'every notice declares an audience');
         // A notice whose gate call the pattern cannot read would silently drop out of every row.
-        assert.equal(NOTICES.length, (SOURCE.match(/const DONE_KEY\s*=/g) ?? []).length,
-            'every notice the module declares is in the matrix');
+        assert.equal(NOTICES.length, (SOURCE.match(/const DONE_KEY\s*=/g) ?? []).length + SEASON_NOTICES.length + HISTORY_NOTICES.length,
+            'every notice the module declares is in the matrix — each hand-written one, and each row of the plain table');
     });
 
     for (const accessType of /** @type {const} */ (['named', 'viewer', 'none'])) {
@@ -429,7 +451,7 @@ describe('1 · a notice reaching somebody it is not addressed to', () => {
                 const store = Object.fromEntries([f.follows, f.followsPay, f.followsInstall, f.followsNewlink, f.followsTeam, f.followsSelector].filter(Boolean)
                     .map(k => [/** @type {string} */ (k), '1']));
                 // A notice only the GitHub Pages copy shows (`onPagesMirror()` in its own gate) is asked there (block 15).
-                const mirrorOnly = /onPagesMirror\(\)/.test(IIFE_OF(f.overlay));
+                const mirrorOnly = !f.plain && /onPagesMirror\(\)/.test(IIFE_OF(f.overlay));
                 const shown = await shownTo(accessType, store, mirrorOnly);
                 if (!moved) assert.deepEqual(shown, expectedFor(accessType, store));
                 assert.equal(shown.includes(f.overlay), noticeAudienceAllows(f.audience, accessType),
@@ -575,7 +597,10 @@ describe('4 · a notice added later skipping the check', () => {
         assert.equal(notices.length > 0, true, 'the fixture must not pass by finding no notices');
         // …and ONE more: App Notices' "Read in full" opens a notice again through the same gate (block 19), so a
         // notice shown again is still never shown over a locked Calendar, nor stacked over another overlay.
-        assert.equal(gated.length, notices.length + 2, 'one call per notice, plus the declaration, plus readNoticeAgain');
+        // …and ONE for every plain notice: the engine's (`_wirePlainNotice`), which each row of the table runs through.
+        assert.equal(gated.length, notices.length + 3, 'one call per hand-written notice, plus the declaration, readNoticeAgain and the engine');
+        const engine = /function _wirePlainNotice\([\s\S]*?\n\}/.exec(SOURCE)?.[0] ?? '';
+        assert.equal((engine.match(/_openWhenAudienceAllows\(lb, 'members'/g) ?? []).length, 1, 'the engine opens every row through the gate, for members');
         const again = /export function readNoticeAgain\([\s\S]*?\n\}/.exec(SOURCE)?.[0] ?? '';
         assert.match(again, /_openWhenAudienceAllows\(notice, 'members'/, 'the one extra call is readNoticeAgain\'s, for members');
     });
@@ -1205,7 +1230,7 @@ describe('9 · every notice key is pre-dismissed by the browser suites\' session
     // notice (6–12 Dec 2026) shipped without its key in the seeders; the 72-hour review found it with a
     // pinned clock before the week did. The keys are read from the notices' own source, so a notice
     // added later joins this contract by existing.
-    const KEYS = [...SOURCE.matchAll(/const DONE_KEY\s*=\s*'([^']+)'/g)].map(m => m[1]);
+    const KEYS = NOTICES.map(DONE_KEY_OF);   // each hand-written notice's DONE_KEY, and each row's doneKey
     const here = new URL('.', REPO_ROOT_URL);
     // e2e/notice-flags.js keeps the keys ONCE, in CALENDAR_NOTICE_FLAGS, and every seeder reads that list: so a
     // key must be in it, and no seeder may spell a key out instead of reading the list.
@@ -1235,6 +1260,7 @@ describe('9 · every notice key is pre-dismissed by the browser suites\' session
     };
     test('the scan is reading real keys', () => {
         assert.ok(KEYS.length >= 3, `found ${KEYS.length} DONE_KEYs in calendar-notices.js`);
+        assert.equal(new Set(KEYS).size, KEYS.length, 'no two notices share a key');
         assert.ok(KEYS.every(k => /^myb_notice_[a-z0-9_]+_done$/.test(k)), KEYS.join(', '));
     });
     for (const [file, text] of Object.entries(SEEDERS)) {
@@ -1518,6 +1544,11 @@ describe('12 · a follower never waits on a retired notice\'s code (16 Nov 2026)
         for (const n of NOTICES) {
             const end = ENDS[DONE_KEY_OF(n)];
             if (!end) continue;
+            if (n.plain) {   // a row ends with the whole of its `lastDay`: the engine's `isNoticeExpired(n.lastDay, 1)`
+                assert.deepEqual([n.plain.lastDay, 1], [value('', end[0]), end[1]], `${n.overlay}: FOLLOWED_ENDS says a follower may stop waiting on a different day from the one the notice ends`);
+                checked++;
+                continue;
+            }
             const scope = IIFE_OF(n.overlay);
             const own = /isNoticeExpired\((\w+|'[^']*'),\s*(\w+|[\d.]+)\)/.exec(scope);
             assert.ok(own, `${n.overlay} declares no expiry`);
@@ -1584,10 +1615,11 @@ describe('13 · every notice\'s link replaces the notice\'s history entry — or
     });
     for (const id of links) {
         test(`#${id} is wired through _wireNoticeLink, with its own notice`, () => {
-            // By hand, or among a history notice's links, which `_historyLightbox` hands to the same helper (block 24).
+            // By hand, or among a plain notice's `links`, which the engine hands to the same helper (block 24).
             const byHand = new RegExp(`_wireNoticeLink\\('${id}', lb, \\w+\\);`).test(SOURCE);
-            const asHistory = new RegExp(`_historyLightbox\\([^;]*\\[[^\\]]*'${id}'[^\\]]*\\]\\);`).test(SOURCE);
-            assert.ok(byHand || asHistory, `#${id} is not wired through the one helper`);
+            const asRow = NOTICES.filter(n => n.plain?.links?.includes(id));
+            assert.ok(byHand || asRow.length === 1, `#${id} is not wired through the one helper`);
+            if (asRow.length) assert.equal(asRow[0].overlay, page.slice(0, page.indexOf(`id="${id}"`)).match(/<div id="(\w+NoticeLb)"/g)?.at(-1)?.slice(9, -1), `#${id} is listed under its own notice`);
         });
     }
     test('no notice wires its link by hand', () => {
@@ -2294,7 +2326,7 @@ describe('18 · the siege beside the station: local history, last in the queue, 
     const OTHER_STAFF = /** @type {string} */ (teamMembers.find(m => isOtherStaff(m))?.name);
     const INST = /** @type {{ overlay: string }} */ (NOTICES.find(n => n.overlay === 'installNoticeLb'));
     const DONE = DONE_KEY_OF(HIST);
-    const IIFE = IIFE_OF('historyNoticeLb');
+    const ROW = ROW_OF('historyNoticeLb');   // a row of the plain table: the engine's own duties are block 24's
     const DEC_3 = new Date(2026, 11, 3, 9, 0).getTime();
     const opened = () => /** @type {any} */ (_openedViaHelper.find(lb => lb._cfg.overlay.id === HIST.overlay));
     const here = new URL('.', REPO_ROOT_URL);
@@ -2316,17 +2348,13 @@ describe('18 · the siege beside the station: local history, last in the queue, 
         assert.ok(HIST, 'found by the same pattern as every other notice');
         assert.equal(HIST.audience, 'members');
         assert.equal(DONE, 'myb_notice_balcombe_street_2026_done');
-        assert.doesNotMatch(IIFE, /SNOOZE_KEY/, 'a one-off declares no snooze');
         assert.equal(HIST.starts, new Date(2026, 11, 2).getTime(), 'STARTS is its posting day, read from the source');
-        assert.match(IIFE, /Date\.now\(\) < STARTS\.getTime\(\)\) return;/, 'an early device is left unflagged, not dismissed');
-        assert.match(IIFE, /const LAST_DAY\s*=\s*'31 Jan 2027'/, 'extended to match the Great Central notice (owner, 4 Dec 2026)');
-        assert.match(IIFE, /isNoticeExpired\(LAST_DAY, 1\)/, 'offered through the whole of Sunday 31 January, gone on 1 February');
+        assert.equal(ROW.lastDay, '31 Jan 2027', 'extended to match the Great Central notice (owner, 4 Dec 2026)');
         assert.equal(HIST.follows, DONE_KEY_OF(SOON), 'after the timetable notice, which every member gets');
-        assert.match(IIFE, /if \(!followedDone\(FOLLOWS\)\) return;/, 'the timetable notice, through its END too — never its flag alone');
         assert.equal(HIST.followsTeam, DONE_KEY_OF(TV), 'after Team View where that is the member\'s');
         assert.equal(HIST.followsSelector, DONE_KEY_OF(SEL), 'after the Links Selector notice where that is the member\'s');
-        assert.match(IIFE, /\(teamNoticeDone \|\| !signedInRowIsNotOtherStaff\(\)\)/, 'Team View\'s own audience question, asked at OPEN time');
-        assert.match(IIFE, /\(selectorNoticeDone \|\| !canOpenSelector\(getSession\(\)\?\.name\)\)/, 'the Selector page\'s own question, at OPEN time');
+        // Each waited for only where it is this reader's — that notice's own audience question, asked at OPEN time (`THEIRS`).
+        assert.deepEqual(ROW.waitsFor.slice(1).map((/** @type {any} */ w) => w.ifTheirs), ['team', 'selector', 'install']);
         assert.equal(HIST.followsInstall, DONE_KEY_OF(INST));
         assert.equal(NOTICES[NOTICES.length - 12].overlay, HIST.overlay, 'wired last but for the eleven history notices that follow it in turn (block 24)');
     });
@@ -2418,7 +2446,7 @@ describe('18 · the siege beside the station: local history, last in the queue, 
         }
         // NO "NOT NOW" (owner, 4 Dec 2026): every close retires it, so the button promised a return that never came.
         assert.ok(!block.includes('notice-later'), 'no Not now in the markup');
-        assert.doesNotMatch(IIFE, /NoticeLater/, 'and none wired');
+        assert.ok(!ROW.links.some((/** @type {string} */ id) => /Later/.test(id)), 'and none wired');
         _writes = [];
         lb._cfg.onClose();
         assert.deepEqual(_writes, [[DONE, '1']], 'and any close answers it');
@@ -2476,7 +2504,7 @@ describe('19 · when Marylebone ran to Manchester: the second history notice, la
     const GC   = /** @type {{ overlay: string, audience: string, follows: string|null, starts: number|null }} */ (NOTICES.find(n => n.overlay === 'greatCentralNoticeLb'));
     const HIST = /** @type {{ overlay: string }} */ (NOTICES.find(n => n.overlay === 'historyNoticeLb'));
     const DONE = DONE_KEY_OF(GC);
-    const IIFE = IIFE_OF('greatCentralNoticeLb');
+    const ROW = ROW_OF('greatCentralNoticeLb');   // a row of the plain table: the engine's own duties are block 24's
     const DEC_5 = new Date(2026, 11, 5, 9, 0).getTime();
     const opened = () => /** @type {any} */ (_openedViaHelper.find(lb => lb._cfg.overlay.id === GC.overlay));
     const here = new URL('.', REPO_ROOT_URL);
@@ -2490,12 +2518,9 @@ describe('19 · when Marylebone ran to Manchester: the second history notice, la
         assert.ok(GC, 'found by the same pattern as every other notice');
         assert.equal(GC.audience, 'members');
         assert.equal(DONE, 'myb_notice_great_central_2026_done');
-        assert.doesNotMatch(IIFE, /SNOOZE_KEY/, 'a one-off declares no snooze');
         assert.equal(GC.starts, new Date(2026, 11, 4).getTime(), 'STARTS is its posting day');
-        assert.match(IIFE, /const LAST_DAY\s*=\s*'31 Jan 2027'/);
-        assert.match(IIFE, /isNoticeExpired\(LAST_DAY, 1\)/);
+        assert.equal(ROW.lastDay, '31 Jan 2027');
         assert.equal(GC.follows, DONE_KEY_OF(HIST), 'after the Balcombe Street notice, which waits for the rest of this member\'s queue');
-        assert.match(IIFE, /if \(!followedDone\(FOLLOWS\)\) return;/, 'through that notice\'s END too — never its flag alone');
         assert.match(SOURCE, /myb_notice_balcombe_street_2026_done: \['31 Jan 2027', 1\]/, 'whose end FOLLOWED_ENDS records, so it outlives that code');
         assert.equal(NOTICES[NOTICES.length - 11].overlay, GC.overlay, 'wired last but for the ten history notices that follow it in turn (block 24)');
     });
@@ -2641,22 +2666,27 @@ describe('21 · App Notices shows a notice again in full — through the one gat
 
     test('the list the drawer reads is exactly the notices this page can open again — each by its own record', () => {
         assert.deepEqual([...READ_AGAIN].sort(), Object.keys(BY_ID).sort());
-        // Two ways to register: by hand (`_readAgain.set(X_RECORD.id, lb)`), or a history notice's
-        // `_historyLightbox(…, X_RECORD, …)`, which registers what it builds (block 24 holds that it does).
+        // Two ways to register: by hand (`_readAgain.set(X_RECORD.id, lb)`), or a plain notice's row, which the engine
+        // registers exactly when its record's id is on the list (block 24 holds the engine to that, before its checks).
         const BY_HAND = /_readAgain\.set\((\w+_RECORD)\.id, lb\)/;
-        const AS_HISTORY = /_historyLightbox\(document\.getElementById\('\w+'\), '\w+', (\w+_RECORD), DONE_KEY,/;
-        const registered = [...SOURCE.matchAll(new RegExp(`${BY_HAND.source}|${AS_HISTORY.source}`, 'g'))].map(m => m[1] ?? m[2]);
-        assert.equal(registered.length, READ_AGAIN.length, `one registration per id: ${registered}`);
+        const byHand = [...SOURCE.matchAll(new RegExp(BY_HAND.source, 'g'))].map(m => m[1]);
+        const rows = NOTICES.filter(n => n.plain && READ_AGAIN.includes(n.plain.record.id));
+        assert.equal(byHand.length + rows.length, READ_AGAIN.length, `one registration per id: ${byHand}, ${rows.map(n => n.overlay)}`);
         for (const [id, overlay] of Object.entries(BY_ID)) {
+            const row = ROW_OF(overlay);
+            if (row) { assert.equal(row.record.id, id, `${overlay} registers under its own record's id, ${id}`); continue; }
             const iife = IIFE_OF(overlay);
-            const rec = (BY_HAND.exec(iife) ?? AS_HISTORY.exec(iife))?.[1];
+            const rec = BY_HAND.exec(iife)?.[1];
             assert.ok(rec, `${overlay} registers itself`);
             assert.match(SOURCE, new RegExp(`const ${rec} = \\{\\s*id: '${id}'`), `${overlay} registers under its own record's id, ${id}`);
             // BUILT BEFORE "already answered" — or a notice once seen could never be shown again.
-            const built = Math.max(iife.indexOf('createLightbox('), iife.indexOf('_historyLightbox('));
+            const built = iife.indexOf('createLightbox(');
             const done = iife.indexOf('if (lsGet(DONE_KEY)) return;');
             assert.ok(built >= 0 && done > built, `${overlay}: built before the done check`);
-            assert.ok(BY_HAND.test(iife) ? iife.indexOf('_readAgain.set(') < done : true, `${overlay}: registered before the done check`);
+            assert.ok(iife.indexOf('_readAgain.set(') < done, `${overlay}: registered before the done check`);
+        }
+        for (const n of NOTICES.filter(x => x.plain && !Object.values(BY_ID).includes(x.overlay))) {
+            assert.ok(!READ_AGAIN.includes(n.plain.record.id), `${n.overlay} is about its own days: never shown again`);
         }
         for (const left of ['installNoticeLb', 'moveNoticeLb', 'timetableSoonNoticeLb', 'newlinkNoticeLb']) {
             assert.doesNotMatch(IIFE_OF(left), /_readAgain/, `${left} dates or acts: never shown again`);
@@ -2727,7 +2757,7 @@ describe('22 · the Beatles at Marylebone: the third history notice, after the G
     const BT = /** @type {{ overlay: string, audience: string, follows: string|null, starts: number|null }} */ (NOTICES.find(n => n.overlay === 'beatlesNoticeLb'));
     const GC = /** @type {{ overlay: string }} */ (NOTICES.find(n => n.overlay === 'greatCentralNoticeLb'));
     const DONE = DONE_KEY_OF(BT);
-    const IIFE = IIFE_OF('beatlesNoticeLb');
+    const ROW = ROW_OF('beatlesNoticeLb');   // a row of the plain table: the engine's own duties are block 24's
     const DEC_7 = new Date(2026, 11, 7, 9, 0).getTime();
     const opened = () => /** @type {any} */ (_openedViaHelper.find(lb => lb._cfg.overlay.id === BT.overlay));
     const here = new URL('.', REPO_ROOT_URL);
@@ -2741,10 +2771,8 @@ describe('22 · the Beatles at Marylebone: the third history notice, after the G
         assert.ok(BT, 'found by the same pattern as every other notice');
         assert.equal(BT.audience, 'members');
         assert.equal(DONE, 'myb_notice_beatles_2026_done');
-        assert.doesNotMatch(IIFE, /SNOOZE_KEY/);
         assert.equal(BT.starts, new Date(2026, 11, 6).getTime(), 'STARTS is Sunday 6 December (owner)');
-        assert.match(IIFE, /const LAST_DAY\s*=\s*'31 Jan 2027'/);
-        assert.match(IIFE, /isNoticeExpired\(LAST_DAY, 1\)/);
+        assert.equal(ROW.lastDay, '31 Jan 2027');
         assert.equal(BT.follows, DONE_KEY_OF(GC), 'after the Great Central notice, which follows the Balcombe Street one');
         assert.match(SOURCE, /myb_notice_great_central_2026_done: \['31 Jan 2027', 1\]/, 'whose end FOLLOWED_ENDS records');
         assert.equal(NOTICES[NOTICES.length - 10].overlay, BT.overlay, 'wired last but for the nine history notices that follow it in turn (block 24)');
@@ -2803,7 +2831,7 @@ describe('23 · Wembley’s tower that never was: the fourth history notice, aft
     const WT = /** @type {{ overlay: string, audience: string, follows: string|null, starts: number|null }} */ (NOTICES.find(n => n.overlay === 'watkinNoticeLb'));
     const BT = /** @type {{ overlay: string }} */ (NOTICES.find(n => n.overlay === 'beatlesNoticeLb'));
     const DONE = DONE_KEY_OF(WT);
-    const IIFE = IIFE_OF('watkinNoticeLb');
+    const ROW = ROW_OF('watkinNoticeLb');   // a row of the plain table: the engine's own duties are block 24's
     const DEC_9 = new Date(2026, 11, 9, 9, 0).getTime();
     const opened = () => /** @type {any} */ (_openedViaHelper.find(lb => lb._cfg.overlay.id === WT.overlay));
     const here = new URL('.', REPO_ROOT_URL);
@@ -2817,10 +2845,8 @@ describe('23 · Wembley’s tower that never was: the fourth history notice, aft
         assert.ok(WT, 'found by the same pattern as every other notice');
         assert.equal(WT.audience, 'members');
         assert.equal(DONE, 'myb_notice_watkins_tower_2026_done');
-        assert.doesNotMatch(IIFE, /SNOOZE_KEY/);
         assert.equal(WT.starts, new Date(2026, 11, 8).getTime(), 'STARTS is Tuesday 8 December (owner)');
-        assert.match(IIFE, /const LAST_DAY\s*=\s*'31 Jan 2027'/);
-        assert.match(IIFE, /isNoticeExpired\(LAST_DAY, 1\)/);
+        assert.equal(ROW.lastDay, '31 Jan 2027');
         assert.equal(WT.follows, DONE_KEY_OF(BT), 'after the Beatles notice, which follows the Great Central one');
         assert.match(SOURCE, /myb_notice_beatles_2026_done: \['31 Jan 2027', 1\]/, 'whose end FOLLOWED_ENDS records');
         assert.equal(NOTICES[NOTICES.length - 9].overlay, WT.overlay, 'wired last but for the eight history notices that follow it (blocks 25–31)');
@@ -2876,10 +2902,11 @@ describe('23 · Wembley’s tower that never was: the fourth history notice, aft
     });
 });
 
-describe('24 · every 📜 History notice is built by the one builder, `_historyLightbox` (Dec 2026)', () => {
-    // What a wrong answer costs: a history notice built by hand drifts from the rest — a link that does not answer it,
-    // a close that does not retire it, a notice App Notices cannot show again. The builder's duties are proved through
-    // each notice's own block (18–23); this holds that every history notice goes through it.
+describe('24 · every plain notice — the 📜 History series and the two seasonal messages — is a row, wired by the one engine (Dec 2026; a table since 16 Dec 2026)', () => {
+    // What a wrong answer costs: a notice built by hand drifts from the rest — a link that does not answer it, a close
+    // that does not retire it, a notice App Notices cannot show again, one that opens on the load another is answered.
+    // The engine's duties are proved through each notice's own block (18–33); this holds that every plain notice is a
+    // row it runs, that it does each duty in the order that makes it true, and that the rows are wired in their place.
     const html = readFileSync(new URL('./index.html', REPO_ROOT_URL), 'utf8');
     const history = [...html.matchAll(/<div id="(\w+NoticeLb)"[\s\S]*?\n {4}<\/div>\n/g)]
         .filter(m => m[0].includes('notice-badge--history')).map(m => m[1]);
@@ -2914,20 +2941,46 @@ describe('24 · every 📜 History notice is built by the one builder, `_history
         }
     });
     for (const overlay of history) {
-        test(`${overlay} is built by _historyLightbox, with its own ids, before its checks`, () => {
-            const iife = IIFE_OF(overlay);
+        test(`${overlay} is a row of HISTORY_NOTICES, whose markup carries the ids the engine reads`, () => {
+            assert.ok(HISTORY_NOTICES.some((/** @type {any} */ r) => r.overlay === overlay), `${overlay} is not in the table`);
+            assert.doesNotMatch(SOURCE, new RegExp(`getElementById\\('${overlay}'\\)`), 'never built by hand as well');
             const prefix = overlay.replace(/Lb$/, '');
-            assert.match(iife, new RegExp(`_historyLightbox\\(document\\.getElementById\\('${overlay}'\\), '${prefix}', \\w+_RECORD, DONE_KEY,`));
-            assert.doesNotMatch(iife, /createLightbox\(/, 'never by hand');
-            assert.match(html, new RegExp(`id="${prefix}Content"[\\s\\S]*?id="${prefix}Close"`), 'its content and ✕ carry the ids the builder reads');
+            assert.match(html, new RegExp(`id="${prefix}Content"[\\s\\S]*?id="${prefix}Close"`), 'its content and ✕ carry the ids the engine reads');
         });
     }
-    test('the builder does all four: archived on open, retired on any close, links answer it, shown again', () => {
-        const body = /function _historyLightbox\([\s\S]*?\n\}/.exec(SOURCE)?.[0] ?? '';
-        assert.match(body, /onOpen\(\) \{ archiveNotice\(record\); \}/);
-        assert.match(body, /onClose\(\) \{ markDone\(\); \}/);
-        assert.match(body, /for \(const id of linkIds\) _wireNoticeLink\(id, lb, markDone\);/);
-        assert.match(body, /_readAgain\.set\(record\.id, lb\);/);
+    test('every row\'s markup is on the page, with its ids — the seasonal two included', () => {
+        for (const r of [...SEASON_NOTICES, ...HISTORY_NOTICES]) {
+            const prefix = r.overlay.replace(/Lb$/, '');
+            assert.match(html, new RegExp(`<div id="${r.overlay}"[\\s\\S]*?id="${prefix}Content"[\\s\\S]*?id="${prefix}Close"`), r.overlay);
+            for (const id of r.links ?? []) assert.ok(html.includes(`id="${id}"`), `${r.overlay}: its link #${id} is in its markup`);
+            assert.match(r.lastDay, /^\d{1,2} [A-Z][a-z]{2} \d{4}$/, `${r.overlay}: lastDay is an isNoticeExpired day`);
+            assert.ok(r.starts instanceof Date && !Number.isNaN(r.starts.getTime()), `${r.overlay}: starts is a date`);
+        }
+    });
+    test('the engine does each duty, in the order that makes it true', () => {
+        const body = /function _wirePlainNotice\([\s\S]*?\n\}/.exec(SOURCE)?.[0] ?? '';
+        const at = (/** @type {string} */ text) => { const i = body.indexOf(text); assert.ok(i >= 0, `the engine no longer says: ${text}`); return i; };
+        assert.match(body, /onOpen\(\) \{ archiveNotice\(n\.record\); \}/, 'archived on OPEN: a link may leave the app');
+        assert.match(body, /onClose\(\) \{ markDone\(\); \}/, 'any close retires it');
+        const links = at('for (const id of n.links ?? []) _wireNoticeLink(id, lb, markDone);');
+        const again = at('if (noticeReadsAgain(n.record.id)) _readAgain.set(n.record.id, lb);');
+        const done = at('if (lsGet(n.doneKey)) return;');
+        const ended = at('if (isNoticeExpired(n.lastDay, 1)) { markDone(); return; }');
+        const early = at('if (Date.now() < n.starts.getTime()) return;');
+        const waits = at('followedDone(w.key)');
+        const gate = at("_openWhenAudienceAllows(lb, 'members',");
+        assert.ok(links < done && again < done, 'built, linked and registered BEFORE "already answered" — or a notice once seen could never be shown again');
+        assert.ok(done < ended && ended < early && early < waits && waits < gate, 'done, ended (flagged unseen), not yet due (UNFLAGGED), waiting, then the gate');
+        assert.doesNotMatch(body, /SNOOZE|NoticeLater/, 'a one-off: no snooze, no "Not now"');
+    });
+    test('the seasonal rows are wired before every hand-written notice, and the history rows after them all', () => {
+        const fn = SOURCE.slice(SOURCE.indexOf('export function initCalendarNotices('));
+        const season = fn.indexOf('for (const n of SEASON_NOTICES) _wirePlainNotice(n);');
+        const history = fn.indexOf('for (const n of HISTORY_NOTICES) _wirePlainNotice(n);');
+        assert.ok(season >= 0 && history >= 0, 'both tables are wired');
+        assert.ok(season < fn.indexOf('(function () {'), 'the seasonal messages ask for the screen first');
+        assert.ok(history > fn.lastIndexOf('}());'), 'the history series comes last');
+        assert.equal(NOTICES[0].overlay, SEASON_NOTICES[0].overlay, 'and the matrix reads them in that order');
     });
 });
 
@@ -2954,7 +3007,7 @@ describe('25 · the station that nearly closed (10 Dec) and how the line was reb
             assert.equal(n.audience, 'members');
             assert.equal(n.starts, new Date(2026, 11, day).getTime());
             assert.equal(n.follows, follows);
-            assert.match(IIFE_OF(overlay), /const LAST_DAY = '31 Jan 2027';/);
+            assert.equal(ROW_OF(overlay)?.lastDay, '31 Jan 2027');
             mock.timers.setTime(new Date(2026, 11, day - 1, 21, 0).getTime());
             await wire({ ...ON_DESK, store: { [follows]: '1' }, present: [overlay, overlay.replace(/Lb$/, 'Go')] });
             await settleAccess();
@@ -3307,7 +3360,7 @@ describe('32 · a thought for Christmas (22–27 Dec): first in the queue, for e
     const at = html.indexOf('<div id="christmasNoticeLb"');
     const block = html.slice(at, html.indexOf('\n    </div>\n', at));
     const text = block.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
-    const IIFE = /\(function \(\) \{\s*const DONE_KEY = 'myb_notice_christmas_2026_done';[\s\S]*?\}\(\)\);/.exec(SOURCE)?.[0] ?? '';
+    const ROW = ROW_OF('christmasNoticeLb');   // a row of the plain table: the engine's own duties are block 24's
     const KEY = 'myb_notice_christmas_2026_done';
     const opened = () => _openedViaHelper.map(lb => lb._cfg.overlay.id);
     // Every other notice answered, but the Project Evergreen one, due the same day and waiting its turn.
@@ -3321,9 +3374,9 @@ describe('32 · a thought for Christmas (22–27 Dec): first in the queue, for e
         assert.equal(n.audience, 'members');
         assert.equal(n.starts, new Date(2026, 11, 22).getTime());
         assert.equal(n.follows, null, 'it waits for nobody');
-        assert.match(IIFE, /const LAST_DAY = '27 Dec 2026';/);
-        assert.match(IIFE, /isNoticeExpired\(LAST_DAY, 1\)\) \{ lsSet\(DONE_KEY, '1'\); return; \}/);
-        assert.doesNotMatch(IIFE, /_readAgain|_historyLightbox/, 'not offered again from App Notices: it is about this Christmas');
+        assert.equal(ROW.lastDay, '27 Dec 2026');
+        assert.ok(SEASON_NOTICES.includes(ROW), 'wired before every hand-written notice (block 24)');
+        assert.deepEqual(ROW.links ?? [], [], 'no link');
         assert.ok(!READ_AGAIN.includes('christmas-2026'));
     });
 
@@ -3375,7 +3428,7 @@ describe('33 · a thought for the New Year (05:00 31 Dec – 3 Jan): the Christm
     const at = html.indexOf('<div id="newYearNoticeLb"');
     const block = html.slice(at, html.indexOf('\n    </div>\n', at));
     const text = block.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
-    const IIFE = /\(function \(\) \{\s*const DONE_KEY = 'myb_notice_new_year_2027_done';[\s\S]*?\}\(\)\);/.exec(SOURCE)?.[0] ?? '';
+    const ROW = ROW_OF('newYearNoticeLb');   // a row of the plain table: the engine's own duties are block 24's
     const KEY = 'myb_notice_new_year_2027_done';
     const opened = () => _openedViaHelper.map(lb => lb._cfg.overlay.id);
     // Every other notice answered but a history notice still due, which must wait its turn.
@@ -3389,9 +3442,9 @@ describe('33 · a thought for the New Year (05:00 31 Dec – 3 Jan): the Christm
         assert.equal(n.audience, 'members');
         assert.equal(n.starts, new Date(2026, 11, 31, 5, 0).getTime(), '05:00 on New Year\'s Eve (owner)');
         assert.equal(n.follows, null, 'it waits for nobody');
-        assert.match(IIFE, /const LAST_DAY = '3 Jan 2027';/);
-        assert.match(IIFE, /isNoticeExpired\(LAST_DAY, 1\)\) \{ lsSet\(DONE_KEY, '1'\); return; \}/);
-        assert.doesNotMatch(IIFE, /_readAgain|_historyLightbox/, 'not offered again in full: it is about this New Year');
+        assert.equal(ROW.lastDay, '3 Jan 2027');
+        assert.equal(SEASON_NOTICES.indexOf(ROW), 1, 'wired second, behind Christmas');
+        assert.deepEqual(ROW.links ?? [], [], 'no link');
         assert.ok(!READ_AGAIN.includes('new-year-2027'));
     });
 
@@ -3466,7 +3519,7 @@ describe('34 · the countdown to the new timetable, once a day 8–12 Dec, and t
             assert.equal(n(/** @type {string} */ (o)).audience, 'members');
             assert.equal(n(/** @type {string} */ (o)).starts, new Date(2026, 11, /** @type {number} */ (day)).getTime());
             assert.deepEqual([n(/** @type {string} */ (o)).follows, n(/** @type {string} */ (o)).followsInstall, n(/** @type {string} */ (o)).followsNewlink], [null, null, null], `${o} waits for nobody`);
-            assert.doesNotMatch(IIFE_OF(/** @type {string} */ (o)), /_readAgain|_historyLightbox/, `${o} is not offered again from App Notices: its words are the day's`);
+            assert.doesNotMatch(IIFE_OF(/** @type {string} */ (o)), /_readAgain/, `${o} is not offered again from App Notices: its words are the day's`);
         }
         // Then the Pages copy's closing notice, second (owner, 9 Dec 2026), and the old timetable notice it replaces.
         assert.deepEqual(NOTICES.slice(0, 6).map(x => x.overlay), ['christmasNoticeLb', 'newYearNoticeLb', LAUNCH, OVERLAY, 'moveNoticeLb', SOON.overlay]);
