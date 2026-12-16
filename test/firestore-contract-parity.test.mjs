@@ -20,6 +20,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { NAV_GUIDES } from '../nav-destinations.js';
 import { PILL_TYPES } from '../admin-shift-types.js';
 import { OTHER_FLAVOURS, composeOtherValue } from '../other-day.js';
+import { OPEN_META } from '../operations-reports.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -55,10 +56,10 @@ test('every analytics id the client can write is allowed by firestore.rules', ()
     const pageIds = new Set([...APP_JS.matchAll(/recordUsage\('([a-z-]+)'|\bstartPage\(\{\s*page:\s*'([a-z-]+)'/g)].map(x => x[1] ?? x[2]));
     assert.ok(pageIds.size >= 6, `expected the six page ids, found ${pageIds.size}`);
 
-    // Document/guide opens: the card's own render map is the authoritative list of open ids.
-    const om = read('operations-reports.js').match(/const OPEN_META = \{([\s\S]*?)\n\};/);
-    assert.ok(om, 'OPEN_META not found in operations-reports.js');
-    const openIds = new Set([...om[1].matchAll(/'([a-z-]+)':/g)].map(x => x[1]));
+    // Document/guide opens: the card's own render map is the authoritative list of open ids — IMPORTED, since
+    // its guide rows are built from NAV_GUIDES (16 Dec 2026), which no reading of its source text could list.
+    const openIds = new Set(Object.keys(OPEN_META));
+    assert.ok(openIds.size >= 8, `expected the three documents and five guides in OPEN_META, found ${openIds.size}`);
 
     const clientIds = new Set([...pageIds, ...openIds]);
     const missing = [...clientIds].filter(id => !allowed.has(id)).sort();
@@ -97,12 +98,12 @@ test('every guide in the nav drawer has an open counter, and every guide counter
         navIds.add(guide.openId);
     }
 
-    const om = read('operations-reports.js').match(/const OPEN_META = \{([\s\S]*?)\n\};/);
-    assert.ok(om, 'OPEN_META not found in operations-reports.js');
-    const metaGuideIds = new Set([...om[1].matchAll(/'(guide-[a-z-]+)':/g)].map(x => x[1]));
+    const metaGuideIds = new Set(Object.keys(OPEN_META).filter(id => id.startsWith('guide-')));
 
     // Both directions. A nav id missing from OPEN_META writes a counter that renders with the
-    // fallback 📄 and a raw id for a label; a stale OPEN_META id is a bar that can never appear.
+    // fallback 📄 and a raw id for a label; a stale OPEN_META id is a bar that can never appear. OPEN_META
+    // reads its guide rows from NAV_GUIDES now, so this holds by construction — and fails the day a guide
+    // row is hand-written back in beside them.
     assert.deepEqual([...navIds].sort(), [...metaGuideIds].sort(),
         'NAV_GUIDES openIds and OPEN_META guide ids have drifted');
 

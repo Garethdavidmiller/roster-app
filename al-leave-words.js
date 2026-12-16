@@ -459,6 +459,10 @@ export const SAVE_WORDS = Object.freeze({
     offlineNow: 'You’re offline. Save again with a connection.',
     lost: 'The connection was lost, so the Save stopped. Check again when you’re back online: whatever was saved shows as already right, and saving again finishes it.',
     failed: 'The Save stopped part way. Check again to see what was saved, then save again to finish it.',
+    // A Save that failed before it sent anything (`saveReceipt`): it stopped at no part, so there is nothing to finish.
+    failedBeforeSending: 'The Save couldn’t send anything, so nothing was saved. Try again; if it happens again, reload the page.',
+    // Save pressed on a later day than the check, when this copy can no longer be saved (operations-al-save.js → `runSave`).
+    dayChanged: 'Nothing was saved. This check was made on an earlier day, and this copy can’t be saved today, so it has been checked again below.',
     unreadAfter: 'The app’s records couldn’t be read after the Save, so it isn’t recorded yet. Check again with a connection to see what was saved and record it.',
     recorded: 'This Save is recorded, so it can be undone.',
     recordedUndoLater: 'This Save is recorded. Its Undo shows once the record of earlier Saves can be read: check again with a connection.',
@@ -590,14 +594,21 @@ export function allowanceSetWords(a, { checkOnly = false } = {}) {
 /**
  * A person's days answered "No" to each question, so nothing is written, named under their row BEFORE a Save
  * — with no day to confirm there is no box, and the receipt names only people a Save wrote for. The receipt's
- * kept-days words, in the future tense.
- * @param {{ leftFree?: string[], keptAbsence?: string[], keptShift?: string[], keptReplaced?: string[] }} a
+ * kept-days words, in the future tense. A day answered "Rest day — nothing recorded" that already holds leave
+ * (`leftFreeHeld`) is never said to stay a rest day: the Calendar shows leave there, and it stays, costing
+ * nothing — as the receipt says it (`leftFreeWords`).
+ * @param {{ leftFree?: string[], leftFreeHeld?: string[], keptAbsence?: string[], keptShift?: string[], keptReplaced?: string[] }} a
+ *   `leftFreeHeld`: the days of `leftFree` that already hold leave
  * @returns {string} '' when there are none
  */
-export function answeredNoWords({ leftFree = [], keptAbsence = [], keptShift = [], keptReplaced = [] }) {
+export function answeredNoWords({ leftFree = [], leftFreeHeld = [], keptAbsence = [], keptShift = [], keptReplaced = [] }) {
     const list = (/** @type {string[]} */ ds) => ds.map(dayLabel).join(', ');
+    const held = new Set(leftFreeHeld);
+    const rest = leftFree.filter(d => !held.has(d));
+    const heldDays = leftFree.filter(d => held.has(d));
     const parts = [
-        leftFree.length ? `${list(leftFree)} ${plural(leftFree.length, 'stays a rest day', 'stay rest days')}` : '',
+        rest.length ? `${list(rest)} ${plural(rest.length, 'stays a rest day', 'stay rest days')}` : '',
+        heldDays.length ? `the leave on ${list(heldDays)} stays, costing nothing` : '',
         keptAbsence.length ? `${list(keptAbsence)} ${plural(keptAbsence.length, 'stays an absence', 'stay absences')}` : '',
         keptShift.length ? `${list(keptShift)} ${plural(keptShift.length, 'stays a shift', 'stay shifts')}` : '',
         keptReplaced.length ? `the leave on ${list(keptReplaced)} stays` : '',
@@ -687,6 +698,58 @@ export function receiptWords({ days, people, refused, unsure = false, landedFor 
     }
     if (!out.length && !unsure) out.push('Nothing was saved.');
     return out;
+}
+
+/**
+ * Everything a Save's receipt says once it has run (operations-al-save.js → `runSave`), from what landed:
+ * the counts and refusals (`receiptWords`), why it stopped, the days left as answered for each person it
+ * reached, and the record's own lines (`logLines`). Pure, so every combination is tested in node.
+ * READ BACK WHOLE, IT DID NOT STOP PART WAY: when the read after the Save shows every chosen person's days and
+ * allowance landed (or refused), the stop is not reported.
+ * A SAVE THAT SENT NOTHING SAYS SO ONCE (audit, 16 Dec 2026): a stop line that itself says nothing was saved
+ * stands alone, and one that failed before sending never says "part way" — it stopped at no part, so there
+ * is nothing to check or finish.
+ * @param {{ plans: import('./al-leave-plan.js').PersonPlan[], saved: Map<string, string[]>, setNames: string[],
+ *           refused: Map<string, string[]>, allowancesRefused: string[],
+ *           stopped: null|'offline'|'unconfirmed'|'failed'|'not-started', partial: boolean, readBack: boolean,
+ *           sentNothing: boolean, unconfirmedLine?: string|null, logLines?: string[] }} a
+ *   `plans`: the people chosen; `saved`: each person's days that landed (read back, or as the Save saw them
+ *   confirmed when the read failed); `setNames`: the people whose allowance was set, the same way;
+ *   `readBack`: the records were read after the Save; `sentNothing`: nothing reached the server;
+ *   `unconfirmedLine`: what claim-retry.js says of an unconfirmed write, or null
+ * @returns {{ lines: string[], tone: 'ok'|'err' }}
+ */
+export function saveReceipt({ plans, saved, setNames, refused, allowancesRefused, stopped: why, partial, readBack, sentNothing,
+    unconfirmedLine = null, logLines = [] }) {
+    const finished = readBack && plans.every(p => refused.has(p.name) || ((saved.get(p.name)?.length ?? 0) === p.writes.length
+        && (!p.allowance || setNames.includes(p.name) || allowancesRefused.includes(p.name))));
+    const stopped = finished ? null : why;
+    const failed = sentNothing ? SAVE_WORDS.failedBeforeSending : SAVE_WORDS.failed;
+    const stopLine = stopped === 'offline' ? (saved.size || partial ? SAVE_WORDS.lost : SAVE_WORDS.offlineNow)
+        : stopped === 'unconfirmed' ? unconfirmedLine ?? failed
+        : stopped === 'not-started' ? SAVE_WORDS.notStarted
+        : stopped === 'failed' ? failed : null;
+    /** @type {'ok'|'err'} */ const tone = !refused.size && !allowancesRefused.length && !stopped ? 'ok' : 'err';
+    if (sentNothing && (stopLine === SAVE_WORDS.notStarted || stopLine === SAVE_WORDS.failedBeforeSending)) return { lines: [stopLine], tone };
+    // The days, the removals among them, and the people they were saved for — never a person whose only
+    // change was an allowance, which has its own line (`savedCounts`).
+    const { days, people, removed } = savedCounts({ plans, saved });
+    const allowances = { refused: allowancesRefused, set: plans.flatMap(p => (p.allowance && setNames.includes(p.name)
+        ? [{ name: p.name, year: p.allowance.year, next: p.allowance.next, app: p.allowance.app }] : [])) };
+    const lines = receiptWords({ days, people, refused, unsure: !readBack && partial, landedFor: new Set(saved.keys()), removed, allowances });
+    if (stopLine) lines.push(stopLine);
+    // The days left as answered, for each person the Save reached: rest days, then absences, shifts, and leave
+    // over a swapped or changed day kept.
+    const reached = plans.filter(p => saved.get(p.name)?.length);
+    for (const p of reached) {
+        const held = new Set(p.leftFreeHeld ?? []);
+        if (p.leftFree.length) lines.push(leftFreeWords(p.name, p.leftFree.map(date => ({ date, held: held.has(date) }))));
+    }
+    for (const p of reached) if (p.keptAbsence.length) lines.push(keptAbsenceWords(p.name, p.keptAbsence));
+    for (const p of reached) if (p.keptShift.length) lines.push(keptShiftWords(p.name, p.keptShift));
+    for (const p of reached) if (p.keptReplaced.length) lines.push(keptReplacedWords(p.name, p.keptReplaced));
+    lines.push(...logLines);
+    return { lines, tone };
 }
 
 /**

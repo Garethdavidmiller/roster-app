@@ -49,9 +49,8 @@ durable lesson in the module header or contract that owns it, and any decision i
   `design/satin/SATIN_DESIGN_LANGUAGE.md` is the design; §13 lists what is not designed yet. iPhone Safari's engine
   runs its tests in CI, but nobody has read it through with a screen reader. `ROADMAP.md` → The new design.
 - **Closed at 2.11: the browser tests ran the previous design unless a test asked for Satin** (`e2e/fixtures.js` →
-  `window.__E2E_LEGACY_DESIGN`), the opposite of what staff get, so a fault that needed Satin could pass the suite unseen
-  (the start-up error on the way to "We've moved", v28.83, caught only by `npm run test:live`). Every page now answers
-  the seam with Satin.
+  `window.__E2E_LEGACY_DESIGN`), so a fault needing Satin could pass unseen (v28.83's start-up error on the way to
+  "We've moved", caught only by `npm run test:live`). Every page now answers the seam with Satin.
 
 ## A searchable dropdown shows fewer matches above a phone keyboard — an owner decision (29 Nov 2026)
 
@@ -756,9 +755,10 @@ What it leaves open — the admin's own look at each person before confirming is
 - **The carry-over is matched by count, not by day** (earliest moved-back January days first), so a
   carry the app has not moved, or more moved days than carried, shows as a difference.
 - **An old copy is compared, not saved**: past 14 days, with no save date, or a sheet for a year before
-  last (every Save deletes those years' records, so its own record would go at once).
+  last (the records of Saves that protect its first January are no longer kept).
 - **An update waits** while an answer is on screen or answers wait unsaved; Clear lets it in. A
-  notification tap waits only for an unsaved confirmation or "Yes, swapped — uses a leave day", or a running Save/Undo.
+  notification tap waits only for an unsaved confirmation or an answer that writes ("Use a leave day", "Yes,
+  leave — uses a leave day", "Yes, remove it"), or a running Save/Undo.
 - **The seal catches a hand edit, not a forgery** — the digest is public code. Using a file needs the
   admin's own sign-in.
 

@@ -66,7 +66,7 @@ const NOT_RUNTIME = new Set(['eslint.config.js', 'generate-sri.mjs']);
  *     for real (not mocked), so every line of it runs under that suite. Each entry names both.
  */
 const UNNAMED_BY_DESIGN = {
-    'operations-boot.js': 'boot shim — 13 lines, no branches; page-contract-parity asserts it exists',
+    'operations-boot.js': 'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
     'admin-boot.js':      'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
     'settings-boot.js':   'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
     'trains-boot.js':     'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
@@ -76,9 +76,7 @@ const UNNAMED_BY_DESIGN = {
     'link-designer-boot.js':      'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
     'links-selector-boot.js':     'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
 
-    'operations-speed.js':  'driven through its card by e2e/operations.spec.js (App Speed)',
     'settings-install-card.js': 'driven through its card by e2e/settings.spec.js ("settings: an iPhone in a browser is told to install, not that it is all set", and the Pages mirror tests); its rule is installNeed, held by settings-status.test.mjs',
-    'operations-doc-uploads.js': 'configuration only, over doc-upload.js — driven through both cards by e2e/operations.spec.js (the Circular and Newsletter uploads, "Circular uploaded for" / "Newsletter uploaded for")',
 
     // ── Added at the v24.28 review, when the corpus stopped counting COMMENTS as coverage ──────
     // Each was "named" only by a comment somewhere. Every reason below was checked against the spec

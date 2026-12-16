@@ -31,7 +31,8 @@
 /**
  * What can need attention, in display order. `after` is what the item's name says AFTER its count
  * ("waiting", "members"), or nothing; `truncated` (errors only) means the card's own query cap hid
- * entries it could not read, so the number honestly becomes a floor — "2+" (`attentionBadge`) — and
+ * entries it could not read, so the number honestly becomes a floor — "2+", or "more to load" when none of
+ * the entries shown is an error (`attentionBadge`) — and
  * the strip must not understate a backlog its target card states.
  */
 export const ATTENTION_CATALOGUE = /** @type {const} */ ({
@@ -74,16 +75,24 @@ export const ATTENTION_CATALOGUE = /** @type {const} */ ({
  * The ONE spelling of a count, worn by the strip's badge AND the Error Log's header chip, so the two cannot
  * disagree. With `truncated` the card's query cap hid entries it could not read, so the count is a FLOOR and
  * says "+" — the count of real errors, never the cap: the cap is shared with slow-save diagnostics, which are
- * listed and never counted (client-errors.js). "0+" says honestly that none of the entries shown is an error,
- * and the ones not loaded may be. Empty means known clean: the chip's `:empty` hides it and the strip renders
+ * listed and never counted (client-errors.js).
+ *
+ * NONE SEEN, MORE NOT LOADED, IS SAID IN WORDS: "more to load" (owner, 16 Dec 2026 — O2). "0+" was honest and
+ * unreadable: a zero with a plus reads as a typo, not as "none of the entries shown is an error, and the ones
+ * not loaded may be". It stays an item, because absence would read as nothing to do. The Error Log's chip
+ * shows nothing then (`errorChipText`, operations-errors.js): a count chip is for counts, and the card's own
+ * truncation note says the rest. Empty means known clean: the chip's `:empty` hides it and the strip renders
  * no item.
  * @param {number} count @param {boolean} [truncated]
  * @returns {string}
  */
 export function attentionBadge(count, truncated = false) {
-    if (truncated) return `${count}+`;
+    if (truncated) return count > 0 ? `${count}+` : MORE_TO_LOAD;
     return count > 0 ? String(count) : '';
 }
+
+/** A cut list with no error among the entries shown (`attentionBadge`). */
+const MORE_TO_LOAD = 'more to load';
 
 /**
  * The pure decision: which items render, in catalogue order, saying what. `short` + `badge` are the visual
@@ -239,7 +248,9 @@ export function createAttentionStrip({ container, onJump }) {
                 icon.setAttribute('aria-hidden', 'true');
                 icon.textContent = item.emoji;
                 const count = document.createElement('span');
-                count.className = 'card-year-chip errorlog-count-chip attn-count';
+                // The strip's own count class, not the Error Log header's `errorlog-count-chip`: the strip's look is
+                // `#attentionStrip .attn-count` (Satin's block, operations-reports.css), and a shared name tied the two.
+                count.className = 'card-year-chip attn-count';
                 a.append(icon, ` ${item.short} `, count);
                 li.append(a);
                 list.insertBefore(li, prev ? prev.li.nextSibling : list.firstChild);

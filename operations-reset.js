@@ -46,6 +46,19 @@
  *  - A body that is MARKUP — an HTML error page from in front of the function — is never shown as a reason.
  *  - A failure BEFORE ANYTHING WAS SENT — the admin's own sign-in could not be renewed (`RESET_NOT_SENT`) — is the one
  *    that knows nothing changed, so it says so beside Retry, never a bare Retry with no reason.
+ *  - EVERY OTHER FAILURE IS AN ANSWER NOBODY HAS (owner, 16 Dec 2026): a connection that dropped ("Failed to fetch",
+ *    Safari's "Load failed"), a 502 or 504 from in front of the function, a 5xx with no sentence. The request may have
+ *    landed, exactly as with the timeout, so it says what the timeout says — it may have gone through — and keeps Retry
+ *    beside it, because resetting again is harmless (operations-doc-links.js argues the same rule for its runs). A bare
+ *    "Try again" with no words implied nothing had happened, and an admin who did not try again was never told the
+ *    member's password might already be the surname.
+ *
+ * ── A SENTENCE, OR MARKUP ─────────────────────────────────────────────────────────────────────────────────────────
+ *
+ * `endpointSentence` and `isMarkup` are the page's ONE reading of an error body: the endpoint's own `{ error }`
+ * sentence is shown as written, and a body that is markup — an error page from in front of the function — never is.
+ * Set up accounts (operations-account-setup.js) and Document links (operations-doc-links.js) read their bodies with
+ * them too: three hand-written copies had drifted into two different tests for markup (an audit, 16 Dec 2026).
  */
 import { isFetchTimeout, serverRefusal } from './fetch-timeout.js';
 import { RESET_NOT_SENT } from './account-calls.js';
@@ -83,24 +96,39 @@ export function resetQuestion(name) {
     };
 }
 
-/** Markup, not a sentence: an error page from in front of the function. @param {string} text */
-const isMarkup = (text) => /<[a-z!/]/i.test(text);
+/**
+ * Markup, not a sentence: an error page from in front of the function (the header, "A sentence, or markup").
+ * @param {string} text @returns {boolean}
+ */
+export const isMarkup = (text) => /<[a-z!/]/i.test(text);
 
 /**
- * The endpoint's own sentence from a 5xx it answered, or '' when the body is not one (no JSON, no `error`, markup).
- * @param {string} body
+ * The endpoint's own sentence from an answer it gave, or '' when the body is not one (no JSON, no `error`, markup).
+ * @param {string} body @returns {string}
  */
-function endpointSentence(body) {
+export function endpointSentence(body) {
     let line;
-    try { const parsed = JSON.parse(body.trim()); line = typeof parsed?.error === 'string' ? parsed.error.trim() : ''; } catch { line = ''; }
+    try { const parsed = JSON.parse(String(body ?? '').trim()); line = typeof parsed?.error === 'string' ? parsed.error.trim() : ''; } catch { line = ''; }
     return line && !isMarkup(line) ? line : '';
 }
+
+/** What a reset whose answer nobody has may already have done: the timeout's words, and every other unknown's. */
+const MAY_HAVE_LANDED = 'It may still have gone through — their password may already be their surname, and they may already be signed out on every device.';
+
+/**
+ * The note for a reset whose outcome is not known (the header, "What a failure may claim").
+ * @param {string} name @param {string} lead  what is known of the request @returns {ResetNote}
+ */
+const unconfirmed = (name, lead) => ({
+    title: 'Couldn’t confirm the reset',
+    message: `${lead} ${MAY_HAVE_LANDED}\n\nReload this page and check ${name}’s row before resetting again. Resetting again is safe.`,
+});
 
 /**
  * What the admin is told when the request THREW, and whether the row's button may offer Retry.
  * @param {string} name
  * @param {any} err  what `resetMemberPassword` (firebase-client.js) threw
- * @returns {{ retry: boolean, note: ResetNote|null }}
+ * @returns {{ retry: boolean, note: ResetNote }}  every failure says something: a bare Retry implied nothing had happened
  */
 export function resetFailure(name, err) {
     // Nobody is signed in on this page any more (another tab signed out): no signal is not the cause, and
@@ -118,10 +146,7 @@ export function resetFailure(name, err) {
         } };
     }
     if (isFetchTimeout(err?.cause)) {
-        return { retry: false, note: {
-            title: 'Couldn’t confirm the reset',
-            message: `The reset for ${name} was sent, but the server didn’t answer in time. It may still have gone through — their password may already be their surname, and they may already be signed out on every device.\n\nReload this page and check ${name}’s row before resetting again. Resetting again is safe.`,
-        } };
+        return { retry: false, note: unconfirmed(name, `The reset for ${name} was sent, but the server didn’t answer in time.`) };
     }
     const refused = serverRefusal(err);
     if (refused) {
@@ -130,8 +155,13 @@ export function resetFailure(name, err) {
     }
     const answered = /^Server responded (50[03]): ([\s\S]*)$/.exec(String(err?.message ?? ''));
     const line = answered ? endpointSentence(answered[2]) : '';
-    if (!answered || !line) return { retry: true, note: null };
-    return { retry: true, note: { title: answered[1] === '503' ? 'The reset didn’t go through' : 'The reset ran into a problem', message: line } };
+    if (answered && line) {
+        return { retry: true, note: { title: answered[1] === '503' ? 'The reset didn’t go through' : 'The reset ran into a problem', message: line } };
+    }
+    // Nobody knows: a dropped connection, a 502 or 504 from in front of the function, a 5xx with no sentence. Said as
+    // the timeout is, but beside Retry, because resetting again is harmless (the header; owner, 16 Dec 2026).
+    return { retry: true, note: unconfirmed(name,
+        `The reset for ${name} may have reached the server, but no answer came back that this page can read — the connection may have dropped, or the server ran into a problem.`) };
 }
 
 /**

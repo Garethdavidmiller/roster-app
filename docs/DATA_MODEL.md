@@ -352,9 +352,10 @@ offer passes over it to the latest Save that added leave, and an undo takes its 
 earlier log as well as its own (`judgeUploads`, al-leave-log.js). A day the Save was refused on is
 never in `added`, even when it holds leave exactly like the Save's: that is the admin's own booking. An
 Undo sets the three undo fields once; it records nothing only when every added day was changed since.
-**Retention:** each Save deletes the logs from before last year (`pruneUploadLogs`), without waiting. A
-log is needed only while its year's sheet can still be uploaded — its own year and the January after.
-Losing one costs only memory: the next upload of that year behaves like the first.
+**Retention:** each Save deletes the logs older than the oldest year a saveable sheet's check reads
+(`pruneUploadLogs` with `oldestKeptLogYear`), without waiting: in January last year's sheet can still be saved,
+and its check reads the year before's logs, which protect its first January days. A log lost early is not
+harmless: leave cancelled in the app could come back on the next upload.
 
 **alAllowances** (a year's leave allowance, from the clerks' sheet) — one document per member per year, id
 `<year>_<memberName>` (owner, 30 Nov 2026)

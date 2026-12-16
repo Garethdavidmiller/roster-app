@@ -24,8 +24,17 @@
  * part shows it committed (`landedWrites`).
  *
  * ── PROTECTION REACHES ACROSS THE NEW YEAR ── A sheet runs into next January, so `judgeUploads` protects
- * with this year's and last year's logs (which copy is newer is this year's logs' question alone). A sheet
- * for a year before last is a check only: every Save prunes its logs.
+ * with this year's and last year's logs (`uploadLogYears`; which copy is newer is this year's logs' question
+ * alone). SO THE LOGS KEPT ARE THE TWO YEARS THE OLDEST SAVEABLE SHEET READS (`oldestKeptLogYear`): in January
+ * last year's sheet can still be saved, and the logs of the year before it protect its first January days. A
+ * prune that kept only the saveable years deleted those with the first Save of a new year, and a day cancelled
+ * in the app came back (audit, 16 Dec 2026). A sheet older than last year's is a check only (`saveRefusal`).
+ *
+ * ── A LOG WRITTEN LATE IS ORDERED BY WHEN ITS SAVE BEGAN ── A Save whose read-back failed is logged by the
+ * next check (operations-al-save.js → `finishPendingLog`), so the server's `savedAt` can be after a later
+ * Save's. Every comparison of a log's time goes through `logBegan` — the earlier of `startedAt` and `savedAt`
+ * — so the Undo on offer is the Save the admin made last, and an undo or removal made in between is judged
+ * against when the Save happened, not when it was recorded (audit, 16 Dec 2026).
  */
 
 import { manualOverrideId } from './override-id.js';
@@ -33,7 +42,7 @@ import { tsToMillis } from './override-utils.js';
 import { isValidLeaveYear } from './leave-year.js';
 import { TIMED_SHIFT } from './al-leave-compare.js';
 import { allowanceEntry } from './al-allowance-figures.js';
-import { dayKey, parseDayKey, writableDate, saveParts } from './al-leave-plan.js';
+import { dayKey, parseDayKey, writableDate, saveParts, oldestSaveableYear, LEAVE_TYPE as LEAVE, SHIFT_TYPE as SHIFT } from './al-leave-plan.js';
 
 /** @typedef {import('./al-leave-plan.js').PlannedWrite} PlannedWrite */
 /** @typedef {import('./al-leave-plan.js').PersonPlan} PersonPlan */
@@ -47,11 +56,8 @@ export const LOG_MAX_ALLOWANCES = 400;
 /** The comparison states where the app holds the sheet's day as leave: the days a log calls in line. */
 export const HELD_STATES = Object.freeze(['match', 'carried', 'other-year', 'free-in-app', 'spare-week']);
 
-const LEAVE = 'annual_leave';
 /** An absence's override type — a data value; staff copy says "absence" (CLAUDE.md). */
 const ABSENCE = 'sick';
-/** A worked shift's override type. */
-const SHIFT = 'shift';
 
 /**
  * @typedef {{ year: number, fileDigest: string, workbookSha256: string, clerksLastSaved: string,
@@ -70,14 +76,40 @@ const SHIFT = 'shift';
  */
 
 /**
+ * The years of upload logs a check of `year`'s sheet reads: that year's and the year before (header).
+ * @param {number} year @returns {[number, number]}
+ */
+export const uploadLogYears = year => [year - 1, year];
+
+/**
+ * The oldest year whose upload logs a Save keeps: the oldest year the check of the oldest saveable sheet
+ * reads (header). A Save prunes the logs of every year before it (al-leave-save.js → `pruneUploadLogs`).
+ * @param {string} todayStr @returns {number}
+ */
+export const oldestKeptLogYear = todayStr => Math.min(...uploadLogYears(oldestSaveableYear(todayStr)));
+
+/**
+ * When a logged Save began, as milliseconds: the earlier of `startedAt` and `savedAt` (header), so a log
+ * written late is placed where its Save happened. A fast device clock changes nothing: `startedAt` is
+ * used only where it is earlier. 0 when the log has no readable time.
+ * @param {{ savedAt?: any, startedAt?: any }} l @returns {number}
+ */
+export function logBegan(l) {
+    const logged = tsToMillis(l?.savedAt);
+    const began = tsToMillis(l?.startedAt);
+    return began > 0 && logged > 0 ? Math.min(began, logged) : logged;
+}
+
+/**
  * What earlier logs (this year's and last year's) say about a new file:
  *   · A copy older than the newest one logged for its year is refused by name. The same copy again is
  *   allowed, so a Save stopped half way is finished by uploading it again.
  *   · `protectedKeys`: every day any log calls in line, less what an undo took back after that log, and less
  *   what a LATER Save removed.
  *   · `undoable`: the Save whose Undo is offered, or null.
- * THE UNDO ON OFFER IS THE LATEST SAVE THAT ADDED LEAVE: a swaps-only log has nothing `added` and is passed
- * over (it once hid the earlier Save's Undo); one Undo, none once used (the rules allow one). Safe past a
+ * THE UNDO ON OFFER IS THE LATEST SAVE THAT CHANGED DAYS OR ALLOWANCES (`changedDays`): a swaps-only log has
+ * nothing to take back and is passed over (it once hid the earlier Save's Undo); one Undo, none once used (the
+ * rules allow one). "Latest" by when it BEGAN (`logBegan`, header). Safe past a
  * later Save, because Undo removes only records still carrying the mark. A pre-mark Save comes back as
  * `unmarked`, so the card can say why there is no Undo.
  * An undo takes its days out of every log written BEFORE it (the Undo removed the day, not somebody in the
@@ -85,13 +117,13 @@ const SHIFT = 'shift';
  * A LATER SAVE'S REMOVAL likewise leaves every earlier log — else a later sheet that has the day again could
  * never add it back — unless that Save's own Undo put it back (`restored`).
  * @param {{ logs: UploadLog[], file: import('./al-leave-file.js').LeaveFile }} a
- * @returns {{ newest: UploadLog|null, undoable: UploadLog|null, unmarked: UploadLog|null, older: boolean, sameFile: boolean,
+ * @returns {{ newest: UploadLog|null, undoable: UploadLog|null, unmarked: UploadLog|null, older: boolean,
  *             protectedKeys: Set<string> }}
  */
 export function judgeUploads({ logs, file }) {
     const all = (logs || []).filter(l => l && typeof l.clerksLastSaved === 'string');
-    /** Newest first: by the workbook copy, then by when it was saved here. @param {UploadLog} a @param {UploadLog} b */
-    const newerFirst = (a, b) => (a.clerksLastSaved === b.clerksLastSaved ? tsToMillis(b.savedAt) - tsToMillis(a.savedAt)
+    /** Newest first: by the workbook copy, then by when its Save began here (header). @param {UploadLog} a @param {UploadLog} b */
+    const newerFirst = (a, b) => (a.clerksLastSaved === b.clerksLastSaved ? logBegan(b) - logBegan(a)
         : a.clerksLastSaved > b.clerksLastSaved ? -1 : 1);
     const ofYear = all.filter(l => l.year === file.year).sort(newerFirst);
     const newest = ofYear[0] ?? null;
@@ -103,12 +135,12 @@ export function judgeUploads({ logs, file }) {
         .map(u => ({ log: u, at: tsToMillis(u.undoneAt), keys: new Set(u.undone) }));
     // Each Save's removals that still stand: what its Undo put back is no removal any more (above).
     const removals = all.filter(l => Array.isArray(l.removed) && l.removed.length)
-        .map(r => ({ at: tsToMillis(r.savedAt), keys: new Set(/** @type {string[]} */ (r.removed)
+        .map(r => ({ at: logBegan(r), keys: new Set(/** @type {string[]} */ (r.removed)
             .filter(k => !(Array.isArray(r.restored) && r.restored.includes(k)))) }));
     /** @type {Set<string>} */ const protectedKeys = new Set();
     // Every log given, last year's included (header): its next-January days are this file's first ones.
     for (const l of all) {
-        const savedAt = tsToMillis(l.savedAt);
+        const savedAt = logBegan(l);
         /** @param {string} k */
         const undoneSince = k => undos.some(u => u.keys.has(k) && (u.log === l || (u.at > 0 && savedAt > 0 && u.at > savedAt)));
         /** A later Save removed it (above). @param {string} k */
@@ -117,9 +149,17 @@ export function judgeUploads({ logs, file }) {
     }
     const offered = lastAdding && !('undoneAt' in lastAdding) ? lastAdding : null;
     const marked = offered?.writesMarked === true;
-    return { newest, undoable: marked ? offered : null, unmarked: marked ? null : offered,
-        older, sameFile: ofYear.some(l => l.fileDigest === file?.digest), protectedKeys };
+    return { newest, undoable: marked ? offered : null, unmarked: marked ? null : offered, older, protectedKeys };
 }
+
+/**
+ * How many days a logged Save added and removed, and how many allowances it set — each list counted once,
+ * here, for the Undo's question and the summary's line alike.
+ * @param {{ added?: unknown, removed?: unknown, allowances?: unknown }|null|undefined} l a log, or the lists `logLists` makes for one
+ * @returns {{ added: number, removed: number, allowances: number }}
+ */
+export const logCounts = (l) => ({ added: Array.isArray(l?.added) ? l.added.length : 0, removed: Array.isArray(l?.removed) ? l.removed.length : 0,
+    allowances: Array.isArray(l?.allowances) ? l.allowances.length : 0 });
 
 /**
  * How many days a logged Save added or removed, and allowances it set — what its Undo would take back or put
@@ -127,8 +167,7 @@ export function judgeUploads({ logs, file }) {
  * @param {{ added?: unknown, removed?: unknown, allowances?: unknown }|null|undefined} l a log, or the lists `logLists` makes for one
  * @returns {number}
  */
-export const changedDays = (l) => (Array.isArray(l?.added) ? l.added.length : 0) + (Array.isArray(l?.removed) ? l.removed.length : 0)
-    + (Array.isArray(l?.allowances) ? l.allowances.length : 0);
+export const changedDays = (l) => { const c = logCounts(l); return c.added + c.removed + c.allowances; };
 
 /**
  * The upload log's two lists, from what the app holds AFTER the Save: `inLine`, every sheet leave day held as
@@ -350,10 +389,8 @@ export function planUndo({ log, recordsByName, undoneBy = '' }) {
         if (m) replacedOf.set(m[1], m[2]);
     }
     // From when the Save BEGAN, where the log says (`startedAt`): a log written late, from a later check, has a
-    // `savedAt` after changes made in between. The earlier of the two, so a fast clock changes nothing (firestore.rules).
-    const logged = tsToMillis(log.savedAt);
-    const began = tsToMillis(log.startedAt);
-    const savedAt = began > 0 && logged > 0 ? Math.min(began, logged) : logged;
+    // `savedAt` after changes made in between. The earlier of the two, so a fast clock changes nothing (`logBegan`, header).
+    const savedAt = logBegan(log);
     /** Stamped after the Save, or with no stamp to tell (above). @param {any} r */
     const writtenSince = r => !(tsToMillis(r?.createdAt) > 0) || !(savedAt > 0) || tsToMillis(r.createdAt) > savedAt;
     for (const key of log.removed ?? []) {

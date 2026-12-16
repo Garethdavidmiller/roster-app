@@ -46,7 +46,7 @@ import { escapeHtml as esc, isSunday, isChristmasRD, parseISODate } from './rost
 import { TYPES, PILL_TYPES } from './admin-shift-types.js';
 import { manualCellValue, isForbiddenOnSunday, composeOtherValue, isRestShift, OTHER_FLAVOURS } from './override-utils.js';
 import { normaliseCellValue, isZeroLengthRange } from './roster-cell-rules.js';
-import { unreadableTagClass, restOverRest } from './roster-review-states.js';
+import { unreadableTagClass, restOverRest, answerIsBase } from './roster-review-states.js';
 
 /** @typedef {import('./roster-review-states.js').CellState} CellState */
 /** @typedef {import('./roster-review-states.js').EntryDraft} EntryDraft */
@@ -81,6 +81,24 @@ const HINT_SWAP_NO  = 'A rest day \u2014 nothing will be recorded for this day.'
 const HINT_CHRISTMAS = 'The app\u2019s Christmas leave decides 25 and 26 December \u2014 nothing is recorded for this day.';
 /** A rest day entered where the base roster already rests is no record at all (`restOverRest`). */
 const HINT_REST_AS_BASE = '\u2713 A rest day on the base roster too \u2014 nothing new is recorded for this day.';
+/** …and so is any entry equal to the base roster's own day (`answerIsBase`, rule 5 of roster-review-states.js). */
+const HINT_SAME_AS_BASE = '\u2713 The same as the base roster \u2014 nothing new is recorded for this day.';
+
+/**
+ * An UNREADABLE row's tag — its words and style — from its state. ONE rule for the first draw
+ * (roster-review-rows.js) and every patch after it (`patchEntryRow`): the two used to disagree, so a row
+ * redrawn after a refused Save came back saying "Your choice" over an entry, tinted as unanswered.
+ *  · an entered value → "Your entry", the decision style;
+ *  · an entry answered "Rest day — leave it" (or leave on 25/26 December) → "Not recorded", no style;
+ *  · a picked reading → "Your choice", the decision style;
+ *  · otherwise → "Couldn’t read", the unanswered style — the only one the row is TINTED for.
+ * @param {CellState|undefined} st @returns {{ text: string, cls: 'act-choice'|'act-read'|'act-none' }}
+ */
+export function unreadableTag(st) {
+    if (st?.chosen === 'entered' && st.entered) return { text: 'Your entry', cls: 'act-choice' };
+    if (entryLeftAsRest(st)) return { text: 'Not recorded', cls: 'act-none' };
+    return unreadableTagClass(st) === 'act-choice' ? { text: 'Your choice', cls: 'act-choice' } : { text: 'Couldn’t read', cls: 'act-read' };
+}
 
 /**
  * The in-place "enter it myself" control for an unreadable cell. Why it exists, the three rules it keeps and
@@ -226,14 +244,12 @@ export function patchEntryRow(rowEl, done, st) {
     // styling until something will be written, the decision styling once it will (owner-approved). A row
     // whose READING is picked stays a decision while a half-finished entry is open beside it, so its words
     // must say so too.
-    const cls = st ? unreadableTagClass(st) : (done ? 'act-choice' : 'act-read');
+    const tag = st ? unreadableTag(st) : (done ? { text: 'Your entry', cls: 'act-choice' } : { text: 'Couldn’t read', cls: 'act-read' });
     const left = entryLeftAsRest(st);
     const act = rowEl.querySelector('.roster-act');
     if (act) {
-        act.textContent = done ? 'Your entry' : left ? 'Not recorded' : (cls === 'act-choice' ? 'Your choice' : 'Couldn’t read');
-        act.classList.toggle('act-choice', !left && cls === 'act-choice');
-        act.classList.toggle('act-read', !left && cls === 'act-read');
-        act.classList.toggle('act-none', left);
+        act.textContent = tag.text;
+        for (const c of /** @type {const} */ (['act-choice', 'act-read', 'act-none'])) act.classList.toggle(c, tag.cls === c);
     }
     const note = rowEl.querySelector('.roster-remove-note');
     if (note) note.textContent = done
@@ -255,7 +271,7 @@ export function patchEntryRow(rowEl, done, st) {
     const hint = rowEl.querySelector('.roster-entry-hint');
     if (hint) hint.textContent = st ? entryHint(st.draft || {}, st) : (done ? HINT_DONE : HINT_TODO);
     // The row's tint follows the chip: unanswered until something will be written.
-    rowEl.classList.toggle('roster-change-unreadable', !left && cls === 'act-read');
+    rowEl.classList.toggle('roster-change-unreadable', tag.cls === 'act-read');
 }
 
 /**
@@ -315,6 +331,7 @@ function entryHint(d, st) {
     if (value && st?.christmas && draftRestGuarded(d, st)) return HINT_CHRISTMAS;
     if (value && draftAsksSwap(d, st)) return d.swap === 'yes' ? HINT_SWAP_YES : d.swap === 'no' ? HINT_SWAP_NO : HINT_SWAP_ASK;
     if (value && restOverRest(value, st?.baseShift)) return HINT_REST_AS_BASE;
+    if (value && answerIsBase(normaliseCellValue(value, st.baseShift, /** @type {string} */ (st.date)).display, st.baseShift, /** @type {string} */ (st.date))) return HINT_SAME_AS_BASE;
     if (value) return HINT_DONE;
     // `composeOtherValue`'s own "no flavour yet" message names Spare, because the week editor
     // offers it. This control does not, so it says its own sentence rather than promising a chip

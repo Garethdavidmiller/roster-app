@@ -76,20 +76,19 @@
  * ── NOTHING IS KEPT ─────────────────────────────────────────────────────────────────────────────
  *
  * The answers name colleagues against their leave, so they live in this module's memory alone, and the page
- * asks before it is left while any are unsaved (operations-al-sheet.js wires the question).
+ * asks before it is left while any are unsaved (operations-app.js asks `alSheetUnsaved`, operations-al-sheet.js).
  */
-import { planPerson, saveTotals, recordsAfter, saveRefusal, parseDayKey, oldestSaveableYear, isAbsenceQuestion, isShiftQuestion,
+import { planPerson, saveTotals, recordsAfter, saveRefusal, parseDayKey, isAbsenceQuestion, isShiftQuestion,
     isReplacedQuestion, questionKinds, carryAnswers, ANSWERS_BY_KIND } from './al-leave-plan.js';
-import { judgeUploads, logLists, logFields, landedWrites, changedDays, landedAllowances } from './al-leave-log.js';
+import { judgeUploads, logLists, logFields, landedWrites, changedDays, logCounts, landedAllowances, oldestKeptLogYear } from './al-leave-log.js';
 import { readAllowanceRows } from './al-allowance-read.js';
 import { withStoredAllowance } from './al-allowance-figures.js';
 import { saveLeavePlans, readMemberRecords, newUploadLogId, writeUploadLog, pruneUploadLogs, undoUpload, preloadSaveStore,
     STORE_UNLOADED, CACHED_READ, LOG_UNREAD } from './al-leave-save.js';
 import { comparePerson } from './al-leave-compare.js';
 import { chipsFor, CARD_WORDS, SAVE_WORDS, questionWords, confirmWords, afterWords, stillDiffersWords, unansweredWords,
-    saveButtonWords, savingWords, refusalWords, receiptWords, savedCounts, lastSaveWords, undoConfirmWords, undoneWords, leftFreeWords,
-    absenceQuestionWords, keptAbsenceWords, replacedQuestionWords, keptReplacedWords, shiftQuestionWords, keptShiftWords,
-    answeredNoWords } from './al-leave-words.js';
+    saveButtonWords, savingWords, refusalWords, saveReceipt, lastSaveWords, undoConfirmWords, undoneWords,
+    absenceQuestionWords, replacedQuestionWords, shiftQuestionWords, answeredNoWords } from './al-leave-words.js';
 import { teamMembers, APP_VERSION } from './roster-data.js';
 import { LEAVE_FILE_MAX_AGE_DAYS } from './al-leave-file.js';
 import { tsToMillis } from './override-utils.js';
@@ -98,14 +97,22 @@ import { unconfirmedWriteLine } from './claim-retry.js';
 
 /**
  * What the card lends the review: its status line, a lock on every control while a Save or an Undo
- * runs, and a fresh check of the file on screen — given the records already read again, when there are.
+ * runs, a fresh check of the file on screen — given the records already read again, when there are — and
+ * London's day now, which the Save asks again when it is pressed (`runSave`).
  * @typedef {{ say: (lines: string[], tone: 'ok'|'err'|'working', action?: HTMLElement|null) => void,
  *             lock: (on: boolean) => void,
- *             recheck: (o: { receipt: string[], tone: 'ok'|'err', records?: Map<string, any[]>|null }) => Promise<void> }} CardHooks
+ *             recheck: (o: { receipt: string[], tone: 'ok'|'err', records?: Map<string, any[]>|null }) => Promise<void>,
+ *             today: () => string }} CardHooks
  * @typedef {{ digest: string, id: string, plans: any[], me: string, exclude: Map<string, string[]>, attempted: Map<string, string[]>,
  *             unconfirmed: Map<string, string[]>, startedAt: Date }} PendingLog
  *   `attempted`: the days the Save sent or tried — only a removal among them can be logged (al-leave-log.js → `landedWrites`);
  *   a person whose allowance the Save tried is in it too, with no days of its own (`landedAllowances`)
+ * @typedef {import('./al-leave-plan.js').PersonPlan} PersonPlan
+ * @typedef {{ file: import('./al-leave-file.js').LeaveFile, people: Map<string, any>, todayStr: string, me: string|null, hooks: CardHooks,
+ *             judged: ReturnType<typeof judgeUploads>|null, refusal: null|'no-name'|'logs'|'old-year'|'age-unknown'|'too-old'|'older-copy',
+ *             plans: () => PersonPlan[] }} ReviewCtx
+ *   What one review's Save, record and Undo work from: the check it was drawn from, the day it was drawn on,
+ *   the card's hooks, and the confirmed people's plans as they stand (`createReview`)
  */
 
 /** A Save or an Undo is running. */
@@ -133,8 +140,12 @@ export const alSaveUnsaved = () => _working || _memory.ticks.size > 0
  *  forgets nothing — the next check takes what it still asks about (header). */
 export function forgetReview() { _memory = emptyMemory(); }
 
-/** @param {string} tag @param {string} [cls] @param {string} [text] */
-function el(tag, cls, text) {
+/**
+ * An element with a class and its text — the one builder the Annual Leave card and its Save share. Text
+ * goes in through `textContent` only: every name and date on the card is the file's.
+ * @param {string} tag @param {string} [cls] @param {string} [text]
+ */
+export function el(tag, cls, text) {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
     if (text !== undefined) n.textContent = text;
@@ -169,7 +180,19 @@ export async function finishPendingLog({ file, comparison, records, allowanceRow
 }
 
 /**
- * The review of one check: what may be saved, and the controls that say so.
+ * One person compared with the sheet over `records` — the figures "after" a Save, before it (over the
+ * records it would leave) and after it (over the records read back).
+ * @param {Pick<ReviewCtx, 'file'|'todayStr'>} ctx @param {string} name @param {any[]} records
+ */
+function compareOver({ file, todayStr }, name, records) {
+    return comparePerson({ person: file.people.find(p => p.name === name), days: file.days.filter(d => d.name === name),
+        member: teamMembers.find(m => m.name === name), records, year: file.year, todayStr,
+        firstDate: file.source.firstDate, lastDate: file.source.lastDate, clerksLastSaved: file.source.clerksLastSaved });
+}
+
+/**
+ * The review of one check: what may be saved, and the controls that say so. The Save, its record and the
+ * Undo are module functions given this review's context (`ReviewCtx`); this draws and remembers.
  * @param {{ file: import('./al-leave-file.js').LeaveFile, comparison: ReturnType<typeof import('./al-leave-compare.js').compareLeaveFile>, records: Map<string, any[]>, logs: any[]|null, todayStr: string,
  *           me: string|null, hooks: CardHooks }} a  `logs` null: they could not be read
  */
@@ -179,7 +202,6 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
     const refusal = !me ? 'no-name' : !judged ? 'logs' : saveRefusal({ file, todayStr, judged });
     const protectedKeys = judged?.protectedKeys ?? new Set();
     const people = new Map(comparison.people.map((/** @type {any} */ p) => [p.name, p]));
-    const filePeople = new Map(file.people.map((/** @type {import('./al-leave-file.js').LeavePerson} */ p) => [p.name, p]));
     /** @param {string} name */
     const daysOf = name => file.days.filter((/** @type {import('./al-leave-file.js').LeaveDay} */ d) => d.name === name);
     /** @type {Map<string, Map<string, string>>} */ const answers = new Map();
@@ -190,13 +212,31 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
     /** @type {(() => void)|null} */ let redrawBar = null;
     const seq = ++_seq;
 
-    /** One person's part, as it stands or as if confirmed. @param {string} name @param {boolean} asConfirmed */
-    const planOf = (name, asConfirmed) => planPerson({ person: people.get(name), records: records.get(name) ?? [],
-        answers: answers.get(name) ?? new Map(), confirmed: asConfirmed, protectedKeys,
-        // The sheet charges every day it lists to its own year; the planner keeps that only for a
-        // next-January day, the one place it differs from the date's (leave-year.js).
-        leaveYears: new Map(daysOf(name).map((/** @type {import('./al-leave-file.js').LeaveDay} */ d) => [d.date, d.leaveYear ?? file.year])), changedBy: me ?? '',
-        fileDigest: file.digest });
+    // EACH PERSON IS PLANNED ONCE PER ANSWER, NOT ONCE PER ROW: a plan depends on this check (fixed for the
+    // review) and on the person's answers alone, so it is kept until an answer of theirs changes (`answer`).
+    // Unkept, every drawn day and every redraw of the Save button planned every person again.
+    /** @type {Map<string, PersonPlan>} */ const planned = new Map();
+    /** One person's part, as it stands or as if confirmed. @param {string} name @param {boolean} asConfirmed @returns {PersonPlan} */
+    const planOf = (name, asConfirmed) => {
+        const key = `${asConfirmed}|${name}`;
+        const kept = planned.get(key);
+        if (kept) return kept;
+        const plan = planPerson({ person: people.get(name), records: records.get(name) ?? [],
+            answers: answers.get(name) ?? new Map(), confirmed: asConfirmed, protectedKeys,
+            // The sheet charges every day it lists to its own year; the planner keeps that only for a
+            // next-January day, the one place it differs from the date's (leave-year.js).
+            leaveYears: new Map(daysOf(name).map((/** @type {import('./al-leave-file.js').LeaveDay} */ d) => [d.date, d.leaveYear ?? file.year])), changedBy: me ?? '',
+            fileDigest: file.digest });
+        planned.set(key, plan);
+        return plan;
+    };
+    /** Keep an answer, with the question it answers, and let the person be planned again (above).
+     *  @param {string} name @param {string} date @param {string} value @param {string} kind */
+    const answer = (name, date, value, kind) => {
+        answers.set(name, new Map([...(answers.get(name) ?? []), [date, value]]));
+        kinds.set(name, new Map([...(kinds.get(name) ?? []), [date, kind]]));
+        planned.delete(`true|${name}`); planned.delete(`false|${name}`);
+    };
     /**
      * What a person's box says, as it stands: its words, the figures after, what would still differ —
      * and the writes themselves. Null when nothing is for the Save. A tick is a decision about this.
@@ -211,9 +251,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
         const overShift = would.writes.filter(w => w.kind === 'add-over-shift').length;
         const overSwap = would.removingReplaced.length;
         // The figures after it, with the allowance as the Save would set it (header).
-        const after = () => comparePerson({ person: filePeople.get(name), days: daysOf(name), member: teamMembers.find(m => m.name === name),
-            records: recordsAfter(records.get(name) ?? [], would), year: file.year, todayStr,
-            firstDate: file.source.firstDate, lastDate: file.source.lastDate, clerksLastSaved: file.source.clerksLastSaved });
+        const after = () => compareOver({ file, todayStr }, name, recordsAfter(records.get(name) ?? [], would));
         const a = would.allowance ? withStoredAllowance(name, would.allowance.year, would.allowance.next, after) : after();
         const left = a.needsALook ? chipsFor(a.counts, a.allowanceDiffers) : [];
         return { would, words: confirmWords({ name, add: would.writes.length - swap - remove, swap, remove, overAbsence, overShift, overSwap,
@@ -241,6 +279,8 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
     }
     _memory = { answers, kinds, ticks };
     const plans = () => [...confirmed].map(n => planOf(n, true)).filter(p => p.writes.length || p.allowance);
+    /** @type {ReviewCtx} */
+    const ctx = { file, people, todayStr, me, hooks, judged, refusal, plans };
 
     /**
      * One day's question under its row: a radiogroup of `choices`, its answer kept with the person's others
@@ -259,9 +299,8 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             radio.checked = answers.get(p.name)?.get(date) === value;
             radio.addEventListener('change', () => {
                 if (!radio.checked) return;
-                answers.set(p.name, new Map([...(answers.get(p.name) ?? []), [date, value]]));
                 // With the question it answers, so a new check keeps it only for the same one (header).
-                kinds.set(p.name, new Map([...(kinds.get(p.name) ?? []), [date, questionKinds(p, protectedKeys).get(date) ?? '']]));
+                answer(p.name, date, value, questionKinds(p, protectedKeys).get(date) ?? '');
                 redraw.get(p.name)?.(); redrawBar?.();
             });
             label.append(radio, document.createTextNode(words));
@@ -292,13 +331,14 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
                         ? { clerksLastSaved: judged.newest.clerksLastSaved, savedAt: stampDate(judged.newest.savedAt) } : null });
                 root.append(el('p', 'al-sheet-warn note-box note-box--amber', line));
             }
-            // The latest Save that ADDED leave — a later one where only swaps landed has no Undo of its own (al-leave-log.js).
-            // One made before the app marked its days is named with no Undo, and the line says why (al-leave-log.js header).
+            // The latest Save that changed days or allowances — a later one where only swaps landed has no Undo of
+            // its own (al-leave-log.js → `judgeUploads`). One made before the app marked its days is named with no
+            // Undo, and the line says why (al-leave-log.js header).
             const unmarked = judged?.unmarked;
             if (unmarked && me && changedDays(unmarked)) {
                 const row = el('div', 'al-sheet-last');
                 row.append(el('p', '', lastSaveWords({ savedAt: stampDate(unmarked.savedAt), savedBy: unmarked.savedBy,
-                    ...dayCounts(unmarked), latest: unmarked === judged?.newest })), el('p', 'al-sheet-unmarked', SAVE_WORDS.undoUnmarked));
+                    ...logCounts(unmarked), latest: unmarked === judged?.newest })), el('p', 'al-sheet-unmarked', SAVE_WORDS.undoUnmarked));
                 root.append(row);
                 return;
             }
@@ -310,10 +350,10 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             // Caught here: the confirm before its own try, or the fresh check after it, could still reject,
             // and a click has nobody else to hand that to. A code only, as everywhere in this card.
             undo.addEventListener('click', () => {
-                runUndo(/** @type {import('./al-leave-log.js').UploadLog & { id: string }} */ (last)).catch((err) =>
+                runUndo(ctx, /** @type {import('./al-leave-log.js').UploadLog & { id: string }} */ (last)).catch((err) =>
                     console.error('[AL sheet] the Undo could not run:', /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? /** @type {{ name?: string }|null|undefined} */ (err)?.name ?? 'unknown'));
             });
-            row.append(el('p', '', lastSaveWords({ savedAt: stampDate(last.savedAt), savedBy: last.savedBy, ...dayCounts(last),
+            row.append(el('p', '', lastSaveWords({ savedAt: stampDate(last.savedAt), savedBy: last.savedBy, ...logCounts(last),
                 latest: last === judged?.newest })), undo);
             root.append(row);
         },
@@ -412,7 +452,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             // runSave catches every failure it expects. A fault past those must not escape as an unhandled
             // rejection, whose message the Error Log would keep: it could quote the file, so its type only.
             button.addEventListener('click', () => {
-                runSave().catch(err => console.error('[AL sheet] the Save failed past its own checks:', /** @type {{ name?: string }|null|undefined} */ (err)?.name ?? 'unknown'));
+                runSave(ctx).catch(err => console.error('[AL sheet] the Save failed past its own checks:', /** @type {{ name?: string }|null|undefined} */ (err)?.name ?? 'unknown'));
             });
             return bar;
         },
@@ -420,209 +460,196 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
         /** The card's closing line: what pressing Save does, or that this is a check only. */
         note: () => (refusal ? CARD_WORDS.checkOnly : SAVE_WORDS.saveable),
     };
-
-    async function runSave() {
-        const chosen = plans();
-        if (_working || refusal || !chosen.length || !me) return;
-        _working = true;
-        hooks.lock(true);
-        /** @type {Map<string, any[]>|null} */ let reread = null;
-        /** @type {string[]} */ let receipt;
-        let tone = /** @type {'ok'|'err'} */ ('err');
-        let sentNothing = false;
-        try {
-            // The log's id, before anything is sent: every record of this Save carries it (al-leave-log.js).
-            const id = newUploadLogId();
-            // When it began: a log written late, from a later check, still says when (al-leave-log.js → `planUndo`).
-            const startedAt = new Date();
-            // A Save that sets only allowances says so, not "0 of 0 days" (al-leave-words.js → `savingWords`).
-            const { days: total, allowances: setting } = saveTotals(chosen);
-            hooks.say([savingWords(0, total, setting)], 'working');
-            /** @type {Awaited<ReturnType<typeof saveLeavePlans>>} */ let out;
-            try {
-                out = await saveLeavePlans(chosen, { uploadId: id,
-                    onProgress: (done, n) => hooks.say([savingWords(done, n, setting)], 'working') });
-            } catch (err) {
-                console.error('[AL sheet] the Save failed:', /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? /** @type {{ name?: string }|null|undefined} */ (err)?.name ?? 'unknown');
-                out = { saved: new Map(), refused: new Map(), attempted: new Map(), unconfirmed: new Map(), stopped: 'failed', code: null, partial: true,
-                    allowancesSet: [], allowancesRefused: [] };
-            }
-            // Nothing reached the server: nothing to read back or record, and nothing to check again (header).
-            sentNothing = !!out.stopped && !out.saved.size && !out.refused.size && !out.partial
-                && !out.allowancesSet.length && !out.allowancesRefused.length;
-            /** @type {string[]} */ const logLines = [];
-            /** The stored allowances as read after the Save, for what landed (al-leave-log.js → `landedAllowances`). @type {any[]|null} */
-            let allowanceRows = null;
-            if (!sentNothing) {
-                try {
-                    reread = await readMemberRecords([...people.keys()]);
-                    const years = [...new Set(chosen.flatMap(p => (p.allowance ? [p.allowance.year] : [])))];
-                    allowanceRows = years.length ? await readAllowanceRows({ years }) : [];
-                } catch (err) {
-                    console.error('[AL sheet] the records were not read after the Save:', /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? 'unknown');
-                    _pending.push({ digest: file.digest, id, plans: chosen, me, exclude: out.refused, attempted: out.attempted, unconfirmed: out.unconfirmed, startedAt });
-                    logLines.push(SAVE_WORDS.unreadAfter);
-                    reread = null;
-                }
-                if (reread && allowanceRows) logLines.push(...await record(id, startedAt, chosen, reread, out.refused, out.attempted, out.unconfirmed, allowanceRows));
-            }
-            // What was saved is what the server holds, once it has been read: a Save whose answer was lost
-            // on the way back may have landed whole. Unread, it is what the Save saw confirmed — and where
-            // more may have landed, the receipt does not say "nothing". A day it was refused on is never its own.
-            const saved = reread ? landedWrites({ plans: chosen, recordsByName: reread, savedBy: me, uploadId: id, exclude: out.refused,
-                attempted: out.attempted, unconfirmed: out.unconfirmed })
-                : out.saved;
-            // The allowances set, as the read shows them — or, unread, as the Save saw them confirmed.
-            const setNames = allowanceRows ? landedAllowances({ plans: chosen, allowanceRows, savedBy: me, attempted: out.attempted })
-                : out.allowancesSet;
-            const finished = !!reread && chosen.every(p => out.refused.has(p.name) || ((saved.get(p.name)?.length ?? 0) === p.writes.length
-                && (!p.allowance || setNames.includes(p.name) || out.allowancesRefused.includes(p.name))));
-            // The days, the removals among them, and the people they were saved for — never a person whose only
-            // change was an allowance, which has its own line (al-leave-words.js → `savedCounts`).
-            const { days, people: savedFor, removed } = savedCounts({ plans: chosen, saved });
-            const allowances = { refused: out.allowancesRefused, set: chosen.flatMap(p => (p.allowance && setNames.includes(p.name)
-                ? [{ name: p.name, year: p.allowance.year, next: p.allowance.next, app: p.allowance.app }] : [])) };
-            receipt = receiptWords({ days, people: savedFor, refused: out.refused, unsure: !reread && out.partial,
-                landedFor: new Set(saved.keys()), removed, allowances });
-            const stopped = finished ? null : out.stopped;   // read back whole, it did not stop part way
-            if (stopped === 'offline') receipt.push(saved.size || out.partial ? SAVE_WORDS.lost : SAVE_WORDS.offlineNow);
-            else if (stopped === 'unconfirmed') receipt.push(unconfirmedWriteLine({ code: out.code }, 'this Save', 'the Calendar') ?? SAVE_WORDS.failed);
-            else if (stopped === 'not-started') receipt.push(SAVE_WORDS.notStarted);
-            else if (stopped === 'failed') receipt.push(SAVE_WORDS.failed);
-            // The rest days left as rest days, as answered, for each person the Save reached (header).
-            for (const p of chosen) {
-                if (!p.leftFree.length || !saved.get(p.name)?.length) continue;
-                const states = new Map((people.get(p.name)?.days ?? []).map((/** @type {any} */ d) => [d.date, d.state]));
-                receipt.push(leftFreeWords(p.name, p.leftFree.map(date => ({ date, held: states.get(date) === 'free-in-app' }))));
-            }
-            // And the absences kept, as answered, the same way.
-            for (const p of chosen) {
-                if (p.keptAbsence.length && saved.get(p.name)?.length) receipt.push(keptAbsenceWords(p.name, p.keptAbsence));
-            }
-            // And the shifts kept, as answered.
-            for (const p of chosen) {
-                if (p.keptShift.length && saved.get(p.name)?.length) receipt.push(keptShiftWords(p.name, p.keptShift));
-            }
-            // And the leave over a swapped or changed day kept, as answered.
-            for (const p of chosen) {
-                if (p.keptReplaced.length && saved.get(p.name)?.length) receipt.push(keptReplacedWords(p.name, p.keptReplaced));
-            }
-            receipt.push(...logLines);
-            if (!out.refused.size && !out.allowancesRefused.length && !stopped) tone = 'ok';
-        } catch (err) {
-            // A fault, not a refusal: every failure the Save expects is caught where it happens. It must
-            // not leave "Saving…" on screen and the card locked for good, and what landed is unknown, so
-            // the line says neither "saved" nor "nothing": the fresh check below shows what landed.
-            console.error('[AL sheet] the Save’s answer failed:', /** @type {{ name?: string }|null|undefined} */ (err)?.name ?? 'unknown');
-            receipt = [SAVE_WORDS.failed];
-        }
-        if (sentNothing) {
-            hooks.say(receipt, tone);
-            _working = false;
-            hooks.lock(false);
-            return;
-        }
-        // Locked until the fresh check has drawn the new answer: the old controls were planned from a
-        // check this Save has just made wrong.
-        try { await hooks.recheck({ receipt, tone, records: reread }); }
-        finally { _working = false; hooks.lock(false); }
-    }
-
-    /**
-     * The upload log, from the records read after the Save — when anything of it landed (header) — and
-     * then the old logs pruned, without waiting (al-leave-save.js). The lines to add.
-     * @param {string} id @param {Date} startedAt when the Save began @param {any[]} chosen @param {Map<string, any[]>} reread @param {Map<string, string[]>} exclude
-     * @param {Map<string, string[]>} attempted the days the Save sent or tried (al-leave-save.js)
-     * @param {Map<string, string[]>} unconfirmed the days of a part a stop cut off (al-leave-save.js)
-     * @param {any[]} allowanceRows the stored allowances as read after the Save
-     * @returns {Promise<string[]>}
-     */
-    async function record(id, startedAt, chosen, reread, exclude, attempted, unconfirmed, allowanceRows) {
-        const savedBy = /** @type {string} */ (me);
-        const mine = { plans: chosen, recordsByName: reread, savedBy, uploadId: id, exclude, attempted, unconfirmed, allowanceRows };
-        if (!landedWrites(mine).size && !landedAllowances(mine).length) return [];
-        const after = [...people.values()].map(p => comparePerson({ person: filePeople.get(p.name), days: daysOf(p.name),
-            member: teamMembers.find(m => m.name === p.name), records: reread.get(p.name) ?? [], year: file.year, todayStr,
-            firstDate: file.source.firstDate, lastDate: file.source.lastDate, clerksLastSaved: file.source.clerksLastSaved }));
-        const lists = logLists({ after, ...mine });
-        const fields = logFields({ file, ...lists, savedBy, appVersion: APP_VERSION, startedAt });
-        if (!fields) return changedDays(lists) ? [SAVE_WORDS.notRecorded] : [];
-        try {
-            await writeUploadLog(id, fields);
-        } catch (err) {
-            console.error('[AL sheet] the Save was not recorded:', /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? 'unknown');
-            _pending.push({ digest: file.digest, id, plans: chosen, me: savedBy, exclude, attempted, unconfirmed, startedAt });
-            return changedDays(lists) ? [SAVE_WORDS.notRecordedYet] : [];
-        }
-        void pruneUploadLogs(oldestSaveableYear(todayStr));
-        return changedDays(lists) ? [SAVE_WORDS.recorded] : [];
-    }
-
-    /** @param {import('./al-leave-log.js').UploadLog & { id: string }} log */
-    async function runUndo(log) {
-        if (_working || !me) return;
-        const ok = await confirmDialog({ title: 'Undo this Save?', message: undoConfirmWords(dayCounts(log).added, dayCounts(log).removed,
-            Array.isArray(log.fromAbsence) ? log.fromAbsence.length : 0, Array.isArray(log.fromShift) ? log.fromShift.length : 0,
-            dayCounts(log).allowances),
-            confirmLabel: 'Undo the Save', danger: true });
-        if (!ok || _working) return;
-        _working = true;
-        hooks.lock(true);
-        hooks.say([SAVE_WORDS.undoing], 'working');
-        /** @type {string[]} */ let receipt = [];
-        let tone = /** @type {'ok'|'err'} */ ('ok');
-        let sentNothing = false;
-        try {
-            const keys = [...(Array.isArray(log.added) ? log.added : []), ...(Array.isArray(log.removed) ? log.removed : [])];
-            const names = [...new Set(keys.map((/** @type {string} */ k) => parseDayKey(k)?.name).filter(Boolean))];
-            /** @type {Map<string, any[]>|null} */ let records = null;
-            try {
-                records = await readMemberRecords(/** @type {string[]} */ (names));
-            } catch (err) {
-                const code = /** @type {{ code?: string }|null|undefined} */ (err)?.code;
-                console.error('[AL sheet] the records were not read for the Undo:', code ?? 'unknown');
-                receipt = [code === CACHED_READ ? SAVE_WORDS.undoOffline : SAVE_WORDS.undoUnread];
-                tone = 'err';
-                sentNothing = true;
-            }
-            if (records) {
-                const res = await undoUpload(log, { recordsByName: records, undoneBy: me });
-                const added = Array.isArray(log.added) && log.added.length > 0, removed = Array.isArray(log.removed) && log.removed.length > 0;
-                // Undone already, from another tab or by another admin, since this page's check: it wrote nothing,
-                // so the receipt claims nothing (al-leave-save.js → header).
-                const wrote = res.removed.length + res.restored.length + res.reabsent.length + res.reshifted.length + res.kept.length + res.gone.length
-                    + res.allowancesBack.length + res.allowancesKept.length;
-                receipt = res.logged === 'already' && !wrote ? [SAVE_WORDS.undoAlreadyDone]
-                    : undoneWords({ ...res, did: added && removed ? 'both' : removed ? 'removed' : added ? 'added' : 'allowances' });
-                if (res.kept.length || res.allowancesKept.length) tone = 'err';
-            }
-        } catch (err) {
-            const code = /** @type {{ code?: string }|null|undefined} */ (err)?.code;
-            console.error('[AL sheet] the Undo stopped:', code ?? 'unknown');
-            // Neither the store nor a fresh read of the log: nothing was sent (al-leave-save.js → header).
-            sentNothing = code === STORE_UNLOADED || code === LOG_UNREAD;
-            receipt = [code === STORE_UNLOADED ? SAVE_WORDS.undoNotStarted : code === LOG_UNREAD ? SAVE_WORDS.undoUnread : SAVE_WORDS.undoStopped];
-            tone = 'err';
-        }
-        // Nothing was sent, as for a Save that sent nothing (header): the review stays as it is, and its
-        // Undo with it. Offline, the check after it would only have been refused, and taken both away.
-        if (sentNothing) {
-            hooks.say(receipt, tone);
-            _working = false;
-            hooks.lock(false);
-            return;
-        }
-        try { await hooks.recheck({ receipt, tone }); }
-        finally { _working = false; hooks.lock(false); }
-    }
-
     return review;
 }
 
-/** How many days a logged Save added and removed, and allowances it set. @param {import('./al-leave-log.js').UploadLog} log @returns {{ added: number, removed: number, allowances: number }} */
-function dayCounts(log) {
-    return { added: Array.isArray(log?.added) ? log.added.length : 0, removed: Array.isArray(log?.removed) ? log.removed.length : 0,
-        allowances: Array.isArray(log?.allowances) ? log.allowances.length : 0 };
+/**
+ * The Save: the confirmed people's plans sent, read back, recorded, and the receipt drawn over a fresh check.
+ * THE COPY'S AGE IS ASKED AGAIN WHEN SAVE IS PRESSED (audit, 16 Dec 2026): the review keeps the day it was
+ * drawn, and an answer on screen holds an update's reload, so the card can sit open overnight. A copy that
+ * has since passed the age limit (decision 4), or a sheet whose year has since gone out of reach, is not
+ * saved: the card is checked again, and the fresh review says why it cannot be.
+ * @param {ReviewCtx} ctx
+ */
+async function runSave(ctx) {
+    const { file, people, me, hooks, judged, refusal } = ctx;
+    const chosen = ctx.plans();
+    if (_working || refusal || !judged || !chosen.length || !me) return;
+    _working = true;
+    hooks.lock(true);
+    if (saveRefusal({ file, todayStr: hooks.today(), judged })) {
+        try { await hooks.recheck({ receipt: [SAVE_WORDS.dayChanged], tone: 'err' }); }
+        finally { _working = false; hooks.lock(false); }
+        return;
+    }
+    /** @type {Map<string, any[]>|null} */ let reread = null;
+    /** @type {string[]} */ let receipt;
+    let tone = /** @type {'ok'|'err'} */ ('err');
+    let sentNothing = false;
+    try {
+        // The log's id, before anything is sent: every record of this Save carries it (al-leave-log.js).
+        const id = newUploadLogId();
+        // When it began: a log written late, from a later check, still says when (al-leave-log.js → `logBegan`).
+        const startedAt = new Date();
+        // A Save that sets only allowances says so, not "0 of 0 days" (al-leave-words.js → `savingWords`).
+        const { days: total, allowances: setting } = saveTotals(chosen);
+        hooks.say([savingWords(0, total, setting)], 'working');
+        /** @type {Awaited<ReturnType<typeof saveLeavePlans>>} */ let out;
+        try {
+            out = await saveLeavePlans(chosen, { uploadId: id,
+                onProgress: (done, n) => hooks.say([savingWords(done, n, setting)], 'working') });
+        } catch (err) {
+            console.error('[AL sheet] the Save failed:', /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? /** @type {{ name?: string }|null|undefined} */ (err)?.name ?? 'unknown');
+            out = { saved: new Map(), refused: new Map(), attempted: new Map(), unconfirmed: new Map(), stopped: 'failed', code: null, partial: true,
+                allowancesSet: [], allowancesRefused: [] };
+        }
+        // Nothing reached the server: nothing to read back or record, and nothing to check again (header).
+        sentNothing = !!out.stopped && !out.saved.size && !out.refused.size && !out.partial
+            && !out.allowancesSet.length && !out.allowancesRefused.length;
+        /** @type {string[]} */ const logLines = [];
+        /** The stored allowances as read after the Save, for what landed (al-leave-log.js → `landedAllowances`). @type {any[]|null} */
+        let allowanceRows = null;
+        if (!sentNothing) {
+            try {
+                reread = await readMemberRecords([...people.keys()]);
+                const years = [...new Set(chosen.flatMap(p => (p.allowance ? [p.allowance.year] : [])))];
+                allowanceRows = years.length ? await readAllowanceRows({ years }) : [];
+            } catch (err) {
+                console.error('[AL sheet] the records were not read after the Save:', /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? 'unknown');
+                _pending.push({ digest: file.digest, id, plans: chosen, me, exclude: out.refused, attempted: out.attempted, unconfirmed: out.unconfirmed, startedAt });
+                logLines.push(SAVE_WORDS.unreadAfter);
+                reread = null;
+            }
+            if (reread && allowanceRows) {
+                logLines.push(...await recordSave(ctx, { id, startedAt, chosen, reread, exclude: out.refused, attempted: out.attempted,
+                    unconfirmed: out.unconfirmed, allowanceRows }));
+            }
+        }
+        // What was saved is what the server holds, once it has been read: a Save whose answer was lost
+        // on the way back may have landed whole. Unread, it is what the Save saw confirmed — and where
+        // more may have landed, the receipt does not say "nothing". A day it was refused on is never its own.
+        const saved = reread ? landedWrites({ plans: chosen, recordsByName: reread, savedBy: me, uploadId: id, exclude: out.refused,
+            attempted: out.attempted, unconfirmed: out.unconfirmed })
+            : out.saved;
+        // The allowances set, as the read shows them — or, unread, as the Save saw them confirmed.
+        const setNames = allowanceRows ? landedAllowances({ plans: chosen, allowanceRows, savedBy: me, attempted: out.attempted })
+            : out.allowancesSet;
+        // Every line of the receipt, and its tone (al-leave-words.js → `saveReceipt`).
+        ({ lines: receipt, tone } = saveReceipt({ plans: chosen, saved, setNames, refused: out.refused, allowancesRefused: out.allowancesRefused,
+            stopped: out.stopped, partial: out.partial, readBack: !!reread, sentNothing,
+            unconfirmedLine: unconfirmedWriteLine({ code: out.code }, 'this Save', 'the Calendar'), logLines }));
+    } catch (err) {
+        // A fault, not a refusal: every failure the Save expects is caught where it happens. It must
+        // not leave "Saving…" on screen and the card locked for good, and what landed is unknown, so
+        // the line says neither "saved" nor "nothing": the fresh check below shows what landed.
+        console.error('[AL sheet] the Save’s answer failed:', /** @type {{ name?: string }|null|undefined} */ (err)?.name ?? 'unknown');
+        receipt = [SAVE_WORDS.failed];
+    }
+    if (sentNothing) {
+        hooks.say(receipt, tone);
+        _working = false;
+        hooks.lock(false);
+        return;
+    }
+    // Locked until the fresh check has drawn the new answer: the old controls were planned from a
+    // check this Save has just made wrong.
+    try { await hooks.recheck({ receipt, tone, records: reread }); }
+    finally { _working = false; hooks.lock(false); }
+}
+
+/**
+ * The upload log, from the records read after the Save — when anything of it landed (header) — and
+ * then the old logs pruned, without waiting (al-leave-save.js). The lines to add.
+ * @param {ReviewCtx} ctx
+ * @param {{ id: string, startedAt: Date, chosen: PersonPlan[], reread: Map<string, any[]>, exclude: Map<string, string[]>,
+ *           attempted: Map<string, string[]>, unconfirmed: Map<string, string[]>, allowanceRows: any[] }} a
+ *   `startedAt`: when the Save began; `exclude`: the days refused; `attempted`: the days the Save sent or tried and
+ *   `unconfirmed`: the days of a part a stop cut off (al-leave-save.js); `allowanceRows`: the stored allowances as read after the Save
+ * @returns {Promise<string[]>}
+ */
+async function recordSave(ctx, { id, startedAt, chosen, reread, exclude, attempted, unconfirmed, allowanceRows }) {
+    const { file, people, hooks } = ctx;
+    const savedBy = /** @type {string} */ (ctx.me);
+    const mine = { plans: chosen, recordsByName: reread, savedBy, uploadId: id, exclude, attempted, unconfirmed, allowanceRows };
+    if (!landedWrites(mine).size && !landedAllowances(mine).length) return [];
+    const after = [...people.keys()].map(name => compareOver(ctx, name, reread.get(name) ?? []));
+    const lists = logLists({ after, ...mine });
+    const fields = logFields({ file, ...lists, savedBy, appVersion: APP_VERSION, startedAt });
+    if (!fields) return changedDays(lists) ? [SAVE_WORDS.notRecorded] : [];
+    try {
+        await writeUploadLog(id, fields);
+    } catch (err) {
+        console.error('[AL sheet] the Save was not recorded:', /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? 'unknown');
+        _pending.push({ digest: file.digest, id, plans: chosen, me: savedBy, exclude, attempted, unconfirmed, startedAt });
+        return changedDays(lists) ? [SAVE_WORDS.notRecordedYet] : [];
+    }
+    // Every log the oldest saveable sheet's check still reads is kept (al-leave-log.js → `oldestKeptLogYear`),
+    // judged on today's date: a later day keeps no less than the check's.
+    void pruneUploadLogs(oldestKeptLogYear(hooks.today()));
+    return changedDays(lists) ? [SAVE_WORDS.recorded] : [];
+}
+
+/**
+ * Undo one logged Save, after asking: its records read, sent through al-leave-save.js, and the receipt drawn
+ * over a fresh check — or, when nothing was sent, over the review as it stands (header).
+ * @param {ReviewCtx} ctx @param {import('./al-leave-log.js').UploadLog & { id: string }} log
+ */
+async function runUndo({ me, hooks }, log) {
+    if (_working || !me) return;
+    const counts = logCounts(log);
+    const ok = await confirmDialog({ title: 'Undo this Save?', message: undoConfirmWords(counts.added, counts.removed,
+        Array.isArray(log.fromAbsence) ? log.fromAbsence.length : 0, Array.isArray(log.fromShift) ? log.fromShift.length : 0,
+        counts.allowances),
+        confirmLabel: 'Undo the Save', danger: true });
+    if (!ok || _working) return;
+    _working = true;
+    hooks.lock(true);
+    hooks.say([SAVE_WORDS.undoing], 'working');
+    /** @type {string[]} */ let receipt = [];
+    let tone = /** @type {'ok'|'err'} */ ('ok');
+    let sentNothing = false;
+    try {
+        const keys = [...(Array.isArray(log.added) ? log.added : []), ...(Array.isArray(log.removed) ? log.removed : [])];
+        const names = [...new Set(keys.map((/** @type {string} */ k) => parseDayKey(k)?.name).filter(Boolean))];
+        /** @type {Map<string, any[]>|null} */ let records = null;
+        try {
+            records = await readMemberRecords(/** @type {string[]} */ (names));
+        } catch (err) {
+            const code = /** @type {{ code?: string }|null|undefined} */ (err)?.code;
+            console.error('[AL sheet] the records were not read for the Undo:', code ?? 'unknown');
+            receipt = [code === CACHED_READ ? SAVE_WORDS.undoOffline : SAVE_WORDS.undoUnread];
+            tone = 'err';
+            sentNothing = true;
+        }
+        if (records) {
+            const res = await undoUpload(log, { recordsByName: records, undoneBy: me });
+            const added = counts.added > 0, removed = counts.removed > 0;
+            // Undone already, from another tab or by another admin, since this page's check: it wrote nothing,
+            // so the receipt claims nothing (al-leave-save.js → header).
+            const wrote = res.removed.length + res.restored.length + res.reabsent.length + res.reshifted.length + res.kept.length + res.gone.length
+                + res.allowancesBack.length + res.allowancesKept.length;
+            receipt = res.logged === 'already' && !wrote ? [SAVE_WORDS.undoAlreadyDone]
+                : undoneWords({ ...res, did: added && removed ? 'both' : removed ? 'removed' : added ? 'added' : 'allowances' });
+            if (res.kept.length || res.allowancesKept.length) tone = 'err';
+        }
+    } catch (err) {
+        const code = /** @type {{ code?: string }|null|undefined} */ (err)?.code;
+        console.error('[AL sheet] the Undo stopped:', code ?? 'unknown');
+        // Neither the store nor a fresh read of the log: nothing was sent (al-leave-save.js → header).
+        sentNothing = code === STORE_UNLOADED || code === LOG_UNREAD;
+        receipt = [code === STORE_UNLOADED ? SAVE_WORDS.undoNotStarted : code === LOG_UNREAD ? SAVE_WORDS.undoUnread : SAVE_WORDS.undoStopped];
+        tone = 'err';
+    }
+    // Nothing was sent, as for a Save that sent nothing (header): the review stays as it is, and its
+    // Undo with it. Offline, the check after it would only have been refused, and taken both away.
+    if (sentNothing) {
+        hooks.say(receipt, tone);
+        _working = false;
+        hooks.lock(false);
+        return;
+    }
+    try { await hooks.recheck({ receipt, tone }); }
+    finally { _working = false; hooks.lock(false); }
 }
 
 /** A server stamp as a Date, or null. @param {any} t @returns {Date|null} */

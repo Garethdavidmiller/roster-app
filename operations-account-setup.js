@@ -16,7 +16,8 @@
 import { escapeHtml } from './roster-data.js';
 import { auth, getAccountSetupGaps } from './firebase-client.js';
 import { sessionReady, getFirebaseAuthError, restoreFirstAuthUser } from './session.js';
-import { fetchWithTimeout, isFetchTimeout } from './fetch-timeout.js';
+import { fetchWithTimeout, isFetchTimeout, serverRefusal } from './fetch-timeout.js';
+import { endpointSentence, isMarkup } from './operations-reset.js';
 import { functionUrl } from './function-url.js';
 
 const SETUP_AUTH_URL = functionUrl('setupRosterAuth');
@@ -28,11 +29,41 @@ const SETUP_AUTH_URL = functionUrl('setupRosterAuth');
  * of the raw body. @param {number} status @param {string} body @returns {string}
  */
 function setupFailureLine(status, body) {
-    let line = '';
-    try { const parsed = JSON.parse(body.trim()); line = typeof parsed?.error === 'string' ? parsed.error.trim() : ''; } catch { /* not JSON */ }
-    if (line && !/<[a-z!/]/i.test(line)) return `Couldn’t set up the accounts: ${line.replace(/[.\s]+$/, '')}.`;
+    // The page's one reading of an error body (operations-reset.js → "A sentence, or markup").
+    const line = endpointSentence(body);
+    if (line) return `Couldn’t set up the accounts: ${line.replace(/[.\s]+$/, '')}.`;
     return `Couldn’t set up the accounts: the server answered ${status}. Try again in a few minutes.`;
 }
+
+/**
+ * Why the AUDIT could not answer, in words that name the cause (an audit, 16 Dec 2026). Every failure said "check your
+ * connection", a 403 from a lost admin claim and a 500 included, where the connection was not the cause. A refusal
+ * gives the server's reason, as Document links' check does (`checkFailure`, operations-doc-links.js); a 5xx its own
+ * sentence, or its status; only a request with no answer at all points at the connection.
+ * @param {{ message?: string }|null|undefined} err  what `getAccountSetupGaps` (account-calls.js) threw @returns {string}
+ */
+function gapsFailureLine(err) {
+    const refused = serverRefusal(err);
+    if (refused) return `Couldn’t check the accounts: ${isMarkup(refused.reason) ? `the server answered ${refused.status}` : refused.reason.trim().replace(/[.\s]+$/, '')}.`;
+    const answered = /^Server responded (5\d\d): ([\s\S]*)$/.exec(String(err?.message ?? ''));
+    if (answered) {
+        const line = endpointSentence(answered[2]);
+        return line ? `Couldn’t check the accounts: ${line.replace(/[.\s]+$/, '')}.`
+            : `Couldn’t check the accounts: the server answered ${answered[1]}. Try again in a few minutes.`;
+    }
+    return 'Couldn’t check the accounts — check your connection.';
+}
+
+/** An error's message as one sentence, ending in a full stop, so a next step can follow it. @param {unknown} err */
+const sentenceOf = (err) => `${String(/** @type {{ message?: unknown }|null} */ (err)?.message ?? err).trim().replace(/[.\s]+$/, '')}.`;
+
+/** What Set up accounts says when no answer it can read came back: the run may have happened (5b, owner, 16 Dec 2026). */
+const RUN_UNKNOWN = Object.freeze({
+    timeout: 'Timed out waiting for the server — account setup may still be running.',
+    dropped: 'The connection dropped — account setup may still have run.',
+    unread: 'The server’s answer couldn’t be read — account setup may still have run.',
+    next: 'Reload the page and read the check at the top of this card before you run it again.',
+});
 
 /**
  * Initialises the Staff Login Accounts setup card (admin only). Call once after
@@ -66,14 +97,11 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
     const gapsEl    = document.getElementById('authSetupGaps');
     if (!card || !btn || !orphansCb || !resultEl) return unwired;
 
-    card.style.display = '';
-
     // Collapse is wired centrally in operations-app.js via initCardCollapse.
 
     // The member + role lists are SERVER-OWNED (setupRosterAuth reads them from roster-members.json,
     // generated from roster-data.js). The client only asks the server to provision and, optionally, to sweep
     // leavers (dry-run first).
-
 
     // ── What is actually wrong right now ───────────────────────────────────────────────
     //
@@ -165,7 +193,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
             if (mine !== asked) return;               // a later check is on its way: it has the last word
             console.warn('[authSetup] account check failed', err);
             gapsEl.removeAttribute('aria-busy');
-            renderUnknown('Couldn’t check the accounts — check your connection.');
+            renderUnknown(gapsFailureLine(/** @type {{ message?: string }|null|undefined} */ (err)));
             return;                                   // report NOTHING: unknown is not "nothing to do"
         }
         if (mine !== asked) return;
@@ -262,7 +290,13 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
             }
             // forceRefresh:true fetches a fresh token from Firebase so any recent
             // claim changes are included. The token is short-lived and signed by Firebase.
-            const tokenResult = await currentUser.getIdTokenResult(/* forceRefresh */ true);
+            // A renewal that fails sent NOTHING, so it says so in words, not Firebase's (as a Reset's does —
+            // `RESET_NOT_SENT`, account-calls.js); every later call renews through here too.
+            const renew = async () => {
+                try { return await currentUser.getIdTokenResult(/* forceRefresh */ true); }
+                catch (err) { throw new Error('This device couldn’t renew your admin sign-in — usually because there is no signal — so nothing was sent. Check the connection.', { cause: err }); }
+            };
+            const tokenResult = await renew();
             // The server (setupRosterAuth) requires the admin custom claim on the caller's token — there is
             // NO unauthenticated bootstrap path. If the claim is missing (e.g. accounts were rebuilt) this
             // call WILL be rejected (403); the Firebase console CANNOT set a custom claim — only the Admin
@@ -283,7 +317,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
             const doSetup = async (/** @type {Record<string, any>} */ extraBody) => {
                 const fresh = justMinted
                     ? { token: justMinted }
-                    : await currentUser.getIdTokenResult(/* forceRefresh */ true);
+                    : await renew();
                 justMinted = null;
                 // 130s: above the endpoint's own 120s ceiling (fetch-timeout.js). Provisioning walks
                 // the whole roster, so this is legitimately the app's slowest call — the bound is
@@ -296,15 +330,21 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                         body:    JSON.stringify(extraBody),
                     }, 130_000);
                     // Read INSIDE the try: the body shares the deadline, and a body cut off by it is a timeout too.
-                    if (!r.ok) { const e = await r.text(); throw new Error(setupFailureLine(r.status, e)); }
+                    if (!r.ok) { const e = await r.text(); throw Object.assign(new Error(setupFailureLine(r.status, e)), { answered: true }); }
                     return await r.json();
                 } catch (err) {
                     // A WRITE, and a broad one — it creates, disables and re-claims accounts. The abort
                     // stopped us waiting, not the server working, so this must not read as "nothing
                     // happened". Re-running is safe (the endpoint is idempotent), but the admin should look
-                    // first, so the copy says look.
-                    if (isFetchTimeout(err)) throw new Error('Timed out waiting for the server — account setup may still be running. Reload the page and read the check at the top of this card before you run it again.', { cause: err });
-                    throw err;
+                    // first, so the copy says look. NOT ONLY A TIMEOUT (an audit, 16 Dec 2026): a connection
+                    // that drops after the request has gone ("Failed to fetch", Safari's "Load failed" — a
+                    // TypeError) and a 200 whose body cannot be read are the same nobody-knows, and showed the
+                    // browser's words as if the run had failed. Only the server's own answered failure, above,
+                    // knows it did not run.
+                    if (/** @type {{ answered?: boolean }} */ (err)?.answered) throw err;
+                    const lead = isFetchTimeout(err) ? RUN_UNKNOWN.timeout
+                        : err instanceof SyntaxError ? RUN_UNKNOWN.unread : RUN_UNKNOWN.dropped;
+                    throw new Error(`${lead} ${RUN_UNKNOWN.next}`, { cause: err });
                 }
             };
 
@@ -375,21 +415,30 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                     if (orphansToDisable.length) {
                         const n = orphansToDisable.length;
                         resultEl.insertAdjacentHTML('beforeend',
-                            `<p class="auth-result-line">🔍 <strong>${n}</strong> account${n !== 1 ? 's' : ''} would be disabled as leaver${n !== 1 ? 's' : ''}: ${escapeHtml(orphansToDisable.join(', '))}</p>`
-                            + `<button type="button" id="authConfirmOrphans" class="btn-action">Confirm — disable ${n} leaver${n !== 1 ? 's' : ''}</button>`);
-                        const confirmBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('authConfirmOrphans'));
-                        const confirmLabel = confirmBtn ? confirmBtn.textContent : '';
-                        confirmBtn?.addEventListener('click', async () => {
+                            `<p class="auth-result-line">🔍 <strong>${n}</strong> account${n !== 1 ? 's' : ''} would be disabled as leaver${n !== 1 ? 's' : ''}: ${escapeHtml(orphansToDisable.join(', '))}</p>`);
+                        // Built, not written as HTML and then looked up by id: the handler holds THIS button, so no
+                        // lookup can reach another preview's (an audit, 16 Dec 2026).
+                        const confirmBtn = document.createElement('button');
+                        confirmBtn.type = 'button';
+                        confirmBtn.className = 'btn-action';
+                        const confirmLabel = `Confirm — disable ${n} leaver${n !== 1 ? 's' : ''}`;
+                        confirmBtn.textContent = confirmLabel;
+                        resultEl.append(confirmBtn);
+                        confirmBtn.addEventListener('click', async () => {
                             confirmBtn.disabled = true;
                             confirmBtn.textContent = 'Disabling…';
                             try {
                                 renderResult(await doSetup({ removeOrphans: true, confirmOrphanRemoval: true, confirmUids: previewedUids }), confirmBtn);
+                                // The confirm provisions too — the server walks the roster on EVERY call, before the
+                                // sweep — so it can reset somebody, and Account status must read again as after the
+                                // first run, or their row goes on saying "Own" (an audit, 16 Dec 2026).
+                                onRun?.();
                                 loadGaps().catch(() => {});   // the leavers line above should now clear (loadGaps shows its own failures)
                             } catch (e) {
                                 // Re-enable so a transient/expired-token failure (the dry-run may be
                                 // confirmed >1h later) is retryable — never strand the button on
                                 // "Disabling…".
-                                resultEl.insertAdjacentHTML('beforeend', `<p class="auth-result-error">❌ ${escapeHtml(/** @type {{ message?: string }} */ (e).message)} — tap Confirm to retry.</p>`);
+                                resultEl.insertAdjacentHTML('beforeend', `<p class="auth-result-error">❌ ${escapeHtml(sentenceOf(e))} Tap Confirm to try again.</p>`);
                                 confirmBtn.disabled = false;
                                 confirmBtn.textContent = confirmLabel;
                             }
@@ -410,7 +459,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
             // true when the page loaded. Best-effort: the run itself already reported what it did.
             loadGaps().catch(() => {});   // loadGaps shows its own failures; this only stops an unhandled rejection
         } catch (err) {
-            resultEl.innerHTML = `<p class="auth-result-error">❌ ${escapeHtml(/** @type {{ message?: string }} */ (err).message)}</p>`;
+            resultEl.innerHTML = `<p class="auth-result-error">❌ ${escapeHtml(sentenceOf(err))}</p>`;
             resultEl.classList.add('visible');
             console.error('[authSetup]', err);
         } finally {

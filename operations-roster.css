@@ -40,22 +40,13 @@
 
 /* Plain-language outcome summary — "what Save will do", shown above the list. */
 .roster-outcome {
-    background: var(--bg-light);
-    border: 1px solid var(--border-light);
-    border-radius: var(--radius-md);
-    padding: 11px 13px;
     margin: 0 0 12px;
 }
-.roster-outcome[hidden] { display: none; }
-.ro-h { margin: 0 0 8px; font-size: var(--type-badge); font-weight: 700;
-        color: var(--text-mid); }
-.ro-line { display: flex; align-items: flex-start; gap: 9px; font-size: var(--type-label); padding: 3px 0; color: var(--text-dark); }
-.ro-k { flex: 0 0 auto; width: 16px; text-align: center; font-weight: 700; line-height: 1.4; }
+.ro-line { gap: 9px; }
+.ro-k { flex: 0 0 auto; width: 16px; line-height: 1.4; }
 .ro-up     .ro-k { color: var(--success-green); }
 .ro-clear  .ro-k { color: var(--primary-blue); }
 .ro-choice .ro-k { color: var(--conflict-strong); }
-.ro-read   .ro-k { color: var(--warning-amber); }
-.ro-hint { margin: 8px 0 0; font-size: var(--type-small); color: var(--text-light); }
 /* Person group: a header chip + discrete rounded row-cards with gaps — matches the
    fresh admin day-card look, rather than a bordered table of divider rows. */
 .roster-person-section {
@@ -68,33 +59,19 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 8px 12px;
-    background: var(--bg-light);
-    border-radius: 10px;
 }
-.roster-person-name { font-size: var(--type-label); font-weight: 700; color: var(--primary-blue); flex: 1; }
-.roster-change-badge {
-    font-size: var(--type-micro); font-weight: 700;
-    background: var(--primary-blue); color: white;
-    border-radius: var(--radius-pill); padding: 2px 7px;
-}
+.roster-person-name { font-weight: 700; flex: 1; }
+.roster-change-badge { font-weight: 700; }
 .roster-skip-all-btn {
-    font-family: inherit; font-size: var(--type-badge); font-weight: 600;
-    color: var(--text-mid);
-    background: none;
-    border: 1px solid var(--border-light);
-    border-radius: var(--radius-pill); padding: 3px 10px;
+    font-family: inherit;
     cursor: pointer; white-space: nowrap;
     /* `border-color` ONLY, and the missing `color` is the point (v24.01, caught by WebKit in CI).
-       `.section-skipped` below flips this button to white-on-navy, and `background` is not
+       `.section-skipped` flipped this button to white-on-navy (Satin's is a navy tint now), and `background` is not
        transitioned — so with `color` in this list the text eased from `--text-mid` grey while the
        ground snapped to navy, and for the 150ms in between the button really was mid-grey on navy.
        Chromium finished the ease before the a11y scan sampled it; the WebKit runner did not, twice.
        The rule it leaves: a colour may not transition independently of the background behind it. */
     transition: border-color var(--dur-med);
-}
-@media (hover: hover) and (pointer: fine) {
-    .roster-skip-all-btn:hover { border-color: var(--primary-blue); color: var(--primary-blue); }
 }
 /* Cross-check confidence note: the server's column cross-check failed open (AI omitted
    columnScan) or only partially covered the staff — amber caution above the review list. */
@@ -149,9 +126,6 @@
    from four places and none of them agreed once a child was conditional. */
 .roster-entry {
     padding: 12px;
-    background: var(--surface-sunken);
-    border: 1px solid var(--border-light);
-    border-radius: var(--radius-button);
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -161,7 +135,6 @@
    than the first: it is a narrowing of that question, not a second one of equal rank. */
 .roster-entry-q {
     margin: 0;
-    font-size: var(--type-small);
     font-weight: 700;
     color: var(--text-dark);
 }
@@ -179,11 +152,6 @@
     font-size: var(--type-small);
     font-weight: 700;
     padding: 8px 12px;
-    min-height: 40px;
-    border: 1.5px solid var(--border-mid);
-    border-radius: var(--radius-pill);
-    background: white;
-    color: var(--text-dark);
     cursor: pointer;
     transition: background var(--dur-med), color var(--dur-med), border-color var(--dur-med);
 }
@@ -193,14 +161,12 @@
    under white text. The tokens are Admin's `.pill-*` rules', and page-identity-parity.test.mjs holds
    the two pages to the same ones, type by type. The Other flavours below keep Other's own green for
    the same reason: a flavour is a kind of day, and that colour says so. */
-.roster-entry-pill { border-color: currentColor; }
 .roster-entry-pill[data-entry-type="annual_leave"] { color: var(--al-text); }
 .roster-entry-pill[data-entry-type="shift"]        { color: var(--ot-text); }
 .roster-entry-pill[data-entry-type="rdw"]          { color: var(--rdw-text); }
 .roster-entry-pill[data-entry-type="sick"]         { color: var(--absence-text); }
 .roster-entry-pill[data-entry-type="correction"]   { color: var(--orange-text); }
 .roster-entry-pill[data-entry-type="other"]        { color: var(--other-text); }
-.roster-entry-pill.is-on[data-entry-type] { color: white; }
 .roster-entry-pill.is-on[data-entry-type="annual_leave"] { background: var(--al);          border-color: var(--al); }
 .roster-entry-pill.is-on[data-entry-type="shift"]        { background: var(--ot);          border-color: var(--ot); }
 .roster-entry-pill.is-on[data-entry-type="rdw"]          { background: var(--rdw);         border-color: var(--rdw); }
@@ -254,27 +220,15 @@
    container, so "which kind of Other" read as a second row of equals rather than as a narrowing. */
 .roster-entry-other {
     display: flex; flex-direction: column; gap: 8px;
-    padding-left: 10px;
-    border-left: 2px solid color-mix(in oklch, var(--other) 45%, white);
 }
 .roster-entry-flavours { display: flex; flex-wrap: wrap; gap: 6px; }
 .roster-entry-flavour {
     font-family: inherit;
     font-size: var(--type-small);
-    font-weight: 600;
     padding: 7px 11px;
     min-height: 40px;
-    border: 1.5px solid var(--border-mid);
-    border-radius: var(--radius-button);
-    background: white;
-    color: var(--text-dark);
     cursor: pointer;
     transition: background var(--dur-med), color var(--dur-med), border-color var(--dur-med);
-}
-.roster-entry-flavour.is-on {
-    background: var(--other);
-    border-color: var(--other);
-    color: white;
 }
 .roster-entry-flavour:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 .roster-entry-rdw {
@@ -300,24 +254,16 @@
 /* Reach the PDF from the review. Deliberately quiet — it is a reference, not an action,
    and it sits above a list whose real buttons are the ticks. */
 .roster-download-pdf {
-    display: block;
     width: 100%;
     text-align: left;
     font-family: inherit;
     font-size: var(--type-small);
     color: var(--primary-blue);
-    background: var(--surface-sunken);
-    border: 1px solid var(--border-light);
-    border-radius: var(--radius-sm);
-    padding: 8px 10px;
     margin: 0 0 10px;
     cursor: pointer;
 }
-@media (hover: hover) and (pointer: fine) { .roster-download-pdf:hover { background: var(--bg-faint); } }
 .roster-download-pdf:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 /* The file's name in brackets, as the one line always read (operations-roster-upload.js writes it in parts for Satin). */
-.roster-download-pdf .rdp-file::before { content: '('; }
-.roster-download-pdf .rdp-file::after  { content: ')'; }
 
 /* THE CIRCUIT BREAKER. Louder than the per-row warning on purpose — it is not a caution
    about one row, it is a refusal of the whole read, and the two must not be mistaken for each
@@ -350,21 +296,11 @@
 .roster-blocked .roster-act,
 .roster-blocked .roster-skip-all-btn { visibility: hidden; }
 /* A conflict's choice pair keeps SHOWING both values (the evidence), but the chosen one loses its
-   fill: a solid "Keep saved" on a read that will not be saved reads as a live decision. */
+   fill (Satin's block): a raised "Keep saved" on a read that will not be saved reads as a live decision. */
 .roster-blocked .roster-choice-btn { cursor: not-allowed; }
-.roster-blocked .roster-choice-btn.is-chosen,
-.roster-blocked .roster-choice-btn[data-swap].is-chosen {
-    background: var(--surface-sunken);
-    color: var(--text-mid);
-    border-color: var(--border-mid);
-}
 
 .roster-change-row {
     display: flex; align-items: center; gap: 10px;
-    padding: 10px 12px;
-    background: var(--surface);
-    border: 1px solid var(--border-light);
-    border-radius: 10px;
 }
 /* A skipped row is SET ASIDE, not faded (the dims note): an empty tick, the sunken surface, and an
    action tag without its success green — the colour of an outcome, which this row will not have. */
@@ -372,13 +308,11 @@
 /* Conflict card keeps its warm tint + gains a left accent (needs-a-decision), like the admin
    accent-cards. align-items:flex-start so the stacked choicebox reads top-down. */
 .roster-change-row.roster-change-conflict {
-    background: var(--al-confirm-bg);
     align-items: flex-start;
-    border-left: 4px solid var(--conflict-strong);
 }
 .roster-chg-day { display: flex; flex-direction: column; align-items: flex-start; min-width: 44px; }
-.roster-day-abbr { font-size: var(--type-small); font-weight: 700; color: var(--text-dark); }
-.roster-day-date { font-size: var(--type-badge); color: var(--text-light); }
+.roster-day-abbr { font-weight: 700; }
+.roster-day-date { font-size: var(--type-badge); }
 .roster-chg-vals {
     display: flex; align-items: center; gap: 6px;
     flex: 1; flex-wrap: wrap; font-size: var(--type-small);
@@ -401,7 +335,7 @@
    `e2e/axe.spec.js` scans the review in all four states, so a re-added fade fails the a11y gate —
    each of the four was put back with `scripts/mutate.mjs` and each turned it red. */
 .roster-from-val { font-size: var(--type-badge); color: var(--text-mid); }
-.roster-from-val .shift-badge { font-size: var(--type-micro); padding: 1px 5px; }
+.roster-from-val .shift-badge { padding: 1px 5px; }
 /* The arrow belongs to the NEW value: a wrapped row starts its second line "→ Rest". */
 .roster-arrow { color: var(--text-light); font-size: var(--type-badge); margin-right: 6px; }
 .roster-to-val { font-size: var(--type-small); display: inline-flex; flex-wrap: wrap; align-items: center; row-gap: 2px; }
@@ -409,25 +343,21 @@
 .review-shift-time { font-size: var(--type-badge); font-weight: 600; color: var(--text-mid); margin-left: 4px; white-space: nowrap; }
 /* Tick control — "this row will save". Ticked = green box; tap to skip (empties it + dims the row). */
 .roster-tick {
-    flex: 0 0 auto; width: 24px; height: 24px; padding: 0;
-    border-radius: var(--radius-xs); border: 2px solid var(--success-green);
-    background: var(--success-green); color: white;
+    flex: 0 0 auto; width: 24px; height: 24px; padding: 0; border: 2px solid var(--success-green); color: white;
     font-family: inherit; font-size: var(--type-body); font-weight: 700; line-height: 1;
     display: inline-flex; align-items: center; justify-content: center;
     cursor: pointer; transition: background var(--dur-med), border-color var(--dur-med);
 }
-.roster-tick.off { background: white; border-color: var(--border-mid); color: transparent; }
+.roster-tick.off { color: transparent; }
 .roster-tick:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
 /* Per-row action tag: Update · Back to normal · Your choice · Not saved */
 .roster-act {
-    flex: 0 0 auto; font-size: var(--type-micro); font-weight: 700;
-    padding: 3px 7px; border-radius: var(--radius-xs); white-space: nowrap;
+    flex: 0 0 auto; white-space: nowrap;
 }
 .act-update { background: var(--success-green-bg); color: var(--success-green); }
 .act-clear  { background: var(--bg-faint); color: var(--text-mid); }
 .act-choice { background: var(--al-confirm-bg); color: var(--conflict-strong); align-self: flex-start; }
-.act-read   { background: color-mix(in oklch, var(--warning-amber) 14%, white); color: var(--warning-amber); }
 
 /* Conflict row — "Your choice": what you saved vs the new roster, stacked in one block. */
 .roster-choicebox { display: flex; flex-direction: column; gap: 7px; flex: 1; min-width: 0; }

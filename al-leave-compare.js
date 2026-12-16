@@ -13,8 +13,10 @@
  * leave, owner 14 Nov 2026):
  *   match         the app holds leave there, it costs a day, from the same year's allowance
  *   not-in-app    nothing recorded, and the pattern has them working: the app is a day short
- *   rest-day      nothing recorded, on a rest day — Admin would ask whether it was a swapped day
- *   free-in-app   leave recorded, costing nothing (a rest day; asked about only where Admin asks)
+ *   rest-day      nothing recorded, on a rest day — asked whether it was a swapped day where the swap rule
+ *                 asks (`swapDecisionDates`, al-swapped-days.js; the range card skips such a day and the week
+ *                 grid warns, but the uploader keeps the question)
+ *   free-in-app   leave recorded, costing nothing (a rest day; asked about by the same rule)
  *   spare-week    leave on a Spare day past its week's four, costing nothing (owner, 21 Nov 2026) — explained,
  *                 not "needs a look" (AL_WORKBOOK.md §10 question 17)
  *   other-year    leave that costs a day, charged to the other year's allowance (leave-year.js)
@@ -129,7 +131,7 @@ export function leaveRecordability(member, year) {
  *             drawn: DrawnDay, appYear: number|null, swapQuestion: boolean, absenceQuestion: boolean,
  *             shiftQuestion: boolean, newerRecord: boolean }} DayComparison
  *   `appYear` is the year whose allowance the app takes the day from (null when it costs nothing);
- *   `swapQuestion` is true where the Admin leave card would ask "was it a swapped working day?";
+ *   `swapQuestion` is true where the swap rule asks "was it a swapped working day?" (`swapDecisionDates`, header);
  *   `absenceQuestion` where a `differs` day's record is an absence the Calendar draws, and
  *   `shiftQuestion` where it is a timed shift the Calendar draws, outside a roster week not yet worked (header);
  *   both only for a record written before the clerks saved their copy — `newerRecord` is a day that would be
@@ -387,9 +389,10 @@ function leaveDayState({ member, date, ov, winners, chargedTo }) {
     // and Admin refuses to save one. So a stray shift there is no difference the app shows — asked
     // first, for any record, rather than only for leave.
     if (isBeforeMemberStart(member, parseISODate(date))) return { state: 'before-start', appYear: null, swapQuestion: false };
-    // Would the Admin leave card ask "was it a swapped working day?" — its own answer, asked of a day holding
-    // leave as much as an empty one. Leave over a correction, RDW, or an Other day or Spare turn on a rest
-    // day is settled by its record, and Admin never asks about it.
+    // Does the swap rule ask "was it a swapped working day?" (`swapDecisionDates`, through `projectAlBooking`'s
+    // `asked`) — asked of a day holding leave as much as an empty one. Since 30 Nov 2026 the range card skips
+    // such a day and the week grid warns; the uploader keeps the question (al-swapped-days.js header). Leave
+    // over a correction, RDW, or an Other day or Spare turn on a rest day is settled by its record, never asked.
     const asks = () => projectAlBooking({ member, dates: [date], ovByDate: winners }).asked.includes(date);
     if (ov && ov.type === 'annual_leave') {
         if (!consumesEntitlement(member, date, winners)) {

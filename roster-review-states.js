@@ -3,8 +3,9 @@
  * roster-review-states.js — what state every cell of the roster review is in, and whether it is TICKED.
  *
  * Owns: `computeCellStates` (MATCH · DIFF · CONFLICT · COVERED · REMOVE_IMPORT · UNREADABLE · GUARDED), the
- * `chosen` default, what one Save writes and says (`collectRosterWrites`, `reviewOutcome`), which answers
- * survive a refused Save (`carryReviewAnswers`), and which days get a row (`personSummary`). The `UNKNOWN|` /
+ * `chosen` default, what each review control does to it (`pressTick`, `skipRow` and their siblings), what one
+ * Save writes and says (`collectRosterWrites`, `reviewOutcome`), which answers survive a refused Save
+ * (`carryReviewAnswers`), which days get a row (`personSummary`), and whether leaving loses work (`unsavedWork`). The `UNKNOWN|` /
  * `RDW|` encodings are roster-cell-rules.js's, re-exported. Not the parse, the table's DOM
  * (roster-review-rows.js), the entry control, or any write. Pure and Firebase-free. Read first:
  * `.claude/rules/roster-import.md`.
@@ -13,7 +14,8 @@
  *   1. THE DEFAULT IS NEVER "WRITE IT" where anything is in doubt: a drifted member's rows, and every row of
  *      a read the breaker refused, start `chosen: false`; CONFLICT and UNREADABLE start `null`. Only DIFF and
  *      REMOVE_IMPORT are pre-ticked, never on 25/26 December (owner, 10 Nov 2026; `isChristmasClosureDate`).
- *   2. THE ALIGNMENT VERDICT IS TAKEN ONCE, HERE, because `chosen` is decided here.
+ *   2. THE ALIGNMENT VERDICT IS TAKEN ONCE, HERE, because `chosen` is decided here. The page draws its banner
+ *      from the same verdict (`alignmentOf`), never a second assessment.
  *   3. AN UNREADABLE CELL NEVER WRITES ITS SENTINEL, and every offered reading passes the same
  *      `normaliseCellValue` guards — picking must not bypass them (a Sunday AL, say).
  *   4. RDW-PARITY IS PART OF "COVERED", AND OF "MATCH": stored `shift 14:30-22:00` and incoming
@@ -24,10 +26,11 @@
  *      base change.
  */
 
-import { teamMembers, getBaseShift, isSunday, parseISODate } from './roster-data.js';
-import { shouldReplaceOverride, isContractedWorkOverride, contractEvidence, isBeforeMemberStart } from './override-utils.js';
-import { normaliseCellValue, RDW_PREFIX, isRdwEncoded, stripRdw, UNKNOWN_PREFIX, isUnknownEncoded, stripUnknown } from './roster-cell-rules.js';
-import { assessRosterAlignment } from './roster-alignment.js';
+import { getBaseShift, isSunday, parseISODate } from './roster-data.js';
+import { shouldReplaceOverride, isContractedWorkOverride, contractEvidence, isBeforeMemberStart, isRestShift } from './override-utils.js';
+import { normaliseCellValue, RDW_PREFIX, isRdwEncoded, stripRdw, UNKNOWN_PREFIX, isUnknownEncoded, stripUnknown,
+    normRest, isTimeRange, findTimeRange } from './roster-cell-rules.js';
+import { assessRosterAlignment, memberOnReview } from './roster-alignment.js';
 import { isChristmasClosureDate } from './christmas-leave.js';
 
 /** Why the app's own rules rewrote what the roster printed (`normaliseCellValue`), or null.
@@ -70,6 +73,22 @@ export const CHRISTMAS_NOTE = 'Not selected — the app’s Christmas leave deci
  * for the renderer and the tests.
  */
 export { RDW_PREFIX, isRdwEncoded, stripRdw, UNKNOWN_PREFIX, isUnknownEncoded, stripUnknown };
+
+/** The read's alignment verdict, kept beside the states it decided (rule 2) — see `alignmentOf`.
+ *  @type {WeakMap<Map<string, CellState>, ReturnType<typeof assessRosterAlignment>>} */
+const VERDICTS = new WeakMap();
+
+/**
+ * The alignment verdict `computeCellStates` took for these states — the one the page's stop banner and drift
+ * warnings are drawn from, so the words and the ticks cannot come from two assessments (rule 2). A Map that
+ * did not come from `computeCellStates` has none, and asking is a programming error.
+ * @param {Map<string, CellState>} states @returns {ReturnType<typeof assessRosterAlignment>}
+ */
+export function alignmentOf(states) {
+    const verdict = VERDICTS.get(states);
+    if (!verdict) throw new TypeError('alignmentOf: these states were not made by computeCellStates');
+    return verdict;
+}
 
 /**
  * The state of every (member, date) cell: a Map keyed "memberName|date" →
@@ -117,17 +136,25 @@ export function computeCellStates(parsedResult, existingOverrides) {
 
     // The alignment verdict is taken ONCE, here (rule 2). Rules and reasoning: roster-alignment.js.
     const alignment = assessRosterAlignment(parsedResult);
+    VERDICTS.set(states, alignment);
 
     for (const entry of parsedResult.parsed) {
-        // Only process names that exist in teamMembers (not hidden)
-        const member = teamMembers.find(m => m.name === entry.memberName && !m.hidden);
+        // Only names on the review: known to the roster, and not hidden.
+        const member = memberOnReview(entry.memberName);
         if (!member) continue;
         const drift = alignment.byMember.get(entry.memberName) || null;
         // A ROW NOBODY READ (a decided default): when every Monday-to-Saturday cell is a question, the
         // Sunday is one too — a blank Sunday must not pre-tick a rest day over a rostered or worked one.
+        // A ROW PARTLY READ (owner, 16 Dec 2026 — O1): when SOME weekday is a question, a Sunday rest day
+        // that would REMOVE WORK — a worked base Sunday, or worked Sunday a saved record holds — is a
+        // question too. It is the second-roster person the blank-cell rule was written for: one Saturday
+        // read, the rest blank, and the main sheet's import of their worked Sunday must not be pre-ticked
+        // away by a blank on a sheet that was never about them.
         const unread = (/** @type {string|undefined} */ v) => !v || v === 'RDW' || isUnknownEncoded(v);
         const weekdays = parsedResult.dates.filter((/** @type {string} */ d) => !isSunday(d));
-        const rowUnread = weekdays.length > 0 && weekdays.every((/** @type {string} */ d) => unread(entry.shifts?.[d]));
+        const unreadDays = weekdays.filter((/** @type {string} */ d) => unread(entry.shifts?.[d])).length;
+        const rowUnread = weekdays.length > 0 && unreadDays === weekdays.length;
+        const rowPartlyUnread = unreadDays > 0 && !rowUnread;
 
         for (const date of parsedResult.dates) {
             // A day the response does not carry is a QUESTION, not a rest day (the blank-cell rule); today's
@@ -137,11 +164,6 @@ export function computeCellStates(parsedResult, existingOverrides) {
             // which firestore.rules rejects, failing the WHOLE chunk — so it is an UNREADABLE row instead,
             // never written.
             if (parsedShift === 'RDW') parsedShift = 'UNKNOWN|RDW (no time on roster)';
-            if (rowUnread && isSunday(date) && !isUnknownEncoded(parsedShift)) {
-                const read = /** @type {Record<string, string>} */ ({ RD: 'rest day', OFF: 'rest day', SICK: 'Absent' })[parsedShift]
-                    ?? (isRdwEncoded(parsedShift) ? `RDW ${stripRdw(parsedShift)}` : parsedShift);
-                parsedShift = `${UNKNOWN_PREFIX}Sunday (${read}) — nothing else on this row was read; check the PDF`;
-            }
             const baseShift    = getBaseShift(member, parseISODate(date));
             const key          = `${entry.memberName}|${date}`;
             const existing     = overrideMap.get(key);
@@ -149,11 +171,13 @@ export function computeCellStates(parsedResult, existingOverrides) {
             // nothing is pre-ticked and nothing is asked; a manager can still tick a day on purpose.
             const christmas    = isChristmasClosureDate(date);
 
-            // A DAY BEFORE THE MEMBER STARTED IS NOT THEIRS TO RECORD. Anything the sheet printed there
-            // is SHOWN, as a GUARDED row naming the reason, and writes nothing; a rest day with nothing
-            // saved there is nothing to say (MATCH, not drawn).
+            // A DAY BEFORE THE MEMBER STARTED IS NOT THEIRS TO RECORD — checked BEFORE the Sunday questions
+            // below, so a starter's blank week does not turn into seven notices. Anything the sheet printed
+            // there is SHOWN, as a GUARDED row naming the reason, and writes nothing. With nothing saved there,
+            // a rest day — and a cell nobody read (O4, 16 Dec 2026: "⚠ check the PDF" above "so nothing is
+            // recorded" contradicted itself on one row) — is nothing to say (MATCH, not drawn).
             if (isBeforeMemberStart(member, parseISODate(date))) {
-                const nothingToSay = (parsedShift === 'RD' || parsedShift === 'OFF') && !existing;
+                const nothingToSay = (isRestShift(parsedShift) || isUnknownEncoded(parsedShift)) && !existing;
                 states.set(key, {
                     state: nothingToSay ? 'MATCH' : 'GUARDED', guarded: 'before-start',
                     date, christmas, parsedShift, displayShift: parsedShift, baseShift,
@@ -163,6 +187,18 @@ export function computeCellStates(parsedResult, existingOverrides) {
                     chosen: null, drift, rosterBlocked: alignment.blocked,
                 });
                 continue;
+            }
+
+            if (isSunday(date) && !isUnknownEncoded(parsedShift)) {
+                // A worked Sunday the rest day would take away: the base's, or one a saved record holds.
+                const removesWork = !isRestShift(baseShift) || (!!existing && !isRestShift(normRest(existing.value)));
+                if (rowUnread) {
+                    const read = /** @type {Record<string, string>} */ ({ RD: 'rest day', OFF: 'rest day', SICK: 'Absent' })[parsedShift]
+                        ?? (isRdwEncoded(parsedShift) ? `RDW ${stripRdw(parsedShift)}` : parsedShift);
+                    parsedShift = `${UNKNOWN_PREFIX}Sunday (${read}) — nothing else on this row was read; check the PDF`;
+                } else if (rowPartlyUnread && isRestShift(parsedShift) && removesWork) {
+                    parsedShift = `${UNKNOWN_PREFIX}Sunday (rest day) — part of this row wasn’t read; check the PDF`;
+                }
             }
 
             // Unreadable PDF value (see UNKNOWN_PREFIX): an UNREADABLE row, so a garbled real shift isn't
@@ -176,9 +212,7 @@ export function computeCellStates(parsedResult, existingOverrides) {
                 // A BARE 'RDW' IS NOT A READING ANYTHING CAN WRITE (firestore.rules refuses it, above).
                 // Beside a reading that carries a time it is "rest day worked, at that time"; with no
                 // time anywhere it is dropped.
-                const pairedTime = Array.isArray(cand)
-                    ? cand.map(v => String(v).match(/\d{2}:\d{2}-\d{2}:\d{2}/)?.[0]).find(Boolean) ?? null
-                    : null;
+                const pairedTime = Array.isArray(cand) ? cand.map(findTimeRange).find(Boolean) ?? null : null;
                 const readings = Array.isArray(cand)
                     ? cand.map(v => (v === 'RDW' ? (pairedTime ? `${RDW_PREFIX}${pairedTime}` : null) : v))
                           .filter(v => v != null)
@@ -248,7 +282,6 @@ export function computeCellStates(parsedResult, existingOverrides) {
             const { value: normParsed, display: normDisplay, guarded: normGuarded } = normaliseCellValue(parsedShift, baseShift, date);
             let displayValue = normDisplay;
             let guarded = normGuarded;
-            const normRest = /** @param {string} s */ s => (s === 'OFF' ? 'RD' : s);
             const normBase = normRest(baseShift);
             const isSun    = isSunday(date);   // still needed by the RDW-parity check below
 
@@ -258,7 +291,7 @@ export function computeCellStates(parsedResult, existingOverrides) {
             // count as COVERED (rule 4). Sundays are EXCLUDED: a worked Sunday is stored as rdw but
             // arrives as a plain time, so requiring flag equality would false-CONFLICT every Sunday.
             const rdwMatches = isSun
-                || !/^\d{1,2}:\d{2}-\d{1,2}:\d{2}$/.test(normParsed)
+                || !isTimeRange(normParsed)
                 || ((existing?.type === 'rdw') === isRdwEncoded(parsedShift));
             // …AND THE SAME HOLDS AGAINST THE BASE ROSTER: a base shift is never rest-day working, so a
             // weekday marked RDW at the base's own hours is a change. Sundays are exempt, as above.
@@ -366,8 +399,8 @@ export function computeCellStates(parsedResult, existingOverrides) {
                         ? !christmas && guarded !== 'christmas-spare' && guarded !== 'christmas-other' : null),
                 /** 25 or 26 December from 2026: unticked, asked nothing, and the row says why. */
                 christmas,
-                // 'chosen' for DIFF / REMOVE_IMPORT = true (approved) or false (skipped)
-                // 'chosen' for CONFLICT = 'manual' (default) or 'pdf'
+                // 'chosen' for DIFF / REMOVE_IMPORT = true (approved) or false (skipped); a CONFLICT starts on
+                // null, which keeps what is saved, exactly as 'manual' does — only 'pdf' writes (rule 1).
                 /** 'left'/'right' when THIS member's row looks a day out; null otherwise. */
                 drift,
                 /** True on every cell of a read the circuit breaker has refused. Per-cell on
@@ -493,20 +526,38 @@ export function guardedWrites(s, memberName, date) {
 
 /**
  * Is this answer a rest day on a day the base roster already rests? Then it is no record at all —
- * the collector writes nothing new there, and the entry control says so.
- * @param {string|null} value the value an answer would write @param {string} baseShift
+ * the collector writes nothing new there, and the entry control says so in those words.
+ * @param {string|null|undefined} value the value an answer would write @param {string} baseShift
  * @returns {boolean}
  */
 export function restOverRest(value, baseShift) {
-    return (value === 'RD' || value === 'OFF') && (baseShift === 'RD' || baseShift === 'OFF');
+    return typeof value === 'string' && isRestShift(value) && isRestShift(baseShift);
+}
+
+/**
+ * IS THIS ANSWER THE BASE ROSTER'S OWN DAY? Then it is no record at all (rule 5, owner 16 Dec 2026 — O2): a
+ * record equal to the base hides a later base change, and on every later upload it equals the PDF, so it is
+ * COVERED and never cleaned up. The same comparison as the MATCH state's — the rest day either way, the bare
+ * time, and a weekday Rest Day Working marker still counting as a change (rule 4) — and a rest day over a
+ * base rest day (`restOverRest`) is one case of it. Asked of every ANSWER: a picked or entered unreadable
+ * cell, and a conflict's "Use new roster".
+ * @param {string|null|undefined} value the value the answer would write (`display`, RDW marker kept)
+ * @param {string} baseShift @param {string} date ISO
+ * @returns {boolean}
+ */
+export function answerIsBase(value, baseShift, date) {
+    if (typeof value !== 'string') return false;
+    if (restOverRest(value, baseShift)) return true;
+    return normRest(isRdwEncoded(value) ? stripRdw(value) : value) === normRest(baseShift)
+        && (isSunday(date) || !isRdwEncoded(value));
 }
 
 /**
  * Everything one Save writes — pure, pinned by tests. A ticked DIFF, or a CONFLICT answered "Use new roster",
  * writes the value the row DISPLAYED (`displayShift`) — what was approved lands, and a raw SICK on a base
  * rest day cannot slip past the guard. A ticked REMOVE_IMPORT deletes the stale import. An UNREADABLE row
- * writes only once answered or a reading picked (a rest answer over a base rest day only clears,
- * `restOverRest`). GUARDED writes `guardedWrites`.
+ * writes only once answered or a reading picked. An answer equal to the base roster only clears what the day
+ * held (`answerIsBase`). GUARDED writes `guardedWrites`.
  * THE HARD GATE comes first: a breaker-refused cell writes nothing whatever `chosen` says. Unreachable from
  * today's UI (deleting it leaves the browser suite green); it guards a future renderer, "select all" or
  * Skip-all path.
@@ -526,20 +577,27 @@ export function collectRosterWrites(cellStates) {
         if (state.state === 'REMOVE_IMPORT' && state.chosen !== false) {
             toWrite.push({ memberName, date, value: null, baseShift: state.baseShift, replaceId: state.manualId, deleteOnly: true });
         }
+        // AN ANSWER EQUAL TO THE BASE IS NO RECORD (`answerIsBase`, rule 5): what the day held before is
+        // cleared instead, if anything, and nothing is written in its place.
+        const clearsInstead = (/** @type {string} */ value) => answerIsBase(value, state.baseShift, date);
+        const clear = () => (state.manualId
+            ? [{ memberName, date, value: null, baseShift: state.baseShift, replaceId: state.manualId, deleteOnly: true }] : []);
+        // Only an UNREADABLE row holds a reading's index or 'entered' in `chosen` — the state test is belt and
+        // braces (an equivalent mutant today), kept so a future state reusing either value cannot write here.
         const answer = state.state !== 'UNREADABLE' ? null
             : (state.chosen === 'entered' && state.entered) ? state.entered
             : (typeof state.chosen === 'number' && state.options?.[state.chosen]) || null;
-        if (answer && restOverRest(answer.display, state.baseShift)) {
-            // A REST DAY OVER A BASE REST DAY IS NO RECORD: written, it would mask a later base change
-            // (rule 5), so what the day held before is cleared instead, if anything.
-            if (state.manualId) toWrite.push({ memberName, date, value: null, baseShift: state.baseShift, replaceId: state.manualId, deleteOnly: true });
+        if (answer && clearsInstead(answer.display)) {
+            toWrite.push(...clear());
         } else if (answer) {
             // `swapped`: leave or an absence on a base rest day, answered "Swapped" in the entry control.
             toWrite.push({ memberName, date, value: answer.display, baseShift: state.baseShift, replaceId: state.manualId, swapped: !!answer.swapped, replacedFrom: replacedFromState(state) });
         }
         toWrite.push(...guardedWrites(state, memberName, date));
         if (state.state === 'CONFLICT' && state.chosen === 'pdf') {
-            toWrite.push({ memberName, date, value: state.displayShift ?? state.parsedShift, baseShift: state.baseShift, replaceId: state.manualId, replacedFrom: replacedFromState(state) });
+            const value = state.displayShift ?? state.parsedShift;
+            if (clearsInstead(value)) toWrite.push(...clear());
+            else toWrite.push({ memberName, date, value, baseShift: state.baseShift, replaceId: state.manualId, replacedFrom: replacedFromState(state) });
         }
     }
     for (const w of toWrite) w.alsoDelete = cellStates.get(`${w.memberName}|${w.date}`)?.otherRecordIds ?? [];
@@ -618,7 +676,8 @@ export function outcomeHtml(o) {
         ? `<p class="ro-hint">Ticked rows will save — tap a ✓ to skip that row.${
             o.anySuspect ? ' Rows flagged as possibly a day out start unticked; tick only what you have checked against the PDF.' : ''}</p>`
         : '';
-    return `<h4 class="ro-h">When you tap “Save changes”</h4>${lines.join('')}${hint}`;
+    // An h3: it sits straight under the card's h2 (axe heading-order; drawing audit B8 — it was an h4).
+    return `<h3 class="ro-h">When you tap “Save changes”</h3>${lines.join('')}${hint}`;
 }
 
 /** The states that get a row in the review: a change, a question, or a day the app declined to record.
@@ -739,4 +798,89 @@ export function carryReviewAnswers(answered, before, fresh, skipped = []) {
         }
     }
     return { states: fresh, changed };
+}
+
+// ── WHAT EACH REVIEW CONTROL DOES TO ITS ROW (ops audit D6, 16 Dec 2026) ─────────────────────────────
+// Rules, not painting — what Skip all takes back, what Restore hands back, that a refused read's tick is
+// inert — so they sit beside the state they change, where Node can test them. The page only paints.
+
+/** An empty, closed entry draft: what Skip, a picked reading and Skip all leave behind. @returns {EntryDraft} */
+const closedDraft = () => ({ type: null, from: '', to: '', open: false });
+
+/**
+ * A DIFF or REMOVE_IMPORT row's tick pressed. A REFUSED READ HAS NO PER-ROW OVERRIDE (a live tick is the escape
+ * hatch the breaker exists to close), so there the press changes nothing.
+ * @param {CellState} s @returns {boolean|null} whether the row is now ticked; null when nothing changed
+ */
+export function pressTick(s) {
+    if (s.rosterBlocked || (s.state !== 'DIFF' && s.state !== 'REMOVE_IMPORT')) return null;
+    s.chosen = s.chosen === false;
+    return s.chosen;
+}
+
+/**
+ * Skip all (`nowSkipped`) or Restore on one of a person's rows; returns the part of the row to repaint, or null.
+ *  · DIFF / REMOVE_IMPORT: Skip all keeps the tick the row HAD (`preSkip`), and Restore hands it back — a
+ *    drift-suspect row starts unticked and one the admin unticked stays so; re-ticking either is a silent save.
+ *  · CONFLICT: both cancel "Use new roster"; Restore does not re-pick it (O5, 16 Dec 2026: the safe direction).
+ *  · GUARDED: an ANSWERED rest day writes, so Skip all clears the answer, or the inert section would still be
+ *    written. Restore does not re-answer.
+ *  · UNREADABLE: SKIP ALL MUST SKIP THE ROW THE ADMIN WAS LEAST SURE ABOUT — the pick, the entry and its editor
+ *    go. Restore does not re-pick: there is no safe default, which is why the row starts on neither.
+ * @param {CellState} s @param {boolean} nowSkipped @returns {'tick'|'conflict'|'guarded'|'unreadable'|null}
+ */
+export function skipRow(s, nowSkipped) {
+    if (s.state === 'DIFF' || s.state === 'REMOVE_IMPORT') {
+        if (nowSkipped) s.preSkip = s.chosen !== false;
+        s.chosen = nowSkipped ? false : (s.preSkip ?? true);
+        return 'tick';
+    }
+    if (s.state === 'CONFLICT') { s.chosen = 'manual'; return 'conflict'; }
+    if (s.state === 'GUARDED' && nowSkipped && s.chosen != null) { s.chosen = null; return 'guarded'; }
+    if (s.state === 'UNREADABLE' && nowSkipped) { s.chosen = null; s.entered = null; s.draft = closedDraft(); return 'unreadable'; }
+    return null;
+}
+
+/** The rest-day question answered — only on a row that ASKS it (`swapQuestionApplies`).
+ *  @param {CellState} s @param {boolean} swapped @returns {boolean} whether the answer was taken */
+export function answerSwap(s, swapped) {
+    if (!swapQuestionApplies(s)) return false;
+    s.chosen = swapped ? 'swapped' : 'free';
+    return true;
+}
+
+/** A reading picked on an UNREADABLE row, or Skip. EITHER IS THE ANSWER, so the entry and its editor go: left
+ *  open, the editor said "this day will be saved" of a value Save no longer wrote.
+ *  @param {CellState} s @param {string} opt a reading's index, or 'skip' */
+export function pickReading(s, opt) {
+    s.chosen = opt === 'skip' ? null : Number(opt);
+    s.entered = null;
+    s.draft = closedDraft();
+}
+
+/** The entry editor opened or shut. SHUTTING IT KEEPS THE ENTRY — a disclosure must never discard a committed
+ *  value; only Skip or a reading un-chooses it. @param {CellState} s @returns {boolean} whether it is now open */
+export function toggleEntryOpen(s) {
+    const open = !s.draft?.open;
+    s.draft = { ...(s.draft || { type: null, from: '', to: '' }), open };
+    return open;
+}
+
+/** A CONFLICT answered; anything but 'pdf' keeps what is saved.
+ *  @param {CellState} s @param {string|undefined} pick the button's `data-pick` @returns {boolean} the new roster is used */
+export function pickConflict(s, pick) {
+    s.chosen = pick === 'pdf' ? 'pdf' : 'manual';
+    return s.chosen === 'pdf';
+}
+
+/**
+ * DOES LEAVING THIS REVIEW LOSE WORK? While Save would write anything, or an unreadable row holds an entry the
+ * admin has started — the page's sign-out, logo, drawer and unload questions (`rosterUploadBusy`). A refused
+ * read writes nothing and takes no entry, so it holds none.
+ * @param {Map<string, CellState>} states @returns {boolean}
+ */
+export function unsavedWork(states) {
+    if (collectRosterWrites(states).length) return true;
+    for (const st of states.values()) if (st.state === 'UNREADABLE' && !st.rosterBlocked && st.draft?.type) return true;
+    return false;
 }

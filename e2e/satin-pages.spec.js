@@ -20,7 +20,7 @@ import { deadSpace } from './satin-space.js';
 import { typeCensus } from './satin-type.js';
 import { legacyResidue } from './satin-residue.js';
 import { CONFIG } from '../roster-data.js';
-import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, stubUsageReads, stubPerfReads, sheetAction, clickDialogConfirm } from './helpers.js';
+import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, ROSTER_REVIEW_PARSE, stubUsageReads, stubPerfReads, sheetAction, clickDialogConfirm } from './helpers.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 // links-selector-app.js → WELCOME_KEY: past the first visit, whose ? panel opens by itself.
@@ -2354,7 +2354,9 @@ test('satin pages: no paper with nothing on it — every box round its content, 
 // and grey. Off, the page is today's and no Satin module loads.
 // A CHOSEN FILE IS A ROW (owner, 10 Dec 2026: "the file pickers in operations have never been styled by the app"). The phone's
 // own file chooser is the OS's; the app draws the button and, once a file is chosen, a list row — a 32px tile, the name,
-// a quiet line — where there was a bare grey line. The name is still the only text the page writes, and what is read aloud.
+// a quiet line — where there was a bare grey line. The name is the only text the live line holds, and what is read aloud:
+// the quiet line is the markup's own (`.huddle-filename-hint`, since the drawing audit of 16 Dec 2026 — CSS `content`
+// kept the words out of the page's wording checks), hidden from a screen reader as the drawn words were.
 test('satin pages: Operations — a chosen file is a row with its tile, the name the only words written', async ({ page }, info) => {
     onPhone(info);
     await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
@@ -2366,11 +2368,13 @@ test('satin pages: Operations — a chosen file is a row with its tile, the name
     const line = page.locator('#huddleFileName');
     await expect(line).toHaveText('Daily Huddle 8 Dec.pdf');
     const m = await line.evaluate(e => {
-        const cs = getComputedStyle(e), tile = getComputedStyle(e, '::before');
-        return { display: cs.display, size: cs.fontSize, weight: cs.fontWeight, tileW: tile.width, tileR: tile.borderTopLeftRadius, quiet: getComputedStyle(e, '::after').content };
+        const row = /** @type {Element} */ (e.parentElement), cs = getComputedStyle(e), tile = getComputedStyle(row, '::before');
+        const hint = /** @type {Element} */ (row.querySelector('.huddle-filename-hint'));
+        return { display: getComputedStyle(row).display, size: cs.fontSize, weight: cs.fontWeight, tileW: tile.width, tileR: tile.borderTopLeftRadius,
+            quiet: hint.textContent, quietSize: getComputedStyle(hint).fontSize, silent: hint.getAttribute('aria-hidden') };
     });
-    expect(m, 'the chosen file: a row, its name 14/600, a 32px tile on the 10px corner, a quiet line drawn silently')
-        .toMatchObject({ display: 'grid', size: '14px', weight: '600', tileW: '32px', tileR: '10px', quiet: '"Choose again to change it" / ""' });
+    expect(m, 'the chosen file: a row, its name 14/600, a 32px tile on the 10px corner, a quiet line a screen reader is not given')
+        .toMatchObject({ display: 'grid', size: '14px', weight: '600', tileW: '32px', tileR: '10px', quiet: 'Choose again to change it', quietSize: '12px', silent: 'true' });
 });
 
 test('satin pages: Operations wears it — its head, tile, labels and strip; its review in one decision colour; its controls still act', async ({ page }, info) => {
@@ -2445,7 +2449,11 @@ test('satin pages: Operations shows its meanings — review days wear their kind
     // 375px, the design width: at the test phone's 393 two answers fit side by side even at Satin's larger type.
     await page.setViewportSize({ width: 375, height: 812 });
     await seedSession(page, ADMIN);
-    await openRosterReview(page);
+    // A WHOLLY read week, so its Sunday rest day is a ticked change to Rest (16 Dec 2026). The shared fixture's row
+    // is partly read, and a partly read row's Sunday rest day over worked hours is now a question (owner, 16 Dec 2026;
+    // roster-import.md), so the fixture works its Sunday and had no day becoming Rest left to measure.
+    await openRosterReview(page, { ...ROSTER_REVIEW_PARSE, choices: {}, parsed: [{ memberName: 'G. Miller', shifts: { ...ROSTER_REVIEW_PARSE.parsed[0].shifts,
+        '2026-08-02': 'RD', '2026-08-05': '13:00-21:00', '2026-08-06': '13:00-21:00', '2026-08-07': '13:00-21:00' } }] });
     await expect(page.locator('body')).toHaveClass(/satinops/);
     // Four answers are two rows of two, not four rows: every track of answers lays out two columns at 375px.
     const columns = await page.locator('.roster-pick').filter({ visible: true }).evaluateAll(ps => ps.map(p => getComputedStyle(p).gridTemplateColumns.split(' ').length));

@@ -23,6 +23,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import {
     ROTATE_LINKS_URL, requestLinkRotation, describePreview, describeResult, checkFailure, runFailure,
+    initDocLinksCard, docLinksRequestInFlight,
 } from '../operations-doc-links.js';
 import { FETCH_TIMEOUT_CODE } from '../fetch-timeout.js';
 
@@ -393,5 +394,53 @@ describe('runFailure — "nothing was changed" only where the endpoint said so',
         const page = answered(404, '<html><head><title>404 Page not found</title></head><body>Not Found</body></html>');
         assert.equal(checkFailure(page), 'Couldn’t check the links: the server answered 404');
         assert.equal(runFailure(page), 'Couldn’t replace the links: the server answered 404. Nothing was changed.');
+    });
+});
+
+// ── AN UPDATE WAITS FOR THE ANSWER (an audit, 16 Dec 2026) ─────────────────────────────────────────
+// `docLinksRequestInFlight()` is what Operations holds an update's reload on (operations-app.js `_opsBusy`). Nothing
+// anywhere named it: a lost `_inFlight--` would hold every update reload for good after one Check, and a lost `++`
+// would let a release reload the page mid-run, under the only report of what the run did. Through the real card, with
+// a fake page and a fetch the test answers by hand.
+describe('initDocLinksCard — the page is busy exactly while an answer is out', () => {
+    /** A button, or the result box: what the card touches. @returns {any} */
+    const fakeEl = () => ({ disabled: false, hidden: false, className: '', textContent: '', children: /** @type {any[]} */ ([]),
+        listeners: /** @type {Function[]} */ ([]), append(/** @type {any} */ c) { this.children.push(c); },
+        addEventListener(/** @type {string} */ _ev, /** @type {Function} */ fn) { this.listeners.push(fn); },
+        fire() { return Promise.all(this.listeners.map(fn => fn())); } });
+
+    /** Wire the card; `answer` is what each request does. @param {(settle: { ok: (r: any) => void, fail: (e: any) => void }) => void} onRequest */
+    function wire(onRequest) {
+        const els = { docLinksCheckBtn: fakeEl(), docLinksReplaceBtn: fakeEl(), docLinksResult: fakeEl() };
+        const saved = globalThis.document;
+        globalThis.document = /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => /** @type {any} */ (els)[id] ?? null, createElement: fakeEl });
+        const fetchFn = /** @type {any} */ (() => new Promise((ok, fail) => onRequest({
+            ok: (r) => ok({ ok: true, json: async () => r, text: async () => '' }), fail })));
+        initDocLinksCard({ auth: { currentUser: { getIdTokenResult: async () => ({ token: 't' }) } }, askToConfirm: async () => true, fetchFn });
+        return { els, restore: () => { globalThis.document = saved; } };
+    }
+    const drain = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
+
+    test('true while a Check is out, false once it has answered — and false after one that threw', async () => {
+        /** @type {any} */ let settle;
+        const { els, restore } = wire(s => { settle = s; });
+        const warn = console.warn; console.warn = () => {};
+        try {
+            assert.equal(docLinksRequestInFlight(), false, 'premise: nothing out');
+            const checked = els.docLinksCheckBtn.fire();
+            await drain();
+            assert.equal(docLinksRequestInFlight(), true, 'an update could reload the page under the check');
+            settle.ok(report({ files: 2, linked: 2 }));
+            await checked;
+            assert.equal(docLinksRequestInFlight(), false, 'one Check held every update reload for good');
+            assert.equal(els.docLinksReplaceBtn.hidden, false, 'premise: Replace is offered');
+
+            const ran = els.docLinksReplaceBtn.fire();
+            await drain();
+            assert.equal(docLinksRequestInFlight(), true, 'a release would reload the page mid-run');
+            settle.fail(new TypeError('Failed to fetch'));
+            await ran;
+            assert.equal(docLinksRequestInFlight(), false, 'a run that threw left the page busy');
+        } finally { console.warn = warn; restore(); }
     });
 });

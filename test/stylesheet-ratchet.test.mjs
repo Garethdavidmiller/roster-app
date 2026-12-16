@@ -162,14 +162,17 @@ const CAPS = {
     // 2250 → 300 (4 Dec 2026, at 242), SPLIT, not cut: at 2,169 of 2,250, cut at its component borders with no rule
     // changed into the six files below, each capped by the rule (measured + 50, rounded up); the page links all six
     // in order (STYLESHEET_PARTS, scripts/app-pages.mjs). The one comment dropped said the file was all the page's CSS.
-    'operations.css':          300,   // the frame, the needs-attention strip, the Huddle upload card
-    'operations-roster.css':   500,   // the roster upload card
-    'operations-review.css':   350,   // the roster review's rows, the form inputs, the widths
-    'operations-accounts.css': 550,   // work email, account status, account setup, error log, reset requests
+    // All six brought DOWN (16 Dec 2026, the Operations drawing audit): 79 rules and 339 declarations that Satin's rules
+    // restated were deleted, each measured idle in every state and the page compared pixel for pixel before and after;
+    // measured + 50, rounded up (172, 364, 248, 367, 170 and 766 lines).
+    'operations.css':          250,   // the frame, the needs-attention strip, the Huddle upload card
+    'operations-roster.css':   450,   // the roster upload card
+    'operations-review.css':   300,   // the roster review's rows, the form inputs, the widths
+    'operations-accounts.css': 450,   // work email, account status, account setup, error log, reset requests
     'operations-leave.css':    250,   // the Annual Leave sheet card
     // Moved, not grown (SATIN_ONLY_PLAN.md 2.5, 13 Dec 2026): the page's last part brought Operations' Satin part home — the
     // 368 lines of operations-satin.css, which is deleted — at its end, so the cascade is the one it had. 922, + 50, rounded up.
-    'operations-reports.css':  1000,  // Usage and App Speed, the touch targets, then Operations' Satin rules
+    'operations-reports.css':   850,  // Usage and App Speed, the attention strip's place, then Operations' Satin rules
     // 2100 → 1950 on 8 Nov 2026, brought DOWN (2,099 measured lines to 1,891): changelog comments cut
     // to their reasons, and rules that shared.css's `.hidden` or an identical twin already set.
     // 1950 → 1925 (24 Nov 2026, at 1,890): the refusal card's parts moved to shared.css (`.role-card`), Admin's too.

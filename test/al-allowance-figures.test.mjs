@@ -355,6 +355,8 @@ describe('the leave sheet offers a figure that differs, and plans it', () => {
         assert.deepEqual(landedAllowances({ plans: [plan], allowanceRows: landed, savedBy: 'C. Admin', attempted }), [DISPATCHER.name]);
         assert.deepEqual(landedAllowances({ plans: [plan], allowanceRows: landed, savedBy: 'C. Admin', attempted: new Map() }), [], 'never tried, never landed');
         assert.deepEqual(landedAllowances({ plans: [plan], allowanceRows: [{ ...landed[0], setBy: 'D. Admin' }], savedBy: 'C. Admin', attempted }), []);
+        // A figure from anything but a leave sheet is not this Save's (the rules force the source, so this is the layer behind them).
+        assert.deepEqual(landedAllowances({ plans: [plan], allowanceRows: [{ ...landed[0], source: 'manual' }], savedBy: 'C. Admin', attempted }), []);
         const lists = logLists({ after: [], plans: [plan], recordsByName: new Map(), savedBy: 'C. Admin', uploadId: 'u1', attempted, allowanceRows: landed });
         assert.deepEqual(lists.allowances, [`${DISPATCHER.name}|2026|23|24`]);
         assert.equal(changedDays(lists), 1, 'a Save that only set an allowance has an Undo');

@@ -46,6 +46,22 @@ export const UNKNOWN_PREFIX   = 'UNKNOWN|';
 export const isUnknownEncoded = /** @param {unknown} v */ v => typeof v === 'string' && v.startsWith(UNKNOWN_PREFIX);
 export const stripUnknown     = /** @param {any} v */ v => v.slice(UNKNOWN_PREFIX.length);
 
+// ── TWO SMALL READINGS EVERY IMPORT MODULE MAKES, WRITTEN ONCE ──────────────────────────────────
+// Each was written three to five times across the import, in two spellings of the time test, which is
+// how one of them comes to disagree with the rest (ops audit, 16 Dec 2026).
+
+/** A bilingual roster's `OFF` is a rest day like `RD`; everything else is itself. The form every
+ *  comparison of a rest day uses. @param {string} v @returns {string} */
+export const normRest = v => (v === 'OFF' ? 'RD' : v);
+
+/** A worked time range, `HH:MM-HH:MM` — a one-digit hour accepted, as a hand-made record may hold one. */
+const TIME_RANGE_RE = /^\d{1,2}:\d{2}-\d{1,2}:\d{2}$/;
+/** Is this value exactly a worked time range? @param {unknown} v @returns {boolean} */
+export const isTimeRange = v => typeof v === 'string' && TIME_RANGE_RE.test(v);
+/** The first worked time range written anywhere in a reading ("RDW 14:30-22:00 or Absent"), or null.
+ *  @param {unknown} v @returns {string|null} */
+export const findTimeRange = v => String(v).match(/\d{1,2}:\d{2}-\d{1,2}:\d{2}/)?.[0] ?? null;
+
 /**
  * Normalise one parsed cell value into the pair the review table compares and saves — for a parsed cell and
  * for a picked reading alike, so both pass exactly the same guards (header).
@@ -65,9 +81,8 @@ export const stripUnknown     = /** @param {any} v */ v => v.slice(UNKNOWN_PREFI
  * stored plain-time docs (so re-imports don't churn), while the marked form is what gets SAVED — without it a
  * weekday rest-day-worked import writes {type:'shift'} and the overtime is lost from both the calendar badge
  * and paycalc's RDW pre-fill.
- * @param {string} rawShift  parsed value, possibly "RDW|HH:MM-HH:MM"
- * @param {string} baseShift the member's base roster value for that date
- * @param {string} date      "YYYY-MM-DD"
+ *
+ * Two more guards, for 25 and 26 December:
  *  · CHRISTMAS DAY AND BOXING DAY ARE NEVER SPARE DAYS (owner, 19 Nov 2026), even in a spare week.
  *    A SPARE printed on either is rewritten to `RD` and reported as `christmas-spare`, and the review
  *    treats that like a Sunday training day: shown, and nothing written (`computeCellStates`).
@@ -77,6 +92,9 @@ export const stripUnknown     = /** @param {any} v */ v => v.slice(UNKNOWN_PREFI
  *    (review, 21 Nov 2026 — it used to be recorded). Times or not: an Other day is not a value the two
  *    days may hold, and turning it into worked hours is a judgement the review leaves to the admin.
  *
+ * @param {string} rawShift  parsed value, possibly "RDW|HH:MM-HH:MM"
+ * @param {string} baseShift the member's base roster value for that date
+ * @param {string} date      "YYYY-MM-DD"
  * @returns {{ value: string, display: string, guarded: 'sunday'|'sunday-other'|'rest-day'|'christmas-spare'|'christmas-other'|null }}
  *
  * `guarded` NAMES THE GUARD THAT CHANGED THE VALUE, and exists so the review can say so (v23.97).
@@ -103,7 +121,6 @@ export function normaliseCellValue(rawShift, baseShift, date) {
     // Christmas reason wins over the Sunday one.
     const christmasOther = isOtherValue(parsedValue) && isChristmasRD(parseISODate(date));
     const sundaySafe  = (christmasSpare || christmasOther) ? 'RD' : sundaySafe0;
-    const normRest = /** @param {any} s */ s => (s === 'OFF' ? 'RD' : s);
     const restSafe = ((normRest(sundaySafe) === 'SICK' || (normRest(sundaySafe) === 'AL' && isChristmasRD(parseISODate(date))))
         && normRest(baseShift) === 'RD') ? 'RD' : sundaySafe;
     // The Sunday guard REFUSED the value only where it made it a rest day. A timed Other day it
@@ -161,8 +178,7 @@ export function shiftValueToOverrideType(value, date = null) {
     // Sunday is always uncontracted — any shift worked on a Sunday is an RDW.
     // For all other days, only classify as RDW when the AI explicitly flagged it above.
     // Staff may swap rest/working days with permission without it being an RDW.
-    const isTime = /^\d{2}:\d{2}-\d{2}:\d{2}$/.test(value);
-    if (isTime && isSun) return 'rdw';
+    if (isTimeRange(value) && isSun) return 'rdw';
     // Spare week receiving its actual allocation — semantically distinct from overtime
     return 'shift';
 }
@@ -178,6 +194,9 @@ export function shiftValueToOverrideType(value, date = null) {
  * @returns {boolean}
  */
 export function isZeroLengthRange(value) {
-    const m = String(value).replace(/^RDW\|/, '').match(/^(\d{2}):(\d{2})-(\d{2}):(\d{2})$/);
-    return !!m && m[1] === m[3] && m[2] === m[4];
+    const range = String(value).replace(/^RDW\|/, '');
+    if (!isTimeRange(range)) return false;
+    // Compared as minutes, so a one-digit hour on one side ("6:00-06:00") is the same clock time.
+    const [from, to] = range.split('-').map(t => { const [h, m] = t.split(':'); return Number(h) * 60 + Number(m); });
+    return from === to;
 }

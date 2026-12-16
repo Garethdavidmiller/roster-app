@@ -1291,7 +1291,10 @@ test('Operations: an update waits for the Annual Leave sheet card; a notificatio
     assert.match(reg.beforeReload ?? '', /alSheetBusy\(\)/, 'the update reload no longer waits for the leave sheet card');
     assert.match(reg.isBusy ?? '', /alSheetUnsaved\(\)/, 'a notification tap no longer asks about the card’s unsaved answers');
     assert.doesNotMatch(reg.isBusy ?? '', /alSheetBusy/, 'a notification tap is held by an answer merely on screen again');
-    assert.match(src, /beforeSignOut:\s*askBeforeSignOut\(alSheetUnsaved\)/, 'sign-out no longer asks about the card’s unsaved answers');
+    // Sign-out asks the page's ONE question, which covers this card's answers and roster work alike (Operations
+    // audit, 16 Dec 2026); test/operations-app.test.mjs drives each way off the page through it.
+    assert.match(src, /beforeSignOut:\s*askBeforeSignOut\(workUnsaved\)/, 'sign-out no longer asks the page’s one question about unsaved work');
+    assert.match(src, /function workUnsaved\(\)\s*\{\s*return alSheetUnsaved\(\) \|\| rosterUploadBusy\(\);/, 'sign-out no longer asks about the card’s unsaved answers');
 });
 
 // ── A MESSAGE BOX THAT HIDES WHILE EMPTY IS NEVER ITS OWN LIVE REGION (review, 11 Nov 2026) ──────────

@@ -21,6 +21,7 @@ import {
     answeredNoWords, removalNote, ROSTER_WEEK_ASKED,
     SAVE_WORDS, questionWords, confirmWords, afterWords, stillDiffersWords, unansweredWords, saveButtonWords, savingWords,
     refusalWords, receiptWords, lastSaveWords, undoConfirmWords, undoneWords, leftFreeWords, absenceQuestionWords, keptAbsenceWords,
+    saveReceipt,
 } from '../al-leave-words.js';
 import { FOUND_IN, NOT_IMPORTED_REASONS } from '../al-leave-file.js';
 import { DAY_STATES, NEEDS_A_LOOK, COUNT_KEYS, REMOVAL_VERDICTS } from '../al-leave-compare.js';
@@ -436,6 +437,67 @@ test('the receipt: what was saved, for whom nothing was — and never "nothing" 
         `Some of E. Example’s days were saved, but ${dayLabel('2026-03-04')}, ${dayLabel('2026-03-05')} changed after the check and were left as they are. Look at them again below.`]);
     assert.match(receiptWords({ days: 2, people: 1, refused: both, landedFor: new Set(['E. Example']) })[1], /^Nothing was saved for D\. Placeholder:/,
         'only the people the read shows saved for');
+});
+
+test('a day answered "Rest day — nothing recorded" that already holds leave is never said to stay a rest day before the Save (audit, 16 Dec 2026)', () => {
+    const [a, b] = ['2026-03-07', '2026-03-14'];
+    assert.equal(answeredNoWords({ leftFree: [a], leftFreeHeld: [a] }),
+        `As answered, nothing will be written for this day: the leave on ${dayLabel(a)} stays, costing nothing.`);
+    assert.equal(answeredNoWords({ leftFree: [a, b], leftFreeHeld: [b] }),
+        `As answered, nothing will be written for these days: ${dayLabel(a)} stays a rest day; the leave on ${dayLabel(b)} stays, costing nothing.`);
+    assert.equal(answeredNoWords({ leftFreeHeld: [a] }), '', 'only a day answered "rest day" is named');
+});
+
+/** A planned person, the shape al-leave-plan.js returns, with only what the receipt reads. @param {Record<string, any>} [o] @returns {any} */
+const planned = (o = {}) => ({ name: 'Q. Example', writes: [{ kind: 'add', date: '2026-03-03' }], allowance: null, leftFree: [], leftFreeHeld: [],
+    keptAbsence: [], keptShift: [], keptReplaced: [], ...o });
+/** saveReceipt with a Save's outcome as it most often is: one person, nothing refused. @param {Record<string, any>} o */
+const receipt = (o) => saveReceipt({ plans: [planned()], saved: new Map(), setNames: [], refused: new Map(), allowancesRefused: [],
+    stopped: null, partial: false, readBack: true, sentNothing: false, ...o });
+
+test('A SAVE THAT SENT NOTHING SAYS SO ONCE, and never "part way" (audit, 16 Dec 2026)', () => {
+    // Failed before it sent anything: one line, which says nothing was saved — not "Nothing was saved." and then
+    // "The Save stopped part way. Check again to see what was saved…", of a Save that stopped at no part.
+    assert.deepEqual(receipt({ stopped: 'failed', readBack: false, sentNothing: true }).lines, [SAVE_WORDS.failedBeforeSending]);
+    assert.deepEqual(receipt({ stopped: 'not-started', readBack: false, sentNothing: true }).lines, [SAVE_WORDS.notStarted],
+        'its own line already says nothing was saved: not twice');
+    assert.deepEqual(receipt({ stopped: 'offline', readBack: false, sentNothing: true }).lines, ['Nothing was saved.', SAVE_WORDS.offlineNow]);
+    assert.deepEqual(receipt({ stopped: 'unconfirmed', readBack: false, sentNothing: true, unconfirmedLine: 'Reload the page.' }).lines,
+        ['Nothing was saved.', 'Reload the page.']);
+    assert.deepEqual(receipt({ stopped: 'unconfirmed', readBack: false, sentNothing: true }).lines, [SAVE_WORDS.failedBeforeSending]);
+    for (const o of [{ stopped: 'failed' }, { stopped: 'not-started' }, { stopped: 'offline' }]) {
+        const r = receipt({ ...o, readBack: false, sentNothing: true });
+        assert.equal(r.tone, 'err');
+        assert.equal(r.lines.filter(l => /nothing was saved/i.test(l)).length, 1, `${o.stopped}: said once`);
+        assert.ok(!r.lines.some(l => /part way/.test(l)), `${o.stopped}: never "part way"`);
+    }
+    for (const line of [SAVE_WORDS.failedBeforeSending, SAVE_WORDS.dayChanged]) {
+        assert.doesNotMatch(line, /!|'|\bthe admin\b|\boverride\b|\bsick/i, line);
+    }
+});
+
+test('the rest of the receipt: a stop after something was sent, a Save read back whole, and the days left as answered', () => {
+    // Stopped where its writes may have landed, unread since: no "nothing", the reason alone.
+    assert.deepEqual(receipt({ stopped: 'failed', partial: true, readBack: false }).lines, [SAVE_WORDS.failed]);
+    assert.deepEqual(receipt({ stopped: 'offline', partial: true, readBack: false }).lines, [SAVE_WORDS.lost]);
+    // Read back whole: it did not stop part way, whatever the Save reported.
+    const whole = receipt({ stopped: 'offline', partial: true, saved: new Map([['Q. Example', ['2026-03-03']]]) });
+    assert.deepEqual(whole, { lines: ['Saved 1 day for 1 person.'], tone: 'ok' });
+    assert.equal(receipt({ saved: new Map([['Q. Example', ['2026-03-03']]]), refused: new Map([['R. Example', ['2026-03-04']]]) }).tone, 'err');
+    // The days left as answered, for each person the Save reached, in a fixed order, then the record's lines.
+    const reached = saveReceipt({ plans: [planned({ leftFree: ['2026-03-07', '2026-03-14'], leftFreeHeld: ['2026-03-14'], keptAbsence: ['2026-03-10'],
+        keptShift: ['2026-03-11'], keptReplaced: ['2026-03-12'] }), planned({ name: 'S. Example', leftFree: ['2026-03-21'] })],
+        saved: new Map([['Q. Example', ['2026-03-03']]]), setNames: [], refused: new Map(), allowancesRefused: [], stopped: null, partial: false,
+        readBack: true, sentNothing: false, logLines: [SAVE_WORDS.recorded] });
+    assert.deepEqual(reached.lines, ['Saved 1 day for 1 person.',
+        leftFreeWords('Q. Example', [{ date: '2026-03-07', held: false }, { date: '2026-03-14', held: true }]),
+        keptAbsenceWords('Q. Example', ['2026-03-10']), keptShiftWords('Q. Example', ['2026-03-11']), keptReplacedWords('Q. Example', ['2026-03-12']),
+        SAVE_WORDS.recorded], 'S. Example was not reached: their day is not named');
+    // An allowance set, named with what the app had.
+    const allowance = { year: 2026, old: null, next: 30, app: 32, reason: 'other', lieu: 0, fileDigest: 'x', setBy: 'A. Clerkson' };
+    assert.deepEqual(saveReceipt({ plans: [planned({ writes: [], allowance })], saved: new Map(), setNames: ['Q. Example'], refused: new Map(),
+        allowancesRefused: [], stopped: null, partial: false, readBack: true, sentNothing: false }).lines,
+    ['Set Q. Example’s 2026 allowance to 30, the sheet’s figure (the app had 32).']);
 });
 
 test('a day answered "Rest day — nothing recorded" is named in the receipt: a Save never does nothing silently', () => {

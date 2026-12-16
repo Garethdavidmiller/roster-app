@@ -68,7 +68,13 @@ export const LEAVE_FILE_VERSION = 3;
 const VERSIONS_READ = Object.freeze([1, 2, 3]);
 /** How old the clerks' copy may be before the card warns that it needs a fresh one (owner, 14 Nov 2026). */
 export const LEAVE_FILE_MAX_AGE_DAYS = 14;
-/** The real 2026 file is about 200 KB; a file ten times that is not one. */
+/**
+ * The real 2026 file is about 200 KB; a file ten times that is not one. Measured two ways, on purpose: the
+ * card refuses a chosen file by its size in BYTES before reading it (`File.size`, operations-al-sheet.js),
+ * and `readLeaveFile` refuses text longer than this many CHARACTERS (UTF-16 code units — pasted text has no
+ * byte size). A file is never fewer bytes than characters, so a file the card lets through always passes
+ * here; only pasted text with many accented letters can be a little over in bytes and still be read.
+ */
 export const LEAVE_FILE_MAX_BYTES = 2_000_000;
 
 export const GRADES = Object.freeze(['CEA', 'CES', 'DISP']);

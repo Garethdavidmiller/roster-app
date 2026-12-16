@@ -8,10 +8,12 @@
  * ── THE DAYS IT WRITES, AND THE ONES IT NEVER DOES ── From the comparison (al-leave-compare.js), adding only
  * what is specific to a Save:
  *   not-in-app    ADD leave, for a person the admin has confirmed
- *   rest-day      ASKED, as the Admin leave card asks: "swapped" adds leave that costs a day,
- *                 "free" writes nothing and is named on the receipt, unanswered writes nothing
- *   free-in-app   asked only where Admin asks (`swapQuestion`): "swapped" rewrites the leave with the
- *                 swap recorded, so it costs a day; otherwise nothing
+ *   rest-day      ASKED "was it a swapped working day?" where the swap rule asks it (`swapQuestion`, from
+ *                 `swapDecisionDates`, al-swapped-days.js — the uploader keeps the question the range card
+ *                 and the week grid no longer put): "swapped" adds leave that costs a day, "free" writes
+ *                 nothing and is named on the receipt, unanswered writes nothing
+ *   free-in-app   asked by the same rule (`swapQuestion`): "swapped" rewrites the leave with the swap
+ *                 recorded, so it costs a day; "free" leaves the leave as it is (`leftFreeHeld`); otherwise nothing
  *   differs/absence (`absenceQuestion`; owner, 29 Nov 2026) — ASKED "was it leave?": "leave" writes leave over the
  *                 absence ('add-over-absence') as Admin's card does — replacing it and its manual copies, carrying
  *                 `replacedType` from `nextReplacedType` (a swapped shift underneath is kept) — logged in `fromAbsence`
@@ -65,8 +67,8 @@ import { isChristmasClosureDate } from './christmas-leave.js';
 import { LEAVE_FILE_MAX_AGE_DAYS, leaveFileAgeDays } from './al-leave-file.js';
 
 /**
- * The oldest year whose sheet may still be saved: last year's — the year whose logs every Save keeps
- * (al-leave-save.js → `pruneUploadLogs`). @param {string} todayStr
+ * The oldest year whose sheet may still be saved: last year's, whose sheet runs into this January. The logs
+ * its check reads are kept by every Save (al-leave-log.js → `oldestKeptLogYear`). @param {string} todayStr
  */
 export const oldestSaveableYear = todayStr => Number(todayStr.slice(0, 4)) - 1;
 
@@ -81,9 +83,10 @@ export const REPLACED_ANSWERS = Object.freeze(['remove', 'keep']);
 /** The answers each KIND of question takes (`questionKinds`): an answer is only ever one of its own kind's. */
 export const ANSWERS_BY_KIND = Object.freeze({ swap: ANSWERS, absence: ABSENCE_ANSWERS, shift: SHIFT_ANSWERS, replaced: REPLACED_ANSWERS });
 
-const LEAVE = 'annual_leave';
-/** A worked shift's override type. */
-const SHIFT = 'shift';
+/** The override type a Save writes: leave — a data value, shared with al-leave-log.js. */
+export const LEAVE_TYPE = 'annual_leave';
+/** A worked shift's override type, shared with al-leave-log.js. */
+export const SHIFT_TYPE = 'shift';
 
 /**
  * A day's key across the planner and in an upload log — the override cache key's form.
@@ -105,7 +108,7 @@ export function parseDayKey(key) {
  * @param {string} date @returns {boolean}
  */
 export function writableDate(date) {
-    return !(isSunday(date) && isForbiddenOnSunday(LEAVE)) && !isChristmasClosureDate(date);
+    return !(isSunday(date) && isForbiddenOnSunday(LEAVE_TYPE)) && !isChristmasClosureDate(date);
 }
 
 /**
@@ -133,7 +136,7 @@ export const removableDate = date => writableDate(date) && !isChristmasOrBoxingD
  *   the `replacedType` of the winning leave row it deletes, or null — what `removedReplaced` logs.
  *   `shiftValue`, on an 'add-over-shift' only: the value of the shift it replaces — what `fromShift` logs.
  *   A 'reshift' is an Undo's alone: the shift put back over the Save's leave
- * @typedef {{ name: string, confirmed: boolean, writes: PlannedWrite[], leftFree: string[], keptAbsence: string[],
+ * @typedef {{ name: string, confirmed: boolean, writes: PlannedWrite[], leftFree: string[], leftFreeHeld: string[], keptAbsence: string[],
  *             unanswered: string[], removedSince: string[], questions: string[], removing: string[],
  *             removingReplaced: string[], keptReplaced: string[], keptShift: string[], changedSince: string[],
  *             allowance: AllowanceWrite|null }} PersonPlan
@@ -142,7 +145,8 @@ export const removableDate = date => writableDate(date) && !isChristmasOrBoxingD
  *   the allowance a confirmed Save sets (header): `old` the figure stored at the check (null: none), `next` the
  *   sheet's, `app` the app's contract figure at the check; null unless `confirmed`
  *   `writes` is empty unless `confirmed`; the date lists are the person's, confirmed or not —
- *   `keptAbsence` the days answered "absence"; `unanswered` every question not yet answered, of any
+ *   `leftFree` the days answered "free", and `leftFreeHeld` those of them that already hold leave, which
+ *   stays; `keptAbsence` the days answered "absence"; `unanswered` every question not yet answered, of any
  *   kind; `removing` the app-only days a confirmed Save would remove, and `removingReplaced` those of
  *   them recorded over a swapped or changed day, answered "remove"; `keptReplaced` those answered "keep";
  *   `keptShift` the days answered "shift"; `changedSince` the sheet days an earlier Save brought into line
@@ -150,8 +154,8 @@ export const removableDate = date => writableDate(date) && !isChristmasOrBoxingD
  */
 
 /**
- * The questions a person's days raise: every date where Admin would ask "was it a swapped working
- * day?" and an answer could still change what is written — not a day removed in the app since — and
+ * The questions a person's days raise: every date the swap rule asks "was it a swapped working day?" of
+ * (`swapQuestion`, header) and an answer could still change what is written — not a day removed in the app since — and
  * every sheet leave day over an absence the Calendar draws: "was it leave?" (header). One date, one
  * question: the day's own flags say which (`isAbsenceQuestion`). Then every day of app-only leave
  * recorded over a swapped or changed day: "remove this leave?" (`isReplacedQuestion`) — never one of
@@ -242,7 +246,7 @@ export function planPerson({ person, records, answers = new Map(), confirmed = f
     const name = person.name;
     const mine = (records || []).filter(r => r && r.memberName === name && typeof r.date === 'string');
     /** @type {PersonPlan} */
-    const plan = { name, confirmed, writes: [], leftFree: [], keptAbsence: [], unanswered: [], removedSince: [], questions: questionsFor(person, protectedKeys),
+    const plan = { name, confirmed, writes: [], leftFree: [], leftFreeHeld: [], keptAbsence: [], unanswered: [], removedSince: [], questions: questionsFor(person, protectedKeys),
         removing: [], removingReplaced: [], keptReplaced: [], keptShift: [], changedSince: [], allowance: null };
     // The allowance (header): set with the person's days, and only where the comparison says it can be.
     const a = person.allowanceSet;
@@ -273,8 +277,11 @@ export function planPerson({ person, records, answers = new Map(), confirmed = f
         } else if ((d.state === 'rest-day' || d.state === 'free-in-app') && d.swapQuestion) {
             const answer = answers.get(d.date);
             if (answer === 'swapped') kind = d.state === 'rest-day' ? 'add-swapped' : 'swap';
-            else if (answer === 'free') plan.leftFree.push(d.date);
-            else plan.unanswered.push(d.date);
+            else if (answer === 'free') {
+                plan.leftFree.push(d.date);
+                // Answered "rest day" over leave already recorded: the leave stays, costing nothing (header).
+                if (d.state === 'free-in-app') plan.leftFreeHeld.push(d.date);
+            } else plan.unanswered.push(d.date);
         }
         if (kind && confirmed) plan.writes.push(writeFor({ kind, name, date: d.date, mine, leaveYear: leaveYears.get(d.date) ?? null, changedBy }));
     }
@@ -310,9 +317,9 @@ export function planPerson({ person, records, answers = new Map(), confirmed = f
 function removeFor({ name, date, mine }) {
     const onDay = mine.filter(r => r.date === date);
     const winner = winnersByDate(onDay, name).get(date) ?? null;
-    const replacedFrom = winner?.type === LEAVE && typeof winner.replacedType === 'string' && winner.replacedType ? winner.replacedType : null;
+    const replacedFrom = winner?.type === LEAVE_TYPE && typeof winner.replacedType === 'string' && winner.replacedType ? winner.replacedType : null;
     return { kind: 'remove', date, fixedId: manualOverrideId(name, date), shown: winner,
-        replaces: onDay.filter(r => r.type === LEAVE), fields: null, replacedFrom };
+        replaces: onDay.filter(r => r.type === LEAVE_TYPE), fields: null, replacedFrom };
 }
 
 /**
@@ -333,13 +340,13 @@ function writeFor({ kind, name, date, mine, leaveYear, changedBy }) {
         if (r.id === fixedId) continue;
         if (r === winner || (r.source ?? '') !== 'roster_import') replaces.set(r.id, r);
     }
-    const replacedType = kind === 'add' || kind === 'add-over-absence' || kind === 'add-over-shift' ? nextReplacedType(winner, LEAVE) : replacedTypeForSwap(winner, LEAVE);
-    const year = kind === 'swap' ? nextLeaveYear(winner, LEAVE, date)
-        : (isValidLeaveYear(date, leaveYear) ? leaveYear : nextLeaveYear(winner, LEAVE, date));
+    const replacedType = kind === 'add' || kind === 'add-over-absence' || kind === 'add-over-shift' ? nextReplacedType(winner, LEAVE_TYPE) : replacedTypeForSwap(winner, LEAVE_TYPE);
+    const year = kind === 'swap' ? nextLeaveYear(winner, LEAVE_TYPE, date)
+        : (isValidLeaveYear(date, leaveYear) ? leaveYear : nextLeaveYear(winner, LEAVE_TYPE, date));
     return { kind, date, fixedId, shown: atFixed ?? winner, replaces: [...replaces.values()],
-        fields: { memberName: name, date, type: LEAVE, value: 'AL', note: '', source: 'manual', changedBy,
+        fields: { memberName: name, date, type: LEAVE_TYPE, value: 'AL', note: '', source: 'manual', changedBy,
             replacedType: replacedType ?? null, leaveYear: year ?? null },
-        ...(kind === 'add-over-shift' ? { shiftValue: winner?.type === SHIFT ? String(winner.value ?? '') : null } : {}) };
+        ...(kind === 'add-over-shift' ? { shiftValue: winner?.type === SHIFT_TYPE ? String(winner.value ?? '') : null } : {}) };
 }
 
 /**
@@ -378,11 +385,13 @@ export function saveTotals(plans) {
  * (admin-al-projection.js) keeps them (`writtenRecord`), so the two agree: dropped, a swapped rest day would
  * read as free. The new records are stamped with the device's clock, as the page's own copies are, which
  * `shouldReplaceOverride` ranks newest.
+ * A REMOVAL TAKES ONLY ITS LEAVE ROWS (`replaces`): it writes nothing at its fixed id, so a record there that
+ * is not leave stays, as it does in the Save (al-leave-save.js) — the "after" figures must not drop it.
  * @param {any[]} records @param {PersonPlan} plan @param {Date} [now]
  * @returns {any[]}
  */
 export function recordsAfter(records, plan, now = new Date()) {
-    const gone = new Set(plan.writes.flatMap(w => [w.fixedId, ...w.replaces.map(r => r.id)]));
+    const gone = new Set(plan.writes.flatMap(w => [...(w.kind === 'remove' ? [] : [w.fixedId]), ...w.replaces.map(r => r.id)]));
     return [...(records || []).filter(r => !gone.has(r?.id)),
         ...plan.writes.filter(w => w.fields).map(w => ({ id: w.fixedId, ...w.fields, createdAt: now }))];
 }
@@ -390,7 +399,8 @@ export function recordsAfter(records, plan, now = new Date()) {
 /**
  * Why a Save of this file is refused before anything is written, or null when it may go ahead. Each
  * is a code the card puts into words; none quotes the file.
- *   · 'old-year'    — a sheet for a year before last (al-leave-log.js header: its log would not outlive its Save);
+ *   · 'old-year'    — a sheet for a year before last: the logs that protect its first January are no longer
+ *     kept (al-leave-log.js → `oldestKeptLogYear`);
  *   · 'age-unknown' — the file cannot say when the clerks last saved the workbook, so it cannot be
  *     ordered against another copy or aged;
  *   · 'too-old'     — older than the limit (decision 4, LEAVE_FILE_MAX_AGE_DAYS): get a fresh copy;

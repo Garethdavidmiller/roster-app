@@ -3,7 +3,9 @@
  * operations-al-sheet.js — the Annual Leave sheet card on operations.html: a leave file in, the app's own
  * records beside it, every difference on screen. Phases 1 and 2b of the annual leave uploader
  * (docs/DECISIONS.md → The annual leave uploader): it reads, compares and shows, and hands each person to the
- * Save (operations-al-save.js), which adds the leave the app is missing for the people the admin confirms.
+ * Save (operations-al-save.js), which, for the people the admin confirms, adds the leave the app is missing,
+ * removes leave the sheet lacks, writes leave over an absence or a shift answered "leave", and sets an
+ * allowance that differs (al-leave-plan.js header).
  *
  * The file is made in a SESSION from the clerks' workbook (scripts/make-leave-file.mjs) and checked here by
  * the same module that made it (al-leave-file.js), so a file edited by hand is refused by its seal. Each day
@@ -52,8 +54,9 @@
  * anything the Save would write is unsaved — on screen or waiting off it for the next check
  * (operations-al-save.js) — and Operations holds an update's reload on it (operations-app.js): forty people's
  * differences are a long read, and a reload half way through takes them away with no word. `alSheetUnsaved()`
- * is narrower — a tick or a "Use a leave day" answer not yet saved, or a Save or an Undo running — and it is
- * what a notification tap, a drawer link, the header logo, sign-out and closing the tab ask about: a check
+ * is narrower — a tick, or an answer that writes ("Use a leave day", "Yes, leave", "Yes, remove it"), not yet
+ * saved, or a Save or an Undo running — and it is what a notification tap, a drawer link, the header logo,
+ * sign-out and closing the tab ask about (operations-app.js wires the question, once for the page): a check
  * saves nothing, so asking about one would be untrue. While a Save or an Undo runs every control is locked,
  * so no new input can start a check under it.
  *
@@ -67,8 +70,7 @@ import { londonDate } from './date-format.js';
 import { readMemberRecords, readUploadLogs, CACHED_READ } from './al-leave-save.js';
 import { readAllowanceRows, ALLOWANCES_CACHED } from './al-allowance-read.js';
 import { setAllowanceFigures, ALLOWANCE_YEARS } from './al-allowance-figures.js';
-import { createReview, finishPendingLog, alSaveUnsaved, forgetReview } from './operations-al-save.js';
-import { warnOnUnload, askBeforeLeavingByDrawer } from './page-session.js';
+import { createReview, finishPendingLog, alSaveUnsaved, forgetReview, el } from './operations-al-save.js';
 import { confirmDialog } from './overlay.js';
 import { readLeaveFile, describeRefusal, leaveFileAgeDays, LEAVE_FILE_MAX_AGE_DAYS, LEAVE_FILE_MAX_BYTES } from './al-leave-file.js';
 import { compareLeaveFile, leaveRecordability, NEEDS_A_LOOK } from './al-leave-compare.js';
@@ -94,14 +96,6 @@ export function alSheetBusy() {
 
 /** True while answers or confirmations are unsaved, or a Save or an Undo runs — what leaving the page asks about. */
 export const alSheetUnsaved = alSaveUnsaved;
-
-/** @param {string} tag @param {string} [cls] @param {string} [text] */
-function el(tag, cls, text) {
-    const n = document.createElement(tag);
-    if (cls) n.className = cls;
-    if (text !== undefined) n.textContent = text;
-    return n;
-}
 
 /**
  * Wire the card. Every element is looked up by id; a page without the card is left alone.
@@ -149,9 +143,9 @@ export function initAlSheetCard(opts = {}) {
         fileName.textContent = '';
         fileName.classList.remove('visible');
     };
-    // Unsaved answers ask before the page is left — a phone never shows the browser's own question.
-    warnOnUnload(alSaveUnsaved);
-    askBeforeLeavingByDrawer(alSaveUnsaved);
+    // Unsaved answers ask before the page is left — a phone never shows the browser's own question — through
+    // `alSheetUnsaved`, which operations-app.js asks ONCE for the whole page, with the roster upload's own: wired
+    // here as well, a drawer link opened two dialogs (audit, 16 Dec 2026).
 
     // The most recent of the two ways in wins: picking a file empties the paste box, and typing
     // in the paste box lets go of the file, so the Check button never reads one while showing the other.
@@ -291,6 +285,8 @@ export function initAlSheetCard(opts = {}) {
             await check(text, { receipt, tone, records });
             feedback.focus();
         },
+        // London's day now: the Save asks the copy's age again when it is pressed (operations-al-save.js → `runSave`).
+        today,
     };
 
     checkBtn.addEventListener('click', () => {
@@ -363,7 +359,10 @@ function render(root, file, c, todayStr, review) {
         root.append(el('h3', 'al-sheet-heading', CARD_WORDS.absent));
         // Each name one piece (polish, 29 Nov 2026): the list broke "A." / "Surname" across lines at 320px.
         const names = el('p', 'al-sheet-names');
-        c.absent.forEach((/** @type {string} */ n, /** @type {number} */ i) => names.append(...(i ? [', '] : []), el('span', 'al-sheet-whole', n)));
+        // The comma between two names is its own element, read and never drawn (the shared `.visually-hidden`): each
+        // name is a chip, and the commas keep a screen reader's pauses. A font-size of 0 on the list hid them once, and
+        // would have hidden any plain words added to the list later without a sound.
+        c.absent.forEach((/** @type {string} */ n, /** @type {number} */ i) => names.append(...(i ? [el('span', 'al-sheet-sep visually-hidden', ', ')] : []), el('span', 'al-sheet-whole', n)));
         root.append(names);
     }
     if (file.unplacedSundayTags > 0) {

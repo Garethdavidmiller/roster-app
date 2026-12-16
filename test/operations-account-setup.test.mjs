@@ -104,10 +104,17 @@ let _statusReads = 0;
 let _claims = { admin: true };
 /** Whether this device has a Firebase user at all (5 Dec 2026). */
 let _signedIn = true;
+/** Whether renewing the admin's ID token fails — no signal, so nothing can be sent (16 Dec 2026). */
+let _tokenFails = false;
 
 mock.module('../firebase-client.js', {
     namedExports: {
-        auth: { get currentUser() { return _signedIn ? { uid: 'admin', getIdTokenResult: async () => ({ token: 't', claims: _claims }) } : null; } },
+        auth: { get currentUser() {
+            return _signedIn ? { uid: 'admin', getIdTokenResult: async () => {
+                if (_tokenFails) throw Object.assign(new Error('Firebase: Error (auth/network-request-failed).'), { code: 'auth/network-request-failed' });
+                return { token: 't', claims: _claims };
+            } } : null;
+        } },
         getAccountSetupGaps: async () => {
             _calls += 1;
             if (_next instanceof Error) throw _next;
@@ -147,7 +154,15 @@ mock.module('../fetch-timeout.js', {
             return { ok: true, json: async () => reply, text: async () => '' };
         },
         isFetchTimeout: (/** @type {any} */ e) => e?.timedOut === true,
-        serverRefusal: () => null,   // operations-reset.js, which Account status imports
+        // fetch-timeout.js's own rule, word for word (a mocked module cannot hand back its real export): the
+        // audit's failure line names a refusal's reason (16 Dec 2026), so the fake must read one as the page does.
+        serverRefusal: (/** @type {any} */ err) => {
+            const m = /^Server responded (4\d\d): ([\s\S]*)$/.exec(String(err?.message ?? ''));
+            if (!m) return null;
+            let reason = m[2].trim();
+            try { const parsed = JSON.parse(reason); if (parsed && typeof parsed.error === 'string') reason = parsed.error; } catch { /* not JSON */ }
+            return { status: Number(m[1]), reason: reason || `The server refused the request (${m[1]}).` };
+        },
     },
 });
 
@@ -184,7 +199,10 @@ const GAPPY   = {
     leavers: ['B. Khalil'],
 };
 
-beforeEach(() => { _calls = 0; _setupSent = []; _claims = { admin: true }; _signedIn = true; });
+beforeEach(() => { _calls = 0; _setupSent = []; _claims = { admin: true }; _signedIn = true; _tokenFails = false; });
+
+/** The leaver Confirm a preview drew — BUILT as a button, never looked up by id (16 Dec 2026). @returns {any} */
+const confirmButton = () => els.authSetupResult.find((/** @type {any} */ c) => c.tag === 'button');
 
 describe('a false all-clear — the failure this card exists to prevent', () => {
     test('a FAILED check reports nothing to the strip', async () => {
@@ -368,11 +386,14 @@ describe('the leaver confirm is tied to the preview the admin read', () => {
     async function previewThenConfirm(replies) {
         await wire(CLEAN);
         els.authSetupOrphans.checked = true;
-        els.authConfirmOrphans = makeEl('button', 'authConfirmOrphans');   // what the preview's HTML holds
         _setupReply = [...replies];
         await els.authSetupBtn.fire('click');
         await drain();
-        await els.authConfirmOrphans.fire('click');
+        const confirm = confirmButton();
+        assert.ok(confirm, 'premise: the preview drew its Confirm');
+        assert.equal(confirm.textContent, 'Confirm — disable 2 leavers');
+        assert.equal(confirm.id, '', 'no id: the handler holds THIS button, so no lookup can reach another preview\'s');
+        await confirm.fire('click');
         await drain();
         return els.authSetupResult.textContent;
     }
@@ -423,7 +444,7 @@ describe('the retry', () => {
         const { gaps } = await wire(new Error('offline'));
         const retry = gaps.find((/** @type {any} */ e) => String(e.className).split(/\s+/).includes('card-retry-btn'));
         assert.ok(retry, 'a check that cannot be re-run leaves the admin with a dead line of text');
-        // The page's other cards' way back, word and look alike (operations-reports.js `_cardLoadError`).
+        // The page's other cards' way back, word and look alike (operations-reports.js `cardLoadError`).
         assert.equal(retry.textContent, '↻ Try again');
         assert.equal(retry.className, 'btn-action btn-secondary card-retry-btn');
         assert.equal(_calls, 1);
@@ -642,6 +663,115 @@ describe('a run tells the page, and a failed one says why in words', () => {
         assert.doesNotMatch(text, /Firebase/);
         assert.deepEqual(_setupSent, []);
     });
+});
+
+// ── WHAT NOBODY KNOWS, AND WHAT THE CHECK COULD NOT SEE (an audit, 16 Dec 2026) ───────────────────
+// Set up accounts is the app's broadest write. Only a TIMEOUT said the run might have happened: a connection that
+// dropped after the request had gone showed the browser's own words ("Load failed") as if the run had failed. The
+// leaver Confirm provisions too, and never asked Account status to read again. And the audit said "check your
+// connection" for every failure, a lost admin claim's 403 and a 500 included.
+describe('a run nobody knows the end of says it may have run, in words', () => {
+    for (const [what, reply, lead] of /** @type {Array<[string, any, RegExp]>} */ ([
+        ['Chrome’s dropped connection', new TypeError('Failed to fetch'), /^❌ The connection dropped — account setup may still have run\./],
+        ['Safari’s dropped connection', new TypeError('Load failed'), /^❌ The connection dropped — account setup may still have run\./],
+        ['a 200 whose body cannot be read', new SyntaxError('Unexpected end of JSON input'), /^❌ The server’s answer couldn’t be read — account setup may still have run\./],
+    ])) {
+        test(`${what}: may still have run, and what to read before running it again`, async () => {
+            const w = await wire(CLEAN);
+            _setupReply = reply;
+            await els.authSetupBtn.fire('click');
+            await drain();
+            const text = els.authSetupResult.textContent.replace(/<[^>]+>/g, '');   // the fake DOM keeps innerHTML as written
+            assert.match(text, lead);
+            assert.match(text, /Reload the page and read the check at the top of this card before you run it again\.$/);
+            assert.doesNotMatch(text, /Failed to fetch|Load failed|JSON/, 'the browser’s words read as a failure of a write that may have run');
+            assert.equal(w.runs.length, 0, 'no answer, so nothing to read again from');
+        });
+    }
+
+    test('the same on the leaver Confirm, which stays pressable', async () => {
+        await wire(CLEAN);
+        els.authSetupOrphans.checked = true;
+        _setupReply = [{ created: [], skipped: [], orphanDryRun: true, orphansToDisable: ['X. Gone'], orphanUids: ['u1'] }, new TypeError('Load failed')];
+        await els.authSetupBtn.fire('click'); await drain();
+        const confirm = confirmButton();
+        await confirm.fire('click'); await drain();
+        const text = els.authSetupResult.textContent;
+        assert.match(text, /❌ The connection dropped — account setup may still have run\. Reload the page and read the check at the top of this card before you run it again\. Tap Confirm to try again\./);
+        assert.doesNotMatch(text, /Load failed|\.\s*—/);
+        assert.equal(confirm.disabled, false);
+        assert.equal(confirm.textContent, 'Confirm — disable 1 leaver');
+    });
+
+    test('a sign-in that cannot be renewed sent nothing, and says so without Firebase’s words', async () => {
+        await wire(CLEAN);
+        _tokenFails = true;
+        await els.authSetupBtn.fire('click');
+        await drain();
+        const text = els.authSetupResult.textContent;
+        assert.match(text, /couldn’t renew your admin sign-in — usually because there is no signal — so nothing was sent\. Check the connection\./);
+        assert.doesNotMatch(text, /Firebase|auth\//);
+        assert.deepEqual(_setupSent, []);
+    });
+});
+
+test('a CONFIRMED leaver sweep asks Account status to read again — the confirm provisions too', async () => {
+    const { runs } = await wire(CLEAN);
+    els.authSetupOrphans.checked = true;
+    _setupReply = [
+        { created: [], skipped: [], orphanDryRun: true, orphansToDisable: ['X. Gone'], orphanUids: ['u1'] },
+        { created: [], skipped: [], reclaimed: ['B. Member'], disabled: ['X. Gone'] },   // functions/auth-endpoints.js walks the roster first
+    ];
+    await els.authSetupBtn.fire('click'); await drain();
+    assert.equal(runs.length, 1, 'premise: the first run asked once');
+    await confirmButton().fire('click'); await drain();
+    assert.match(els.authSetupResult.textContent, /Reset to the default password and signed out \(1\): B\. Member/, 'premise: the confirm reported a reset');
+    assert.equal(runs.length, 2, 'the confirm reset B. Member, and their row would go on saying "Own"');
+    assert.equal(confirmButton(), null, 'the pressed Confirm goes');
+});
+
+test('a confirm that fails asks Account status for nothing', async () => {
+    const { runs } = await wire(CLEAN);
+    els.authSetupOrphans.checked = true;
+    _setupReply = [{ created: [], skipped: [], orphanDryRun: true, orphansToDisable: ['X. Gone'], orphanUids: ['u1'] }, { status: 500, body: '{"error":"x"}' }];
+    await els.authSetupBtn.fire('click'); await drain();
+    await confirmButton().fire('click'); await drain();
+    assert.equal(runs.length, 1);
+    assert.match(els.authSetupResult.textContent, /❌ Couldn’t set up the accounts: x\. Tap Confirm to try again\./);
+});
+
+describe('a check that could not answer says why, and blames the connection only when it was', () => {
+    for (const [what, err, line] of /** @type {Array<[string, Error, string]>} */ ([
+        ['a lost admin claim', new Error('Server responded 403: {"error":"Admin only."}'), 'Couldn’t check the accounts: Admin only.'],
+        ['a refusal with a page for a body', new Error('Server responded 404: <!doctype html><title>Not Found</title>'), 'Couldn’t check the accounts: the server answered 404.'],
+        ['a 500 in a sentence', new Error('Server responded 500: {"error":"Could not list the accounts"}'), 'Couldn’t check the accounts: Could not list the accounts.'],
+        ['a 500 with no sentence', new Error('Server responded 500: <html>Internal error</html>'), 'Couldn’t check the accounts: the server answered 500. Try again in a few minutes.'],
+        ['a dropped connection', new TypeError('Failed to fetch'), 'Couldn’t check the accounts — check your connection.'],
+    ])) {
+        test(what, async () => {
+            const { gaps, reported, withdrawals } = await wire(err);
+            assert.equal(gaps.querySelector('.auth-gap-unknown')?.textContent, line);
+            assert.deepEqual(reported, [], 'unknown is never a count');
+            assert.equal(withdrawals.length, 1);
+        });
+    }
+});
+
+test('an earlier check that FAILS after a later one answered draws nothing, and withdraws nothing', async () => {
+    const { gaps, reported, withdrawals, card } = await wire(CLEAN);
+    /** @type {(e: Error) => void} */ let fail = () => {};
+    _next = new Promise((_, reject) => { fail = reject; });   // an earlier check, still on its way…
+    const earlier = card.refresh();
+    _next = GAPPY;                                            // …and a later one that answers first
+    await card.refresh();
+    await drain();
+    assert.match(gaps.textContent, /B\. Toth/);
+    fail(new Error('offline'));                               // the earlier one fails after it
+    await earlier;
+    await drain();
+    assert.match(gaps.textContent, /B\. Toth/, '"Couldn’t check" was painted over the answer after it');
+    assert.equal(withdrawals.length, 0, 'and the strip lost counts the later check had just given it');
+    assert.deepEqual(reported.at(-1), { setUp: 2, leavers: 1 });
 });
 
 // ── ACCOUNT STATUS, READ AGAIN AFTER A RUN (5 Dec 2026) ─────────────────────────────────────────

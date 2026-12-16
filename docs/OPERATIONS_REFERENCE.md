@@ -992,7 +992,7 @@ admin anyone's, and a day can never move to a year with no days left. Design: `l
 
 Operations → **Annual Leave sheet** (admin only) shows where the clerks' annual-leave workbook and the app
 disagree, person by person, and why. For the people you confirm it **adds the leave the app is missing**,
-counts leave the app already holds on a rest day you answer *Yes, swapped — uses a leave day*, writes leave
+counts leave the app already holds on a rest day you answer *Use a leave day*, writes leave
 over an absence or a timed shift you answer *Yes, leave — uses a leave day*, and — the
 sheet being the highest authority (owner, 29 Nov 2026) — **removes leave the app holds that the sheet
 lacks**, where the sheet could have held it, asking first where that leave was recorded over a swapped
@@ -1075,8 +1075,8 @@ taken from next year's allowance.
 
 **Step 3, the Save.** Under each person who needs a look:
 
-- **A rest day is asked about**: "Was it a swapped working day?" — *Yes, swapped — uses a leave day* or
-  *No — rest day, nothing recorded*. Nothing is pre-chosen; an unanswered rest day is not saved. (Admin asked the
+- **A rest day is asked about**: "Was it a swapped working day?" — *Use a leave day* or *Rest day — nothing
+  recorded*. Nothing is pre-chosen; an unanswered rest day is not saved. (Admin asked the
   same until 30 Nov 2026; its range card now skips rest days and its week grid warns instead.)
 - **Sheet leave on a day the app draws as an absence** (owner, 29 Nov 2026) is asked the same way: "Was it
   leave?" — *Yes, leave — uses a leave day* writes leave over the absence, as Admin's leave card would;

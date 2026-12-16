@@ -374,15 +374,18 @@ async function nameless(page, names) {
             for (const [from, to] of swap) text = text.split(from).join(to);
             if (text !== n.nodeValue) n.nodeValue = text;
         }
-        // The placeholders take the list's own shape — one `.al-sheet-whole` per name, a comma between — because Satin
-        // draws each name as a chip and the bare commas at no size (operations-reports.css): a plain string here drew
-        // as nothing at all, and the baseline showed a heading over an empty list (plan 2.5, 14 Dec 2026).
+        // The placeholders take the list's own shape — one `.al-sheet-whole` per name, an `.al-sheet-sep` comma between —
+        // because each name is a chip and the commas are for a screen reader only (`.visually-hidden`, operations-al-sheet.js): a
+        // plain string here drew as nothing at all, and the baseline showed a heading over an empty list (plan 2.5, 14 Dec 2026).
         for (const list of document.querySelectorAll('#alSheetCard .al-sheet-names')) {
             list.replaceChildren(...['C', 'D', 'E'].flatMap((l, i) => {
                 const name = document.createElement('span');
                 name.className = 'al-sheet-whole';
                 name.textContent = `${l}. Example`;
-                return i ? [', ', name] : [name];
+                const sep = document.createElement('span');
+                sep.className = 'al-sheet-sep visually-hidden';
+                sep.textContent = ', ';
+                return i ? [sep, name] : [name];
             }));
         }
     }, pairs);

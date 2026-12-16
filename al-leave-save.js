@@ -30,10 +30,11 @@
  * ── THE LOG IS WRITTEN LAST, ONCE ── Built from the post-Save read (`logLists`, `logFields`) in a read-first
  * transaction. A resent create arrives as an UPDATE, which the rules refuse (firestore.rules → alUploads), so
  * the id is minted once per Save (`newUploadLogId`) before its first write, and a run that finds the log
- * writes nothing. Logs older than last year are pruned (`pruneUploadLogs`; only this year's and last year's
- * sheets can be saved — `saveRefusal`), unawaited, so an unanswered batch cannot hold the card on "Saving…".
- * Each attempt builds its own batch (a batch commits once). Checks read this year's AND last year's logs
- * (`readUploadLogs`).
+ * writes nothing. Each Save then prunes the logs of every year before the oldest its checks still read
+ * (`pruneUploadLogs` from al-leave-log.js → `oldestKeptLogYear`: in January last year's sheet can still be
+ * saved, and its check reads the year before it), unawaited, so an unanswered batch cannot hold the card on
+ * "Saving…". Each attempt builds its own batch (a batch commits once). A check reads its sheet's year's AND
+ * the year before's logs (`readUploadLogs`, `uploadLogYears`).
  *
  * ── UNDO TAKES BACK ONLY WHAT IS STILL THE SAVE'S OWN ── `planUndo` keeps any day changed since. A change
  * landing before the delete is refused by the check; refused days are kept and the person's other days still
@@ -71,15 +72,13 @@ import { db, collection, query, where, getDocs, doc, runTransaction, writeBatch,
 import { buildOverrideWrite, chunkByWrites } from './override-utils.js';
 import { overrideFromSnapshot } from './override-compare.js';
 import { saveParts, dayKey } from './al-leave-plan.js';
-import { planUndo } from './al-leave-log.js';
+import { planUndo, uploadLogYears } from './al-leave-log.js';
 import { allowanceDocId, parseAllowanceEntry, undoAllowanceStep } from './al-allowance-figures.js';
 import { withSlowSaveNotice } from './slow-save.js';
-import { SIGNED_OUT_CODE, UNCONFIRMED_CODE } from './claim-retry.js';
+import { SIGNED_OUT_CODE, UNCONFIRMED_CODE, NO_SERVER_CODES as NO_SERVER } from './claim-retry.js';
 
 /** How many members' records are read at once: enough to be quick, few enough to be gentle. */
 const READ_CONCURRENCY = 6;
-/** How a transaction ends when it never reached the server. */
-const NO_SERVER = new Set(['unavailable', 'deadline-exceeded']);
 /** The code a read answered from this device's cache throws with: no read at all (header). */
 export const CACHED_READ = 'offline';
 /** What a refused part says; the card names the person and the days itself. */
@@ -121,7 +120,7 @@ export async function readMemberRecords(names) {
  * @param {number} year @returns {Promise<Array<import('./al-leave-log.js').UploadLog & { id: string }>>}
  */
 export async function readUploadLogs(year) {
-    const snap = await getDocs(query(collection(db, COLLECTIONS.alUploads), where('year', 'in', [year - 1, year])));
+    const snap = await getDocs(query(collection(db, COLLECTIONS.alUploads), where('year', 'in', uploadLogYears(year))));
     refuseCached(snap);
     /** @type {any[]} */ const logs = [];
     snap.forEach(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => logs.push({ ...d.data(), id: d.id }));
@@ -304,7 +303,7 @@ export async function writeUploadLog(id, fields) {
 }
 
 /**
- * Delete every upload log of a year before `keepFrom` (header). Housekeeping: a failure says so in the
+ * Delete every upload log of a year before `keepFrom` — the card passes `oldestKeptLogYear` (header). Housekeeping: a failure says so in the
  * console by its code and is tried again on the next Save, and a read from the cache deletes nothing.
  * @param {number} keepFrom @returns {Promise<number>} how many were deleted
  */

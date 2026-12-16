@@ -37,16 +37,15 @@
 .al-sheet-result[hidden] { display: none; }
 .al-sheet-result p { margin: 0; }
 .al-sheet-summary {
-    display: flex; flex-direction: column; gap: 6px; padding: 12px 14px;
-    background-color: var(--surface-sunken); border-radius: var(--radius-sm);
+    display: flex; flex-direction: column; padding: 12px 14px;
 }
 .al-sheet-age { font-size: var(--type-label); color: var(--text-mid); }
 /* A caveat is an amber note (shared.css .note-box), as .roster-crosscheck-note is, at its summary's size and
    weight: bold amber text on its own read louder than the headline it qualifies. */
 .al-sheet-warn { font-size: var(--type-label); }
-.al-sheet-overall { font-size: var(--type-body); font-weight: 700; color: var(--text-dark); }
+.al-sheet-overall { font-size: var(--type-body); font-weight: 700; }
 .al-sheet-totals, .al-sheet-list {
-    margin: 0; padding-left: 18px; font-size: var(--type-label); color: var(--text-dark);
+    margin: 0; font-size: var(--type-label); color: var(--text-dark);
     font-variant-numeric: tabular-nums;
 }
 .al-sheet-totals li + li, .al-sheet-list li + li { margin-top: 2px; }
@@ -54,8 +53,7 @@
    The words carry the meaning; the colour only joins them up. */
 .al-sheet-totals li::marker { color: var(--al-sheet-ink, var(--text-mid)); }
 .al-sheet-heading {
-    margin: 6px 0 -4px; font-size: var(--type-small); font-weight: 600;
-    color: var(--text-mid);
+    margin: 6px 0 -4px;
 }
 .al-sheet-people { display: flex; flex-direction: column; gap: 6px; }
 /* The people who agree, in one closed fold whose head is the group's heading and how many it holds. */
@@ -67,12 +65,14 @@
 /* One person: a fold whose closed row is the summary. A <summary> laid out as a grid loses its ::marker
    in Chromium (link-designer.css found it with flex), so the chevron is drawn in a column of its own, and the
    body starts at the text's edge: one left edge from the name to the last day. */
-.al-sheet-person { background-color: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius); }
 .al-sheet-person-head, .al-sheet-more > summary, .al-sheet-group-head { list-style: none; cursor: pointer; -webkit-user-select: none; user-select: none; }
 .al-sheet-person-head::-webkit-details-marker, .al-sheet-more > summary::-webkit-details-marker,
 .al-sheet-group-head::-webkit-details-marker { display: none; }
 .al-sheet-person-head::before, .al-sheet-more > summary::before, .al-sheet-group-head::before {
-    content: '▾'; color: var(--text-mid); line-height: 1; display: inline-block;   /* the app's one disclosure arrow (shared.css → .disclosure-arrow) */
+    /* the app's one disclosure arrow (shared.css → .disclosure-arrow). The second `content` gives it no words, so a
+       fold is read by its words alone, never with a "▾" in front of a name; an engine without the `/ ''` form keeps the
+       first line. */
+    content: '▾'; content: '▾' / ''; color: var(--text-mid); line-height: 1; display: inline-block;
     transition: transform var(--dur-fast) var(--ease-standard);
 }
 .al-sheet-person[open] > .al-sheet-person-head::before, .al-sheet-more[open] > summary::before,
@@ -89,17 +89,10 @@
 .al-sheet-person-head:focus-visible, .al-sheet-more > summary:focus-visible,
 .al-sheet-group-head:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
 .al-sheet-person-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
-.al-sheet-name { font-size: var(--type-body); font-weight: 700; color: var(--text-dark); }
-/* A data tag, not a pill: the squarer corner the page's other type tags wear (css-tokens.md → Chips).
-   The agreeing group's count wears it too. */
-.al-sheet-grade, .al-sheet-count {
-    font-size: var(--type-badge); font-weight: 600; color: var(--text-mid);
-    padding: 1px 6px; border: 1px solid var(--border-mid); border-radius: var(--radius-xs);
-}
+.al-sheet-name { font-size: var(--type-body); font-weight: 700; }
 .al-sheet-figures { font-size: var(--type-small); color: var(--text-mid); font-variant-numeric: tabular-nums; }
 .al-sheet-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
-.al-sheet-chip {
-    font-size: var(--type-badge); font-weight: 700; line-height: 1.5; padding: 1px 8px; border-radius: var(--radius-pill);
+.al-sheet-chip { font-weight: 700; border-radius: var(--radius-pill);
     color: var(--al-sheet-ink); background-color: var(--al-sheet-wash); font-variant-numeric: tabular-nums;
 }
 /* The colour of each kind, declared once and read by the chip and the day's edge alike. */
@@ -121,14 +114,13 @@
 .al-sheet-explain, .al-sheet-names { font-size: var(--type-label); color: var(--text-dark); }
 /* A colleague's name is one piece on a line: "A." / "Surname" broke across two (polish, 29 Nov 2026). */
 .al-sheet-whole { white-space: nowrap; }
-.al-sheet-subhead { font-size: var(--type-small); font-weight: 700; color: var(--text-mid); }
-.al-sheet-days { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.al-sheet-subhead { font-weight: 700; }
+.al-sheet-days { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 /* A day: its date with what the sheet says after it, as ONE run of text, then what the app has. Inline,
    so a long sheet note wraps back under the date; as flex items it wrapped into a narrow column beside
-   it, and no two rows lined up on a phone. The edge is the day's kind; agreement and the days the app
-   cannot hold keep a quiet grey one. */
-.al-sheet-day { padding-left: 8px; border-left: 3px solid var(--al-sheet-ink, var(--border-mid)); }
-.al-sheet-date { white-space: nowrap; font-size: var(--type-label); font-weight: 700; color: var(--text-dark); font-variant-numeric: tabular-nums; }
+   it, and no two rows lined up on a phone. Satin draws the day as a tile in its kind's colour (the end of
+   operations-reports.css); agreement and the carried-over days stay plain paper. */
+.al-sheet-date { white-space: nowrap; font-size: var(--type-label); font-weight: 700; font-variant-numeric: tabular-nums; }
 .al-sheet-sheet { margin-left: 8px; font-size: var(--type-small); color: var(--text-mid); }
 .al-sheet-app { display: block; margin-top: 2px; font-size: var(--type-label); color: var(--text-dark); }
 /* Whether a Save takes an app-only day away (al-leave-words.js → REMOVAL_WORDS). The one it removes
@@ -146,18 +138,16 @@
 /* The Save (Phase 2b, operations-al-save.js): a rest day's two answers under the day, a person's box at
    the foot of their fold with the figures it would leave, and the Save itself under the list. The radios
    and the box are the app's own drawn controls (shared.css); only their layout is here. */
-.al-sheet-answer { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 6px; }
+.al-sheet-answer { flex-wrap: wrap; }
 .al-sheet-answer label, .al-sheet-confirm {
     display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
     font-size: var(--type-label); color: var(--text-dark);
 }
 .al-sheet-confirm { font-weight: 600; }
 .al-sheet-confirm[hidden] { display: none; }
-@media (pointer: coarse) { .al-sheet-answer label, .al-sheet-confirm { min-height: 44px; } }
 .al-sheet-removed { margin-top: 4px; font-size: var(--type-small); color: var(--text-mid); }
 .al-sheet-save-person { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border-light); }
-.al-sheet-save, .al-sheet-last { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.al-sheet-save { padding: 12px 14px; background-color: var(--surface-sunken); border-radius: var(--radius-sm); }
+.al-sheet-save, .al-sheet-last { display: flex; flex-direction: column; gap: 8px; }
 .al-sheet-save-intro, .al-sheet-last p { font-size: var(--type-label); color: var(--text-dark); }
 
 /* The printed note (the page's .print-notice): hidden on screen; each design's print rules show it. */
@@ -167,29 +157,14 @@
     /* A4, stated (an outside review, 11 Dec 2026): with no size here the browser picks, and on a US-locale build it picks
        Letter — fip-guide.css measured it. The station's printers hold A4. */
     @page { size: A4 portrait; }
-    /* Operations is an interactive-only page — nothing here is meaningful on
-       paper. Reset the navy body to white, hide every interactive surface, and
-       show one clear branded notice in its place. The notice says what KIND of
-       page this is rather than listing its cards: a list named the first three
-       and went stale as every card after them was added (18 Nov 2026). */
-    html, body { background: white !important; }
+    /* Operations is an interactive-only page — nothing here is meaningful on paper, so every
+       interactive surface is hidden. What prints instead is Satin's paper: the shared masthead and
+       the "This is an interactive page" note (the end of shared-cards.css), which says what KIND of
+       page this is rather than listing its cards. */
     .container,
     .app-header,
     #loginOverlay,
     .lb-overlay,
     .nav-panel,
     .nav-panel-overlay { display: none !important; }
-    .print-notice {
-        display: block !important;
-        max-width: 16cm;
-        margin: 4cm auto;
-        text-align: center;
-        font-size: var(--type-body);
-        line-height: 1.7;
-        color: var(--text-dark);
-    }
-    .print-notice p { display: inline; margin: 0; }
-    .print-notice .print-notice-name { display: block; margin-bottom: 1.7em; }
-    .print-notice strong { font-weight: inherit; }
-    .print-notice .print-notice-act::before { content: " "; }
 }
