@@ -65,8 +65,8 @@ paths:
   HTML. No content, no stylesheet, ONE script — the shared `legacy-redirect.js` (owner, 10 Nov 2026),
   which keeps a bookmark's `#country` and `?from=`, with a meta refresh as the no-script fallback. They
   are NOT guides: `REDIRECT_PAGES` in `scripts/app-pages.mjs` (which also holds `links.html`, the Link Designer's old address), with their own contract
-  (`LEGACY_REDIRECTS`, `page-contract-parity.test.mjs`). **A future guide rename needs the same pair** —
-  the Firebase redirect and the stub — or it breaks old links for the larger half of the staff.
+  (`LEGACY_REDIRECTS`, `page-contract-parity.test.mjs`). **The two stubs go after the mirror's close** (owner,
+  16 Dec 2026; MAINTENANCE_CALENDAR.md); the 301s stay. From then a guide rename needs only the Firebase redirect.
 - Guide pages use **no inline `<script>` or `onclick` handlers** — Firebase Hosting CSP
   (`script-src 'self'`) blocks them. All guide JS is in external files, and every guide loads the same
   three of its own: `guide-back.js`, `guide-print.js` (which also gives a Windows PC the app's emoji) and the chip bar's
