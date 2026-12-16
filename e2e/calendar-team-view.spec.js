@@ -610,6 +610,8 @@ test('calendar: the Team View box fades its foot while names lie below, and ends
 // cap there is Satin's own (index-loading.css → A COMPUTER WITHOUT THE RAIL): the shared 272px let the page scroll 39px.
 // THE FLOOR: the box never goes under half the window, so on a window too short for the cap (1024×600, without the rail)
 // the floor is what sets it, and the page scrolls by the few pixels the floor adds — held under 5% of the window.
+// BESIDE THE RAIL the dock keeps the window's foot in both views (owner, 16 Dec 2026), so the box's cap there is Satin's
+// own too (259px), or the card stops 13px short of the dock that the month reaches.
 for (const [width, height] of /** @type {const} */ ([[1024, 600], [1024, 700], [1280, 593], [1366, 650], [1536, 735]])) {
     test(`calendar: on a laptop the Team View card ends where the month does, ${width}×${height}`, async ({ page }, info) => {
         test.skip(isTouchProject(info), 'a laptop window');

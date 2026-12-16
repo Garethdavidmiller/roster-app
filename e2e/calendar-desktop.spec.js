@@ -133,28 +133,31 @@ test('in the month we are in, once its payday has been paid, the Pay button open
 // CAL2 — the desktop controls are ONE centred row, and Team view used to remove the month's half of
 // it, so everything slid ~200px: the click after Team landed on 📝 Admin (a double-click on Team
 // opened Admin at every desktop width), the click after Month on Next →. The slot is now kept.
-// IN SATIN (2.11) the five are the dock under the card, and Team Week View's card is a different height from the month's,
-// so on a computer the dock moves with it: after Team the pointer is over the toggle or over no control at all — never
-// another one, so a double-click is still never a trip to Admin. (Whether the dock should keep its place is an open
-// question for the owner, in the 2.11 report.) Back on the month it is under the pointer again.
-for (const width of [1024, 1366, 1920]) {
-    test(`desktop: the Team/Month toggle stays under the pointer at ${width}px, and a double-click is not a trip to Admin`, async ({ page }, info) => {
+// IN SATIN the five are the dock under the card, and Team Week View's card is a different height from the month's, so
+// the dock moved with the view (101px at 1366×860; 2.11). It now keeps its place (owner, 16 Dec 2026): the toggle is
+// under the pointer after Team and after Month, at every desktop width and at a short window, where the month is a few
+// pixels taller than the screen and the dock sticks.
+for (const [width, height] of [[1024, 800], [1100, 800], [1280, 650], [1366, 860], [1920, 1080]]) {
+    test(`desktop: the Team/Month toggle stays under the pointer at ${width}×${height}, and a double-click is not a trip to Admin`, async ({ page }, info) => {
         test.skip(isTouchProject(info), 'a pointer that stays where it clicked');
-        await page.setViewportSize({ width, height: 800 });
+        await page.setViewportSize({ width, height });
         await seedMemberSession(page, 'G. Miller');
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
         const box = /** @type {{x: number, y: number, width: number, height: number}} */ (await page.locator('#teamViewBtn').boundingBox());
         const x = box.x + box.width / 2, y = box.y + box.height / 2;
         const under = () => page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.closest('button')?.id ?? null, [x, y]);
+        // Where the dock stands, not only that the toggle is still under the pointer: a 71px dock that moved 7px still
+        // passes the pointer check, and that move was a fault too (a short window, where the month is taller than it).
+        const dockTop = () => page.locator('.sp-bar').evaluate(el => Math.round(el.getBoundingClientRect().top));
+        const monthDock = await dockTop();
 
         await page.mouse.click(x, y);
         await expect(page.locator('.team-week-text')).toBeVisible();
+        expect(await dockTop(), 'the dock moved when the view changed to Team').toBe(monthDock);
         await expect(page.locator('#prevMonth'), 'the month row stays on show in Team view').toBeHidden();
-        const afterTeam = await under();
-        expect([null, 'teamViewBtn'], 'after Team, the pointer is over another control').toContain(afterTeam);
-        if (afterTeam === 'teamViewBtn') await page.mouse.click(x, y);
-        else await page.locator('#teamViewBtn').click();   // Month, where the dock now stands
+        expect(await under(), 'after Team, the pointer is not over the toggle — the dock moved').toBe('teamViewBtn');
+        await page.mouse.click(x, y);
         await expect(page.locator('.calendar-day').first()).toBeVisible();
         expect(await under(), 'after Month, the pointer is over another control').toBe('teamViewBtn');
 
@@ -363,11 +366,11 @@ test('the Team toggle is an action in both views: navy, never pressed, named for
 
 // CAL9 — today's rule comes after the hover's at equal specificity, so its scale replaced the lift
 // and today was the one day that did not move under the pointer.
-// IN SATIN (2.11) no day lifts: a day answers the pointer with a shadow and its edge, and today keeps its gold ring (its
-// hover rule sets `transform: none`). What stays held is that today is not the odd one out by MOVING: neither it nor
-// any other day shifts under the pointer, and another day does answer. (Today's own hover cue is an open question in
-// the 2.11 report: Satin draws it the same as at rest.)
-test('desktop: no day moves under the pointer, today included, and a day answers it', async ({ page }, info) => {
+// IN SATIN no day lifts: a day answers the pointer with a shadow and its edge. Today kept its gold ring and answered with
+// nothing — drawn the same under the pointer as at rest (2.11) — so it was the odd one out again, by keeping still in a
+// different way. Now it answers too (owner, 16 Dec 2026), its ring kept: nothing moves, and every day, today included,
+// answers.
+test('desktop: no day moves under the pointer, and every day answers it, today included', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'there is no hover on a touch screen');
     await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));
     await page.setViewportSize({ width: 1366, height: 768 });
@@ -383,8 +386,12 @@ test('desktop: no day moves under the pointer, today included, and a day answers
     await page.mouse.move(1, 1);
     expect(await lift(today), 'at rest today sits in place').toBe(0);
     const otherAtRest = (await other.evaluate(el => getComputedStyle(el).boxShadow));
+    const todayAtRest = await today.evaluate(el => [getComputedStyle(el).boxShadow, getComputedStyle(el).borderTopColor]);
     await today.hover();
     expect(await lift(today), 'under the pointer today moves').toBe(0);
+    await expect.poll(() => today.evaluate(el => getComputedStyle(el).borderTopColor), { message: 'today answers the pointer: its edge' }).not.toBe(todayAtRest[1]);
+    await expect.poll(() => today.evaluate(el => getComputedStyle(el).boxShadow), { message: 'today answers the pointer: its shadow' }).not.toBe(todayAtRest[0]);
+    expect(await today.evaluate(el => getComputedStyle(el).boxShadow), 'today keeps its gold ring under the pointer').toContain('0px 0px 0px 3.5px');
     await other.hover();
     expect(await lift(other), 'under the pointer a day moves').toBe(0);
     await expect.poll(() => other.evaluate(el => getComputedStyle(el).boxShadow), { message: 'a day answers the pointer' }).not.toBe(otherAtRest);

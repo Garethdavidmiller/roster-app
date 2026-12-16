@@ -1328,8 +1328,10 @@ query. Three widths, each answering one fault the desktop report (9 Dec 2026) ph
   operations looks better than the rest of the app", which was so because almost none of its words were under 13px.
 - **1024px and up — THE MONTH IS AS TALL AS ITS DAYS.** Today's computer layout stretched the month to the window's
   height, and a day became a 190 × 155px box with a few words in it ("the boxes are huge for the day"). Satin's days are
-  landscape tiles (16 : 10), the month at most 1040px wide, what a day is centred in its tile, and the dock follows the
-  month instead of waiting at the foot of an empty window.
+  landscape tiles (16 : 10), the month at most 1040px wide, and what a day is centred in its tile. The dock KEEPS ONE
+  PLACE in Month and Team: the window's foot where the page fits, sticking 24px up where it is taller (owner, 16 Dec 2026).
+  It used to follow the month, and Team's card is a different height, so the five moved 101px as the view changed and
+  📅 Month was no longer under the pointer that pressed 👥 Team (`e2e/calendar-desktop.spec.js` → CAL2).
   A window narrowed under the line gets the drawer back, as a dialog.
 - **A TALL WINDOW GROWS THE MONTH** (v28.76; owner, 10 Dec 2026: "it could fill the page a little better"). Held to
   1040px, a 1920 × 1080 monitor left a third of its height empty. The month is now as wide as its TALLEST form — six

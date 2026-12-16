@@ -1354,7 +1354,7 @@ test('satin paper: a month opens with the masthead — the member, the roster we
 test('satin paper: Team week is one landscape sheet headed by its week and grade @print', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
     await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));
-    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.setViewportSize({ width: 1280, height: 800 });
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { authUser: true }); });
     await page.goto('/index.html');

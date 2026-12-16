@@ -701,6 +701,10 @@
        e2e/calendar-team-view.spec.js → "the Team View card ends where the month does". */
     @media (min-width: 1024px) {
         body.satinteam:not(.sp-rail) .team-table-wrap { max-height: max(calc(100vh - 312px), 50vh); max-height: max(calc(100dvh - 312px), 50dvh); }
+        /* BESIDE THE RAIL the dock stands at the window's foot (shared-cards.css → THE DOCK KEEPS ITS PLACE), not 16px under
+           the card, so the box takes the 13px that went above the dock: 259px, measured, and the card ends the page's own
+           24px over the dock as the month does. */
+        body.satinteam.sp-rail .team-table-wrap { max-height: max(calc(100vh - 259px), 50vh); max-height: max(calc(100dvh - 259px), 50dvh); }
     }
     body.satinteam .team-table th.tv-name-col { max-width: 88px; }
     body.satinteam .team-table thead th.tv-name-col, body.satinteam .team-table tbody th.tv-name-col { padding-left: 8px; }
