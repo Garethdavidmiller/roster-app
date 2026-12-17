@@ -210,9 +210,13 @@
             color: var(--text-mid);
         }
         .tv-onwith-list { list-style: none; margin: 0; padding: 0; }
-        /* ONE LINE A COLLEAGUE, three tracks: the name takes what is left (and ellipses), the shift a fixed floor
-           so every chip starts at one x, the stretch a fixed right column — in `em`, so larger text widens them.
-           Each row is its own grid, so nothing may be `auto` (css-tokens.md). At 320px the name keeps 96px. */
+        /* ONE ROW A COLLEAGUE, three tracks: the name takes what is left, the shift a fixed floor so every chip
+           starts at one x, the stretch a fixed right column — in `em`, so larger text widens them. Each row is its
+           own grid, so nothing may be `auto` (css-tokens.md). At 320px the name keeps 96px.
+           A NAME THAT DOES NOT FIT TAKES A SECOND LINE; it never ends in "…" (owner, 16 Dec 2026; the Calendar
+           drawing audit's D4). This card's whole job is to say who you are on with, and it cut 17 of 45 real names
+           beside a day-prefixed shift at 320px, 32 of 45 at 360px under 1.3× text. It breaks at a space or a
+           hyphen first, and inside a word only when one word alone is wider than its track. */
         .tv-onwith-row {
             display: grid;
             grid-template-columns: minmax(0, 1fr) minmax(7.4em, max-content) 5.8em;
@@ -225,7 +229,7 @@
         }
         .tv-onwith-row[data-lines="2"] .tv-onwith-name { grid-row: span 2; }
         .tv-onwith-row[data-lines="3"] .tv-onwith-name { grid-row: span 3; }
-        .tv-onwith-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .tv-onwith-name { font-weight: 600; overflow-wrap: break-word; }
         /* The grid's own cell: its tint class (`.tv-late`…), its 11px and its padding, given a corner. */
         .tv-onwith-shift {
             padding: 3px 4px;

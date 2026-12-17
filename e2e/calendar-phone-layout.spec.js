@@ -292,6 +292,44 @@ test('calendar: a month arrow at the last month offers a mouse no hover and no p
     expect(pressed, 'a press does nothing to it').toEqual(bound);
 });
 
+// THE HAND OVER EVERY BUTTON (the Calendar drawing audit, 16 Dec 2026: D9). The month's arrows and the bar's five showed
+// the arrow cursor on a computer, where a day cell shows the hand: their `cursor: pointer` was `.controls`', which they
+// left at 2.11. An arrow at the year's bound does nothing, and keeps the arrow.
+test('calendar: a mouse gets the hand over the month arrows and the bar, and not over an arrow at the bound', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a mouse');
+    await page.clock.setFixedTime(new Date(`${CONFIG.MAX_YEAR}-12-10T09:00:00Z`));
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await seedMember(page);
+    await seedMemberSession(page);
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    const cursor = (/** @type {string} */ sel) => page.locator(sel).first().evaluate(el => getComputedStyle(el).cursor);
+    expect(await cursor('.calendar-day:not(.other-month)'), 'premise: a day takes the hand').toBe('pointer');
+    expect(await cursor('.calendar-header #prevMonth')).toBe('pointer');
+    for (const id of ['todayBtn', 'teamViewBtn', 'alBtn', 'adminBtn', 'payBtn']) expect(await cursor(`#${id}`), id).toBe('pointer');
+    await expect(page.locator('.calendar-header #nextMonth'), 'premise: the last month has no next').toHaveAttribute('aria-disabled', 'true');
+    expect(await cursor('.calendar-header #nextMonth')).toBe('default');
+});
+
+// A STRIP ABOVE THE MONTH JOINS IT, HOWEVER IT IS SHOWN (the Calendar drawing audit, 16 Dec 2026: T4). The join — the
+// strip takes the sheet's top corners, the month a hairline under it — was keyed on the strip's inline style READING
+// "flex", so a strip shown any other way stood over a month with corners of its own. It is asked by the hide path now.
+test('calendar: a strip shown above the month joins it, however it is shown, and leaves it whole when it goes', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    const month = page.locator('#calendarDisplay > .calendar-container');
+    const corner = () => month.evaluate(el => parseFloat(getComputedStyle(el).borderTopLeftRadius));
+    expect(await corner(), 'premise: with no strip the month has the sheet\'s corners').toBeGreaterThan(20);
+    for (const shown of ['flex', '', 'block']) {
+        await page.locator('#notifPrompt').evaluate((el, d) => { /** @type {HTMLElement} */ (el).style.display = d; }, shown);
+        await expect(page.locator('#notifPrompt')).toBeVisible();
+        expect(await corner(), `shown as display "${shown}", the strip does not join the month`).toBe(0);
+    }
+    await page.locator('#notifPrompt').evaluate(el => { /** @type {HTMLElement} */ (el).style.display = 'none'; });
+    expect(await corner(), 'the strip gone, the month takes back the sheet\'s corners').toBeGreaterThan(20);
+});
+
 // ─── THE LOADING SHAPE IS THE GRID'S SHAPE (whole-app fix, 10 Nov 2026) ───────────────────────────
 // The boot skeleton exists so that nothing moves when the real grid replaces it, and says its sizes are
 // the real grid's. Its corners were the desktop cell's 16px at every width, where a phone's cells and
@@ -524,6 +562,152 @@ for (const width of [320, 333, 344, 360, 375, 390, 414]) {
             })
             .filter(t => t.out > 0.5 || t.over > 0.5));
         expect(cut, 'a shift time runs past its day').toEqual([]);
+    });
+}
+
+// …AND UNDER LARGER TEXT (the Calendar drawing audit, 16 Dec 2026: D2 and D6). The test above runs at the normal size, and
+// from Android's "Large" text a time wider than its day lost a digit on each side ("15:15" read "5:15", "Absent" read
+// "bsen"), and a corner mark sat on its date (✂️ over "14"). Each drawn line now shrinks to what its day holds, and in a
+// day narrow for its text the mark steps down under the date (index-loading.css → "A DAY'S WORDS SHRINK TO FIT IT").
+// Measured as above — every line inside its day — and the corner mark against the date's drawn digits and the day's
+// first line of words. November 2026 holds a payday and a cut-off; the five changes give an Absent, a Spare, a Night
+// and a changed Late, the widest words a phone's day draws ("Assess" is the Other days' widest, and as wide).
+const SCALED_MONTH = [
+    { id: 's3', memberName: 'G. Miller', date: '2026-11-03', type: 'sick', value: 'SICK', note: '' },
+    { id: 's4', memberName: 'G. Miller', date: '2026-11-04', type: 'shift', value: '15:15-22:00', note: '' },
+    { id: 's5', memberName: 'G. Miller', date: '2026-11-05', type: 'shift', value: '22:00-06:30', note: '' },
+    { id: 's6', memberName: 'G. Miller', date: '2026-11-06', type: 'annual_leave', value: 'AL', note: '' },
+    { id: 's10', memberName: 'G. Miller', date: '2026-11-10', type: 'spare_shift', value: 'SPARE', note: '' },
+];
+for (const width of [320, 360, 375, 412]) for (const k of [1.15, 1.3, 1.5]) {
+    test(`calendar: under ${k}× text at ${width}px no day's words are cut, and no corner mark sits on its date`, async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-11-16T09:00:00Z'));
+        await page.setViewportSize({ width, height: 800 });
+        await page.addInitScript((docs) => {
+            const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {}; w.__E2E.docs = docs;
+        }, SCALED_MONTH);
+        await page.goto('/');
+        await expect(page.locator('.calendar-day:not(.other-month) .sf-word[data-t="Absent"]')).toHaveCount(1);
+        await expect(page.locator('.calendar-day.payday .sf-corner')).toHaveCount(1);
+        await scaleText(page, k);
+        const found = await page.evaluate(() => {
+            const cut = [...document.querySelectorAll('.calendar-day:not(.other-month) .sf-body > [data-t]')].map(el => {
+                const line = /** @type {HTMLElement} */ (el);
+                const cell = /** @type {HTMLElement} */ (line.closest('.calendar-day'));
+                const cs = getComputedStyle(cell), box = cell.getBoundingClientRect();
+                line.style.width = 'max-content';
+                const own = line.getBoundingClientRect();
+                line.style.width = '';
+                const out = Math.max(box.left + parseFloat(cs.borderLeftWidth) - own.left, own.right - (box.right - parseFloat(cs.borderRightWidth)));
+                return { day: cell.dataset.detailIso, words: line.dataset.t, out: Math.round(out * 10) / 10 };
+            }).filter(t => t.out > 0.5);
+            const meets = (/** @type {DOMRect} */ a, /** @type {DOMRect} */ b) =>
+                Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+            const marks = [...document.querySelectorAll('.calendar-day:not(.other-month) > :is(.sf-corner, .sf-glyph)')]
+                .filter(m => getComputedStyle(m).display !== 'none');
+            const onDate = marks.flatMap(m => {
+                const cell = /** @type {HTMLElement} */ (m.closest('.calendar-day'));
+                const date = /** @type {HTMLElement} */ (cell.querySelector('.day-number'));
+                const range = document.createRange();
+                range.selectNodeContents(date);
+                const first = /** @type {HTMLElement} */ (cell.querySelector('.sf-body > [data-t]'));
+                first.style.width = 'max-content';
+                const words = first.getBoundingClientRect();
+                first.style.width = '';
+                const mark = m.getBoundingClientRect();
+                return [meets(range.getBoundingClientRect(), mark) && `${m.textContent} on the date ${date.textContent}`,
+                        meets(words, mark) && `${m.textContent} on the words of ${date.textContent}`].filter(Boolean);
+            });
+            return { cut, onDate, marks: marks.length };
+        });
+        expect(found.cut, 'a day\'s words run past their day').toEqual([]);
+        expect(found.marks, 'the payday and cut-off marks are still drawn').toBeGreaterThanOrEqual(2);
+        expect(found.onDate, 'a corner mark sits on its date or its words').toEqual([]);
+    });
+}
+
+// THE DAY PANEL'S TIME STAYS ON ITS CARD (the Calendar drawing audit, 16 Dec 2026: D7). "15:15-22:00" cannot break —
+// no line breaks between a hyphen and a digit — and at 320px under 2× text it ran past its card and the sheet. Where the
+// card is narrow for it, the time takes the card's own size (index-loading.css → "THE DAY PANEL'S TIME"); at the normal
+// size, and wherever it fits, it keeps Satin's 24px and its larger-text growth.
+for (const [width, k, held] of [[320, 1, false], [320, 1.5, false], [320, 1.75, true], [320, 2, true], [360, 2, true], [375, 2, false]]) {
+    test(`calendar: the day panel's time stays on its card at ${width}px under ${k}× text`, async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-11-16T09:00:00Z'));
+        await page.setViewportSize({ width, height: 800 });
+        await page.addInitScript((docs) => {
+            const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {}; w.__E2E.docs = docs;
+        }, SCALED_MONTH);
+        await page.goto('/');
+        await page.locator('.calendar-day[data-detail-iso="2026-11-04"]').click();
+        await expect(page.locator('#dayDetailShiftTime')).toHaveText('15:15-22:00');
+        await expect(page.locator('#dayDetailContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+        if (k !== 1) await scaleText(page, k);
+        const got = await page.locator('#dayDetailShift').evaluate(card => {
+            const time = /** @type {HTMLElement} */ (card.querySelector('.dds-time'));
+            const range = document.createRange();
+            range.selectNodeContents(time);
+            const r = range.getBoundingClientRect(), box = card.getBoundingClientRect();
+            return { out: Math.max(box.left - r.left, r.right - box.right),
+                     time: parseFloat(getComputedStyle(time).fontSize), line: parseFloat(getComputedStyle(card).fontSize) };
+        });
+        expect(got.out, 'the time runs past its card').toBeLessThanOrEqual(0.5);
+        if (held) expect(got.time, 'the time takes its card\'s size where it would not fit').toBeCloseTo(got.line, 1);
+        else expect(got.time, 'where the time fits it keeps its own, larger size').toBeGreaterThan(got.line);
+    });
+}
+
+// "WHO'S ON WITH ME" NAMES EVERY COLLEAGUE WHOLE (the Calendar drawing audit, 16 Dec 2026: D4). The card's names ended in
+// "…" where they did not fit: 17 of 45 beside a day-prefixed night shift at 320px, 32 of 45 at 360px under 1.3× text. A
+// name that does not fit now takes a second line (index-team.css → .tv-onwith-name). Every name's drawn words are held
+// inside its own box; a night turn that starts the evening before puts the day's prefix on the chips beside them.
+for (const [width, k] of [[320, 1], [360, 1.3]]) {
+    test(`calendar: "Who’s on with me" names every colleague whole at ${width}px under ${k}× text`, async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
+        await page.setViewportSize({ width, height: 800 });
+        await page.addInitScript(() => {
+            const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
+            w.__E2E.docs = [{ id: 'ow1', memberName: 'G. Miller', date: '2026-09-16', type: 'shift', value: '22:00-07:00', note: '' }];
+        });
+        await page.goto('/');
+        await page.locator('.calendar-day[data-detail-iso="2026-09-16"]').click();
+        await page.locator('#dayDetailTeamBtn').click();
+        await expect(page.locator('#tvOnWith .tv-onwith-name').first()).toBeVisible();
+        if (k !== 1) await scaleText(page, k);
+        const got = await page.locator('#tvOnWith').evaluate(card => {
+            const names = [...card.querySelectorAll('.tv-onwith-name')];
+            const cut = names.filter(el => {
+                const box = el.getBoundingClientRect(), range = document.createRange();
+                range.selectNodeContents(el);
+                return [...range.getClientRects()].some(r => r.right > box.right + 0.5 || r.left < box.left - 0.5)
+                    || getComputedStyle(el).textOverflow === 'ellipsis';
+            }).length;
+            return { names: names.length, cut };
+        });
+        expect(got.names, 'premise: the card lists colleagues').toBeGreaterThan(3);
+        expect(got.cut, 'a colleague\'s name is cut or ends in "…"').toBe(0);
+    });
+}
+
+// THE CARD ENDS ON ITS CURVE WHEN THE KEY HAS GONE (the Calendar drawing audit, 16 Dec 2026: D8). Only the legend carried
+// the month sheet's bottom corners, so every state that hides it — "Checking this month" here, and "Couldn't check", a
+// withheld month, the first run — ended the card square on the navy. Whichever piece is last now takes them; with the
+// legend up the legend still does.
+for (const state of ['checking', 'drawn']) {
+    test(`calendar: the month's card ends on its curve, ${state === 'checking' ? 'its key hidden while the month is checked' : 'on its key'}`, async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 812 });
+        if (state === 'checking') await page.addInitScript(() => { (/** @type {any} */ (window).__E2E = /** @type {any} */ (window).__E2E || {}).docsDelayMs = 30000; });
+        await page.goto('/');
+        await expect(page.locator(state === 'checking' ? '.calendar-pending' : '.calendar-day').first()).toBeVisible();
+        await expect(page.locator('#calendarLegend')).toBeVisible({ visible: state === 'drawn' });
+        const last = await page.evaluate(() => {
+            const pieces = ['#calendarDisplay > .calendar-container', '#swipeHint', '#calendarLegend']
+                .map(s => /** @type {HTMLElement|null} */ (document.querySelector(s)))
+                .filter(el => el && el.getClientRects().length > 0)
+                .map(el => ({ id: el.id || el.className, bottom: el.getBoundingClientRect().bottom,
+                              radius: parseFloat(getComputedStyle(el).borderBottomLeftRadius) + parseFloat(getComputedStyle(el).borderBottomRightRadius) }));
+            return pieces.sort((a, b) => b.bottom - a.bottom)[0];
+        });
+        expect(last.radius, `the card's last piece (${last.id}) ends square`).toBeGreaterThan(20);
     });
 }
 

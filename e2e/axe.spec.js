@@ -329,6 +329,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
             await page.addInitScript((serverSeam) => {
                 const d = new Date();
                 const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-15`;
+                localStorage.setItem('myb_cal_whole_months', JSON.stringify([iso.slice(0, 7)]));   // read whole on an earlier open
                 window.__E2E = Object.assign(window.__E2E || {}, serverSeam,
                     { cacheDocs: [{ id: 'x', memberName: 'G. Miller', date: iso, type: 'rdw', value: '09:00-17:00' }] });
             }, server);

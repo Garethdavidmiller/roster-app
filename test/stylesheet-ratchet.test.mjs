@@ -66,7 +66,7 @@ const CAPS = {
     // 3550 → 900 (3 Dec 2026, at 835), SPLIT, not cut: at 3,549 of 3,550 every fix cost a comment, so the sheet was
     // cut at its component borders, with no rule changed, into the seven files below, each capped by the rule
     // (measured + 50, rounded up). A page links all seven in order (STYLESHEET_PARTS, scripts/app-pages.mjs).
-    'index.css':          800,   // the Calendar's chrome, controls, prompt strips, month grid and legend
+    'index.css':          785,   // the Calendar's chrome, controls, prompt strips, month grid and legend
     'index-layouts.css':  400,   // desktop, tablet, short-window and phone-on-its-side layouts
     'index-team.css':     600,   // Team Week View and its "On with" card
     'index-print.css':    450,   // paper: the month and Team View
@@ -77,7 +77,9 @@ const CAPS = {
     // so the cascade is unchanged; the legacy declarations Satin replaced on both pages that load the sheet (the Calendar and
     // the Links Selector) left index.css, -layouts, -team, -print and -panels, and the first three caps came down. Measured + 50,
     // rounded up.
-    'index-loading.css':  1150,  // loading, withheld and stored-copy states, lock cards, boot skeleton, workspace gate; then Satin's rules
+    // 1150 → 1165 (17 Dec 2026): MOVED, not grown — the Calendar check's skip link and pointer rules are Satin's, so they
+    // came here from index.css (satin-move-marks.test.mjs), and index.css's cap came down by the same 15.
+    'index-loading.css':  1165,  // loading, withheld and stored-copy states, lock cards, boot skeleton, workspace gate; then Satin's rules
     // 3950 → 3850 (Nov 2026, at 3,781): comments that had become a changelog went back to the reason they
     // left, stale claims were corrected, and the drawer pills' nine colour pairs and the sheet's four ✕
     // colours became one block each.

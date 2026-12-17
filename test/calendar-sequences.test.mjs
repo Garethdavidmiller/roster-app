@@ -81,16 +81,26 @@
  *     CALENDAR_SEQUENCE_SEED=<seed> node --experimental-test-module-mocks scripts/run-tests.mjs test/calendar-sequences.test.mjs
  * A seed is never "flaky": the same seed is the same sequence. Fix the code, not the seed list.
  *
+ * ── THE FIRST LOAD IS ONE OF THE EVENTS (data audit, 16 Dec 2026) ─────────────────────────────────
+ *
+ * Two sequences in three start the REAL first load (calendar-initial-fetch.js) at the first grant, as
+ * calendar-app.js does: its cache paint, today's month, the months either side, its 10-second deadline,
+ * its chip and the chip's retry, and the page coming back into view through its own listener. The
+ * today-first split (11 Dec 2026) met orders the one-window read never had — a neighbour hung past the
+ * deadline, one neighbour failing beside the other's answer — and this file did not see them because
+ * the first load was not here. Its clock is node's mock timers, moved by the 'time passes' event. Its
+ * reads are told apart by who issued them (`firstLoad`): a stale one may hand the months to the grant
+ * that holds the Calendar now (`standDown` repaints it), and must change nothing else (rule 3).
+ *
  * ── WHAT IT DOES NOT COVER ──────────────────────────────────────────────────────────────────────
  *
- * The first load (calendar-initial-fetch.js: its chip, its attempts and its `standing` question have
- * their own suite), the documents' gate, the member's stored copy, and the screen itself. The first
- * load's two reads are issued here as plain reads, so their tickets are covered; what the first load
- * does with an answer is not. Nor is a thrown listener or the order listeners are told in:
+ * The documents' gate, the member's stored copy, and the screen itself (the chip is a record of its
+ * state, not a drawn header). Nor is a thrown listener or the order listeners are told in:
  * calendar-access-state.test.mjs holds those.
  */
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { domFrom } from './fake-dom.mjs';
 
 // ── THE FAKE FIRESTORE: every read parks until the sequence answers it ───────────────────────────
 
@@ -111,10 +121,13 @@ function issue(kind, args) {
         // A MONTH read is a server read of exactly one month: `ensureOverridesCached`. The first load's
         // window spans three, and the cache read is the first load's early paint.
         month: kind === 'server' && from?.slice(0, 7) === to?.slice(0, 7) ? from.slice(0, 7) : null,
+        // Issued by the first load (calendar-initial-fetch.js) itself: its synchronous call is on the stack,
+        // and no month read is — a render the first load calls reads through `ensureOverridesCached`.
+        firstLoad: /calendar-initial-fetch\.js/.test(String(new Error().stack)) && !/ensureOverridesCached/.test(String(new Error().stack)),
         /** @type {(v: any) => void} */ resolve: () => {}, /** @type {(e: any) => void} */ reject: () => {},
     };
     if (!page.open) violation(page, 1, `a ${kind} read of ${from}…${to} was issued while the Calendar was locked`);
-    if (read.month) {
+    if (read.month && !read.firstLoad) {
         const handedBack = page.handedBack.get(read.month) ?? 0;
         const twin = page.pending.find((/** @type {any} */ r) => r.month === read.month && r.epoch === page.epoch && r.id > handedBack);
         if (twin) violation(page, 8, `a second read of ${read.month} was started while read ${twin.id} was still out for it`);
@@ -124,7 +137,7 @@ function issue(kind, args) {
 }
 
 // localStorage, as a browser has it. calendar-overrides.js records there which months this device has
-// read WHOLE (`_heldWhole`), and that record decides whether an answer the cache gave may be drawn as
+// read WHOLE (`WHOLE_MONTHS`), and that record decides whether an answer the cache gave may be drawn as
 // the labelled saved copy — without it that path would never run here. Emptied with everything else
 // at the start of each sequence.
 const storage = new Map();
@@ -153,6 +166,13 @@ const {
 const { setCalendarAccess, hasCalendarAccess } = await import('../calendar-access-state.js');
 const { knowledgeOf, decideDisplay, showsRoster, forget, _reset: resetKnowledge } = await import('../calendar-data-state.js');
 const { createRedrawScheduler, GESTURE_POLL_MS } = await import('../calendar-redraw.js');
+const { initInitialFetch } = await import('../calendar-initial-fetch.js');
+const { setDisplayMonth, setDisplayYear } = await import('../calendar-state.js');
+/** The live `_initialFetchInProgress`, which the page reads before a month read and a Try again. */
+const overrides = await import('../calendar-overrides.js');
+
+/** The first load's "today": inside the world's middle month, so its window is the world's three. */
+const TODAY = new Date(2026, 11, 15, 12);
 
 // ── THE WORLD: three months, and how many sequences ────────────────────────────────────────────────
 
@@ -200,7 +220,12 @@ function makePage(seed) {
         /** What the event just run did, for the trace. */ note: '',
         now: 0, timers: /** @type {{ at: number, fn: () => void }[]} */ ([]),
         /** @type {any} */ redraw: null, /** @type {() => void} */ repaintAfterMonthRead: () => {},
+        // THE FIRST LOAD (see the header): whether this sequence runs it, and the page it sees — a
+        // document whose `.calendar-header` exists while the Calendar is on screen, and its listeners.
+        withFirstLoad: false, firstLoadRan: false,
+        /** @type {any[]} */ chips: [], /** @type {Record<string, Function[]>} */ docListeners: {},
     };
+    p.withFirstLoad = p.rng() < 2 / 3;
     p.redraw = createRedrawScheduler({
         gestureLive: () => p.gesture,
         teamViewOn: () => p.teamView,
@@ -231,7 +256,50 @@ function draw(p, source) {
     if (!hasCalendarAccess() && showsRoster(display)) violation(p, 2, `a locked Calendar drew ${month.key} as a roster (${display})`);
     p.lastDraw = { key: month.key, display };
     p.draws++;
-    ensureOverridesCached(month.y, month.m, p.repaintAfterMonthRead);
+    // calendar-app.js: "Skipped while the initial fetch is in flight".
+    if (!overrides._initialFetchInProgress) ensureOverridesCached(month.y, month.m, p.repaintAfterMonthRead);
+}
+
+/** The Calendar's head as a real page holds it: which selectors find the header is the DOM's to say. */
+const HEADER_PAGE = domFrom('<div class="calendar-header"></div>').document;
+
+/** The page the first load sees, for this sequence. @param {any} p */
+function pageDocument(p) {
+    const header = { appendChild: (/** @type {any} */ c) => { c.isConnected = true; p.chips.push(c); return c; } };
+    /** @type {any} */ (globalThis).document = {
+        hidden: false, activeElement: null, body: null,   // no body: no header watcher, the chip is a record
+        getElementById: () => null,
+        // A real page answers the selector (test/fake-dom.mjs); the header is there only while the Calendar is.
+        querySelector: (/** @type {string} */ sel) => (p.started && !p.teamView && HEADER_PAGE.querySelector(sel) ? header : null),
+        createElement: () => ({ className: '', textContent: '', disabled: false, onclick: null, isConnected: false,
+            type: '', setAttribute() {}, focus() {}, remove() { this.isConnected = false; } }),
+        addEventListener: (/** @type {string} */ evt, /** @type {Function} */ fn) => { (p.docListeners[evt] ??= []).push(fn); },
+    };
+}
+
+/**
+ * The first load, started as calendar-app.js starts it in the first grant's workspace: before the first
+ * render, with ONE repaint for both surfaces (`_repaintAfterFirstLoad`), the background repaint for a
+ * return (`_repaintAfterMonthRead`), and `handleAccessLost` for a refusal.
+ * @param {any} p
+ */
+function startFirstLoad(p) {
+    p.firstLoadRan = true;
+    count('first load started');
+    initInitialFetch({
+        isTeamViewMode: () => p.teamView,
+        renderCalendar: () => { p.redraw.repaint('first-load'); },
+        renderTeamView: () => { p.redraw.repaint('first-load'); },
+        refetchTeamView: () => teamFetch(p),
+        repaint: p.repaintAfterMonthRead,
+        authReady: Promise.resolve(),
+        onAccessLost: () => { count('access lost by the first load'); p.open = false; if (hasCalendarAccess()) setCalendarAccess(false); p.lockShown++; },
+    });
+}
+
+/** The chip on screen, where it can be pressed: an error chip, not "Updating…" or "Retrying…". @param {any} p */
+function pressableChip(p) {
+    return p.chips.find((/** @type {any} */ c) => c.isConnected && String(c.className).includes('sync-chip-error') && !c.disabled) ?? null;
 }
 
 /** Team View's week fetch: the shown week's month, through the SHARED month read (calendar.md → Team Week View). @param {any} p */
@@ -293,8 +361,10 @@ function deliver(read, outcome) {
 async function answer(p, read, outcome) {
     p.pending = p.pending.filter((/** @type {any} */ r) => r !== read);
     const wanted = p.open && read.epoch === p.epoch;
-    p.note = `read ${read.id} (${read.month ?? (read.kind === 'cache' ? 'cache' : 'window')}, grant ${read.epoch}) ${outcome}`;
-    count(`${wanted ? 'wanted' : 'stale'} ${read.month ? 'month' : read.kind === 'cache' ? 'cache' : 'window'} ${outcome}`);
+    const what = read.firstLoad ? `first-load ${read.kind === 'cache' ? 'cache' : read.month ? 'month' : 'window'}`
+        : read.month ? 'month' : read.kind === 'cache' ? 'cache' : 'window';
+    p.note = `read ${read.id} (${read.month ?? (read.kind === 'cache' ? 'cache' : 'window')}${read.firstLoad ? ', first load' : ''}, grant ${read.epoch}) ${outcome}`;
+    count(`${wanted ? 'wanted' : 'stale'} ${what} ${outcome}`);
     // A month read that FAILS under its own grant hands its month back for a retry (`ensureOverridesCached`
     // → "Allow retry on next navigation"), even where another read of it is out — and its repaint can
     // start that retry before this function sees the answer land. So the hand-back is noted first.
@@ -304,13 +374,20 @@ async function answer(p, read, outcome) {
     deliver(read, outcome);
     await settle();
     if (!wanted) {
-        const after = observe(p);
+        // THE FIRST LOAD HANDS ITS MONTHS OVER (`standDown`): the grant that holds the Calendar now is drawn
+        // again, and that draw may ask for its month. Only the page may move; the cache, what is known,
+        // access and the lock card may not.
+        const strict = (/** @type {string} */ o) => { const { cache, known, open, lock } = JSON.parse(o); return JSON.stringify({ cache, known, open, lock }); };
+        const after = read.firstLoad ? strict(observe(p)) : observe(p);
+        if (read.firstLoad && strict(before) !== after) violation(p, 3, `first-load read ${read.id} (${read.from}…${read.to}, issued under grant ${read.epoch}) answered "${outcome}" after its access had gone, and changed the Calendar:\n      before ${strict(before)}\n      after  ${after}`);
+        if (read.firstLoad) return;
         if (after !== before) violation(p, 3, `read ${read.id} (${read.from}…${read.to}, issued under grant ${read.epoch}) answered "${outcome}" after its access had gone, and changed the Calendar:\n      before ${before}\n      after  ${after}`);
         return;
     }
     if (read.month && outcome === 'ok') {
         if (knowledgeOf(read.month) !== 'authoritative') violation(p, 4, `read ${read.id} answered for ${read.month} under its own grant, and the month is "${knowledgeOf(read.month)}", not current`);
-        const reached = p.draws > drawsBefore || p.teamDraws > teamBefore || p.redraw.owed().repaint.includes('month-read');
+        // The first load's repaint is the scheduler's 'first-load' (calendar-app.js `_repaintAfterFirstLoad`).
+        const reached = p.draws > drawsBefore || p.teamDraws > teamBefore || p.redraw.owed().repaint.includes(read.firstLoad ? 'first-load' : 'month-read');
         if (!reached) violation(p, 4, `read ${read.id} answered for ${read.month} under its own grant, and nothing on the page heard`);
     }
 }
@@ -341,7 +418,13 @@ function grant(p) {
     // onEveryGrant (calendar-app.js): only once the workspace exists; Team View re-reads its week.
     if (p.redraw.reached('workspace')) { if (p.teamView) teamFetch(p); else p.redraw.repaint('access-returned'); }
     // onGranted, ONCE: the workspace is built and drawn. (The first load's own reads are `stray` events.)
-    if (!p.started) { p.started = true; p.redraw.reach('workspace'); draw(p, 'first'); p.redraw.reach('surface'); }
+    // The first load starts here, BEFORE the first render (calendar-app.js: "Start the initial 3-month fetch
+    // BEFORE the first render").
+    if (!p.started) {
+        p.started = true; p.redraw.reach('workspace');
+        if (p.withFirstLoad) startFirstLoad(p);
+        draw(p, 'first'); p.redraw.reach('surface');
+    }
 }
 
 /** Access lost: `handleAccessLost` — the one write, then the lock card. @param {any} p */
@@ -407,22 +490,45 @@ const EVENTS = [
     // Leaving Team View draws the Calendar afresh (calendar-redraw.js rule 3).
     ['Team View closes', 3, p => { if (!p.teamView) return false; p.teamView = false; draw(p, 'press'); }],
     ['Try again', 3, p => {
-        if (!p.open || !p.started || p.teamView || p.gesture) return false;
+        // calendar-app.js draws the panel's Try again only once the first load is no longer in progress.
+        if (!p.open || !p.started || p.teamView || p.gesture || overrides._initialFetchInProgress) return false;
         const k = knowledgeOf(MONTHS[p.shown].key);
         if (k !== 'error' && k !== 'cached') return false;   // the button is on the failure panel and the saved copy
         count('Try again');
         tryAgain(p);
     }],
     // The page back in view, or ten minutes on: `refreshIfStale` (calendar-initial-fetch.js), whose
-    // `renderCalendar` is the scheduler's 'first-load' repaint (calendar-app.js) and whose
-    // `refetchTeamView` re-reads the week.
+    // `repaint` is the scheduler's 'month-read' repaint (calendar-app.js) and whose `refetchTeamView`
+    // re-reads the week.
     ['page back in view', 3, p => {
         if (!p.started) return false;
         const released = releaseStaleMonths(0);
         if (!released.length) return false;
         count('months released');
         for (const key of released) p.handedBack.set(key, p.readCount);
-        if (p.teamView) teamFetch(p); else p.redraw.repaint('first-load');
+        if (p.teamView) teamFetch(p); else p.repaintAfterMonthRead();
+    }],
+    // THE FIRST LOAD'S OWN EVENTS. Its clock moves (the 800 ms chip, the 10 s deadline, the retry's own
+    // limits, the ten-minute check), and its chip is pressed.
+    // The page back in view WHILE THE FIRST LOAD IS OUT: its own listener, which repaints from what is held.
+    ['page back in view mid-load', 2, p => {
+        if (!p.firstLoadRan || !overrides._initialFetchInProgress) return false;
+        count('page back in view mid-load');
+        for (const fn of p.docListeners.visibilitychange ?? []) fn();
+    }],
+    ['time passes', 3, p => {
+        if (!p.firstLoadRan) return false;
+        const ms = p.rng() < 0.5 ? 2_000 : 10_000;
+        p.note = `${ms / 1000} s`;
+        count('time passes');
+        mock.timers.tick(ms);
+    }],
+    ['chip pressed', 3, p => {
+        if (p.gesture || p.teamView || !p.open) return false;
+        const chip = pressableChip(p);
+        if (!chip) return false;
+        count('chip pressed');
+        chip.onclick();
     }],
     // WRONG CALLERS AS WELL AS RIGHT ONES: the first load's two reads and a bare month read, asked for
     // whether or not the Calendar holds access. Locked, every one must be refused at the source (rule 1).
@@ -468,10 +574,11 @@ function checkStanding(p) {
     // Rule 4's second half: the screen is never left waiting, nor left claiming more than is known.
     // Asked only where the Calendar is what the reader sees (unlocked, not Team View), nothing is held
     // for a gesture, and no read of the month on screen is still out under this grant — while one is,
-    // its answer will repaint, and the screen may lag it.
+    // its answer will repaint, and the screen may lag it. Any read of the first load counts as out for its
+    // whole window: its cache paint is a read of all three months.
     const key = MONTHS[p.shown].key;
     const quiet = p.open && p.started && !p.teamView && !p.gesture && !owed.name && !owed.repaint.length
-        && !p.pending.some((/** @type {any} */ r) => r.month === key && r.epoch === p.epoch);
+        && !p.pending.some((/** @type {any} */ r) => (r.month === key || r.firstLoad) && r.epoch === p.epoch);
     if (quiet && p.lastDraw) {
         const k = knowledgeOf(key), shown = p.lastDraw.display;
         if (p.lastDraw.key !== key) violation(p, 4, `${key} is on screen and was never drawn — the last draw was ${p.lastDraw.key}`);
@@ -527,7 +634,12 @@ async function runSequence(seed) {
     resetKnowledge();
     storage.clear();
     setInitialFetchInProgress(false);
+    // The first load's clock: fresh for every sequence, so no timer of an earlier one can fire in it.
+    mock.timers.reset();
+    mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: TODAY });
+    setDisplayMonth(TODAY.getMonth()); setDisplayYear(TODAY.getFullYear());
     const p = page = makePage(seed);
+    pageDocument(p);
     // `setOverrideAccessLostHandler(handleAccessLost)`: a month read refused because access has gone
     // has already shut it (the one write) by the time this runs; the page puts the card up.
     setOverrideAccessLostHandler(() => { count('access lost by a refused read'); p.open = false; p.lockShown++; });
@@ -556,7 +668,8 @@ test('the Calendar keeps its eight rules through thousands of random orders of i
     const nodeWarning = new RegExp(`^\\(node:${process.pid}\\) (?:Experimental|Deprecation)Warning: `);
     console.error = (/** @type {any[]} */ ...args) => {
         if (nodeWarning.test(String(args[0]))) { restore[0](...args); return; }
-        if (!String(args[0]).startsWith('[Firestore] Failed to fetch overrides for')) unexpected.push(args.map(String).join(' '));
+        const expected = ['[Firestore] Failed to fetch overrides for', '[Firestore] Initial override fetch failed', '[Firestore] Retry failed:'];
+        if (!expected.some(e => String(args[0]).startsWith(e))) unexpected.push(args.map(String).join(' '));
     };
     console.warn = (/** @type {any[]} */ ...args) => { unexpected.push(args.map(String).join(' ')); };
     try {
@@ -568,6 +681,7 @@ test('the Calendar keeps its eight rules through thousands of random orders of i
     } finally {
         [console.error, console.warn] = restore;
         setCalendarAccess(false);
+        mock.timers.reset();
     }
     t.diagnostic([...seen].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => `${k}: ${v}`).join(' · '));
     if (ONLY !== null) return;
@@ -582,6 +696,9 @@ test('the Calendar keeps its eight rules through thousands of random orders of i
         'wanted month ok', 'wanted month offline', 'wanted month from-cache', 'wanted window ok', 'wanted cache hit',
         'access lost by a refused read', 'held work settled', 'name held', 'Try again', 'months released',
         'read asked for while locked', 'wound down current',
+        'first load started', 'wanted first-load month ok', 'wanted first-load month offline', 'wanted first-load cache hit',
+        'stale first-load month ok', 'stale first-load cache hit', 'time passes', 'chip pressed', 'wanted first-load window ok',
+        'access lost by the first load', 'page back in view mid-load',
     ]) {
         assert.ok((seen.get(what) ?? 0) >= 20, `"${what}" happened ${seen.get(what) ?? 0} time(s) across ${RUNS} sequences — too rarely for the rules about it to be tested`);
     }

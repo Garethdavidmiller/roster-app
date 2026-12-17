@@ -40,13 +40,13 @@ import { recordUsage } from './usage-reporter.js';
 import { recordPageLatency, markPageReady, markMilestone, markAwaitingInput } from './perf-reporter.js';
 import { initHuddleViewer } from './calendar-huddle-viewer.js';
 import { initDocViewer } from './calendar-doc-viewer.js';
-import { rosterOverridesCache, ensureOverridesCached, getShiftTypesInMonth, _initialFetchInProgress, hasOverrideAccess, setOverrideAccessLostHandler, monthKey, clearFetchedMonth } from './calendar-overrides.js';
+import { rosterOverridesCache, ensureOverridesCached, getShiftTypesInMonth, _initialFetchInProgress, hasOverrideAccess, setOverrideAccessLostHandler, monthKey, clearFetchedMonth, monthAnsweredAt } from './calendar-overrides.js';
 import { forget as forgetOverrideKnowledge, knowledgeOf, decideDisplay, showsRoster } from './calendar-data-state.js';
 import { createLegend } from './calendar-legend.js';
 import { initCalendarAccess, calendarAccessReady, calendarAuthReady, getAccessType, handleAccessLost } from './calendar-access.js';
 import { personalActionsAllowed } from './calendar-access-core.js';
 import { getCurrentMember, getSelectedMemberIndex, saveSelectedMember, populateTeamMemberDropdown, validateTeamMembers, takeStaleMemberName, isFirstRun, rebaseSelectionOnSignIn } from './calendar-member.js';
-import { buildCalendarContainer, setSnapshotSource, monthOnScreen, rovingCellFor } from './calendar-renderer.js';
+import { buildCalendarContainer, buildRenderErrorPanel, RENDER_FAILED_WORDS, setSnapshotSource, monthOnScreen, rovingCellFor } from './calendar-renderer.js';
 import { clearSnapshot } from './calendar-snapshot.js';
 import { createOwnCopy } from './calendar-own-copy.js';
 import { initMonthJump } from './calendar-month-jump.js';
@@ -55,7 +55,7 @@ import { showStaleMemberBanner, showFirstRunPrompt } from './calendar-member-mes
 import { initSwipeHint, dismissSwipeHint } from './calendar-swipe-hint.js';
 import { createFirstGrant } from './calendar-first-grant.js';
 import { getDisplayMonth, getDisplayYear, setDisplayMonth, setDisplayYear, changeDisplay, persistViewedMonth, watchLocalDate } from './calendar-state.js';
-import { initSwipeHandler, isSwipeCooldown, isSwipeGestureActive } from './calendar-swipe.js';
+import { initSwipeHandler, isSwipeCooldown, isSwipeGestureActive, abandonPendingGesture } from './calendar-swipe.js';
 import { createRedrawScheduler } from './calendar-redraw.js';
 import { initCalendarLightboxes } from './calendar-al-lightbox.js';
 import { initInitialFetch } from './calendar-initial-fetch.js';
@@ -123,8 +123,8 @@ let openAboutLightbox = null;
 // scheduler's `nameApplied` (below) closes the AL lightbox on a change of member (its figures would be the
 // previous name's). Both are ready before the swipe init.
 // NOT deferred behind Calendar access, and checked rather than assumed: this attaches handlers and fetches
-// nothing. The AL lightbox reads in its `onOpen`, from `#alBtn` in the bar, and that read REFUSES an answer the offline
-// cache gave (CALENDAR_DATA.md 16). The same holds for
+// nothing. The AL lightbox reads in its `onOpen`, from `#alBtn` in the bar; that read asks the access state first
+// (CALENDAR_DATA.md 3) and REFUSES an answer the offline cache gave (16). The same holds for
 // `initCalendarTooltip`/`initCalendarKeyboard` below: with `#calendarDisplay` empty they have nothing to act
 // on, so the stored copy painted in the lock slot is read, never used.
 const { openDayDetail, closeALLightbox } = initCalendarLightboxes({ navigateToPaycalc, isTeamView: () => teamView.isTeamViewMode(),
@@ -160,6 +160,7 @@ const ownCopy = createOwnCopy({
     currentMemberName: () => /** @type {any} */ (getCurrentMember())?.name,
     cache: rosterOverridesCache,
     monthKey,
+    answeredAt: monthAnsweredAt,   // each kept month is dated by its server answer, not by this render (D4)
     buildCalendarContainer,
     markMilestone,
 });
@@ -288,6 +289,11 @@ function retryMonth(year, month) {
 // Sets data-member-name for print header then builds and inserts fresh container.
 function renderCalendar() {
     try {
+        // Every draw replaces #calendarDisplay, where a finger resting on the grid has the months either side parked. A
+        // press reaches here with the cooldown clear, so the gesture has not yet become a swipe: it is let go first, its
+        // panels with it, so the finger cannot then slide them in a second time (calendar-swipe.js → abandonPendingGesture;
+        // the Calendar audit's O2). A background draw never gets here under a finger (calendar-redraw.js).
+        abandonPendingGesture();
         // First run (nobody has chosen a roster to show — a new visitor, or a signed-in login with no roster
         // row of its own: Other Staff, a hidden manager; `isFirstRun`): the choose-a-name prompt instead of
         // the default member's roster. Guarding renderCalendar itself covers EVERY render path (init, the initial fetch's
@@ -356,12 +362,19 @@ function renderCalendar() {
         console.error('[calendar] Error rendering calendar:', error);
         const calendarDisplay = document.getElementById('calendarDisplay');
         if (calendarDisplay) {
-            const errDiv = document.createElement('div');
-            errDiv.className = 'calendar-error';
-            errDiv.setAttribute('role', 'alert');
-            errDiv.innerHTML = '<h2><span aria-hidden="true">⚠️</span> Couldn’t display this roster</h2><p>Close the app and open it again. If it keeps happening, check your connection or contact the admin.</p>';
+            // WITH A MONTH HEADING, so the real ‹ › and name picker go back into the page (calendar-month-head.js puts
+            // them in the heading's slots): without one they were left out of it for the rest of the visit (the
+            // Calendar audit's B3). The bare panel is the fallback should the heading itself fail.
+            let panel;
+            try { panel = buildRenderErrorPanel(getDisplayMonth(), getDisplayYear()); } catch (err) {
+                console.error('[calendar] the error panel\'s heading:', err);
+                panel = document.createElement('div');
+                panel.className = 'calendar-error';
+                panel.setAttribute('role', 'alert');
+                panel.innerHTML = `<h2><span aria-hidden="true">⚠️</span> ${RENDER_FAILED_WORDS.heading}</h2><p>${RENDER_FAILED_WORDS.body}</p>`;
+            }
             calendarDisplay.innerHTML = '';
-            calendarDisplay.appendChild(errDiv);
+            calendarDisplay.appendChild(panel);
         }
     }
 }
@@ -521,6 +534,9 @@ try {
             renderCalendar: _repaintAfterFirstLoad,
             renderTeamView: _repaintAfterFirstLoad,
             refetchTeamView: () => teamView.refetchShownWeek(),   // stale months released: re-READ, not repaint
+            // A return to the page, the ten-minute check and a Back restore are BACKGROUND repaints, not the
+            // first load's: the first load's callback also times the ready metric (data audit T7).
+            repaint: _repaintAfterMonthRead,
             // Phase 2 (the server read) waits for this; phase 1 (the local-cache paint) does not —
             // AUTH_AND_SESSIONS.md → "The two-phase load (E1)". Already resolved whenever this runs, but
             // still passed: the retry path re-reads it, and it keeps the gate legible.
@@ -579,30 +595,30 @@ try {
     const splash = document.getElementById('splash');
     if (splash) requestAnimationFrame(() => splash.remove());
 
-        // ── ICON LIGHTBOX / ABOUT PANEL ── calendar-about.js: the shared about-lightbox.js, with content that swaps
-        // with the team-view mode. Its open is kept so the nav-panel drawer logo opens the same panel.
-        openAboutLightbox = initCalendarAbout({
-            isTeamViewMode: () => teamView.isTeamViewMode(),
-            sessionName: () => getSession()?.name,
-            accessType: getAccessType,
-            isFirstRun,
-            currentMemberName: () => /** @type {any} */ (getCurrentMember())?.name,
-        });
+    // ── ICON LIGHTBOX / ABOUT PANEL ── calendar-about.js: the shared about-lightbox.js, with content that swaps
+    // with the team-view mode. Its open is kept so the nav-panel drawer logo opens the same panel.
+    openAboutLightbox = initCalendarAbout({
+        isTeamViewMode: () => teamView.isTeamViewMode(),
+        sessionName: () => getSession()?.name,
+        accessType: getAccessType,
+        isFirstRun,
+        currentMemberName: () => /** @type {any} */ (getCurrentMember())?.name,
+    });
 
-        // The month/year jump picker, opened from the month heading: calendar-month-jump.js.
-        initMonthJump({ renderCalendar, announceMonthChange, getAccessType });
+    // The month/year jump picker, opened from the month heading: calendar-month-jump.js.
+    initMonthJump({ renderCalendar, announceMonthChange, getAccessType });
 
-        // Keyboard shortcuts (desktop): ← → for a month or a week, T for today, P to print
-        // (calendar-keyboard.js). The arrows PRESS Prev/Next and T is `goToToday`, so a key and a press are
-        // one path. Registered before `initCalendarKeyboard` at the module tail.
-        initCalendarShortcuts({
-            getAccessType,
-            isTeamViewMode: () => teamView.isTeamViewMode(),
-            isFirstRun,
-            jumpToCurrentWeek: () => teamView.jumpToCurrentWeek(),
-            goToToday,
-            print: () => printOrExplain({ explain: () => explainNoPrint(confirmDialog) }),   // print-guard.js: a home-screen app on iOS 27 cannot print
-        });
+    // Keyboard shortcuts (desktop): ← → for a month or a week, T for today, P to print
+    // (calendar-keyboard.js). The arrows PRESS Prev/Next and T is `goToToday`, so a key and a press are
+    // one path. Registered before `initCalendarKeyboard` at the module tail.
+    initCalendarShortcuts({
+        getAccessType,
+        isTeamViewMode: () => teamView.isTeamViewMode(),
+        isFirstRun,
+        jumpToCurrentWeek: () => teamView.jumpToCurrentWeek(),
+        goToToday,
+        print: () => printOrExplain({ explain: () => explainNoPrint(confirmDialog) }),   // print-guard.js: a home-screen app on iOS 27 cannot print
+    });
 
 } catch (error) {
     console.error('[calendar] Initialisation error:', error);
@@ -611,7 +627,7 @@ try {
     if (splashEl) splashEl.remove();
     const banner = document.getElementById('errorBanner');
     if (banner) {
-        setStatus(banner, '⚠️ Couldn’t start the calendar — please refresh the page.');
+        setStatus(banner, `⚠️ Couldn’t start the calendar. ${RENDER_FAILED_WORDS.body}`);
         banner.classList.add('visible');
     }
 }
@@ -632,6 +648,8 @@ function stampPrintDate() {
     header.setAttribute('data-print-date', printedStamp(now, formatClock(now)));
     // First run: don't stamp a default member onto the print header — this also runs on `beforeprint`, and
     // would re-add the name showFirstRunPrompt() cleared. (H1)
+    // A LOCKED page keeps the attribute and prints no line: `body:not(.calendar-unlocked) .header::after` (index-loading.css)
+    // takes it down, pinned by e2e/print.spec.js → "a locked Calendar is not headed with a member's name".
     if (isFirstRun()) { header.removeAttribute('data-member-name'); return; }
     header.setAttribute('data-member-name', (/** @type {any} */ (getCurrentMember())).name);
 }
@@ -656,11 +674,14 @@ registerServiceWorker({
 // loss, so a locked tap gets a message rather than a read, and a notification tap that met a sign-in card
 // finishes once the member signs in. calendar-doc-access.js carries the argument, including why the local
 // Firestore cache meant a rules change alone could not do this.
-initHuddleViewer({ authReady, docAccess: documentAccess });
+// `accessDecided` — ONE promise for both viewers, settled by initCalendarAccess below: a cold deep link waits for the
+// decision before it says "Sign in to read …", the Huddle's as the Circular's (calendar audit B1, 16 Dec 2026).
+/** @type {(v?: any) => void} */ let _accessDecided = () => {};
+const accessDecided = new Promise(r => { _accessDecided = r; });
+initHuddleViewer({ authReady, accessDecided, docAccess: documentAccess });
 
 // ── CIRCULAR / NEWSLETTER VIEWER — opened from a #circular/#newsletter notification deep link ──
-/** @type {(v?: any) => void} */ let _accessDecided = () => {};   // settled by initCalendarAccess below
-initDocViewer({ authReady, docAccess: documentAccess, accessDecided: new Promise(r => { _accessDecided = r; }) });   // same gate
+initDocViewer({ authReady, docAccess: documentAccess, accessDecided });   // same gate, same decision
 
 
 // `calendarAccessReady` (imported above) gates the initial fetch and the swipe hint; the telemetry
@@ -743,9 +764,14 @@ onCalendarAccess(({ open }) => { if (!open) document.getElementById('calendarDis
 initCalendarAccess({
     // Synchronous, so the member's own copy is on screen before the decision's first await (calendar-own-copy.js).
     paintBeforeDecision: ownCopy.paintBeforeGrant,
-    // A sign-in or come-back card means a person is about to type: the speed sample stops there
-    // (perf-reporter.js → "A sample is time somebody spent waiting"). The sign-in card says so itself.
+    // A sign-in or come-back card means a person is about to type, and the no-connection card that the page waits
+    // on the signal: the speed sample stops there (perf-reporter.js → "A sample is time somebody spent waiting").
+    // The sign-in card says so itself.
     onAwaitingInput: markAwaitingInput,
+    // The answer is NO — nothing held, or the member's account refused: the stored copy is not shown again. NO ANSWER
+    // keeps it, under the no-connection card (calendar audit O1, 16 Dec 2026: a train with no signal is where it helps;
+    // the owner's 24 Nov "a sign-in that fails" is the refusal, and is still deleted here).
+    onRefused: clearSnapshot,
     // A sign-in on a card, granted WITHOUT a reload (calendar-access.js → `finishSignIn`): rebuild what
     // this page built at load for whoever was signed in then — the menu (pills, name, Sign out) and
     // the Back guard, so a restore for them is not reloaded for nothing — and the member SELECTION, which the
@@ -779,17 +805,15 @@ initCalendarAccess({
             console.error('[Calendar] the workspace failed to start', err);
             const banner = document.getElementById('errorBanner');
             if (banner) {
-                setStatus(banner, '⚠️ Couldn’t start the calendar — please refresh the page.');
+                setStatus(banner, `⚠️ Couldn’t start the calendar. ${RENDER_FAILED_WORDS.body}`);
                 banner.classList.add('visible');
             }
             setTimeout(() => { throw err; }, 0);
         });
     },
 }).then((t) => {
-    // Not a member's own grant — no access at all: the copy is not shown again. 'none' is also what a
-    // silent sign-in still pending reads as, so that member loses the next open's instant paint.
-    // Accepted (owner, 24 Nov 2026): keeping the copy instead would keep it after a sign-in that fails.
-    if (t !== 'named') clearSnapshot();
+    // The stored copy is NOT deleted for every 'none' here any more: 'none' is also no answer, which keeps it
+    // (`onRefused`, above, deletes it on a refusal).
     _accessDecided(t);
 }, _accessDecided);
 

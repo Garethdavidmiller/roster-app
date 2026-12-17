@@ -14,6 +14,7 @@
  */
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { domFrom } from './fake-dom.mjs';
 
 /** A localStorage stand-in — ls.js reads the global. @type {Map<string, string>} */
 const store = new Map();
@@ -93,6 +94,9 @@ describe('createOwnCopy — save and snapshotFor, wired as the page wires them',
     const today = `${thisMonth}-01`;
     /** @type {Map<string, any>} */ const cache = new Map();
     const world = { session: /** @type {string|undefined} */ (ME), access: 'named', team: false, shown: /** @type {string|undefined} */ (ME) };
+    /** When the server answered each month (calendar-overrides.js → `monthAnsweredAt`). @type {Map<string, number>} */
+    const answered = new Map();
+    /** @type {any[]} */ const built = [];
     const copy = createOwnCopy({
         sessionName: () => world.session,
         accessType: () => world.access,
@@ -100,7 +104,8 @@ describe('createOwnCopy — save and snapshotFor, wired as the page wires them',
         currentMemberName: () => world.shown,
         cache,
         monthKey,
-        buildCalendarContainer: () => { throw new Error('not drawn here'); },
+        answeredAt: (key) => answered.get(key),
+        buildCalendarContainer: (...args) => { built.push(args); return /** @type {any} */ ({ querySelector: () => null }); },
         markMilestone: () => {},
     });
     const stored = () => JSON.parse(store.get(CALENDAR_SNAPSHOT) ?? 'null');
@@ -113,6 +118,8 @@ describe('createOwnCopy — save and snapshotFor, wired as the page wires them',
         cache.set(`${ME}|${today}`, rec());
         cache.set(`${COLLEAGUE}|${today}`, rec({ changedBy: COLLEAGUE }));
         noteKnowledge(thisMonth, 'authoritative');
+        answered.clear(); answered.set(thisMonth, Date.now());
+        built.length = 0;
     });
 
     test('the member\'s own calendar keeps this month\'s settled records, and only theirs', () => {
@@ -149,5 +156,58 @@ describe('createOwnCopy — save and snapshotFor, wired as the page wires them',
         world.team = false;
         world.access = 'none';
         assert.equal(ask(), null, 'no named grant');
+    });
+
+    // D4 (data audit, 16 Dec 2026): a month is stamped with when the SERVER answered it. A page left in memory
+    // re-stamped every settled month on every render, so MAX_AGE_MS counted from the last save — and a month
+    // last read days ago went on being kept as fresh.
+    test('a month is stamped with when the server answered it, never with the render that saved it', () => {
+        const answeredAt = Date.now() - 3 * 86_400_000;   // read three days ago, never since
+        answered.set(thisMonth, answeredAt);
+        copy.save();
+        assert.equal(stored().months[thisMonth].savedAt, answeredAt, 'the copy was stamped with the save, not the answer');
+        copy.save();   // a later render, the month still not re-read
+        assert.equal(stored().months[thisMonth].savedAt, answeredAt, 'a render re-stamped a month nobody re-read');
+    });
+
+    test('a month the server has not answered under this grant is not kept', () => {
+        answered.clear();
+        copy.save();
+        assert.equal(stored()?.months?.[thisMonth], undefined, 'kept with no answer to date it by');
+    });
+
+    // Gap 2 (data audit): a hidden or manager-only member — a leaver, or a login with no row — has no
+    // calendar to paint; their stored copy is deleted rather than drawn before the grant.
+    test('the paint before the grant draws nobody hidden or manager-only, and deletes their copy', async () => {
+        const { teamMembers } = await import('../roster-data.js');
+        const { saveSnapshotMonths } = await import('../calendar-snapshot.js');
+        const visible = teamMembers.find(m => !m.hidden && !m.managerOnly);
+        const unseen = [teamMembers.find(m => m.hidden), teamMembers.find(m => m.managerOnly)];
+        assert.ok(visible && unseen.every(Boolean), 'premise: the roster has a visible, a hidden and a manager-only member');
+        const savedDoc = /** @type {any} */ (globalThis).document;
+        const CONTAINER_PAGE = domFrom('<div class="container"></div>').document;
+        const host = { appendChild: (/** @type {any} */ c) => c };
+        /** @type {any} */ (globalThis).document = {
+            // A real page answers the selector (test/fake-dom.mjs); `host` records what is appended to it.
+            querySelector: (/** @type {string} */ sel) => (CONTAINER_PAGE.querySelector(sel) ? host : null), body: host,
+            createElement: () => ({ setAttribute() {}, appendChild: (/** @type {any} */ c) => c, querySelector: () => null, remove() {} }),
+        };
+        try {
+            for (const member of [visible, ...unseen]) {
+                const name = /** @type {any} */ (member).name;
+                store.clear(); built.length = 0;
+                Object.assign(world, { session: name, shown: name });
+                saveSnapshotMonths(name, { [thisMonth]: [] });
+                const painted = copy.paintBeforeGrant();
+                if (member === visible) {
+                    assert.equal(painted, true, 'guard: a visible member\'s copy is painted');
+                    assert.equal(built.length, 1);
+                } else {
+                    assert.equal(painted, false, 'a hidden or manager-only member\'s copy was painted');
+                    assert.equal(built.length, 0, 'their calendar was drawn');
+                    assert.equal(store.get(CALENDAR_SNAPSHOT), undefined, 'and their copy was kept');
+                }
+            }
+        } finally { /** @type {any} */ (globalThis).document = savedDoc; }
     });
 });

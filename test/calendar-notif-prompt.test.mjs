@@ -62,7 +62,9 @@ let permissionAnswer = 'denied';
 globalThis.Notification = /** @type {any} */ ({ permission: 'default', requestPermission: async () => permissionAnswer });
 globalThis.requestAnimationFrame = /** @type {any} */ ((/** @type {Function} */ f) => setTimeout(f, 0));
 
-mock.module('../install-prompt.js', { namedExports: { installNoticeHasTheVisit: () => false } });   // v24.96: the strip's yield, not under test here
+/** Has the install notice taken this visit's ask (install-prompt.js)? False unless a test says so. */
+let installHasVisit = false;
+mock.module('../install-prompt.js', { namedExports: { installNoticeHasTheVisit: () => installHasVisit } });
 /** Who is signed in — the offer's wording asks (17 Nov 2026). @type {{ name: string } | null} */
 let session = null;
 mock.module('../session.js', { namedExports: { getSession: () => session } });
@@ -100,6 +102,43 @@ beforeEach(() => {
     els = freshEls();
     /** @type {any} */ (globalThis.Notification).permission = 'default';
     session = null;
+    installHasVisit = false;
+});
+
+// ── ONE ASK AT A TIME (calendar audit T2, 16 Dec 2026) ──────────────────────────────────────────────
+// The install notice takes the visit's ask and hides this strip when it yields; the strip's own late `authReady`
+// must not then put it back up beside the notice. The mock fixed the answer at false, so nothing held this.
+describe('the strip stays down once the install notice has the visit', () => {
+    test('taken by the install notice: not shown; not taken: shown', async () => {
+        session = { name: aMemberOf('CEA') };
+        installHasVisit = true;
+        initNotifPrompt({ authReady: Promise.resolve(), getAccessType: () => 'named' });
+        await settle();
+        assert.notEqual(els.notifPrompt.style.display, 'flex', 'two asks at once — the strip came up beside the install notice');
+        els = freshEls();
+        installHasVisit = false;
+        initNotifPrompt({ authReady: Promise.resolve(), getAccessType: () => 'named' });
+        await settle();
+        assert.equal(els.notifPrompt.style.display, 'flex', 'premise: with the visit free it is offered');
+    });
+
+    // calendar audit D4: the offer's wording asks the roster (`sayWhatItBrings`); a throw there was an unhandled rejection.
+    test('a throw while it is worded leaves the strip down and no unhandled rejection', async () => {
+        /** @type {unknown[]} */ const unhandled = [];
+        const onUnhandled = (/** @type {unknown} */ r) => { unhandled.push(r); };
+        process.on('unhandledRejection', onUnhandled);
+        const warn = mock.method(console, 'warn', () => {});
+        try {
+            session = /** @type {any} */ ({ get name() { throw new Error('the roster could not be read'); } });
+            initNotifPrompt({ authReady: Promise.resolve(), getAccessType: () => 'named' });
+            await settle(); await settle();
+            assert.notEqual(els.notifPrompt.style.display, 'flex');
+            assert.deepEqual(unhandled, [], 'the throw escaped as an unhandled rejection');
+        } finally {
+            process.off('unhandledRejection', onUnhandled);
+            warn.mock.restore();
+        }
+    });
 });
 
 /** Show the strip to `name`, signed in, and say whether it promised the pay reminder. @param {string} name */

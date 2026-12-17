@@ -108,7 +108,7 @@ export function initNotifPrompt({ authReady, getAccessType }) {
         if (getAccessType() !== 'named' || installNoticeHasTheVisit()) return;
         sayWhatItBrings();
         _prompt.style.display = 'flex';
-    });
+    }).catch((/** @type {unknown} */ err) => console.warn('[Notifications] The offer could not be shown:', err));   // never an unhandled rejection: the strip simply stays down
     function hide() { _prompt.style.display = 'none'; }
     // TURNED ON ELSEWHERE IN THIS VISIT (owner, 26 Nov 2026) — the drawer's bell: the strip still offered
     // Turn on for something already on. notif.js announces every toggle; only an 'on' retires the strip

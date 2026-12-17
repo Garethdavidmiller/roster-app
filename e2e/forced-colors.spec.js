@@ -39,7 +39,7 @@
  * the pair whose fill is identical by design.
  */
 import { test, expect } from './fixtures.js';
-import { seedSession, stubPerfReads, stubUsageReads, openRosterReview } from './helpers.js';
+import { seedSession, seedCalendarMember, stubPerfReads, stubUsageReads, openRosterReview } from './helpers.js';
 import { CONFIG } from '../roster-data.js';
 import zlib from 'node:zlib';
 
@@ -686,5 +686,111 @@ test.describe('Windows High Contrast — Operations', () => {
         // Three SHAPES: solid, a hatch, a cross-hatch — told apart by how much of each is ink, the theme having taken the colour.
         expect(new Set(Object.values(paint)).size, `the three bands paint alike: ${JSON.stringify(paint)}`).toBe(3);
         expect(Number(paint.good), 'quick is the solid one').toBeGreaterThan(Number(paint.ok));
+    });
+});
+
+// THE CALENDAR (the Calendar drawing audit, 16 Dec 2026: D3). Satin drew five things with fills and shadows alone, and the
+// theme took each: the ☰ was an invisible focusable button (on a phone the only way to the drawer, sign-out and the
+// documents), Today painted like any other day, the day and leave sheets had no edge on the page, the shift card and the
+// day panel's buttons ("Who’s on with me" among them) read as words, and the next month's filler days took every real day's border. index-loading.css →
+// "WINDOWS HIGH CONTRAST — the Calendar's own" draws each in the theme's colours.
+//
+// What is counted is what the THING draws: the same patch of screen with the thing's edge (or ring) taken off by a style
+// rule, and the pixels that changed — so a theme with any palette passes, and a rule that stops reaching fails.
+
+/**
+ * Pixels of the screen round `loc` that change when `off` (a style rule) is applied — what the rule's property draws.
+ * @param {import('@playwright/test').Page} page @param {import('@playwright/test').Locator} loc @param {string} off
+ */
+async function drawnBy(page, loc, off) {
+    await loc.scrollIntoViewIfNeeded();
+    const b = /** @type {{ x: number, y: number, width: number, height: number }} */ (await loc.boundingBox());
+    const vp = /** @type {{ width: number, height: number }} */ (page.viewportSize());
+    const x = Math.max(0, Math.floor(b.x) - 5), y = Math.max(0, Math.floor(b.y) - 5);
+    const clip = { x, y, width: Math.min(vp.width, Math.ceil(b.x + b.width) + 5) - x, height: Math.min(vp.height, Math.ceil(b.y + b.height) + 5) - y };
+    const shot = async () => decodePNG(await page.screenshot({ clip, scale: 'css', animations: 'disabled' }));
+    const before = await shot();
+    const tag = await page.addStyleTag({ content: off });
+    const after = await shot();
+    await tag.evaluate(el => el.remove());
+    let n = 0;
+    for (let i = 0; i < before.px.length; i += before.bpp) {
+        if ([0, 1, 2].some(c => Math.abs(before.px[i + c] - after.px[i + c]) > 40)) n++;
+    }
+    return n;
+}
+
+test.describe('Windows High Contrast — the Calendar', () => {
+    test.skip(({ browserName }) => browserName !== 'chromium',
+        'forced-colors emulation is Chromium-only');
+
+    test('the ☰, Today, the sheets\' edges, the shift card, the day panel\'s buttons and the filler days', async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-12-16T09:00:00Z'));
+        await page.setViewportSize({ width: 375, height: 812 });
+        await seedCalendarMember(page);
+        await page.emulateMedia({ forcedColors: 'active' });
+        await page.goto('/');
+        expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
+            'the emulation did not take — this test would pass by not testing').toBe(true);
+        await expect(page.locator('.calendar-day.today')).toBeVisible();
+        await stillPage(page);
+
+        // The ☰: its three bars cross the button's middle, and the button has an edge.
+        const burger = await ink(page.locator('#navMenuBtn'));
+        expect(burger.mid, 'the ☰ draws nothing across its middle under forced colours — an invisible button').toBe(true);
+        expect(burger.n, `the ☰ has ${burger.n} px of ink`).toBeGreaterThan(60);
+
+        // Today is ringed, and an ordinary day is not.
+        const grid = page.locator('.calendar-grid').first();
+        const today = await drawnBy(page, grid, 'body.satinpage .calendar-day.today { outline: none !important; }');
+        expect(today, `Today has ${today} px of ring under forced colours — it paints like any other day`).toBeGreaterThan(100);
+        const others = await drawnBy(page, grid, 'body.satinpage .calendar-day:not(.today) { outline: none !important; }');
+        expect(others, `an ordinary day has ${others} px of ring — every day would read as today`).toBeLessThan(4);
+        const key = await drawnBy(page, page.locator('.legend-color.today'), 'body.satinpage .legend-color.today { border-style: none !important; }');
+        expect(key, `the legend's Today key has ${key} px under forced colours — a blank key`).toBeGreaterThan(20);
+
+        // The filler days keep no edge, so they do not read as days of this month.
+        const filler = await edgePixels(page, page.locator('.calendar-day.other-month').first());
+        expect(filler, `a filler day has ${filler} px of edge under forced colours — it reads as a day of this month`).toBeLessThan(4);
+
+        // The day sheet, its shift card and its buttons.
+        await page.locator('.calendar-day[data-detail-iso="2026-12-21"][data-detail-worked-times]').click();   // a worked day: it offers "Who’s on with me"
+        const sheet = page.locator('#dayDetailContent');
+        await expect(sheet).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+        await stillPage(page);
+        const edge = await drawnBy(page, sheet, 'body.satinday #dayDetailContent { border-style: none !important; }');
+        expect(edge, `the day sheet has ${edge} px of edge under forced colours — it stands on the page with none`).toBeGreaterThan(200);
+        const card = await drawnBy(page, page.locator('#dayDetailShift'), 'body.satinday .day-detail-shift { border-style: none !important; }');
+        expect(card, `the shift card has ${card} px of edge under forced colours`).toBeGreaterThan(200);
+        const onWithBtn = page.locator('#dayDetailTeamBtn');
+        await expect(onWithBtn).toBeVisible();
+        const btn = await drawnBy(page, onWithBtn, 'body.satinday .day-detail-team-btn { border-style: none !important; }');
+        expect(btn, `"Who’s on with me" has ${btn} px of edge under forced colours — a button that reads as words`).toBeGreaterThan(200);
+
+        // The "On with" card it opens is no box in Satin — a hairline under it, which the theme keeps.
+        await onWithBtn.click();
+        const onWith = page.locator('#tvOnWith');
+        await expect(onWith).toBeVisible();
+        await stillPage(page);
+        const hairline = await drawnBy(page, onWith, 'body.satinonwith .tv-onwith { border-style: none !important; }');
+        expect(hairline, `the On-with card's hairline has ${hairline} px under forced colours`).toBeGreaterThan(100);
+
+        // Team View's today column, back on this week.
+        await page.locator('#tvToday').click();
+        await expect(page.locator('.team-table thead .tv-today-col')).toBeVisible();
+        await stillPage(page);
+        const head = await drawnBy(page, page.locator('.team-table thead .tv-today-col'), 'body.satinteam .team-table thead .tv-today-col { border-style: none !important; }');
+        expect(head, `Team View's today head has ${head} px of ring under forced colours`).toBeGreaterThan(40);
+        const column = await drawnBy(page, page.locator('.team-table').first(),
+            'body.satinteam .team-table tbody td.tv-today-col::before, body.satinteam .team-table tbody td.tv-today-col::after { display: none !important; }');
+        expect(column, `Team View's today column has ${column} px of band under forced colours`).toBeGreaterThan(100);
+
+        // The leave sheet (the bar's AL opens it from Team View as from the month).
+        await page.locator('#alBtn').click();
+        const leave = page.locator('#alLightboxContent');
+        await expect(leave).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+        await stillPage(page);
+        const leaveEdge = await drawnBy(page, leave, 'body.satinal #alLightboxContent { border-style: none !important; }');
+        expect(leaveEdge, `the leave sheet has ${leaveEdge} px of edge under forced colours`).toBeGreaterThan(200);
     });
 });

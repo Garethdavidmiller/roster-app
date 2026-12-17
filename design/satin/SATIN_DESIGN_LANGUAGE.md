@@ -1301,7 +1301,9 @@ above, as today's.
   2026). **Team's table fits as many days as today's**: it runs to the sheet's edge, its times in proportional
   figures, 0.02em tighter — Satin needs 357px for the names and three days where today needs 355 (the owner: "Look at how it
   fits three days in"). Taking the longest name whole cut Monday off beside Sunday; wrapping it onto two lines was
-  rejected ("squished onto two lines").
+  rejected ("squished onto two lines"). **"Who's on with me" is the other way round** (owner, 16 Dec 2026, the
+  Calendar drawing audit): its job is to name who you are on with, so a name too long for its row takes a second
+  line and never ends in "…" (`index-team.css` → `.tv-onwith-name`).
 - **A bar of words and buttons wraps when it runs out of room** (Admin's Unsaved bar: the words keep an `8em`
   floor, so at the normal size it is one line, and at large text the buttons drop beneath the words).
 - **Check 320px, 375px, ×1.3 text and a 667px-tall screen** before calling anything done — and **2x text**, Android's

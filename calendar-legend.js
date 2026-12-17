@@ -38,8 +38,8 @@
  * Which conditional legend items apply. PURE — no DOM, no reads.
  *
  * @param {object} ctx
- * @param {Set<string>} ctx.types        shift types present in the displayed month
- * @param {boolean} ctx.isDispatcher     dispatchers are the only grade that works nights
+ * @param {Set<string>} ctx.types        shift types present in the displayed month (`NIGHT`: a day drawn as a night)
+ * @param {boolean} ctx.isDispatcher     on the Dispatcher roster this month, whose nights are the grade's work
  * @param {number} ctx.displayMonth      0-11
  * @param {number} ctx.easterMonth       0-11 — the month Easter Sunday falls in THIS year
  * @returns {Record<string, boolean>} element id → visible
@@ -58,7 +58,10 @@ export function legendVisibility({ types, isDispatcher, displayMonth, easterMont
     return {
         ...rowTwo,
         'legend-row-2':     Object.values(rowTwo).some(Boolean),
-        'legend-night':     !!isDispatcher,
+        // THE NIGHT KEY FOLLOWS THE DAYS SHOWN (the Calendar audit's drawing D5, 16 Dec 2026): a CEA with a changed night
+        // got a dark Night cell and no key for it. `NIGHT` is a day drawn as one (getShiftTypesInMonth); a Dispatcher's
+        // months keep the key, nights being their grade's work (the Staff Guide counts it among the keys always shown).
+        'legend-night':     has('NIGHT') || !!isDispatcher,
         'legend-christmas': displayMonth === 11,
         // Rule 2: Easter moves between March and April, so this is a comparison and never a literal.
         'legend-easter':    displayMonth === easterMonth,

@@ -1037,9 +1037,11 @@ test('team view: a date gone past by the time the button is pressed opens the we
     await expect(page.locator('#tvOnWith'), 'a card for a day now past').toHaveCount(0);
 });
 
-// BY ROLE, AND TIDY AT 320px (owner, 28 Nov 2026: "very ugly and clunky … needs to be by role"). One line a
-// colleague: the name, the shift and the stretch together side by side, nothing past the card's edge.
-test('team view: the "On with" card is by role and keeps every colleague to one line at 320px', async ({ page }) => {
+// BY ROLE, AND TIDY AT 320px (owner, 28 Nov 2026: "very ugly and clunky … needs to be by role"). One row a
+// colleague: the name, the shift and the stretch together side by side, nothing past the card's edge. A name too long
+// for its track takes a second line and is never cut to "…" (owner, 16 Dec 2026, the Calendar drawing audit's D4), so
+// it is the shift and the stretch that share one line, and the name that is held whole.
+test('team view: the "On with" card is by role and keeps every colleague to one row at 320px', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 720 });
     const ces = /** @type {any} */ (teamMembers.find(m => !m.hidden && m.role === 'CES'
         && !(m.startDate && m.startDate > new Date(2026, 8, 15))));
@@ -1062,16 +1064,22 @@ test('team view: the "On with" card is by role and keeps every colleague to one 
         const mid = (/** @type {DOMRect} */ r) => (r.top + r.bottom) / 2;
         return [...el.querySelectorAll('.tv-onwith-row')].map(row => {
             const parts = [...row.children].map(c => c.getBoundingClientRect());
+            const nameEl = /** @type {Element} */ (row.querySelector('.tv-onwith-name'));
+            const own = nameEl.getBoundingClientRect(), range = document.createRange();
+            range.selectNodeContents(nameEl);
+            const facts = parts.slice(1);
             return {
-                name: row.querySelector('.tv-onwith-name')?.textContent,
-                oneLine: parts.every(p => Math.abs(mid(p) - mid(parts[0])) < 3) && row.getBoundingClientRect().height < 36,
+                name: nameEl.textContent,
+                oneLine: facts.every(p => Math.abs(mid(p) - mid(facts[0])) < 3 && p.height < 24),
+                whole: [...range.getClientRects()].every(r => r.left >= own.left - 0.5 && r.right <= own.right + 0.5),
                 inside: parts.every(p => p.left >= box.left && p.right <= box.right - 1),
             };
         });
     });
     expect(rows.length, 'premise: rows to measure').toBeGreaterThan(3);
     for (const row of rows) {
-        expect(row.oneLine, `${row.name}'s row wrapped`).toBe(true);
+        expect(row.oneLine, `${row.name}'s shift and stretch left their line`).toBe(true);
+        expect(row.whole, `${row.name}'s name was cut`).toBe(true);
         expect(row.inside, `${row.name}'s row ran past the card`).toBe(true);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 'the page scrolls sideways').toBeLessThanOrEqual(0);

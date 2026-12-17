@@ -244,6 +244,25 @@ describe('createCalendarHeader', () => {
         assert.ok(!html.includes('week-info-text'));
     });
 
+    // THE DOT IS NEVER LEFT HANGING (the Calendar audit's B2, 16 Dec 2026): it parts the name from the weeks, so with no
+    // weeks — a fixed line, a month a roster change runs through — there is nothing for it to part, and "A. Name ·" was
+    // every fixed-line member's heading. Through the Calendar's own builder, the entry point, as well as the pure one.
+    test('the name line draws its dot only when it has weeks to part from the name', () => {
+        assert.ok(createCalendarHeader(3, 3, 'CEA Week', 0, 2026, 0, true).includes('sp-dot'), 'a week note keeps its dot');
+        assert.ok(!createCalendarHeader(3, 3, '', 0, 2026, 0, true).includes('sp-dot'), 'no week note, no dot');
+        _mockRoster = () => ({ weekPrefix: '' });
+        try {
+            const header = buildCalendarContainer(0, 2026)._children[0];
+            assert.ok(header.innerHTML.includes('data-slot="name"'), 'the name still has its place');
+            assert.ok(!header.innerHTML.includes('sp-dot'), 'a fixed line\'s heading ends at the name');
+        } finally { _mockRoster = _defaultRoster; }
+    });
+
+    // The audit's T8: the month is the page's second heading for a screen reader (screen-reader pass, 16 Dec 2026).
+    test('the month is a heading a screen reader can move to, drawn nowhere', () => {
+        assert.match(createCalendarHeader(3, 3, 'CEA Week', 0, 2026, 0, true), /<h2 class="visually-hidden">January 2026<\/h2>/);
+    });
+
     test('aria-label on month-year div includes Jump to month and month/year', () => {
         const html = createCalendarHeader(3, 3, 'CEA Week', 0, 2026);
         assert.ok(html.includes('Jump to month'));
@@ -583,12 +602,25 @@ describe('monthOnScreen — the member\'s own copy stands in for a month still l
         assert.equal(container.dataset.overrideState, 'snapshot');
         assert.equal(container.querySelectorAll('.calendar-snapshot-note').length, 1, 'labelled "Checking for changes…"');
         assert.ok(container.querySelectorAll('.calendar-day').length > 0, 'and drawn, not withheld');
+        // The audit's T3: the copy is drawn `stale`, and a stale month is otherwise labelled "couldn't check" with a Try
+        // again; under "Checking for changes…" that would say two opposite things about one check.
+        assert.equal(container.querySelectorAll('.calendar-stale-note').length, 0, 'never "couldn\'t check" beside "Checking"');
     });
 });
 
 // ── buildCalendarContainer — rosterChanges transition month (week label suppressed) ───────────────
 
 describe('buildCalendarContainer — transition-month week label', () => {
+    // The audit's T7: a move WITHIN one roster type (another week of the same link) numbers the weeks afresh too.
+    test('a move to another week of the SAME link mid-month shows no week range either', () => {
+        _member = { name: 'S. Test', currentWeek: 3, rosterType: 'main',
+            rosterChanges: [{ from: new Date(2026, 0, 15), rosterType: 'main', currentWeek: 9 }] };
+        try {
+            const header = /** @type {any} */ (buildCalendarContainer(0, 2026)).querySelectorAll('.calendar-header')[0];
+            assert.ok(!/Week/.test(header.innerHTML), 'two numberings in one month: no range');
+        } finally { _member = FAKE_MEMBER; }
+    });
+
     test('a member crossing a rosterChanges boundary mid-month shows NO week range (not "Weeks 3–3")', () => {
         // main → fixed from the 15th: firstDay (main) and lastDay (fixed) resolve to different rosters,
         // so a numeric "Weeks X–Y" range would be nonsensical — the label must be suppressed instead.
@@ -1423,6 +1455,18 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
         assert.equal(cellFor(build(RESTER), 24).dataset.detailShiftValue, 'SPARE');
     });
 
+    // The audit's T1/T2: the day in lieu is BOXING Day's, and only for a Boxing Day that was WORKED.
+    test('a worked Christmas Day earns no Boxing Day line; nor does a Boxing Day corrected to rest', () => {
+        _overrideCache.set(`${MEMBER.name}|2026-12-25`, { type: 'rdw', value: '06:00-14:00', note: '', source: 'manual' });
+        _overrideCache.set(`${MEMBER.name}|2026-12-26`, { type: 'correction', value: 'RD', note: '', source: 'manual' });
+        const container = build(MEMBER);
+        const xmasDay = cellFor(container, 25), boxing = cellFor(container, 26);
+        assert.equal(xmasDay.dataset.detailShiftValue, 'RDW', 'premise: Christmas Day was worked');
+        assert.equal(xmasDay.dataset.detailBoxingLieu, undefined, 'Christmas Day earns no Boxing Day\'s day in lieu');
+        assert.equal(boxing.dataset.detailShiftValue, 'RD', 'premise: Boxing Day was corrected to rest');
+        assert.equal(boxing.dataset.detailBoxingLieu, undefined, 'a rest day earns nothing');
+    });
+
     test('not due at work: a rest day, and nothing about Christmas leave or a day in lieu', () => {
         _overrideCache.set(`${RESTER.name}|2026-12-26`, { type: 'rdw', value: '06:00-14:00', note: '', source: 'manual' });
         const cell = cellFor(build(RESTER), 26);
@@ -1530,5 +1574,57 @@ describe('buildCalendarContainer — every day is drawn with its face', () => {
         assert.ok(rest?._children.some(c => c._classes?.has('sf-body')), 'its word is still drawn');
         const filler = grid._children.find(c => c._classes?.has('other-month'));
         assert.equal(filler?._children.length, 0, 'nothing is added to a filler day');
+    });
+    // AN OTHER DAY PAID AS RDW SAYS SO ON ITS FACE (the Calendar audit's B1/O1, 16 Dec 2026): both kinds of Other day wear
+    // one colour, so before this the face of Training paid as overtime read "Train" and nothing more, while the print and
+    // the cell's name said RDW. Drawn through the real resolver, on a rest day and with the RDW tick on a working day.
+    test('an Other day paid as RDW draws "RDW" under its word; one that is not draws its times, never "RDW"', () => {
+        const words = (/** @type {number} */ day) => getDayCell(buildCalendarContainer(0, 2026), day)
+            ?._children.find(c => c._classes?.has('sf-body'))?._children.map(w => [w.className, w.dataset.t]);
+        _mockGetBaseShift = (/** @type {any} */ _m, /** @type {Date} */ d) => (d.getDate() === 2 ? 'RD' : '06:00-14:00');
+        _overrideCache.set('G. Miller|2026-01-02', { type: 'other', value: 'TRG', note: '', source: 'manual' });
+        _overrideCache.set('G. Miller|2026-01-05', { type: 'other', value: 'TRG RDW', note: '', source: 'manual' });
+        _overrideCache.set('G. Miller|2026-01-06', { type: 'other', value: 'TRG', note: '', source: 'manual' });
+        assert.deepEqual(words(2), [['sf-kind', 'Train'], ['sf-start', 'RDW']], 'Training on a rest day pays as RDW');
+        assert.deepEqual(words(5), [['sf-kind', 'Train'], ['sf-start', 'RDW']], 'Training saved with the RDW tick');
+        assert.deepEqual(words(6), [['sf-kind', 'Train'], ['sf-start', '06:00'], ['sf-end', '14:00']], 'Training in the turn\'s own hours');
+    });
+    // The audit's T4: the "from last year's allowance" line is a LEAVE day's — never under a record the grid does not
+    // draw as leave (an AL record on a Sunday is suppressed, CLAUDE.md layer 5).
+    test('January leave from last year\'s allowance says so; the same record on a Sunday, not drawn as leave, does not', () => {
+        _mockGetBaseShift = () => '06:00-14:00';
+        _overrideCache.set('G. Miller|2026-01-05', { type: 'annual_leave', value: 'AL', leaveYear: 2025, note: '', source: 'manual' });
+        _overrideCache.set('G. Miller|2026-01-04', { type: 'annual_leave', value: 'AL', leaveYear: 2025, note: '', source: 'manual' });
+        const container = buildCalendarContainer(0, 2026);
+        assert.equal(getDayCell(container, 5)?.dataset.detailLeaveYear, '2025');
+        assert.equal(getDayCell(container, 4)?.dataset.detailLeaveYear, undefined, 'a Sunday\'s leave is not drawn');
+    });
+
+    // The audit's T5: the times "Who's on with me" compares are the ones the cell prints — offered on a timed day only.
+    test('a timed day carries its worked times for "Who\'s on with me"; Training on the turn\'s hours its base times; a rest day none', () => {
+        _mockGetBaseShift = (/** @type {any} */ _m, /** @type {Date} */ d) => (d.getDate() === 3 ? 'RD' : '06:00-14:00');
+        _overrideCache.set('G. Miller|2026-01-06', { type: 'other', value: 'TRG', note: '', source: 'manual' });
+        const container = buildCalendarContainer(0, 2026);
+        assert.equal(getDayCell(container, 5)?.dataset.detailWorkedTimes, '06:00-14:00');
+        assert.equal(getDayCell(container, 6)?.dataset.detailWorkedTimes, '06:00-14:00');
+        assert.equal(getDayCell(container, 3)?.dataset.detailWorkedTimes, undefined);
+    });
+
+    // The audit's T6: a filler day of the next or last month has no data, so a tap on it must open nothing.
+    test('a tap on a filler day opens nothing; a tap on a real day opens its panel', () => {
+        /** @type {any[]} */ const opened = [];
+        const container = buildCalendarContainer(0, 2026, { onDayDetail: (/** @type {any} */ c) => opened.push(c) });
+        const grid = container._children.find(c => c._classes?.has('calendar-grid'));
+        const filler = grid._children.find(c => c._classes?.has('other-month'));
+        const day = getDayCell(container, 5);
+        const click = (/** @type {any} */ cell) => grid._listeners.click({ target: { closest: () => cell } });
+        click(filler);
+        assert.equal(opened.length, 0, 'a filler opened a blank panel');
+        click(day);
+        assert.deepEqual(opened, [day]);
+    });
+
+    test('an RDW day keeps its one word: "RDW" is never drawn twice', () => {
+        assert.deepEqual(cellFace({ shift: 'RDW', isWorkedDay: true, rdwTime: 'RDW', markers: [], rest: false }).words, [['sf-word', 'RDW']]);
     });
 });

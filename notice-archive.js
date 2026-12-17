@@ -18,8 +18,13 @@ const ARCHIVE_EXPIRY_DAYS = 180;
 /** The archive keeps the newest this many. */
 const ARCHIVE_MAX = 50;
 
-/** "D Mon YYYY" → epoch ms, the month read from the app's one table (date-format.js). @param {any} str */
+/**
+ * "D Mon YYYY" → epoch ms, the month read from the app's one table (date-format.js). Anything that is not a string
+ * is NaN, never a throw: `isNoticeExpired(undefined)` threw on `.trim()`, and a notice's IIFE that asks it with a
+ * missing date would end the wiring of every notice after it. @param {any} str
+ */
 function _parseNoticeDate(str) {
+    if (typeof str !== 'string') return NaN;
     const [d, mon, y] = str.trim().split(/\s+/);
     const m = MONTH_ABB.indexOf(mon);
     return (m === -1) ? NaN : new Date(+y, m, +d).getTime();

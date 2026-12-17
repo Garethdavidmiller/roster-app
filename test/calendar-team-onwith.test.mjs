@@ -312,3 +312,44 @@ describe('today and later only', () => {
         assert.equal(isPastDay('2026-11-28', new Date(2026, 10, 27, 0, 0)), false);
     });
 });
+
+// ── THE PANELS AUDIT (16 Dec 2026) ───────────────────────────────────────────────────────────────────────────────
+describe('panels audit G13: a colleague not yet started is nobody’s colleague', () => {
+    test('colleaguesOf leaves out a member before their start date, and lists them from it', () => {
+        const joiner = teamMembers.find(m => !m.hidden && TEAM_GRADES.includes(m.role) && m.startDate instanceof Date);
+        assert.ok(joiner, 'premise: a current team-grade member with a start date');
+        const start = /** @type {Date} */ (joiner.startDate);
+        const other = teamMembers.find(m => m !== joiner && !m.hidden && TEAM_GRADES.includes(m.role));
+        const before = new Date(start.getFullYear(), start.getMonth(), start.getDate() - 1, 12);
+        const on = new Date(start.getFullYear(), start.getMonth(), start.getDate(), 12);
+        assert.equal(colleaguesOf(other, before).includes(joiner), false, 'a colleague not yet started was listed as on with you');
+        assert.equal(colleaguesOf(other, on).includes(joiner), true, 'premise: listed from their first day');
+    });
+});
+
+// Panels audit O1 (owner, 16 Dec 2026): the ? panel's words for the card named three of the four forms the card says,
+// left out Boxing Day, and said "overlap yours" of a card that can be a colleague's ("Who’s on with Q. Example").
+describe('panels audit O1: the Team View tips say what the card says', async () => {
+    const { CARD_TIPS } = await import('../calendar-tips.js');
+    const { togetherWords, whoIsOnWith } = await import('../team-overlap.js');
+    const line = CARD_TIPS['team-week'].sections.find(s => s.heading === 'Who’s on with me')?.items[0]?.html ?? '';
+    const say = (/** @type {string} */ mine, /** @type {string} */ day) => togetherWords(mine, whoIsOnWith(mine, [{ key: 'x', worksDay: true, day }]).together[0].spans[0]);
+
+    test('each of the four forms `togetherWords` says is named and explained', () => {
+        const forms = [say('14:00-22:30', '06:00-15:00'), say('14:00-22:30', '20:30-06:00'),
+            say('09:00-17:00', '10:00-14:00'), say('14:00-22:30', '14:00-22:30')];
+        assert.deepEqual(forms.map(f => f.replace(/\d\d:\d\d/g, 'HH:MM')), ['until HH:MM', 'from HH:MM', 'HH:MM–HH:MM', 'whole shift'],
+            'premise: these are the card’s four forms');
+        for (const shape of [/<strong>until \d\d:\d\d<\/strong> — /, /<strong>from \d\d:\d\d<\/strong> — /,
+            /<strong>\d\d:\d\d–\d\d:\d\d<\/strong> — /, /<strong>whole shift<\/strong> — /]) {
+            assert.match(line, shape, `the tips leave a form of the card unexplained: ${shape}`);
+        }
+    });
+
+    test('it names Boxing Day, which the card is offered for however far ahead, and says "the shift", not "yours"', () => {
+        assert.equal(onWithOffered('2027-12-26', new Date(2026, 10, 28, 9, 0)), true, 'premise: Boxing Day is offered beyond the three weeks');
+        assert.match(line, /and Boxing Day/);
+        assert.match(line, /overlap the shift/);
+        assert.doesNotMatch(line, /overlap yours/);
+    });
+});

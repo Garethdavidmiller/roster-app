@@ -10,6 +10,7 @@
 import { test, expect } from './fixtures.js';
 import { seedSession, seedCalendarMember, seedMemberSession, isTouchProject } from './helpers.js';
 import { sheetFiles } from '../scripts/app-pages.mjs';
+import AxeBuilder from '@axe-core/playwright';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
 // The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
@@ -545,3 +546,45 @@ test('the Calendar\'s header logo opens no image menu when held', async ({ page 
     expect(rule, 'the header-logo rule was not found in index.css, so this checks nothing').toContain('height: 32px');
     expect(rule, 'holding the logo opens iOS\'s image menu').toMatch(/-webkit-touch-callout:\s*none/);
 });
+
+// A SKIP LINK TO THE MENU (owner, 16 Dec 2026; the Calendar drawing audit). Beside the rail the month comes first in the
+// Tab order and the rail last, about 30 stops on — kept, content first — so the page's first stop is a link straight to
+// the menu: shown while it has focus, and the next Tab after it lands in the rail. On a phone the ☰ is the first stop
+// already, and the link is not there to Tab to.
+test('calendar: beside the rail the first Tab stop skips to the menu, and on a phone there is none', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a keyboard');
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await expect(page.locator('body')).toHaveClass(/\bsp-rail\b/);
+    const skip = page.getByRole('link', { name: 'Skip to the menu' });
+    await page.keyboard.press('Tab');
+    await expect(skip).toBeFocused();
+    const box = await skip.boundingBox();
+    expect(box && box.width > 40 && box.height >= 44, 'the focused link is not shown').toBe(true);
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => !!document.activeElement?.closest('#navPanel')), 'the next Tab is not in the menu').toBe(true);
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await expect(page.locator('.skip-link')).toBeHidden();
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => document.activeElement?.classList.contains('skip-link')), 'a phone Tabs to a link it cannot see').toBe(false);
+});
+
+// EVERY WORD OF THE MONTH IS IN A LANDMARK (the Calendar drawing audit, 16 Dec 2026). The colour legend stood outside
+// `<main>` (which the month's drawing replaces whole, so the key cannot live inside it), and axe's `region` — best
+// practice, outside the gate's WCAG tags, so asked for by name — named it on every state. The legend is a labelled
+// region of its own now ("Colour legend").
+for (const [width, height] of [[375, 812], [1366, 900]]) {
+    test(`calendar: nothing on the month sits outside a landmark at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await page.goto('/');
+        await expect(page.locator('.calendar-day').first()).toBeVisible();
+        await expect(page.getByRole('region', { name: 'Colour legend' })).toBeVisible();
+        const { violations } = await new AxeBuilder({ page }).withRules(['region']).analyze();
+        expect(violations.flatMap(v => v.nodes.map(n => n.target.join(' '))), 'content outside every landmark').toEqual([]);
+    });
+}

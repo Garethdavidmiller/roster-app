@@ -90,6 +90,20 @@ describe('writing the copy', () => {
         snap.saveSnapshotMonths('G. Miller', { '2026-10': [rec('G. Miller', '2026-10-06')] }, NOW + 2 * DAY);
         assert.equal(stored().months['2026-10'].savedAt, NOW + 2 * DAY, 'so it does not age out while used');
     });
+
+    // D4 (data audit, 16 Dec 2026): the page hands in when the SERVER answered each month, and that is what
+    // MAX_AGE_MS counts from — never the render that saved it.
+    test('given the answer times, each month is stamped with its own, and re-stamped only by a newer answer', () => {
+        const months = { '2026-10': [rec('G. Miller', '2026-10-06')], '2026-11': [] };
+        snap.saveSnapshotMonths('G. Miller', months, NOW, { '2026-10': NOW - 3 * DAY });
+        assert.equal(stored().months['2026-10'].savedAt, NOW - 3 * DAY, 'stamped with the save, not the answer');
+        assert.equal(stored().months['2026-11'], undefined, 'a month with no answer time was kept');
+        snap.saveSnapshotMonths('G. Miller', months, NOW + 5 * DAY, { '2026-10': NOW - 3 * DAY });
+        assert.equal(stored().months['2026-10'].savedAt, NOW - 3 * DAY, 'later renders re-stamped a month nobody re-read');
+        assert.equal(snap.snapshotMonth('G. Miller', 2026, 9, NOW + 12 * DAY), null, 'it ages out fourteen days after its answer');
+        snap.saveSnapshotMonths('G. Miller', months, NOW, { '2026-10': NOW + DAY });
+        assert.equal(stored().months['2026-10'].savedAt, NOW, 'an answer time after `now` is taken as now');
+    });
 });
 
 describe('reading the copy — each refusal', () => {
@@ -224,6 +238,17 @@ describe('the leave balance — the same copy, the same rules', () => {
         assert.deepEqual(snap.readLeaveBalance(OWN, 2026, NOW), STATS);
         snap.saveLeaveBalance(OWN, 2027, STATS, NOW);
         assert.equal(snap.snapshotMonth(OWN, 2026, 9, NOW)?.get('2026-10-06')?.value, 'AL');
+    });
+
+    // T6 (data audit, 16 Dec 2026): a months write copied the balance across unfiltered, so an aged-out
+    // balance kept an otherwise empty copy written until the next read deleted it.
+    test('a months write carries only a balance still fresh — an aged-out one does not keep an empty copy alive', () => {
+        snap.saveLeaveBalance(OWN, 2026, STATS, NOW);
+        snap.saveSnapshotMonths(OWN, { '2027-06': [] }, NOW + 15 * DAY);   // nothing in the window, the balance aged out
+        assert.equal(store.has(CALENDAR_SNAPSHOT), false, 'the aged-out balance kept the copy written');
+        snap.saveLeaveBalance(OWN, 2026, STATS, NOW);
+        snap.saveSnapshotMonths(OWN, { '2026-10': [rec(OWN, '2026-10-06')] }, NOW + 15 * DAY);
+        assert.equal(stored().leave, undefined, 'the aged-out balance was written back beside a fresh month');
     });
 
     test('the retired per-member keys are swept, and nothing else is', () => {

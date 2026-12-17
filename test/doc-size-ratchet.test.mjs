@@ -67,7 +67,7 @@ const size = (/** @type {string} */ f) => countChars(readRepoFile(f, REPO_ROOT_U
 /** @type {Record<string, number>} */
 const CAPS = {
     '.claude/rules/admin.md':                11_000,
-    '.claude/rules/calendar.md':             17_000,
+    '.claude/rules/calendar.md':             17_700,   // 17 Dec 2026: the Calendar check's decisions (abandon a gesture on a press, the chip while the first load is out, Team View rows)
     '.claude/rules/css-tokens.md':           60_200,   // 7 Dec 2026: the chosen-fill rule narrowed to SOLID navy (a named tint allowed)
     '.claude/rules/guide-pages.md':          63_000,   // guides check 16 Dec 2026: new rules (2× text, forced colours, the back route, Railcard/Rangers/FIP owner's calls)
     '.claude/rules/link-designer.md':         21_000,
@@ -91,10 +91,10 @@ const CAPS = {
     'docs/ARCHITECTURE.md':                  20_000,
     'docs/AUTH_AND_SESSIONS.md':             62_000,
     'docs/BRASS_PLAN.md':                    14_000,
-    'docs/CALENDAR_DATA.md':                 16_000,
+    'docs/CALENDAR_DATA.md':                 16_600,   // 17 Dec 2026: invariants 3, 4, 11, 16, 17, 20 restated by the Calendar check (access gate on the leave read, no-answer keeps the own copy, months stamped as answered)
     'docs/DATA_MODEL.md':                    59_000,   // 30 Nov 2026: the alAllowances collection and alUploads.allowances
-    'docs/DECISIONS.md':                    36_000,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/
-    'docs/FILE_INDEX.md':                   221_000,   // 2 Dec 2026: the ONE catalogue (AI_MAP.md + exports merged; was 124,500 + 89,000). 11 Dec 2026: 2 new modules (print-notice.js, warm-connections.js) with their tests and export lines
+    'docs/DECISIONS.md':                    37_200,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/. 17 Dec 2026: the access gate, not a cache wipe, protects the next person on a device
+    'docs/FILE_INDEX.md':                   221_500,   // 2 Dec 2026: the ONE catalogue (AI_MAP.md + exports merged; was 124,500 + 89,000). 11 Dec 2026: 2 new modules (print-notice.js, warm-connections.js) with their tests and export lines. 17 Dec 2026: doc-viewer-common.js and two new Calendar suites
     'docs/GUIDE_SOURCES.md':                144_000,   // guides check 16 Dec 2026: 14 new sourced register rows, and many re-read rows' findings
     'docs/IPHONE_RELEASE_CHECKLIST.md':      12_000,
     'docs/KNOWN_LIMITATIONS.md':             84_300,   // 15 Dec 2026: lowered, the Link Designer's specs fixed (v29.33) and their entry gone

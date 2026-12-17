@@ -38,6 +38,21 @@ export function isSwipeCooldown() { return _swipeCooldown; }
  *  behind a single poll. */
 export function isSwipeGestureActive() { return _gestureActive || _swipeCooldown; }
 
+/** The live handler's way to let go of a gesture that has not yet become a swipe (set by `initSwipeHandler`). */
+let _abandonPending = () => false;
+
+/**
+ * A PRESS LETS GO OF A FINGER THAT HAS NOT YET SWIPED (the Calendar audit's O2, owner 16 Dec 2026). From the finger going
+ * down until it moves sideways, the months either side are parked in `#calendarDisplay` and the cooldown is not yet set,
+ * so Prev, Next and the keys still work — and their render replaced the panels under the finger, and a drag that then
+ * committed moved the month a SECOND time while the panels it slid were out of the page. The press is not refused (the
+ * buttons read only the cooldown, a recorded decision): it ends the gesture first, its panels discarded, so the finger's
+ * later movement does nothing and the carousel never holds a month the page has left. Called by the page's own render,
+ * which every press goes through; once a swipe is under way the cooldown refuses the press before it gets here.
+ * @returns {boolean} whether a gesture was let go
+ */
+export function abandonPendingGesture() { return _abandonPending(); }
+
 /**
  * Wire the Pointer Events swipe gesture handler on #calendarDisplay.
  * @param {{
@@ -49,6 +64,7 @@ export function isSwipeGestureActive() { return _gestureActive || _swipeCooldown
  *   openDayDetail: ((cell: Element) => void) | null,
  *   onRetryMonth?: (year: number, month: number) => void,
  *   announceMonthChange?: () => void,
+ *   firstLoadRunning?: () => boolean,
  *   months?: {
  *     buildPanel: (delta: number) => HTMLElement,
  *     canNavigate: (direction: 'prev'|'next') => boolean,
@@ -61,6 +77,8 @@ export function isSwipeGestureActive() { return _gestureActive || _swipeCooldown
  *   the Calendar's own, below, unchanged: its display month, its year bounds, its tab title, and its saved month and
  *   month read once a swipe settles. Given, the gesture is the same code and nothing of the Calendar's is touched — no
  *   display month moved, no month read started, no "last month viewed" overwritten.
+ *   firstLoadRunning — whether the first three-month read is still out (default: calendar-overrides.js's own flag). A
+ *   seam for the unit test, whose module mock cannot change that flag; the page passes nothing.
  *   announceMonthChange — says the new month in #ariaAnnouncer, as Prev, Next, Today, the keys and
  *   the month picker do: the gesture people use most changed the month in silence.
  *   renderCalendar — the repaint for a month read that lands after the swipe. It must repaint
@@ -72,7 +90,7 @@ export function isSwipeGestureActive() { return _gestureActive || _swipeCooldown
  *   it becomes the live view, so a panel built without the callback would leave the committed month
  *   showing a failure with nothing to press.
  */
-export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, updateLegend, updateNavButtonState, openDayDetail, onRetryMonth, announceMonthChange, months }) {
+export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, updateLegend, updateNavButtonState, openDayDetail, onRetryMonth, announceMonthChange, firstLoadRunning = () => _initialFetchInProgress, months }) {
     const calendarDisplay = document.getElementById('calendarDisplay');
     if (!calendarDisplay) return;
 
@@ -118,10 +136,11 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
         // The same two rules renderCalendar applies while the first 3-month read is running: no Try again (a
         // retry then started no read, leaving a "Checking" panel with nothing behind it), and no "couldn't
         // check", which would not be true.
+        const checking = firstLoadRunning();
         return buildCalendarContainer(m, y, {
             onDayDetail: openDayDetail ?? undefined,
-            onRetryMonth: _initialFetchInProgress ? undefined : onRetryMonth,
-            checking: _initialFetchInProgress,
+            onRetryMonth: checking ? undefined : onRetryMonth,
+            checking,
         });
     }
 
@@ -141,6 +160,18 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
         nextPanel = null;
     }
 
+    // Let go of a gesture that has not become a swipe: a vertical move (the page scrolls), a finger lifted outside the
+    // grid, or a press of the page's own controls (`abandonPendingGesture`). Nothing has moved yet, so nothing animates.
+    function abandonBeforeIntent() {
+        if (!isListening || isDragging) return false;
+        isListening    = false;
+        _gestureActive = false;
+        discardPanels();
+        if (gestureCurrentPanel) { gestureCurrentPanel.style.willChange = ''; gestureCurrentPanel = null; }
+        return true;
+    }
+    _abandonPending = abandonBeforeIntent;
+
     // pointerdown — record the start and pre-build the adjacent panels, during the dead zone before
     // horizontal intent is confirmed, so DOM construction and GPU layer promotion are done before dragging
     // starts (built mid-swipe, they caused a jank spike).
@@ -158,7 +189,9 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
         // that iOS Safari does not begin an animation it is about to take over (it takes the gesture either
         // way) — not worth a permanent strip of the app's signature gesture on the Android phones staff use.
 
-        gestureCurrentPanel = /** @type {HTMLElement|null} */ (document.querySelector('.calendar-container:not(.carousel-panel)'));
+        // The month ON SCREEN, asked of the grid's own box (the audit's D1): a document-wide query could take the stored
+        // copy in the lock slot, or any other month drawn elsewhere, for the panel the finger is on.
+        gestureCurrentPanel = /** @type {HTMLElement|null} */ (calendarDisplay.querySelector(':scope > .calendar-container:not(.carousel-panel)'));
         if (!gestureCurrentPanel) return;
 
         // Prime the Vibration API once, on the first user gesture: Chrome Android needs a user activation
@@ -212,13 +245,7 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
 
             if (Math.abs(deltaY) >= Math.abs(deltaX)) {
                 // Vertical intent — abandon; let the browser handle scrolling.
-                isListening = false;
-                _gestureActive = false;
-                discardPanels();
-                if (gestureCurrentPanel) {
-                    gestureCurrentPanel.style.willChange = '';
-                    gestureCurrentPanel = null;
-                }
+                abandonBeforeIntent();
                 return;
             }
 
@@ -280,25 +307,17 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
         const current = gestureCurrentPanel;
         if (!current) { discardPanels(); _swipeCooldown = false; _gestureActive = false; return; }
 
-        const direction = getSwipeDirection(touchStartX, touchStartY, e.clientX, e.clientY, Date.now() - touchStartTime);
+        let direction = getSwipeDirection(touchStartX, touchStartY, e.clientX, e.clientY, Date.now() - touchStartTime);
         const w = gestureW;
+        // A swipe with no month to come in — towards a year boundary, or a neighbour that could not be built — SNAPS BACK,
+        // animated, as a short drag does (the audit's D9: it used to jump home with no transition).
+        if (direction && !(direction === 'left' ? nextPanel : prevPanel)) direction = null;
 
         if (direction) {
             if (!hapticFired && navigator.vibrate) navigator.vibrate(30);
 
-            const incomingPanel = direction === 'left' ? nextPanel : prevPanel;
+            const incomingPanel = /** @type {HTMLElement} */ (direction === 'left' ? nextPanel : prevPanel);
             const discardPanel  = direction === 'left' ? prevPanel : nextPanel;
-
-            if (!incomingPanel) {
-                discardPanels();
-                current.style.transition = 'none';
-                current.style.transform  = '';
-                current.style.willChange = '';
-                _swipeCooldown = false;
-                _gestureActive = false;
-                console.warn('[calendar-swipe] Swipe commit: incomingPanel was null, aborting without state change');
-                return;
-            }
 
             changeMonth(direction === 'left' ? 1 : -1);
             document.title = months ? months.title() : `${MONTH_NAMES[getDisplayMonth()]} ${getDisplayYear()} — Marylebone Roster`;
@@ -340,7 +359,10 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
                 persistViewedMonth();
                 // No member or mode guard here: the read is every member's, so whatever is on screen
                 // when it lands is waiting on it. The dep routes the repaint to the live surface.
-                ensureOverridesCached(getDisplayYear(), getDisplayMonth(), renderCalendar);
+                // NOT WHILE THE FIRST THREE-MONTH READ IS OUT — renderCalendar's own rule, and the panel above was built
+                // by it (the audit's B5): a competing read could race the first into a blank redraw mid-load. The first
+                // load's repaint reads the month on screen once it settles, as it does after Prev and Next.
+                if (!firstLoadRunning()) ensureOverridesCached(getDisplayYear(), getDisplayMonth(), renderCalendar);
             }
 
             const safetyTimer = setTimeout(restoreIncoming, TRANSITION_DURATION_MS + 50);
@@ -377,11 +399,8 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
     // bubble phase, so the element handler has already run for on-element ups.
     /** @param {PointerEvent} e */
     function _abandonUncaptured(e) {
-        if (!e.isPrimary || !isListening || isDragging) return;
-        isListening    = false;
-        _gestureActive = false;
-        discardPanels();
-        if (gestureCurrentPanel) { gestureCurrentPanel.style.willChange = ''; gestureCurrentPanel = null; }
+        if (!e.isPrimary) return;
+        abandonBeforeIntent();
     }
     document.addEventListener('pointerup', _abandonUncaptured);
     document.addEventListener('pointercancel', _abandonUncaptured);

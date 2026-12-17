@@ -26,7 +26,7 @@ import { teamMembers, getBaseShift, getPatternShift, isWorkedShift, formatISO, C
 import { getALEntitlement } from '../al-contract.js';
 import { resolveEffectiveShift, isChristmasOrBoxingDay } from '../override-utils.js';
 import {
-    CHRISTMAS_LEAVE_FROM_YEAR, isChristmasLeaveDay, isChristmasClosureDate, boxingDayLieuDays,
+    CHRISTMAS_LEAVE_FROM_YEAR, isChristmasLeaveDay, isChristmasDueByPattern, isChristmasClosureDate, boxingDayLieuDays,
     allowanceForBoxingDay, boxingDayForAllowance, allowanceYearsOf,
     resolveDayShift, dayKindOn, christmasLeaveDates, christmasLeaveByYear, christmasLeaveLine, isUncountedChristmasLeave,
 } from '../christmas-leave.js';
@@ -628,5 +628,49 @@ describe('dayKindOn', () => {
         assert.equal(dayKindOn(m, iso, on('rdw', '07:00-15:00')), 'rdw');
         assert.equal(dayKindOn(m, iso, on('shift', '05:30-13:30')), 'early');
         assert.equal(dayKindOn(m, iso, on('shift', '14:00-22:00')), 'late');
+    });
+});
+
+// ── THE CALENDAR AUDIT'S CHRISTMAS QUESTIONS (16 Dec 2026), written down ─────────────────────────────────────────────
+describe('what counts as due at work on 25 and 26 December — the pattern\'s value, answered once', () => {
+    const xmas = new Date(2026, 11, 25);   // a Friday
+    // O3 (owner, as recommended): a training day on the pattern is contracted attendance, so a member whose line trains on
+    // Christmas Day is due at work, and the day is Christmas leave — drawn "Training → Annual Leave". No line reaches it
+    // 2026–2030; this is the answer written down, so it cannot change by accident.
+    test('a TRG day on the pattern is due at work: Christmas leave, drawn as leave over the training', () => {
+        assert.equal(isChristmasDueByPattern(xmas, 'TRG'), true);
+        const trainee = /** @type {any} */ ({ name: 'Fixture', rosterType: 'fixed', currentWeek: 3, role: 'CEA' });
+        assert.equal(getPatternShift(trainee, xmas), 'TRG', 'premise: fixed line 3 trains on a weekday');
+        assert.equal(isChristmasLeaveDay(trainee, xmas), true);
+        const drawn = resolveDayShift(null, getBaseShift(trainee, xmas), false, true, true);
+        assert.deepEqual([drawn.shift, drawn.christmasLeave], ['AL', true]);
+    });
+    // T9: the bilingual line's OFF is its rest day — never due at work, so never Christmas leave.
+    test('a rest day, a bilingual OFF and a spare day are not due at work; a timed turn is', () => {
+        for (const p of ['RD', 'OFF', 'SPARE']) assert.equal(isChristmasDueByPattern(xmas, p), false, p);
+        assert.equal(isChristmasDueByPattern(xmas, '06:00-14:00'), true);
+    });
+});
+
+// D8: the day in lieu asks whether Boxing Day's record is SUPPRESSED against the pattern's value, where the Calendar asks
+// it against the day's base (`getBaseShift`, a rest day on 25/26 December). Only an absence depends on the base, and an
+// absence is never worked, so the two cannot differ — and this holds them to it: the day in lieu is earned exactly when
+// the Calendar draws the member's Boxing Day as work.
+describe('the day in lieu is earned exactly when the Calendar draws Boxing Day as work', () => {
+    const member = teamMembers.find(m => !m.hidden && isChristmasLeaveDay(m, new Date(2026, 11, 26)));
+    test('every kind of record a Boxing Day can hold', () => {
+        assert.ok(member, 'premise: somebody is due at work on Boxing Day 2026');
+        const day = new Date(2026, 11, 26);
+        const records = [
+            { type: 'rdw', value: '06:00-14:00' }, { type: 'shift', value: '07:00-15:00' }, { type: 'other', value: 'TRG' },
+            { type: 'spare_shift', value: 'SPARE' }, { type: 'annual_leave', value: 'AL' }, { type: 'sick', value: 'SICK' },
+            { type: 'sick', value: 'SICK', replacedType: 'shift' }, { type: 'correction', value: 'RD' },
+        ];
+        for (const r of records) {
+            const ov = { ...r, date: '2026-12-26', memberName: member?.name, source: 'manual', note: '' };
+            const drawn = resolveDayShift(ov, getBaseShift(member, day), false, true, true);
+            const drawnAsWork = !drawn.christmasLeave && isWorkedShift(drawn.shift);
+            assert.equal(boxingDayLieuDays(member, 2027, [ov]), drawnAsWork ? 1 : 0, JSON.stringify(r));
+        }
     });
 });

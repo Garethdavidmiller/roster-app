@@ -35,9 +35,9 @@ function _loadPurify() {
 }
 import { subscribeToLatestHuddle, resolveDocumentOpenUrl, fetchSignedDocumentUrl } from './firebase-client.js';
 import {
-    lockBodyScroll, _pushOverlayState, dismissOverlay, trapFocus, _isTopOverlay,
-    registerPopInterceptor, suppressNextPop, whenHistorySettled,
+    lockBodyScroll, _pushOverlayState, dismissOverlay, trapFocus, _isTopOverlay, registerPopInterceptor,
 } from './overlay.js';
+import { savedCopyNote, takeCarriedTap, carryTapAcrossUnload, consumeHashEntry } from './doc-viewer-common.js';
 import { recordOpen } from './usage-reporter.js';
 import { getSession } from './session.js';
 import { firstColumnMask } from './huddle-table-grid.js';
@@ -69,28 +69,17 @@ const _fileOf = (h) => h?.storagePath ?? h?.storageUrl;
  *  late answer still replaces the message while it is on screen, so the bound costs nothing. */
 const ANSWER_DEADLINE_MS = 8000;
 
-/** A tap the LOCK was holding when the page unloaded — see `initHuddleViewer`. sessionStorage, so it
- *  lives with this tab and no other; `myb_held_huddle_tap` is read and written only here. */
+/** A tap the LOCK was holding when the page unloaded — see `initHuddleViewer`; doc-viewer-common.js carries it,
+ *  the record holding whether the tap's open is still to be counted. `myb_held_huddle_tap` is read and written only here. */
 const HELD_TAP_KEY = 'myb_held_huddle_tap';
-/** How old that record may be when the next load reads it. It carries a tap across a RELOAD (a sign-in
- *  on a Calendar granted before reloads — calendar-access.js → `finishSignIn`), not into a later visit. */
-const HELD_TAP_CARRY_MS = 60_000;
 
 /**
- * Take the held tap this tab's last unload left, if it is recent enough. Read ONCE and removed
- * whatever it says, so a record is good for one load only. sessionStorage can throw (iOS private
- * mode), and a tap that cannot be carried is simply not carried.
+ * Take the held tap this tab's last unload left, if it is recent enough (`takeCarriedTap`).
  * @returns {{ countPending: boolean } | null}
  */
 function _takeHeldTap() {
-    try {
-        const raw = sessionStorage.getItem(HELD_TAP_KEY);
-        sessionStorage.removeItem(HELD_TAP_KEY);
-        if (!raw) return null;
-        const [at, count] = raw.split('|');
-        const age = Date.now() - Number(at);
-        return age >= 0 && age < HELD_TAP_CARRY_MS ? { countPending: count === '1' } : null;
-    } catch { return null; }
+    const count = takeCarriedTap(HELD_TAP_KEY);
+    return count === null ? null : { countPending: count === '1' };
 }
 
 /**
@@ -177,20 +166,47 @@ export function wrapTables(root) {
  * A table too wide for the viewer scrolls inside its own box, and a box the keyboard cannot reach cannot be
  * scrolled (WCAG 2.1.1; axe's scrollable-region-focusable). The sanitised Huddle holds nothing focusable, so
  * such a box is made a Tab stop itself — measured AFTER the viewer is on screen, since a hidden viewer has no widths.
+ * AND MEASURED AGAIN WHENEVER A BOX OR ITS TABLE CHANGES SIZE (calendar audit D8, 16 Dec 2026): measured only at the
+ * open, a phone turned upright under an open Huddle left a table that now overflowed out of the keyboard's reach,
+ * and one turned on its side kept a stop that scrolled nothing. The watch is overflow-hint.js's: a ResizeObserver,
+ * re-measuring a frame later (a change made inside its callback is reported as a loop). Returned so the viewer
+ * can end it when the Huddle it watches is replaced or closed.
  * @param {HTMLElement} root
+ * @returns {ResizeObserver|null}
  */
-function _tabbableWideTables(root) {
-    for (const wrap of /** @type {HTMLElement[]} */ ([...root.querySelectorAll('.huddle-table-wrap')])) {
-        if (wrap.scrollWidth <= wrap.clientWidth + 1) continue;
-        wrap.tabIndex = 0;
-        wrap.setAttribute('role', 'group');
-        wrap.setAttribute('aria-label', 'Table');
+function _watchWideTables(root) {
+    const wraps = /** @type {HTMLElement[]} */ ([...root.querySelectorAll('.huddle-table-wrap')]);
+    const fit = () => {
+        for (const wrap of wraps) {
+            if (wrap.scrollWidth > wrap.clientWidth + 1) {
+                wrap.tabIndex = 0;
+                wrap.setAttribute('role', 'group');
+                wrap.setAttribute('aria-label', 'Table');
+            } else if (wrap.tabIndex === 0) {   // it fits now: no stop that scrolls nothing
+                wrap.removeAttribute('tabindex');
+                wrap.removeAttribute('role');
+                wrap.removeAttribute('aria-label');
+            }
+        }
+    };
+    fit();
+    if (!wraps.length || typeof ResizeObserver !== 'function') return null;
+    const watch = new ResizeObserver(() => requestAnimationFrame(fit));
+    for (const wrap of wraps) {
+        watch.observe(wrap);
+        const table = wrap.querySelector('table');
+        if (table) watch.observe(table);
     }
+    return watch;
 }
+
+/** How long a cold tap waits for the Calendar's access decision before it is answered anyway — the
+ *  Circular viewer's bound on the same wait (`DOC_FETCH_TIMEOUT_MS`, calendar-doc-viewer.js). */
+const ACCESS_DECISION_BOUND_MS = 8000;
 
 /**
  * Wire up the Huddle viewer overlay and start the Firestore subscription. Call once on page load.
- * @param {{ authReady?: Promise<any>, docAccess?: { has: () => boolean, onChange: (fn: (open: boolean) => void) => (() => void) } }} [deps]
+ * @param {{ authReady?: Promise<any>, accessDecided?: Promise<any>, docAccess?: { has: () => boolean, onChange: (fn: (open: boolean) => void) => (() => void) } }} [deps]
  *   authReady — resolves once a Firebase session exists. Awaited before the snapshot listener
  *   attaches (AUTH_AND_SESSIONS.md → "The two-phase load (E1)"). Defaults to already-resolved.
  *   docAccess — THE DOCUMENT GATE (calendar-doc-access.js, CALENDAR_DATA.md 15). The subscription
@@ -198,8 +214,12 @@ function _tabbableWideTables(root) {
  *   message rather than doing nothing, and is FINISHED when access arrives — in place, or across the
  *   reload a sign-in still makes on a page granted before (the held tap is carried across it).
  *   Defaults to always-open, which is what every page other than the Calendar means.
+ *   accessDecided — settles once the Calendar has decided access, granted or locked (the Circular viewer takes the
+ *   same promise). A COLD `#huddle` tap finds the gate shut only because nothing is decided yet, so it is answered
+ *   at the decision: granted, the subscription opens it; still locked, "Sign in to read the Daily Huddle" — it was
+ *   silent here before, the sign-in card and nothing else (calendar audit B1). Defaults to already-settled.
  */
-export function initHuddleViewer({ authReady = Promise.resolve(), docAccess = { has: () => true, onChange: () => () => {} } } = {}) {
+export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided = /** @type {Promise<any>} */ (Promise.resolve()), docAccess = { has: () => true, onChange: () => () => {} } } = {}) {
     const viewer = /** @type {HTMLElement} */ (document.getElementById('huddleViewer'));
     const body   = /** @type {HTMLElement} */ (document.getElementById('huddleViewerBody'));
     const close  = document.getElementById('huddleViewerClose');
@@ -221,24 +241,18 @@ export function initHuddleViewer({ authReady = Promise.resolve(), docAccess = { 
     // notification path (the cached snapshot, then the server's re-triggers) and count an admin re-upload
     // landing while a viewer was open. A carried tap keeps its own count, so the reload does not count the gesture twice.
     let _openCountPending = _autoOpen;
+    /** Is the waiting tap one an earlier load's unload carried here (not this load's own)? Until the access
+     *  decision: see "A CARRIED TAP IS FOR THE SIGN-IN'S RELOAD ALONE" at the foot of this function. */
+    let _carriedTap = false;
+    /** Is the waiting tap this load's COLD one, not yet answered? Until the access decision answers it, or a tap on
+     *  the page supersedes it — see "A COLD TAP ON A LOCKED CALENDAR" at the foot of this function. */
+    let _coldTap = _autoOpen;
     if (_autoOpen) history.replaceState(null, '', window.location.pathname + window.location.search);
-    else if (held) { _autoOpen = true; _openCountPending = held.countPending; }
+    else if (held) { _autoOpen = true; _openCountPending = held.countPending; _carriedTap = true; }
     let _autoOpened = false;
 
-    window.addEventListener('pagehide', () => {
-        try {
-            if (_autoOpen && !_autoOpened && !docAccess.has()) {
-                sessionStorage.setItem(HELD_TAP_KEY, `${Date.now()}|${_openCountPending ? 1 : 0}`);
-            } else {
-                sessionStorage.removeItem(HELD_TAP_KEY);
-            }
-        } catch { /* no sessionStorage: the tap is not carried, as before */ }
-    });
-    // Back from the back/forward cache, this page's memory is current again: a record its unload
-    // wrote would only be read by the NEXT load, as a tap this page has already dealt with.
-    window.addEventListener('pageshow', (e) => {
-        if (/** @type {PageTransitionEvent} */ (e).persisted) { try { sessionStorage.removeItem(HELD_TAP_KEY); } catch { /* noop */ } }
-    });
+    // Only a tap the LOCK holds is carried, with whether its open is still to be counted.
+    carryTapAcrossUnload(HELD_TAP_KEY, () => (_autoOpen && !_autoOpened && !docAccess.has() ? (_openCountPending ? '1' : '0') : null));
 
     /** @type {any} */
     let _viewerFocusReturn = null;
@@ -249,6 +263,8 @@ export function initHuddleViewer({ authReady = Promise.resolve(), docAccess = { 
     let _sanitisedFile = null;
     /** @type {any} */
     let _sanitisedHtml = null;
+    /** The watch on the drawn Huddle's tables (`_watchWideTables`), ended with the viewer. @type {ResizeObserver|null} */
+    let _tableWatch = null;
 
     // ── WHICH WRITE TO THE VIEWER IS CURRENT ─────────────────────────────────────────────────────
     // Every write to the body takes the next number, and so do a close and a lock. An answer that had to WAIT
@@ -303,6 +319,7 @@ export function initHuddleViewer({ authReady = Promise.resolve(), docAccess = { 
             onKey, focusReturn, backHandler: closeViewer,
             afterClose: () => { _pendingFinish = null; },
         });
+        _tableWatch?.disconnect(); _tableWatch = null;   // the Huddle it measured is going with the viewer
     }
     /** @param {any} e */
     function onKey(e) {
@@ -331,14 +348,8 @@ export function initHuddleViewer({ authReady = Promise.resolve(), docAccess = { 
      */
     function _savedCopyNote() {
         if (!_huddleFromCache || (navigator.onLine !== false && !_serverWaitExpired)) return null;
-        const note = document.createElement('div');
-        note.className = 'calendar-stale-note';
-        const words = document.createElement('span');
-        words.setAttribute('role', 'status');
-        words.textContent = 'Saved copy — couldn’t check for changes';
-        note.appendChild(words);
-        _savedNote = note;
-        return note;
+        _savedNote = savedCopyNote();   // the pill and its words: doc-viewer-common.js, shared with the Circular viewer
+        return _savedNote;
     }
     /** The saved-copy label on screen, if any — taken down when the server answers. @type {HTMLElement|null} */
     let _savedNote = null;
@@ -453,7 +464,8 @@ export function initHuddleViewer({ authReady = Promise.resolve(), docAccess = { 
             if (saved) body.prepend(saved);
             say('');
             openViewer();
-            _tabbableWideTables(body);
+            _tableWatch?.disconnect();
+            _tableWatch = _watchWideTables(body);
             close?.focus();
         } catch (err) {
             if (seq !== _bodySeq) return;   // overtaken: whatever replaced it stands
@@ -592,31 +604,18 @@ export function initHuddleViewer({ authReady = Promise.resolve(), docAccess = { 
     // A hash navigation fires `popstate` before `hashchange` (measured in Chromium; the HTML standard says
     // so), and overlay.js reads every popstate as Android Back: a Huddle tap would close whatever was open,
     // this viewer included. The tap is claimed here, so nothing is closed by it.
+    // The entry the tap pushed is then taken back OFF the history rather than rewritten: `consumeHashEntry`
+    // (doc-viewer-common.js, shared with calendar-doc-viewer.js) has the argument.
     registerPopInterceptor(() => window.location.hash === '#huddle');
-    /**
-     * The entry the tap pushed is then taken back OFF the history rather than rewritten (rewritten, it stayed
-     * as a second copy of the page — a Back press that did nothing). `then` runs once that Back has landed,
-     * so the viewer's own entry is pushed after it, not taken by it (overlay.js, "WHEN HAS A BUTTON-CLOSE
-     * ACTUALLY LANDED?"). calendar-doc-viewer.js does the same for its hashes.
-     * @param {() => void} then
-     */
-    function _consumeHashEntry(then) {
-        try {
-            history.back();
-            suppressNextPop();   // the echo is ours, not a Back press
-        } catch {
-            history.replaceState(null, '', window.location.pathname + window.location.search);
-        }
-        whenHistorySettled(then);
-    }
 
     // The page is already open and the SW navigated it to #huddle (hash only, no reload), so the IIFE ran
     // with _autoOpen=false: set it, and open now if data is loaded, or let the subscription callback catch it.
     window.addEventListener('hashchange', () => {
         if (window.location.hash !== '#huddle') return;
-        _consumeHashEntry(() => {
+        consumeHashEntry(() => {
             _autoOpen   = true;
             _autoOpened = false;
+            _carriedTap = false; _coldTap = false;   // this load's own tap now, answered below
             _openCountPending = true;   // a fresh user gesture — arm one open count
             // Locked: say so, and keep `_autoOpen` armed so the grant that follows finishes the tap.
             if (!docAccess.has()) { showLockedMessage(); return; }
@@ -734,6 +733,29 @@ export function initHuddleViewer({ authReady = Promise.resolve(), docAccess = { 
             showLockedMessage();
         }
     });
+
+    // ── A COLD TAP ON A LOCKED CALENDAR IS ANSWERED AT THE DECISION (calendar audit B1, 16 Dec 2026) ──────────
+    // The viewer is wired before the Calendar decides access, so a cold `#huddle` link finds the gate shut whatever
+    // the decision will be; it waits for it, as the Circular viewer does (`accessDecided`, bounded). Granted, the
+    // subscription the grant starts opens the Huddle. Still locked, the viewer says what unlocks it — before this it
+    // said nothing, and the sign-in card stood alone, unlike a Circular or Newsletter link.
+    // A CARRIED TAP IS FOR THE SIGN-IN'S RELOAD ALONE (calendar audit B3). `pagehide` cannot tell `finishSignIn`'s
+    // reload from a manual one, or from leaving and coming back inside the minute; the next load can — after a
+    // sign-in it is granted. So a carried tap still locked at the decision is DROPPED without a word, never met by a
+    // "Sign in" message for a tap made on an earlier load.
+    /** @type {ReturnType<typeof setTimeout>|undefined} */ let decisionBound;
+    Promise.race([accessDecided, new Promise(r => { decisionBound = setTimeout(r, ACCESS_DECISION_BOUND_MS); })])
+        .catch(() => {})
+        .then(() => {
+            clearTimeout(decisionBound);
+            const carried = _carriedTap, cold = _coldTap;
+            _carriedTap = false; _coldTap = false;
+            if (!_autoOpen || _autoOpened || docAccess.has()) return;   // nothing waiting, or the grant has it
+            if (carried) { _autoOpen = false; _openCountPending = false; return; }
+            // Only the cold tap, still unanswered: a tap made on the page since was answered as it landed, and its
+            // message, once closed to reach the sign-in form, must not come back over that form.
+            if (cold && !_viewerOpen) showLockedMessage();
+        });
 
     // Re-subscribe on return if the tab was discarded mid-load or the subscription errored (an onSnapshot
     // error terminates the listener; the deadline also turns a tap's 'loading' into 'error'), so the Huddle

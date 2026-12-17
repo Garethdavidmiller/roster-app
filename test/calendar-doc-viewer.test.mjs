@@ -602,18 +602,56 @@ describe('cal-docs-1 · a tap the lock is holding survives the sign-in\'s reload
         assert.match(_tabStore.get(HELD) ?? '', /^\d+\|circular$/, 'the held tap was not written down');
 
         const kept = new Map(_tabStore);                          // the reloaded page: nothing else survives
-        setupDOM(); _tabStore = kept;
+        setupDOM(); _tabStore = kept; _lbOpens = 0;
         let fetched = 0;
         _circularImpl = () => { fetched++; return Promise.resolve(null); };
         const gate = gateOf(false);
-        initDocViewer({ authReady: Promise.resolve(), docAccess: gate });
+        let decide = () => {};
+        initDocViewer({ authReady: Promise.resolve(), docAccess: gate, accessDecided: new Promise(r => { decide = r; }) });
         await flush();
         assert.equal(_tabStore.has(HELD), false, 'a record is good for one load');
         assert.equal(fetched, 0, 'still undecided: no read, cached or live');
-        gate.set(true);                                           // the sign-in's grant
+        assert.equal(_lbOpens, 0, 'held, not shown, while the decision is out');
+        gate.set(true); decide();                                 // the sign-in's grant, then the decision — the Calendar's order
         await flush();
         assert.equal(fetched, 1, 'the member signed in and the document they tapped for never came');
         assert.match(bodyText(), /No Weekly Retail Circular has been uploaded yet/);
+    });
+
+    // FOR THE SIGN-IN'S RELOAD ALONE (calendar audit B3, 16 Dec 2026). The record is written on every unload while the
+    // lock holds a tap, so a manual reload — or leaving and coming back inside the minute — carried it too, and met the
+    // reader with a "Sign in" message for a tap made on an earlier load. Still locked when decided, it is dropped quietly.
+    test('a carried tap the next load decides LOCKED opens nothing, says nothing, and a later sign-in opens nothing', async () => {
+        _tabStore.set(HELD, `${Date.now()}|circular`);
+        let fetched = 0;
+        _circularImpl = () => { fetched++; return Promise.resolve(null); };
+        const gate = gateOf(false);
+        let decide = () => {};
+        initDocViewer({ authReady: Promise.resolve(), docAccess: gate, accessDecided: new Promise(r => { decide = r; }) });
+        await flush();
+        decide();                                                 // a manual reload: still locked
+        await flush();
+        assert.equal(_lbOpens, 0, 'the viewer opened on a tap from an earlier load');
+        assert.doesNotMatch(bodyText(), /Sign in to read/);
+        _winListeners.pagehide.forEach(fn => fn());
+        assert.equal(_tabStore.has(HELD), false, 'the dropped tap was written down again');
+        gate.set(true);                                           // a sign-in much later
+        await flush();
+        assert.equal(fetched, 0, 'a tap given up was finished by a sign-in nobody made for it');
+    });
+
+    test('a FRESH tap on the same document before the decision is answered as a tap of its own', async () => {
+        _tabStore.set(HELD, `${Date.now()}|circular`);
+        const gate = gateOf(false);
+        let decide = () => {};
+        initDocViewer({ authReady: Promise.resolve(), docAccess: gate, accessDecided: new Promise(r => { decide = r; }) });
+        await flush();
+        global.window.location.hash = '#circular';
+        _winListeners.hashchange.forEach(fn => fn());             // tapped again on this load, before the decision
+        await flush();
+        decide();
+        await flush();
+        assert.match(bodyText(), /Sign in to read the Weekly Retail Circular/, 'a tap made on this load was dropped with the carried one');
     });
 
     test('an open Calendar writes nothing; a record older than a minute is not read; a bfcache restore drops one', async () => {
@@ -802,5 +840,90 @@ describe('a Circular or Newsletter answered by this device\'s cache alone is lab
         await flush(20);
         assert.doesNotMatch(bodyText(), SAVED, 'a document the server has just answered with was labelled a saved copy');
         assert.match(bodyText(), /Open Weekly Retail Circular/);
+    });
+});
+
+// ── THE CALENDAR AUDIT'S TEST GAPS (16 Dec 2026) ───────────────────────────────────────────────────────
+// Each guard below survived its mutation in every suite; each test is the order of events it is there for.
+describe('the guards no test held (calendar audit T3–T5)', () => {
+    test('T3 · a close during the SHORT-LIVED URL\'s wait adds no Open button to the closed dialog, and moves no focus', async () => {
+        _circularImpl = () => Promise.resolve({ storageUrl: 'https://firebasestorage.googleapis.com/v0/b/x/o/c.pdf', fileType: 'pdf', storagePath: 'circulars/c.pdf' });
+        /** @type {(v: any) => void} */ let mint = () => {};
+        _signedImpl = () => new Promise(r => { mint = r; });
+        let focused = 0;
+        const origCreate = global.document.createElement;
+        global.document.createElement = (...a) => { const el = origCreate(...a); el.focus = () => { focused++; }; return el; };
+        global.window.location.hash = '#circular';
+        let minting = false;
+        _signedImpl = () => { minting = true; return new Promise(r => { mint = r; }); };
+        initDocViewer({ authReady: Promise.resolve() });
+        await flush(40);                              // the read has answered; only the url is still out
+        assert.ok(minting, 'premise: the url is being minted');
+        assert.match(bodyText(), /Loading/, 'premise: the document has been read; the url is still being minted');
+        _lbClose();                                   // the member closes it while the url is out
+        mint(null);
+        await flush();
+        assert.doesNotMatch(bodyText(), /Open /, 'an Open button was added to a dialog the member had closed');
+        assert.equal(bodyText(), 'Loading…', 'the closed dialog was written into after its close');
+        assert.equal(focused, 0, 'and focus was dragged into it');
+    });
+
+    test('T4 · the decision writes nothing into a viewer the LOCK took down and the reader then closed', async () => {
+        const gate = gateOf(true);
+        let decide = () => {};
+        _circularImpl = () => new Promise(() => {});  // still loading when the lock lands
+        global.window.location.hash = '#circular';
+        initDocViewer({ authReady: Promise.resolve(), docAccess: gate, accessDecided: new Promise(r => { decide = r; }) });
+        await flush();
+        gate.set(false);                              // re-locked while it loaded
+        assert.match(bodyText(), /Sign in to read the Weekly Retail Circular/, 'premise: the lock says what unlocks it');
+        _lbClose();                                   // closed, to reach the sign-in form
+        _els.docViewerStatus.textContent = '';
+        decide(); await flush();
+        assert.equal(bodyText(), '', 'the decision wrote into a viewer that was not waiting on it');
+    });
+
+    test('T5 · an open made WITH access drops a tap the lock was holding: it is not carried by the next unload', async () => {
+        let open = false;
+        const subs = [];
+        initDocViewer({ authReady: Promise.resolve(), accessDecided: Promise.resolve(),
+            docAccess: { has: () => open, onChange: fn => { subs.push(fn); return () => {}; } } });
+        await flush();
+        global.window.location.hash = '#circular';
+        _winListeners.hashchange.forEach(fn => fn());  // a locked tap: held for the sign-in
+        await flush();
+        _lbClose();
+        open = true;                                   // access arrives by a road that tells no one (the gate is read, not heard)
+        global.window.location.hash = '#newsletter';
+        _winListeners.hashchange.forEach(fn => fn());  // an open made with access
+        await flush();
+        _winListeners.pagehide.forEach(fn => fn());
+        assert.equal(_tabStore.has(HELD), false, 'the old locked tap survived an open made with access, and was carried by the unload');
+    });
+});
+
+// ── ONE COPY OF WHAT THE TWO VIEWERS SHARE (calendar audit D6, 16 Dec 2026) ─────────────────────────────
+// The saved-copy pill and its words, the held-tap carry and the hash consumer were written twice, once per viewer.
+describe('the two document viewers share one doc-viewer-common.js', () => {
+    test('neither viewer keeps its own copy of the saved-copy words, the carry or the history step', async () => {
+        const { readFileSync } = await import('node:fs');
+        for (const f of ['calendar-doc-viewer.js', 'calendar-huddle-viewer.js']) {
+            const src = readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8');
+            assert.match(src, /from '\.\/doc-viewer-common\.js'/, `${f} does not use the shared module`);
+            assert.doesNotMatch(src, /couldn’t check for changes/, `${f} spells the saved-copy words itself`);
+            assert.doesNotMatch(src, /sessionStorage|history\.back\(\)/, `${f} carries a tap or steps the history itself`);
+        }
+    });
+
+    test('a carried record is read once, and only a well-formed, recent one is taken', async () => {
+        const { takeCarriedTap } = await import('../doc-viewer-common.js');
+        _tabStore.set('k', `${Date.now()}|circular`);
+        assert.equal(takeCarriedTap('k'), 'circular');
+        assert.equal(takeCarriedTap('k'), null, 'a record is good for one load');
+        for (const bad of ['circular', `|circular`, `${Date.now() + 5_000}|circular`, `${Date.now() - 61_000}|circular`, 'x|circular']) {
+            _tabStore.set('k', bad);
+            assert.equal(takeCarriedTap('k'), null, `${bad} was taken`);
+            assert.equal(_tabStore.has('k'), false, 'and is removed whatever it says');
+        }
     });
 });

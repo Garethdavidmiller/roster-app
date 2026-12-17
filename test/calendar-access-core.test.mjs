@@ -20,7 +20,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     decideAccess, noticeAudienceAllows,
-    personalActionsAllowed, heldLockReason,
+    personalActionsAllowed, heldLockReason, noAnswerKind,
 } from '../calendar-access-core.js';
 
 import { nameToEmail as _email } from '../auth-identity.js';
@@ -208,7 +208,38 @@ describe('heldLockReason', () => {
     test('a browser that says it is offline makes any transient failure no answer…', () => {
         assert.equal(heldLockReason({ online: false, authStatus: 'degraded', authError: 'auth/internal-error' }), 'no-answer');
     });
-    test('…but never hides a refusal the server already gave (a wrong navigator.onLine)', () => {
-        assert.equal(heldLockReason({ online: false, authStatus: 'signedOut', authError: 'auth/invalid-credential' }), 'refused');
+    // CALENDAR AUDIT B3/O2 (16 Dec 2026): offline, NOTHING is a refusal. A member this device has flagged as migrated,
+    // whose reset was checked in the last six hours, sends no attempt at all (silent-sign-in.js → `planSilentAttempt`),
+    // so the store ends `signedOut` with no error — the device's own memory, not a server — and the card asked for a
+    // password the sign-in could not then send. A wrong `navigator.onLine` is answered by "Sign in instead" on the card.
+    test('…and offline, a "refusal" is no answer: the flagged member\'s `signedOut` with nothing sent included', () => {
+        assert.equal(heldLockReason({ online: false, authStatus: 'signedOut', authError: null }), 'no-answer');
+        for (const authStatus of ['signedOut', 'error', 'anonymous']) {
+            assert.equal(heldLockReason({ online: false, authStatus, authError: 'auth/invalid-credential' }), 'no-answer', authStatus);
+        }
+    });
+    test('online, the same answers are refusals — the come-back card, as before', () => {
+        assert.equal(heldLockReason({ online: true, authStatus: 'signedOut', authError: null }), 'refused');
+        assert.equal(heldLockReason({ online: undefined, authStatus: 'signedOut', authError: null }), 'refused', 'a browser that cannot say is not offline');
+    });
+});
+
+// WHICH NO ANSWER (calendar audit O3, 16 Dec 2026): the card says "No connection" only when that is known — the
+// browser is offline, or the attempt failed on the network — and "Still connecting" while an attempt is merely slow,
+// which a working connection also produces.
+describe('noAnswerKind', () => {
+    test('offline, or a NETWORK failure, is "no connection"', () => {
+        assert.equal(noAnswerKind({ online: false, authStatus: 'resolving' }), 'offline');
+        assert.equal(noAnswerKind({ online: false, authStatus: 'signedOut' }), 'offline');
+        for (const authError of ['auth/network-request-failed', 'auth/reset-check-unavailable']) {
+            assert.equal(noAnswerKind({ online: true, authStatus: 'degraded', authError }), 'offline', authError);
+        }
+    });
+    test('still starting, still trying, or timed out waiting is "still connecting"', () => {
+        for (const authStatus of ['initialising', 'resolving']) {
+            assert.equal(noAnswerKind({ online: true, authStatus }), 'waiting', authStatus);
+        }
+        assert.equal(noAnswerKind({ online: true, authStatus: 'degraded', authError: 'auth/timeout' }), 'waiting');
+        assert.equal(noAnswerKind({ online: undefined, authStatus: 'resolving' }), 'waiting');
     });
 });

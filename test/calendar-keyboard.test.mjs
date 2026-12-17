@@ -130,6 +130,30 @@ describe('arrow keys move the ONE tabbable cell (roving tabindex)', () => {
     });
 });
 
+// THE FOCUSED DAY'S OWN MONTH (the Calendar audit's D2, 16 Dec 2026): while a finger rests on the grid the months either
+// side are parked in the page, and the stored copy may be drawn too, so a document-wide list ran on into their days.
+describe('the arrows step through the focused day\'s own month, never a month parked beside it', () => {
+    // Drawn in a real DOM (test/fake-dom.mjs): the month on screen and the next month parked beside it, both in the page.
+    test('→ on the month\'s last day goes nowhere, though the parked next month\'s days are in the page', async () => {
+        const { domFrom } = await import('./fake-dom.mjs');
+        const days = (/** @type {number} */ n, /** @type {number} */ from) => Array.from({ length: n }, (_, i) => `<div class="calendar-day" tabindex="-1" data-n="${from + i}"></div>`).join('');
+        const { document: page } = domFrom('<main id="calendarDisplay">'
+            + `<div class="calendar-container"><div class="calendar-grid">${days(30, 0)}</div></div>`
+            + `<div class="calendar-container carousel-panel"><div class="calendar-grid">${days(31, 100)}</div></div></main>`);
+        const all = /** @type {any[]} */ ([...page.querySelectorAll('.calendar-day')]);
+        for (const c of all) c.focus = () => { doc.activeElement = c; };
+        cells = all;   // what a document-wide query of the page finds
+        const last = all[29];
+        last.setAttribute('tabindex', '0');
+        doc.activeElement = last;
+        assert.equal(press('ArrowRight'), false, 'off the edge of the month: the key is left to the page');
+        assert.ok(doc.activeElement === last, 'focus did not step into a month nobody can see');
+        assert.ok(all.slice(30).every(c => c.getAttribute('tabindex') === '-1'));
+        assert.equal(press('ArrowLeft'), true);
+        assert.ok(doc.activeElement === all[28], 'within its own month it moves as ever');
+    });
+});
+
 describe('PageUp / PageDown jump a month through the same buttons a pointer uses', () => {
     test('PageDown clicks #nextMonth, PageUp clicks #prevMonth', () => {
         assert.equal(press('PageDown'), true);
@@ -224,6 +248,16 @@ describe('the hover tooltip is a MOUSE\'s preview, never a finger\'s (17 Nov 202
         assert.equal(tip.hidden, false);
         assert.equal(tip.style.left, '614px', 'the tip stayed where the last move left it');
         assert.equal(tip.style.top, '316px');
+    });
+
+    test('the pointer leaving the window takes the tip down; moving between days inside it does not (the audit\'s D10)', () => {
+        const out = (/** @type {any} */ relatedTarget) => { for (const fn of docListeners.mouseout || []) fn({ relatedTarget }); };
+        pointer('mouse');
+        over(onDay);
+        out({});
+        assert.equal(tip.hidden, false, 'a move to another element is answered by its own mouseover');
+        out(null);
+        assert.equal(tip.hidden, true, 'nowhere to go: the pointer has left the window');
     });
 });
 

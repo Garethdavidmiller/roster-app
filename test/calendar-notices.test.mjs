@@ -101,8 +101,12 @@ let _revised = [];
 /** The notices App Notices can show again — READ from notice-archive.js's own list, never restated (block 19). */
 const READ_AGAIN = JSON.parse((/export const READ_AGAIN_IDS = Object\.freeze\((\[[^\]]*\])\)/
     .exec(readFileSync(new URL('./notice-archive.js', REPO_ROOT_URL), 'utf8'))?.[1] ?? '[]').replace(/'/g, '"'));
+/** The ids this device's archive holds — what `readNoticeAgain` may show again (block 19). Every re-readable one by default:
+ *  a member who answered each long ago. @type {string[]} */
+let _inArchive = [...READ_AGAIN];
 mock.module('../notice-archive.js', {
     namedExports: {
+        readArchivedNotices: () => _inArchive.map(id => ({ id })),
         archiveNotice: (/** @type {any} */ n) => { _archived.push(n); },
         reviseArchivedNotice: (/** @type {any} */ n) => { _revised.push(n); },
         noticeReadsAgain: (/** @type {unknown} */ id) => READ_AGAIN.includes(id),
@@ -169,21 +173,17 @@ mock.module('../calendar-access.js', {
     },
 });
 
-/** The default expiry answer since the two October notices were retired (22 Nov 2026): their shared end, the
- *  whole of 31 October, has passed once the (mocked) clock passes it — as the real `isNoticeExpired` would say,
- *  and what lets the install notice stop waiting for them (`FOLLOWED_ENDS`). Every other notice is live unless a
- *  test says otherwise. On PINNED_NOW, 22 October, this is the same answer `false` gave. */
-const OCTOBER_OVER_BY_THE_CLOCK = (/** @type {string} */ day, /** @type {number} */ days) =>
-    day === '31 Oct 2026' && days === 1 && Date.now() >= new Date(2026, 10, 1).getTime();
 
 let _n = 0;
 /** Wire the notices with the timers under test control, then let the access decision land.
  *  A named access carries a member's session — a CEA, whom the Pay Calculator prices — and the PIN
  *  and a locked page carry none, which is what each of those really holds. */
-async function wire({ accessType = 'none', present = NOTICES.map(n => n.overlay), store = {}, expired = /** @type {typeof _expired} */ (OCTOBER_OVER_BY_THE_CLOCK),
+async function wire({ accessType = 'none', present = NOTICES.map(n => n.overlay), store = {}, expired = /** @type {typeof _expired} */ (false),
                       session = accessType === 'named' ? { name: 'G. Miller' } : null,
-                      route = /** @type {typeof _route} */ ({ how: 'menu', mirror: false }), storageWorks = true, mirror = false } = {}) {
+                      route = /** @type {typeof _route} */ ({ how: 'menu', mirror: false }), storageWorks = true, mirror = false,
+                      inArchive = [...READ_AGAIN] } = {}) {
     _storageWorks = storageWorks;
+    _inArchive = inArchive;
     _onMirror = mirror;
     _revised = [];
     _present = new Set(present);
@@ -262,14 +262,8 @@ const HAND_WRITTEN = [...SOURCE.matchAll(/getElementById\('(\w+NoticeLb)'\)[\s\S
  *  module to that order). */
 const NOTICES = [...SEASON_NOTICES.map(FROM_ROW), ...HAND_WRITTEN, ...HISTORY_NOTICES.map(FROM_ROW)];
 
-/** The two October notices' done keys (`timetable-2026`, `ytd-figures-2026`). Both were RETIRED on 22 Nov 2026 —
- *  markup and code gone, three weeks after they went inert — so no IIFE declares them any more; the install notice
- *  still names them (`FOLLOWS`, `FOLLOWS_PAY`) and their ends stay in `FOLLOWED_ENDS` (block 12), which is what
- *  lets every device stop waiting for them. Read from that table, never restated. */
-const FOLLOWED_ENDS_SRC = /const FOLLOWED_ENDS = \{([\s\S]*?)\n\};/.exec(SOURCE)?.[1] ?? '';
-const OCT_TIMETABLE_KEY = /** @type {string} */ (/(myb_notice_timetable_2026_done):/.exec(FOLLOWED_ENDS_SRC)?.[1]);
-const OCT_YTD_KEY       = /** @type {string} */ (/(myb_notice_ytd_figures_2026_done):/.exec(FOLLOWED_ENDS_SRC)?.[1]);
-assert.ok(OCT_TIMETABLE_KEY && OCT_YTD_KEY, 'FOLLOWED_ENDS no longer records the two October notices the install notice follows');
+// The two October notices (`timetable-2026`, `ytd-figures-2026`) were retired on 22 Nov 2026, and the install notice's
+// wait for them — the last thing that named them — went on 16 Dec 2026 (calendar audit D1): it follows nothing now.
 
 /** The IIFE that declares a notice's overlay — its own scope, so a key read from it is that notice's.
  *  (This was an 800-character window before the overlay line, which is right until a notice with a
@@ -339,7 +333,7 @@ const inFinalWeek = (/** @type {{ finalWeek: number|null }} */ n) => n.finalWeek
 
 /** Would the Pay Calculator price this session's member? The real test (pay-audience.js, by the role
  *  at the time — today's, as the notices ask it), from the real roster. */
-const { teamMembers, CONFIG, isOtherStaff } = await import('../roster-data.js');
+const { teamMembers, CONFIG, isOtherStaff, hasTeamGradeLine } = await import('../roster-data.js');
 const { payCalculatorPrices } = await import('../pay-audience.js');
 function payCalcFor(/** @type {{ name: string } | null} */ session) {
     return payCalculatorPrices(teamMembers.find(m => m.name === session?.name) ?? null);
@@ -354,12 +348,10 @@ const rosterRole = (/** @type {string} */ name) => teamMembers.find(m => m.name 
 const { noticeAudienceAllows } = await import('../calendar-access-core.js');
 /** The New link page's own door — real, as the module under test uses it, so a case that leans on it asks it. */
 const { canOpenNewlink, canOpenSelector } = await import('../auth-policy.js');
-/** Is this session's member a roster row that is not an Other Staff login — the Team View notice's audience, as
- *  `signedInRowIsNotOtherStaff` asks it, read from the real roster. */
-const notOtherStaffRowFor = (/** @type {{ name: string } | null} */ session) => {
-    const m = teamMembers.find(t => t.name === session?.name);
-    return !!m && !isOtherStaff(m);
-};
+/** Has this session's member a line on a team grade — the Team View notice's audience, as `teamNoticeIsTheirs` asks
+ *  it (owner, 16 Dec 2026: `hasTeamGradeLine`, no longer "any row but Other Staff"), read from the real roster. */
+const notOtherStaffRowFor = (/** @type {{ name: string } | null} */ session) =>
+    hasTeamGradeLine(teamMembers.find(t => t.name === session?.name));
 
 /**
  * An access type at least one live notice is addressed to, DERIVED rather than written down.
@@ -652,45 +644,33 @@ describe('5 · the install notice: a phone browser, third in line, and the right
     const IIFE  = IIFE_OF('installNoticeLb');
     /** The lines it chooses between as it opens — read from the module, so a line added there is in. */
     const LINES = [...SOURCE.matchAll(/^\s+(installNotice\w+):\s/gm)].map(m => m[1]);
-    /** A member's phone browser whose earlier loads dismissed the timetable and Year to Date notices. */
-    const SHOWN = { accessType: /** @type {const} */ ('named'), present: [INST.overlay, ...LINES],
-                    store: { [OCT_TIMETABLE_KEY]: '1', [OCT_YTD_KEY]: '1' } };
+    /** A member's phone browser. */
+    const SHOWN = { accessType: /** @type {const} */ ('named'), present: [INST.overlay, ...LINES], store: {} };
     const opened = () => /** @type {any} */ (_openedViaHelper.find(lb => lb._cfg.overlay.id === INST.overlay));
     /** Its lines that are showing, once it has opened. */
     const showing = () => LINES.filter(id => _els.get(id)?.hidden === false).sort();
 
-    test('it is in the matrix, addressed to members, with its own key, no snooze, behind the REAL keys', () => {
+    test('it is in the matrix, addressed to members, with its own key, no snooze, and follows nothing', () => {
         assert.ok(INST, 'found by the same pattern as every other notice');
         assert.equal(INST.audience, 'members', 'the station PC is not a person — nobody should install the staff roster on it');
         assert.match(DONE, /^myb_notice_install_app_2026_done$/);
         assert.doesNotMatch(IIFE, /SNOOZE_KEY/, 'a one-off declares no snooze');
-        // Restated keys: a rename on either side would leave this notice waiting for a flag nothing writes.
-        assert.equal(INST.follows, OCT_TIMETABLE_KEY);
-        assert.equal(INST.followsPay, OCT_YTD_KEY);
-        assert.match(IIFE, /isNoticeExpired\(NOTICE_DATE, 90\)/, '90 days — it does not end with the October notices');
+        // The two October notices it followed ended on 31 Oct 2026; the wait, and the dead pay clause it carried, went
+        // with them (calendar audit D1, 16 Dec 2026).
+        assert.equal(INST.follows, null);
+        assert.equal(INST.followsPay, null);
+        assert.doesNotMatch(IIFE, /followedDone|payCalcIsTheirs\(\)\)/, 'no wait, and no pay question in its gate');
+        assert.match(IIFE, /isNoticeExpired\(NOTICE_DATE, 90\)/, '90 days');
     });
 
-    test('on a member\'s phone browser, the load after the Year to Date notice, it opens — nothing flagged yet', async () => {
-        await wire(SHOWN);
-        await settleAccess();
-        assert.ok(opened());
-        assert.deepEqual(_writes, []);
-    });
-
-    test('for a member the Year to Date notice is not for, it waits for the timetable one alone', async () => {
-        // A Dispatcher never gets the Year to Date notice, so waiting for its flag would hold this one
-        // back until that notice expires and is flagged on 1 November.
+    test('on a member\'s phone browser it opens on the first load — Dispatcher or CEA alike — nothing flagged yet', async () => {
         assert.equal(rosterRole('D. Minto'), 'Dispatcher', 'precondition: D. Minto is no longer a Dispatcher — name a current one');
-        await wire({ ...SHOWN, store: { [OCT_TIMETABLE_KEY]: '1' }, session: { name: 'D. Minto' } });
-        await settleAccess();
-        assert.ok(opened());
-    });
-
-    test('never before the timetable notice has been dismissed', async () => {
-        await wire({ ...SHOWN, store: { [OCT_YTD_KEY]: '1' } });
-        await settleAccess();
-        assert.equal(opened(), undefined);
-        assert.deepEqual(_installCalls, [], 'not decided, so the strip is left alone');
+        for (const name of ['G. Miller', 'D. Minto']) {
+            await wire({ ...SHOWN, session: { name } });
+            await settleAccess();
+            assert.ok(opened(), `${name}: held back`);
+            assert.deepEqual(_writes, []);
+        }
     });
 
     test('not on a desktop or in the installed app — and NOT flagged, so their phone\'s browser still gets it', async () => {
@@ -992,9 +972,8 @@ describe('8 · the timetable notice: from 16 November behind the install and New
     const DEC_5  = new Date(2026, 11, 5, 21, 0).getTime(),  DEC_6  = new Date(2026, 11, 6, 9, 0).getTime();
     const DEC_12 = new Date(2026, 11, 12, 23, 0).getTime();
 
-    /** A device after October: the two October notices ended on the 31st and flagged themselves as they did. The
-     *  harness answers every expiry question with one flag, so a case later in the year carries their flags instead. */
-    const AFTER_OCTOBER = { [OCT_TIMETABLE_KEY]: '1', [OCT_YTD_KEY]: '1' };
+    /** A device after October — nothing of October's left to answer (the install notice follows nothing now). */
+    const AFTER_OCTOBER = {};
     /** A member the New link page lets in (the e2e admin seed), and one it turns away — FOUND, so a leaver cannot
      *  quietly turn one case into the other (the test audit's lesson, 7 Nov 2026). Asked of the page's real door. */
     const FOR_NEWLINK = 'G. Miller';
@@ -1527,11 +1506,13 @@ describe('12 · a follower never waits on a retired notice\'s code (16 Nov 2026)
         const re = new RegExp(`const ${expr}\\s*=\\s*'([^']+)'`);
         return re.exec(scope)?.[1] ?? re.exec(SOURCE)?.[1] ?? null;
     };
-    const INST = /** @type {{ overlay: string }} */ (NOTICES.find(n => n.overlay === 'installNoticeLb'));
-    const LINES = [...SOURCE.matchAll(/^\s+(installNotice\w+):\s/gm)].map(m => m[1]);
-    /** Past the end of 31 October, and nothing else: the two October notices are over, the install notice is not. */
-    const PAST_OCTOBER = (/** @type {string} */ day, /** @type {number} */ days) => day === '31 Oct 2026' && days === 1;
-    const opened = () => _openedViaHelper.some(lb => lb._cfg.overlay.id === INST.overlay);
+    const TV = /** @type {{ overlay: string }} */ (NOTICES.find(n => n.overlay === 'teamNoticeLb'));
+    const SOON_KEY = /** @type {string} */ (FOLLOWS_OF('teamNoticeLb'));
+    /** Past the end of 12 December, and nothing else: the timetable notice is over, the Team View notice is not. */
+    const PAST_THE_TIMETABLE = (/** @type {string} */ day, /** @type {number} */ days) => day === '12 Dec 2026' && days === 1;
+    const opened = () => _openedViaHelper.some(lb => lb._cfg.overlay.id === TV.overlay);
+    /** A member's desk on 14 December, the timetable notice's markup gone — RETIRED as the cleanup retires one. */
+    const DEC_14 = { accessType: /** @type {const} */ ('named'), route: null, present: [TV.overlay, 'teamNoticeShow', 'teamViewBtn'] };
 
     test('every key a live notice follows has an end recorded', () => {
         const followed = new Set(NOTICES.flatMap(n => [n.follows, n.followsPay, n.followsInstall, n.followsNewlink, n.followsTeam, n.followsSelector]).filter(Boolean));
@@ -1559,21 +1540,23 @@ describe('12 · a follower never waits on a retired notice\'s code (16 Nov 2026)
         assert.ok(checked >= 2, `guard: only ${checked} live notices were held to their end`);
     });
 
-    test('with the two October notices RETIRED — markup and code gone, flags never set — the install notice still comes', async () => {
-        await wire({ accessType: 'named', present: [INST.overlay, ...LINES], expired: PAST_OCTOBER });
+    test('with the followed notice RETIRED — markup gone, flag never set — the follower still comes once its end has passed', async () => {
+        assert.equal(SOON_KEY, 'myb_notice_timetable_soon_2026_done', 'premise: the Team View notice follows the timetable notice');
+        mock.timers.setTime(new Date(2026, 11, 14, 9, 0).getTime());
+        await wire({ ...DEC_14, expired: PAST_THE_TIMETABLE });
         await settleAccess();
-        assert.ok(opened(), 'the install notice waited for a flag only a deleted notice could set');
-        assert.deepEqual(_writes, [], 'nothing flagged on the retired notices\' behalf, and nothing on its own until answered');
+        assert.ok(opened(), 'the Team View notice waited for a flag only a deleted notice could set');
+        assert.deepEqual(_writes, [], 'nothing flagged on the retired notice\'s behalf, and nothing on its own until answered');
     });
 
     test('…but while the followed notice could still be offered, its flag is still what the follower waits for', async () => {
-        await wire({ accessType: 'named', present: [INST.overlay, ...LINES], expired: false });
+        mock.timers.setTime(new Date(2026, 11, 14, 9, 0).getTime());
+        await wire({ ...DEC_14, expired: false });
         await settleAccess();
         assert.equal(opened(), false);
-        await wire({ accessType: 'named', present: [INST.overlay, ...LINES], expired: false,
-                     store: { [OCT_TIMETABLE_KEY]: '1', [OCT_YTD_KEY]: '1' } });
+        await wire({ ...DEC_14, expired: false, store: { [SOON_KEY]: '1' } });
         await settleAccess();
-        assert.ok(opened(), 'premise: with both flags it opens');
+        assert.ok(opened(), 'premise: with the flag it opens');
     });
 });
 
@@ -1746,7 +1729,7 @@ describe('15 · the GitHub Pages copy closes at the end of Thursday 17 December:
     const at = (/** @type {number} */ day, h = 9, m = 0) => mock.timers.setTime(new Date(2026, 11, day, h, m).getTime());
     const opened = () => /** @type {any} */ (_openedViaHelper.find(lb => lb._cfg.overlay.id === MV.overlay));
     /** The October notices ended (the timetable notices are over by the days these tests run on). */
-    const AFTER_TIMETABLE = { [OCT_TIMETABLE_KEY]: '1', [OCT_YTD_KEY]: '1' };
+    const AFTER_TIMETABLE = {};
     const WORDS = ['moveNoticeTitle', 'moveNoticeWhen', 'moveNoticeAfter'];
     const ON_MIRROR = { accessType: /** @type {const} */ ('named'), mirror: true, route: null, store: AFTER_TIMETABLE,
                         present: [MV.overlay, 'moveNoticeGo', 'moveNoticePay', ...WORDS] };
@@ -2003,7 +1986,7 @@ describe('16 · see who you are on duty with: Team View, last in the queue, for 
     const IIFE = IIFE_OF('teamNoticeLb');
     const NOV_27 = new Date(2026, 10, 27, 9, 0).getTime();
     const opened = () => /** @type {any} */ (_openedViaHelper.find(lb => lb._cfg.overlay.id === TV.overlay));
-    const AFTER_TIMETABLE = { [DONE_KEY_OF(SOON)]: '1', [OCT_TIMETABLE_KEY]: '1', [OCT_YTD_KEY]: '1' };
+    const AFTER_TIMETABLE = { [DONE_KEY_OF(SOON)]: '1' };
     const ON_DESK = { accessType: /** @type {const} */ ('named'), route: null, store: AFTER_TIMETABLE,
                       present: [TV.overlay, 'teamNoticeShow', 'teamViewBtn'] };
 
@@ -2020,7 +2003,7 @@ describe('16 · see who you are on duty with: Team View, last in the queue, for 
         assert.match(IIFE, /if \(!followedDone\(FOLLOWS\)\) return;/, 'the timetable notice, through its END too — never its flag alone');
         const after = NOTICES.slice(NOTICES.findIndex(n => n.overlay === TV.overlay) + 1);
         assert.deepEqual(after.map(n => n.overlay), ['selectorNoticeLb', 'historyNoticeLb', 'greatCentralNoticeLb', 'beatlesNoticeLb', 'watkinNoticeLb', 'closureNoticeLb', 'revampNoticeLb', 'platformsNoticeLb', 'westHampsteadNoticeLb', 'bankJobNoticeLb', 'shooterNoticeLb', 'evergreenNoticeLb', 'carolNoticeLb'], 'wired last but for the Links Selector and twelve history notices, so it yields to every other one');
-        assert.equal(after[0].follows, DONE, 'and the first follows this, so the two never share a load');
+        assert.equal(after[0].followsTeam, DONE, 'and the first follows this where it is the member\'s, so the two never share a load');
         assert.equal(after[1].followsTeam, DONE, '…and the second follows this too, where it is the member\'s');
         assert.equal(after[1].followsSelector, DONE_KEY_OF(after[0]), '…and the first, where that one is the member\'s');
     });
@@ -2033,10 +2016,13 @@ describe('16 · see who you are on duty with: Team View, last in the queue, for 
         assert.deepEqual(_writes, []);
     });
 
-    test('not for an Other Staff login, nor a name not on the roster — and NOT flagged for either', async () => {
+    test('not for an Other Staff login, a manager login with no line, nor a name not on the roster — and NOT flagged for any', async () => {
         const other = teamMembers.find(m => isOtherStaff(m))?.name;
         assert.ok(other, 'precondition: the roster has an Other Staff login');
-        for (const name of [other, 'Not On The Roster']) {
+        // "See who you're on duty with" is not true for somebody Team View does not draw (owner, 16 Dec 2026).
+        const manager = teamMembers.find(m => m.managerOnly && !isOtherStaff(m) && !hasTeamGradeLine(m))?.name;
+        assert.ok(manager, 'precondition: the roster has a manager login with no line');
+        for (const name of [other, manager, 'Not On The Roster']) {
             mock.timers.setTime(NOV_27);
             await wire({ ...ON_DESK, session: { name } });
             await settleAccess();
@@ -2048,7 +2034,7 @@ describe('16 · see who you are on duty with: Team View, last in the queue, for 
     test('it waits for the timetable notice, and on a phone browser for the install notice — unflagged', async () => {
         mock.timers.setTime(NOV_27);
         for (const [what, extra] of /** @type {const} */ ([
-            ['the timetable notice still to come', { store: { [OCT_TIMETABLE_KEY]: '1', [OCT_YTD_KEY]: '1' } }],
+            ['the timetable notice still to come', { store: {} }],
             ['a phone browser before the install notice', { route: { how: 'menu', mirror: false } }],
         ])) {
             await wire({ ...ON_DESK, ...extra });
@@ -2062,7 +2048,7 @@ describe('16 · see who you are on duty with: Team View, last in the queue, for 
         mock.timers.setTime(NOV_27);
         // The vote notice answered, so the timetable notice — which waits for it until 6 December — has this load.
         const VOTE = DONE_KEY_OF(/** @type {any} */ (NOTICES.find(n => n.overlay === 'newlinkNoticeLb')));
-        await wire({ ...ON_DESK, present: [...ON_DESK.present, SOON.overlay], store: { [OCT_TIMETABLE_KEY]: '1', [OCT_YTD_KEY]: '1', [VOTE]: '1' } });
+        await wire({ ...ON_DESK, present: [...ON_DESK.present, SOON.overlay], store: { [VOTE]: '1' } });
         await settleAccess();
         const soon = /** @type {any} */ (_openedViaHelper.find(lb => lb._cfg.overlay.id === SOON.overlay));
         assert.ok(soon, 'premise: the timetable notice has this load');
@@ -2155,9 +2141,10 @@ describe('17 · see the proposals as a calendar: the Links Selector, last in the
     }
     const NORMAL_CEA = someone('CEA on a normal contract outside every role list', m => m.role === 'CEA' && !m.bilingualContract && !m.managerOnly && !roles(m.name));
     const BILINGUAL  = someone('CEA on a bilingual contract', m => m.role === 'CEA' && m.bilingualContract && !roles(m.name));
+    const SOON = /** @type {{ overlay: string }} */ (NOTICES.find(n => n.overlay === 'timetableSoonNoticeLb'));
     /** A colleague's desktop, every notice before this one answered. */
     const ON_DESK = { accessType: /** @type {const} */ ('named'), session: { name: NORMAL_CEA }, route: null,
-                      store: { [DONE_KEY_OF(TV)]: '1' }, present: [SEL.overlay, 'selectorNoticeGo'] };
+                      store: { [DONE_KEY_OF(SOON)]: '1', [DONE_KEY_OF(TV)]: '1' }, present: [SEL.overlay, 'selectorNoticeGo'] };
 
     test('in the matrix, members only, its own key, no snooze, 28 November to the end of 11 December, after the REAL Team View and install keys, wired last but for the history notice', () => {
         assert.ok(SEL, 'found by the same pattern as every other notice');
@@ -2170,8 +2157,12 @@ describe('17 · see the proposals as a calendar: the Links Selector, last in the
         assert.match(IIFE, /const LAST_DAY\s*=\s*'11 Dec 2026'/);
         assert.match(IIFE, /isNoticeExpired\(LAST_DAY, 1\)/, 'offered through the whole of the Friday, gone on the Saturday');
         assert.equal((new Date(2026, 11, 12).getTime() - new Date(2026, 10, 28).getTime()) / 86_400_000, 14, 'fourteen days offered');
-        assert.equal(SEL.follows, DONE_KEY_OF(TV), 'after the Team View notice, which waits for every notice before it');
-        assert.match(IIFE, /if \(!followedDone\(FOLLOWS\)\) return;/, 'the Team View notice, through its END too — never its flag alone');
+        // As the history notice does (owner, 16 Dec 2026): the timetable notice for everyone, Team View only where that is
+        // the member's — the page admits managers with no line, whom the Team View notice is not for.
+        assert.equal(SEL.follows, DONE_KEY_OF(SOON), 'after the timetable notice, which every member gets');
+        assert.match(IIFE, /if \(!followedDone\(FOLLOWS\)\) return;/, 'the timetable notice, through its END too — never its flag alone');
+        assert.equal(/** @type {any} */ (SEL).followsTeam, DONE_KEY_OF(TV), 'after Team View where that is the member\'s');
+        assert.match(IIFE, /\(teamNoticeDone \|\| !teamNoticeIsTheirs\(\)\)/, 'Team View\'s own audience question, asked at OPEN time');
         assert.equal(SEL.followsInstall, DONE_KEY_OF(INST));
         // The page's own question, asked of whoever is signed in when it OPENS — never a list of its own.
         assert.match(IIFE, /canOpenSelector\(getSession\(\)\?\.name\)/);
@@ -2181,16 +2172,19 @@ describe('17 · see the proposals as a calendar: the Links Selector, last in the
         assert.equal(after[0].followsSelector, DONE, 'and that one follows this, wherever this is the member\'s');
     });
 
-    test('everyone the page admits is on the roster, so the Team View notice it waits for is always theirs to get', async () => {
-        // The Team View notice is offered only to a member on the roster (`signedInRowIsNotOtherStaff`). If the selector ever admitted
-        // somebody who is not — an Other Staff login, or a manager with no line — this notice would wait for one that
-        // never comes, through Team View's 90 days and past its own two weeks: it would reach them never.
+    test('a colleague the page admits whom the Team View notice is not for — a manager with no line — is not held behind it', async () => {
+        // The Team View notice is offered only to a line on a team grade (`teamNoticeIsTheirs`, owner, 16 Dec 2026). The page
+        // admits managers with none; a hard wait for that notice would hold this one back from them for good.
         const { canOpenSelector } = await import('../auth-policy.js');
         const names = new Set([...teamMembers.map(m => m.name), ...CONFIG.ADMIN_NAMES, ...(CONFIG.MANAGER_NAMES || []), ...(CONFIG.NEWLINK_PREVIEW || [])]);
-        const admitted = [...names].filter(n => canOpenSelector(n));
-        assert.ok(admitted.length > 10, `premise: the page admits a real audience (${admitted.length})`);
-        const offRoster = admitted.filter(n => { const m = teamMembers.find(t => t.name === n); return !m || isOtherStaff(m); });
-        assert.deepEqual(offRoster, [], 'admitted by the Links Selector but never offered the Team View notice it waits for');
+        const noLine = [...names].filter(n => canOpenSelector(n) && !hasTeamGradeLine(teamMembers.find(t => t.name === n)));
+        assert.ok(noLine.length > 0, 'premise: the page admits somebody with no line');
+        for (const name of noLine) {
+            mock.timers.setTime(NOV_30);
+            await wire({ ...ON_DESK, session: { name }, store: { [DONE_KEY_OF(SOON)]: '1' } });   // Team View never answered
+            await settleAccess();
+            assert.ok(opened(), `${name}: held behind a notice that is not theirs`);
+        }
     });
 
     test('on a desk, after the Team View notice, it opens for a colleague the page admits — nothing flagged yet', async () => {
@@ -2217,7 +2211,7 @@ describe('17 · see the proposals as a calendar: the Links Selector, last in the
 
     test('it waits for the Team View notice, and on a phone browser for the install notice — unflagged', async () => {
         for (const [what, extra] of /** @type {const} */ ([
-            ['the Team View notice still to come', { store: {} }],
+            ['the Team View notice still to come', { store: { [DONE_KEY_OF(SOON)]: '1' } }],
             ['a phone browser before the install notice', { route: { how: 'menu', mirror: false } }],
         ])) {
             mock.timers.setTime(NOV_30);
@@ -2230,8 +2224,7 @@ describe('17 · see the proposals as a calendar: the Links Selector, last in the
 
     test('NOT on the load the Team View notice is answered — that flag is read at wiring time — and the load after, it opens', async () => {
         mock.timers.setTime(NOV_30);
-        const SOON = DONE_KEY_OF(/** @type {any} */ (NOTICES.find(n => n.overlay === 'timetableSoonNoticeLb')));
-        await wire({ ...ON_DESK, present: [...ON_DESK.present, TV.overlay, 'teamNoticeShow'], store: { [SOON]: '1' } });
+        await wire({ ...ON_DESK, present: [...ON_DESK.present, TV.overlay, 'teamNoticeShow'], store: { [DONE_KEY_OF(SOON)]: '1' } });
         await settleAccess();
         const team = /** @type {any} */ (_openedViaHelper.find(lb => lb._cfg.overlay.id === TV.overlay));
         assert.ok(team, 'premise: the Team View notice has this load');
@@ -2324,6 +2317,8 @@ describe('18 · the siege beside the station: local history, last in the queue, 
     const BILINGUAL = /** @type {string} */ (teamMembers.find(m => !m.hidden && m.role === 'CEA' && m.bilingualContract
         && !CONFIG.ADMIN_NAMES.includes(m.name) && !(CONFIG.MANAGER_NAMES || []).includes(m.name) && !(CONFIG.NEWLINK_PREVIEW || []).includes(m.name))?.name);
     const OTHER_STAFF = /** @type {string} */ (teamMembers.find(m => isOtherStaff(m))?.name);
+    /** A manager login with no line: the Links Selector admits them, the Team View notice is not theirs (owner, 16 Dec 2026). */
+    const MANAGER_NO_LINE = /** @type {string} */ (teamMembers.find(m => m.managerOnly && !isOtherStaff(m) && !hasTeamGradeLine(m) && canOpenSelector(m.name))?.name);
     const INST = /** @type {{ overlay: string }} */ (NOTICES.find(n => n.overlay === 'installNoticeLb'));
     const DONE = DONE_KEY_OF(HIST);
     const ROW = ROW_OF('historyNoticeLb');   // a row of the plain table: the engine's own duties are block 24's
@@ -2355,6 +2350,8 @@ describe('18 · the siege beside the station: local history, last in the queue, 
         assert.equal(HIST.followsSelector, DONE_KEY_OF(SEL), 'after the Links Selector notice where that is the member\'s');
         // Each waited for only where it is this reader's — that notice's own audience question, asked at OPEN time (`THEIRS`).
         assert.deepEqual(ROW.waitsFor.slice(1).map((/** @type {any} */ w) => w.ifTheirs), ['team', 'selector', 'install']);
+        // …and Team View's question is its own audience, a line on a team grade (owner, 16 Dec 2026), not "any row but Other Staff".
+        assert.match(SOURCE, /team:\s*\(\) => teamNoticeIsTheirs\(\),/, 'THEIRS.team is not the Team View notice\'s own audience question');
         assert.equal(HIST.followsInstall, DONE_KEY_OF(INST));
         assert.equal(NOTICES[NOTICES.length - 12].overlay, HIST.overlay, 'wired last but for the eleven history notices that follow it in turn (block 24)');
     });
@@ -2365,6 +2362,7 @@ describe('18 · the siege beside the station: local history, last in the queue, 
         ['a Links Selector colleague', SELECTOR_COLLEAGUE, ['the timetable', 'Team View', 'Links Selector']],
         ['a bilingual CEA the Links Selector turns away', BILINGUAL, ['the timetable', 'Team View']],
         ['an Other Staff login, whom Team View never asks either', OTHER_STAFF, ['the timetable']],
+        ['a manager login with no line, whom the Team View notice is not for', MANAGER_NO_LINE, ['the timetable', 'Links Selector']],
     ])) {
         test(`${who}: straight after ${theirs[theirs.length - 1]} notice — never waiting on one that is not theirs — and not before it`, async () => {
             const FLAG = { 'the timetable': SOON_DONE, 'Team View': TV_DONE, 'Links Selector': SEL_DONE };
@@ -2747,6 +2745,55 @@ describe('21 · App Notices shows a notice again in full — through the one gat
             assert.deepEqual(_openedViaHelper, [], 'but a notice not on the list is never opened by it');
         } finally {
             g.location = had.location; g.history = had.history;
+        }
+    });
+
+    // ONLY A NOTICE THIS DEVICE HAS BEEN SHOWN (owner, 16 Dec 2026; calendar audit B2). Every history notice builds its
+    // lightbox before its own date checks, so on 16 December a crafted or forwarded `?notice=christmas-carol-2026` opened
+    // the 24 December notice — and closing it set the done flag, so the queue never offered it on that device.
+    test('?notice= for a notice not in this device\'s archive opens nothing — not before its day, and its flag is left alone', async () => {
+        const g = /** @type {any} */ (globalThis);
+        const had = { location: g.location, history: g.history };
+        g.location = { href: 'https://myb-roster.web.app/?notice=christmas-carol-2026' };
+        g.history = { state: null, replaceState() {} };
+        try {
+            mock.timers.setTime(new Date(2026, 11, 16, 9, 0).getTime());
+            const ARCHIVED_BUT_CAROL = READ_AGAIN.filter((/** @type {string} */ id) => id !== 'christmas-carol-2026');
+            const mod = await wire({ accessType: 'named', session: { name: 'G. Miller' }, store: DONE_ALL, present: ALL, inArchive: ARCHIVED_BUT_CAROL });
+            await drain();
+            await settleAccess();
+            assert.deepEqual(_openedViaHelper, [], 'a notice this device was never shown opened by its address');
+            assert.equal(mod.readNoticeAgain('christmas-carol-2026'), false, 'and the drawer\'s route refuses it too');
+            assert.equal(mod.readNoticeAgain('balcombe-street-2026'), true, 'while one in the archive is still shown again');
+            assert.ok(!_writes.some(([k]) => k === 'myb_notice_christmas_carol_2026_done'), 'nothing flagged');
+        } finally {
+            g.location = had.location; g.history = had.history;
+        }
+    });
+});
+
+describe('21b · a notice whose check throws is skipped quietly, for this load only (calendar audit D4, 16 Dec 2026)', () => {
+    // An `alsoWhen` asks other modules (the New link and Selector doors, the Pay audience, the roster). With no catch on
+    // the gate's chain a throw there became an unhandled rejection — reported as an app fault — and the notice vanished.
+    test('a throw in a notice\'s own question opens nothing, flags nothing and leaves no unhandled rejection', async () => {
+        /** @type {unknown[]} */ const unhandled = [];
+        const onUnhandled = (/** @type {unknown} */ r) => { unhandled.push(r); };
+        process.on('unhandledRejection', onUnhandled);
+        const warn = mock.method(console, 'warn', () => {});
+        try {
+            mock.timers.setTime(new Date(2026, 11, 9, 9, 0).getTime());
+            // The New link notice's question reads the session's name; this session cannot say it.
+            const throwing = { get name() { throw new Error('the roster could not be read'); } };
+            await wire({ accessType: 'named', session: /** @type {any} */ (throwing), route: null, present: ['newlinkNoticeLb', 'newlinkNoticeGo'] });
+            await settleAccess();
+            await new Promise(r => setImmediate(r));
+            assert.deepEqual(_openedViaHelper, [], 'opened on a question that never answered');
+            assert.deepEqual(_writes, [], 'flagged, so the next load would never ask again');
+            assert.deepEqual(unhandled, [], 'the throw escaped as an unhandled rejection');
+            assert.ok(warn.mock.calls.some(c => /check failed/.test(String(c.arguments[0]))), 'and it is said, quietly, in the console');
+        } finally {
+            process.off('unhandledRejection', onUnhandled);
+            warn.mock.restore();
         }
     });
 });

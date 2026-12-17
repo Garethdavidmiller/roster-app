@@ -21,7 +21,9 @@
  * ── THREE PROPERTIES, EACH ONE A LINE BELOW ─────────────────────────────────────────────────────
  *   1. SHUT AS LOADED. The default is the security property: a page that never grants reads nothing.
  *      Nothing here restores an earlier answer. There is no stored "unlocked" flag and there must
- *      not be (calendar-access.js → PERSISTENCE IS THE SECURITY BOUNDARY).
+ *      not be: a stored flag would open a later load before anything had been checked. (The section this
+ *      once pointed to, calendar-access.js → "PERSISTENCE IS THE SECURITY BOUNDARY", went with the staff
+ *      PIN; DECISIONS.md → "The staff PIN retired".)
  *   2. ONLY A LITERAL `true` OPENS. A name, a 1 and an object are all truthy, and none is access.
  *   3. WRITTEN BEFORE ANYONE IS TOLD. A listener that repaints, or reads through a gate, finds the
  *      new answer already in force, so listeners need no order among themselves, and must not

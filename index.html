@@ -122,6 +122,7 @@
     <link rel="modulepreload" href="./display-mode.js">
     <link rel="modulepreload" href="./doc-dates.js">
     <link rel="modulepreload" href="./doc-retention.js">
+    <link rel="modulepreload" href="./doc-viewer-common.js">
     <link rel="modulepreload" href="./document-url.js">
     <link rel="modulepreload" href="./documents-client.js">
     <link rel="modulepreload" href="./drawer-drag.js">
@@ -218,6 +219,12 @@
     <link rel="stylesheet" href="./index-loading.css">
 </head>
 <body spellcheck="false" class="satinpage spbar spsub satinteam satinday satinal satinnav satinonwith">
+    <!-- A SKIP LINK TO THE MENU (owner, 16 Dec 2026; the Calendar drawing audit). Beside the rail on a computer the month
+         comes first in the Tab order and the menu last, about 30 stops on — content first, kept — so this first stop goes
+         straight to it. Shown only while it has focus, and only beside the rail (index-loading.css); on a phone the menu
+         is the ☰, the first stop already. The body's first element, before every link: so it is the first stop, and so a
+         checker knows it for a skip link (axe's `region` exempts one that comes before the page's first link). -->
+    <a class="skip-link" href="#navPanel">Skip to the menu</a>
     <!-- iOS splash screen — shown immediately, removed a frame after the first render -->
     <div id="splash" role="presentation" aria-hidden="true">
         <img id="splash-icon" src="icon-v2-192.png" alt="" loading="eager">
@@ -369,7 +376,7 @@
         </div>
     </div>
 
-    <!-- One-time notice, once a day on 16 and 17 December 2026: the GitHub Pages copy closes at the end of Thursday
+    <!-- One-time notice, on EVERY Calendar load on 16 and 17 December 2026 (no answer marks it seen — owner): the GitHub Pages copy closes at the end of Thursday
          17 December (owner, 16 Dec 2026; calendar-notices.js). Offered only on garethdavidmiller.github.io, installed or
          in a browser; from the 18th that address opens no app at all (mirror-gate.js). The title, when it closes and the
          day after are the reader's day, written as it opens (mirror-move-words.js → mirrorClosingWords): these are the
@@ -1226,7 +1233,7 @@
 
         <main id="calendarDisplay" aria-label="Monthly roster calendar"></main>
 
-        <div class="legend" id="calendarLegend" role="group" aria-label="Colour legend">
+        <div class="legend" id="calendarLegend" role="region" aria-label="Colour legend">
             <div class="legend-row">
                 <div class="legend-item"><div class="legend-color rest"></div><span class="legend-text">Rest</span></div>
                 <div class="legend-item"><div class="legend-color early"></div><span class="legend-text">Early</span></div>
@@ -1254,7 +1261,8 @@
     <!-- THE BAR along the foot: the Calendar's five actions, Today first (owner: "could just be a pin like now"). The
          first three act on this page (jump to today, switch the view, open the leave panel); Admin and Pay leave it.
          The word under 📍 shows on every width; every button carries its own aria-label, so the icons (spans, so
-         they can be styled apart) change nothing spoken. A computer's layout makes it a dock under the month. -->
+         they can be styled apart) change nothing spoken. A computer's layout makes it a dock at the window's foot, below
+         the month, where it keeps its place as the view changes (shared-cards.css → THE DOCK KEEPS ITS PLACE). -->
     <nav class="sp-bar" aria-label="Calendar actions"><button type="button" id="todayBtn"   class="today-btn"  aria-label="Go to today"><span aria-hidden="true">📍</span><span class="today-word">Today</span></button><button type="button" id="teamViewBtn" class="team-btn"  aria-label="Switch to Team Week View"><span class="btn-ico" aria-hidden="true">👥</span> Team</button><button type="button" id="alBtn"       class="al-btn"    aria-label="AL — view annual leave balance"><span class="btn-ico" aria-hidden="true">🏖️</span> AL</button><button type="button" id="adminBtn"  class="admin-btn"  aria-label="Go to Admin"><span class="btn-ico" aria-hidden="true">📝</span> Admin</button><button type="button" id="payBtn"    class="pay-btn"    aria-label="Pay Calculator"><span class="btn-ico" aria-hidden="true">💷</span> Pay</button></nav>
 
     <script type="module" src="./calendar-app.js"></script>

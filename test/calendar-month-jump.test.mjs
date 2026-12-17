@@ -37,10 +37,14 @@ function el(id = '') {
 const els = Object.fromEntries(['monthJumpOverlay', 'monthJumpCard', 'monthJumpMonth', 'monthJumpYear',
     'monthJumpConfirm', 'monthJumpCancel', 'calendarDisplay'].map(id => [id, el(id)]));
 const heading = el('heading');
+// The heading of a month parked beside the screen (a finger resting on the grid), which a document-wide query finds
+// FIRST — the month on screen is the last of the panels (the Calendar audit's D3).
+const parkedHeading = el('parked');
+const LIVE = '#calendarDisplay > .calendar-container:not(.carousel-panel)';
 globalThis.document = /** @type {any} */ ({
     getElementById: (/** @type {string} */ id) => els[id] ?? null,
     createElement: () => el(),
-    querySelector: (/** @type {string} */ sel) => (sel === '.month-year' ? heading : null),
+    querySelector: (/** @type {string} */ sel) => (sel === `${LIVE} .month-year` ? heading : sel.endsWith('.month-year') ? parkedHeading : null),
 });
 
 const { CONFIG, MONTH_NAMES } = await import('../roster-data.js');
@@ -62,6 +66,7 @@ beforeEach(() => {
     page.length = 0;
     access = 'named';
     heading.focused = false;
+    parkedHeading.focused = false;
     setDisplayYear(2026); setDisplayMonth(10);
 });
 
@@ -93,6 +98,7 @@ describe('the picker', () => {
         assert.deepEqual(lifecycle, ['close']);
         assert.deepEqual(page, ['render 2/2027', 'announce']);
         assert.equal(heading.focused, true);
+        assert.equal(parkedHeading.focused, false, 'the month on screen\'s heading, never a parked neighbour\'s');
     });
 
     test('a locked Calendar\'s Go to month only closes — it must not move the month behind the card', () => {

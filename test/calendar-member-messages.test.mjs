@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 let session = null;
 mock.module('../session.js', { namedExports: { getSession: () => session } });
 
-const { staleMemberLine, showFirstRunPrompt } = await import('../calendar-member-messages.js');
+const { staleMemberLine, showFirstRunPrompt, showStaleMemberBanner } = await import('../calendar-member-messages.js');
 
 describe('staleMemberLine', () => {
     // Names are joined by NON-BREAKING spaces, so a name is never split across lines ("G. / Miller"; whole-app check).
@@ -82,5 +82,48 @@ describe('showFirstRunPrompt', () => {
         assert.equal(body(), 'Your sign-in has no roster of its own. Pick a colleague from the list above to see their shifts.');
         assert.equal(announcer.textContent, 'Choose a colleague from the list above to see their shifts.');
         assert.doesNotMatch(display.innerHTML + announcer.textContent, /your name/i);
+    });
+});
+
+// ── showStaleMemberBanner — only ITS line times out (calendar audit B4, 16 Dec 2026) ───────────────────────
+// The start-up roster check may already have written "Some roster details couldn't load — please tell the admin."
+// into the banner, to stay until a reload. The stale line's 30 s timeout takes its own line away and hides the banner
+// only when nothing else is left in it; an unconditional hide survived every test before this.
+describe('showStaleMemberBanner', () => {
+    /** A banner with real children, so `textContent` is what is left in it. */
+    function fakeBanner() {
+        /** @type {any[]} */ const kids = [];
+        const classes = new Set();
+        const banner = {
+            kids, classList: { add: (/** @type {string} */ c) => classes.add(c), remove: (/** @type {string} */ c) => classes.delete(c), contains: (/** @type {string} */ c) => classes.has(c) },
+            appendChild(/** @type {any} */ c) { c.parent = banner; kids.push(c); return c; },
+            get textContent() { return kids.map(k => k.textContent).join(''); },
+        };
+        /** @type {any} */ (globalThis).document = {
+            getElementById: (/** @type {string} */ id) => (id === 'errorBanner' ? banner : null),
+            createElement: () => ({ textContent: '', remove() { kids.splice(kids.indexOf(this), 1); } }),
+        };
+        return banner;
+    }
+
+    test('a banner still holding the start-up warning stays visible when the stale line times out', (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const banner = fakeBanner();
+        banner.appendChild({ textContent: 'Some roster details couldn’t load — please tell the admin.', remove() {} });
+        banner.classList.add('visible');
+        showStaleMemberBanner('A. Leaver', 'B. Shown');
+        assert.equal(banner.kids.length, 2);
+        t.mock.timers.tick(30_000);
+        assert.equal(banner.kids.length, 1, 'the stale line did not time out');
+        assert.ok(banner.classList.contains('visible'), 'the start-up warning was hidden with the stale line');
+    });
+
+    test('a banner holding only the stale line is hidden with it', (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const banner = fakeBanner();
+        showStaleMemberBanner('A. Leaver', 'B. Shown');
+        assert.ok(banner.classList.contains('visible'));
+        t.mock.timers.tick(30_000);
+        assert.equal(banner.classList.contains('visible'), false);
     });
 });

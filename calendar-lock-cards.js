@@ -164,12 +164,26 @@ function showSignInUnavailable() {
 
 /** The no-connection card's words, declared once so the tests read them rather than a copy. The TITLE names the state
  *  (it is the card's heading in both designs, and Satin's door-head title); the line under it only explains, so
- *  nothing is said twice. */
+ *  nothing is said twice. TWO STATES (calendar audit O3, 16 Dec 2026): "No connection" only when there is none to be
+ *  had — the browser says it is offline, or the attempt failed on the network — and "Still connecting" while an
+ *  attempt is merely slow, which a working connection also produces (`noAnswerKind`, calendar-access-core.js). */
 export const NO_CONNECTION_TITLE = 'No connection';
 export const NO_CONNECTION_LINE = 'You’re still signed in, and your roster will open by itself when the connection is back.';
 /** …and after a Try again that still found none, so the press is seen to have done something. */
 export const STILL_NO_CONNECTION_TITLE = 'Still no connection';
 export const STILL_NO_CONNECTION_LINE = 'You don’t need to sign in again. Your roster will open by itself when the connection is back.';
+/** The slow case: an attempt still out, the connection neither working nor known to be down. */
+export const STILL_CONNECTING_TITLE = 'Still connecting';
+export const STILL_CONNECTING_LINE = 'You’re still signed in. The connection is slow to answer, and your roster will open by itself when it does.';
+/** …and after a Try again that is still waiting. */
+export const STILL_CONNECTING_AGAIN_LINE = 'You don’t need to sign in again. Your roster will open by itself when the connection answers.';
+
+/** The words for a kind of no answer, before and after the member's own Try again.
+ *  @param {'offline'|'waiting'} kind @param {boolean} pressed @returns {{ title: string, line: string }} */
+export function noConnectionWords(kind, pressed) {
+    if (kind === 'waiting') return { title: STILL_CONNECTING_TITLE, line: pressed ? STILL_CONNECTING_AGAIN_LINE : STILL_CONNECTING_LINE };
+    return pressed ? { title: STILL_NO_CONNECTION_TITLE, line: STILL_NO_CONNECTION_LINE } : { title: NO_CONNECTION_TITLE, line: NO_CONNECTION_LINE };
+}
 
 /** How long the card waits between its own quiet tries, in order; the last repeats. A weak signal (a train, station
  *  Wi-Fi with nothing behind it) never fires `online`, so the card must try by itself or "opens by itself" is untrue
@@ -188,17 +202,25 @@ export const NO_CONNECTION_RETRY_MS = /** @type {const} */ ([15_000, 30_000, 60_
  * and when the app is brought back on screen. Those tries are quiet; Try again is the member's own, and says what it
  * found. The gate grants on a success and swaps in the come-back card on a refusal (`retry`, injected: the gate
  * decides, this draws). "Sign in instead" is the member's own sign-in, never more than a tap away, so a card that has
- * the cause wrong is not a dead end. Nothing on it is typed, so it is not "awaiting input" for the speed figures.
- * Every timer and listener goes with the card.
+ * the cause wrong is not a dead end. Every timer and listener goes with the card.
+ *
+ * THE MEMBER'S OWN STORED ROSTER STAYS, UNDER IT (calendar audit O1, 16 Dec 2026): no answer is not a refusal, and a
+ * train with no signal is exactly where the labelled copy ("Checking for changes…", CALENDAR_DATA.md 17) helps. The slot
+ * keeps it as the card's companion (`keepSnapshot`), so it goes with the card — on a grant, a refusal, or "Sign in
+ * instead". The copy is DELETED only on a refusal, by the gate (`onRefused`).
+ *
+ * THE SPEED SAMPLE STOPS WHEN IT GOES UP (audit O4): nothing on it is typed, but a wait for signal is the train's time,
+ * not the app's, so it is told to the speed figures as a card that waits on a person is (`onAwaitingInput`).
  * @param {string} name
  * @param {() => Promise<unknown>} retry  Settles once the attempt has; the card is then gone, or still wanted.
  * @param {() => void} signIn  The member's own sign-in card, in this card's place.
+ * @param {() => 'offline'|'waiting'} [kind]  Which no answer this is, asked NOW (`noAnswerKind`): it picks the words.
  */
-export function showNoConnectionPanel(name, retry, signIn) {
-    hideLockPanel();
+export function showNoConnectionPanel(name, retry, signIn, kind = () => 'offline') {
     document.body.classList.add('calendar-locked');
     _deps.setWorkspaceHidden(true);
-    const panel = mountLockCard({ id: 'calendarNoConnection', labelledBy: 'calNoConnTitle calNoConnWho', html: `
+    _deps.onAwaitingInput?.();   // the speed sample stops here (perf-reporter.js), as for a card that waits on typing
+    const panel = mountLockCard({ id: 'calendarNoConnection', keepSnapshot: true, onUnmount: () => stop(), labelledBy: 'calNoConnTitle calNoConnWho', html: `
         <div class="cal-lock-card cal-noconn-card">
             <img src="./icon-v2-192.png" alt="" loading="eager">
             <h2 class="login-app-name" id="calNoConnTitle"></h2>
@@ -210,11 +232,14 @@ export function showNoConnectionPanel(name, retry, signIn) {
     if (!panel) return;
     // textContent, as the come-back card writes it: the name is this device's own, but never concatenated into markup.
     const title = /** @type {HTMLElement} */ (panel.querySelector('#calNoConnTitle'));
-    title.textContent = NO_CONNECTION_TITLE;
+    /** The kind the words on screen say. A quiet try changes them only when the kind itself has changed. */
+    let shownKind = kind();
+    const first = noConnectionWords(shownKind, false);
+    title.textContent = first.title;
     const who = /** @type {HTMLElement} */ (panel.querySelector('#calNoConnWho'));
     who.textContent = `Calendar · ${name}`;
     const why = /** @type {HTMLElement|null} */ (panel.querySelector('#calNoConnWhy'));
-    speakAfterMount(why, () => { if (why) why.textContent = NO_CONNECTION_LINE; });
+    speakAfterMount(why, () => { if (why) why.textContent = first.line; });
     const button = /** @type {HTMLButtonElement} */ (panel.querySelector('#calNoConnRetry'));
 
     /** @type {ReturnType<typeof setTimeout>|null} */ let timer = null;
@@ -236,23 +261,38 @@ export function showNoConnectionPanel(name, retry, signIn) {
             NO_CONNECTION_RETRY_MS[Math.min(tries, NO_CONNECTION_RETRY_MS.length - 1)]);
     };
     // Busy by a flag, the words and `aria-busy`, never `disabled`: a disabled button drops the focus a keyboard user
-    // pressed it with. Only the member's press shows it, or says what it found; a quiet try changes nothing on screen.
+    // pressed it with. Only the member's press shows it, or says what it found; a quiet try changes nothing on screen
+    // but words whose kind has changed under it.
     let busy = false;
+    /** Is the attempt in flight the member's own? A press while a QUIET try is out ADOPTS that try (audit B2,
+     *  16 Dec 2026): it starts no second sign-in (the busy guard), but it shows "Trying…" now and reports what that
+     *  try found — before, the press left no trace at all. */
+    let pressedInFlight = false;
+    const showPressed = () => { button.textContent = 'Trying…'; button.setAttribute('aria-busy', 'true'); };
     /** @param {boolean} pressed */
     function attempt(pressed) {
-        if (busy || goneNow()) return;
+        if (goneNow()) return;
+        if (busy) { if (pressed && !pressedInFlight) { pressedInFlight = true; showPressed(); } return; }
         busy = true;
+        pressedInFlight = pressed;
         tries++;
         if (timer) { clearTimeout(timer); timer = null; }
-        if (pressed) { button.textContent = 'Trying…'; button.setAttribute('aria-busy', 'true'); }
+        if (pressed) showPressed();
         Promise.resolve().then(retry).catch(() => {}).finally(() => {
             busy = false;
+            const reported = pressedInFlight;
+            pressedInFlight = false;
             if (goneNow()) return;   // granted, or swapped for the come-back card
-            if (pressed) {
+            const nowKind = kind();
+            if (reported) {
                 button.textContent = 'Try again';
                 button.removeAttribute('aria-busy');
-                title.textContent = STILL_NO_CONNECTION_TITLE;
-                if (why) why.textContent = STILL_NO_CONNECTION_LINE;
+            }
+            if (reported || nowKind !== shownKind) {
+                const words = noConnectionWords(nowKind, reported);
+                title.textContent = words.title;
+                if (why) why.textContent = words.line;
+                shownKind = nowKind;
             }
             schedule();
         });

@@ -163,6 +163,13 @@ describe('isNoticeExpired', () => {
     test('unparseable date is treated as not expired (fail-open)', () => {
         assert.equal(isNoticeExpired('not a date'), false);
     });
+    // NOT A STRING IS NOT A THROW (calendar audit D7, 16 Dec 2026). `_parseNoticeDate` called `.trim()` on whatever it
+    // was handed, so a notice whose date was left out threw inside its IIFE; `noticeDateInFull` already guarded.
+    test('a date that is not a string is not expired, and does not throw', () => {
+        for (const v of [undefined, null, 20261216, {}, ['16 Dec 2026']]) {
+            assert.equal(isNoticeExpired(/** @type {any} */ (v), 1), false, `${JSON.stringify(v)}`);
+        }
+    });
     test('a LAST DAY with a one-day window is live all that day and gone from the next midnight (v24.86)', () => {
         // calendar-notices.js ends both October notices with `isNoticeExpired('31 Oct 2026', 1)` —
         // a date rather than a count from posting, because the clocks go back on 25 October and a
@@ -221,6 +228,15 @@ describe('archiveNotice', () => {
         const arr = readArchive();
         assert.ok(Array.isArray(arr));
         assert.ok(arr.some(n => n.id === 'new'));
+    });
+
+    // ONE NULL DOES NOT END ARCHIVING ON THE DEVICE (calendar audit T1, 16 Dec 2026). Without the object filter,
+    // `n.archivedAt` throws on the null; the throw is caught, so nothing is written — this notice or any later one.
+    test('a null or bare value in the stored list is dropped, and the new notice is still saved', () => {
+        const kept = { id: 'kept', title: 'K', section: 'G', date: '1 Jan 2026', body: 'x', archivedAt: new Date().toISOString() };
+        store.set(NOTICES_KEY, JSON.stringify([null, kept, 7, 'text']));
+        archiveNotice(NEW);
+        assert.deepEqual(readArchive().map(n => n.id), ['new', 'kept'], 'the new record first, the old one kept, the junk gone');
     });
 
     test('non-array stored data is treated as empty', () => {

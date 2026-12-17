@@ -68,6 +68,9 @@ export function showStaleMemberBanner(staleName, fallbackName, inTeamView = fals
  * list (`populateTeamMemberDropdown` leaves hidden rows out), and "your name" sent it looking for itself
  * and concluding its account was broken (5 Dec 2026). A signed-in reader WITH a visible row never meets the
  * prompt — `isFirstRun` selects their own calendar — so any session name here means "no row of its own".
+ * `signedOut` stays although the grid draws only after a NAMED grant since the staff PIN retired (23 Nov 2026):
+ * the prompt reads the session as it is drawn, and a session cleared on this page by a sign-out in another tab is
+ * still asked for a name in words that do not assume it is signed in (calendar audit, debt 3).
  */
 const FIRST_RUN_WORDS = {
     signedOut: {

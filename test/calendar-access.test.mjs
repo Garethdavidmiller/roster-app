@@ -213,7 +213,7 @@ const accessModule = await import('../calendar-access.js');
 const { showSignInPanel, SIGN_IN_UNAVAILABLE_LINE, NO_CONNECTION_RETRY_MS } = await import('../calendar-lock-cards.js');
 // The slot, so a test can ask WHICH card is standing where the Calendar goes. Real, not mocked —
 // it touches only the fake DOM, and the whole point of asking is that the answer is the shipped one.
-const { lockCardId, showBootSkeleton } = await import('../calendar-lock-slot.js');
+const { lockCardId, showBootSkeleton, mountLockCard, unmountLockCard, snapshotInSlot, setWorkspaceHidden } = await import('../calendar-lock-slot.js');
 
 // A DOM just rich enough for the module to build and query its card.
 /** @param {boolean} online */
@@ -1292,6 +1292,8 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         await waitFor(() => lockCardId() === 'calendarNoConnection', 'the no-connection card', 4000);
         await boot;
         assert.equal(document.getElementById('calLockSubmit'), null, 'a dropped signal was offered a password');
+        // STILL WAITING IS NOT "NO CONNECTION" (calendar audit O3): the attempt is out, on a connection that may work.
+        assert.equal(document.getElementById('calNoConnTitle')?.textContent, 'Still connecting', 'a slow answer was called no connection');
         release();                                            // …and lands when the signal comes back
         await waitFor(() => getAccessType() === 'named', 'the late silent grant');
         assert.deepEqual(seen, ['onEveryGrant', 'onGranted']);
@@ -1378,6 +1380,189 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         await waitFor(() => tries() === before + 2, 'a press once settled did not try', 2000);
     });
 
+    // CALENDAR AUDIT B2 (16 Dec 2026): a press while a QUIET try is out (the app just brought back on screen) adopts
+    // that try — no second sign-in, but "Trying…" now and its result reported. It left no trace before.
+    test('Try again pressed while a QUIET try is out shows "Trying…" and reports what that try found', async () => {
+        sessionValue = { name: 'G. Miller' };
+        silentNoAnswer = true;
+        assert.equal(await initCalendarAccess(hooks([])), 'none');
+        let release = () => {};
+        silentGate = new Promise(r => { release = r; });
+        const tries = () => ops.filter(o => o === 'ensureNamedSession:G. Miller').length;
+        document.visibilityState = 'visible';
+        fireDocument('visibilitychange');                       // the app back on screen: a quiet try starts
+        await waitFor(() => ops.includes('ensureNamedSession:G. Miller') && tries() >= 2, 'the quiet try started', 2000);
+        const before = tries();
+        document.getElementById('calNoConnRetry')._listeners.get('click')();   // the member presses Try again
+        assert.equal(document.getElementById('calNoConnRetry')?.getAttribute('aria-busy'), 'true', 'the press showed no "Trying…"');
+        assert.equal(document.getElementById('calNoConnRetry')?.textContent, 'Trying…');
+        release(); silentGate = null;
+        await waitFor(() => document.getElementById('calNoConnRetry')?.textContent === 'Try again', 'the adopted try settled', 2000);
+        assert.equal(tries(), before, 'the press started a second sign-in');
+        assert.equal(document.getElementById('calNoConnRetry')?.getAttribute('aria-busy'), null);
+        assert.equal(document.getElementById('calNoConnTitle')?.textContent, 'Still no connection', 'the press was not told what the try found');
+    });
+
+    test('a QUIET try that nobody pressed still says nothing new', async () => {
+        sessionValue = { name: 'G. Miller' };
+        silentNoAnswer = true;
+        assert.equal(await initCalendarAccess(hooks([])), 'none');
+        const tries = () => ops.filter(o => o === 'ensureNamedSession:G. Miller').length;
+        const before = tries();
+        fireWindow('online');
+        await waitFor(() => tries() === before + 1, 'the quiet try', 2000);
+        await new Promise(r => setTimeout(r, 30));
+        assert.equal(document.getElementById('calNoConnTitle')?.textContent, 'No connection');
+        assert.equal(document.getElementById('calNoConnRetry')?.getAttribute('aria-busy'), null);
+    });
+
+    // AUDIT R3, adopted — and debt 7: the watcher goes with ANY grant, not only its own.
+    test('an auth emission after a grant the watcher did not make does not grant a second time — the watcher has gone', async () => {
+        const seen = [];
+        sessionValue = { name: 'G. Miller' };
+        silentNoAnswer = true;
+        assert.equal(await initCalendarAccess(hooks(seen)), 'none');
+        assert.ok(authSubs.size > 0, 'premise: the late-identity watcher is listening');
+        silentNoAnswer = false; silentReauthSucceeds = true;
+        document.getElementById('calNoConnRetry')._listeners.get('click')();   // Try again: the retry grants
+        await waitFor(() => getAccessType() === 'named', 'premise: the retry granted', 2000);
+        assert.equal(authSubs.size, 0, 'the watcher stayed subscribed after a grant it did not make');
+        emitAuth({ uid: 'member-1', isAnonymous: false, email: MILLER_EMAIL });   // a later emission (another tab, a refresh)
+        await new Promise(r => setTimeout(r, 400));
+        assert.deepEqual(seen, ['onEveryGrant', 'onGranted'], 'the watcher granted again over an open Calendar');
+    });
+
+    // AUDIT R2, adopted: the retry's `_accessEpoch` check.
+    test('a retry that outlives a grant AND a loss does not re-grant in place', async () => {
+        sessionValue = { name: 'G. Miller' };
+        silentNoAnswer = true;
+        assert.equal(await initCalendarAccess(hooks([])), 'none');
+        assert.equal(lockCardId(), 'calendarNoConnection');
+        let release = () => {};
+        silentGate = new Promise(r => { release = r; });
+        document.getElementById('calNoConnRetry')._listeners.get('click')();   // a retry goes out and hangs
+        await new Promise(r => setTimeout(r, 20));
+        emitAuth({ uid: 'member-1', isAnonymous: false, email: MILLER_EMAIL });   // the restore lands: the watcher grants
+        await waitFor(() => getAccessType() === 'named', 'premise: the late identity granted', 2000);
+        handleAccessLost();                                     // a month read refused: access is LOST
+        assert.equal(getAccessType(), 'none');
+        silentNoAnswer = false; silentReauthSucceeds = true;
+        release(); silentGate = null;                           // the old retry lands with a named identity
+        await new Promise(r => setTimeout(r, 400));
+        assert.equal(getAccessType(), 'none', 'a retry from before the grant re-granted, in place, the access just lost');
+    });
+
+    // The boot's `heldNow` check: the watcher grants while the boot waits on the silent attempt, and the attempt then
+    // succeeds too. Whichever arrives second stands down — a second grant restarts every month read.
+    test('the watcher granting inside the silent wait is the ONE grant — the attempt that then succeeds stands down', async () => {
+        const seen = [];
+        sessionValue = { name: 'G. Miller' };
+        let release = () => {};
+        silentGate = new Promise(r => { release = r; });
+        silentReauthSucceeds = true;
+        const boot = initCalendarAccess(hooks(seen));
+        await waitFor(() => ops.includes('ensureNamedSession:G. Miller'), 'the silent attempt went out', 2000);
+        emitAuth({ uid: 'member-1', isAnonymous: false, email: MILLER_EMAIL });   // the restore lands inside the wait
+        await waitFor(() => getAccessType() === 'named', 'the watcher grant', 2000);
+        release(); silentGate = null;
+        assert.equal(await boot, 'named');
+        assert.deepEqual(seen, ['onEveryGrant', 'onGranted'], 'the boot granted a second time over the watcher\'s grant');
+    });
+
+    // A late NO after "Sign in instead": the member already has their sign-in, so it is not mounted again (focus lost,
+    // the speed figures told twice) — and the page is still told the answer was no.
+    test('a late refusal does not re-mount the sign-in the member opened with "Sign in instead"', async () => {
+        let awaiting = 0, refused = 0;
+        sessionValue = { name: 'G. Miller' };
+        let release = () => {};
+        silentGate = new Promise(r => { release = r; });
+        const boot = initCalendarAccess({ ...hooks([]), onAwaitingInput: () => { awaiting++; }, onRefused: () => { refused++; } });
+        await waitFor(() => lockCardId() === 'calendarNoConnection', 'the no-connection card', 4000);
+        await boot;
+        document.getElementById('calNoConnSignIn')._listeners.get('click')();
+        assert.ok(document.getElementById('calLockSubmit'), 'premise: the member\'s own sign-in');
+        const card = lastPanel();
+        const before = awaiting;
+        release(); silentGate = null;                           // the late answer: refused
+        await waitFor(() => refused === 1, 'the page told of the refusal', 2000);
+        assert.equal(lastPanel(), card, 'the sign-in the member opened was mounted again');
+        assert.equal(awaiting, before, 'the speed figures were told "awaiting input" a second time');
+    });
+
+    // CALENDAR AUDIT O1 (16 Dec 2026): no answer KEEPS the member's own stored roster, under the card; only a refusal
+    // deletes it. (The paint itself is calendar-own-copy.js's; here a stand-in is put in the slot as it would be.)
+    describe('the member\'s stored roster and the no-connection card', () => {
+        /** The paint `calendar-app.js` hands in, as `ownCopy.paintBeforeGrant` mounts it. @param {any[]} into */
+        const paint = (into) => () => { into.push(mountLockCard({ id: 'calendarSnapshot', className: 'cal-snapshot' })); return true; };
+
+        test('NO ANSWER keeps it on screen under the card, and does not tell the page to delete it', async () => {
+            const painted = [];
+            let refused = 0;
+            sessionValue = { name: 'G. Miller' };
+            silentNoAnswer = true;
+            assert.equal(await initCalendarAccess({ ...hooks([]), paintBeforeDecision: paint(painted), onRefused: () => { refused++; } }), 'none');
+            assert.equal(lockCardId(), 'calendarNoConnection');
+            assert.equal(painted[0]._removed, false, 'the stored roster was taken off the page by the no-connection card');
+            assert.ok(snapshotInSlot());
+            assert.equal(refused, 0, 'no answer was treated as a refusal, and the copy deleted');
+        });
+
+        test('a later REFUSAL takes it off the page and tells the page to delete it', async () => {
+            const painted = [];
+            let refused = 0;
+            sessionValue = { name: 'G. Miller' };
+            silentNoAnswer = true;
+            await initCalendarAccess({ ...hooks([]), paintBeforeDecision: paint(painted), onRefused: () => { refused++; } });
+            silentNoAnswer = false;                              // back online, and the account says no
+            document.getElementById('calNoConnRetry')._listeners.get('click')();
+            await waitFor(() => !!document.getElementById('calLockSubmit'), 'the come-back card', 2000);
+            assert.equal(painted[0]._removed, true, 'the copy stayed under the come-back card');
+            assert.equal(snapshotInSlot(), false);
+            assert.equal(refused, 1);
+        });
+
+        test('a GRANT takes it off with the card; the front door and a refusal at boot each tell the page', async () => {
+            const painted = [];
+            let refused = 0;
+            sessionValue = { name: 'G. Miller' };
+            silentNoAnswer = true;
+            await initCalendarAccess({ ...hooks([]), paintBeforeDecision: paint(painted), onRefused: () => { refused++; } });
+            silentNoAnswer = false; silentReauthSucceeds = true;
+            fireWindow('online');
+            await waitFor(() => getAccessType() === 'named', 'the grant', 2000);
+            assert.equal(painted[0]._removed, true, 'the copy outlived the grant in the lock slot');
+            assert.equal(refused, 0);
+            _resetPageForTest(); handleAccessLost(); await drainTurns();
+            silentReauthSucceeds = false; currentUser = null;
+            await initCalendarAccess({ ...hooks([]), onRefused: () => { refused++; } });   // refused at boot
+            assert.equal(refused, 1);
+            sessionValue = null;
+            await initCalendarAccess({ ...hooks([]), onRefused: () => { refused++; } });   // nothing held: the front door
+            assert.equal(refused, 2);
+        });
+
+        test('"Sign in instead" takes it off the page but is not a refusal', async () => {
+            const painted = [];
+            let refused = 0;
+            sessionValue = { name: 'G. Miller' };
+            silentNoAnswer = true;
+            await initCalendarAccess({ ...hooks([]), paintBeforeDecision: paint(painted), onRefused: () => { refused++; } });
+            document.getElementById('calNoConnSignIn')._listeners.get('click')();
+            assert.equal(painted[0]._removed, true);
+            assert.equal(refused, 0, 'the member\'s own choice was treated as the account\'s answer');
+        });
+    });
+
+    // CALENDAR AUDIT O4 (16 Dec 2026): time on the no-connection card is the train's, not the app's.
+    test('the no-connection card stops the speed sample as it goes up', async () => {
+        let awaiting = 0;
+        sessionValue = { name: 'G. Miller' };
+        silentNoAnswer = true;
+        await initCalendarAccess({ ...hooks([]), onAwaitingInput: () => { awaiting++; } });
+        assert.equal(lockCardId(), 'calendarNoConnection');
+        assert.equal(awaiting, 1, 'a wait for signal was timed as page speed');
+    });
+
     test('a REFUSAL still gets the come-back card at once — the no-connection card is for no answer only', async () => {
         sessionValue = { name: 'G. Miller' };
         await initCalendarAccess(hooks([]));
@@ -1394,7 +1579,10 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         assert.ok(document.getElementById('calLockSubmit'));
     });
 
-    test('offline makes any transient failure no connection, but a refusal stays a refusal (a wrong navigator.onLine)', async () => {
+    // CALENDAR AUDIT B3/O2 (16 Dec 2026): offline, the come-back card is never the answer. A "refusal" with no connection
+    // came from the device's own memory (a member flagged as migrated plans no attempt at all), and its password could not
+    // be sent; the card's "Sign in instead" covers a browser that wrongly says it is offline.
+    test('offline, a held session gets the no-connection card — never the password card, whatever the store says', async () => {
         sessionValue = { name: 'G. Miller' };
         setOnline(false);
         try {
@@ -1402,10 +1590,16 @@ describe('a sign-in on a card grants in place, or reloads', () => {
             silentNoAnswerCode = 'auth/internal-error';
             await initCalendarAccess(hooks([]));
             assert.equal(lockCardId(), 'calendarNoConnection');
+            assert.equal(document.getElementById('calNoConnTitle')?.textContent, 'No connection');
             _resetPageForTest(); handleAccessLost(); await drainTurns();
-            silentNoAnswer = false;                           // the server answered: refused
+            silentNoAnswer = false;                           // the store reads `signedOut`: nothing reached a server
             await initCalendarAccess(hooks([]));
-            assert.ok(document.getElementById('calLockSubmit'), 'a refusal was hidden behind the no-connection card');
+            assert.equal(lockCardId(), 'calendarNoConnection', 'an offline device was asked for a password');
+            assert.equal(document.getElementById('calLockSubmit'), null);
+            // …and once the browser is back online, the same answer IS a refusal: the card gives way to the sign-in.
+            setOnline(true);
+            fireWindow('online');
+            await waitFor(() => !!document.getElementById('calLockSubmit'), 'the come-back card once online', 2000);
         } finally { setOnline(true); }
     });
 
@@ -1540,3 +1734,46 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         assert.ok(!ops.includes('reload'));
     });
 });
+
+// ── THE SLOT ITSELF (calendar-lock-slot.js) ─────────────────────────────────────────────────────
+// Two of its rules were green only in the browser suite (audit M26, M27), which the unit lane does not run.
+describe('the lock slot', () => {
+    test('the boot skeleton never replaces the member\'s stored roster — in the slot, or under a card', () => {
+        const copy = mountLockCard({ id: 'calendarSnapshot', className: 'cal-snapshot' });
+        showBootSkeleton();
+        assert.equal(lockCardId(), 'calendarSnapshot', 'the skeleton replaced the stored roster');
+        mountLockCard({ id: 'calendarNoConnection', keepSnapshot: true });
+        showBootSkeleton();
+        assert.equal(lockCardId(), 'calendarNoConnection');
+        assert.equal(copy?._removed, false);
+    });
+
+    test('any card that does not ask to keep it replaces both', () => {
+        const copy = mountLockCard({ id: 'calendarSnapshot', className: 'cal-snapshot' });
+        const noconn = mountLockCard({ id: 'calendarNoConnection', keepSnapshot: true });
+        mountLockCard({ id: 'calendarLock' });
+        assert.equal(copy?._removed, true);
+        assert.equal(noconn?._removed, true);
+        assert.equal(snapshotInSlot(), false);
+    });
+
+    test('a card\'s own timers stop as it is taken down, not at their next tick', () => {
+        let stopped = 0;
+        mountLockCard({ id: 'calendarNoConnection', onUnmount: () => { stopped++; } });
+        unmountLockCard();
+        unmountLockCard();
+        assert.equal(stopped, 1);
+    });
+
+    test('the colour key is part of the workspace a card hides', () => {
+        for (const id of ['calendarControls', 'calendarDisplay', 'calendarLegend']) domEl(id);
+        setWorkspaceHidden(true);
+        assert.equal(document.getElementById('calendarLegend')?.getAttribute('hidden'), '', 'the legend stayed up behind the lock card');
+        setWorkspaceHidden(false);
+        assert.equal(document.getElementById('calendarLegend')?.getAttribute('hidden'), null);
+    });
+});
+
+// A card left up by the last test of a block keeps its retry timer (up to 60 s) alive past the file: every
+// `npm test` waited for it (audit, test hygiene). Taking the card down stops it (`onUnmount`).
+afterEach(() => { unmountLockCard(); });

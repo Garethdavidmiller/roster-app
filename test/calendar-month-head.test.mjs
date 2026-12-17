@@ -24,8 +24,8 @@ import { domFrom, installDom } from './fake-dom.mjs';
 // reads neither, so each is a stand-in that is never called.
 mock.module('../calendar-overrides.js', { namedExports: { rosterOverridesCache: new Map(), monthKey: () => '' } });
 mock.module('../calendar-member.js', { namedExports: { getCurrentMember: () => null } });
-const { createCalendarHeader } = await import('../calendar-renderer.js');
-const { placeMonthControls } = await import('../calendar-month-head.js');
+const { createCalendarHeader, buildRenderErrorPanel } = await import('../calendar-renderer.js');
+const { placeMonthControls, initMonthHeads } = await import('../calendar-month-head.js');
 
 const HTML = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 /** index.html's own controls, whole: the arrows and the name picker's group. */
@@ -117,4 +117,116 @@ test('the stored copy\'s name copy says whose month it is', () => {
         assert.equal(document.querySelector('#calendarSnapshot .sp-ghost[data-slot="name"] .fieldpick-face')?.textContent, 'A. Example');
         assert.equal(o.name.querySelector('.fieldpick-face')?.textContent, 'Choose your name', 'the real picker is not touched');
     } finally { restore(); }
+});
+
+// A MONTH THAT COULD NOT BE DRAWN KEEPS ITS CONTROLS (the Calendar audit's B3, 16 Dec 2026). The page's catch drew the error
+// alone, with no heading, so the ‹ › and the name picker — which live in the month on screen since Satin — were left out of
+// the page for the rest of the visit, and the reader could neither move the month nor pick another name.
+test('a month whose render threw keeps the real ‹ › and name picker, in the error panel\'s heading', () => {
+    const { document, o, restore } = page();
+    try {
+        placeMonthControls(o);
+        const display = /** @type {HTMLElement} */ (document.getElementById('calendarDisplay'));
+        display.replaceChildren(buildRenderErrorPanel(11, 2026));   // what calendar-app.js's catch now draws
+        placeMonthControls(o);
+        const live = display.querySelector(':scope > .calendar-container');
+        assert.ok(live?.contains(o.prev) && live.contains(o.next) && live.contains(o.name), 'all three are back in the page');
+        assert.equal(live?.querySelector('.calendar-error')?.getAttribute('role'), 'alert', 'the error is still said');
+        assert.match(live?.querySelector('.month-year')?.textContent ?? '', /December 2026/, 'under the month it is for');
+    } finally { restore(); }
+});
+
+// FOCUS IS GIVEN BACK ONLY WHEN NOTHING ELSE HAS IT (the audit's T10): a month redrawn under a focused ‹ hands it back, but
+// one redrawn while the reader has moved on — to the leave panel, a field — must not pull their focus to the arrow.
+test('the arrow gets its focus back after a redraw, unless the reader has moved it somewhere else', () => {
+    const { document, o, restore } = page();
+    // linkedom keeps no focus, so the page's focus is played here: `activeElement`, and what `.focus()` changes.
+    /** @type {Element|null} */
+    let active = null;
+    Object.defineProperty(document, 'activeElement', { get: () => active, configurable: true });
+    const prev = /** @type {HTMLElement} */ (o.prev);
+    prev.focus = () => { active = prev; };
+    try {
+        placeMonthControls(o);
+        const display = /** @type {HTMLElement} */ (document.getElementById('calendarDisplay'));
+        const redraw = () => {
+            display.querySelector(':scope > .calendar-container:not(.carousel-panel)')?.remove();
+            display.insertAdjacentHTML('beforeend', panel());
+        };
+        o.lastFocus.el = prev;
+        redraw();
+        active = document.body;   // the redraw took the arrow out of the page, and its focus with it
+        placeMonthControls(o);
+        assert.ok(active === prev, 'nothing had focus: the ‹ has it back');
+        const elsewhere = document.createElement('button');
+        document.body.appendChild(elsewhere);
+        active = elsewhere;
+        redraw();
+        placeMonthControls(o);
+        assert.ok(active === elsewhere, 'the reader\'s focus stays where they put it');
+    } finally { restore(); }
+});
+
+// A REAL CONTROL IS NEVER PUT IN A SECOND PLACE (the audit's T11): with the ‹ already in the month on screen, a copy that
+// appears there too is left a copy — the real one does not jump out of its place.
+test('a real control already in the month on screen stays where it is', () => {
+    const { document, o, moves, restore } = page();
+    try {
+        placeMonthControls(o);
+        const head = /** @type {HTMLElement} */ (document.querySelector('#calendarDisplay > .calendar-container:not(.carousel-panel) .calendar-header'));
+        const where = o.prev?.nextSibling;
+        head.insertAdjacentHTML('beforeend', '<span class="sp-ghost" data-slot="prev"></span>');
+        placeMonthControls(o);
+        assert.equal(o.prev?.nextSibling, where, 'the ‹ did not move');
+        assert.equal(moves(), 1, 'and the page was not told of a move');
+    } finally { restore(); }
+});
+
+// WATCHED WHERE A MONTH IS DRAWN, NOT THE WHOLE PAGE (the audit's D4): the months' box and the stored copy's host are
+// heard; an announcement, a tooltip's words, the drawer are not.
+test('the watcher answers a month drawn in the page or a stored copy mounted, and nothing else', async () => {
+    const { document, window } = domFrom(CONTROLS + '<div class="container"><main id="calendarDisplay"></main>'
+        + '<div id="ariaAnnouncer"></div></div><div id="calTooltip"></div>');
+    const undo = installDom(document, window);
+    const had = Object.getOwnPropertyDescriptor(globalThis, 'HTMLElement');
+    Object.defineProperty(globalThis, 'HTMLElement', { value: /** @type {any} */ (window).HTMLElement, configurable: true, writable: true });
+    const hadMO = Object.getOwnPropertyDescriptor(globalThis, 'MutationObserver');
+    Object.defineProperty(globalThis, 'MutationObserver', { value: /** @type {any} */ (window).MutationObserver, configurable: true, writable: true });
+    /** @type {any} */ (window).requestAnimationFrame = (/** @type {() => void} */ cb) => setTimeout(cb, 0);
+    try {
+        const name = /** @type {HTMLElement} */ (document.querySelector('#navRow .control-group--stacked'));
+        const prev = document.getElementById('prevMonth'), next = document.getElementById('nextMonth');
+        initMonthHeads({ prev, next, name, doc: document });
+        const tick = () => new Promise(r => setTimeout(r, 0));
+        const display = /** @type {HTMLElement} */ (document.getElementById('calendarDisplay'));
+        display.insertAdjacentHTML('beforeend', panel());
+        await tick();
+        assert.ok(prev && display.contains(prev), 'a month drawn in the page takes the real controls');
+        await tick();   // the name line's fitting, which waits for the frame
+        const realGet = document.getElementById.bind(document);
+        let asked = 0;
+        document.getElementById = (/** @type {string} */ id) => { asked++; return realGet(id); };
+        /** @type {HTMLElement} */ (document.getElementById('ariaAnnouncer')).textContent = 'December 2026';
+        /** @type {HTMLElement} */ (document.getElementById('calTooltip')).textContent = 'Late 14:00-22:30';
+        asked = 0;
+        await tick();
+        assert.equal(asked, 0, 'an announcement and a tooltip run nothing');
+        const copy = document.createElement('section');
+        copy.id = 'calendarSnapshot';
+        copy.innerHTML = panel().replace('<div class="calendar-grid"></div>', '<div class="calendar-grid"><div class="calendar-day" data-detail-who="A. Example"></div></div>');
+        /** @type {HTMLElement} */ (document.querySelector('.container')).appendChild(copy);
+        await tick();
+        assert.equal(copy.querySelectorAll('.sp-slot').length, 0, 'the stored copy, mounted in the lock slot, is filled');
+    } finally {
+        undo();
+        if (had) Object.defineProperty(globalThis, 'HTMLElement', had); else delete /** @type {any} */ (globalThis).HTMLElement;
+        if (hadMO) Object.defineProperty(globalThis, 'MutationObserver', hadMO); else delete /** @type {any} */ (globalThis).MutationObserver;
+    }
+});
+
+// …and the page draws that panel when a render throws (calendar-app.js is the page and cannot be loaded here).
+test('the page\'s render catch draws the panel with a heading, not a bare error', () => {
+    const app = readFileSync(new URL('../calendar-app.js', import.meta.url), 'utf8');
+    const caught = app.slice(app.indexOf("console.error('[calendar] Error rendering calendar:'"));
+    assert.match(caught.slice(0, 900), /buildRenderErrorPanel\(getDisplayMonth\(\), getDisplayYear\(\)\)/);
 });
