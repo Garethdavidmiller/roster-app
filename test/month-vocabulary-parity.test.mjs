@@ -35,6 +35,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { refusedUses, teethProblems } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -90,15 +91,12 @@ const ASKS_FOR_A_MONTH_NAME = /month:\s*['"](short|narrow)['"]|dateStyle:\s*['"]
 
 describe('no shipped module spells a month with ICU', () => {
     test('every root module composes month names from the app\'s own table', () => {
-        const offenders = [];
-        for (const file of MODULES) {
-            if (file === 'date-format.js') continue;   // the one exemption, checked below
-            const src = codeOnly(read(`./${file}`));
-            ASKS_FOR_A_MONTH_NAME.lastIndex = 0;
-            const hits = src.match(ASKS_FOR_A_MONTH_NAME);
-            if (hits) offenders.push(`${file}: ${hits.join(', ')}`);
-        }
-        assert.deepEqual(offenders, [],
+        const { found } = refusedUses({
+            files: MODULES.filter(file => file !== 'date-format.js'),   // the one exemption, checked below
+            code: file => codeOnly(read(`./${file}`)),
+            refusals: [{ re: ASKS_FOR_A_MONTH_NAME, label: 'a month name' }],
+        });
+        assert.deepEqual(found.map(u => `${u.file}: ${u.matches.join(', ')}`), [],
             'These ask a date formatter for a month NAME. en-GB spells September "Sept" and every\n'
           + 'other month in three letters, so the surface will disagree with the calendar beside it.\n'
           + 'Use the composers in date-format.js — formatDayMonth / formatDayMonthYear /\n'
@@ -119,28 +117,23 @@ describe('no shipped module spells a month with ICU', () => {
     test('the pattern has teeth — it catches every form the app actually wrote', () => {
         // Stated rather than assumed. All four shipped in this repo before v24.06; a regex edit
         // that stopped matching them would leave this file green while guarding nothing.
-        for (const shipped of [
+        const caught = [
             "d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })",
             "new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })",
             "new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', month: 'short' })",
             'd.toLocaleString("en-GB", { month: "narrow" })',
             "new Date().toLocaleDateString('en-GB', { dateStyle: 'medium' })",
-        ]) {
-            ASKS_FOR_A_MONTH_NAME.lastIndex = 0;
-            assert.ok(ASKS_FOR_A_MONTH_NAME.test(shipped), `no longer caught: ${shipped}`);
-        }
+        ];
         // The measurement behind banning `medium` and nothing else of dateStyle.
         const sept = new Date(2026, 8, 18);
         assert.match(sept.toLocaleDateString('en-GB', { dateStyle: 'medium' }), /Sept/, 'dateStyle medium no longer spells "Sept" — revisit the ban');
         assert.doesNotMatch(sept.toLocaleDateString('en-GB', { dateStyle: 'short' }), /[A-Za-z]/, 'dateStyle short spells a month now');
         // ...and does not flag the numeric form the shim needs, or an unrelated word.
-        for (const fine of ["{ month: 'numeric', day: 'numeric' }", "const month = 'short';",
-                            "d.toLocaleDateString('en-GB', { dateStyle: 'long' })",
-                            // the exempt register, per the measurement below
-                            'd.toLocaleString("en-GB", { month: "long", year: "numeric" })']) {
-            ASKS_FOR_A_MONTH_NAME.lastIndex = 0;
-            assert.equal(ASKS_FOR_A_MONTH_NAME.test(fine), false, `wrongly flagged: ${fine}`);
-        }
+        const passed = ["{ month: 'numeric', day: 'numeric' }", "const month = 'short';",
+                        "d.toLocaleDateString('en-GB', { dateStyle: 'long' })",
+                        // the exempt register, per the measurement below
+                        'd.toLocaleString("en-GB", { month: "long", year: "numeric" })'];
+        assert.deepEqual(teethProblems(ASKS_FOR_A_MONTH_NAME, { caught, passed }), []);
     });
 });
 

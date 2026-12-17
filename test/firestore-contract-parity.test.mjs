@@ -98,14 +98,8 @@ test('every guide in the nav drawer has an open counter, and every guide counter
         navIds.add(guide.openId);
     }
 
-    const metaGuideIds = new Set(Object.keys(OPEN_META).filter(id => id.startsWith('guide-')));
-
-    // Both directions. A nav id missing from OPEN_META writes a counter that renders with the
-    // fallback 📄 and a raw id for a label; a stale OPEN_META id is a bar that can never appear. OPEN_META
-    // reads its guide rows from NAV_GUIDES now, so this holds by construction — and fails the day a guide
-    // row is hand-written back in beside them.
-    assert.deepEqual([...navIds].sort(), [...metaGuideIds].sort(),
-        'NAV_GUIDES openIds and OPEN_META guide ids have drifted');
+    // OPEN_META's guide rows ARE NAV_GUIDES (operations-reports.js builds them from it), and operations-reports.test.mjs
+    // holds each row to its guide, both ways — so they are not compared again here.
 
     // …and the handler must read the id off the element rather than guessing it from the href.
     // `'./paycalc-guide.html'.includes('staff-guide.html')` is TRUE, so a substring test would count the

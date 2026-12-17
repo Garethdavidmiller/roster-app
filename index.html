@@ -202,14 +202,14 @@
     <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 
     <!-- Shared styles: CSS variables, global reset, icon lightbox -->
-    <link rel="stylesheet" href="shared.css">
-    <link rel="stylesheet" href="shared-base.css">
-    <link rel="stylesheet" href="shared-overlays.css">
-    <link rel="stylesheet" href="shared-header.css">
-    <link rel="stylesheet" href="shared-nav.css">
-    <link rel="stylesheet" href="shared-login.css">
-    <link rel="stylesheet" href="shared-cards.css">
-
+    <!-- GENERATED stylesheets: npm run generate:copies writes every line down to the END marker, from scripts/app-pages.mjs (shared.css, the page's alsoCss, its own sheet, each as STYLESHEET_PARTS lists it). The order is the cascade. Never edit them by hand. -->
+    <link rel="stylesheet" href="./shared.css">
+    <link rel="stylesheet" href="./shared-base.css">
+    <link rel="stylesheet" href="./shared-overlays.css">
+    <link rel="stylesheet" href="./shared-header.css">
+    <link rel="stylesheet" href="./shared-nav.css">
+    <link rel="stylesheet" href="./shared-login.css">
+    <link rel="stylesheet" href="./shared-cards.css">
     <link rel="stylesheet" href="./index.css">
     <link rel="stylesheet" href="./index-layouts.css">
     <link rel="stylesheet" href="./index-team.css">
@@ -217,6 +217,8 @@
     <link rel="stylesheet" href="./index-panels.css">
     <link rel="stylesheet" href="./index-viewers.css">
     <link rel="stylesheet" href="./index-loading.css">
+    <!-- END GENERATED stylesheets -->
+
 </head>
 <body spellcheck="false" class="satinpage spbar spsub satinteam satinday satinal satinnav satinonwith">
     <!-- A SKIP LINK TO THE MENU (owner, 16 Dec 2026; the Calendar drawing audit). Beside the rail on a computer the month
