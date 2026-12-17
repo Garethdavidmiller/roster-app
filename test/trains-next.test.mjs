@@ -118,6 +118,24 @@ describe('Next out', () => {
         }
     });
 
+    // THE ONE ANSWER THE CARD COUNTS DOWN BY (an outside review of v29.64, 17 Dec 2026): `reference` is the railway day's
+    // holiday, else the calendar day's, and never Christmas Day's, which lists no trains at all.
+    test('reference: the railway day\'s holiday, else the calendar day\'s — and stoppedToday where the stop is the calendar day', () => {
+        for (const [iso, railway, calendar, reference, stoppedToday] of [
+            ['2027-01-01T00:00:00Z', null, 'New Year’s Day', 'New Year’s Day', true],
+            ['2027-01-02T00:00:00Z', 'New Year’s Day', null, 'New Year’s Day', false],
+            ['2026-12-28T00:00:00Z', null, 'the Christmas bank holiday', 'the Christmas bank holiday', true],
+            ['2026-12-26T13:00:00Z', 'Boxing Day', 'Boxing Day', 'Boxing Day', false],
+            ['2026-12-31T23:50:00Z', null, null, null, false],
+            ['2026-12-16T00:10:00Z', null, null, null, false],
+            ['2026-12-25T00:10:00Z', null, 'Christmas Day', null, true],
+            ['2026-12-26T00:10:00Z', 'Christmas Day', 'Boxing Day', null, true],
+        ]) {
+            const r = at(/** @type {string} */ (iso), 6);
+            assert.deepEqual([r.holiday, r.calendarHoliday, r.reference, r.stoppedToday], [railway, calendar, reference, stoppedToday], /** @type {string} */ (iso));
+        }
+    });
+
     // The Christmas note is TODAY's: a train removed from tomorrow's list (Christmas Eve's after-midnight trains, read on
     // the 23rd as the list rolls on) is not a train missing from today's.
     test('the Christmas flag is today’s alone: the 23rd rolling into Christmas Eve is not flagged', () => {

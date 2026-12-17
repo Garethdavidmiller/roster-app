@@ -42,11 +42,11 @@ beforeEach(() => { focused = null; box.innerHTML = ''; });
 describe('the words', () => {
     // Saturday and Sunday are names; a weekday is not, so mid-phrase it is lower case (Trains audit, 15 Dec 2026).
     for (const [iso, day] of [['2026-12-28T10:00:00Z', 'The Christmas bank holiday'], ['2027-01-01T10:00:00Z', 'New Year’s Day']]) {
-        test(`${day}: "Usual weekday times shown", and each row "Usual weekday" in place of a countdown`, () => {
+        test(`${day}: "Usual weekday times shown", and each row "Usual" in place of a countdown`, () => {
             draw(iso, { more: false });
             assert.equal(hint.textContent, `It is 10:00 · ${day} · Usual weekday times shown`);
             assert.ok(rows().length > 0, 'premise: the ordinary weekday\'s trains are listed');
-            for (const row of rows()) assert.equal(row.querySelector('.tr-next-day')?.textContent, 'Usual weekday');
+            for (const row of rows()) assert.equal(row.querySelector('.tr-next-day')?.textContent, 'Usual');
             assert.equal(box.querySelectorAll('.tr-next-in').length, 0, 'no countdown under reference times');
         });
     }
@@ -71,6 +71,53 @@ describe('the words', () => {
             assert.match(link?.getAttribute('rel') ?? '', /noopener/);
         });
     }
+});
+
+// BETWEEN MIDNIGHT AND 03:00 (an outside review of v29.64, 17 Dec 2026). The railway day is the evening before's, the
+// calendar day the colleague's: at 00:00 on New Year's Day the card counted down "in 1 min" to the evening before's last
+// trains and, under them, said New Year's Day's trains were not on the page; at 00:00 on 2 January it still called the
+// day New Year's Day. Each holiday the reviewer tried, both ways round.
+describe('after midnight, around a holiday', () => {
+    /** The words under every row, in order. */
+    const under = () => rows().map(r => r.querySelector('.tr-next-in') ? 'a countdown' : r.querySelector('.tr-next-day')?.textContent);
+    const stopped = () => box.querySelector('.tr-next-stopped')?.textContent;
+    for (const [iso, day, kind, rest] of [
+        ['2027-01-01T00:00:00Z', 'New Year’s Day', 'weekday', 'New Year’s Day'],
+        ['2026-12-28T00:00:00Z', 'The Christmas bank holiday', 'Sunday', 'the Christmas bank holiday'],
+        ['2027-03-26T00:00:00Z', 'Good Friday', 'weekday', 'Good Friday'],
+    ]) {
+        test(`at ${iso}, ON ${day}: the evening before's last trains are reference times, not a countdown, and the rest of its trains are elsewhere`, () => {
+            draw(iso, { more: false });
+            assert.equal(hint.textContent, `It is 00:00 · ${day} · Usual ${kind} times shown`);
+            assert.ok(rows().length > 0, 'premise: the evening before\'s last trains are listed');
+            assert.deepEqual([...new Set(under())], ['Usual']);
+            assert.equal(stopped(), `The rest of ${rest}’s trains are not on this page. Check the journey planner.`);
+        });
+    }
+    for (const [iso, day, clock] of [
+        ['2027-01-02T00:00:00Z', 'New Year’s Day', '00:00'],
+        ['2026-12-29T00:10:00Z', 'The Christmas bank holiday', '00:10'],
+        ['2027-03-27T00:00:00Z', 'Good Friday', '00:00'],
+    ]) {
+        test(`at ${iso}, the day AFTER ${day}: its late trains are named as its, not as today, and nothing is counted down`, () => {
+            draw(iso, { more: false });
+            assert.equal(hint.textContent, `It is ${clock} · ${day}’s late trains · Usual weekday times shown`);
+            const words = under();
+            assert.ok(words.includes('Usual') && words.includes('Today'), `premise: its late trains, then the morning's — ${words}`);
+            assert.ok(!words.includes('a countdown'), `no countdown: ${words}`);
+        });
+    }
+    test('an ordinary midnight still counts down, and says nothing of a holiday', () => {
+        draw('2026-12-16T00:10:00Z', { more: false });
+        assert.equal(hint.textContent, 'It is 00:10 · Weekday timetable · Scheduled times only');
+        assert.equal(under()[0], 'a countdown');
+        assert.equal(stopped(), undefined);
+    });
+    test('the evening BEFORE a holiday counts down to its last trains, and the holiday is still to come', () => {
+        draw('2026-12-31T23:50:00Z', { more: false });
+        assert.equal(under()[0], 'a countdown');
+        assert.equal(stopped(), 'New Year’s Day’s trains are not on this page. Check the journey planner.');
+    });
 });
 
 describe('what a redraw keeps', () => {

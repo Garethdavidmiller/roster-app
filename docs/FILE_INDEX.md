@@ -885,7 +885,7 @@ roster-app/
 │   ├── trains-change.test.mjs ← what the Trains page says changes, against hand-checked facts from the printed books
 │   ├── trains-journey.test.mjs ← the Trains lookup box: the reader, the station found, the trains that answer, on the real timetables
 │   ├── trains-next.test.mjs ← Next out: the next six, the railway day, the book a date runs on, the morning's trains marked, Christmas, the books' end
-│   ├── trains-next-card.test.mjs ← Next out as drawn: "Usual weekday" on a holiday, the journey planner where the list stops, and what a redraw keeps — the rows, the focus when a train leaves or Show fewer goes
+│   ├── trains-next-card.test.mjs ← Next out as drawn: "Usual", not a countdown, on or just after a holiday, the journey planner where the list stops, and what a redraw keeps — the rows, the focus when a train leaves or Show fewer goes
 │   ├── trains-cards.test.mjs ← Find a train as the page keeps it: the answer left up minute by minute is the answer asked now (one rule for the redraw and the key), and opened stops and focus survive the minute
 │   ├── trains-grid-mirror.test.mjs ← the grid's heads kept in view: the iOS rubber-band clamp, the copy kept for an unchanged grid, and every listener gone at teardown
 │   ├── trains-tips.test.mjs ← the Trains `?` panels held to the page: one live source by its on-screen name, "5.15" as the box reads it, the Day row where the panel says

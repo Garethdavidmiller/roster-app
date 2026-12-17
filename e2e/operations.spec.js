@@ -1239,7 +1239,7 @@ test('operations account status: a save landing on one row leaves another row\'s
 // colleague's address on a slow connection, chose a grade that does not list them, and the save then failed: back on
 // All grades the address was gone and nothing said it had not saved. The form is now parked while its row is hidden —
 // its save still answers into it — a note under the counts says whose is waiting, and it comes back with the row.
-test('operations account status: an email form hidden by the grade filter keeps its address and its failure', async ({ page, context }) => {
+test('operations account status: an email form hidden by the grade filter keeps its address and its failure, whatever else is opened', async ({ page, context }) => {
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [], passwordStatus: [], resetRequests: [] } };
     });
@@ -1270,6 +1270,11 @@ test('operations account status: an email form hidden by the grade filter keeps 
     await expect(note).toContainText(String(name));
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.queuedSetRefusal = 'unavailable'; });
     await context.setOffline(false);                                      // the save fails while hidden
+    await expect(note, 'the note did not say it had failed').toHaveText(`The email address for ${name} wasn’t saved. Choose All grades to review it.`);
+    // …and ANOTHER colleague's editor is opened, which threw the failed form away (an outside review of v29.64, 17 Dec 2026).
+    await page.locator('.acct-row').first().locator('.email-set-btn').first().click();
+    await expect(page.locator('.acct-row').first().locator('.email-set-form'), 'premise: another editor is open').toHaveCount(1);
+    await expect(note, 'opening another editor dropped the failed form').toContainText(String(name));
     await choose('');
     await expect(row.locator('.email-set-form input'), 'the address was thrown away').toHaveValue('slow.save@chilternrailways.co.uk');
     await expect(row.locator('.email-set-error'), 'nothing said it had not saved').not.toBeEmpty();
