@@ -1623,7 +1623,16 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         silentNoAnswer = true;
         const seen = [];
         const boot = initCalendarAccess(hooks(seen));
-        await flush(); t.mock.timers.tick(4000); await flush();
+        // The boot's own attempt must have ANSWERED — no connection, in the auth store — before its 4s defer bound is
+        // ticked past (SILENT_BEFORE_CARD_MS, calendar-access.js). Ticked after a fixed count of turns, a busier event loop
+        // (the whole file, never this test alone: 2 runs in 8, 17 Dec 2026) let the bound win, and the card went up while
+        // the attempt was still out: the SLOW case, "Still connecting", which is not this test's. Real time, capped: only
+        // setTimeout is mocked.
+        const { getAuthSnapshot } = await import('../auth-state.js');
+        const answered = () => getAuthSnapshot().status === 'degraded';
+        for (const end = Date.now() + 2000; !answered() && Date.now() < end;) await new Promise(r => setImmediate(r));
+        assert.ok(answered(), 'premise: the boot\'s attempt answered "no connection" before its bound');
+        t.mock.timers.tick(4000); await flush();
         assert.equal(await boot, 'none');
         assert.equal(lockCardId(), 'calendarNoConnection');
         const tries = () => ops.filter(o => o === 'ensureNamedSession:G. Miller').length;
