@@ -76,16 +76,28 @@ export async function initAccountStatus() {
     /** @type {HTMLElement} */ let listEl;
     /** @type {HTMLElement|null} */ let parkedEl = null;   // whose email form the filter is hiding (`parked`)
 
+    /**
+     * Where an email form is, as its `data-state` says (an outside review of v29.64, 17 Dec 2026: "editing, saving, failed
+     * and saved"): 'editing' — open, and the admin's to close, or any other form's opening closes it; 'saving' — its save
+     * is out, so it stays open and its row's Cancel is held; 'failed' — its save did not land, so it stays, address and
+     * failure, until the admin cancels it or tries again. Saved, it is gone: the row is redrawn with the address.
+     * @param {HTMLElement} f @returns {'editing'|'saving'|'failed'}
+     */
+    const formState = (f) => /** @type {'editing'|'saving'|'failed'|undefined} */ (f.dataset.state) ?? 'editing';
     /** A member's Set email / Edit (Cancel while their form is open), with the email map's word for it. @param {Element} btn @param {string} nm */
     const sayEmailOf = (btn, nm) => sayEmail(btn, nm, emailMap.has(nm));
 
     // Close every open email form and restore each Set/Edit button to its resting label — except a form whose save is
-    // still out (an outside review, 14 Dec 2026): it stays where it is, so its answer, a failure included, has somewhere to
-    // be said. Opening another member's form beside it is fine; the two never touch.
+    // still out (an outside review, 14 Dec 2026), or whose save FAILED (an outside review of v29.64, 17 Dec 2026): each
+    // stays where it is, the one so its answer has somewhere to be said, the other because its address was never saved
+    // and is the admin's work — opening another colleague's form had thrown a failed one away, parked or shown, with
+    // nothing left to say it. Only the admin's Cancel or Escape, or a save that lands, closes one (`formState`).
+    // Opening another member's form beside it is fine; the two never touch.
     function closeAllEmailForms() {
-        for (const [name, f] of parked) if (!('saving' in f.dataset)) parked.delete(name);
+        for (const [name, f] of parked) if (formState(f) === 'editing') parked.delete(name);
         sayParked();
-        listEl.querySelectorAll('.email-set-form:not([data-saving])').forEach(f => {
+        listEl.querySelectorAll('.email-set-form').forEach(f => {
+            if (formState(/** @type {HTMLElement} */ (f)) !== 'editing') return;
             const r = /** @type {HTMLElement|null} */ (f.closest('.acct-row'));
             f.remove();
             const b = r?.querySelector('.email-set-btn:not(.email-set-btn--remove)');
@@ -131,7 +143,7 @@ export async function initAccountStatus() {
         const at = typing && 'selectionStart' in typing ? [typing.selectionStart, typing.selectionEnd] : null;
         row.querySelector('.acct-row-email')?.after(keep);
         const b = /** @type {HTMLButtonElement|null} */ (row.querySelector('.email-set-btn:not(.email-set-btn--remove)'));
-        if (b) { say(b, 'Cancel', `Cancel editing the email for ${name}`); b.disabled = 'saving' in keep.dataset; }
+        if (b) { say(b, 'Cancel', `Cancel editing the email for ${name}`); b.disabled = formState(keep) === 'saving'; }
         return () => {
             if (!typing) return;
             typing.focus({ preventScroll: true });
@@ -151,13 +163,18 @@ export async function initAccountStatus() {
     function sayParked() {
         if (!parkedEl) return;
         const names = [...parked.keys()];
+        // A form whose save failed says so in as many words (an outside review of v29.64, 17 Dec 2026): "any answer is
+        // waiting in it" left the admin to guess that the answer was a failure.
+        const failed = names.filter(n => formState(/** @type {HTMLElement} */ (parked.get(n))) === 'failed');
+        const open = names.filter(n => !failed.includes(n));
         // …and an answer to a Reset or a Remove that landed with the member's row off the page (the ledger's `unseen`).
         const waiting = ledger.unseen();
         parkedEl.hidden = !names.length && !waiting.length;
         parkedEl.textContent = [
-            ...(names.length ? [`The email form for ${names.join(', ')} is kept while this grade is shown, and any answer to its save is waiting in it.`] : []),
+            ...(failed.length ? [`The email address for ${failed.join(', ')} wasn’t saved.`] : []),
+            ...(open.length ? [`The email form for ${open.join(', ')} is kept while this grade is shown, and any answer to its save is waiting in it.`] : []),
             ...(waiting.length ? [`The answer for ${waiting.join(', ')} is waiting on their row.`] : []),
-            ...(names.length || waiting.length ? [`Choose All grades to see ${names.length + waiting.length > 1 ? 'them' : 'it'}.`] : []),
+            ...(names.length || waiting.length ? [`Choose All grades to ${failed.length ? 'review' : 'see'} ${names.length + waiting.length > 1 ? 'them' : 'it'}.`] : []),
         ].join(' ');
     }
 
@@ -229,13 +246,19 @@ export async function initAccountStatus() {
         /** @type {any} */ m,
         /** @type {HTMLButtonElement} */ setBtn,
     ) {
-        const wasOpen = !!row.querySelector('.email-set-form');
+        const own = /** @type {HTMLElement|null} */ (row.querySelector('.email-set-form'));
+        // Toggle: it was open, so this press was Cancel — the admin's own word, which closes this form, a failed one too,
+        // and no other: a colleague's form opened beside a failed one is the admin's typing. Held while a save is out.
+        if (own) {
+            if (formState(own) !== 'saving') { own.remove(); sayEmailOf(setBtn, m.name); }
+            return;
+        }
         closeAllEmailForms();
-        if (wasOpen) return;   // toggle: it was open, closeAll shut it — done
         say(setBtn, 'Cancel', `Cancel editing the email for ${m.name}`);
 
         const form = document.createElement('div');
         form.className = 'email-set-form';
+        form.dataset.state = 'editing';
         form.setAttribute('role', 'group');
         form.setAttribute('aria-label', `Work email for ${m.name}`);
 
@@ -292,7 +315,7 @@ export async function initAccountStatus() {
             saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; errorEl.textContent = ''; input.readOnly = true;
             // While it is out the form stays open whatever else is opened (`closeAllEmailForms`), and its row's Cancel
             // is held: a save cannot be called back.
-            form.dataset.saving = '';
+            form.dataset.state = 'saving';
             const heldBtn = emailBtnOf(m.name);
             if (heldBtn) heldBtn.disabled = true;
             try {
@@ -312,7 +335,9 @@ export async function initAccountStatus() {
                 const unknown = isUnknownOutcome(e);
                 errorEl.textContent = writeFailureLine(e, { failed: 'Couldn’t save', what: 'this save', whereToCheck: 'this list' });
                 saveBtn.disabled = unknown; saveBtn.textContent = 'Save'; input.readOnly = false;
-                delete form.dataset.saving;
+                form.dataset.state = 'failed';
+                // A form parked by the grade filter: the note under the counts now says it was not saved.
+                if (parked.get(m.name) === form) sayParked();
                 const btn = emailBtnOf(m.name);
                 if (btn) btn.disabled = false;
             }
@@ -322,7 +347,7 @@ export async function initAccountStatus() {
             if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); saveBtn.click(); }
             // Focus back to the button that opened the form, not to the page.
             // The row's button as it is NOW: the row may have been redrawn around this form (`redrawMember`).
-            if (e.key === 'Escape' && !('saving' in form.dataset)) {
+            if (e.key === 'Escape' && formState(form) !== 'saving') {
                 const btn = emailBtnOf(m.name) ?? setBtn;
                 form.remove(); sayEmailOf(btn, m.name); btn.focus();
             }

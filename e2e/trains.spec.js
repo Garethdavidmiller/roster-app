@@ -2916,7 +2916,25 @@ test.describe('trains — Next out, and the page as the timetable', () => {
         const rowsShown = page.locator('#trNext .tr-next-row');
         await expect.poll(() => rowsShown.count(), { message: 'premise: the ordinary Saturday\'s trains are listed' }).toBeGreaterThan(0);
         await expect(page.locator('#trNext .tr-next-in'), 'a countdown under a holiday\'s reference times').toHaveCount(0);
-        await expect(rowsShown.first().locator('.tr-next-day')).toHaveText('Usual Saturday');
+        await expect(rowsShown.first().locator('.tr-next-day')).toHaveText('Usual');
+    });
+
+    // AND AFTER MIDNIGHT (an outside review of v29.64, 17 Dec 2026): at 00:00 on New Year's Day the evening before's last
+    // trains were counted down, "in 1 min", above a line saying New Year's Day's trains were not on the page.
+    test('at midnight on New Year\'s Day the last trains are reference times, under the calendar day\'s name', async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2027-01-01T00:00:00Z'));
+        await seedSession(page, 'G. Miller');
+        await page.goto('/trains.html');
+        await expect(page.locator('#trNextHint')).toHaveText('It is 00:00 · New Year’s Day · Usual weekday times shown');
+        const rowsShown = page.locator('#trNext .tr-next-row');
+        await expect.poll(() => rowsShown.count(), { message: 'premise: the evening before\'s last trains are listed' }).toBeGreaterThan(0);
+        await expect(page.locator('#trNext .tr-next-in'), 'a countdown on New Year\'s Day').toHaveCount(0);
+        await expect(page.locator('#trNext .tr-next-stopped')).toHaveText('The rest of New Year’s Day’s trains are not on this page. Check the journey planner.');
+        // …and a minute past the next midnight, the day is 2 January: New Year's Day's late trains are named as that.
+        await page.clock.setFixedTime(new Date('2027-01-02T00:01:00Z'));
+        await page.reload();
+        await expect(page.locator('#trNextHint')).toHaveText('It is 00:01 · New Year’s Day’s late trains · Usual weekday times shown');
+        await expect(page.locator('#trNext .tr-next-in')).toHaveCount(0);
     });
 
     test('on Christmas Day it says there are no trains once, and where Boxing Day\'s are', async ({ page }) => {
@@ -3077,13 +3095,13 @@ test.describe('trains — the Trains audit of 15 December', () => {
     });
 
     // Bug 6, and test gap 8: the two holidays after Boxing Day, in sentence case.
-    test('on the Christmas bank holiday and New Year\'s Day: "Usual weekday", in sentence case', async ({ page }) => {
+    test('on the Christmas bank holiday and New Year\'s Day: "Usual weekday", in sentence case, and "Usual" under each time', async ({ page }) => {
         for (const [at, day] of [['2026-12-28T10:00:00Z', 'The Christmas bank holiday'], ['2027-01-01T10:00:00Z', 'New Year’s Day']]) {
             await page.clock.setFixedTime(new Date(at));
             await seedSession(page, 'G. Miller');
             await page.goto('/trains.html');
             await expect(page.locator('#trNextHint'), at).toHaveText(`It is 10:00 · ${day} · Usual weekday times shown`);
-            await expect(page.locator('#trNext .tr-next-row').first().locator('.tr-next-day')).toHaveText('Usual weekday');
+            await expect(page.locator('#trNext .tr-next-row').first().locator('.tr-next-day')).toHaveText('Usual');
             await expect(page.locator('#trNext .tr-next-in'), 'no countdown under reference times').toHaveCount(0);
         }
     });
@@ -3181,18 +3199,45 @@ test.describe('trains — the page\'s drawing, measured', () => {
         await expect.poll(arrow, 'open: turned a quarter, to point up, and by nothing else').toBe('none -90deg');
     });
 
-    test('Next out: a time never runs into its destination, with larger text', async ({ page }) => {
-        for (const [width, k] of [[375, 1], [375, 1.3], [320, 1.5], [360, 1.75]]) {
-            await openNext(page, width);
+    // THE WORD UNDER THE TIME TOO (an outside review of v29.64, 17 Dec 2026): this test measured the time alone, on an
+    // ordinary morning, and "Usual Saturday" under every holiday row ran 12px into the stops beside it, at every width.
+    // So it measures what can stand under a time — a countdown, "Usual", "Today", "Tomorrow" — at the instants each shows.
+    test('Next out: a time, and the word under it, never run into the destination or its stops — on a holiday, at night, with larger text', async ({ page }) => {
+        const cases = /** @type {const} */ ([
+            ['2026-12-15T09:00:00Z', 375, 1], ['2026-12-15T09:00:00Z', 375, 1.3], ['2026-12-15T09:00:00Z', 320, 1.5], ['2026-12-15T09:00:00Z', 360, 1.75],
+            ['2026-12-26T13:00:00Z', 320, 1], ['2026-12-26T13:00:00Z', 430, 1], ['2026-12-26T13:00:00Z', 320, 1.5],
+            ['2027-01-01T10:00:00Z', 375, 1], ['2027-01-01T00:00:00Z', 390, 1], ['2027-01-02T00:00:00Z', 320, 1.3],
+            ['2026-12-16T23:40:00Z', 320, 1], ['2026-12-16T23:40:00Z', 360, 1.75],
+        ]);
+        /** @type {Set<string>} */ const seen = new Set();
+        for (const [at, width, k] of cases) {
+            await page.setViewportSize({ width, height: 900 });
+            await page.clock.setFixedTime(new Date(at));
+            await seedSession(page, 'G. Miller');
+            await page.goto('/trains.html');
+            if (!(await page.locator('#trNextBody').evaluate(e => e.classList.contains('open')))) await page.locator('#trNextChevron').click();
+            await expect(page.locator('#trNext .tr-next-row').first(), `premise: rows at ${at}`).toBeVisible();
             if (k !== 1) await scaleText(page, k);
-            const hits = await page.locator('#trNext .tr-next-row summary').evaluateAll(rows => rows.flatMap(s => {
-                const t = /** @type {Element} */ (s.querySelector('.tr-next-time')), d = /** @type {Element} */ (s.querySelector('.tr-next-dest'));
-                const r = document.createRange(); r.selectNodeContents(t);
-                const over = r.getBoundingClientRect().right - d.getBoundingClientRect().left;
-                return over > 0 ? [`${t.textContent} runs ${Math.round(over)}px into ${d.textContent}`] : [];
-            }));
-            expect(hits, `${width}px, ${k} times`).toEqual([]);
+            const { hits, words } = await page.locator('#trNext .tr-next-row summary').evaluateAll(rows => {
+                /** @param {Element} e */ const right = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right; };
+                /** @type {string[]} */ const hits = [], words = [];
+                for (const s of rows) {
+                    const t = /** @type {Element} */ (s.querySelector('.tr-next-time')), d = /** @type {Element} */ (s.querySelector('.tr-next-dest'));
+                    const w = /** @type {Element} */ (s.querySelector('.tr-next-what')), under = s.querySelector('.tr-next-in, .tr-next-day');
+                    const over = right(t) - d.getBoundingClientRect().left;
+                    if (over > 0) hits.push(`${t.textContent} runs ${Math.round(over)}px into ${d.textContent}`);
+                    if (!under) { hits.push(`${t.textContent} has nothing under it`); continue; }
+                    words.push(under.classList.contains('tr-next-in') ? 'a countdown' : String(under.textContent));
+                    const into = right(under) - w.getBoundingClientRect().left;
+                    if (into > 0) hits.push(`"${under.textContent}" under ${t.textContent} runs ${Math.round(into)}px into its stops`);
+                }
+                return { hits, words };
+            });
+            expect(hits, `${at}, ${width}px, ${k} times`).toEqual([]);
+            for (const w of words) seen.add(w);
         }
+        // Premise: every word that can stand under a time was measured.
+        expect([...seen].sort(), 'the words measured').toEqual(['Today', 'Tomorrow', 'Usual', 'a countdown']);
     });
 
     test('under a mouse every control says it can be pressed, in its own colour a shade deeper, and never repaints a choice', async ({ page }, info) => {

@@ -95,7 +95,7 @@ function deferred() {
 /** @type {any} */ let statuses = [];
 let statusReads = 0;
 /** What the next reset / removal / save does: a deferred to settle, or null to answer at once. @type {any} */
-let resetNext = null, removeNext = null;
+let resetNext = null, removeNext = null, saveNext = null;
 /** @type {any[]} */ let dialogs = [];
 /** @type {any} */ let requestsNext = [];
 let requestReads = 0;
@@ -104,7 +104,7 @@ mock.module('../firebase-client.js', { namedExports: {
     withClaimRetry: (/** @type {Function} */ fn) => fn(),
     getAllStaffContacts: async () => contacts,
     getAllPasswordStatus: async () => { statusReads += 1; if (statuses instanceof Error) throw statuses; return statuses; },
-    saveStaffContact: async () => {},
+    saveStaffContact: () => (saveNext ? saveNext.promise : Promise.resolve()),
     deleteStaffContact: () => (removeNext ? removeNext.promise : Promise.resolve()),
     resetMemberPassword: () => (resetNext ? resetNext.promise : Promise.resolve({ revoked: true, stamped: true, notified: true })),
     getResetRequests: async () => { requestReads += 1; const r = typeof requestsNext === 'function' ? requestsNext() : requestsNext; if (r instanceof Error) throw r; return r; },
@@ -149,7 +149,7 @@ beforeEach(() => {
     contacts = [{ memberName: WHO, workEmail: EMAIL }];
     statuses = [];
     statusReads = 0;
-    resetNext = null; removeNext = null;
+    resetNext = null; removeNext = null; saveNext = null;
     dialogs = [];
     assert.ok(OTHER_GRADE, 'premise: some grade does not list the member');
 });
@@ -300,6 +300,72 @@ describe('the page\'s re-read waits for what is still out', () => {
         await form.querySelector('.email-set-save').fire('click');
         await drain();
         assert.equal(rowOf().querySelectorAll('.email-set-error').length, 0, 'an old "Couldn’t remove" stood under the address just saved');
+    });
+});
+
+// A FAILED EMAIL SAVE IS KEPT UNTIL THE ADMIN LETS IT GO (an outside review of v29.64, 17 Dec 2026). Saved on a dropped
+// connection, hidden by the grade filter, failed while hidden — and then opening ANOTHER colleague's editor threw the
+// form away, address and failure, so back on All grades nothing said it had not saved. Only Cancel, Escape or a save that
+// lands closes a form whose save failed; anything else leaves it, shown or parked.
+describe('an email form whose save failed', () => {
+    /** Someone the other grade lists, whose editor the admin opens next. */
+    const NEXT = () => signInMembers().find(m => m.name !== WHO && getMembersForGrade(OTHER_GRADE).some(g => g.name === m.name))?.name;
+    const refuse = () => saveNext.reject(Object.assign(new Error('offline'), { code: 'unavailable' }));
+    /** Open WHO's form, type, and press Save, leaving the save out. */
+    async function saveOut() {
+        await rowOf().querySelector('.email-set-btn').fire('click');
+        const form = rowOf().querySelector('.email-set-form');
+        form.querySelector('input').value = 'new.address@chilternrailways.co.uk';
+        saveNext = deferred();
+        const pressed = form.querySelector('.email-set-save').fire('click');
+        await drain();
+        assert.equal(form.dataset.state, 'saving', 'premise: the save is out');
+        return { form, pressed };
+    }
+
+    test('the review\'s steps: hidden by the filter, failed while hidden, then another editor opened — it is still there on All grades', async () => {
+        await initAccountStatus();
+        const next = NEXT();
+        assert.ok(next, 'premise: the other grade lists somebody to open next');
+        const { form, pressed } = await saveOut();
+        await chooseGrade(OTHER_GRADE);
+        assert.equal(rowOf(), null, 'premise: the filter hides them');
+        refuse(); await pressed; await drain();
+        assert.equal(form.dataset.state, 'failed');
+        assert.equal(note().hidden, false);
+        assert.equal(note().textContent, `The email address for ${WHO} wasn’t saved. Choose All grades to review it.`);
+        await rowOf(next).querySelector('.email-set-btn').fire('click');           // another colleague's editor
+        assert.ok(rowOf(next).querySelector('.email-set-form'), 'premise: the other editor opened');
+        assert.equal(note().textContent, `The email address for ${WHO} wasn’t saved. Choose All grades to review it.`, 'the note went with the form');
+        await chooseGrade('');
+        const back = rowOf().querySelector('.email-set-form');
+        assert.ok(back, 'opening another editor threw the failed form away');
+        assert.equal(back.querySelector('input').value, 'new.address@chilternrailways.co.uk');
+        assert.match(back.querySelector('.email-set-error').textContent, /^Couldn’t save/);
+        assert.equal(note().hidden, true);
+    });
+
+    test('shown, it stays open beside another colleague\'s form, and closes on its own Cancel', async () => {
+        await initAccountStatus();
+        const { form, pressed } = await saveOut();
+        refuse(); await pressed; await drain();
+        const other = signInMembers().find(m => m.name !== WHO)?.name;
+        await rowOf(other).querySelector('.email-set-btn').fire('click');
+        assert.ok(form.isConnected, 'opening another form closed it');
+        assert.equal(rowOf().querySelector('.email-set-btn').textContent, 'Cancel');
+        await rowOf().querySelector('.email-set-btn').fire('click');                // Cancel: the admin's own word
+        assert.equal(rowOf().querySelector('.email-set-form'), null, 'Cancel did not close it');
+        assert.ok(rowOf(other).querySelector('.email-set-form'), 'and the other form is left alone');
+    });
+
+    test('tried again and saved, it closes like any other', async () => {
+        await initAccountStatus();
+        const { form, pressed } = await saveOut();
+        refuse(); await pressed; await drain();
+        saveNext = null;
+        await form.querySelector('.email-set-save').fire('click');
+        await drain();
+        assert.equal(rowOf().querySelector('.email-set-form'), null);
     });
 });
 
