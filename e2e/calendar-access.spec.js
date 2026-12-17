@@ -337,6 +337,17 @@ test('locked: a Circular deep link says what to do, and issues NO read', async (
     // (Finishing the held link is the sign-in's job now: the next test. Until 23 Nov 2026 the staff
     // PIN finished it here too.)
 });
+
+// A COLD Huddle link was the one that said nothing (calendar audit B1, 16 Dec 2026): the sign-in card stood alone,
+// where the Circular's says what unlocks it. The Huddle viewer now waits for the same access decision.
+test('locked: a COLD Daily Huddle link says what to do, as the Circular\'s does, and issues NO read', async ({ page }) => {
+    await page.goto('/index.html#huddle');
+    await expect(page.locator('#calendarLock')).toBeVisible();
+    // PROMPTLY, as for the Circular: the lock card being up means the decision is made; the 8s bound must not be what answers.
+    await expect(page.locator('#huddleViewerBody')).toContainText('Sign in to read the Daily Huddle', { timeout: 3000 });
+    await expect(page.locator('#huddleViewer')).toHaveClass(/open/);
+    expect(await docReads(page), 'a locked Calendar read the Huddle').toBe(0);
+});
 // ── …AND BY A SIGN-IN (whole-app review, 10 Nov 2026) ───────────────────────────────────────────
 // Both sign-ins on the locked Calendar used to end in a reload, and the tap had been consumed long
 // before, so "Sign in to read it" was not true of a sign-in. Since v26.40 a sign-in on a
@@ -1210,6 +1221,38 @@ test('a settled live read WRITES the copy — the member\'s own rows only', asyn
     expect((await readSnapshotKey(page)).member).toBe('G. Miller');
 });
 
+// NO ANSWER IS NOT A REFUSAL, FOR THE COPY TOO (calendar audit O1, 16 Dec 2026): a train with no signal is where the
+// member's own labelled copy helps, so it stays under the no-connection card; only the account's NO deletes it.
+test('no connection keeps the member\'s stored copy under the card; a refusal then takes it away and deletes it', async ({ page }) => {
+    test.setTimeout(60_000);
+    await seedSession(page, 'G. Miller');
+    await seedMember(page, 'G. Miller');
+    await seedSnapshot(page, 'G. Miller', { [SNAP_DATE]: { type: 'annual_leave', value: 'AL' } });
+    await page.addInitScript(() => {
+        window.__E2E = Object.assign(window.__E2E || {}, { failSignIn: true, failSignInCode: 'auth/network-request-failed' });
+    });
+    await page.goto('/index.html');
+    await expect(page.locator('#calendarNoConnection')).toBeVisible({ timeout: 20_000 });
+    const snap = page.locator('#calendarSnapshot');
+    await expect(snap, 'the no-connection card threw the stored copy away').toBeVisible();
+    await expect(snap.locator('.calendar-snapshot-note')).toHaveText('Checking for changes…');
+    // UNDER the card: read after it, and drawn below it.
+    const order = await page.evaluate(() => {
+        const card = /** @type {Element} */ (document.getElementById('calendarNoConnection'));
+        const copy = /** @type {Element} */ (document.getElementById('calendarSnapshot'));
+        return { after: !!(card.compareDocumentPosition(copy) & Node.DOCUMENT_POSITION_FOLLOWING),
+            below: copy.getBoundingClientRect().top >= card.getBoundingClientRect().bottom - 1 };
+    });
+    expect(order).toEqual({ after: true, below: true });
+    expect((await readSnapshotKey(page))?.member, 'no answer deleted the copy').toBe('G. Miller');
+    // The account answers, and it is no: the copy goes from the page and from the device.
+    await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.failSignInCode = 'auth/invalid-credential'; });
+    await page.locator('#calNoConnRetry').click();
+    await expect(page.locator('#calLockSubmit')).toBeVisible({ timeout: 15_000 });
+    await expect(snap).toHaveCount(0);
+    expect(await readSnapshotKey(page), 'a refusal kept the copy').toBeNull();
+});
+
 test('a browser with no member session never shows a stored copy — the front door, and nothing roster-shaped', async ({ page }) => {
     // Until 23 Nov 2026 this was the staff PIN's half (a PIN unlock deleted a member's copy). A copy left
     // on a shared machine by somebody signed out is for nobody now: the front door does not paint it.
@@ -1368,6 +1411,7 @@ test('a cached, slow-restoring open writes `ready` — and no `readyProvisional`
     await page.addInitScript(() => {
         const d = new Date();
         const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-15`;
+        localStorage.setItem('myb_cal_whole_months', JSON.stringify([iso.slice(0, 7)]));   // read whole on an earlier open
         window.__E2E = Object.assign(window.__E2E || {}, {
             authUser: true,
             authRestoreDelayMs: 5000,

@@ -57,7 +57,7 @@ const {
     takeStaleMemberName, getDefaultMemberIndex,
     getSelectedMemberIndex, saveSelectedMember,
     getCurrentMember, validateTeamMembers, populateTeamMemberDropdown,
-    isFirstRun, _resetSelectionFallbackForTest,
+    isFirstRun, _resetSelectionFallbackForTest, rebaseSelectionOnSignIn,
 } = await import('../calendar-member.js');
 
 const MEMBER_KEY = 'myb_roster_selected_member';
@@ -74,6 +74,18 @@ beforeEach(() => {
 describe('getDefaultMemberIndex', () => {
     test('returns the index of DEFAULT_MEMBER_NAME in teamMembers', () => {
         assert.equal(getDefaultMemberIndex(), 0);   // 'A. Smith' is at index 0
+    });
+
+    // Calendar audit (debt 5, 16 Dec 2026): the fallback was index 0 whatever row 0 was — a hidden row the picker
+    // cannot show, and the grid would draw it under a picker naming somebody else.
+    test('the default member missing or hidden: the first VISIBLE row, never a hidden one', () => {
+        const saved = FAKE_MEMBERS.slice();
+        try {
+            FAKE_MEMBERS.length = 0;
+            FAKE_MEMBERS.push({ name: 'H. Hidden', currentWeek: 1, role: 'CEA', rosterType: 'main', hidden: true },
+                { name: 'V. Visible', currentWeek: 1, role: 'CEA', rosterType: 'main' });
+            assert.equal(getDefaultMemberIndex(), 1, 'the fallback was a hidden row');
+        } finally { FAKE_MEMBERS.length = 0; FAKE_MEMBERS.push(...saved); }
     });
 });
 
@@ -142,6 +154,16 @@ describe('getSelectedMemberIndex', () => {
         assert.equal(getSelectedMemberIndex(), 0);
     });
 
+    // Audit R4, adopted: the stale-pick path prefers the signed-in member (`staleSessIdx`) over the default — an
+    // admin's roster and leave drawn for a member whose saved pick has left the roster.
+    test('a saved pick that has LEFT the roster, with a member signed in: their own calendar, not the default', () => {
+        store.set(MEMBER_KEY, 'Z. Leaver');
+        _session = { name: 'B. Jones' };
+        assert.equal(getCurrentMember().name, 'B. Jones', 'the default member was drawn for a signed-in member');
+        assert.equal(takeStaleMemberName(), 'Z. Leaver', 'the banner still says the saved name left');
+        assert.equal(store.get(MEMBER_KEY), 'B. Jones', 'and the next load opens on them');
+    });
+
     test('falls back to default when no saved name and no session', () => {
         assert.equal(getSelectedMemberIndex(), 0);
     });
@@ -179,6 +201,35 @@ describe('isFirstRun', () => {
     test('false when a signed-in session is present', () => {
         _session = { name: 'B. Jones' };
         assert.equal(isFirstRun(), false);
+    });
+
+    // CALENDAR AUDIT B1 (16 Dec 2026): a first run is held for the page, as a selection is (cal-data-2). A hidden
+    // manager on the "Choose whose roster to see" prompt picked a colleague in ADMIN, which writes the shared key, and
+    // pressed Back: the page came back from the back/forward cache and drew that colleague's calendar under a picker
+    // still reading "Choose a name". Only a pick on THIS page ends it.
+    test('a key written under a first-run page (Admin, another tab) does not end the prompt', () => {
+        _session = { name: 'C. Brown' };                     // signed in, no visible row of their own
+        const pickerShows = buildPicker();
+        assert.equal(pickerShows(), 'Choose a name', 'premise: the prompt and its placeholder');
+        store.set(MEMBER_KEY, 'B. Jones');                   // Admin follows whoever it is editing
+        // What renderCalendar asks next (calendar-app.js): the prompt, or whose calendar to draw.
+        const drawn = isFirstRun() ? null : getCurrentMember().name;
+        assert.equal(drawn, null, `the grid now draws ${drawn} under a picker still showing "${pickerShows()}"`);
+        assert.equal(getSelectedMemberIndex(), 0, 'the key was held as this page\'s choice');
+        saveSelectedMember(1);                               // a pick on THIS page ends it
+        assert.equal(isFirstRun(), false);
+        assert.equal(getCurrentMember().name, 'B. Jones');
+    });
+
+    test('a brand-new visitor\'s first run is held the same way, and a sign-in in place lets it go', () => {
+        assert.equal(isFirstRun(), true);
+        store.set(MEMBER_KEY, 'B. Jones');                   // another tab picks somebody
+        assert.equal(isFirstRun(), true, 'another tab\'s pick ended this page\'s prompt');
+        store.delete(MEMBER_KEY);
+        _session = { name: 'B. Jones' };                     // a sign-in on the lock card, granted in place
+        rebaseSelectionOnSignIn();
+        assert.equal(isFirstRun(), false, 'the member who signed in was left on the prompt');
+        assert.equal(getCurrentMember().name, 'B. Jones', 'their own calendar, as the reload would have drawn');
     });
 
     test('false after a name is picked, even if the localStorage write did not persist', () => {
@@ -433,6 +484,9 @@ describe('validateTeamMembers', () => {
             [{ ...ok, role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: 1, lieuDays: 2 }, /lieuDays must map a year/],
             [{ ...ok, role: 'CEA', lieuDays: { 2026: 2 } }, /lieuDays 2026 is read only for a year whose allowance is a Dispatcher/],
             [{ ...ok, rosterChanges: { from: new Date(2026, 6, 1) } }, /rosterChanges must be an array/],
+            // A whole number, as a rosterChanges entry's is (audit debt 6, 16 Dec 2026): 2.5 names no week.
+            [{ ...ok, rosterType: 'main', currentWeek: 2.5 }, /Invalid currentWeek/],
+            [{ ...ok, rosterType: 'main', currentWeek: '2' }, /Invalid currentWeek/],
             [{ ...ok, rosterChanges: [{ from: new Date(2026, 6, 1), rosterType: 'mian', currentWeek: 3 }] }, /unknown rosterType "mian"/],
             [{ ...ok, rosterChanges: [{ from: new Date(2026, 6, 1), rosterType: 'ces', currentWeek: 11 }] }, /invalid currentWeek 11/],
             [{ ...ok, rosterChanges: [{ from: '2026-07-01', rosterType: 'ces', currentWeek: 1 }] }, /rosterChanges\[0\]\.from must be a Date/],

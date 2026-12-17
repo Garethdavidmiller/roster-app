@@ -216,8 +216,8 @@ export function init() {
     // strip's links — and that fires `popstate` before `hashchange`. overlay.js reads every popstate as
     // Android Back, so the tap would close whatever was open ("Reset password?" vanishing under the admin's
     // thumb). The tap's popstate is claimed here instead, and the history entry it pushed is taken back off
-    // (rewritten, it stays behind as a Back press that does nothing). calendar-huddle-viewer.js
-    // `_consumeHashEntry` has the argument, including why the card waits for the Back to land.
+    // (rewritten, it stays behind as a Back press that does nothing). doc-viewer-common.js
+    // `consumeHashEntry` has the argument, including why the card waits for the Back to land.
     registerPopInterceptor(() => Object.hasOwn(DEEP_LINK_CARDS, location.hash));
     window.addEventListener('hashchange', (e) => {
         let hash = '';

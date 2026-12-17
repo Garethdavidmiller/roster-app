@@ -58,22 +58,25 @@ export function updateNavButtonState() {
 }
 
 /**
- * A month button at the end of the range: `aria-disabled` and faded, never `disabled`, which would drop its focus and
- * leave the keyboard on <body>; the page's own handler refuses the press. The Calendar's and the Links Selector's
- * arrows both wear it (links-selector-app.js), so the two pages' ends cannot look or speak differently.
+ * A month button at the end of the range: `aria-disabled`, never `disabled`, which would drop its focus and leave the
+ * keyboard on <body>; the page's own handler refuses the press. The Calendar's and the Links Selector's arrows both wear
+ * it (links-selector-app.js), so the two pages' ends cannot look or speak differently. HOW the end looks is the
+ * stylesheet's alone (index-loading.css, `[aria-disabled="true"]` in the month's heading — a sunken face, not a fade):
+ * the inline 0.4 opacity this once set lost to that rule's `!important` on both pages, where the arrows always stand in
+ * the heading, and was removed (the Calendar audit's D5, 16 Dec 2026).
  * @param {HTMLElement|null} btn @param {boolean} atEnd
  */
 export function paintEndButton(btn, atEnd) {
     if (!btn) return;
     btn.setAttribute('aria-disabled', atEnd ? 'true' : 'false');
-    btn.style.opacity = atEnd ? '0.4' : '';
 }
 
 // Briefly pulses the today cell - only called when navigating TO today
 export function pulseToday() {
     // Wait one frame for the DOM to settle after renderCalendar
     requestAnimationFrame(() => {
-        const todayCell = document.querySelector('.calendar-day.today');
+        // The month ON SCREEN's today (the audit's D3): not a parked neighbour's, nor the stored copy's.
+        const todayCell = document.querySelector('#calendarDisplay > .calendar-container:not(.carousel-panel) .calendar-day.today');
         if (!todayCell) return;
         // Remove class first in case it's already there, then re-add
         todayCell.classList.remove('today-pulse');

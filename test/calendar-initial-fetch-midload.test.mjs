@@ -17,7 +17,7 @@ let hasAccess = true;
 mock.module('../calendar-overrides.js', { namedExports: {
     _initialFetchInProgress: true,   // the first load is still out
     setInitialFetchInProgress() {},
-    addFetchedMonths() {}, clearFetchedMonth() {}, oweRecheck() {},
+    addFetchedMonths() {}, releaseFirstLoadMonths() {}, oweRecheck() {},
     releaseStaleMonths: () => [],
     monthKey: (/** @type {number} */ y, /** @type {number} */ m) => `${y}-${String(m + 1).padStart(2, '0')}`,
     fetchOverridesForRange: () => new Promise(() => {}),   // never answers: the load stays in progress

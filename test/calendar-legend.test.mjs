@@ -32,8 +32,9 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
-import { legendVisibility, legendShown, onDispatcherRosterIn } from '../calendar-legend.js';
+import { legendVisibility, legendShown, onDispatcherRosterIn, createLegend } from '../calendar-legend.js';
 import { computeEaster, resolveMemberRoster } from '../roster-data.js';
 
 /** Every conditional item the legend owns, so a case can assert the whole shape. */
@@ -112,9 +113,17 @@ describe('a symbol with no explanation', () => {
         }
     });
 
-    test('nights are a Dispatcher key, and nobody else gets one', () => {
+    test('a Dispatcher\'s month keeps the Night key; anybody else\'s has it only with a night in it', () => {
         assert.equal(at({ isDispatcher: true })['legend-night'], true);
         assert.equal(at({ isDispatcher: false })['legend-night'], false);
+    });
+
+    // The Calendar audit's drawing D5 (16 Dec 2026): a CEA's changed shift of 22:00-06:30 drew a dark Night cell, and
+    // neither the month's key nor the printed one said what it was. The key follows the days shown.
+    test('a night in the month shows the Night key whatever the grade, and it is not one of row 2\'s', () => {
+        const on = at({ types: new Set(['NIGHT']), isDispatcher: false });
+        assert.equal(on['legend-night'], true);
+        assert.equal(on['legend-row-2'], false, 'Night has its own place in the key');
     });
 
     // Whole-app review, Oct 2026: the base `rosterType` decided it, so a scheduled move onto or off
@@ -180,5 +189,48 @@ describe('standing down is not hiding', () => {
         // an element Team View owns, and nothing on screen changes until the day it matters.
         assert.notEqual(legendShown('withhold', true), legendShown('withhold', false));
         assert.notEqual(legendShown('render', true), legendShown('render', false));
+    });
+});
+
+// ════════════════════════════════════════════════════════════════════════════════════════════════
+// 4. THE WIRING — `createLegend().update()` writes what the rules decide (the Calendar audit's T12)
+// ════════════════════════════════════════════════════════════════════════════════════════════════
+// The pure rules above were pinned; the line that writes the WHOLE legend's answer onto the page was e2e only. Driven here
+// through `update`, the function every navigation path calls, on a stand-in page that records every write.
+describe('createLegend().update — the page is told what the rules decide', () => {
+    // index.html's own legend, drawn in a real DOM (test/fake-dom.mjs), so every id the module writes is the page's.
+    const HTML = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    const start = HTML.indexOf('<div class="legend" id="calendarLegend"');
+    const LEGEND = HTML.slice(start, HTML.indexOf('<div class="legend-item" id="legend-christmas"', start)) + '</div></div>';
+    /** @param {{ verdict: string, team?: boolean, types?: Set<string> }} o */
+    async function run({ verdict, team = false, types = new Set() }) {
+        const { domFrom, installDom } = await import('./fake-dom.mjs');
+        const { document, window } = domFrom(LEGEND);
+        const legend = /** @type {HTMLElement} */ (document.getElementById('calendarLegend'));
+        legend.style.display = 'unset';
+        const undo = installDom(document, window);
+        try {
+            createLegend({
+                getCurrentMember: () => ({ name: 'Fixture' }), getShiftTypesInMonth: () => types,
+                getDisplayYear: () => 2026, getDisplayMonth: () => 8, computeEaster,
+                displayVerdict: () => verdict, isTeamViewMode: () => team, resolveMemberRoster: () => ({ rosterType: 'main' }),
+            }).update();
+        } finally { undo(); }
+        return { legend: legend.style.display, night: document.getElementById('legend-night')?.style.display };
+    }
+    test('premise: index.html\'s legend is read, Night key and all', () => {
+        assert.ok(LEGEND.includes('id="legend-night"') && LEGEND.includes('id="legend-row-2"'), 're-anchor this test');
+    });
+    test('a month drawn shows the legend, and a month withheld hides it', async () => {
+        assert.equal((await run({ verdict: 'render' })).legend, '');
+        assert.equal((await run({ verdict: 'stale' })).legend, '');
+        assert.equal((await run({ verdict: 'loading' })).legend, 'none');
+    });
+    test('Team View is written nothing at all', async () => {
+        assert.equal((await run({ verdict: 'render', team: true })).legend, 'unset');
+    });
+    test('a month with a night shows the Night key, through the same update', async () => {
+        assert.equal((await run({ verdict: 'render', types: new Set(['NIGHT']) })).night, '');
+        assert.equal((await run({ verdict: 'render' })).night, 'none');
     });
 });

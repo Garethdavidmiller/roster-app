@@ -23,7 +23,7 @@
 
 import { auth, onAuthStateChanged, currentUserAfterBoot } from './firebase-client.js';
 import { getSession, reconcileExpiredIdentity, ensureNamedSession, ACCESS_DECISION_BUDGET_MS } from './session.js';
-import { decideAccess, heldLockReason } from './calendar-access-core.js';
+import { decideAccess, heldLockReason, noAnswerKind } from './calendar-access-core.js';
 import { getAuthSnapshot } from './auth-state.js';
 import { lockCardId, armSkeleton, showBootSkeleton, setWorkspaceHidden } from './calendar-lock-slot.js';
 // The two cards this gate can put where the Calendar goes. They DRAW; this file DECIDES —
@@ -33,9 +33,8 @@ import { initLockCards, hideLockPanel, showSignInPanel, showNoConnectionPanel,
          showMemberPanel, dismissSignInForm, signInInFlight, afterSignInSettles } from './calendar-lock-cards.js';
 import { hasCalendarAccess, setCalendarAccess } from './calendar-access-state.js';
 
-// ACCESS_DECISION_BUDGET_MS (session.js) is the WHOLE decision's deadline, not a per-step one. Past
-// it the answer is `none`, a card, which is recoverable — and the late-identity watcher corrects it
-// when an identity lands.
+// ACCESS_DECISION_BUDGET_MS (session.js) is the WHOLE decision's deadline, not a per-step one. Past it the answer
+// is `none`, a card, which is recoverable — and the late-identity watcher corrects it when an identity lands.
 
 /**
  * WHICH access the grant in force is — only `named` now, kept as a kind so `=== 'named'` reads as before.
@@ -52,9 +51,13 @@ let _resolveAccess = null;
 let _onGranted = null;
 /** Runs on EVERY grant, where `_onGranted` runs once. @type {(() => void)|null} */
 let _onEveryGrant = null;
-/** Told when a lock card that needs somebody to type is up (calendar-app.js → the speed recorder,
- *  which this module does not import). @type {(() => void)|null} */
+/** Told when a lock card that needs somebody to type is up, or the no-connection card (calendar-app.js → the speed
+ *  recorder, which this module does not import). @type {(() => void)|null} */
 let _onAwaitingInput = null;
+/** Told when the answer is NO, never for NO ANSWER (audit O1): the page deletes the stored roster. @type {(() => void)|null} */
+let _onRefused = null;
+/** Stops the late-identity watcher; ANY grant does (audit debt 7). @type {(() => void)|null} */
+let _stopWatcher = null;
 /** Runs when a sign-in on a card is granted IN PLACE, before the grant (`finishSignIn`): the page's
  *  own things built at load for nobody. @type {(() => void)|null} */
 let _onSignedInInPlace = null;
@@ -158,6 +161,7 @@ function watchForLateNamedIdentity() {
 
 /** Commit an access decision exactly once, and let the Calendar start. */
 function grant() {
+    if (_stopWatcher) { const stop = _stopWatcher; _stopWatcher = null; stop(); }   // its work is done, whoever granted
     _everGranted = true;
     _accessEpoch++;   // a wait decided before this grant is stale from here
     document.body.classList.remove('calendar-locked');
@@ -265,8 +269,21 @@ async function trySilentReauth(name) {
     } catch { return false; }
 }
 
-/** Why the held session is locked, asked NOW: the browser's own view and the auth store's (`heldLockReason`). */
-const lockReasonNow = () => { const a = getAuthSnapshot(); return heldLockReason({ online: globalThis.navigator?.onLine, authStatus: a.status, authError: a.error }); };
+/** Why the held session is locked, and which no answer it is, asked NOW: the browser's view and the auth store's. */
+const lockFacts = () => { const a = getAuthSnapshot(); return { online: globalThis.navigator?.onLine, authStatus: a.status, authError: a.error }; };
+const lockReasonNow = () => heldLockReason(lockFacts());
+const noAnswerKindNow = () => noAnswerKind(lockFacts());
+
+/** A LATER answer is NO (a retry's, or the silent attempt past its bound): the no-connection card gives way to the
+ *  member's sign-in — only that card: one opened by "Sign in instead" is not mounted again — and the page is told.
+ *  @param {string} name */
+function refusedLater(name) {
+    if (lockCardId() === 'calendarNoConnection') showMemberPanel(name);
+    tellRefused();
+}
+
+/** Tell the page the answer was no; its failure must not stand between the member and their sign-in. */
+function tellRefused() { try { _onRefused?.(); } catch (e) { console.error('[CalendarAccess] the refused hook failed', e); } }
 
 /**
  * The card for a held session the silent attempt did not open: the member's own come-back card on a REFUSAL, the
@@ -274,10 +291,11 @@ const lockReasonNow = () => { const a = getAuthSnapshot(); return heldLockReason
  * @param {string} name @param {number} lock  The lock the card stands under; a retry may grant under it only.
  */
 function showHeldCard(name, lock) {
-    if (lockReasonNow() === 'refused') { showMemberPanel(name); return; }
+    if (lockReasonNow() === 'refused') { showMemberPanel(name); tellRefused(); return; }
     // "Sign in instead": the member's own sign-in is never more than a tap away, so a card that has the cause wrong
-    // (a captive portal, a reset check that will not answer) is never a dead end (CALENDAR_DATA.md 11).
-    showNoConnectionPanel(name, () => retryHeldSession(name, lock), () => { if (_accessEpoch === lock && getAccessType() === 'none') showMemberPanel(name); });
+    // (a captive portal, a reset check that will not answer) is never a dead end (CALENDAR_DATA.md 11) — and not an answer.
+    showNoConnectionPanel(name, () => retryHeldSession(name, lock),
+        () => { if (_accessEpoch === lock && getAccessType() === 'none') showMemberPanel(name); }, noAnswerKindNow);
 }
 
 /**
@@ -289,7 +307,7 @@ async function retryHeldSession(name, lock) {
     const ok = await trySilentReauth(name);
     if (_accessEpoch !== lock || getAccessType() !== 'none') return;
     if (ok) { grantNamedOnceFree(); return; }
-    if (lockReasonNow() === 'refused') showMemberPanel(name);
+    if (lockReasonNow() === 'refused') refusedLater(name);
 }
 
 /**
@@ -322,7 +340,7 @@ export function handleAccessLost() {
 
 /**
  * Decide access and either start the Calendar or show a sign-in card.
- * @param {{ onGranted: () => void, onEveryGrant?: (() => void)|null, paintBeforeDecision?: (() => boolean)|null, onAwaitingInput?: (() => void)|null, onSignedInInPlace?: (() => void)|null }} deps
+ * @param {{ onGranted: () => void, onEveryGrant?: (() => void)|null, paintBeforeDecision?: (() => boolean)|null, onAwaitingInput?: (() => void)|null, onSignedInInPlace?: (() => void)|null, onRefused?: (() => void)|null }} deps
  *   onGranted runs ONCE, the first time access is granted. It is how `calendar-app.js` defers every
  *   piece of Calendar initialisation — the member dropdown, the render, the fetch, the swipe handler
  *   — so that none of it exists while locked. Running it twice would duplicate all of that.
@@ -332,19 +350,20 @@ export function handleAccessLost() {
  *   documents are not among them: `grant` opens both itself, before either hook runs.
  *   paintBeforeDecision puts the member's OWN stored roster in the lock slot while the
  *   decision runs, and says whether it did. It is NOT a grant: no override read opens, `onGranted`
- *   is not spent, and any card the decision puts up replaces it (the slot never stacks).
+ *   is not spent, and any card the decision puts up replaces it — but the no-connection card keeps it beneath.
  *   onAwaitingInput is told when a card that needs somebody to TYPE goes up — the sign-in card or
- *   the member's come-back card — so the page's speed sample stops there. Telemetry stays in
- *   calendar-app.js; this module only says when.
+ *   the member's come-back card — or the no-connection card: the page's speed sample stops there.
+ *   onRefused is told when the answer is NO (nothing held, or refused) — never for no answer.
  *   onSignedInInPlace runs when a sign-in on a card is granted without a reload, BEFORE that grant:
  *   what the page built at load for whoever was signed in then is rebuilt here (`finishSignIn`).
  * @returns {Promise<'named'|'none'>}
  */
-export async function initCalendarAccess({ onGranted, onEveryGrant = null, paintBeforeDecision = null, onAwaitingInput = null, onSignedInInPlace = null }) {
+export async function initCalendarAccess({ onGranted, onEveryGrant = null, paintBeforeDecision = null, onAwaitingInput = null, onSignedInInPlace = null, onRefused = null }) {
     _onGranted = onGranted;
     _onEveryGrant = onEveryGrant;
     _onAwaitingInput = onAwaitingInput;
     _onSignedInInPlace = onSignedInInPlace;
+    _onRefused = onRefused;
     _everGranted = false;   // a page starts never granted; the boot calls this once, before any grant
     // Hide the workspace SYNCHRONOUSLY, before any await. The decision below is asynchronous, and
     // between here and there the browser paints — so leaving the workspace visible would flash an
@@ -379,10 +398,11 @@ export async function initCalendarAccess({ onGranted, onEveryGrant = null, paint
     //   · Ask WHO. A browser holding a live local session is not an unknown visitor at a shared PC;
     //     it is a member whose identity has gone, and the answer for them is their own way back, not
     //     the front door. See `showMemberPanel`.
-    watchForLateNamedIdentity();
+    _stopWatcher = watchForLateNamedIdentity();
     const held = getSession();
     if (!held?.name) {
-        // Nothing held: the front door, the sign-in card — the only one there is.
+        // Nothing held: the front door, the sign-in card — the only one there is. An answer, and it is no.
+        tellRefused();
         await showSignInPanel();
         return 'none';
     }
@@ -417,16 +437,14 @@ export async function initCalendarAccess({ onGranted, onEveryGrant = null, paint
     const heldNow = getAccessType();
     if (heldNow !== 'none') return heldNow;
     if (ok) { grant(); return 'named'; }
-    // A REFUSAL gets the member's own sign-in; NO ANSWER (no connection, or still waiting) gets the card that
-    // says so and asks for no password (`showHeldCard`).
+    // A REFUSAL gets the member's own sign-in; NO ANSWER the card that says so, asking for no password.
     showHeldCard(held.name, lock);
-    // `null` means the attempt is still in flight past the defer bound. A late success is still a
-    // success: honour it exactly the way the watcher honours a late restore. A late REFUSAL swaps the
-    // no-connection card for the come-back card: the answer has come, and it was no.
+    // `null`: the attempt is still out past the defer bound. A late success grants as the watcher's late restore
+    // does; a late REFUSAL swaps the no-connection card for the come-back card (`refusedLater`).
     if (ok === null) silent.then(late => {
         if (_accessEpoch !== lock || getAccessType() !== 'none') return;
         if (late) grantNamedOnceFree();
-        else if (lockCardId() === 'calendarNoConnection' && lockReasonNow() === 'refused') showMemberPanel(held.name);
+        else if (lockReasonNow() === 'refused') refusedLater(held.name);
     });
     return 'none';
 }

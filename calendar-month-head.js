@@ -162,8 +162,14 @@ export function initMonthHeads(controls) {
         try { placeMonthControls({ ...controls, lastFocus, doc, fit }); } catch (err) { console.error('[calendar] the month\'s heading:', err); }
     };
     place();
+    // WATCHED WHERE A MONTH CAN BE DRAWN, NOT THE WHOLE PAGE (the Calendar audit's D4, 16 Dec 2026): on all of `body` this
+    // ran on every tooltip's words, every announcement and every drawer change. A month is drawn in two places only: the
+    // months in `#calendarDisplay`, and the stored copy, which the lock slot mounts as a child of its host
+    // (calendar-lock-slot.js) and fills in the same step, before this hears of it.
     const seen = new MutationObserver(() => { place(); seen.takeRecords(); });
-    seen.observe(doc.body, { childList: true, subtree: true, characterData: true });
+    const display = doc.getElementById('calendarDisplay');
+    if (display) seen.observe(display, { childList: true, subtree: true, characterData: true });
+    seen.observe(doc.querySelector('.container') ?? doc.body, { childList: true });
     let pending = false;
     win.addEventListener('resize', () => {
         if (pending) return;

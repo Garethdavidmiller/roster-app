@@ -92,7 +92,9 @@ export function initCalendarAbout({ isTeamViewMode, sessionName, accessType, isF
 export function initTeamTips() {
     const tips = initTipsLightbox(CALENDAR_TIPS, { trigger: null });
     document.addEventListener('click', e => {
-        const btn = /** @type {Element} */ (e.target).closest('#teamHelpBtn');
+        // A click's target is not always an Element: one dispatched on the document itself (or a text node's, in
+        // an older engine) has no `closest`, and threw here (panels audit D8).
+        const btn = e.target instanceof Element ? e.target.closest('#teamHelpBtn') : null;
         if (btn && tips) tips.open(/** @type {HTMLElement} */ (btn).dataset.card ?? '');
     });
 }

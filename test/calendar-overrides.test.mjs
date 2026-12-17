@@ -113,6 +113,7 @@ const {
     monthKey, _monthSlices, fetchOverridesForRange, fetchOverridesForRangeFromCache,
     ensureOverridesCached, getShiftTypesInMonth, releaseStaleMonths, oweRecheck, SERVED_FROM_CACHE,
     READ_SUPERSEDED, issueReadTicket, answerStillWanted, setOverrideAccessLostHandler,
+    releaseFirstLoadMonths, monthAnsweredAt,
 } = await import('../calendar-overrides.js');
 // THE ONE WRITE of whether access is held. The gate has no writer of its own (v25.76), so the tests
 // open and shut it the way the access layer does.
@@ -125,6 +126,26 @@ const { knowledgeOf, noteKnowledge, decideDisplay, forget: forgetKnowledge } = a
 // are permitted, not about whether they are. The gate itself is `calendar-access-gate.test.mjs`,
 // which asserts the opposite direction: that nothing gets through while it is shut.
 setCalendarAccess(true);
+
+// ── THIS DEVICE'S RECORD OF THE MONTHS IT HAS READ WHOLE (`WHOLE_MONTHS`) ───────────────────────────
+// A device with no record names no month (owner, 16 Dec 2026: the old "no record keeps the old rule"
+// fallback is retired), so a test about a SAVED COPY says which months this device once read whole —
+// `holdWhole` — as a device that had opened the Calendar online would hold them. A plain Map behind the
+// one localStorage the module reads (ls.js); every test starts with an empty one.
+/** @type {Map<string, string>} */
+const _fileStorage = new Map();
+const installFileStorage = () => { /** @type {any} */ (globalThis).localStorage = {
+    getItem: (/** @type {string} */ k) => (_fileStorage.has(k) ? _fileStorage.get(k) : null),
+    setItem: (/** @type {string} */ k, /** @type {string} */ v) => { _fileStorage.set(k, String(v)); },
+    removeItem: (/** @type {string} */ k) => { _fileStorage.delete(k); },
+}; };
+installFileStorage();
+beforeEach(() => _fileStorage.clear());
+/** Record months as read whole by this device. @param {...string} keys */
+function holdWhole(...keys) {
+    const had = JSON.parse(_fileStorage.get('myb_cal_whole_months') ?? '[]');
+    _fileStorage.set('myb_cal_whole_months', JSON.stringify([...new Set([...had, ...keys])]));
+}
 
 // ── monthKey ──────────────────────────────────────────────────────────────────
 
@@ -336,6 +357,20 @@ describe('getShiftTypesInMonth', () => {
     test('returns empty set when all days are RD with no overrides', () => {
         const types = getShiftTypesInMonth({ name: 'NoOverride' }, 2025, 1);
         assert.equal(types.size, 0);
+    });
+
+    // THE NIGHT KEY FOLLOWS THE DAYS SHOWN (the Calendar audit's drawing D5, 16 Dec 2026): a CEA's changed night drew a
+    // dark Night cell with no key. A day lights NIGHT exactly when the grid draws it as one — never for a member whose
+    // turns all wear one kind (`permanentShift`), whose night is drawn as their Late.
+    test('a changed night lights NIGHT; an evening turn, or a member whose turns are all Late, does not', () => {
+        _getBaseShiftFn = () => '14:00-22:00';
+        rosterOverridesCache.set('NightCea|2025-01-02', { type: 'shift', value: '22:00-06:30', source: 'manual' });
+        assert.equal(getShiftTypesInMonth({ name: 'NightCea' }, 2025, 0).has('NIGHT'), true);
+        assert.equal(getShiftTypesInMonth({ name: 'EveningOnly' }, 2025, 0).has('NIGHT'), false, '14:00-22:00 starts before 21:00');
+        rosterOverridesCache.set('AllLate|2025-01-02', { type: 'shift', value: '22:00-06:30', source: 'manual' });
+        assert.equal(getShiftTypesInMonth({ name: 'AllLate', permanentShift: 'late' }, 2025, 0).has('NIGHT'), false);
+        rosterOverridesCache.set('NightRdw|2025-01-04', { type: 'rdw', value: '22:00-06:30', source: 'manual' });
+        assert.equal(getShiftTypesInMonth({ name: 'NightRdw' }, 2025, 0).has('NIGHT'), false, 'an RDW night is drawn as RDW');
     });
 
     test('detects AL override on a non-Sunday workday', () => {
@@ -853,6 +888,7 @@ describe('a re-check that fails keeps the grid as the saved copy, never as curre
     // draws the month from this device's cache, its FIRST check fails, and it is the same labelled
     // saved copy — which stayed, with "Couldn't update", after the signal came back.
     test('a month whose FIRST check failed over this device\'s own copy is owed a re-check too', async () => {
+        holdWhole('2068-03');   // read whole online once, so the cache's rows are this device's copy
         _getDocsFromCacheFlag = true; _mockDocs = [AL('2068-03-10')];   // no signal: the device's cache answers
         await ensureOverridesCached(2068, 2, () => {});
         const key = monthKey(2068, 2);
@@ -1091,6 +1127,7 @@ describe('ensureOverridesCached — a read answered by the offline cache', () =>
 
     test('a cache answer HOLDING records paints them as the labelled last-known grid, and asks again next time', async () => {
         const { knowledgeOf } = await import('../calendar-data-state.js');
+        holdWhole('2096-04');
         _mockDocs = [makeDoc('c9', { memberName: 'B. Jones', date: '2096-04-02', value: 'AL', type: 'annual_leave', source: 'manual', note: '' })];
         await ensureOverridesCached(2096, 3, () => {});
         assert.equal(rosterOverridesCache.get('B. Jones|2096-04-02')?.value, 'AL');
@@ -1220,6 +1257,7 @@ describe('fetchOverridesForRangeFromCache', () => {
     // months and the boolean answers for all of them, so a single cached month marked a month this
     // device never loaded as known — drawn from the bare base roster, its leave missing.
     test('it names WHICH months held cached rows', async () => {
+        holdWhole('2041-07', '2041-08', '2041-09');   // every month whole: only the rows decide
         _mockCacheDocs = [_cacheDoc('c9', 'G. Miller', '2041-08-10', 'annual_leave', 'AL')];
         const months = /** @type {string[]} */ ([]);
         await fetchOverridesForRangeFromCache('2041-07-01', '2041-09-30', months);
@@ -1237,9 +1275,8 @@ describe('fetchOverridesForRangeFromCache', () => {
 // Offline, the device's Firestore cache answers a range read from every document it holds that
 // matches — including the rows the leave panel, Admin and the Pay Calculator read one MEMBER at a
 // time. So a month the Calendar had never loaded could come back with one member's rows, be called a
-// saved copy, and be drawn for everybody: a colleague's leave missing under "Saved copy". Every other
-// test in this file runs with no storage — a device with no record, where the old rule stands — so
-// these install one.
+// saved copy, and be drawn for everybody: a colleague's leave missing under "Saved copy". These install
+// a record of their own; the file's (`holdWhole`) starts every other test empty.
 describe('a saved copy is only a month this device once held whole', () => {
     const KEY = 'myb_cal_whole_months';
     /** @type {Map<string, string>} */ let storage;
@@ -1257,7 +1294,7 @@ describe('a saved copy is only a month this device once held whole', () => {
         setCalendarAccess(true);
     });
     afterEach(() => {
-        delete /** @type {any} */ (globalThis).localStorage;
+        installFileStorage();   // back to the file's own record, which every test starts empty
         _getDocsFromCacheFlag = false; _mockDocs = []; _mockCacheDocs = [];
         forgetKnowledge(); setCalendarAccess(true);
     });
@@ -1299,11 +1336,18 @@ describe('a saved copy is only a month this device once held whole', () => {
         assert.ok(!whole.includes('2070-06'), 'a cache answer was recorded as a whole read');
     });
 
-    test('a device with NO record keeps the old rule — no device loses its saved copy to the change', async () => {
+    // THE FALLBACK IS RETIRED (owner, 16 Dec 2026; data audit O2). A device with no record used to keep the
+    // old rule — any cached rows were a saved copy — and on such a device one member's rows, fetched by the
+    // leave panel or Admin, could be drawn for everybody, offline.
+    test('a device with NO record names no month — one member\'s cached rows are not a saved copy', async () => {
         storage.clear();
         _getDocsFromCacheFlag = true; _mockDocs = [AL('2070-07-10')];
         await ensureOverridesCached(2070, 6, () => {});
-        assert.equal(knowledgeOf(monthKey(2070, 6)), 'cached');
+        assert.equal(knowledgeOf(monthKey(2070, 6)), 'error', 'a device with no record took cached rows for a saved copy');
+        /** @type {string[]} */ const months = [];
+        _mockCacheDocs = [AL('2070-07-10')];
+        await fetchOverridesForRangeFromCache('2070-07-01', '2070-07-31', months);
+        assert.deepEqual(months, [], '…nor may the first load\'s cache paint call it known');
     });
 
     test('…but a record that cannot be READ names no month — it is not taken for no record', async () => {
@@ -1358,6 +1402,7 @@ describe('the initial fetch after a grant', async () => {
     });
 
     test('ONE cache read, unscoped — every member\'s cached rows are loaded, not one member\'s', async () => {
+        holdWhole(thisMonth);
         setCalendarAccess(true);
         const { cacheSettled } = initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {}, authReady: Promise.resolve() });
         assert.equal(await cacheSettled, true);
@@ -1418,6 +1463,7 @@ describe('losing access through the first load\'s chip forgets what the old gran
     test('the chip\'s retry is refused, the Calendar re-locks, the PIN again — and the new grant\'s read fails', async () => {
         const chip = () => headerKids.find(k => k.tag === 'button' && k.isConnected);
         _mockCacheDocs = [AL(`${thisMonth}-10`)];   // the device holds this month: phase 1 paints it
+        holdWhole(thisMonth);
         setCalendarAccess(true);
         initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {}, authReady: Promise.resolve(),
             onAccessLost: () => setCalendarAccess(false) });
@@ -1527,6 +1573,7 @@ describe('the first load\'s failure chip and a month that then loads by itself',
             type: 'annual_leave', note: '', source: 'manual', createdAt: { seconds: 1000 } })];
         _mockDocs = _mockCacheDocs;
         _getDocsFromCacheFlag = true;         // no signal: the server reads are answered by the cache
+        holdWhole(monthKey(y, m));            // …from a month this device read whole on an earlier open
         try {
             initInitialFetch({ isTeamViewMode: () => false, renderCalendar, authReady: Promise.resolve() });
             renderCalendar();
@@ -1543,5 +1590,129 @@ describe('the first load\'s failure chip and a month that then loads by itself',
         await _tick(30);
         assert.equal(knowledgeOf(monthKey(y, m)), 'authoritative', 'the month is current again');
         assert.equal(chip(), undefined, 'and nothing says it could not update');
+    });
+});
+
+// ── THE DATA AUDIT'S FIXES AND TEST GAPS (16 Dec 2026) ───────────────────────────────────────────────
+// Each test below either pins a fix the audit asked for or covers a guard every mutation of which
+// survived the suite (cal-audit/data.md §3–4).
+describe('the data audit (16 Dec 2026)', () => {
+    const HOUR = 3_600_000;
+    const AL = (/** @type {string} */ id, /** @type {string} */ member, /** @type {string} */ date) => makeDoc(id, {
+        memberName: member, date, value: 'AL', type: 'annual_leave', note: '', source: 'manual', createdAt: { seconds: 1000 } });
+    beforeEach(() => {
+        rosterOverridesCache.clear(); forgetKnowledge();
+        _mockDocs = []; _mockCacheDocs = []; _getDocsThrows = false; _getDocsFromCacheFlag = false; _cacheThrows = false;
+        _deferGetDocs = false; _releases.length = 0;
+        setCalendarAccess(true);
+    });
+    afterEach(() => {
+        _deferGetDocs = false; _releases.length = 0; _getDocsFromCacheFlag = false; _mockDocs = []; _mockCacheDocs = [];
+        setInitialFetchInProgress(false);
+        setCalendarAccess(true);
+    });
+
+    // GAP 1: the legend's memo. A legend worked out while the month was loading (base roster only) was reused
+    // after a read landed — an AL cell with no AL key — had any of the three writers not cleared it.
+    test('every read that changes the cache clears the legend\'s memo — the server, the cache paint, and a cache-served answer', async () => {
+        const member = { name: 'Memo Member' };
+        const legendHasAL = (/** @type {number} */ m) => getShiftTypesInMonth(/** @type {any} */ (member), 2071, m).has('AL');
+
+        assert.equal(legendHasAL(0), false, 'premise: the base roster alone has no leave');
+        _mockDocs = [AL('m1', member.name, '2071-01-12')];
+        await fetchOverridesForRange('2071-01-01', '2071-01-31');
+        assert.equal(legendHasAL(0), true, 'the server read landed and the legend kept its loading-time answer');
+
+        assert.equal(legendHasAL(1), false, 'premise');
+        _mockCacheDocs = [AL('m2', member.name, '2071-02-12')];
+        await fetchOverridesForRangeFromCache('2071-02-01', '2071-02-28');
+        assert.equal(legendHasAL(1), true, 'the cache paint landed and the legend kept its loading-time answer');
+
+        // A cache-served "server" answer on a device that never read March whole: not a saved copy (`painted`
+        // false), yet its rows are merged — so the memo goes on what CHANGED (T2), not on `painted`.
+        assert.equal(legendHasAL(2), false, 'premise');
+        _getDocsFromCacheFlag = true; _mockDocs = [AL('m3', member.name, '2071-03-12')];
+        await assert.rejects(fetchOverridesForRange('2071-03-01', '2071-03-31'), (/** @type {any} */ e) => e.code === SERVED_FROM_CACHE && e.painted === false);
+        assert.equal(legendHasAL(2), true, 'a cache-served answer merged rows and the legend kept its loading-time answer');
+    });
+
+    // GAP 4: the record of months read whole keeps the NEWEST 48. Kept oldest-first, a few years on every new
+    // month's saved copy would be refused.
+    test('the record of months read whole keeps the newest months, not the oldest', async () => {
+        const old = Array.from({ length: 48 }, (_, i) => `20${String(30 + Math.floor(i / 12)).padStart(2, '0')}-${String(1 + (i % 12)).padStart(2, '0')}`);
+        holdWhole(...old);
+        await fetchOverridesForRange('2072-05-01', '2072-05-31');
+        const whole = JSON.parse(_fileStorage.get('myb_cal_whole_months') ?? '[]');
+        assert.equal(whole.length, 48);
+        assert.ok(whole.includes('2072-05'), 'the month just read whole was dropped — the record kept the oldest');
+        assert.ok(!whole.includes(old[0]), 'the oldest month should have made room');
+    });
+
+    // GAP 5: a read's settle removes ONLY its own waiter set. A re-grant starts a newer read of the month under
+    // it; the old read's settle took the new read's waiters away, so a caller joining it was never repainted.
+    test('an old read of a re-granted month does not take the new read\'s waiters away', async () => {
+        _deferGetDocs = true;
+        const old = ensureOverridesCached(2073, 0, () => {});               // read A, under grant 1
+        await _tick();
+        setCalendarAccess(true);                                           // a new grant: a fresh start
+        let joined = 0;
+        const fresh = ensureOverridesCached(2073, 0, () => {});           // read B, under grant 2
+        await _tick();
+        _releases.shift()?.();                                             // A lands: superseded, it settles
+        await old;
+        ensureOverridesCached(2073, 0, () => { joined++; });               // a caller joins B
+        _releases.shift()?.();                                             // B lands
+        await fresh;
+        assert.equal(joined, 1, 'the caller that joined the new read was never repainted');
+    });
+
+    // GAP 6 + T3: a month with a read of its own out is never released under it. Reachable: the first load's
+    // retry re-claims its window (stamping the claim) over a month a navigation is already reading.
+    test('a month whose read is out is not released as stale, nor by the first load\'s failure', async () => {
+        _deferGetDocs = true;
+        const read = ensureOverridesCached(2074, 0, () => {});
+        await _tick();
+        const key = monthKey(2074, 0);
+        addFetchedMonths([key]);                                           // the chip's retry claims its window
+        assert.ok(!releaseStaleMonths(0, Date.now() + 10 * HOUR).includes(key), 'released while its read was out');
+        releaseFirstLoadMonths([key]);                                     // the retry fails
+        _deferGetDocs = false;
+        const before = queries.length;
+        await ensureOverridesCached(2074, 0, () => {});                    // the next render
+        const reads = queries.length - before;
+        assert.equal(reads, 0, 'a second read of the month was started while the first was out');
+        _releases.shift()?.(); await read;
+        assert.equal(knowledgeOf(key), 'authoritative');
+    });
+
+    // T4: a month both stale and owed a re-check is handed back once.
+    test('a month both stale and owed a re-check is released once', async () => {
+        await ensureOverridesCached(2075, 0, () => {});
+        const key = monthKey(2075, 0);
+        oweRecheck([key]);
+        const released = releaseStaleMonths(HOUR, Date.now() + 2 * HOUR);
+        assert.deepEqual(released.filter(k => k === key), [key], `listed ${released.filter(k => k === key).length} times`);
+    });
+
+    // D4: when the SERVER last answered a month, which the member's stored copy is dated by.
+    test('monthAnsweredAt: set when the server answers, not by a cache answer, forgotten by a grant', async () => {
+        const before = Date.now();
+        await fetchOverridesForRange('2076-01-01', '2076-01-31');
+        const at = monthAnsweredAt('2076-01');
+        assert.ok(typeof at === 'number' && at >= before, 'the server\'s answer was not dated');
+        _getDocsFromCacheFlag = true; _mockDocs = [AL('d4', 'A. Smith', '2076-02-03')];
+        await assert.rejects(fetchOverridesForRange('2076-02-01', '2076-02-29'));
+        assert.equal(monthAnsweredAt('2076-02'), undefined, 'a cache-served answer was dated as the server\'s');
+        setCalendarAccess(true);
+        assert.equal(monthAnsweredAt('2076-01'), undefined, 'a grant kept the old grant\'s answer times');
+    });
+
+    // A GRANT ENDS THE FIRST LOAD'S HOLD on its months (found by calendar-sequences.test.mjs, 16 Dec 2026): a
+    // Calendar re-granted under a first load still out read nothing until that load's late answer.
+    test('a grant takes the first load\'s hold on its months away', async () => {
+        const ns = await import('../calendar-overrides.js');
+        setInitialFetchInProgress(true);
+        setCalendarAccess(false); setCalendarAccess(true);
+        assert.equal(ns._initialFetchInProgress, false, 'the re-granted Calendar is still held by the old grant\'s first load');
     });
 });

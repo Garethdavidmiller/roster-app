@@ -396,6 +396,21 @@ test('satin: a long name keeps its weeks beside it, and where it cannot, they st
     await expect.poll(async () => (await line()).dotShown, { message: 'stacked, the dot goes — never left hanging at the end of a line' }).toBe(false);
 });
 
+// A FIXED LINE HAS NO WEEKS, SO NO DOT (the Calendar audit's B2, 16 Dec 2026): the dot parts the name from the weeks, and
+// a member on a fixed line has none to show, so their heading read "A. Name ·" from Satin's dress until this release.
+test('satin: a member on a fixed line — no weeks — has no dot left hanging after the name', async ({ page }, info) => {
+    onPhone(info);
+    const fixed = /** @type {string} */ (teamMembers.find(m => !m.hidden && m.rosterType === 'fixed' && !m.rosterChanges)?.name);
+    await page.clock.setFixedTime(new Date('2026-12-09T09:00:00Z'));
+    await seedCalendarMember(page, fixed);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await openCalendar(page);
+    const sub = page.locator('#calendarDisplay > .calendar-container:not(.carousel-panel) .calendar-header .sp-sub');
+    await expect(sub.locator('.control-group, .fieldpick, .sp-ghost').first(), 'premise: the name is drawn').toBeVisible();
+    await expect(sub.locator('.week-info-text'), 'premise: a fixed line names no weeks').toHaveCount(0);
+    await expect(sub.locator('.sp-dot'), 'nothing to part, so no dot').toHaveCount(0);
+});
+
 // The owner, 9 Dec 2026: "the legacy team view is better than the satin team view. Look at how it fits three days in".
 // Measured against the previous design's table in the same browser until the Calendar's move to Satin only (2.11), when
 // that table went: at 352px its names and three days needed 23px more than the room (measured at the move, 15 Dec 2026,

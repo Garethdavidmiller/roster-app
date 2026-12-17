@@ -120,6 +120,25 @@ test('calendar: the legend follows the grid across a SWIPE, in both directions',
     await expect(page.locator('.legend')).toBeVisible();
 });
 
+// THE NIGHT KEY FOLLOWS THE DAYS SHOWN (the Calendar audit's drawing D5, 16 Dec 2026): it was the Dispatcher's alone, so
+// a CEA's changed night drew a dark Night cell and the key under it never said what that was. A month with the night has
+// the key; the month either side, without one, does not — read off the page, drawn cell and key together.
+test('calendar: a CEA\'s changed night brings the Night key with it, and only in its own month', async ({ page }) => {
+    await seedMember(page);   // G. Miller, a CEA on the main link: no night of his own
+    await page.addInitScript(() => {
+        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
+        w.__E2E.docs = [{ id: 'night', memberName: 'G. Miller', date: '2026-09-16', type: 'shift', value: '22:00-06:30', note: '', source: 'manual' }];
+    });
+    await page.clock.setFixedTime(new Date('2026-09-10T10:00:00Z'));
+    await page.goto('/');
+    await expect(page.locator('#calendarDisplay .calendar-day.night-shift'), 'premise: the night is drawn as one').toHaveCount(1);
+    await expect(page.locator('#legend-night'), 'its key is shown').toBeVisible();
+    await page.locator('#nextMonth').click();
+    await expect(page.locator('#calendarDisplay .calendar-day').first()).toBeVisible();
+    await expect(page.locator('#calendarDisplay .calendar-day.night-shift')).toHaveCount(0);
+    await expect(page.locator('#legend-night'), 'October has no night, so no key').toBeHidden();
+});
+
 // A SWIPE IS SPOKEN AS THE BUTTONS ARE (18 Nov 2026). Prev, Next, Today, the keys and the month picker
 // all say the new month in #ariaAnnouncer (the `aria-live` decision, .claude/rules/calendar.md); the
 // swipe, the gesture people use most, changed the month in silence.
@@ -291,6 +310,33 @@ test('redraw: a read and a name change held by one gesture are ONE draw when it 
         'the new name\'s month, drawn once — not once per thing that was waiting').toBe(1);
 });
 
+// A PRESS LETS GO OF A FINGER THAT HAS NOT YET SWIPED (the Calendar audit's O2, owner 16 Dec 2026). The finger's months
+// either side were parked; Next (or PageDown, which presses it) redrew the grid under them, and a drag that followed slid
+// detached panels and moved the month a second time, so the title ran a month ahead of the grid. The press now ends the
+// gesture first: one month on, nothing parked, and the finger's later drag moves nothing.
+test('redraw: Next pressed while a finger rests on the grid moves the month once — the drag after it moves nothing', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
+    await seedMember(page);
+    await page.goto('/');
+    await expect(page.locator(`${LIVE_MONTH} .calendar-day`).first()).toBeVisible();
+    await touchGrid(page, 'pointerdown');
+    expect(await page.locator(PARKED).count(), 'premise: the gesture began — the neighbouring months are parked').toBeGreaterThan(0);
+    await page.evaluate(() => /** @type {HTMLElement} */ (document.getElementById('nextMonth')).click());   // as PageDown presses it
+    await expect(page.locator(`${LIVE_MONTH} .month-year`)).toHaveText('October 2026');
+    await expect(page.locator(PARKED), 'the press let the gesture go, its panels with it').toHaveCount(0);
+    await page.evaluate(() => {   // the same finger now slides left, as if to swipe to the next month
+        const el = /** @type {HTMLElement} */ (document.getElementById('calendarDisplay'));
+        const r = el.getBoundingClientRect(), y = r.top + r.height / 2;
+        for (const [t, x] of /** @type {[string, number][]} */ ([['pointermove', r.left + r.width / 2 - 40], ['pointermove', r.left + 10], ['pointerup', r.left + 10]])) {
+            el.dispatchEvent(new PointerEvent(t, { pointerType: 'touch', isPrimary: true, bubbles: true, clientX: x, clientY: y }));
+        }
+    });
+    await page.waitForTimeout(500);   // longer than a swipe's slide
+    await expect(page.locator(`${LIVE_MONTH} .month-year`), 'one press, one month').toHaveText('October 2026');
+    await expect(page).toHaveTitle(/^October 2026/);
+    await expect(page.locator(PARKED)).toHaveCount(0);
+});
+
 // The leave panel's figures are one member's. No tap can change the name while the panel is open — it
 // is modal — so this drives the picker directly. What it pins is the scheduler's LAST step, which the
 // page hands it as `nameApplied` and which runs after the new name has been drawn.
@@ -386,6 +432,7 @@ test('redraw: a background read landing on the same month keeps focus on the day
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         // The month is painted from the cache while the first server read is held open.
         w.__E2E.cacheDocs = w.__E2E.docs = [{ id: 'c1', memberName: 'G. Miller', date: '2026-09-25', type: 'annual_leave', value: 'AL', note: '' }];
+        localStorage.setItem('myb_cal_whole_months', JSON.stringify(['2026-09']));   // read whole on an earlier open
         w.__E2E.docsHeld = true;
     });
     await page.goto('/');
@@ -418,6 +465,7 @@ test('calendar: closing the day panel after the grid was redrawn behind it retur
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         // The month is painted from the cache while the first server read is held open.
         w.__E2E.cacheDocs = w.__E2E.docs = [{ id: 'c1', memberName: 'G. Miller', date: '2026-09-18', type: 'annual_leave', value: 'AL', note: '' }];
+        localStorage.setItem('myb_cal_whole_months', JSON.stringify(['2026-09']));   // read whole on an earlier open
         w.__E2E.docsHeld = true;
     });
     await page.goto('/');

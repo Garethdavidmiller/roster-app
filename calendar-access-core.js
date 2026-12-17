@@ -92,17 +92,40 @@ const NO_ANSWER_CODES = new Set(['auth/network-request-failed', 'auth/timeout', 
  * connection. The auth store is the classification (`terminalAuthEvent`, session.js; auth-policy.js's `pending` reads
  * the same statuses):
  *   · still starting or still trying (`initialising`, `resolving`) — no answer;
- *   · a transient failure (`degraded`) — no answer when its code is the connection's (`NO_ANSWER_CODES`) or the
- *     browser knows it is offline; any other transient code is the sign-in's;
- *   · a definitive answer (`signedOut`, `error`, …) — refused, WHATEVER `navigator.onLine` says: a browser that wrongly
- *     reports itself offline must not hide a real refusal behind a card with no password form.
+ *   · the browser knows it is OFFLINE — no answer, whatever the store says (calendar audit B3/O2, 16 Dec 2026). An
+ *     offline "refusal" never came from a server: a member this device has flagged as migrated, whose reset was
+ *     checked in the last six hours, plans NO attempt (silent-sign-in.js → `planSilentAttempt`), so the store ends on
+ *     `signedOut` with nothing sent, and the card asked for a password the sign-in then could not send. A browser that
+ *     wrongly says it is offline is not a dead end either: the card's "Sign in instead" is a tap away, and its own
+ *     tries ask again once `online` fires;
+ *   · a transient failure (`degraded`) — no answer when its code is the connection's (`NO_ANSWER_CODES`); any other
+ *     transient code is the sign-in's;
+ *   · a definitive answer (`signedOut`, `error`, …) while online — refused.
  * @param {{ online: boolean|undefined, authStatus: string, authError?: string|null }} r
  * @returns {'no-answer'|'refused'}
  */
 export function heldLockReason({ online, authStatus, authError = null }) {
+    if (online === false) return 'no-answer';
     if (authStatus === 'initialising' || authStatus === 'resolving') return 'no-answer';
-    if (authStatus === 'degraded') return online === false || NO_ANSWER_CODES.has(authError ?? '') ? 'no-answer' : 'refused';
+    if (authStatus === 'degraded') return NO_ANSWER_CODES.has(authError ?? '') ? 'no-answer' : 'refused';
     return 'refused';
+}
+
+/** The codes that say the NETWORK failed, as against an attempt that is only slow (`auth/timeout`: the auth layer has
+ *  not started yet). `auth/reset-check-unavailable` is the reset check that could not be reached. */
+const NETWORK_CODES = new Set(['auth/network-request-failed', 'auth/reset-check-unavailable']);
+
+/**
+ * WHICH NO ANSWER (calendar audit O3, 16 Dec 2026), for the no-connection card's words. "No connection" is a fact the
+ * card states, so it is said only when it is known: the browser says it is offline, or the attempt failed on the
+ * network. Otherwise the attempt is still out, or timed out waiting — which a slow but WORKING connection also
+ * produces — and the card says "Still connecting". Asked only for a held session `heldLockReason` called no answer.
+ * @param {{ online: boolean|undefined, authStatus: string, authError?: string|null }} r
+ * @returns {'offline'|'waiting'}
+ */
+export function noAnswerKind({ online, authStatus, authError = null }) {
+    if (online === false) return 'offline';
+    return authStatus === 'degraded' && NETWORK_CODES.has(authError ?? '') ? 'offline' : 'waiting';
 }
 
 // There is no second, narrower answer. `decideProvisionalAccess` — a member-scoped paint of this

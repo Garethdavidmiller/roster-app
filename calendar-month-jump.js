@@ -104,7 +104,8 @@ export function initMonthJump({ renderCalendar, announceMonthChange, getAccessTy
         announceMonthChange();
         // renderCalendar() rebuilt the heading the focus restore pointed
         // at — move focus onto the freshly rendered equivalent.
-        /** @type {HTMLElement} */ (document.querySelector('.month-year'))?.focus();
+        // The heading of the month ON SCREEN (the audit's D3): never a parked neighbour's, nor the stored copy's.
+        /** @type {HTMLElement} */ (document.querySelector('#calendarDisplay > .calendar-container:not(.carousel-panel) .month-year'))?.focus();
     });
 
     btnCancel?.addEventListener('click', () => picker.close());

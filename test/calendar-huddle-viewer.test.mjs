@@ -54,10 +54,15 @@ let resolveOpen = () => ({ url: 'https://firebasestorage.googleapis.com/v0/b/x/o
 /** @type {Array<() => void>} */ let pendingFinishes = [];
 /** When true, a close FADES: its finisher waits in `pendingFinishes` until the test runs it. */
 let fadeCloses = false;
+/** Is the Huddle viewer the topmost overlay? False while the Circular's viewer is open over it (calendar audit T7). */
+let isTop = true;
+/** How many times the viewer handed a close to `dismissOverlay` — each one unlocks body scroll once (T6). */
+let dismissals = 0;
 mock.module('../overlay.js', {
     namedExports: {
-        lockBodyScroll() {}, _pushOverlayState() {}, trapFocus() {}, _isTopOverlay: () => true,
+        lockBodyScroll() {}, _pushOverlayState() {}, trapFocus() {}, _isTopOverlay: () => isTop,
         dismissOverlay: (/** @type {any} */ el, /** @type {any} */ opts) => {
+            dismissals++;
             el.classList.remove('open');
             let done = false;
             const finish = () => { if (done) return; done = true; el.classList.remove('visible'); opts?.afterClose?.(); };
@@ -74,6 +79,13 @@ mock.module('../overlay.js', {
 /** @type {any[][]} */ let opens = [];
 mock.module('../usage-reporter.js', { namedExports: { recordOpen: (/** @type {any[]} */ ...a) => { opens.push(a); } } });
 mock.module('../session.js', { namedExports: { getSession: () => null } });
+/** Every date the viewer handed the ☰ menu (doc-dates.js), as [kind, date] (calendar audit T8). @type {any[][]} */
+let docDates = [];
+mock.module('../doc-dates.js', { namedExports: {
+    recordDocDate: (/** @type {any[]} */ ...a) => { docDates.push(a); },
+    recordHuddleForm() {},
+    huddleForDate: (/** @type {any} */ date) => date ?? null,
+} });
 // THE SANITISER, faked as the identity so the body shows WHICH Huddle was drawn. Its dynamic import is
 // still a real one, so it supplies the asynchronous gap the real first load of DOMPurify has — the gap
 // every race in the inline-render block below is about. It records the options it was handed.
@@ -124,6 +136,9 @@ function el() {
         append(/** @type {any[]} */ ...parts) { this._kids.push(...parts); },
         appendChild(/** @type {any} */ c) { this._kids.push(c); return c; },
         setAttribute(/** @type {string} */ k, /** @type {string} */ v) { this._attrs[k] = String(v); },
+        // As a browser does: taking `tabindex` off a div leaves it out of the Tab order (-1).
+        removeAttribute(/** @type {string} */ k) { delete this._attrs[k]; if (k === 'tabindex') this.tabIndex = -1; },
+        querySelector(/** @type {string} */ sel) { return (this._q[sel] ?? [])[0] ?? null; },
         querySelectorAll(/** @type {string} */ sel) { return this._q[sel] ?? []; },
         focus() {},
     };
@@ -191,7 +206,7 @@ const huddle = (/** @type {string} */ n) => ({ storageUrl: `https://firebasestor
 
 beforeEach(() => {
     listeners = []; historyCalls = []; interceptors = []; pendingFinishes = []; fadeCloses = false;
-    opens = []; sanitizeOptions = [];
+    opens = []; sanitizeOptions = []; isTop = true; dismissals = 0; docDates = [];
     resolveOpen = () => ({ url: 'https://firebasestorage.googleapis.com/v0/b/x/o/huddle.pdf' });
     setupDOM();
 });
@@ -466,10 +481,11 @@ describe('cal-docs-1 · a tap the lock is holding survives the sign-in\'s reload
         setupDOM(); tabStore = kept; listeners = [];
         const second = await freshViewer();
         const gate = makeGate(false);
-        second.initHuddleViewer({ authReady: Promise.resolve(), docAccess: gate });
+        /** @type {(v?: any) => void} */ let decide = () => {};
+        second.initHuddleViewer({ authReady: Promise.resolve(), docAccess: gate, accessDecided: new Promise(r => { decide = r; }) });
         await settle();
         assert.equal(tabStore.has(HELD), false, 'a record is good for one load');
-        gate.set(true);                                          // the sign-in's grant
+        gate.set(true); decide();                                // the sign-in's grant, then the decision — the Calendar's order
         await settle();
         listeners[0].onData(huddle('monday'), false);
         await settle();
@@ -730,6 +746,41 @@ describe('cal-docs-7 · the keyboard can scroll the Huddle', () => {
         assert.equal(wide.tabIndex, 0, 'a wide table the keyboard cannot reach cannot be scrolled');
         assert.equal(wide._attrs.role, 'group');
         assert.equal(fits.tabIndex, -1, 'a table that fits needs no stop of its own');
+    });
+
+    // MEASURED AGAIN ON A CHANGE OF SIZE (calendar audit D8, 16 Dec 2026): measured only at the open, a rotation that made
+    // a table overflow left it out of the keyboard's reach, and one that made it fit kept a stop that scrolled nothing.
+    test('a phone turned under an open Huddle: the table that now overflows becomes a stop, the one that now fits stops being one — and the close ends the watch', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        /** @type {Array<{ cb: Function, watched: any[], ended: boolean }>} */ const observers = [];
+        const g = /** @type {any} */ (globalThis);
+        g.ResizeObserver = class { constructor(/** @type {Function} */ cb) { this.o = { cb, watched: /** @type {any[]} */ ([]), ended: false }; observers.push(this.o); }
+            observe(/** @type {any} */ n) { this.o.watched.push(n); } disconnect() { this.o.ended = true; } };
+        try {
+            const a = el(); a.scrollWidth = 360; a.clientWidth = 360;   // fits upright…
+            const b = el(); b.scrollWidth = 640; b.clientWidth = 360;   // …this one does not
+            const aTable = el(); a._q.table = [aTable];
+            body._q['.huddle-table-wrap'] = [a, b];
+            const { initHuddleViewer } = await freshViewer();
+            initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+            await settle();
+            listeners[0].onData(docx('TABLES'), false);
+            tapHuddle();
+            await sanitised(1);
+            assert.deepEqual([a.tabIndex, b.tabIndex], [-1, 0], 'premise: measured at the open');
+            assert.equal(observers.length, 1);
+            assert.ok(observers[0].watched.includes(a) && observers[0].watched.includes(aTable) && observers[0].watched.includes(b), 'each box and its table watched');
+            a.scrollWidth = 520; b.clientWidth = 700;                  // the phone turns: a now overflows, b now fits
+            observers[0].cb();
+            assert.equal(a.tabIndex, 0, 'a table that now overflows is out of the keyboard\'s reach');
+            assert.equal(a._attrs.role, 'group');
+            assert.equal(b.tabIndex, -1, 'a table that now fits kept a stop that scrolls nothing');
+            assert.equal(b._attrs.role, undefined);
+            closeTap();
+            assert.ok(observers[0].ended, 'the watch outlived the viewer');
+        } finally {
+            delete g.ResizeObserver;
+        }
     });
 
     test('the body that scrolls the plan is a Tab stop in the markup, its ring drawn inside it', () => {
@@ -1004,5 +1055,181 @@ describe('a long unbroken line in a Word Huddle does not drag the plan sideways'
         assert.match(rule, /overflow-wrap:\s*anywhere/, 'a pasted link or row of dashes widened the viewer and it scrolled sideways');
         const cells = css.match(/#huddleViewerBody td, #huddleViewerBody th\s*\{([^}]*)\}/)?.[1] ?? '';
         assert.match(cells, /overflow-wrap:\s*break-word/, 'the cells inherited `anywhere`, which crushes a column to nothing');
+    });
+});
+
+// ── THE CALENDAR AUDIT (16 Dec 2026) ─────────────────────────────────────────────────────────────────
+// B1 and B3 are the two tap bugs; T6–T10 the guards that survived their mutations in every suite.
+
+describe('calendar audit B1 · a COLD tap on a locked Calendar says what unlocks it, at the access decision', () => {
+    test('undecided it waits; decided locked, "Sign in to read the Daily Huddle"; the sign-in then brings the Huddle — counted once', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        window.location.hash = '#huddle';                        // a notification tap cold-opens the page
+        const { initHuddleViewer } = await freshViewer();
+        const gate = makeGate(false);
+        /** @type {(v?: any) => void} */ let decide = () => {};
+        initHuddleViewer({ authReady: Promise.resolve(), docAccess: gate, accessDecided: new Promise(r => { decide = r; }) });
+        await settle();
+        assert.equal(viewer.classList.contains('visible'), false, 'told to sign in before access was decided');
+        decide();                                                // decided: nobody is signed in
+        await settle();
+        assert.ok(viewer.classList.contains('visible'), 'the cold tap was left unanswered behind the sign-in card');
+        assert.ok(body.innerHTML.includes(LOCKED));
+        assert.equal(statusLine.textContent, LOCKED, 'and it is spoken');
+        gate.set(true);                                          // the member signs in
+        await settle();
+        listeners[0].onData(huddle('monday'), false);
+        await settle();
+        assert.ok(body.innerHTML.includes(READY), 'the sign-in did not finish the tap');
+        assert.equal(opens.length, 1, 'counted once');
+    });
+
+    test('decided GRANTED: the locked message never appears, and the Huddle opens', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        window.location.hash = '#huddle';
+        const { initHuddleViewer } = await freshViewer();
+        const gate = makeGate(false);
+        /** @type {(v?: any) => void} */ let decide = () => {};
+        initHuddleViewer({ authReady: Promise.resolve(), docAccess: gate, accessDecided: new Promise(r => { decide = r; }) });
+        await settle();
+        gate.set(true); decide();                                // the member's identity restores
+        await settle();
+        assert.ok(!body.innerHTML.includes(LOCKED), 'a signed-in member was told to sign in');
+        listeners[0].onData(huddle('monday'), false);
+        await settle();
+        assert.ok(body.innerHTML.includes(READY));
+    });
+
+    test('a decision that never comes is not waited on for ever: at its bound the tap is answered', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        window.location.hash = '#huddle';
+        const { initHuddleViewer } = await freshViewer();
+        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(false), accessDecided: new Promise(() => {}) });
+        await settle();
+        assert.equal(viewer.classList.contains('visible'), false);
+        t.mock.timers.tick(8000);
+        await settle();
+        assert.ok(body.innerHTML.includes(LOCKED), 'still silent once the decision\'s bound had passed');
+    });
+
+    test('a COLD tap the reader then repeats on the page is answered once — the decision does not redraw it', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const { initHuddleViewer } = await freshViewer();
+        /** @type {(v?: any) => void} */ let decide = () => {};
+        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(false), accessDecided: new Promise(r => { decide = r; }) });
+        await settle();
+        tapHuddle();                                             // a tap on this load, before the decision
+        assert.ok(body.innerHTML.includes(LOCKED));
+        closeTap();                                              // closed, to reach the sign-in form
+        decide();
+        await settle();
+        assert.equal(viewer.classList.contains('visible'), false, 'the decision re-opened a message the reader had closed');
+    });
+});
+
+describe('calendar audit B3 · a carried tap is for the sign-in\'s reload alone', () => {
+    test('still locked at the decision — a manual reload — it is dropped without a word, and a later sign-in opens nothing', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        tabStore.set(HELD, `${Date.now()}|1`);                    // an earlier load's unload wrote it down
+        const { initHuddleViewer } = await freshViewer();
+        const gate = makeGate(false);
+        /** @type {(v?: any) => void} */ let decide = () => {};
+        initHuddleViewer({ authReady: Promise.resolve(), docAccess: gate, accessDecided: new Promise(r => { decide = r; }) });
+        await settle();
+        decide();                                                // nobody signed in: not the sign-in's reload
+        await settle();
+        assert.equal(viewer.classList.contains('visible'), false, 'met by "Sign in" for a tap made on an earlier load');
+        winListeners.pagehide.forEach(fn => fn());
+        assert.equal(tabStore.has(HELD), false, 'the dropped tap was written down again');
+        gate.set(true);
+        await settle();
+        listeners[0].onData(huddle('monday'), false);
+        await settle();
+        assert.equal(viewer.classList.contains('visible'), false, 'a sign-in long after opened a tap given up');
+        assert.equal(opens.length, 0);
+    });
+});
+
+describe('calendar audit T6–T10 · the guards that survived their mutations', () => {
+    /** Open the viewer on Monday's Huddle, with access. */
+    async function openMonday(/** @type {any} */ t) {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const { initHuddleViewer } = await freshViewer();
+        const gate = makeGate(true);
+        initHuddleViewer({ authReady: Promise.resolve(), docAccess: gate });
+        await settle();
+        listeners[0].onData(huddle('monday'), false);
+        tapHuddle();
+        await settle();
+        assert.ok(body.innerHTML.includes(READY), 'premise: the Huddle is open');
+        return gate;
+    }
+
+    test('T6 · a second ✕ during the close\'s fade does nothing: one lock, one unlock', async (t) => {
+        await openMonday(t);
+        fadeCloses = true;
+        closeTap();
+        closeTap();                                              // the ✕ stays clickable through the fade
+        assert.equal(dismissals, 1, 'body scroll unlocked twice for one lock — the page behind starts scrolling');
+    });
+
+    test('T7 · with the Circular\'s viewer open over it, Escape is not this viewer\'s to answer', async (t) => {
+        await openMonday(t);
+        const escape = () => (docListeners.keydown || []).forEach(fn => fn({ key: 'Escape' }));
+        isTop = false;                                           // the doc viewer is on top
+        escape();
+        assert.ok(viewer.classList.contains('visible'), 'one Escape closed the Huddle underneath the Circular as well');
+        assert.equal(dismissals, 0);
+        isTop = true;
+        escape();
+        assert.equal(viewer.classList.contains('visible'), false, 'premise: on top, Escape closes it');
+    });
+
+    test('T8 · only the SERVER may tell the ☰ menu there is no Huddle — an empty offline cache keeps its date', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const { initHuddleViewer } = await freshViewer();
+        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await settle();
+        listeners[0].onData({ ...huddle('monday'), date: '2026-12-16' }, false);
+        assert.deepEqual(docDates, [['huddle', '2026-12-16']]);
+        listeners[0].onData(null, true);                         // offline: the cache could not say
+        assert.deepEqual(docDates, [['huddle', '2026-12-16']], 'an empty cache wiped the menu\'s Huddle date');
+        listeners[0].onData(null, false);                        // the server says there is none
+        assert.deepEqual(docDates.at(-1), ['huddle', null]);
+    });
+
+    test('T9 · a carried tap keeps its own count: one counted before the reload is not counted again', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        tabStore.set(HELD, `${Date.now()}|0`);                    // already counted on the load that unloaded
+        const { initHuddleViewer } = await freshViewer();
+        const gate = makeGate(false);
+        /** @type {(v?: any) => void} */ let decide = () => {};
+        initHuddleViewer({ authReady: Promise.resolve(), docAccess: gate, accessDecided: new Promise(r => { decide = r; }) });
+        await settle();
+        gate.set(true); decide();
+        await settle();
+        listeners[0].onData(huddle('monday'), false);
+        await settle();
+        assert.ok(body.innerHTML.includes(READY), 'premise: the carried tap finished');
+        assert.equal(opens.length, 0, 'one gesture counted twice across the reload');
+    });
+
+    test('T10 · the lock DROPS the sanitised Huddle: after the next grant it is sanitised again, never served from before', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const { initHuddleViewer } = await freshViewer();
+        const gate = makeGate(true);
+        initHuddleViewer({ authReady: Promise.resolve(), docAccess: gate });
+        await settle();
+        listeners[0].onData(docx('monday'), false);
+        tapHuddle();
+        await sanitised(1);
+        assert.match(body.innerHTML, /HUDDLE-monday/, 'premise: drawn inline');
+        gate.set(false);                                         // locked: what was delivered is dropped
+        gate.set(true);
+        await settle();
+        listeners[1].onData(docx('monday'), false);              // the new grant's own answer, the same file
+        await sanitised(2);
+        assert.equal(sanitizeOptions.length, 2, 'the memo the lock should have dropped was served after it');
+        assert.match(body.innerHTML, /HUDDLE-monday/);
     });
 });

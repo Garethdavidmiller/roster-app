@@ -19,7 +19,7 @@
  * The access kind mirrors the real `getAccessType`: 'none' whenever the one access state has shut.
  * The names are invented.
  */
-import { test, describe, mock, beforeEach } from 'node:test';
+import { test, describe, mock, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -211,7 +211,15 @@ async function answer(rows = []) {
 /** The stored copy, parsed, or null. */
 const storedCopy = () => { const raw = store.get(CALENDAR_SNAPSHOT); return raw ? JSON.parse(raw) : null; };
 
-beforeEach(() => {
+/** Answer every read a test left out, so none holds its 15-second time limit open (panels audit D7: one did, and
+ *  the suite sat idle for it on every run). Answered, not dropped: a dropped read's timer runs on. */
+async function drainReads() {
+    for (const read of reads.splice(0)) read.resolve({ metadata: { fromCache: false }, forEach() {} });
+    await settle();
+}
+
+beforeEach(async () => {
+    await drainReads();
     store.clear();
     reads = [];
     session = { name: PERSON.name };
@@ -627,7 +635,7 @@ describe('the panel reads every day this year\'s allowance holds', async () => {
     // under the figures cleared — and saved it over the copy that held the clerks' figure. A slow read corrected itself
     // when it landed; a failed one never did.
     test('the clerks’ figures could not be read: the code’s figure is said to be unchecked, and the saved copy is not overwritten', async () => {
-        saveLeaveBalance(PERSON.name, THIS_YEAR, { taken: 0, booked: 0, entitlement: 30, breakdown: 'From the clerks’ leave sheet' });
+        saveLeaveBalance(PERSON.name, THIS_YEAR, { taken: 0, booked: 0, entitlement: 30, breakdown: 'From the clerks’ leave sheet', sheetFigure: 30 });
         allowanceFails = Object.assign(new Error('unavailable'), { code: 'unavailable' });
         try {
             openLeavePanel();
@@ -635,7 +643,10 @@ describe('the panel reads every day this year\'s allowance holds', async () => {
             // Review, 1 Dec 2026: the code's 32 was drawn over the clerks' 30 the saved copy held. The saved copy was saved
             // only from a confirmed balance, so its allowance is the clerks' as last checked, and is said to be.
             assert.equal(byId('alLbEntitlement').textContent, '30', 'the code’s figure was drawn over the clerks’ last checked');
-            assert.equal(byId('alLbBreakdown').textContent, 'Allowance 30: from the clerks’ leave sheet');
+            // Panels audit B3 (16 Dec 2026): the saved copy's own footnote, "From the clerks’ leave sheet", claimed the
+            // sheet's figure NOW, under a line saying it could not be checked. As last checked, as the stale path says.
+            assert.equal(byId('alLbBreakdown').textContent, 'Allowance 30: from the clerks’ leave sheet when last checked',
+                'the footnote claimed the sheet’s figure now');
             const note = byId('alLbError');
             assert.equal(note.hidden, false, 'a figure not checked now was labelled as checked');
             assert.equal(note.textContent, 'Couldn’t check the clerks’ leave sheet again — allowance when last checked: 30 days');
@@ -684,7 +695,8 @@ describe('the panel reads every day this year\'s allowance holds', async () => {
                 'premise: a read is still out, so the figure is being checked, not given up on');
             release(allowanceSnap());         // the first open's read lands
             await settle();
-            await answer([]);                 // the redraw reads the records again
+            // Panels audit B4: the redraw is from the records already drawn — no second read (it used to read them again).
+            assert.equal(reads.length, 0, 'the late answer read the records a second time');
             assert.equal(byId('alLbEntitlement').textContent, '30');
             assert.equal(note.hidden, true, 'confirmed — the line no longer says it is still checking');
         } finally {
@@ -739,7 +751,7 @@ describe('the panel reads every day this year\'s allowance holds', async () => {
             assert.equal(note.textContent, 'Couldn’t check the clerks’ leave sheet again — allowance when last checked: 30 days',
                 'the line names the figure as last checked, as Admin’s banner does (al-allowance-state.js)');
             // A saved copy OLDER than what this visit read (review, 1 Dec 2026): the visit's figure is the later check.
-            saveLeaveBalance(PERSON.name, THIS_YEAR, { taken: 0, booked: 0, entitlement: 28, breakdown: 'From the clerks’ leave sheet' });
+            saveLeaveBalance(PERSON.name, THIS_YEAR, { taken: 0, booked: 0, entitlement: 28, breakdown: 'From the clerks’ leave sheet', sheetFigure: 28 });
             openLeavePanel();
             await answer([]);
             assert.equal(byId('alLbEntitlement').textContent, '30', 'this visit’s read, never an older saved copy');
@@ -777,4 +789,269 @@ describe('the panel reads every day this year\'s allowance holds', async () => {
 
 test('premise: the year bounds the panel steps within are the calendar\'s own', () => {
     assert.ok(CONFIG.MIN_YEAR < THIS_YEAR && THIS_YEAR < CONFIG.MAX_YEAR, 'this suite assumes today is inside the navigable years');
+});
+
+after(drainReads);
+
+// ── THE PANELS AUDIT (16 Dec 2026) ───────────────────────────────────────────────────────────────────────────────
+// The auditor's repros (cal-audit/panels.md B1, B2, B4), adopted, and a test for each guard the audit found nothing
+// pinned (G1–G8) and for the owner's calls taken (O2, O3).
+
+describe('panels audit B1–B3: the clerks’ figure never holds the Boxing Day day in lieu', async () => {
+    const { isChristmasLeaveDay } = await import('../christmas-leave.js');
+    const { boxingDayLieuIn, entitlementNote } = await import('../al-entitlement.js');
+    const YEAR = 2027;   // Boxing Day 2026 is a Saturday: some week of the main line is due at work
+    /** An invented main-line CEA whose pattern had them at work on Boxing Day 2026. */
+    const worker = Array.from({ length: CONFIG.MAIN_ROSTER_WEEKS }, (_, i) => ({ name: 'A. Person', role: 'CEA', rosterType: 'main', currentWeek: i + 1 }))
+        .find(m => isChristmasLeaveDay(m, new Date(YEAR - 1, 11, 26)));
+    const boxingRow = (/** @type {any} */ m) => ({ memberName: m.name, date: `${YEAR - 1}-12-26`, type: 'shift', value: '06:00-14:00' });
+    const LIEU_WORDS = 'includes 1 day in lieu for working Boxing Day 2026';
+
+    test('premise: the worker earns 2027 one day in lieu, and the year is one the panel opens', () => {
+        assert.ok(worker, 'premise: some week of the main line works Boxing Day 2026');
+        assert.equal(boxingDayLieuIn(worker, YEAR, [boxingRow(worker)]), 1);
+        assert.ok(YEAR <= CONFIG.MAX_YEAR);
+    });
+
+    test('B1 — stale: "allowance when last checked" names the clerks’ 30, as Admin does, not 31 with the day in lieu', async () => {
+        const w = /** @type {any} */ (worker);
+        shown = w; displayYear = YEAR;
+        allowanceRows.push({ memberName: w.name, year: YEAR, allowance: 30, source: 'leave_sheet', fileDigest: 'sha256:x', setBy: 'C. Admin' });
+        try {
+            openLeavePanel();
+            await answer([boxingRow(w)]);
+            assert.equal(byId('alLbEntitlement').textContent, '31', 'premise: 30 from the clerks + 1');
+            // The confirmed copy keeps the clerks' figure apart, so a later open can stand it in without the day in lieu.
+            assert.deepEqual([readLeaveBalance(w.name, YEAR)?.entitlement, readLeaveBalance(w.name, YEAR)?.sheetFigure], [31, 30],
+                'the saved copy does not keep the clerks’ figure apart from the day in lieu');
+            allowanceFails = Object.assign(new Error('unavailable'), { code: 'unavailable' });
+            openLeavePanel();
+            await answer([boxingRow(w)]);
+            assert.equal(byId('alLbError').textContent, 'Couldn’t check the clerks’ leave sheet again — allowance when last checked: 30 days',
+                'the line named the allowance with the day in lieu, which the clerks’ sheet never holds');
+            assert.equal(byId('alLbEntitlement').textContent, '31', 'the day in lieu is still in the allowance drawn');
+            assert.equal(byId('alLbBreakdown').textContent, `Allowance 31: from the clerks’ leave sheet when last checked; ${LIEU_WORDS}`);
+        } finally { allowanceFails = null; allowanceRows.length = 0; clearAllowanceFigures(); }
+    });
+
+    test('B2 — a saved clerks’ figure stands in WITHOUT the day in lieu: a day earned since the save is added, from this read', async () => {
+        const w = /** @type {any} */ (worker);
+        shown = w; displayYear = YEAR;
+        // Saved before Boxing Day was worked: the clerks' 30, confirmed.
+        saveLeaveBalance(w.name, YEAR, { taken: 0, booked: 0, entitlement: 30, breakdown: 'From the clerks’ leave sheet', sheetFigure: 30 });
+        allowanceFails = Object.assign(new Error('unavailable'), { code: 'unavailable' });
+        try {
+            openLeavePanel();
+            await answer([boxingRow(w)]);   // Boxing Day now recorded as worked
+            assert.equal(byId('alLbEntitlement').textContent, '31', 'the day in lieu earned since the save was dropped');
+            assert.equal(byId('alLbRemaining').textContent, '31', 'Remaining was counted from the saved copy’s whole allowance');
+            // B3: as last checked, and the day in lieu in the words the confirmed and stale paths use (`entitlementNote`).
+            assert.equal(byId('alLbBreakdown').textContent, `Allowance 31: from the clerks’ leave sheet when last checked; ${LIEU_WORDS}`);
+            assert.ok(entitlementNote({ member: w, year: YEAR, overrides: [boxingRow(w)], sheetLastChecked: true })?.endsWith(LIEU_WORDS.slice(1)),
+                'the panel’s words for the day in lieu are no longer `entitlementNote`’s');
+            assert.equal(byId('alLbError').textContent, 'Couldn’t check the clerks’ leave sheet again — allowance when last checked: 30 days');
+            // …and the reverse: a worked Boxing Day corrected away since is out of it.
+            openLeavePanel();
+            await answer([]);
+            assert.equal(byId('alLbEntitlement').textContent, '30', 'a day in lieu corrected away was kept');
+            assert.equal(byId('alLbBreakdown').textContent, 'Allowance 30: from the clerks’ leave sheet when last checked');
+        } finally { allowanceFails = null; clearAllowanceFigures(); }
+    });
+
+    test('a copy saved before the clerks’ figure was kept apart never stands in: its whole allowance folds in an old day in lieu', async () => {
+        const w = /** @type {any} */ (worker);
+        shown = w; displayYear = YEAR;
+        saveLeaveBalance(w.name, YEAR, { taken: 0, booked: 0, entitlement: 30, breakdown: 'From the clerks’ leave sheet' });
+        allowanceFails = Object.assign(new Error('unavailable'), { code: 'unavailable' });
+        try {
+            openLeavePanel();
+            await answer([boxingRow(w)]);
+            assert.equal(byId('alLbEntitlement').textContent, '33', 'the code’s 32 and this read’s day in lieu');
+            assert.equal(byId('alLbError').textContent, 'Couldn’t check the allowance on the clerks’ leave sheet');
+        } finally { allowanceFails = null; clearAllowanceFigures(); }
+    });
+});
+
+describe('panels audit B4: a late answer about the clerks’ figures redraws from the records already drawn', () => {
+    test('the exact reported sequence: records land with a new booking, the allowance read lands late — the panel stays on them, reads nothing again', async () => {
+        const { getBaseShift, isWorkedShift } = await import('../roster-data.js');
+        // A worked day from tomorrow on, booked as leave since the saved copy was made; the panel opens on its year.
+        let day = null;
+        for (let d = new Date(), i = 0; i < 40 && !day; i++) {
+            d.setDate(d.getDate() + 1);
+            if (d.getDay() !== 0 && isWorkedShift(getBaseShift(PERSON, d))) day = new Date(d);
+        }
+        assert.ok(day, 'premise: a worked day ahead');
+        displayYear = day.getFullYear();
+        const rows = [{ memberName: PERSON.name, date: formatISO(day), type: 'annual_leave', value: 'AL' }];
+        const want = alPosition({ overrides: rows, member: PERSON, year: displayYear, todayStr: formatISO(new Date()) });
+        assert.equal(want.booked, 1, 'premise: the day is booked leave in the year the panel opens on');
+        saveLeaveBalance(PERSON.name, displayYear, { taken: 0, booked: 0, entitlement: 32, breakdown: null, sheetFigure: 32 });
+        /** @type {any} */ let release = null;
+        allowanceHeldReads.push({ promise: new Promise((resolve) => { release = resolve; }), resolve: () => {}, reject: () => {} });
+        byId('alLightbox').classList.add('open');
+        try {
+            openLeavePanel();
+            // Records land with the new booking; the allowance read is still out (slow, 3s): held as 'checking'.
+            const p = answer(rows);
+            await new Promise(r => setTimeout(r, 3200));
+            await p;
+            assert.equal(byId('alLbBooked').textContent, '1', 'premise: this read’s booking is drawn');
+            assert.equal(byId('alLbError').textContent, 'Checking the allowance on the clerks’ leave sheet…', 'premise: still checking');
+            release(allowanceSnap());   // the allowance read lands late
+            await settle();
+            assert.equal(byId('alLbBooked').textContent, '1', 'the panel went back to the saved copy’s figures');
+            assert.equal(reads.length, 0, 'the records were read a second time');
+            assert.equal(byId('alLbError').hidden, true, 'confirmed — no line under the figures');
+            assert.equal(readLeaveBalance(PERSON.name, displayYear)?.booked, 1, 'the confirmed balance was not saved');
+        } finally {
+            byId('alLightbox').classList.remove('open');
+            allowanceHeldReads.length = 0;
+            clearAllowanceFigures();
+        }
+    });
+});
+
+describe('panels audit: an answer that is no longer wanted draws nothing (G1–G3)', () => {
+    test('G1 — a load still waiting on its allowances when a newer one starts: its answer is dropped', async () => {
+        /** @type {any} */ let release = null;
+        allowanceHeldReads.push({ promise: new Promise((resolve) => { release = resolve; }), resolve: () => {}, reject: () => {} });
+        try {
+            openLeavePanel();                       // A. Person's load: the allowances held out
+            await answer([]);                       // its records land; it now waits on the allowances
+            shown = EXAMPLE;
+            openLeavePanel();                       // Q. Example's load starts: '…' while its records are out
+            assert.equal(byId('alLbEntitlement').textContent, '…', 'premise');
+            release(allowanceSnap());
+            await settle();
+            assert.equal(byId('alLbEntitlement').textContent, '…', 'the superseded load drew A. Person’s figures over Q. Example’s panel');
+            await answer([]);
+            assert.equal(byId('alLbEntitlement').textContent, '32', 'premise: the newer load still draws');
+        } finally { allowanceHeldReads.length = 0; clearAllowanceFigures(); }
+    });
+
+    test('G2 — a superseded read that FAILS paints no dashes and no error over the newer figures', async () => {
+        openLeavePanel();                           // A. Person, no saved copy
+        shown = EXAMPLE;
+        openLeavePanel();
+        const [first, second] = reads.splice(0);
+        second.resolve({ metadata: { fromCache: false }, forEach() {} });
+        await settle();
+        assert.equal(byId('alLbEntitlement').textContent, '32', 'premise: the newer load drew');
+        first.reject(new Error('unavailable'));
+        await settle();
+        assert.equal(byId('alLbEntitlement').textContent, '32', 'the superseded failure painted dashes over the newer figures');
+        assert.equal(byId('alLbError').hidden, true, 'the superseded failure said “couldn’t load” under the newer figures');
+    });
+
+    test('G3 — a late answer landing once the panel has closed redraws nothing', async () => {
+        allowanceRows.push({ memberName: PERSON.name, year: THIS_YEAR, allowance: 30, source: 'leave_sheet', fileDigest: 'sha256:x', setBy: 'C. Admin' });
+        /** @type {any} */ let release = null;
+        allowanceHeldReads.push({ promise: new Promise((resolve) => { release = resolve; }), resolve: () => {}, reject: () => {} });
+        byId('alLightbox').classList.add('open');
+        try {
+            openLeavePanel();                       // the first open's allowances held out
+            allowanceFails = Object.assign(new Error('unavailable'), { code: 'unavailable' });
+            openLeavePanel();                       // the reopen's fail at once: 'checking' while the first is out
+            allowanceFails = null;
+            await answer([]);
+            await answer([]);
+            assert.equal(byId('alLbEntitlement').textContent, '32', 'premise: the code’s figure, unchecked');
+            byId('alLightbox').classList.remove('open');   // the reader closes the panel
+            release(allowanceSnap());
+            await settle();
+            assert.equal(byId('alLbEntitlement').textContent, '32', 'a closed panel was redrawn');
+            assert.equal(readLeaveBalance(PERSON.name, THIS_YEAR), null, 'a closed panel saved a balance');
+        } finally {
+            byId('alLightbox').classList.remove('open');
+            allowanceHeldReads.length = 0;
+            allowanceRows.length = 0;
+            clearAllowanceFigures();
+        }
+    });
+});
+
+describe('panels audit: the panels’ remaining guards (G4–G8)', () => {
+    const cell = (/** @type {Record<string, string>} */ dataset) => ({ dataset: { detailDay: 'Monday 16 November 2026', ...dataset } });
+
+    test('G4 — access lost with the panels up: the leave panel and the day panel each close', () => {
+        closes = [];
+        setCalendarAccess(false);
+        assert.ok(closes.includes('alLightbox'), 'the leave panel stayed open over the lock card');
+        assert.ok(closes.includes('dayDetailLightbox'), 'the day panel stayed open over the lock card');
+    });
+
+    test('G5 — › stops at the calendar’s last year', async () => {
+        displayYear = CONFIG.MAX_YEAR;
+        openLeavePanel();
+        await answer([]);
+        assert.equal(byId('alLbNextYear').getAttribute('aria-disabled'), 'true');
+        byId('alLbNextYear').fire('click');
+        assert.equal(reads.length, 0, '› loaded a year past the calendar’s last');
+        assert.equal(byId('alLbYear').textContent, String(CONFIG.MAX_YEAR));
+    });
+
+    test('G6 — "From the … allowance" only for a four-digit year', () => {
+        openDayDetail(cell({ detailShiftValue: 'AL', detailShiftWords: 'Annual Leave', detailLeaveYear: '2025' }));
+        assert.equal(byId('dayDetailLeaveYear').textContent, 'From the 2025 allowance', 'premise');
+        openDayDetail(cell({ detailShiftValue: 'AL', detailShiftWords: 'Annual Leave', detailLeaveYear: 'last year' }));
+        assert.equal(byId('dayDetailLeaveYear').hidden, true, 'a value that is not a year was drawn as one');
+    });
+
+    test('G8 — the read’s 15-second limit is cleared once the read settles', async () => {
+        const realSet = globalThis.setTimeout, realClear = globalThis.clearTimeout;
+        /** @type {any[]} */ const limits = [];
+        const cleared = new Set();
+        globalThis.setTimeout = /** @type {any} */ ((/** @type {any} */ fn, /** @type {number} */ ms, /** @type {any[]} */ ...a) => {
+            const id = realSet(fn, ms, ...a);
+            if (ms === 15_000) limits.push(id);
+            return id;
+        });
+        globalThis.clearTimeout = /** @type {any} */ ((/** @type {any} */ id) => { cleared.add(id); realClear(id); });
+        try {
+            openLeavePanel();
+            await answer([]);
+        } finally { globalThis.setTimeout = realSet; globalThis.clearTimeout = realClear; }
+        assert.equal(limits.length, 1, 'premise: one read, one limit');
+        assert.ok(cleared.has(limits[0]), 'the limit ran on for 15 seconds after the read settled');
+    });
+
+    test('D6 — the headline is the renderer’s words alone, and "As rostered" its flag alone', () => {
+        openDayDetail(cell({ detailShiftValue: 'RD', detailShiftWords: 'Rest day', detailAsRostered: '1' }));
+        assert.equal(byId('dayDetailShiftWords').textContent, 'Rest day');
+        assert.equal(byId('dayDetailAsRostered').hidden, false);
+        openDayDetail(cell({ detailShiftValue: 'RD', detailShiftWords: 'Rest day' }));
+        assert.equal(byId('dayDetailAsRostered').hidden, true);
+    });
+});
+
+// O3 (owner, 16 Dec 2026): the leave panel's read asks the one access state, as every other override read does
+// (CALENDAR_DATA.md 3). And the ORDER it could break (calendar.md): opened before the grant, then granted with it up.
+describe('panels audit O3: no access, no read — and a grant landing with the panel up loads it', () => {
+    test('opened while access is shut: dashes, no read, no saved copy; granted while it is up: read and drawn', async () => {
+        saveLeaveBalance(PERSON.name, THIS_YEAR, { taken: 4, booked: 5, entitlement: 30, breakdown: null, sheetFigure: 30 });
+        setCalendarAccess(false);
+        byId('alLightbox').classList.add('open');
+        try {
+            openLeavePanel();
+            assert.equal(reads.length, 0, 'the panel read leave with Calendar access shut');
+            assert.equal(byId('alLbEntitlement').textContent, '—', 'a figure was drawn with access shut');
+            setCalendarAccess(true);
+            assert.equal(reads.length, 1, 'the grant left the open panel on its dashes');
+            await answer([]);
+            assert.equal(byId('alLbEntitlement').textContent, '32');
+            // A grant over a Calendar already open (every `true` is a grant) does not read again.
+            setCalendarAccess(true);
+            assert.equal(reads.length, 0, 'a grant that changed nothing read again');
+        } finally { byId('alLightbox').classList.remove('open'); }
+    });
+});
+
+// O2 (owner, 16 Dec 2026: kept): in Team View the panel opens on the month grid's year, not the week's.
+test('panels audit O2: in Team View the leave panel opens on the month grid’s year', async () => {
+    teamViewOn = true;
+    displayYear = THIS_YEAR + 1;
+    openLeavePanel();
+    assert.equal(byId('alLbYear').textContent, String(THIS_YEAR + 1));
+    await answer([]);
 });

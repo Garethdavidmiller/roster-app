@@ -14,7 +14,8 @@
  * Custom Tab over the intact app. A PDF opens by its own URL; a Word (.docx) document would download, so it
  * goes through Microsoft's Office Online viewer (officeViewerUrl), which renders it with images.
  */
-import { createLightbox, registerPopInterceptor, suppressNextPop, whenHistorySettled } from './overlay.js';
+import { createLightbox, registerPopInterceptor } from './overlay.js';
+import { savedCopyNote, takeCarriedTap, carryTapAcrossUnload, consumeHashEntry } from './doc-viewer-common.js';
 import { getLatestCircular, getLatestNewsletter, isSafeStorageUrl, resolveDocumentOpenUrl, fetchSignedDocumentUrl } from './firebase-client.js';
 import { recordOpen } from './usage-reporter.js';
 import { getSession } from './session.js';
@@ -47,25 +48,17 @@ const DOC_AUTH_WAIT_MS = 2000;
 /** Total deadline for the whole open, mirroring the nav-drawer document path's 8s race. */
 const DOC_FETCH_TIMEOUT_MS = 8000;
 
-/** A tap the LOCK was holding when the page unloaded, and how old it may be when the next load reads
- *  it — calendar-huddle-viewer.js has the same pair, and the argument (`HELD_TAP_KEY`). */
+/** A tap the LOCK was holding when the page unloaded (doc-viewer-common.js carries it; the record holds the
+ *  document's key). `myb_held_doc_tap` is read and written only here. */
 const HELD_DOC_KEY = 'myb_held_doc_tap';
-const HELD_DOC_CARRY_MS = 60_000;
 
 /**
- * Take the held document tap this tab's last unload left, if it is recent enough. Read ONCE and
- * removed whatever it says; sessionStorage can throw (iOS private mode), and then nothing is carried.
+ * Take the held document tap this tab's last unload left, if it is recent enough and names a document.
  * @returns {string|null} 'circular' | 'newsletter'
  */
 function _takeHeldDoc() {
-    try {
-        const raw = sessionStorage.getItem(HELD_DOC_KEY);
-        sessionStorage.removeItem(HELD_DOC_KEY);
-        if (!raw) return null;
-        const [at, key] = raw.split('|');
-        const age = Date.now() - Number(at);
-        return age >= 0 && age < HELD_DOC_CARRY_MS && Object.hasOwn(DOCS, key) ? key : null;
-    } catch { return null; }
+    const key = takeCarriedTap(HELD_DOC_KEY);
+    return key !== null && Object.hasOwn(DOCS, key) ? key : null;
 }
 
 /**
@@ -82,17 +75,6 @@ const _keepLatest = (key) => (doc) => {
     else if (key === 'circular') recordDocDate('circular', doc?.date ?? null);
     return doc;
 };
-
-/** The saved-copy pill, in the Huddle viewer's words and class. @returns {HTMLElement} */
-function _savedCopyNote() {
-    const note = document.createElement('div');
-    note.className = 'calendar-stale-note';
-    const words = document.createElement('span');
-    words.setAttribute('role', 'status');
-    words.textContent = 'Saved copy — couldn’t check for changes';
-    note.appendChild(words);
-    return note;
-}
 
 /**
  * `p`, or `ms` from now, whichever comes first. The losing timer is CLEARED once `p` settles — left armed,
@@ -158,6 +140,8 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
      *  settles cannot leave a tap on "Loading…" for good. */
     let _decided = false;
     let _waitingSeq = -1;
+    /** A tap the sign-in's reload carried, while it waits on the decision — see "A CARRIED TAP" below. @type {string|null} */
+    let _carried = null;
     /** @param {{ label: string }} d */
     const lockedText = (d) => `Sign in to read the ${d.label}.`;
 
@@ -210,16 +194,8 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
     // (`finishSignIn`), and the hash was consumed at the tap, so "or sign in" would come back to a Calendar
     // with no document. The held tap is written down as the page unloads and taken back at the foot of this
     // function; calendar-huddle-viewer.js has the same pair.
-    window.addEventListener('pagehide', () => {
-        try {
-            // Only a tap the LOCK holds has a key: a grant, or an open made with access, clears it.
-            if (_pendingKey) sessionStorage.setItem(HELD_DOC_KEY, `${Date.now()}|${_pendingKey}`);
-            else sessionStorage.removeItem(HELD_DOC_KEY);
-        } catch { /* no sessionStorage: the tap is not carried, as before */ }
-    });
-    window.addEventListener('pageshow', (e) => {
-        if (/** @type {PageTransitionEvent} */ (e).persisted) { try { sessionStorage.removeItem(HELD_DOC_KEY); } catch { /* noop */ } }
-    });
+    // Only a tap the LOCK holds has a key: a grant, or an open made with access, clears it.
+    carryTapAcrossUnload(HELD_DOC_KEY, () => _pendingKey);
 
     /** Say a message (no markup) in the status line, and take down any button the body held.
      *  @param {string} text @param {string} cls */
@@ -233,6 +209,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
     async function openDoc(key) {
         const d = DOCS[key];
         if (!d) return;
+        _carried = null;   // any open, the grant's included, is no longer the carried tap waiting on the decision
         const seq = ++_openSeq;
         // The emoji is decoration: the dialog is NAMED by this title (aria-labelledby), and its name
         // is the document's, not "Document" as it was whichever one was open.
@@ -299,9 +276,9 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
                 // A COPY THIS DEVICE COULD NOT CHECK IS LABELLED. Offline, the read answers from this
                 // device's cache, and an older issue came back as "the latest" unlabelled — a "Latest Retail
                 // Circular" notification tapped on a weak signal opened last week's. The Huddle viewer and
-                // the month grid say it in these words and this pill (`_savedCopyNote`,
-                // calendar-huddle-viewer.js; CALENDAR_DATA.md 18).
-                if (doc.fromCache) bodyEl.appendChild(_savedCopyNote());
+                // the month grid say it in these words and this pill (`savedCopyNote`,
+                // doc-viewer-common.js; CALENDAR_DATA.md 18).
+                if (doc.fromCache) bodyEl.appendChild(savedCopyNote());
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = 'doc-open-btn';
@@ -353,18 +330,8 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
     // Back — so a document tap would close whatever was open (the Huddle viewer included) and leave that
     // overlay's entry behind. Claimed here, the tap closes nothing; and the entry it pushed is taken back off
     // once this has the key, not rewritten into a second copy of the page that a Back press would spend doing
-    // nothing. calendar-huddle-viewer.js does the same for `#huddle` (its `_consumeHashEntry` has the argument).
+    // nothing. calendar-huddle-viewer.js does the same for `#huddle`; `consumeHashEntry` (doc-viewer-common.js) has the argument.
     registerPopInterceptor(() => /^#(circular|newsletter)$/.test(window.location.hash));
-    /** @param {() => void} then */
-    function consumeHashEntry(then) {
-        try {
-            history.back();
-            suppressNextPop();   // the echo is ours, not a Back press
-        } catch {
-            history.replaceState(null, '', window.location.pathname + window.location.search);
-        }
-        whenHistorySettled(then);
-    }
 
     // A notification tap deep-links to #circular / #newsletter: a cold open (the page loads on the hash, its
     // own entry, so the hash is rewritten in place) or a hash-only navigation of an open page (the SW
@@ -383,14 +350,26 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
         if (key !== 'circular' && key !== 'newsletter') return;
         consumeHashEntry(() => openDoc(key));
     }
+    // ── A CARRIED TAP IS FOR THE SIGN-IN'S RELOAD ALONE ───────────────────────────────────────────
+    // `pagehide` cannot tell `finishSignIn`'s reload from a manual one, or from leaving and coming back inside the
+    // minute, so the record is written on every unload while the lock holds a tap. What tells them apart is the NEXT
+    // load: after a sign-in it is granted, and the grant opens the document (`onChange`); otherwise it is still locked.
+    // So a carried tap is HELD, not shown, until the decision: granted, it opens; still locked, it is dropped without
+    // a word, and the reader is not met by a "Sign in" message for a tap made on an earlier load (calendar audit B3).
+    // A tap made on THIS load — a cold deep link — is answered as before.
     // The decision settles: a tap still held on "Loading…" (same open, not closed or superseded)
     // now says what unlocks it. A grant got there first through `onChange` and cleared the key.
     _orAfter(accessDecided, DOC_FETCH_TIMEOUT_MS).catch(() => {}).then(() => {
         _decided = true;
+        if (_carried && _pendingKey === _carried && !docAccess.has()) _pendingKey = null;   // not a sign-in's reload
+        _carried = null;
         const d = _pendingKey ? DOCS[_pendingKey] : null;
         if (d && !docAccess.has() && _waitingSeq === _openSeq) showMessage(lockedText(d), 'doc-viewer-empty');
     });
     const held = _takeHeldDoc();
-    if (!handleColdHash() && held) openDoc(held);   // a tap the sign-in's reload carried — a cold deep link again
+    if (!handleColdHash() && held) {
+        if (docAccess.has()) openDoc(held);
+        else { _pendingKey = held; _carried = held; }   // the grant opens it (`onChange`); the decision drops it otherwise
+    }
     window.addEventListener('hashchange', handleHash);
 }

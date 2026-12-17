@@ -68,6 +68,10 @@ export function initCalendarTooltip() {
     place(e);
   });
 
+  // THE POINTER LEAVING THE WINDOW TAKES THE TIP DOWN (the audit's D10): no mouseover follows it there, so the tip of
+  // the last day crossed stayed up at the window's edge. A `mouseout` with nowhere to go (`relatedTarget` null) is it.
+  document.addEventListener('mouseout', e => { if (!e.relatedTarget) tip.hidden = true; });
+
   document.addEventListener('mousemove', e => {
     // Re-resolve the cell under the pointer on every move, not only on mouseover: a month change re-renders
     // the grid under a stationary cursor without firing mouseover, and the tip would show the PREVIOUS month's text.
@@ -98,7 +102,10 @@ export function initCalendarKeyboard({ navigateToPaycalc, openDayDetail }) {
     const focused = /** @type {HTMLElement|null} */ (document.activeElement);
     if (!focused?.classList.contains('calendar-day') || focused.classList.contains('other-month')) return;
 
-    const cells = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('.calendar-day:not(.other-month)')]);
+    // THE FOCUSED DAY'S OWN MONTH (the Calendar audit's D2): a document-wide list also held the months a resting finger
+    // has parked either side, and the stored copy's, so an arrow could step into a month nobody can see.
+    const grid = focused.closest('.calendar-grid') ?? document;
+    const cells = /** @type {HTMLElement[]} */ ([...grid.querySelectorAll('.calendar-day:not(.other-month)')]);
     const idx   = cells.indexOf(focused);
     if (idx === -1) return;
     // THE STORED COPY IS READ, NOT USED. The member's own stored roster can be painted in the lock slot

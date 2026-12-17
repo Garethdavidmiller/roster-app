@@ -83,6 +83,7 @@ export function ownMonthsToStore(name, cache, keys, knowledge) {
  *   currentMemberName: () => string|undefined,
  *   cache: Map<string, any>,
  *   monthKey: (year: number, month: number) => string,
+ *   answeredAt: (key: string) => number|undefined,
  *   buildCalendarContainer: (month: number, year: number, opts: any) => HTMLElement,
  *   markMilestone: (id: 'rosterSnapshot') => void,
  * }} deps
@@ -131,7 +132,16 @@ export function createOwnCopy(deps) {
                 || deps.currentMemberName() !== name) return;
             const months = ownMonthsToStore(/** @type {string} */ (name), deps.cache,
                 ownCopyWindow(new Date(), deps.monthKey), knowledgeOf);
-            saveSnapshotMonths(/** @type {string} */ (name), months);
+            // EACH MONTH IS STAMPED WITH WHEN THE SERVER ANSWERED IT (data audit D4, 16 Dec 2026), not with
+            // this render: a page left in memory for days re-stamped months nobody had re-read, and MAX_AGE_MS
+            // was counted from the last save. A month with no answer time is not kept (calendar-overrides.js →
+            // `monthAnsweredAt`).
+            /** @type {Record<string, number>} */ const stamps = {};
+            for (const key of Object.keys(months)) {
+                const at = deps.answeredAt(key);
+                if (at !== undefined) stamps[key] = at;
+            }
+            saveSnapshotMonths(/** @type {string} */ (name), months, Date.now(), stamps);
         } catch (e) { console.warn('[Calendar] own-roster copy not saved', e); }
     }
 

@@ -181,7 +181,7 @@ roster-app/
 ├── paycalc.html            ← pay calculator (HTML + CSS only)
 ├── calendar-app.js         ← coordinator for index.html: event wiring, the Prev/Next/Today buttons, the access hooks, notification wiring. See also calendar-loading.spec.js, calendar-redraw.test.mjs.
 ├── calendar-state.js       ← display month/year state for index.html (getters/setters + persistViewedMonth). See also calendar-state.test.mjs.
-├── calendar-swipe.js       ← Pointer Events swipe carousel for index.html: initSwipeHandler, isSwipeCooldown. See also calendar-swipe-redraw.spec.js.
+├── calendar-swipe.js       ← Pointer Events swipe carousel for index.html: initSwipeHandler, isSwipeCooldown, and a press letting go of a finger not yet swiping (`abandonPendingGesture`). Tested by calendar-swipe.test.mjs; see also calendar-swipe-redraw.spec.js.
 ├── calendar-swipe-hint.js ← the Calendar's one-time swipe hint on a touch screen (`initSwipeHint`, `dismissSwipeHint`). Tested by calendar-swipe-hint.test.mjs; see also calendar-swipe-redraw.spec.js.
 ├── calendar-al-lightbox.js ← the Calendar's annual-leave panel and day-detail panel (`initCalendarLightboxes`), every badge from the grid's own authorities. Tested by calendar-al-lightbox.test.mjs. See also lightbox-transform-parity.test.mjs, day-detail-explains.test.mjs.
 ├── calendar-day-sheet.js ← the tapped day kept above the phone day sheet (`liftDayAboveSheet`), and the sheet's tint from the day tapped (`daySheetKind`). Tested by calendar-day-sheet.test.mjs and satin-day-kind.test.mjs.
@@ -207,6 +207,7 @@ roster-app/
 ├── calendar-huddle-viewer.js    ← the Huddle viewer overlay (`#huddle`), including the per-table scroll boxes. See also calendar-huddle-viewer.test.mjs.
 ├── huddle-table-grid.js ← which Huddle cells are really in COLUMN 1, walking the grid as the browser does. Pure. Tested by huddle-table-grid.test.mjs. See also pages.spec.js.
 ├── calendar-doc-viewer.js  ← the Circular/Newsletter in-app viewer (`#circular` / `#newsletter`), separate from the Huddle viewer. See also calendar-doc-viewer.test.mjs.
+├── doc-viewer-common.js    ← the two document viewers' shared parts: the saved-copy pill, the carried tap, the tap's history step.
 ├── nav-panel.js            ← the shared nav drawer's COORDINATOR: open/close, its one history entry, the delegated click, the Tab trap, sign-out, the reset; wires the five below. See also nav-panel.test.mjs, coordinator-ratchet.test.mjs.
 ├── nav-panel-markup.js     ← the drawer's HTML, drawn from what nav-destinations.js lists. See also nav-panel.test.mjs, firestore-contract-parity.test.mjs.
 ├── nav-drawer-lightboxes.js ← the drawer's info panel and App Notices, and the one lifecycle they share (never createLightbox). See also nav-panel.test.mjs.
@@ -710,6 +711,7 @@ roster-app/
 │   ├── sheet-drag.test.mjs ← every phone sheet: the drag, its wiring, each `.lb-sheet` whole, one breakpoint
 │   ├── drawer-drag.test.mjs ← the drawer's swipe: which moves are its, and the release rule, held equal to the sheets'
 │   ├── calendar-team-onwith.test.mjs ← the "On with" card executed: a section per role, who is listed, in what order, who never is, no past date, and its wait
+│   ├── calendar-team-view.test.mjs ← Team Week View executed: start dates, the years' bounds, escaped names, Home/End
 │   ├── admin-deep-link.test.mjs ← where an admin.html hash lands, and never throwing on a malformed one
 │   ├── admin-shift-rules.test.mjs ← the maximum-length and minimum-rest checks at their boundaries
 │   ├── admin-week-save-flow.test.mjs ← one press of Save through the real handler: the week held still through its waits (--experimental-test-module-mocks)
@@ -767,6 +769,7 @@ roster-app/
 │   ├── overlay-history.test.mjs ← the Android-Back overlay history stack
 │   ├── calendar-state.test.mjs / calendar-member.test.mjs / calendar-overrides.test.mjs ← the Calendar's state, member and override modules, including bounded reads (--experimental-test-module-mocks)
 │   ├── calendar-renderer.test.mjs   ← the Calendar's cells and grid with the roster rules real (--experimental-test-module-mocks), each day's face included
+│   ├── calendar-swipe.test.mjs   ← the month swipe driven through its real pointer handlers (--experimental-test-module-mocks)
 │   ├── calendar-month-head.test.mjs ← the month heading on index.html's own controls: copies in every waiting panel, the real controls in the month on screen
 │   ├── calendar-initial-fetch.test.mjs ← the initial fetch, the sync chip and the two-phase load
 │   ├── calendar-initial-fetch-midload.test.mjs ← back in view while the first load is out: a locked Calendar draws nothing (--experimental-test-module-mocks)
@@ -1182,7 +1185,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `auth-state-core.js` — `AUTH_STATUSES` · `INITIAL_STATE` · `reduceAuthState`
 - `auth-state.js` — `getAuthSnapshot` · `dispatchAuth` · `_resetAuthStateForTest`
 - `calendar-about.js` — `calendarShownLine` · `initCalendarAbout` · `initTeamTips`
-- `calendar-access-core.js` — `noticeAudienceAllows` · `personalActionsAllowed` · `decideAccess` · `heldLockReason`
+- `calendar-access-core.js` — `noticeAudienceAllows` · `personalActionsAllowed` · `decideAccess` · `heldLockReason` · `noAnswerKind`
 - `calendar-access-state.js` — `hasCalendarAccess` · `grantNumber` · `setCalendarAccess` · `onCalendarAccess`
 - `calendar-access.js` — `calendarAccessReady` · `calendarAuthReady` · `_resetPageForTest` · `getAccessType` · `finishSignIn` · `handleAccessLost` · `initCalendarAccess`
 - `calendar-al-lightbox.js` — `initCalendarLightboxes`
@@ -1197,8 +1200,8 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-initial-fetch.js` — `initInitialFetch`
 - `calendar-keyboard.js` — `initCalendarTooltip` · `initCalendarKeyboard` · `initCalendarShortcuts`
 - `calendar-legend.js` — `legendVisibility` · `onDispatcherRosterIn` · `legendShown` · `createLegend`
-- `calendar-lock-cards.js` — `initLockCards` · `hideLockPanel` · `signInInFlight` · `afterSignInSettles` · `dismissSignInForm` · `showSignInPanel` · `SIGN_IN_UNAVAILABLE_LINE` · `NO_CONNECTION_TITLE` · `NO_CONNECTION_LINE` · `STILL_NO_CONNECTION_TITLE` · `STILL_NO_CONNECTION_LINE` · `NO_CONNECTION_RETRY_MS` · `showNoConnectionPanel` · `showMemberPanel`
-- `calendar-lock-slot.js` — `mountLockCard` · `unmountLockCard` · `lockCardId` · `armSkeleton` · `showBootSkeleton` · `setWorkspaceHidden`
+- `calendar-lock-cards.js` — `initLockCards` · `hideLockPanel` · `signInInFlight` · `afterSignInSettles` · `dismissSignInForm` · `showSignInPanel` · `SIGN_IN_UNAVAILABLE_LINE` · `NO_CONNECTION_TITLE` · `NO_CONNECTION_LINE` · `STILL_NO_CONNECTION_TITLE` · `STILL_NO_CONNECTION_LINE` · `STILL_CONNECTING_TITLE` · `STILL_CONNECTING_LINE` · `STILL_CONNECTING_AGAIN_LINE` · `noConnectionWords` · `NO_CONNECTION_RETRY_MS` · `showNoConnectionPanel` · `showMemberPanel`
+- `calendar-lock-slot.js` — `mountLockCard` · `unmountLockCard` · `snapshotInSlot` · `lockCardId` · `armSkeleton` · `showBootSkeleton` · `setWorkspaceHidden`
 - `calendar-member-messages.js` — `staleMemberLine` · `showStaleMemberBanner` · `showFirstRunPrompt`
 - `calendar-member.js` — `takeStaleMemberName` · `getDefaultMemberIndex` · `isFirstRun` · `getSelectedMemberIndex` · `rebaseSelectionOnSignIn` · `_resetSelectionFallbackForTest` · `saveSelectedMember` · `populateTeamMemberDropdown` · `getCurrentMember` · `validateTeamMembers`
 - `calendar-month-head.js` — `ghost` · `fillHeading` · `placeMonthControls` · `nameTheCopy` · `stackNameLines` · `initMonthHeads`
@@ -1206,14 +1209,14 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-month-nav.js` — `monthAtBoundary` · `adminDateFor` · `updateNavButtonState` · `paintEndButton` · `pulseToday` · `announceMonthChange`
 - `calendar-notices.js` — `readNoticeAgain` · `SEASON_NOTICES` · `HISTORY_NOTICES` · `initCalendarNotices`
 - `calendar-notif-prompt.js` — `initNotifPrompt`
-- `calendar-overrides.js` — `SERVED_FROM_CACHE` · `READ_SUPERSEDED` · `rosterOverridesCache` · `hasOverrideAccess` · `setOverrideAccessLostHandler` · `_initialFetchInProgress` · `setInitialFetchInProgress` · `addFetchedMonths` · `clearFetchedMonth` · `releaseStaleMonths` · `oweRecheck` · `monthKey` · `issueReadTicket` · `answerStillWanted` · `_monthSlices` · `fetchOverridesForRange` · `fetchOverridesForRangeFromCache` · `ensureOverridesCached` · `getShiftTypesInMonth`
+- `calendar-overrides.js` — `SERVED_FROM_CACHE` · `READ_SUPERSEDED` · `rosterOverridesCache` · `hasOverrideAccess` · `setOverrideAccessLostHandler` · `_initialFetchInProgress` · `setInitialFetchInProgress` · `addFetchedMonths` · `clearFetchedMonth` · `releaseFirstLoadMonths` · `monthAnsweredAt` · `releaseStaleMonths` · `oweRecheck` · `monthKey` · `issueReadTicket` · `answerStillWanted` · `_monthSlices` · `fetchOverridesForRange` · `fetchOverridesForRangeFromCache` · `ensureOverridesCached` · `getShiftTypesInMonth`
 - `calendar-own-copy.js` — `ownCopyWindow` · `ownMonthsToStore` · `createOwnCopy`
 - `calendar-redraw.js` — `GESTURE_POLL_MS` · `START_STAGES` · `createRedrawScheduler`
-- `calendar-renderer.js` — `changeProvenance` · `dayMarkers` · `weekContext` · `createCalendarHeader` · `dayCellParts` · `dayCellName` · `createDayCell` · `cellFace` · `drawCellFace` · `getSwipeDirection` · `setSnapshotSource` · `monthOnScreen` · `buildCalendarContainer` · `rovingCellFor`
+- `calendar-renderer.js` — `changeProvenance` · `dayMarkers` · `weekContext` · `createCalendarHeader` · `dayCellParts` · `dayCellName` · `createDayCell` · `cellFace` · `drawCellFace` · `getSwipeDirection` · `RENDER_FAILED_WORDS` · `buildRenderErrorPanel` · `setSnapshotSource` · `monthOnScreen` · `buildCalendarContainer` · `rovingCellFor`
 - `calendar-snapshot.js` — `MAX_AGE_MS` · `MONTHS_BEFORE` · `MONTHS_AFTER` · `inWindow` · `clearSnapshot` · `readSnapshot` · `readLeaveBalance` · `saveLeaveBalance` · `sweepRetiredLeaveKeys` · `snapshotMonth` · `saveSnapshotMonths`
 - `calendar-state.js` — `BROWSED_MONTH_KEPT_MS` · `getDisplayMonth` · `getDisplayYear` · `setDisplayMonth` · `setDisplayYear` · `changeDisplay` · `addMonths` · `watchLocalDate` · `persistViewedMonth`
 - `calendar-swipe-hint.js` — `initSwipeHint` · `dismissSwipeHint`
-- `calendar-swipe.js` — `isSwipeCooldown` · `isSwipeGestureActive` · `initSwipeHandler`
+- `calendar-swipe.js` — `isSwipeCooldown` · `isSwipeGestureActive` · `abandonPendingGesture` · `initSwipeHandler`
 - `calendar-team-chrome.js` — `applyTeamViewChrome`
 - `calendar-team-onwith.js` — `dayOf` · `cardDate` · `isPastDay` · `ONWITH_WEEKS_AHEAD` · `lastOfferedDay` · `onWithOffered` · `colleaguesOf` · `rolesInOrder` · `noOverlapWords` · `buildOnWithCard`
 - `calendar-team-view.js` — `initTeamView`
@@ -1230,6 +1233,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `doc-dates.js` — `DOC_DATE_KEYS` · `recordDocDate` · `noteCircularUploaded` · `noteHuddleUploaded` · `HUDDLE_NEXT_DAY_FROM_HOUR` · `HUDDLE_FLOW_UPLOADER` · `huddleForDate` · `docDate` · `HUDDLE_FORM_KEY` · `recordHuddleForm` · `huddleOpensAsFile` · `docDateLabel` · `checkLatestCircular`
 - `doc-retention.js` — `pruneOldDocs`
 - `doc-upload.js` — `isPdfFile` · `isDocxFile` · `initDocUploadCard`
+- `doc-viewer-common.js` — `SAVED_COPY_WORDS` · `savedCopyNote` · `takeCarriedTap` · `carryTapAcrossUnload` · `consumeHashEntry`
 - `document-url.js` — `DOCUMENT_URL_ENDPOINT` · `DOCUMENT_URL_TIMEOUT_MS` · `requestSignedDocumentUrl`
 - `documents-client.js` — `assertFileSignature` · `buildDocumentClient`
 - `drawer-drag.js` — `DRAWER_SLOP_PX` · `drawerGesture` · `drawerDragOutcome` · `wireDrawerDrag`

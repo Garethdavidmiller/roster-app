@@ -149,6 +149,7 @@ test('calendar: over a PAINTED grid the sync chip still shows — it is the only
     await page.addInitScript(() => {
         const d = new Date();
         const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-15`;
+        localStorage.setItem('myb_cal_whole_months', JSON.stringify([iso.slice(0, 7)]));   // read whole on an earlier open
         window.__E2E = Object.assign(window.__E2E || {}, {
             docsDelayMs: 30000,
             cacheDocs: [{ id: 'x', memberName: 'G. Miller', date: iso, type: 'rdw', value: '09:00-17:00' }],
@@ -402,6 +403,7 @@ test('calendar: a boot makes only the performance marks the App Speed card reads
     await page.addInitScript(() => {
         const d = new Date();
         const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-15`;
+        localStorage.setItem('myb_cal_whole_months', JSON.stringify([iso.slice(0, 7)]));   // read whole on an earlier open
         window.__E2E = Object.assign(window.__E2E || {}, {
             authUser: true,
             cacheDocs: [{ id: 'x', memberName: 'G. Miller', date: iso, type: 'rdw', value: '09:00-17:00' }],
@@ -441,6 +443,8 @@ test('calendar: a cached month at startup does not claim it could not check, whi
             id: `c${i}`, memberName: 'G. Miller', date, type: 'annual_leave', value: 'AL', note: '' }));
         w.__E2E.cacheDocs = rows;
         w.__E2E.docs = rows;
+        // …from months this device read whole on an earlier open (a device with no record names none).
+        localStorage.setItem('myb_cal_whole_months', JSON.stringify(['2026-08', '2026-09', '2026-10']));
         w.__E2E.docsDelayMs = 30000;       // the first server read is still out for the whole test
     });
     await page.goto('/');

@@ -25,7 +25,8 @@
  *     a month known (`noteKnowledge`), so nothing that decides access or counts leave can see it.
  *   IT DIES WITH THE SESSION. `clearSession()` deletes it (every sign-out goes through there), and
  *     so does a failed, refused, lost or not-`named` grant, and a member mismatch.
- *   IT AGES OUT. A month older than MAX_AGE_MS is dropped on read; an empty copy is deleted.
+ *   IT AGES OUT. A month older than MAX_AGE_MS is dropped on read; an empty copy is deleted. Its age is
+ *     the SERVER's answer's, not the save's: the page hands in when each month was answered (`stamps`).
  *   IT IS BOUNDED. Only months near today are kept (MONTHS_BEFORE / MONTHS_AFTER), so it cannot grow
  *     into a history of somebody's leave.
  *
@@ -54,8 +55,9 @@ export const MAX_AGE_MS = 14 * 86_400_000;
 /** The window kept around today, in months. */
 export const MONTHS_BEFORE = 1;
 export const MONTHS_AFTER  = 3;
-/** A month whose content has not changed is still re-stamped after this long, so it does not age out
- *  while the member keeps opening the app. */
+/** A month whose content has not changed is re-stamped once a NEWER answer is this much newer than the
+ *  stored one, so it does not age out while the member keeps opening the app — and is not rewritten on
+ *  every render between. */
 const RESTAMP_AFTER_MS = 86_400_000;
 
 /** The leave years kept either side of today's: the panel steps a year at a time, and the year
@@ -212,27 +214,35 @@ export function snapshotMonth(memberName, year, month, now = Date.now()) {
  * @param {string} memberName
  * @param {Record<string, any[]>} months
  * @param {number} [now]
+ * @param {Record<string, number>} [stamps]  when the SERVER answered each month — its `savedAt`, which
+ *   MAX_AGE_MS is counted from. Given, a month without one is not kept; a stamp after `now` is taken as
+ *   `now`. Omitted, every month is stamped `now`.
  */
-export function saveSnapshotMonths(memberName, months, now = Date.now()) {
+export function saveSnapshotMonths(memberName, months, now = Date.now(), stamps) {
     if (!memberName) return;
     const prior = load();
     /** @type {Snapshot} */
     const next = { v: SNAPSHOT_VERSION, member: memberName, months: {} };
     if (prior && prior.member === memberName) {
         for (const [key, m] of Object.entries(prior.months)) if (inWindow(key, now)) next.months[key] = m;
-        // The member's leave balance rides along untouched (the header) — this write is about months.
-        if (prior.leave) next.leave = prior.leave;
+        // The member's leave balance rides along — this write is about months — though only what is still
+        // fresh and in bounds: an aged-out balance kept an otherwise empty copy written (data audit T6).
+        const leave = keptLeave(prior, now);
+        if (Object.keys(leave).length) next.leave = leave;
     }
     let changed = !prior || prior.member !== memberName;
     for (const [key, records] of Object.entries(months)) {
         if (!inWindow(key, now)) continue;
+        const stamp = stamps ? stamps[key] : now;
+        if (typeof stamp !== 'number') continue;
+        const savedAt = Math.min(stamp, now);
         /** @type {Record<string, SnapshotRecord>} */
         const days = {};
         for (const r of records) if (r && r.memberName === memberName && typeof r.date === 'string') days[r.date] = trim(r);
         const old = next.months[key];
         const same = old && JSON.stringify(old.days) === JSON.stringify(days);
-        if (same && now - old.savedAt < RESTAMP_AFTER_MS) continue;
-        next.months[key] = { savedAt: now, days };
+        if (same && savedAt - old.savedAt < RESTAMP_AFTER_MS) continue;
+        next.months[key] = { savedAt, days };
         changed = true;
     }
     // Nothing left in the window, and no balance either: no copy at all, rather than an empty one.

@@ -9,7 +9,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { teamMembers, getBaseShift } from '../roster-data.js';
-import { seedMember, seedCalendarMember, seedMemberSession } from './helpers.js';
+import { seedMember, seedCalendarMember, seedMemberSession, scaleText } from './helpers.js';
 import { entitlementFor, entitlementNote } from '../al-entitlement.js';
 import { setAllowanceFigures, clearAllowanceFigures } from '../al-allowance-figures.js';
 
@@ -52,6 +52,40 @@ test('calendar: the leave panel\'s labels are sentence case, untracked, and fit 
         expect(got.over, `the four figures fit the panel at ${width}px`).toBe(false);
     }
 });
+
+// …AND UNDER LARGER TEXT, NO FIGURE IS CUT (the Calendar drawing audit, 16 Dec 2026: D1). The four cells refused to shrink
+// below their content, so the row grew wider than the card and the card clipped the last: "Allowance" at 320px from 1.3×,
+// and at 1.5× the allowance "32" read "3". Now the row is four across where it fits and two by two where it does not
+// (index-panels.css → .al-lb-stats). Every label and figure is measured against the row that clips it, and the shape is
+// held: four on one line at the normal size, two by two where the audit measured the cut.
+for (const [width, k, rows] of [[320, 1, 1], [375, 1.3, 1], [320, 1.3, 2], [360, 1.5, 2], [375, 1.5, 2], [412, 2, 2], [320, 2, 2]]) {
+    test(`calendar: the leave panel's four figures are whole at ${width}px under ${k}× text, ${rows === 1 ? 'four across' : 'two by two'}`, async ({ page }) => {
+        await seedMemberSession(page, 'G. Miller');
+        await page.clock.setFixedTime(new Date('2026-10-02T09:00:00Z'));
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/');
+        await expect(page.locator('.calendar-day').first()).toBeVisible();
+        await page.locator('#alBtn').click();
+        await expect(page.locator('#alLightboxContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+        await expect(page.locator('.al-lb-stats')).not.toHaveClass(/is-pending/);
+        if (k !== 1) await scaleText(page, k);
+        const got = await page.locator('.al-lb-stats').evaluate(row => {
+            const box = row.getBoundingClientRect();
+            const cut = [...row.querySelectorAll('.al-lb-lbl, .al-lb-val')].map(el => {
+                const range = document.createRange();
+                range.selectNodeContents(el);
+                const r = range.getBoundingClientRect();
+                return { text: el.textContent, out: Math.max(box.left - r.left, r.right - box.right, box.top - r.top, r.bottom - box.bottom) };
+            }).filter(t => t.out > 0.5).map(t => t.text);
+            /** @type {Record<number, number>} */
+            const perRow = {};
+            for (const c of row.querySelectorAll('.al-lb-stat')) { const t = Math.round(c.getBoundingClientRect().top); perRow[t] = (perRow[t] || 0) + 1; }
+            return { cut, shape: Object.keys(perRow).sort((a, b) => +a - +b).map(t => perRow[+t]) };
+        });
+        expect(got.cut, 'a label or figure the card cuts').toEqual([]);
+        expect(got.shape, 'four across, or two by two — never three and one').toEqual(rows === 1 ? [4] : [2, 2]);
+    });
+}
 
 // IN SATIN (the Calendar's only design since 2.11) the two panels are one white surface, wider than a phone as on it:
 // the previous design's navy leave sheet over the glass day panel went with it. Held: both stand on the page's surface,

@@ -17,6 +17,12 @@
  * rule written once (find the host, tear the previous panel down, build a section, remember it), and
  * `unmountLockCard` is the only teardown, so the skeleton's timer can never orphan a panel it did not build.
  *
+ * ── ONE EXCEPTION, AND IT IS NOT A CARD: THE MEMBER'S STORED ROSTER UNDER "NO CONNECTION" ─────────
+ * The no-connection card asks to KEEP the member's own stored roster (`keepSnapshot`; calendar audit O1, 16 Dec
+ * 2026): no answer is not a refusal, and the labelled copy is what a member on a train can still use. The copy is
+ * not taken down; it becomes the card's COMPANION, placed after it, and it goes when the card goes — every teardown
+ * is still `unmountLockCard`, and still one card. Any other card replaces both.
+ *
  * ── THE HOST FALLS BACK TO <body> ON PURPOSE ────────────────────────────────────────────────────
  * `.container` should always be there, but the cost of it being absent is not "the card is misplaced" — it is
  * a navy page with no card, no calendar and no way forward, on the app's front door. A misplaced card is
@@ -29,18 +35,32 @@ import { speakAfterMount } from './status-text.js';
 
 /** @type {HTMLElement|null} */
 let _panel = null;
+/** The member's stored roster kept under the card in `_panel` (`keepSnapshot`), or null. @type {HTMLElement|null} */
+let _companion = null;
+/** What the card in `_panel` set going (its timers and listeners), stopped as it is taken down. @type {(() => void)|null} */
+let _onUnmount = null;
 /** @type {ReturnType<typeof setTimeout>|null} */
 let _skeletonTimer = null;
 
+/** The stored roster's id in the slot (calendar-own-copy.js mounts it). */
+const SNAPSHOT_ID = 'calendarSnapshot';
+
 /**
  * Put a card in the slot, replacing whatever is there.
- * @param {{ id?: string, className?: string, html?: string, labelledBy?: string }} [spec]
+ * @param {{ id?: string, className?: string, html?: string, labelledBy?: string, keepSnapshot?: boolean, onUnmount?: () => void }} [spec]
+ *   keepSnapshot — keep the member's stored roster, if it is up, UNDER this card (header) instead of replacing it.
+ *   onUnmount — run when this card is taken down, by whichever card or grant replaces it: a card's own timers go
+ *   WITH it, not at their next tick (a 60 s retry outlived the card by up to a minute).
  * @returns {HTMLElement|null} the mounted section, or null when the page has no host at all
  */
-export function mountLockCard({ id = 'calendarLock', className = 'cal-lock', html = '', labelledBy = '' } = {}) {
+export function mountLockCard({ id = 'calendarLock', className = 'cal-lock', html = '', labelledBy = '', keepSnapshot = false, onUnmount } = {}) {
+    // The stored roster, kept only where the card asks for it — from the slot itself, or from under the card before.
+    const kept = keepSnapshot ? (_panel?.id === SNAPSHOT_ID ? _panel : _companion) : null;
+    if (kept && _panel === kept) _panel = null;
+    if (kept) _companion = null;
     unmountLockCard();   // replace, never stack
     const host = document.querySelector('.container') || document.body;
-    if (!host) return null;
+    if (!host) { kept?.remove(); return null; }
     const panel = document.createElement('section');
     panel.id = id;
     panel.className = className;
@@ -48,13 +68,23 @@ export function mountLockCard({ id = 'calendarLock', className = 'cal-lock', htm
     if (html) panel.innerHTML = html;
     host.appendChild(panel);
     _panel = panel;
+    _onUnmount = onUnmount ?? null;
+    // After the card, so the card is read first and the roster is "under" it. appendChild MOVES a node already there.
+    if (kept) { host.appendChild(kept); _companion = kept; }
     return panel;
 }
 
-/** Take whatever is in the slot off the page, and disarm a pending skeleton. */
+/** Take whatever is in the slot off the page — the card and any roster kept under it — and disarm a pending skeleton. */
 export function unmountLockCard() {
+    if (_onUnmount) { const fn = _onUnmount; _onUnmount = null; try { fn(); } catch (e) { console.error('[calendar-lock-slot] a card failed to stop', e); } }
     if (_panel) { _panel.remove(); _panel = null; }
+    if (_companion) { _companion.remove(); _companion = null; }
     if (_skeletonTimer) { clearTimeout(_skeletonTimer); _skeletonTimer = null; }
+}
+
+/** Is the member's stored roster on screen in the slot — in it, or kept under a card? */
+export function snapshotInSlot() {
+    return _panel?.id === SNAPSHOT_ID || _companion !== null;
 }
 
 /** The id of the card currently in the slot, or null. Lets the decision ask "is the skeleton up?"
@@ -91,7 +121,7 @@ export function armSkeleton(ms) {
 export function showBootSkeleton() {
     // The member's own stored roster is a better answer to "working" than an empty shape, and it is
     // already up when it exists — the skeleton never replaces it.
-    if (lockCardId() === 'calendarSnapshot') return;
+    if (snapshotInSlot()) return;
     // The controls card, then the calendar card: month bar, day-name row and 42 cells — six weeks, the calendar's
     // own worst case. The CSS measurements are the REAL page's, taken from a rendered calendar at four sizes
     // (index.css → "The boot skeleton"), so the swap is a fill-in, not a re-layout. `aria-hidden` because it is scenery: the

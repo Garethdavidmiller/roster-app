@@ -29,7 +29,7 @@ let _hasAccess        = true;   // whether override reads are permitted right no
 const READ_SUPERSEDED = 'read-superseded';
 let _progressHistory  = [];   // calls to setInitialFetchInProgress
 let _addMonthsHistory = [];   // calls to addFetchedMonths
-let _clearMonthsHistory = []; // calls to clearFetchedMonth
+let _clearMonthsHistory = []; // the months releaseFirstLoadMonths released
 let _fakeFetchInProgress = false;
 let _cacheFetchImpl   = () => Promise.resolve(false);   // phase 1: local-cache paint
 let _releaseImpl      = () => [];   // releaseStaleMonths — which months the return-to-page released
@@ -40,7 +40,7 @@ mock.module('../calendar-overrides.js', {
         _initialFetchInProgress:    false,
         setInitialFetchInProgress(v) { _progressHistory.push(v); _fakeFetchInProgress = v; },
         addFetchedMonths(keys)       { _addMonthsHistory.push([...keys]); },
-        clearFetchedMonth(key)       { _clearMonthsHistory.push(key); },
+        releaseFirstLoadMonths(keys) { _clearMonthsHistory.push(...keys); },
         releaseStaleMonths:          (...args) => _releaseImpl(...args),
         oweRecheck(keys)             { _owedHistory.push([...keys]); },
         monthKey:                    (y, m) => `${y}-${String(m + 1).padStart(2, '0')}`,
@@ -295,7 +295,9 @@ describe('the boot read asks for exactly the three months it claims', () => {
             held.forEach(release => release());
             await flushAsync();
             for (const key of months) assert.equal(knowledgeOf(key), 'authoritative', `${key} once every read has landed`);
-            assert.equal(renders, 2, 'and the page is drawn again with all three');
+            // Today's month; the first neighbour to land (each is drawn as it lands — data audit D2); and the
+            // success render, which follows the last.
+            assert.equal(renders, 3, 'and the page is drawn again with all three');
         } finally { resetKnowledge(); }
     });
 
@@ -313,6 +315,111 @@ describe('the boot read asks for exactly the three months it claims', () => {
         await flushAsync();
         // The boot read stops at the first refusal (today's month); the retry reads the window whole.
         assert.deepEqual(reads, [monthReads(BOOT_WINDOWS[1].months)[0], range], 'the boot read, then the retry, over the same three months');
+    });
+});
+
+// ── THE MONTHS EITHER SIDE, EACH ON ITS OWN (data audit D1–D3, 16 Dec 2026) ──────────────────────
+//
+// The today-first split (11 Dec 2026) read today's month, then its neighbours with `Promise.all`, and
+// treated the three as one attempt. Three orders it met that the one-window read never had, each
+// reproduced by the audit (cal-audit/data-work hang.test.mjs, tests 1–3) and adopted here as the
+// behaviour the Calendar must keep.
+describe('the months either side of today, each on its own', () => {
+    const { today, months } = BOOT_WINDOWS[0];   // June · July (today) · August 2026
+    const [LAST, TODAYS, NEXT] = months;
+
+    test('D1: today lands, the neighbours hang past the deadline — the chip stays, the one retry left', async (t) => {
+        t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: today });
+        resetKnowledge();
+        setDisplayMonth(6); setDisplayYear(2026);
+        _fetchImpl = (/** @type {string} */ from) => from === `${TODAYS}-01` ? Promise.resolve() : new Promise(() => {});
+        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { rebuildHeader(); } });
+        await flushAsync();
+        assert.equal(knowledgeOf(TODAYS), 'authoritative', 'premise: today\'s month landed');
+        t.mock.timers.tick(10_000);   // SYNC_TIMEOUT_MS
+        await flushAsync();
+        assert.equal(_fakeFetchInProgress, true, 'premise: the first load is still out — no panel Try again, no month read');
+        assert.ok(getSyncChip()?._classes.has('sync-chip-error'),
+            'the chip was withdrawn because today\'s month is current, though the first load is still out');
+        // The member swipes to August: its failure panel has no Try again while the first load is out.
+        setDisplayMonth(7);
+        rebuildHeader();
+        await flushAsync();
+        assert.equal(knowledgeOf(NEXT), 'error', 'premise: August is drawn as the failure panel');
+        assert.ok(getSyncChip()?._classes.has('sync-chip-error'), 'nothing on screen could retry August');
+    });
+
+    test('D2: last month fails, next month answers — next month is recorded as answered, not failed', async (t) => {
+        t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: today });
+        resetKnowledge();
+        setDisplayMonth(6); setDisplayYear(2026);
+        _fetchImpl = (/** @type {string} */ from) => from === `${LAST}-01` ? Promise.reject(new Error('unavailable')) : Promise.resolve();
+        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { rebuildHeader(); } });
+        await flushAsync(20);
+        assert.equal(knowledgeOf(NEXT), 'authoritative', 'August answered, yet was drawn as the failure panel');
+        assert.equal(knowledgeOf(LAST), 'error', 'June failed, and says so');
+        assert.deepEqual(_clearMonthsHistory, [LAST], 'only the month that failed is handed back for a read');
+        assert.deepEqual(_owedHistory, [[LAST]], 'and only it is owed a re-check');
+    });
+
+    test('…and the other order: next month fails while last month answers', async (t) => {
+        t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: today });
+        resetKnowledge();
+        _fetchImpl = (/** @type {string} */ from) => from === `${NEXT}-01` ? Promise.reject(new Error('unavailable')) : Promise.resolve();
+        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        await flushAsync(20);
+        assert.deepEqual([knowledgeOf(LAST), knowledgeOf(TODAYS), knowledgeOf(NEXT)], ['authoritative', 'authoritative', 'error']);
+        assert.deepEqual(_clearMonthsHistory, [NEXT]);
+    });
+
+    test('D3: a neighbour\'s failure does not hand today\'s month — read seconds ago — back for another read', async (t) => {
+        t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: today });
+        resetKnowledge();
+        setDisplayMonth(6); setDisplayYear(2026);
+        _fetchImpl = (/** @type {string} */ from) => from === `${TODAYS}-01` ? Promise.resolve() : Promise.reject(new Error('unavailable'));
+        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { rebuildHeader(); } });
+        await flushAsync(20);
+        assert.ok(!_clearMonthsHistory.includes(TODAYS), 'today\'s month was released for a second read');
+        assert.ok(!_owedHistory.flat().includes(TODAYS), 'today\'s month was owed a re-check');
+        assert.deepEqual([..._clearMonthsHistory].sort(), [LAST, NEXT], 'the two that failed are released');
+        assert.equal(knowledgeOf(TODAYS), 'authoritative');
+        // The first load has ended, and the month on screen is current: cal-data-5 withdraws the chip there.
+        assert.equal(_fakeFetchInProgress, false, 'premise: the first load has ended');
+        assert.equal(getSyncChip(), null, 'the chip above a month the server has answered');
+    });
+
+    test('a failed RETRY releases only what the server has not answered, too', async (t) => {
+        t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: today });
+        resetKnowledge();
+        _fetchImpl = (/** @type {string} */ from) => from === `${TODAYS}-01` ? Promise.resolve() : Promise.reject(new Error('unavailable'));
+        setDisplayMonth(7); setDisplayYear(2026);   // on August, so the chip stays to be pressed
+        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        await flushAsync(20);
+        const chip = getSyncChip();
+        assert.ok(chip?._classes.has('sync-chip-error'), 'premise: the retry is offered');
+        _clearMonthsHistory = []; _owedHistory = [];
+        _fetchImpl = () => Promise.reject(new Error('unavailable'));
+        chip._fire('click');
+        await flushAsync(20);
+        assert.deepEqual([..._clearMonthsHistory].sort(), [LAST, NEXT], 'the retry\'s failure handed today\'s month back');
+        assert.ok(!_owedHistory.flat().includes(TODAYS));
+    });
+
+    test('a neighbour that lands first is drawn as it lands — the month on screen can be a neighbour', async (t) => {
+        t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: today });
+        resetKnowledge();
+        /** @type {Record<string, () => void>} */ const held = {};
+        _fetchImpl = (/** @type {string} */ from) => from === `${TODAYS}-01` ? Promise.resolve()
+            : new Promise(r => { held[from.slice(0, 7)] = () => r(undefined); });
+        let renders = 0;
+        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { renders++; } });
+        await flushAsync();
+        assert.equal(renders, 1, 'premise: today\'s month drawn');
+        held[NEXT](); await flushAsync();
+        assert.equal(knowledgeOf(NEXT), 'authoritative', 'next month is recorded the moment it lands');
+        assert.equal(renders, 2, 'and drawn — it waited for last month\'s read');
+        held[LAST](); await flushAsync();
+        assert.equal(renders, 3, 'the success render follows the last, which draws nothing of its own');
     });
 });
 
@@ -1300,6 +1407,32 @@ describe('visibilitychange', () => {
         }
     });
 
+    // A RETURN IS NOT A FIRST LOAD (data audit T7, 16 Dec 2026). The page wires `renderCalendar` to its
+    // first-load repaint, which also times the ready metric, so every ten-minute re-check and every return to
+    // the page was logged as a first load. They go through `repaint`, the page's background repaint.
+    test('a return, the ten-minute check and a Back restore repaint through `repaint`, never the first load\'s callback', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+        /** @type {Record<string, Function[]>} */
+        const winListeners = {};
+        /** @type {any} */ (global).addEventListener = (/** @type {string} */ evt, /** @type {Function} */ fn) => { (winListeners[evt] ??= []).push(fn); };
+        try {
+            let firstLoad = 0, background = 0;
+            initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { firstLoad++; }, repaint: () => { background++; } });
+            await flushAsync();
+            const settled = firstLoad;
+            _releaseImpl = () => ['2026-10'];
+            global.document.hidden = false;
+            _docListeners['visibilitychange'].at(-1)?.();
+            winListeners.pageshow.forEach(fn => fn({ persisted: true }));
+            t.mock.timers.tick(10 * 60_000);
+            assert.equal(background, 3, 'each of the three repainted the page');
+            assert.equal(firstLoad, settled, 'a return was drawn as a first load');
+        } finally {
+            delete (/** @type {any} */ (global)).addEventListener;
+            _releaseImpl = () => [];
+        }
+    });
+
     test('…but not while hidden, nor on a Calendar that has lost its access', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
         let renders = 0;
@@ -1497,7 +1630,7 @@ describe('E1 — auth must not gate the cache paint', () => {
 // chip inside it. But the header does not exist during FIRST RUN or in TEAM VIEW — the module's own
 // comments say so twice, and it is the stated reason the failure path releases the pre-claimed
 // months at all. So the entire visible recovery mechanism is absent in exactly those two states, and
-// `clearFetchedMonth` is the ONLY thing standing between a failed sync and a session that can never
+// the release (`releaseFirstLoadMonths`) is the ONLY thing standing between a failed sync and a session that can never
 // re-fetch those months.
 //
 // That made the most load-bearing line in the module the least tested one: a refactor that moved the

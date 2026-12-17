@@ -26,7 +26,7 @@ export const CARD_TIPS = {
                 heading: 'Moving around',
                 items: [
                     { icon: '↔️', html: 'If the week is wider than your screen, swipe or scroll the table sideways to see all 7 days' },
-                    { icon: '📅', html: 'Select the <strong>arrows</strong> either side of the dates to move between weeks' },   // both designs: Satin draws ‹ ›, today's ← Prev / Next →
+                    { icon: '📅', html: 'Select the <strong>arrows</strong> either side of the dates to move between weeks' },   // Satin's ‹ ›
                     { icon: '👥', html: 'Select <strong>CEA</strong>, <strong>CES</strong> or <strong>Dispatcher</strong> to switch grade (CEA: Customer Experience Ambassador · CES: Customer Experience Supervisor)' },
                     { icon: '📍', html: 'Select <strong>📍</strong>, or <strong>↩ Back to this week</strong> under the dates, to return to the current week' },
                 ],
@@ -34,7 +34,11 @@ export const CARD_TIPS = {
             {
                 heading: 'Who’s on with me',
                 items: [
-                    { icon: '👥', html: '<strong>Who’s on with me</strong> (from a day’s panel, today to three weeks ahead) lists, by grade, colleagues whose shifts overlap yours. <strong>until 15:00</strong> — they leave at 15:00; <strong>from 22:30</strong> — they arrive then; <strong>whole shift</strong> — on for all of yours.' },
+                    // The day's panel offers it for today to three weeks ahead and for Boxing Day however far off (`onWithOffered`),
+                    // for the reader's own day or a colleague's ("Who’s on with Q. Example"), so it is "the shift", not "yours".
+                    // The four forms are the four `togetherWords` says (team-overlap.js); calendar-team-onwith.test.mjs holds
+                    // this line to them (panels audit O1, owner 16 Dec 2026).
+                    { icon: '👥', html: '<strong>Who’s on with me</strong> (from a day’s panel, today to three weeks ahead, and Boxing Day) lists, by grade, colleagues whose shifts overlap the shift. <strong>until 15:00</strong> — they leave at 15:00; <strong>from 22:30</strong> — they arrive then; <strong>10:00–14:00</strong> — they are on for that part of the shift only; <strong>whole shift</strong> — on for all of it.' },
                 ],
             },
             {

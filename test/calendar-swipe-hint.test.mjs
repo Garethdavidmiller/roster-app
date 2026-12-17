@@ -43,3 +43,56 @@ test('opened into Team View: neither shown nor retired until the month view; the
         mock.timers.reset();
     }
 });
+
+// ── The audit's T13 (16 Dec 2026): the module's three other rules, each of which once had no test ──────────────────
+/** A fresh page for one test: the hint hidden, the name picker, the pointer and the stored flag as given. */
+function pageWith({ coarse = true, seen = false } = {}) {
+    store.clear();
+    if (seen) store.set('myb_swipe_hint_seen', '1');
+    classes.clear();
+    hint.style.display = 'none';
+    /** @type {Record<string, Function>} */ const picker = {};
+    globalThis.window = /** @type {any} */ ({ matchMedia: () => ({ matches: coarse }) });
+    globalThis.document = /** @type {any} */ ({
+        getElementById: (/** @type {string} */ id) => (id === 'swipeHint' ? hint
+            : id === 'teamMemberSelect' ? { addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { picker[t] = fn; } } : null),
+        body: { classList: { contains: (/** @type {string} */ c) => classes.has(c) } },
+    });
+    return picker;
+}
+const settle = async () => { await Promise.resolve(); await Promise.resolve(); };
+
+test('a mouse or trackpad never gets the hint: it is a gesture tutorial, for touch only', async () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+        const { initSwipeHint } = await import('../calendar-swipe-hint.js');
+        pageWith({ coarse: false });
+        initSwipeHint({ accessReady: Promise.resolve(), isFirstRun: () => false });
+        await settle();
+        mock.timers.tick(7000);
+        assert.equal(hint.style.display, 'none');
+        assert.equal(store.get('myb_swipe_hint_seen'), undefined, 'and a desktop never retires it for the phone');
+    } finally { mock.timers.reset(); }
+});
+
+test('a first run waits for the name to be picked — the choose-a-name prompt has no month to swipe', async () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+        const { initSwipeHint } = await import('../calendar-swipe-hint.js');
+        const picker = pageWith();
+        initSwipeHint({ accessReady: Promise.resolve(), isFirstRun: () => true });
+        await settle();
+        mock.timers.tick(7000);
+        assert.equal(hint.style.display, 'none', 'not over the prompt');
+        assert.equal(store.get('myb_swipe_hint_seen'), undefined, 'nor retired unseen');
+        picker.change?.();
+        assert.equal(hint.style.display, '', 'shown once a name is picked');
+    } finally { mock.timers.reset(); }
+});
+
+test('a hint never shown is never retired: the first month moved before it appeared writes nothing', async () => {
+    const { dismissSwipeHint } = await import('../calendar-swipe-hint.js');
+    pageWith();
+    dismissSwipeHint();
+    assert.equal(store.get('myb_swipe_hint_seen'), undefined, 'a member who never saw it would never be shown it');
+});

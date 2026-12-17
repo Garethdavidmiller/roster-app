@@ -468,3 +468,16 @@ Pay draw today's link until the rotation is on the roster (`ROADMAP.md`).
 
 What a day COSTS is still read from the record (`consumesEntitlement`); no record was migrated. The leave sheet
 uploader keeps its question (`swapDecisionDates`).
+
+## The Calendar's offline cache survives a sign-out (owner, 16 Dec 2026)
+
+A sign-out deletes the session and the member's own stored copy (`clearSession`, `session.js`), and nothing
+else: the Firestore cache (`persistentLocalCache`, `firebase-client.js`) and the record of months read whole
+(`myb_cal_whole_months`) stay. **The protection for the next person at the device is the access gate**
+(`CALENDAR_DATA.md` 3 — no read, the device's cache included, before Calendar access), not a wipe. Two code
+comments that said "a sign-out clears the cache" were wrong and are corrected. **Weighed and NOT done:**
+clearing the Firestore cache on sign-out (the SDK's clear-persistence call) — the station PCs have a Windows login each (above), so a personal
+phone lent to a colleague is the only shared case, and a wipe would cost every returning member their
+offline first paint. **Reopen:** a shared login or profile, or a second reader of that cache that does not go
+through the gate. With it, the fallback that read a device with NO whole-month record as holding every month
+was retired (data audit O2): such a device now draws "Couldn't check" offline until its first whole read.

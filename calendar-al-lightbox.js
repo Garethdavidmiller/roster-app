@@ -15,7 +15,7 @@
  */
 
 import { createLightbox, followLinkOutOf, whenHistorySettled } from './overlay.js';
-import { onCalendarAccess } from './calendar-access-state.js';
+import { onCalendarAccess, hasCalendarAccess } from './calendar-access-state.js';
 import { getAccessType } from './calendar-access.js';
 import { personalActionsAllowed } from './calendar-access-core.js';
 import { getSession } from './session.js';
@@ -24,7 +24,7 @@ import { getCurrentMember, isFirstRun } from './calendar-member.js';
 import { getDisplayYear } from './calendar-state.js';
 import { db, collection, query, where, getDocs, COLLECTIONS } from './firebase-client.js';
 import { formatISO, paydayForCutoff, parseISODate, CONFIG } from './roster-data.js';
-import { countedAlDates, alPosition, entitlementNote, balanceFace } from './al-entitlement.js';
+import { countedAlDates, alPosition, entitlementNote, balanceFace, boxingDayLieuYear, boxingDayLieuIn } from './al-entitlement.js';
 import { christmasLeaveDates, christmasLeaveLine, boxingDayForAllowance, CHRISTMAS_LEAVE_FROM_YEAR } from './christmas-leave.js';
 import { carryLine } from './leave-year.js';
 import { onWithOffered } from './calendar-team-onwith.js';
@@ -69,6 +69,8 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
   // and see 2027's"). It OPENS on the year the calendar shows, and ‹ › move it without moving the calendar —
   // paging the month grid a whole year to ask about leave would lose the reader's place. Bounded by the
   // calendar's own CONFIG years.
+  // IN TEAM VIEW TOO, IT OPENS ON THE MONTH GRID'S YEAR (panels audit O2, owner 16 Dec 2026: kept), not the year of the
+  // week on screen: a week can straddle two years, so Team View has no one year to give, and ‹ › move it anyway.
   let alYear = getDisplayYear();
 
   /** The earliest year ‹ steps back to: the calendar's own first year, or the member's start year if
@@ -193,24 +195,50 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
   // Generation token: a slow load for member A resolving after the user switched to member B (and
   // reopened) must not overwrite B's figures with A's. Each call takes the next gen; a stale one bails.
   let _alLoadGen = 0;
-  /** What the open panel drew without a checked allowance: whose, the figure, which load drew it, and whether that
-   *  figure is the saved copy's, the clerks' as last checked (`lastChecked`, below).
-   *  @type {{ scope: { name: string }, entitlement: number, gen: number, lastChecked?: boolean }|null} */
+  /** What the open panel drew without a checked allowance: whose, for which year, the records it was drawn from,
+   *  the saved copy it may stand in from, the CLERKS' figure it named (`sheet` — never with a Boxing Day day in lieu,
+   *  below) and whether that figure is the saved copy's, the clerks' as last checked (`lastChecked`). ALWAYS THE NEWEST
+   *  LOAD'S: every load empties it before anything else, and only a load still the newest fills it, so it carries no
+   *  generation of its own (a check of one could never fail — panels audit G3).
+   *  @type {{ scope: { name: string }, member: TeamMember, year: number, overrides: any[], memo: any,
+   *  memoShown: boolean, sheet: number, lastChecked: boolean }|null} */
   let _drawnUnchecked = null;
+
+  /** The line under the figures for a balance drawn without a checked allowance — one expression for the draw and
+   *  the late answer (panels audit D1), so the two cannot name different figures. It names the CLERKS' figure, which
+   *  never holds a Boxing Day day in lieu: Admin's banner says the same of the same state (admin-al-banner.js,
+   *  `boxingDayLieuIn`). @param {NonNullable<typeof _drawnUnchecked>} drawn @param {import('./al-allowance-state.js').AllowanceState} known */
+  const sheetLineFor = (drawn, known) => allowanceSheetLine({ state: drawn.lastChecked && known !== 'checking' ? 'stale' : known,
+    held: drawn.lastChecked || allowanceHeld(drawn.scope), entitlement: drawn.sheet });
+
+  /** The footnote while a saved copy's clerks' figure stands in (panels audit B3): the sheet's figure AS LAST CHECKED —
+   *  the plain "from the clerks' leave sheet" claims it NOW (al-allowance-state.js) — and each Boxing Day day in lieu
+   *  THIS read finds, in `entitlementNote`'s words (al-entitlement.test.mjs pins them there; the panel's suite pins
+   *  that these match). The saved copy's own footnote described the day in lieu as it stood when it was saved.
+   *  @param {TeamMember} member @param {number} year @param {any[]} overrides @returns {string} */
+  function lastCheckedNote(member, year, overrides) {
+    const parts = ['From the clerks’ leave sheet when last checked'];
+    for (const by of [boxingDayForAllowance(year), year]) {
+      if (boxingDayLieuYear(member, by, overrides) !== year) continue;
+      parts.push(`includes 1 day in lieu for working Boxing Day ${by}${by === year ? ', taken on leave after it that December' : ''}`);
+    }
+    return parts.join('; ');
+  }
+
   // ANY read of that member's figures settling says how it ended — this open's, or an earlier open's still out
-  // (al-allowance-state.js keeps both): landed, the panel is drawn again as a confirmed balance; failed, its line
-  // says so, naming a figure an earlier read landed as last checked.
+  // (al-allowance-state.js keeps both): landed, the panel is drawn again as a confirmed balance — FROM THE RECORDS IT
+  // ALREADY DREW (panels audit B4). It used to run the whole load again, which painted the OLDER saved copy over
+  // records it had just drawn and read them a second time; a second read that failed left the panel on that older
+  // copy. Failed, its line says so, naming a figure an earlier read landed as last checked.
   onAllowanceSettled((key) => {
     const drawn = _drawnUnchecked;
-    if (!drawn || scopeKey(drawn.scope) !== key || drawn.gen !== _alLoadGen || !lb?.classList.contains('open')) return;
+    if (!drawn || scopeKey(drawn.scope) !== key || !lb?.classList.contains('open')) return;
     const known = allowanceState(drawn.scope);
-    if (known === 'loaded') { _drawnUnchecked = null; loadALStats({ figuresHeld: true }); return; }
-    noteLine(allowanceSheetLine({ state: drawn.lastChecked && known !== 'checking' ? 'stale' : known,
-      held: drawn.lastChecked || allowanceHeld(drawn.scope), entitlement: drawn.entitlement }));
+    if (known === 'loaded') { _drawnUnchecked = null; drawBalance({ ...drawn, figuresKnown: known }); return; }
+    noteLine(sheetLineFor(drawn, known));
   });
-  /** @param {{ figuresHeld?: boolean }} [opts] `figuresHeld`: the member's stored allowances have just been read
-   *  (a late answer redrawing the panel), so they are not read again */
-  async function loadALStats({ figuresHeld = false } = {}) {
+
+  async function loadALStats() {
     const myGen   = ++_alLoadGen;
     _drawnUnchecked = null;
     // A FIRST RUN IS NOBODY'S LEAVE: the selector falls back to a default member nobody
@@ -234,7 +262,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     // inside a modal, the moment ‹ reaches the first year. stepALYear is the no-op, as #prevMonth's is.
     prevYearBtn?.setAttribute('aria-disabled', String(year <= firstLeaveYear(member)));
     nextYearBtn?.setAttribute('aria-disabled', String(year >= CONFIG.MAX_YEAR));
-    // "View recorded leave" opens Admin's list ON THIS YEAR. Admin's list is the signed-in member's
+    // "Leave dates" opens Admin's list ON THIS YEAR. Admin's list is the signed-in member's
     // own, so — like the day panel's "Leave dates" — it is offered only when the panel is showing
     // that member (`personalActionsAllowed`); on a colleague's calendar it would change subject.
     const ownPanel = personalActionsAllowed({
@@ -267,6 +295,13 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
       return;
     }
 
+    // NO ACCESS, NO READ (CALENDAR_DATA.md 3; panels audit O3, owner 16 Dec 2026). Every other override read asks
+    // the one access state before it goes out; this one went out whatever it said, held in only by the lock card
+    // hiding the button and by the server's rules. So it asks too, and draws the dashes — no saved copy either, which
+    // is part of the stored copy access guards (invariant 17). A grant landing while the panel is up loads it (the
+    // access listener at the foot of this function's module).
+    if (!hasCalendarAccess()) { paintPlaceholder('—'); return; }
+
     // Instant paint from the last successful load (if any) while the refresh runs, labelled as the
     // saved copy it is; else the '…' placeholders as before. A malformed memo falls through to placeholders.
     /** @type {any} */
@@ -280,7 +315,6 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
       paintPlaceholder('…');   // also resets a prior load's low/empty colour (v16.22)
     }
 
-    const todayStr = formatISO(new Date());
     /** @type {ReturnType<typeof setTimeout>|undefined} */
     let _alTimer;
 
@@ -294,7 +328,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     // one could not refresh) or unchecked — and the words for each are al-allowance-state.js's, the account
     // Admin's banner keeps too.
     const scope = { name: member.name };
-    const figures = figuresHeld ? Promise.resolve(/** @type {'loaded'} */ ('loaded')) : readAllowances(scope);
+    const figures = readAllowances(scope);
 
     try {
       /** @type {any[]} */
@@ -333,60 +367,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
         if (data.memberName !== /** @type {TeamMember} */ (member).name) return;
         memberOverrides.push(data);
       });
-      // WHICH DAYS COUNT, AND TOWARDS WHICH YEAR, IS ONE QUESTION WITH ONE ANSWER — `countedAlDates`
-      // (al-entitlement.js), which the Admin banner and the booking cap read. A loop of the panel's own
-      // counted a day towards the year its DATE starts with, so a January day moved back to last year's
-      // allowance counted in both years.
-      // AND WHERE THE MEMBER STANDS IS ONE ANSWER TOO — `alPosition`, the Admin banner's: which days are
-      // taken and which booked, and the entitlement beside them. One copy is one place for the two screens to disagree.
-      const { taken, booked, entitlement } = alPosition({ overrides: memberOverrides, member, year, todayStr });
-      const counted = countedAlDates({ overrides: memberOverrides, member, year });
-      // ACROSS NEW YEAR, BOTH WAYS. In: days dated next January that count towards this year. Out: this
-      // January's days counted towards LAST year. The read starts on last year's Boxing Day, so leave in the
-      // last days of December is last year's own and left out: only this year's dates are carried out.
-      const carriedIn  = [...counted].filter(d => d.startsWith(`${year + 1}-`)).length;
-      const carriedOut = [...countedAlDates({ overrides: memberOverrides, member, year: year - 1 })]
-        .filter(d => d.startsWith(`${yearStr}-`)).length;
-      const carry = carryLine({ year, carriedIn, carriedOut });
-      // NO ENTITLEMENT ON RECORD → the em-dash state, as for "no member": `renderALStats` would otherwise do
-      // `null - taken - booked` and paint a NEGATIVE remaining as confidently as a real one (null coerces to
-      // 0, so it succeeds quietly).
-      // …AND IT SAYS WHY: four dashes and no words read as a fault. Such a year is reachable — the panel
-      // opens on the calendar's year, which can be before a joiner started, and a change of grade can step
-      // into a year with no leave figures.
-      if (entitlement === null) { paintPlaceholder('—'); noteLine(noAllowanceLine(member, year)); return; }
-      // WHAT THE ENTITLEMENT IS MADE OF — the Admin banner's own line (`entitlementNote`), so the two cannot
-      // describe one number differently. It takes the base from the member, so a joining year reads
-      // "(pro-rated)", and a Boxing Day in lieu is named as one rather than folded into "BH lieu" (in 2026
-      // Boxing Day is no bank holiday at all). A held figure this open could not refresh is the sheet's as
-      // last checked, not its figure now (al-entitlement.js).
-      const breakdown = entitlementNote({ member, year, overrides: memberOverrides, sheetLastChecked: figuresKnown !== 'loaded' });
-      // CHRISTMAS LEAVE (v25.37, owner 5 Nov 2026) — shown on the calendar and listed here, because
-      // the figures above leave it out: it is never counted (al-entitlement.js).
-      const christmas = christmasLeaveLine(christmasLeaveDates({ member, year, overrides: memberOverrides }));
-      const fresh = { taken, booked, entitlement, breakdown, carry, christmas };
-      // THE CODE'S FIGURE IS NOT A CONFIRMED BALANCE (header above): unchecked, it is said, and not saved.
-      if (figuresKnown !== 'loaded') {
-        // …AND IT IS NOT DRAWN OVER THE CLERKS' FIGURE THE SAVED COPY HOLDS. A fresh visit whose read failed
-        // has nothing held ('stale' is a figure THIS visit landed, already in `entitlement`), but the saved
-        // copy was saved only from a confirmed balance: its allowance is the clerks' as last checked, and the
-        // code's own would replace it with a figure they may have overruled. So the records are this read's,
-        // the allowance the saved copy's, and the line says it is the allowance when last checked.
-        const lastChecked = figuresKnown !== 'stale' && memoShown && memo.entitlement !== entitlement;
-        renderALStats(lastChecked ? { ...fresh, entitlement: memo.entitlement, breakdown: memo.breakdown ?? null } : fresh);
-        const shown = lastChecked ? memo.entitlement : entitlement;
-        _drawnUnchecked = { scope, entitlement: shown, gen: myGen, lastChecked };
-        noteLine(allowanceSheetLine({ state: lastChecked && figuresKnown !== 'checking' ? 'stale' : figuresKnown,
-          held: lastChecked || allowanceHeld(scope), entitlement: shown }));
-        return;
-      }
-      renderALStats(fresh);
-      noteLine(null);   // confirmed: no longer a saved copy
-      // Persist the last-known-good memo so the NEXT open paints instantly (best-effort) — ASKED AGAIN NOW,
-      // never answered from when the read began: the read can outlive what made this the reader's own (access
-      // lost, a sign-out or expiry in another tab, another member signed in). Each of those deletes this
-      // device's copy (CALENDAR_DATA.md 17), and a save decided earlier wrote it back after the deletion.
-      if (keepsBalanceFor(/** @type {TeamMember} */ (member).name)) saveLeaveBalance(/** @type {TeamMember} */ (member).name, year, fresh);
+      drawBalance({ scope, member, year, overrides: memberOverrides, memo, memoShown, figuresKnown });
     } catch (e) {
       if (myGen !== _alLoadGen) return;   // a newer load superseded this one — don't clobber its result
       // Memo already on screen → keep the last-good figures, no partial or blank clobber, but SAY they were
@@ -405,6 +386,84 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
       // path getDocs wins in ~1s but the timer kept running to 15s, accumulating one per open.
       clearTimeout(_alTimer);
     }
+  }
+
+  /**
+   * Draw a year's balance from the member's records — for a load that has just read them, and again for a late
+   * answer about the clerks' figures (`onAllowanceSettled`, above), which redraws from the SAME records rather than
+   * reading them again. Synchronous: whoever calls it has checked the load is still the newest.
+   * @param {{ scope: { name: string }, member: TeamMember, year: number, overrides: any[], memo: any, memoShown: boolean,
+   *   figuresKnown: import('./al-allowance-state.js').AllowanceState }} args
+   */
+  function drawBalance({ scope, member, year, overrides, memo, memoShown, figuresKnown }) {
+    const yearStr = String(year);
+    const todayStr = formatISO(new Date());
+    // WHICH DAYS COUNT, AND TOWARDS WHICH YEAR, IS ONE QUESTION WITH ONE ANSWER — `countedAlDates`
+    // (al-entitlement.js), which the Admin banner and the booking cap read. A loop of the panel's own
+    // counted a day towards the year its DATE starts with, so a January day moved back to last year's
+    // allowance counted in both years.
+    // AND WHERE THE MEMBER STANDS IS ONE ANSWER TOO — `alPosition`, the Admin banner's: which days are
+    // taken and which booked, and the entitlement beside them. One copy is one place for the two screens to disagree.
+    const { taken, booked, entitlement } = alPosition({ overrides, member, year, todayStr });
+    const counted = countedAlDates({ overrides, member, year });
+    // ACROSS NEW YEAR, BOTH WAYS. In: days dated next January that count towards this year. Out: this
+    // January's days counted towards LAST year. The read starts on last year's Boxing Day, so leave in the
+    // last days of December is last year's own and left out: only this year's dates are carried out.
+    const carriedIn  = [...counted].filter(d => d.startsWith(`${year + 1}-`)).length;
+    const carriedOut = [...countedAlDates({ overrides, member, year: year - 1 })]
+      .filter(d => d.startsWith(`${yearStr}-`)).length;
+    const carry = carryLine({ year, carriedIn, carriedOut });
+    // NO ENTITLEMENT ON RECORD → the em-dash state, as for "no member": `renderALStats` would otherwise do
+    // `null - taken - booked` and paint a NEGATIVE remaining as confidently as a real one (null coerces to
+    // 0, so it succeeds quietly).
+    // …AND IT SAYS WHY: four dashes and no words read as a fault. Such a year is reachable — the panel
+    // opens on the calendar's year, which can be before a joiner started, and a change of grade can step
+    // into a year with no leave figures.
+    if (entitlement === null) { paintPlaceholder('—'); noteLine(noAllowanceLine(member, year)); return; }
+    // CHRISTMAS LEAVE (v25.37, owner 5 Nov 2026) — shown on the calendar and listed here, because
+    // the figures above leave it out: it is never counted (al-entitlement.js).
+    const christmas = christmasLeaveLine(christmasLeaveDates({ member, year, overrides }));
+    // THE CLERKS' FIGURE NEVER HOLDS A BOXING DAY DAY IN LIEU (panels audit B1/B2, owner 16 Dec 2026, as Admin's O2):
+    // the sheet's figure is the contract's, and the day in lieu is the app's own, added on top from the records.
+    // So the figure a line names "when last checked", and the figure a saved copy keeps, is `entitlement` LESS the
+    // day in lieu (`boxingDayLieuIn`), and the day in lieu beside it is always THIS read's — a day earned since a
+    // copy was saved is in the allowance, and one corrected away since is not.
+    const lieu = boxingDayLieuIn(member, year, overrides);
+    // THE CODE'S FIGURE IS NOT A CONFIRMED BALANCE (header above): unchecked, it is said, and not saved.
+    if (figuresKnown !== 'loaded') {
+      // …AND IT IS NOT DRAWN OVER THE CLERKS' FIGURE THE SAVED COPY HOLDS. A visit that has HELD figures ('stale',
+      // or 'checking' again after an earlier landing) is already drawing the clerks' figure it read, later than any
+      // saved copy. Otherwise the saved copy was saved only from a confirmed balance, so its clerks' figure
+      // (`sheetFigure`) is theirs as last checked, and the code's own would replace it with a figure they may have
+      // overruled. So the records are this read's, the clerks' figure the saved copy's, and the line says it is
+      // the allowance when last checked. A copy saved before `sheetFigure` was kept holds only its WHOLE
+      // allowance, the day in lieu folded in as it stood then: it never stands in — never a saved copy's whole
+      // allowance in place of a day earned since — and the code's figure is drawn, said to be unchecked, until
+      // the next confirmed read saves a copy that keeps it.
+      const saved = memoShown && Number.isFinite(memo.sheetFigure) ? Number(memo.sheetFigure) : null;
+      const lastChecked = !allowanceHeld(scope) && saved !== null && saved !== entitlement - lieu;
+      const sheet = lastChecked ? /** @type {number} */ (saved) : entitlement - lieu;
+      // WHAT THE ENTITLEMENT IS MADE OF — the Admin banner's own line (`entitlementNote`), so the two cannot
+      // describe one number differently. It takes the base from the member, so a joining year reads
+      // "(pro-rated)", and a Boxing Day in lieu is named as one rather than folded into "BH lieu" (in 2026
+      // Boxing Day is no bank holiday at all). A held figure this open could not refresh is the sheet's as
+      // last checked, not its figure now (al-entitlement.js) — and so is a saved copy's standing in.
+      const breakdown = lastChecked ? lastCheckedNote(member, year, overrides)
+        : entitlementNote({ member, year, overrides, sheetLastChecked: true });
+      renderALStats({ taken, booked, entitlement: sheet + lieu, breakdown, carry, christmas });
+      _drawnUnchecked = { scope, member, year, overrides, memo, memoShown, sheet, lastChecked };
+      noteLine(sheetLineFor(_drawnUnchecked, figuresKnown));
+      return;
+    }
+    const breakdown = entitlementNote({ member, year, overrides, sheetLastChecked: false });
+    const fresh = { taken, booked, entitlement, breakdown, carry, christmas, sheetFigure: entitlement - lieu };
+    renderALStats(fresh);
+    noteLine(null);   // confirmed: no longer a saved copy
+    // Persist the last-known-good memo so the NEXT open paints instantly (best-effort) — ASKED AGAIN NOW,
+    // never answered from when the read began: the read can outlive what made this the reader's own (access
+    // lost, a sign-out or expiry in another tab, another member signed in). Each of those deletes this
+    // device's copy (CALENDAR_DATA.md 17), and a save decided earlier wrote it back after the deletion.
+    if (keepsBalanceFor(member.name)) saveLeaveBalance(member.name, year, fresh);
   }
 
   document.getElementById('alBtn')?.addEventListener('click', () => alLb.open());
@@ -537,9 +596,10 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     if (dayWhoEl) { dayWhoEl.textContent = whose; dayWhoEl.hidden = !whose; }
     dayLb?.setAttribute('aria-label', whose ? `Day details, ${whose}` : 'Day details');
     // The words and the TIME are separate spans so a 320px wrap breaks between them, never inside the value
-    // (`splitShiftLine`, calendar-renderer.js). A dataset from an older renderer (a page held open across a
-    // deploy) has neither, so fall back to the whole line rather than an empty headline.
-    wordsEl.textContent = d.detailShiftWords || d.detailShift || '';
+    // (`splitShiftLine`, calendar-renderer.js), which writes both on every day. (Its fall-back for a dataset from an
+    // older renderer, "a page held open across a deploy", is gone — panels audit D6: a release's modules are served
+    // together from one version-named cache, so a renderer and this panel are never of two releases.)
+    wordsEl.textContent = d.detailShiftWords || '';
     if (timeEl) {
       timeEl.textContent = d.detailShiftTime || '';
       timeEl.hidden = !d.detailShiftTime;
@@ -639,9 +699,9 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     }
     // "As rostered" — the change block's other state, ONLY where the renderer saw a server read settle for
     // the month. Its ABSENCE is not the opposite claim: on a last-known-good month neither line renders, the
-    // honest state (calendar-data-state.js). `!d.detailBaseShift` guards a dataset from an OLDER renderer (a
-    // page held open across a deploy), where both flags could be present.
-    if (asRostEl) asRostEl.hidden = !(d.detailAsRostered && !d.detailBaseShift);
+    // honest state (calendar-data-state.js). The renderer writes it only where it wrote no change, so the two never
+    // meet (its guard for an older renderer's dataset went with D6, above).
+    if (asRostEl) asRostEl.hidden = !d.detailAsRostered;
     // THE DAY MARKERS, AS THE CALENDAR'S OWN ICONS. `detailMarkers` is the structured form of the list the
     // tooltip's sentence comes from, so the two cannot name different days. The parse is guarded and falls
     // back to the sentence: a chip row is a nicety, the FACT is not.
@@ -754,7 +814,12 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
 
   // ACCESS LOST WITH A PANEL OPEN. Both panels show what only access may
   // show, and the lock card went up UNDERNEATH an open one. They close the moment the state is shut.
-  onCalendarAccess(({ open }) => { if (!open) { alLb.close(); detailLb?.close(); } });
+  // …AND A GRANT LANDING WITH THE LEAVE PANEL UP (it was opened before the Calendar opened, so it drew dashes and read
+  // nothing: `loadALStats`) loads it, rather than leaving the dashes for the reader to close and reopen.
+  onCalendarAccess(({ open, changed }) => {
+    if (!open) { alLb.close(); detailLb?.close(); return; }
+    if (changed && lb?.classList.contains('open')) loadALStats();
+  });
 
   return { openDayDetail, closeALLightbox: alLb.close };
 }

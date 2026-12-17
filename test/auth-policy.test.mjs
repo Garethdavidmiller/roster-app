@@ -48,9 +48,13 @@ describe('rolesFor (real CONFIG)', () => {
     });
 });
 
-describe('requirePageAuth — public pages', () => {
+// THE CALENDAR IS NAMED-ONLY, BUT NOT AT THIS LAYER (calendar audit, debt 2, 16 Dec 2026). Its own gate
+// (calendar-access.js) decides, and only a member's sign-in opens it; the page policy leaves the PAGE open so the lock
+// card, the drawer and the guides load for a signed-out reader. `requireNamed: true` here would put the Calendar
+// through startPage (page-contract-parity.test.mjs), which its lock cards replace by design.
+describe('requirePageAuth — pages whose policy is open (the Calendar\'s own gate decides)', () => {
     for (const status of ['initialising', 'resolving', 'named', 'anonymous', 'signedOut', 'degraded', 'error']) {
-        test(`calendar allows any status (${status})`, () => {
+        test(`the calendar PAGE loads for any status (${status}) — its access gate, not this policy, opens it`, () => {
             assert.equal(requirePageAuth(snap(status), PAGE_POLICIES.calendar, ROLES.none).decision, 'allow');
         });
     }
@@ -103,7 +107,7 @@ describe('requirePage — convenience over real CONFIG', () => {
         assert.equal(requirePage(snap('named', PLAIN), 'admin').decision, 'allow');
         assert.equal(requirePage(snap('named', PLAIN), 'settings').decision, 'allow');
     });
-    test('calendar public, paycalc soft, guides open', () => {
+    test('calendar page open (its gate decides), paycalc soft, guides open', () => {
         assert.equal(requirePage(snap('anonymous'), 'calendar').decision, 'allow');
         assert.equal(requirePage(snap('signedOut'), 'paycalc').decision, 'soft-allow');
         assert.equal(requirePage(snap('error'), 'guides').decision, 'allow');
@@ -171,7 +175,7 @@ describe('invariants', () => {
             assert.ok(d === 'allow' || d === 'soft-allow', `paycalc/${status} → ${d}`);
         }
     });
-    test('public page always allows', () => {
+    test('an open page policy always allows (the Calendar\'s gate decides access)', () => {
         for (const status of ['initialising', 'named', 'anonymous', 'signedOut', 'degraded', 'error']) {
             assert.equal(requirePage(snap(status), 'calendar').decision, 'allow');
         }

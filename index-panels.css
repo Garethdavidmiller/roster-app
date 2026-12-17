@@ -519,8 +519,16 @@
         .al-lb-actions { display: flex; justify-content: center; gap: 8px; width: 100%; margin-top: 14px; }
         .al-lb-actions > .al-lb-link { flex: 1 1 0; max-width: calc(50% - 4px); text-align: center; white-space: nowrap; }
 
+        /* FOUR ACROSS WHERE THEY FIT, TWO BY TWO WHERE THEY DO NOT, AND NEVER CUT (owner, 16 Dec 2026; the Calendar
+           drawing audit's D1). The row is a size container: where it is narrow FOR ITS TEXT — a container query in em
+           (css-tokens.md → "Larger text: ask the box, in em"), set below the 18.2em a 320px phone measures at the
+           normal size, so the normal sheet never changes — the four stand two by two (Satin's block,
+           index-loading.css). Under it, `flex-wrap` is the backstop: a figure that still will not fit starts a line
+           of its own rather than being clipped by the card, as "32" was (read "3", 320px at 1.5× text). */
         .al-lb-stats {
+            container: al-stats / inline-size;
             display: flex;
+            flex-wrap: wrap;
             gap: 0;
             align-items: stretch;
             width: 100%;
@@ -534,9 +542,11 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            flex: 1;
-            /* min-content, not 0: four equal quarters stay equal where they fit, and at 320px or under text
-               scaling the ENTITLEMENT cell keeps its own label's width instead of spilling over the divider. */
+            flex: 1 1 0;
+            /* min-content, not 0: four equal quarters stay equal where they fit, and a cell is never narrower than
+               its own label or figure. That alone did NOT keep the row whole: four cells at their min-content were
+               wider than the card under larger text, and the card clipped the last ("Allowance" at 320px from 1.3×,
+               the whole figure at 2×). The two-by-two and the wrap above are what keep it whole. */
             min-width: min-content;
             padding: 12px 6px;
             gap: 4px;

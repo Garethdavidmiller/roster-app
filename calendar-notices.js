@@ -25,12 +25,12 @@
  */
 
 import { lsGet, lsSet, lsAvailable } from './ls.js';
-import { archiveNotice, reviseArchivedNotice, isNoticeExpired, noticeReadsAgain, READ_AGAIN_PARAM } from './notice-archive.js';
+import { archiveNotice, reviseArchivedNotice, isNoticeExpired, noticeReadsAgain, readArchivedNotices, READ_AGAIN_PARAM } from './notice-archive.js';
 import { createLightbox, openNoticeIfClear, followLinkOutOf, whenHistorySettled } from './overlay.js';
 import { calendarAccessReady, getAccessType } from './calendar-access.js';
 import { noticeAudienceAllows } from './calendar-access-core.js';
 import { getSession } from './session.js';
-import { teamMembers, isOtherStaff } from './roster-data.js';
+import { teamMembers, hasTeamGradeLine } from './roster-data.js';
 import { payCalculatorPrices } from './pay-audience.js';   // the Pay page's own audience question
 import { installRoute, onPagesMirror, promptInstall, yieldToInstallNotice, releaseInstallNoticeYield, retireInstallStrip } from './install-prompt.js';
 import { canOpenNewlink, canOpenSelector } from './auth-policy.js';   // the New link and Links Selector notices' audiences — each drawer pill's own question
@@ -63,6 +63,9 @@ function _openWhenAudienceAllows(lb, audience, alsoWhen = () => true, whenDecide
     // rejects and never hangs (the coordinator bounds it), so this cannot silence a notice.
     // The one audience question, asked at the decision AND again at the open (below).
     const addressed = () => noticeAudienceAllows(audience, getAccessType());
+    // A QUESTION THAT THROWS SKIPS THE NOTICE QUIETLY, as `_reviseMoveRecordForReader`'s does: an `alsoWhen` asks other
+    // modules (the New link and Selector doors, the Pay audience, the roster), and with no catch here a throw became an
+    // unhandled rejection reported as an app fault. Nothing has been flagged by then, so the next load asks again.
     calendarAccessReady.then(() => _after).then(() => {
         if (!addressed()) return;
         if (!alsoWhen()) return;
@@ -75,18 +78,8 @@ function _openWhenAudienceAllows(lb, audience, alsoWhen = () => true, whenDecide
         setTimeout(() => {
             if (!addressed() || !openNoticeIfClear(lb)) whenRefused();
         }, deferMs);
-    });
+    }).catch(err => console.warn('[Notices] A notice’s check failed, so it waits for the next load:', err));
 }
-
-/**
- * The last day the two October notices were offered — Saturday 31 October 2026, all of it (owner, 22 Oct
- * 2026). Both are retired; the date stays because the install notice still follows them, through
- * `FOLLOWED_ENDS`.
- * A DATE, NOT A DAY COUNT FROM POSTING: the clocks went back on 25 October, so "N days after posting" was N
- * days and an hour of wall clock. `isNoticeExpired(day, 1)` counts one day from that day's own local
- * midnight, and 31 Oct to 1 Nov holds no clock change, so it ends at midnight exactly.
- */
-const OCTOBER_LAST_DAY = '31 Oct 2026';
 
 /**
  * What App Notices keeps of the FIRST New link notice, retired on 26 Nov for the one below. Still revised
@@ -331,12 +324,17 @@ const _readAgain = new Map();
  * every notice opens: for a member only (a locked Calendar's drawer still lists this device's archive), and through
  * `openNoticeIfClear` (over another overlay it would share one Escape with it) — but at once, not after the queue's
  * defer, since the reader asked for it.
+ * ONLY A NOTICE THIS DEVICE HAS ALREADY BEEN SHOWN (owner, 16 Dec 2026): its id must have a record in this device's
+ * archive (`readArchivedNotices`), as every link the drawer draws does. Every history notice builds its lightbox before
+ * its own date checks, so a crafted or forwarded `?notice=christmas-carol-2026` opened the 24 December notice on the
+ * 16th — and its close set the done flag, so the queue never offered it on that device.
  * @param {string} id  the record's id
  * @returns {boolean} whether this page holds that notice (it opens once the gate allows)
  */
 export function readNoticeAgain(id) {
     const notice = noticeReadsAgain(id) ? _readAgain.get(id) : undefined;
     if (!notice) return false;
+    if (!readArchivedNotices().some(n => n.id === id)) return false;
     _openWhenAudienceAllows(notice, 'members', undefined, undefined, undefined, 0);
     return true;
 }
@@ -370,8 +368,6 @@ function _openRequestedNotice() {
  * @type {Record<string, [day: string, days: number]>}
  */
 const FOLLOWED_ENDS = {
-    myb_notice_timetable_2026_done:   [OCTOBER_LAST_DAY, 1],
-    myb_notice_ytd_figures_2026_done: [OCTOBER_LAST_DAY, 1],
     myb_notice_install_app_2026_done: ['22 Oct 2026', 90],
     myb_notice_timetable_soon_2026_done: ['12 Dec 2026', 1],
     myb_notice_team_view_2026_done: ['27 Nov 2026', 90],
@@ -445,17 +441,16 @@ function payCalcIsTheirs() {
 }
 
 /**
- * Is whoever is signed in a `teamMembers` row that is not an Other Staff login? A managerOnly login with no line
- * passes, and so does a hidden row. The Team View notice's audience, and so also the history notice's question "is
- * the Team View notice yours to wait for?". Read at OPEN time, as `payCalcIsTheirs` is: a front-door sign-in has no
+ * Has whoever is signed in a line on a team grade (`hasTeamGradeLine`, roster-data.js — the people Team View draws)?
+ * The Team View notice's audience, and so also the question the Links Selector and history notices ask, "is the
+ * Team View notice yours to wait for?". Read at OPEN time, as `payCalcIsTheirs` is: a front-door sign-in has no
  * session at wiring time.
- * Deliberately WIDER than `hasTeamGradeLine` (roster-data.js), the shared "has a line on a team grade", pending the
- * owner's decision on whether login-only managers get the Team View notice.
+ * NOT WIDER (owner, 16 Dec 2026): it was every row but an Other Staff login, so a manager login with no line was told
+ * "See who you're on duty with" — words that are not true for somebody Team View does not draw.
  * @returns {boolean}
  */
-function signedInRowIsNotOtherStaff() {
-    const m = teamMembers.find(t => t.name === getSession()?.name);
-    return !!m && !isOtherStaff(m);
+function teamNoticeIsTheirs() {
+    return hasTeamGradeLine(teamMembers.find(t => t.name === getSession()?.name));
 }
 
 /**
@@ -485,7 +480,7 @@ function _reviseMoveRecordForReader() {
  * @type {Record<'team'|'selector'|'install', () => boolean>}
  */
 const THEIRS = {
-    team:     () => signedInRowIsNotOtherStaff(),               // the Team View notice's audience
+    team:     () => teamNoticeIsTheirs(),                       // the Team View notice's audience: a line on a team grade
     selector: () => canOpenSelector(getSession()?.name),        // the Links Selector notice's: the page's own door
     install:  () => !!installRoute(),                           // the install notice's: a phone or tablet in a browser
 };
@@ -813,8 +808,8 @@ export function initCalendarNotices({ after } = {}) {
     // ONLY WHERE THERE IS SOMETHING TO INSTALL — a phone or tablet in a browser (`installRoute()`), asked at
     // open time; a refusal leaves it unflagged, so a member who meets the Calendar on a PC first still gets
     // it on their phone. Offered for 90 days, then flagged silently.
-    // THIRD IN LINE, never on the load another is dismissed. The two notices it followed are RETIRED; their
-    // ends stay in `FOLLOWED_ENDS`, so `followedDone` passes on them for every device.
+    // IT FOLLOWS NOTHING NOW: the two October notices it waited for ended on 31 October 2026, so it waited for neither
+    // on any device, and their keys and end date have gone with the wait (calendar audit, 16 Dec 2026).
     // WHAT IT SAYS DEPENDS ON THE BROWSER, chosen as it opens (Chromium's offer can arrive after the gate):
     // one tap where Chromium handed its offer over; Share → Add to Home Screen on iOS; the browser menu
     // elsewhere. On the GitHub Pages mirror it never says install HERE (install-prompt.js's header): it sends
@@ -831,17 +826,11 @@ export function initCalendarNotices({ after } = {}) {
         const NOTICE_ID   = 'install-app-2026';
         const NOTICE_DATE = '22 Oct 2026';
         const DONE_KEY    = 'myb_notice_install_app_2026_done';
-        const FOLLOWS     = 'myb_notice_timetable_2026_done';
-        const FOLLOWS_PAY = 'myb_notice_ytd_figures_2026_done';   // …where that notice is the member's
 
         const overlay = document.getElementById('installNoticeLb');
         if (!overlay) return;
         if (lsGet(DONE_KEY)) return;
         if (isNoticeExpired(NOTICE_DATE, 90)) { lsSet(DONE_KEY, '1'); return; }
-        // Past the end of 31 October both notices it follows are over, so it waits for neither — their
-        // own code may since have been removed, and with it the only thing that would set their flags.
-        if (!followedDone(FOLLOWS)) return;
-        const payNoticeDone = followedDone(FOLLOWS_PAY);
 
         /** Answered, whichever way: done, and the strip is not to ask again either. */
         const answered = () => { lsSet(DONE_KEY, '1'); retireInstallStrip(); };
@@ -883,7 +872,7 @@ export function initCalendarNotices({ after } = {}) {
         // 'members' — the only audience since the staff PIN was retired. A desktop, the
         // station PC included, is never asked: `installRoute()` is null there (install-prompt.js says why).
         _openWhenAudienceAllows(lb, 'members',
-            () => !!installRoute() && (payNoticeDone || !payCalcIsTheirs()),   // payNoticeDone: always, since 1 Nov
+            () => !!installRoute(),
             () => { decided = installRoute() ?? decided; yieldToInstallNotice(); },
             releaseInstallNoticeYield);   // refused at the open: the strip and the ask come back for this visit
     }());
@@ -891,13 +880,13 @@ export function initCalendarNotices({ after } = {}) {
     // ── The new CEA link: Balanced V6 (owner, 6 Dec 2026: "Calendar notice") ── The vote's result. REPLACES "Vote now"
     // (4 Dec) in the same place, for the same people, on a NEW key — a member who closed "Vote now" still gets this. Its
     // words name the design and the start month and nothing about how the vote was run, and its link opens that design's
-    // weeks on New CEA Link (`?weeks=`). A ONE-OFF; its body names the menu route, so "Not now" loses nothing.
+    // weeks on New CEA Link (`?weeks=`). A ONE-OFF; its body names the menu route, so any close loses nothing.
     // ONLY WHERE THE PAGE WOULD LET THEM IN: the drawer pill's own `canOpenNewlink` (newlink-config.test.mjs holds it
     // to the page's door), asked at OPEN time; refused → unflagged. Not newlink-config.js: newlink-boundary.test.mjs
     // keeps the proposals' modules out of the Calendar, which is why the name is written here and in index.html.
     // IN SEQUENCE: waits for the install notice only where that is this device's (a desktop never gets it, and the
-    // managers this is for are mostly on desktops). Nothing waits for it. Wired where "Vote now" was: after the timetable
-    // and install notices, so in the timetable notice's final week that one asks for the screen first.
+    // managers this is for are mostly on desktops). Nothing waits for it. Wired where "Vote now" was, after the timetable
+    // and install notices, so either of those due on the same load asks for the screen first.
     // From `STARTS` (before it, unflagged) for two weeks (`DAYS`), asked at wiring AND again once access is decided.
     // Archived on OPEN. Never shown again in full from App Notices: "until then" dates (its record is worded to stay true).
     (function () {
@@ -934,7 +923,8 @@ export function initCalendarNotices({ after } = {}) {
     // ── See who you're on duty with: Team Week View (owner, 27 Nov 2026) ── Team View answers two questions
     // members ask a manager instead (who am I on with; who is off on the day I want). The body says where the
     // button is, and its own button OPENS Team View.
-    // FOR MEMBERS ON THE ROSTER (an Other Staff login has no line), asked at OPEN time; refused → unflagged.
+    // FOR MEMBERS WITH A LINE ON A TEAM GRADE (`teamNoticeIsTheirs` — never an Other Staff login, nor a manager login
+    // with no line: owner, 16 Dec 2026), asked at OPEN time; refused → unflagged.
     // IN SEQUENCE: after the timetable notice (`FOLLOWS`) and the install notice where that is this device's
     // (`FOLLOWS_INSTALL`); wired after every other notice but the Links Selector and history ones. Both followed ends are
     // in `FOLLOWED_ENDS`.
@@ -980,7 +970,7 @@ export function initCalendarNotices({ after } = {}) {
         if (!followedDone(FOLLOWS)) return;
         const installNoticeDone = followedDone(FOLLOWS_INSTALL);
 
-        _openWhenAudienceAllows(lb, 'members', () => signedInRowIsNotOtherStaff() && (installNoticeDone || !installRoute()));
+        _openWhenAudienceAllows(lb, 'members', () => teamNoticeIsTheirs() && (installNoticeDone || !installRoute()));
     }());
 
     // ── See the new link as a calendar: the Links Selector (owner, 28 Nov 2026) ── For two weeks: what the
@@ -989,17 +979,19 @@ export function initCalendarNotices({ after } = {}) {
     // words name the new link, which the page shows alone, on the same key: a member who has read it is not asked again.
     // FOR WHOEVER THE PAGE ADMITS (`canOpenSelector`, the pill's own question) — never an invitation the page
     // refuses. Asked at OPEN time; refused → unflagged.
-    // IN SEQUENCE, last but for the history notice that follows it: after the Team View notice (`FOLLOWS`, whose
-    // audience includes everyone this page admits — calendar-notices.test.mjs holds that) and the install notice
-    // where that is this device's (`FOLLOWS_INSTALL`). Both ends in `FOLLOWED_ENDS`.
+    // IN SEQUENCE, last but for the history notice that follows it, as that one is: after the timetable notice
+    // (`FOLLOWS`, every member's), then the Team View notice (`FOLLOWS_TEAM`) and the install notice (`FOLLOWS_INSTALL`)
+    // only where each is theirs — the page admits managers with no line, whom the Team View notice is not for (owner,
+    // 16 Dec 2026), and a hard wait would have held it back from them for good. All three ends in `FOLLOWED_ENDS`.
     // A ONE-OFF from `STARTS` (before it, unflagged) through Friday 11 December (`LAST_DAY`). Archived on
     // OPEN.
     (function () {
         const DONE_KEY        = 'myb_notice_links_selector_2026_done';
         const STARTS          = new Date(2026, 10, 28);    // local midnight, Saturday 28 November — its posting day
         const LAST_DAY        = '11 Dec 2026';             // two weeks: offered through the whole of the Friday
-        const FOLLOWS         = 'myb_notice_team_view_2026_done';
-        const FOLLOWS_INSTALL = 'myb_notice_install_app_2026_done';   // …where that notice is this device's
+        const FOLLOWS         = 'myb_notice_timetable_soon_2026_done';   // every member's
+        const FOLLOWS_TEAM    = 'myb_notice_team_view_2026_done';        // …where that notice is the member's
+        const FOLLOWS_INSTALL = 'myb_notice_install_app_2026_done';      // …where that notice is this device's
 
         const overlay = document.getElementById('selectorNoticeLb');
         if (!overlay) return;
@@ -1022,10 +1014,12 @@ export function initCalendarNotices({ after } = {}) {
         if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
         if (Date.now() < STARTS.getTime()) return;
         if (!followedDone(FOLLOWS)) return;
+        const teamNoticeDone    = followedDone(FOLLOWS_TEAM);
         const installNoticeDone = followedDone(FOLLOWS_INSTALL);
 
         _openWhenAudienceAllows(lb, 'members',
-            () => canOpenSelector(getSession()?.name) && (installNoticeDone || !installRoute()));
+            () => canOpenSelector(getSession()?.name) && (teamNoticeDone || !teamNoticeIsTheirs())
+                && (installNoticeDone || !installRoute()));
     }());
 
     for (const n of HISTORY_NOTICES) _wirePlainNotice(n);

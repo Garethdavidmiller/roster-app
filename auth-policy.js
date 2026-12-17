@@ -66,6 +66,8 @@ export function selectorRoles(open) {
  * @type {Record<string, PagePolicy>}
  */
 export const PAGE_POLICIES = Object.freeze({
+    // Named-only since 23 Nov 2026 — by its OWN gate (calendar-access.js), not this flag: the page must load for a
+    // signed-out reader to show the lock card, and a `true` here means startPage, which those cards replace.
     calendar:   { requireNamed: false, otherStaff: true },
     guides:     { requireNamed: false },
     paycalc:    { requireNamed: true,  soft: true,  role: null },

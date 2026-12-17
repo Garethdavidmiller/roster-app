@@ -483,6 +483,11 @@
     body.spsub:has(.first-run-prompt) .controls .control-group:has(#prevMonth), body.spsub:has(.first-run-prompt) .controls .control-group:has(#nextMonth), body.spsub:has(.first-run-prompt) .controls .controls-row + .controls-row { display: none; }
     body.spsub #calendarDisplay { background: none; }
     body.spsub .calendar-container { border-top: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; padding-top: 14px; }
+    /* THE CARD ENDS ON ITS CURVE WHEN THE KEY HAS GONE (drawing audit D8): only the legend carried the sheet's bottom
+       corners, so every state that hides it ended square. The last piece shown takes them; a piece is hidden by `hidden`
+       (calendar-lock-slot.js) or its module's inline `display: none`, and both are asked. */
+    body.spsub .container:has(> #calendarLegend:is([hidden], [style*="none"])):has(> #swipeHint:is([hidden], [style*="none"])) > #calendarDisplay > .calendar-container { border-radius: var(--radius-panel); }
+    body.spsub .container:has(> #calendarLegend:is([hidden], [style*="none"])) > #swipeHint:not([hidden]):not([style*="none"]) { border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
     body.spsub .calendar-header { margin-top: 0; }
     body.spsub .sp-sub { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 8px; }
     body.spsub .sp-sub .week-info { margin: 0; }
@@ -532,6 +537,20 @@
     body.satinpage .sp-name { white-space: normal; overflow: visible; text-overflow: clip; }
     body.satinpage .sp-w1, body.satinpage .sp-w2 { display: inline-block; white-space: nowrap; }
     body.satinpage .sf-body { position: static; margin-top: 22px; padding-bottom: 2px; }
+    /* A DAY'S WORDS SHRINK TO FIT IT, NEVER CUT (owner, 16 Dec 2026; drawing audit D2): under larger text "15:15" read
+       "5:15" and "Absent" "bsen" in a day that clips. The day is a size container and each drawn line (`::before`) takes
+       min(its size, a share of the day): a time is 2.80× its size across, the widest word ("Assess", tightened 0.02em)
+       3.39×, each cap 2% spare. At the normal size no phone reaches a cap (320px: 13.3px a time, 11px a word).
+       e2e/calendar-phone-layout.spec.js → "no day's words are cut", at 1.15, 1.3 and 1.5× text. */
+    body.satinpage .calendar-day { container-type: inline-size; }
+    body.satinpage .sf-kind, body.satinpage .sf-word { letter-spacing: -0.02em; }
+    body.satinpage .sf-kind::before, body.satinpage .sf-word::before { font-size: min(1em, 29cqi); }
+    body.satinpage .sf-start::before, body.satinpage .sf-end::before { font-size: min(1em, 35cqi); }
+    /* …AND A CORNER MARK NEVER SITS ON THE DATE (D6: ✂️ over "12" under larger text). In a day narrow FOR ITS TEXT (an
+       em container query below the 2.4em a 320px day measures at 1×) the mark steps down under the date — the date's
+       drawn line is 11/9 × 1.21 of the mark's size, so 1.5 of it — and the words clear the mark's foot (6px + 2.5 × 9/16
+       of the day's em). The shift's own emoji only repeats the word, and goes, as under 360px. */
+    @container (max-width: 2.25em) { body.satinpage .calendar-day > .sf-glyph { display: none; } body.satinpage .calendar-day > .sf-corner { top: calc(6px + 1.5em); } body.satinpage .calendar-day:has(> .sf-corner) > .sf-body { margin-top: calc(8px + 1.41em); } }
     body.spsub .calendar-header > .sp-title { display: contents; }
     body.spsub .calendar-header > .sp-title > .month-year, body.spsub .calendar-header > .sp-title > .yr-title, body.spsub .calendar-header > .sp-title > .week-info { grid-column: 2; grid-row: 1; justify-self: center; min-width: 0; }
     body.spsub .calendar-header > .sp-title > .sp-sub { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
@@ -563,7 +582,9 @@
     body.satinpage .top-prompt-dismiss { order: 1; position: relative; }
     body.satinpage .top-prompt-dismiss::before { content: ''; position: absolute; inset: -4px; }
     body.satinpage .top-prompt-dismiss:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-    body.satinpage .top-prompt[style*="flex"] ~ #calendarDisplay .calendar-container { border-radius: 0; border-top: 1px solid var(--border-light); padding-top: 12px; }
+    /* A strip shown above the month joins it under a hairline. Asked by the HIDE path (`display: none` or `hidden`), not
+       the `display: flex` it once keyed on, so a strip shown any other way still joins (drawing audit T4). */
+    body.satinpage .top-prompt:not([hidden]):not([style*="none"]) ~ #calendarDisplay .calendar-container { border-radius: 0; border-top: 1px solid var(--border-light); padding-top: 12px; }
     body.satinpage .error-banner.visible { margin: 0 0 8px; padding: 10px 14px; border-radius: 14px; background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
     body.spbar .sp-bar button:focus-visible { outline: var(--focus-outline-light); outline-offset: -2px; }
     body.spsub .calendar-header { row-gap: 0; }
@@ -794,6 +815,13 @@
     body.satinday #dayDetailContent.has-more::after { flex: 1 1 100%; }
     body.satinday .day-detail-shift { margin-top: 2px; padding: 10px 14px 12px; gap: 2px 8px; }
     body.satinday .dds-time { font-size: var(--type-xl); }
+    /* THE DAY PANEL'S TIME STAYS ON ITS CARD (drawing audit D7): "09:00-17:00" cannot break (no break between a hyphen
+       and a digit) and ran past the sheet at 320px under 2× text. Where the card is narrow for it (the time is 7.0 card
+       ems across, 8.4 under 360px) it takes the card's own size, so it still grows with the text. `!important` against
+       the inline sizes a scaled page states (e2e `scaleText`); relative, so it keeps the scale. */
+    body.satinday .day-detail-shift { container: dd-shift / inline-size; }
+    @container dd-shift (max-width: 7.2em) { body.satinday .dds-time { font-size: 1em !important; } }
+    @media (max-width: 359px) { @container dd-shift (max-width: 8.6em) { body.satinday .dds-time { font-size: 1em !important; } } }
     body.satinday .day-detail-shift:not(:has(.dds-time:not([hidden]))) .dds-words { font-size: 20px; }
     body.satinday .day-detail-actions { margin-top: 2px; }
     body.satinday .day-detail-pay-btn, body.satinday .day-detail-leave-btn, body.satinday .day-detail-team-btn { min-height: 44px; }
@@ -839,6 +867,12 @@
     body.satinal #alLbRemaining.low { color: var(--orange-text); }
     body.satinal #alLbRemaining.empty { color: var(--error-text); }
     body.satinal .al-lb-stats.is-pending .al-lb-val, body.satinal .al-lb-stats.is-pending #alLbRemaining { color: var(--text-light); }
+    /* Two by two where four across will not fit (index-panels.css → .al-lb-stats), the second pair under a hairline. */
+    @container al-stats (max-width: 15em) {
+        body.satinal .al-lb-stat { flex: 1 1 40%; }
+        body.satinal .al-lb-stat:nth-child(3) { border-left: 0; }
+        body.satinal .al-lb-stat:nth-child(n+3) { margin-top: 6px; border-top: 1px solid color-mix(in oklab, var(--al) 26%, white); }
+    }
     body.satinal .al-lb-lbl { color: var(--text-mid); font-size: var(--type-small); }
     body.satinal .al-lb-carry { color: var(--text-mid); text-align: left; margin: 2px 0 0; font-size: var(--type-small); line-height: 1.4; }
     body.satinal .al-lb-error { color: var(--error-text); text-align: left; }
@@ -918,6 +952,28 @@
     body.satinday .lb-sheet #dayDetailContent { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); gap: 8px; }
     body.satinal .lb-sheet #alLightboxContent { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 8px; align-items: center; text-align: left; }
 }
+
+/* WINDOWS HIGH CONTRAST — the Calendar's own (drawing audit D3). The theme paints every fill `Canvas` and drops every
+   shadow, and Satin drew these with nothing else: the ☰'s bars (an invisible button — kept, in ButtonText, by opting the
+   bars out), Today's gold ring (now a Highlight outline, except where focus rings it; also its key and Team View's
+   column), the sheets' edge, the shift card's and the day panel's buttons' edges (a button read as words), and the
+   filler days, which took every real day's border (theirs opts out, transparent, its date GrayText). Theme colours only
+   (native-surface-parity contract 14); e2e/forced-colors.spec.js → "Windows High Contrast — the Calendar". */
+@media (forced-colors: active) {
+    body.satinpage .btn-burger { border: 1px solid ButtonText; }
+    body.satinpage .btn-burger::after { forced-color-adjust: none; background: ButtonText; box-shadow: 0 -5.5px 0 ButtonText, 0 5.5px 0 ButtonText; }
+    body.satinpage .calendar-day.today:not(:focus-visible) { outline: 3px solid Highlight; outline-offset: 1px; }
+    body.satinpage .legend-color.today { border: 3px solid Highlight; }
+    body.satinteam .team-table thead .tv-today-col { border: 2px solid Highlight; }
+    body.satinteam .team-table tbody td.tv-today-col::before, body.satinteam .team-table tbody td.tv-today-col::after { forced-color-adjust: none; background: Highlight; }
+    body.satinday #dayDetailContent, body.satinal #alLightboxContent, body.satinpage #monthJumpCard { border: 1px solid CanvasText; }
+    body.satinday .day-detail-shift { border: 1px solid CanvasText; }
+    body.satinday .day-detail-pay-btn, body.satinday .day-detail-leave-btn, body.satinday .day-detail-team-btn { border: 1px solid ButtonText; }
+    body.satinpage .calendar-day.other-month { forced-color-adjust: none; border-color: transparent; }
+    body.satinpage .calendar-day.other-month .day-number { color: GrayText; }
+}
+/* …and on the bottom sheets, at shared.css's one sheet width (sheet-drag.test.mjs). */
+@media (forced-colors: active) and (max-width: 600px) { body.satinday .lb-sheet #dayDetailContent, body.satinal .lb-sheet #alLightboxContent { border: 1px solid CanvasText; } }
 
 /* What a printout of the month never shows: the bar, the words drawn in each day and its corner, the arrows (the real
    ones and their copies) and the name in the month's head — the Calendar's own print rules hide them where they sat. */
@@ -1093,3 +1149,16 @@
     body.satinpage .team-table td.tv-cell { font-size: 9pt !important; padding: 2.5px 3px !important; }
     body.satinpage .team-table tbody th.tv-name-col { font-size: 9pt !important; padding: 2.5px 8px 2.5px 2px !important; }
 }
+
+    /* THE HAND OVER EVERY BUTTON (drawing audit D9): the month's arrows and the bar's five took the hand from
+       `.controls button`, and left `.controls` at 2.11, so a mouse showed the arrow over them. One at the year's
+       bound does nothing, and keeps the arrow. */
+    body.satinpage .calendar-header button#prevMonth, body.satinpage .calendar-header button#nextMonth, body.spbar .sp-bar button { cursor: pointer; }
+    body.satinpage .calendar-header button#prevMonth[aria-disabled="true"], body.satinpage .calendar-header button#nextMonth[aria-disabled="true"] { cursor: default; }
+
+    /* THE SKIP LINK TO THE MENU (index.html says why): clipped until it has focus, then a white pill at the window's
+       top left, over the page and the rail; beside the rail only, where the menu is the last Tab stop. */
+    body.satinpage .skip-link { position: fixed; top: 16px; left: 16px; z-index: calc(var(--z-drawer) + 1); display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: var(--radius-button); background: white; box-shadow: var(--shadow-3); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
+    body.satinpage .skip-link:not(:focus) { width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; white-space: nowrap; clip-path: inset(50%); }
+    body.satinpage .skip-link:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+    body.satinpage:not(.sp-rail) .skip-link { display: none; }

@@ -38,6 +38,15 @@ let _selectedIndexFallback = null;
 // `rebaseSelectionOnSignIn` lets it go. A pick, or a saved pick still on the roster, is a choice and stays.
 let _heldUnchosenDefault = false;
 
+// THIS PAGE'S FIRST RUN, held once it is decided (calendar audit B1, 16 Dec 2026). The cal-data-2 hold above keeps
+// the page's selection, but a first run holds nothing — nobody chose the default — so `isFirstRun` read the SHARED
+// key live on every call. A hidden manager on the "Choose whose roster to see" prompt who picked a colleague in Admin
+// and pressed Back came back (from the back/forward cache) to that colleague's calendar drawn under a picker still
+// reading "Choose a name". So once this page has answered "first run", only a pick on THIS page
+// (`saveSelectedMember`) or a sign-in on its lock card (`rebaseSelectionOnSignIn`) ends it; a key written under it
+// is the next load's.
+let _firstRunHeld = false;
+
 /**
  * Consume and clear the stale member name (if any).
  * renderCalendar() calls this to detect and announce a removed member.
@@ -52,7 +61,11 @@ export function takeStaleMemberName() {
 /** @returns {number} */
 export function getDefaultMemberIndex() {
     const idx = teamMembers.findIndex(m => m.name === CONFIG.DEFAULT_MEMBER_NAME && !m.hidden);
-    return idx !== -1 ? idx : 0;
+    if (idx !== -1) return idx;
+    // The default member missing or hidden: the first row the picker OFFERS, never a hidden row (a manager's, an
+    // Other Staff login's) the picker cannot show. Row 0 only when nobody is visible at all.
+    const visible = teamMembers.findIndex(m => !m.hidden);
+    return visible !== -1 ? visible : 0;
 }
 
 // Captured at MODULE LOAD — before ANY code can call getSelectedMemberIndex() (which clears a stale
@@ -74,11 +87,21 @@ const _hadSavedMemberAtStart = !!lsGet(SELECTED_MEMBER);
  *
  * A returning reader with NO session whose saved member was REMOVED had a key at load, so this stays
  * false — they keep the default calendar and the "no longer on the roster" banner. (Onboarding H1.)
+ *
+ * WHY THE SIGNED-OUT ARMS STAY (audit debt 3): since the staff PIN retired (23 Nov 2026) the grid draws only after a
+ * NAMED grant, so a signed-out reader never sees the prompt. They are still asked: the print stamp resolves the
+ * member at module load, BEFORE the decision, for a page with nobody signed in yet — and the answer given then is
+ * what `rebaseSelectionOnSignIn` lets go of. Removing them would change that load-time answer, not dead code.
+ *
+ * ONCE TRUE, HELD FOR THE PAGE (`_firstRunHeld`, above): a key another page writes later does not end it.
  * @returns {boolean}
  */
 export function isFirstRun() {
+    if (_firstRunHeld) return true;
     if (_selectedIndexFallback !== null || _savedMemberIndex() !== -1 || _sessionMemberIndex() !== -1) return false;
-    return !_hadSavedMemberAtStart || !!getSession()?.name;
+    const first = !_hadSavedMemberAtStart || !!getSession()?.name;
+    if (first) _firstRunHeld = true;
+    return first;
 }
 
 /** Index of the saved pick (present, still in the roster, not hidden), else -1. */
@@ -102,6 +125,10 @@ export function getSelectedMemberIndex() {
     const savedName = lsGet(SELECTED_MEMBER);
     if (savedName) {
         const idx = teamMembers.findIndex(m => m.name === savedName && !m.hidden);
+        // A first run this page has decided draws nobody: a key written under it since (Admin, another tab) is the
+        // next load's, not this page's, and is not held as this page's choice (`_firstRunHeld`). A STALE key is still
+        // cleared below, so the banner says the name left the roster.
+        if (idx !== -1 && _firstRunHeld) return getDefaultMemberIndex();
         if (idx !== -1) return (_selectedIndexFallback = idx);
         // savedName stored but not found — a stale entry from a removed member. Prefer the signed-in member
         // (their OWN calendar) over the default before falling back, or this call marks the default in the
@@ -140,6 +167,8 @@ function _defaultSelection() {
  * default member's calendar and withheld their own personal actions. A selection somebody CHOSE is kept.
  */
 export function rebaseSelectionOnSignIn() {
+    // A first run held for nobody ends the same way: the reload would have asked again for the person now signed in.
+    _firstRunHeld = false;
     if (!_heldUnchosenDefault) return;
     _selectedIndexFallback = null;
     _heldUnchosenDefault = false;
@@ -152,6 +181,7 @@ export function rebaseSelectionOnSignIn() {
 export function _resetSelectionFallbackForTest() {
     _selectedIndexFallback = null;
     _heldUnchosenDefault = false;
+    _firstRunHeld = false;
 }
 
 /** @param {number} index */
@@ -159,6 +189,7 @@ export function saveSelectedMember(index) {
     if (index >= 0 && index < teamMembers.length) {
         _selectedIndexFallback = index;
         _heldUnchosenDefault = false;
+        _firstRunHeld = false;   // a pick on THIS page is what ends a first run
         lsSet(SELECTED_MEMBER, teamMembers[index].name);
     }
 }
@@ -177,6 +208,8 @@ export function populateTeamMemberDropdown() {
         ph.value = '';
         // no dashes: inside the picker's 200px it read "— Choose your n…". A signed-in login with no roster row
         // (Other Staff, a hidden manager) has no name of its own in the list, so it is asked for A name (5 Dec 2026).
+        // "Choose your name" is for a reader with no session: the picker is built after a named grant, so only a session
+        // cleared on this page since (another tab's sign-out) meets it — kept so the words never assume a sign-in.
         ph.textContent = getSession()?.name ? 'Choose a name' : 'Choose your name';
         ph.selected = true;
         ph.disabled = true;
@@ -270,7 +303,8 @@ export function validateTeamMembers() {
         if (!member.name) errors.push(`Team member at index ${index} has no name`);
         else if (seen.has(member.name)) errors.push(`${who}: the name appears more than once`);
         else seen.add(member.name);
-        if (!member.currentWeek || member.currentWeek < 1) errors.push(`${who}: Invalid currentWeek`);
+        // A whole number, as a `rosterChanges` entry's must be: a `2.5` named no week of any cycle.
+        if (!Number.isInteger(member.currentWeek) || member.currentWeek < 1) errors.push(`${who}: Invalid currentWeek`);
         if (!member.role) errors.push(`${who}: Missing role field (expected "CEA", "CES" etc.)`);
         else if (grades && !grades.includes(member.role)) errors.push(`${who}: Unknown role "${member.role}"`);
         if (!knownType(member.rosterType)) {

@@ -127,8 +127,12 @@ export function createCalendarHeader(/** @type {any} */ firstWeekNum, /** @type 
     const weeks = `<div class="week-info">
             ${weekDisplay ? `<span class="week-info-text">${weekDisplay}</span>` : ''}
         </div>`;
+    // THE DOT SEPARATES THE NAME FROM THE WEEKS, SO IT IS DRAWN ONLY WHEN THERE ARE WEEKS (the Calendar audit's B2, 16 Dec
+    // 2026): a member on a fixed line, and any month a roster change runs through, has no week note, and the dot was left
+    // hanging after the name — "A. Name ·", which the owner's rule forbids (e2e/satin-calendar.spec.js).
+    const dot = weekDisplay ? '<span class="sp-dot" aria-hidden="true">·</span>' : '';
     const line = named
-        ? `<div class="sp-sub"><span class="sp-slot" data-slot="name"></span><span class="sp-dot" aria-hidden="true">·</span>${weeks}</div>`
+        ? `<div class="sp-sub"><span class="sp-slot" data-slot="name"></span>${dot}${weeks}</div>`
         : weeks;
     // THE MONTH IS THE PAGE'S SECOND HEADING, for a screen reader only (screen-reader pass, owner, 16 Dec 2026): someone who
     // moves by headings jumps from "Marylebone Roster" straight to the month. Its visible name stays the month-jump button,
@@ -233,6 +237,12 @@ export function cellFace({ shift, permanentShift, isWorkedDay, rdwTime = '', mar
         // says "Unknown" in words. Broken after its first hyphen, as a time.
         const cut = t.indexOf('-') + 1;
         words = (cut > 1 && cut < t.length ? [t.slice(0, cut), t.slice(cut)] : [t]).map(piece => /** @type {[string, string]} */ (['sf-raw', piece]));
+    } else if (t === 'RDW' && isOtherValue(shift)) {
+        // AN OTHER DAY PAID AS RDW SAYS SO (owner, 16 Dec 2026, the Calendar audit's O1). Training on a rest day, or one
+        // saved with the RDW tick, holds 'RDW' in its hours slot (`resolveEffectiveShift`): the print and the cell's name
+        // say it, and both kinds of Other day share one colour, so the face was the only place that could not tell
+        // "Training paid as overtime" from "Training". It is drawn where a time would be, under the kind's word.
+        words = [['sf-kind', word], ['sf-start', 'RDW']];
     } else {
         words = [['sf-word', word]];
     }
@@ -366,6 +376,39 @@ function buildGhostMonth(month, year) {
     for (let i = 0; i < cells; i++) html += `<span class="cp-d${i < lead || i >= lead + days ? ' cp-out' : ''}"></span>`;
     ghost.innerHTML = html;
     return ghost;
+}
+
+/** What a render that THREW tells the reader: the same words wherever the Calendar fails to draw or start. */
+export const RENDER_FAILED_WORDS = Object.freeze({
+    heading: 'Couldn’t display this roster',
+    body: 'Close the app and open it again. If it keeps happening, contact the admin.',
+});
+
+/**
+ * The panel drawn when a month's render THROWS — a month HEADING, then the error in place of the grid.
+ *
+ * THE HEADING IS KEPT FOR THE CONTROLS (the Calendar audit's B3, 16 Dec 2026). Since Satin, the real ‹ › and the name
+ * picker live in the month on screen (calendar-month-head.js puts them in its heading's slots). An error panel with no
+ * heading left them out of the page for the rest of the visit, so a reader whose month could not be drawn could neither
+ * move the month nor pick another name, and a reload, which an installed iPhone app cannot do, was the only way out. With
+ * a heading, the watcher puts them back, as it does for every month. Nothing of the roster is read here: the month's name
+ * alone, so a heading that fails too is the one thing this cannot draw (the page then falls back to the bare error).
+ * @param {number} month 0–11  @param {number} year
+ * @returns {HTMLElement}
+ */
+export function buildRenderErrorPanel(month, year) {
+    const container = document.createElement('div');
+    container.className = 'calendar-container';
+    const header = document.createElement('div');
+    header.className = 'calendar-header';
+    header.innerHTML = createCalendarHeader(0, 0, '', month, year, 0, true);
+    container.appendChild(header);
+    const err = document.createElement('div');
+    err.className = 'calendar-error';
+    err.setAttribute('role', 'alert');
+    err.innerHTML = `<h2><span aria-hidden="true">⚠️</span> ${RENDER_FAILED_WORDS.heading}</h2><p>${RENDER_FAILED_WORDS.body}</p>`;
+    container.appendChild(err);
+    return container;
 }
 
 /** @type {((memberName: string, year: number, month: number) => Map<string, any>|null) | null} */

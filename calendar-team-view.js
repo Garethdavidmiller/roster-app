@@ -19,7 +19,7 @@
 import { CONFIG, teamMembers, DAY_NAMES, MONTH_NAMES, TEAM_GRADES, hasTeamGradeLine, getBaseShift, escapeHtml, formatISO,
          SHIFT_TIME_REGEX, getShiftKind, shiftBadgeParts, isSunday, parseISODate } from './roster-data.js';
 import { shiftWords, CHRISTMAS_LEAVE_WORDS } from './shift-words.js';
-import { buildOnWithCard, dayOf, onWithOffered } from './calendar-team-onwith.js';
+import { buildOnWithCard, dayOf } from './calendar-team-onwith.js';
 import { getSunday, weekStartForMonth, weekAfterDateChange, getTeamWeekDates, formatTeamWeekLabel } from './calendar-team-week.js';
 import { applyTeamViewChrome } from './calendar-team-chrome.js';
 import { lsGet, lsSet } from './ls.js';
@@ -34,6 +34,10 @@ import { worstKnowledge, decideDisplay, forget as forgetOverrideKnowledge } from
 
 // Warn at most once per session per unknown shift type — avoids console spam on every render.
 const _unknownShiftWarned = new Set();
+
+/** This device has seen the week swiped sideways, so the swipe hint is not drawn again (`renderTeamView`). One
+ *  spelling, read and written here alone — so a module constant, not a `storage-keys.js` entry (panels audit D4). */
+const TEAM_SCROLL_SEEN = 'myb_team_scroll_seen';
 
 /**
  * Initialises the Team Week View.
@@ -221,11 +225,13 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         const weekDates  = getTeamWeekDates(currentTeamWeekStart);
         const weekLabel  = formatTeamWeekLabel(currentTeamWeekStart);
         // The card belongs to ONE date: a week that no longer holds it (Prev, Next, the jump, the date
-        // turning), or a date outside the card's days (`onWithOffered`), is the plain grid, and coming back does not bring it.
-        if (_onWith && (getSunday(dayOf(_onWith.iso)).getTime() !== currentTeamWeekStart.getTime()
-                        || !onWithOffered(_onWith.iso, new Date()))) _onWith = null;
+        // turning), or a date outside the card's days, is the plain grid, and coming back does not bring it.
+        if (_onWith && getSunday(dayOf(_onWith.iso)).getTime() !== currentTeamWeekStart.getTime()) _onWith = null;
         const onWithCard = buildOnWithCard({ onWith: _onWith, effectiveDay, cellDisplay: getTeamCellDisplay,
                                              monthKey: /** @type {any} */ (monthKey), today: new Date() });
+        // Whether the date is still one the card is offered for is the CARD's own question (`onWithOffered`, asked in
+        // `buildOnWithCard`), asked once (panels audit D5): a card that drew nothing is dropped here.
+        if (!onWithCard.html) _onWith = null;
 
         // Save the scroll position before the innerHTML wipe, restored when skipFetch (a grade switch or a
         // Firestore re-render). Week navigation deliberately resets scroll to today, so prevScrollLeft stays 0 there.
@@ -328,8 +334,9 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
                 <p class="tv-scroll-hint touch-only">← Swipe table to see all 7 days →</p>
             </div>`;
 
-        // Grade tabs — click or arrow key switches grade without a new fetch (← → cycle, the ARIA tabs
-        // keyboard pattern); after the re-render the newly active tab takes focus.
+        // Grade tabs — click or arrow key switches grade without a new fetch (← → cycle, Home and End go to the first
+        // and the last: the ARIA tabs keyboard pattern, panels audit D9); after the re-render the newly active tab
+        // takes focus.
         const gradeTabList = calendarDisplay.querySelector('.grade-tabs');
         if (gradeTabList) {
             gradeTabList.addEventListener('click', e => {
@@ -338,12 +345,14 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
             });
             gradeTabList.addEventListener('keydown', e => {
                 const ke = /** @type {KeyboardEvent} */ (e);
-                if (ke.key !== 'ArrowRight' && ke.key !== 'ArrowLeft') return;
+                if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(ke.key)) return;
                 e.preventDefault();
                 const tabs = [...gradeTabList.querySelectorAll('.grade-tab')];
                 const idx  = tabs.findIndex(t => t === document.activeElement);
                 if (idx === -1) return;
-                const next = /** @type {HTMLElement} */ (tabs[(idx + (ke.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length]);
+                const to = ke.key === 'Home' ? 0 : ke.key === 'End' ? tabs.length - 1
+                    : (idx + (ke.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+                const next = /** @type {HTMLElement} */ (tabs[to]);
                 _gradeChosen = true;
                 renderTeamView(next.dataset.grade ?? '', { skipFetch: true });
                 /** @type {HTMLElement} */ (calendarDisplay.querySelector(`.grade-tab[data-grade="${next.dataset.grade ?? ''}"]`))?.focus();
@@ -445,7 +454,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         const tableWrap = /** @type {HTMLElement|null} */ (calendarDisplay.querySelector('.team-table-wrap'));
         const scrollHint = /** @type {HTMLElement|null} */ (calendarDisplay.querySelector('.tv-scroll-hint'));
         let appLeft = tableWrap ? tableWrap.scrollLeft : 0;
-        if (scrollHint && lsGet('myb_team_scroll_seen')) {
+        if (scrollHint && lsGet(TEAM_SCROLL_SEEN)) {
             /** @type {HTMLElement} */ (scrollHint).style.display = 'none';
         } else if (tableWrap && scrollHint) {
             const onScroll = () => {
@@ -456,7 +465,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
                 }
                 tableWrap.removeEventListener('scroll', onScroll);
                 /** @type {HTMLElement} */ (scrollHint).style.display = 'none';
-                lsSet('myb_team_scroll_seen', '1');
+                lsSet(TEAM_SCROLL_SEEN, '1');
             };
             tableWrap.addEventListener('scroll', onScroll, { passive: true });
         }

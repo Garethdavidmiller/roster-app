@@ -234,8 +234,9 @@ time**.
 
 **Behind a sign-in (owner decision, 7 Sep 2026).** The notification carries no document content, but
 the tap-through needs access: the viewers consult `calendar-doc-access.js`. A tap on a locked device
-lands on the sign-in card with the tap HELD, and signing in opens the Huddle; no read, cached or live, is
-issued while locked. A read-tightening like this ships client-first, then the rules.
+lands on the sign-in card with the tap HELD and the viewer saying so — "Sign in to read the Daily Huddle",
+once the Calendar has decided access (a cold tap waits for that decision, as the Circular's does) — and
+signing in opens the Huddle; no read, cached or live, is issued while locked. A read-tightening like this ships client-first, then the rules.
 
 **The Huddle is not printed (owner decision, 7 Sep 2026).** Printing with the viewer open gives a short
 notice: the viewer is `position: fixed` over a scrolling body, so a long plan would reach paper
