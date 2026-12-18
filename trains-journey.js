@@ -24,7 +24,7 @@
  * A TIME TYPED IN THE SMALL HOURS IS THE NEXT ONE TO COME (`journeyDateAt`); "today"/"tomorrow" count from the calendar.
  */
 
-import { serviceMinutes, timetablePhase, dateWords, routeKey, LINES, railwayToday, RAILWAY_DAY_START_HOUR } from './trains-change.js';
+import { serviceMinutes, timetablePhase, dateWords, routeKey, LINES, railwayToday, inSmallHours, RAILWAY_DAY_START } from './trains-change.js';
 import { callsOf, parseStops } from './trains-stations.js';
 import { WEEKDAYS, runsOn } from './trains-weekdays.js';
 import { DAY_NAMES_FULL } from './date-format.js';
@@ -78,7 +78,7 @@ export const dayKindOf = (date) => { const dow = date.getDay(); return dow === 6
  */
 export function railwayDateAsked(day, time, now, next = false) {
     const date = dayDate(day, now, next);
-    if (!date || !time || Number(time.slice(0, 2)) >= 3) return date;
+    if (!date || !time || !inSmallHours(time)) return date;
     const before = addDays(date, -1);
     if (isoDate(before) >= isoDate(railwayToday(now))) return before;
     // Gone: a weekday's small hours are next week's; a date's, the next time the date comes round (`dayDate`) — and one
@@ -149,7 +149,7 @@ export function journeyDate(today, kind) {
  */
 export function christmasTrain(date, dep) {
     const christmas = (/** @type {Date} */ d) => d.getMonth() === 11 && d.getDate() === 25;
-    return christmas(date) || (!!dep && Number(dep.slice(0, 2)) < RAILWAY_DAY_START_HOUR && christmas(addDays(date, 1)));
+    return christmas(date) || (!!dep && inSmallHours(dep) && christmas(addDays(date, 1)));
 }
 
 /**
@@ -202,7 +202,7 @@ export const deadlineMinutes = (t, from = null) => nightEnd(t) && (!from || serv
  */
 export function journeyDateAt(now, kind, at, by = false, deadline = by) {
     const today = railwayToday(now);
-    if (!at || (!by && (isoDate(today) === isoDate(now) || Number(at.slice(0, 2)) < RAILWAY_DAY_START_HOUR))
+    if (!at || (!by && (isoDate(today) === isoDate(now) || inSmallHours(at)))
         || (by && deadline ? deadlineMinutes(at, clockOf(now)) : serviceMinutes(at)) >= serviceMinutes(clockOf(now))) return journeyDate(today, kind);
     const coming = addDays(today, 1);
     return kind === dayKindOf(today) ? coming : journeyDate(coming, kind);
@@ -293,7 +293,7 @@ export function viaMatters(rows, crs) {
 export const JOURNEY_TRAINS = 3;
 
 /** When the railway day starts: a question with no clock looks from here (`serviceMinutes` counts from it). */
-const DAY_START = '03:00';
+const DAY_START = RAILWAY_DAY_START;
 
 /**
  * @typedef {object} JourneyDay

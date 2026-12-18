@@ -128,7 +128,7 @@ stale export line. A task that needs a file nobody would guess gets a line in th
 | Print button for every guide, and the FIP per-country print buttons | `guide-print.js` |
 | Guide back-arrow retarget (`?from=` → the page you came from, every guide) | `guide-back.js` |
 | The "Jump to section" chip bar — jump, scrollspy, sticky offsets, a deep link landing below them (all five guides) | `guide-chips.js` |
-| An old guide address (`guide.html`, `fip.html`) keeping its `#fragment` and `?query` on the Pages mirror | `legacy-redirect.js` |
+| An old address (`links.html`, `overtime.html`) keeping its `#fragment` and `?query` where no redirect is served | `legacy-redirect.js` |
 | Shared guide chrome — header, back/PDF buttons, print banner (every guide) | `guide-shell.css` |
 | Page-specific styles for staff-guide.html | `staff-guide.css` |
 | Page-specific styles for paycalc-guide.html | `paycalc-guide.css` |
@@ -441,6 +441,7 @@ roster-app/
 ├── warm-connections.js ← open the connections a sign-in is about to use, while the member is still typing.
 ├── own-writes.js           ← the wait for this device's own queued writes
 ├── page-session.js         ← how a signed-in page LEAVES a session and what it does when the session leaves it, including the late-identity reload guard (`lateReloadAllowed`). Its header. Tested by page-session.test.mjs and page-contract-parity.test.mjs
+├── unsaved-work.js         ← what leaving a page would LOSE: each card reports its own (`reportWork`); the page asks `workAtRisk`
 ├── page-start.js           ← the ONE start-up every card-opening page goes through (`startPage`, the Template Method): the Back guard, the decision at load AND after an in-place sign-in, the refusal, the session step. Its header. Tested by page-start.test.mjs and page-contract-parity.test.mjs
 ├── unsaved-draft.js        ← unsaved work kept for a page that goes without asking; offered on the next load, never applied silently. Its header. Tested in page-session.test.mjs
 ├── ls.js                   ← iOS-safe localStorage wrappers, including the two that refuse to leave a half state. See also ls-persist.test.mjs.
@@ -556,7 +557,7 @@ roster-app/
 ├── pdfjs/                  ← PDF.js 6.5.438, the legacy build, vendored for pdf-viewer.js in a folder named for its version; an upgrade is a NEW folder. dependency-pin-parity.test.mjs has the steps
 ├── service-worker.js       ← the single service worker for all pages; the cache name includes `APP_VERSION`. See also coordinator-ratchet.test.mjs.
 ├── manifest.json           ← PWA manifest for all pages
-├── guide.html · fip.html · links.html · overtime.html ← LEGACY URLs, kept as redirect stubs (the Pages mirror serves no redirects): the two old guide addresses, and links.html → link-designer.html (the page was renamed Link Designer); they go when the mirror does
+├── links.html · overtime.html ← LEGACY URLs as redirect stubs (→ link-designer.html, → the Calendar). guide.html and fip.html are 301s alone (`RETIRED_REDIRECTS`)
 ├── moved.html · mirror-moved.css ← the page the Pages mirror shows instead of the app (NOTICE_PAGES); filled by mirror-gate.js
 ├── legacy-redirect.js      ← the one script those stubs carry, keeping the #fragment and ?query. See also page-contract-parity.test.mjs, guides.spec.js.
 ├── staff-guide.html / paycalc-guide.html / railcard-guide.html / fip-guide.html / rangers-guide.html ← printable guides (via nav panel)
@@ -638,6 +639,7 @@ roster-app/
 │   ├── link-designer-grid-input.test.mjs ← the grid's keyboard rule and a mouse stroke's bookkeeping
 │   ├── link-designer-grid.test.mjs / link-designer-brush-bar.test.mjs / link-designer-build-button.test.mjs / link-designer-window-editor.test.mjs / link-designer-grid-wiring.test.mjs ← the grid's shift list, totals and footer; the paint bar's times and its Custom… arming; the Build press's box reading; the window editor through its listeners; the grid's sheet and the Build press when the design is replaced under them
 │   ├── operations-accounts.test.mjs ← Account status as the card runs it — an answer kept for a row the filter hid, what is out drawn as out — and the reset-request queue
+│   ├── unsaved-work.test.mjs ← the page's registry of work leaving would lose: asked fresh, replaced by name, a throw counts
 │   ├── operations-attention.test.mjs ← the strip's pure decision, against claiming too little or too much
 │   ├── operations-doc-links.test.mjs ← what Document links says and sends
 │   ├── operations-reset.test.mjs ← every sentence Account status's Reset says, held to what the answer reports
@@ -884,6 +886,7 @@ roster-app/
 │   ├── page-contract-parity.test.mjs ← **a new app page joins EVERY contract, or fails here**
 │   ├── trains-assemble.test.mjs ← the timetable builder (`assemble.py`) joins a continued train only to its ONE continuation, run on synthetic books. Skipped without python3
 │   ├── trains-change.test.mjs ← what the Trains page says changes, against hand-checked facts from the printed books
+│   ├── trains-change-parity.test.mjs ← the railway day has one start: no Trains module compares an hour with its own 3
 │   ├── trains-journey.test.mjs ← the Trains lookup box: the reader, the station found, the trains that answer, on the real timetables
 │   ├── trains-next.test.mjs ← Next out: the next six, the railway day, the book a date runs on, the morning's trains marked, Christmas, the books' end
 │   ├── trains-next-card.test.mjs ← Next out as drawn: "Usual", not a countdown, on or just after a holiday, the journey planner where the list stops, and what a redraw keeps — the rows, the focus when a train leaves or Show fewer goes
@@ -1460,7 +1463,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `trains-app.js` — `init`
 - `trains-boot.js` — none
 - `trains-cards.js` — `DEC_STOPS_KNOWN` · `phase` · `LAST_STATION_KEY` · `renderOverview` · `renderChanges` · `renderJump` · `renderPattern` · `renderStationPicks` · `renderLast` · `renderStationCard` · `amPmPending` · `renderLookup` · `followsClock` · `lookupFollowsClock` · `chooseJourneyStation` · `askJourney` · `focusAnswer` · `setText` · `el`
-- `trains-change.js` — `MAX_SHIFT_MIN` · `RAILWAY_DAY_START_HOUR` · `LINES` · `lineDepth` · `PATTERN_HOURS` · `serviceMinutes` · `routeKey` · `alignTimes` · `foldWeekdayVariants` · `restatePair` · `foldVariantsAt` · `compareRoutes` · `NEAR_WINDOW_MIN` · `trainsNear` · `parseTypedTime` · `londonNow` · `railwayToday` · `daysUntil` · `minsWords` · `changeLabel` · `timetablePhase` · `dateWords` · `monthWords` · `holidaysWithin` · `daysLabel` · `routeName` · `viaWords` · `JOURNEY_PLANNER_URL`
+- `trains-change.js` — `MAX_SHIFT_MIN` · `RAILWAY_DAY_START_HOUR` · `RAILWAY_DAY_START` · `RAILWAY_DAY_LAST` · `inSmallHours` · `smallHoursNow` · `LINES` · `lineDepth` · `PATTERN_HOURS` · `serviceMinutes` · `routeKey` · `alignTimes` · `foldWeekdayVariants` · `restatePair` · `foldVariantsAt` · `compareRoutes` · `NEAR_WINDOW_MIN` · `trainsNear` · `parseTypedTime` · `londonNow` · `railwayToday` · `daysUntil` · `minsWords` · `changeLabel` · `timetablePhase` · `dateWords` · `monthWords` · `holidaysWithin` · `daysLabel` · `routeName` · `viaWords` · `JOURNEY_PLANNER_URL`
 - `trains-data.js` — `CHANGE_DATE` · `FURTHER_CHANGES_UNTIL` · `DEC_VALID_UNTIL` · `BANK_HOLIDAYS` · `LEAF_FALL` · `STATIONS` · `STATION_ORDER` · `TIMETABLES`
 - `trains-grid-mirror.js` — `sideways` · `syncGridMirror`
 - `trains-headlines.js` — `headlineChanges`
@@ -1481,6 +1484,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `two-tap.js` — `TWO_TAP_MIN_MS` · `twoTap` · `disarmConfirm` · `focusStillWith`
 - `typed-since.js` — `watchTyping`
 - `unsaved-draft.js` — `DRAFT_PREFIX` · `DRAFT_MAX_AGE_MS` · `draftKey` · `encodeDraft` · `decodeDraft` · `restoreQuestion` · `draftBaseline` · `weekRestoredLine` · `createDraftSlot`
+- `unsaved-work.js` — `reportWork` · `workHeld` · `workAtRisk` · `_resetUnsavedWorkForTest`
 - `upload-commit.js` — `resolveUploadCommit`
 - `usage-reporter.js` — `recordUsage` · `recordOpen`
 - `usage-stats.js` — `ROLLING_WINDOW_DAYS` · `DAILY_RETENTION_DAYS` · `monthKey` · `prevMonthKey` · `dayKey` · `shouldCountMonth` · `rollingMove` · `recentDayKeys` · `sumDailyWindow` · `orderPageCounts` · `staleDailyKeys` · `originLabel` · `originKey` · `parseOriginKey` · `summariseOrigins` · `staleOriginKeys`

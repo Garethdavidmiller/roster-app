@@ -21,7 +21,7 @@
  */
 import { isBankHoliday } from './roster-data.js';
 import { BANK_HOLIDAYS } from './trains-data.js';
-import { RAILWAY_DAY_START_HOUR } from './trains-change.js';
+import { inSmallHours } from './trains-change.js';
 import { addDays, isoDate } from './trains-journey.js';
 
 /**
@@ -48,7 +48,7 @@ export const holidayOf = (date) => date.getMonth() === 11 && date.getDate() === 
  * @returns {Date}
  */
 export const departsOn = (railDate, dep) =>
-    dep && Number(dep.slice(0, 2)) < RAILWAY_DAY_START_HOUR ? addDays(railDate, 1) : addDays(railDate, 0);
+    dep && inSmallHours(dep) ? addDays(railDate, 1) : addDays(railDate, 0);
 
 /**
  * The holiday a departure's time only stands in for — the railway day's own, else the day it leaves on — or null for

@@ -17,7 +17,7 @@
 import { routeTagsHtml } from './trains-routes.js';
 import { lsGet, lsSet } from './ls.js';
 import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, LEAF_FALL } from './trains-data.js';
-import { daysUntil, timetablePhase, dateWords, railwayToday, londonNow, serviceMinutes, JOURNEY_PLANNER_URL, RAILWAY_DAY_START_HOUR } from './trains-change.js';
+import { daysUntil, timetablePhase, dateWords, railwayToday, londonNow, serviceMinutes, JOURNEY_PLANNER_URL, RAILWAY_DAY_LAST, inSmallHours, smallHoursNow } from './trains-change.js';
 import { parseQuestion, questionText, findStation } from './trains-question.js';
 import { journeyDateAt, journey, isoDate, dayDate, dayWord, dayKindAsked, dayKindOf, timetableOn, railwayDateAsked, addDays, nightEnd, christmasTrain, runsIntoChristmas } from './trains-journey.js';
 import { stationView, stoppingGrid, stopsKnown, stationBands, lastTrains } from './trains-stations.js';
@@ -299,7 +299,7 @@ function answerLookup(state, submit) {
     const ref = night && ask.day !== 'tomorrow' ? today : now;
     // A deadline from 03:00 to 04:59 is that night's end (`nightEnd`), so it belongs to the evening before, as 02:59 does —
     // never the next morning: "by 4am tonight" is tonight's last trains.
-    const named0 = railwayDateAsked(ask.day, night ? null : by && nightEnd(ask.time) ? '02:59' : ask.time, ref, next);
+    const named0 = railwayDateAsked(ask.day, night ? null : by && nightEnd(ask.time) ? RAILWAY_DAY_LAST : ask.time, ref, next);
     const lateNight = !(by && nightEnd(ask.time)) && (night || ask.day === 'tonight') && /^0[34]:/.test(ask.time ?? '');
     const named = named0 && lateNight ? addDays(named0, 1) : named0 ?? (lateNight && ask.day === 'tonight' ? addDays(today, 1) : null);
     const asked0 = dayDate(ask.day, ref, next);
@@ -338,7 +338,7 @@ function answerLookup(state, submit) {
         const on = named ?? (todayWord && at ? journeyDateAt(now, dayKindOf(today), at) : holidayToday ? bare : null);
         const onKind = on ? dayKindOf(on) : kind;
         // The calendar date the time falls on: after midnight, the day after the railway day (`renderLookup`, `askedOn`).
-        const fallsOn = on && at && Number(at.slice(0, 2)) < RAILWAY_DAY_START_HOUR ? addDays(on, 1) : on;
+        const fallsOn = on && at && inSmallHours(at) ? addDays(on, 1) : on;
         const started = on ? timetableOn(on, DATES).side === 'dec' : p.started;
         // A date's trains are those that run: none that leaves on Christmas Day (`christmasTrain`), so "today 23:55" on
         // Christmas Eve lists none after midnight.
@@ -368,7 +368,7 @@ function answerLookup(state, submit) {
     if (ask.timeText && !ask.time) { setAnswer(result, unreadNote(ask.dateText) + timeHint(ask.timeText, typed)); return; }
     // A small-hours time to leave at, gone tonight: answered from now, and said so — tonight's trains after it have left, and
     // the coming day's first follows (`journeyDateAt`; external review, 2 Dec 2026).
-    const gone = !!ask.time && !by && !ask.last && isToday && now.getHours() < 3 && Number(ask.time.slice(0, 2)) < 3 && ask.time < hhmm(now);
+    const gone = !!ask.time && !by && !ask.last && isToday && smallHoursNow(now) && inSmallHours(ask.time) && ask.time < hhmm(now);
     const at = gone ? hhmm(now) : ask.time ?? (isToday && !ask.last && !ask.first ? hhmm(now) : null);
     // Which way and what the time is, as typed (trains-question.js → `parseQuestion`): "from Aylesbury" comes back to
     // Marylebone, "by 17:15" is a deadline to arrive by, "leaving by 17:15" one to leave by, and a bare "before 17:15" is
@@ -416,7 +416,7 @@ function answerLookup(state, submit) {
     // review, 3 Dec 2026: "first" was dropped, and the next train was offered as if asked for).
     // After midnight, "first train" with no day or time is this morning's: the railway day still running is yesterday's,
     // whose first has long gone ("The first train to Aylesbury, the 06:35, has left", Trains audit, 4 Dec 2026).
-    const morning = ask.first && !ask.time && !named && isToday && now.getHours() < 3;
+    const morning = ask.first && !ask.time && !named && isToday && smallHoursNow(now);
     const firstLeft = !morning && ask.first && isToday && j0.trains[0]?.dep && serviceMinutes(j0.trains[0].dep) < serviceMinutes(hhmm(now)) ? j0.trains[0].dep : '';
     const j = morning ? journey({ ...ask0, date: addDays(today, 1), leaving: null, at: null }) : firstLeft ? journey({ ...ask0, at: hhmm(now) }) : j0;
     setAnswer(result, renderJourney(j, { crs: found.crs, stations: STATIONS, asked: ask.time && !gone ? 'time' : isToday && !morning && (!ask.first || firstLeft) ? 'now' : 'day', now, gone: gone ? ask.time ?? '' : '', firstLeft,
@@ -437,7 +437,7 @@ function answerLookup(state, submit) {
  */
 export function followsClock(ask, now) {
     return !!ask.place && (!ask.timeText || ask.cue === 'by' || ask.cue === 'leaveBy' || ask.cue === 'arriveAfter' || !!ask.unclear || ask.clock || ask.last
-        || now.getHours() < 3);
+        || smallHoursNow(now));
 }
 
 /** Whether the question in the box moves on with the minute (`followsClock`): the page's minute redraws it then. */

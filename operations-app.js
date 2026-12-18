@@ -41,16 +41,21 @@ import { CARD_TIPS } from './operations-tips.js';
 import { registerServiceWorker, reloadWhenNotBusy } from './sw-register.js';
 import { writesInFlight } from './slow-save.js';
 import { initStatusChips } from './operations-status-chips.js';
+import { reportWork, workAtRisk } from './unsaved-work.js';
+
+// Two cards whose modules own no page are reported for them here; the email editor reports itself (operations-accounts.js).
+reportWork('the Annual Leave sheet', () => (alSheetUnsaved() ? 'editing' : null));
+reportWork('the roster upload', () => (rosterUploadBusy() ? 'saving' : null));
 
 /**
- * WOULD LEAVING THIS PAGE LOSE WORK? The Annual Leave sheet's unsaved answers, or roster work at risk (a PDF being
- * read, a review not yet saved: `rosterUploadBusy`). EVERY way off the page asks it — sign-out, the header logo, a
- * drawer or About-panel link, the unload question — wired here once, not card by card: wired by the leave sheet
- * alone, a roster review went without a word (Operations audit, 16 Dec 2026). A third card with work joins HERE.
+ * WOULD LEAVING THIS PAGE LOSE WORK? Whatever a card REPORTS (unsaved-work.js): the leave sheet's answers, roster work at
+ * risk, a work email typed, saving, refused or unconfirmed. Every way off the page asks it — sign-out, the logo, the
+ * drawer, the unload question, an update's reload. It was a hand-kept list the email editor was never on, so a refused
+ * address went with the drawer's Calendar link unasked (an outside audit of v29.65, 17 Dec 2026).
  * @returns {boolean}
  */
 export function workUnsaved() {
-    return alSheetUnsaved() || rosterUploadBusy();
+    return workAtRisk();
 }
 
 /**
@@ -66,21 +71,12 @@ export function init() {
 
     // Register the service worker UNCONDITIONALLY, before the access gate: a signed-out or non-admin
     // visit returns early below and would otherwise never register or update it.
-    // An update reload waits — asked again at the moment of reloading — for the work a reload loses: roster
-    // work at risk (`rosterUploadBusy`: a PDF being read or saved, a review holding anything unsaved), a
-    // document UPLOAD (`data-uploading`), any WRITE still on its way (`writesInFlight`, which includes one
-    // whose outcome is UNKNOWN and so holds it for good — AUTH_AND_SESSIONS 22), and a Document links check
-    // or run, whose report is the only record of what it did. Each is ASKED of the module that owns the
-    // work, never read off its markup, where a renamed class would silently let a reload through — the one
-    // left is the upload cards' `data-uploading`, until doc-upload.js answers for itself. An Annual Leave
-    // sheet check, running or on screen, holds an UPDATE; a tap waits only for its unsaved answers:
-    const _opsBusy = () =>
-        rosterUploadBusy()
-        || !!document.querySelector('[data-uploading]')
-        || writesInFlight() > 0
-        || docLinksRequestInFlight();
-    // a tap is the reader's own choice (operations-al-sheet.js).
-    registerServiceWorker({ beforeReload: () => reloadWhenNotBusy(() => _opsBusy() || alSheetBusy()), isBusy: () => _opsBusy() || alSheetUnsaved() });
+    // An update reload waits, asked at the moment of reloading, for what a reload loses: whatever a card reports
+    // (`workUnsaved`), a document UPLOAD (`data-uploading`, until doc-upload.js answers for itself), any WRITE on its way
+    // (`writesInFlight`, an UNKNOWN outcome included — AUTH_AND_SESSIONS 22) and a Document links run, whose report is
+    // its only record. An Annual Leave sheet check also holds an UPDATE; a tap is the reader's own choice.
+    const _opsBusy = () => workUnsaved() || !!document.querySelector('[data-uploading]') || writesInFlight() > 0 || docLinksRequestInFlight();
+    registerServiceWorker({ beforeReload: () => reloadWhenNotBusy(() => _opsBusy() || alSheetBusy()), isBusy: _opsBusy });
     // Tear down a privileged Firebase identity whose local session has expired, so a deep link cannot
     // keep an old credential live. Fire-and-forget and login-safe.
     reconcileExpiredIdentity().catch(() => {});   // it handles and logs its own failures; this only keeps an unexpected one from going unhandled

@@ -128,15 +128,28 @@ export const cardGuides = () => GUIDE_PAGES.filter(p => !p.documentStyle);
  * Pages that are nothing but a redirect to a renamed one, written into the HTML because the GitHub
  * Pages mirror serves no redirect rules. Being one is a DECISION, never an inference — "a page with
  * no script" also describes a page whose module tag somebody deleted by accident.
+ *
+ * A stub leaves this list when the mirror no longer needs it, and its address is then answered by firebase.json's
+ * 301 alone: `RETIRED_REDIRECTS` below names each one, and page-contract-parity holds the 301 to it.
  * @type {ReadonlyArray<RedirectPage>}
  */
 export const REDIRECT_PAGES = Object.freeze([
-    { file: 'guide.html', kind: 'redirect', to: './staff-guide.html' },
-    { file: 'fip.html', kind: 'redirect', to: './fip-guide.html' },
     { file: 'links.html', kind: 'redirect', to: './link-designer.html' },
     // Overtime, archived 4 Dec 2026: an installed device mid-update fell back to the PREVIOUS release's cached page,
     // whose modules no longer link, so the old address answers with the Calendar instead.
     { file: 'overtime.html', kind: 'redirect', to: './' },
+]);
+
+/**
+ * Old addresses whose stub has gone, answered now by a 301 in firebase.json alone. The Pages mirror closed after
+ * 17 December 2026 (it sends every device to moved.html), so a stub there redirected nobody, and they went (owner, 16 Dec
+ * 2026: remove them after the close). On Firebase Hosting the 301 always answered first — configured redirects come
+ * before static files in its order — so bookmarks there land as they did, with their #fragment and ?query.
+ * @type {ReadonlyArray<{ file: string, to: string }>}
+ */
+export const RETIRED_REDIRECTS = Object.freeze([
+    { file: 'guide.html', to: '/staff-guide.html' },
+    { file: 'fip.html', to: '/fip-guide.html' },
 ]);
 
 /** @typedef {{ file: string, kind: 'notice' }} NoticePage */

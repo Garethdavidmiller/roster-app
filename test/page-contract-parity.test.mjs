@@ -43,7 +43,7 @@ const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL)
 // files on disk (it must not read the list it is checking), and every check of an APP-side list
 // (service worker, auth policy, nav, rules, reports, guide back-arrow), which cannot read the list
 // because the app has no build step.
-import { APP_PAGES as APP_PAGE_ENTRIES, GUIDE_PAGES, REDIRECT_PAGES, servedFiles, cardPageFiles, appPage, STYLESHEET_PARTS } from '../scripts/app-pages.mjs';
+import { APP_PAGES as APP_PAGE_ENTRIES, GUIDE_PAGES, REDIRECT_PAGES, RETIRED_REDIRECTS, servedFiles, cardPageFiles, appPage, STYLESHEET_PARTS } from '../scripts/app-pages.mjs';
 import { PAGE_POLICIES } from '../auth-policy.js';
 import { NAV_PAGES, PILL_GATES } from '../nav-destinations.js';
 
@@ -1010,6 +1010,23 @@ test('a legacy redirect page is a redirect, and points somewhere real', () => {
     }
 });
 
+// A STUB THAT HAS GONE IS ANSWERED BY ITS 301 ALONE (18 Dec 2026). guide.html and fip.html were deleted the day after
+// the Pages mirror closed, which was the only host whose visitors needed them (it serves no redirects). On Firebase
+// Hosting firebase.json's 301 answers them, as it always did. Drop that rule and an old bookmark to the Staff Guide is
+// a 404; bring a file back by the name and it is a stub nobody holds to the rules above.
+test('a retired redirect stub is gone, and firebase.json still sends its address on with a 301', () => {
+    assert.ok(RETIRED_REDIRECTS.length > 0, 'premise: the retired addresses are declared');
+    const rules = JSON.parse(read('./firebase.json')).hosting.redirects;
+    for (const { file, to } of RETIRED_REDIRECTS) {
+        assert.ok(!existsSync(new URL(`./${file}`, REPO_ROOT_URL)), `${file} is back in the tree — a stub no REDIRECT_PAGES entry holds to its rules`);
+        assert.ok(!LEGACY_REDIRECTS.has(file), `${file} is both retired and a live stub`);
+        const rule = rules.find((/** @type {any} */ r) => r.source === `/${file}`);
+        assert.deepEqual(rule && { destination: rule.destination, type: rule.type }, { destination: to, type: 301 },
+            `firebase.json no longer sends /${file} to ${to} with a 301 — an old bookmark would 404`);
+        assert.ok(existsSync(new URL(`.${to}`, REPO_ROOT_URL)), `${file}'s 301 goes to ${to}, which does not exist`);
+    }
+});
+
 // ── SIGNING OUT, AND LOSING THE SESSION (page-session.js, v24.52) ──────────────────────────────────
 //
 // Each coordinator used to assemble these for itself, and three of the differences were defects:
@@ -1276,12 +1293,13 @@ test('Operations: an update waits for the Annual Leave sheet card; a notificatio
     const src = codeOf('operations-app.js');
     const reg = swRegistrationProps(src) ?? {};
     assert.match(reg.beforeReload ?? '', /alSheetBusy\(\)/, 'the update reload no longer waits for the leave sheet card');
-    assert.match(reg.isBusy ?? '', /alSheetUnsaved\(\)/, 'a notification tap no longer asks about the card’s unsaved answers');
     assert.doesNotMatch(reg.isBusy ?? '', /alSheetBusy/, 'a notification tap is held by an answer merely on screen again');
     // Sign-out asks the page's ONE question, which covers this card's answers and roster work alike (Operations
     // audit, 16 Dec 2026); test/operations-app.test.mjs drives each way off the page through it.
     assert.match(src, /beforeSignOut:\s*askBeforeSignOut\(workUnsaved\)/, 'sign-out no longer asks the page’s one question about unsaved work');
-    assert.match(src, /function workUnsaved\(\)\s*\{\s*return alSheetUnsaved\(\) \|\| rosterUploadBusy\(\);/, 'sign-out no longer asks about the card’s unsaved answers');
+    // WHAT the one question covers is driven, not read: test/operations-app.test.mjs puts each card's work — the leave
+    // sheet's answers, roster work, a work email in each state it reports (unsaved-work.js) — through every way off the
+    // page. A regex on its body pinned the hand-kept list the email editor was missing from (an outside audit of v29.65).
 });
 
 // ── A MESSAGE BOX THAT HIDES WHILE EMPTY IS NEVER ITS OWN LIVE REGION (review, 11 Nov 2026) ──────────
@@ -1328,11 +1346,17 @@ test('every served page has an offline fallback in the service worker: itself, o
     // A stub to the app root ('./', overtime.html since the archive) falls back to the Calendar's cached copy,
     // which the service worker holds as './index.html' — the address a redirect avoids, the key a cache uses.
     const stubs = Object.fromEntries(REDIRECT_PAGES.map(p => [p.file, p.to === './' ? './index.html' : p.to]));
+    // A retired stub's address is served by its 301 alone, and offline still falls back to its destination's cached
+    // copy: an old bookmark opened with no connection lands on the guide, not on the Calendar.
+    for (const { file, to } of RETIRED_REDIRECTS) {
+        assert.equal(fallbacks[file.replace(/\.html$/, '')], `.${to}`, `service-worker.js: the retired ${file} does not fall back offline to .${to}`);
+    }
+    const retired = RETIRED_REDIRECTS.map(r => r.file);
     for (const file of servedFiles().filter(f => f !== 'index.html')) {
         const seg = file.replace(/\.html$/, '');
         assert.ok(seg in fallbacks, `service-worker.js: ${file} has no PAGE_FALLBACKS entry, so offline it is answered with the Calendar`);
         assert.equal(fallbacks[seg], stubs[file] ?? `./${file}`, `service-worker.js: ${file} falls back to ${fallbacks[seg]}`);
     }
-    const unknown = Object.keys(fallbacks).filter(seg => !servedFiles().includes(`${seg}.html`));
+    const unknown = Object.keys(fallbacks).filter(seg => !servedFiles().includes(`${seg}.html`) && !retired.includes(`${seg}.html`));
     assert.deepEqual(unknown, [], `service-worker.js: PAGE_FALLBACKS names pages that are not served — ${unknown.join(', ')}`);
 });

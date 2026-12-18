@@ -6,7 +6,7 @@
 //   Anything under docs/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '29.66';
+const APP_VERSION = '29.67';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -471,6 +471,7 @@ const APP_FILES = [
     'two-tap.js',
     'typed-since.js',
     'unsaved-draft.js',
+    'unsaved-work.js',
     'upload-commit.js',
     'usage-reporter.js',
     'usage-stats.js',
@@ -507,15 +508,15 @@ const SUPPLEMENTARY_ASSETS = [
     "./staff-guide.html",
     "./railcard-guide.html",
     "./rangers-guide.html",
-    // The legacy URLs (two guides, since v27.10 the old address of the Link Designer, and since v28.16 the
-    // archived Overtime page), cached so an old bookmark lands offline. WHAT is cached differs by origin: on
+    // The legacy URLs (since v27.10 the old address of the Link Designer, and since v28.16 the archived
+    // Overtime page), cached so an old bookmark lands offline. The two old guide addresses lost their stubs
+    // on 18 Dec 2026 (RETIRED_REDIRECTS, scripts/app-pages.mjs): a 301 answers them online, and offline
+    // PAGE_FALLBACKS still gives them their guide. WHAT is cached differs by origin: on
     // the Pages mirror, which serves no redirect rules, it is the ~3 KB stub itself; on Firebase Hosting the
     // fetch follows the 301, so it is the DESTINATION page, re-wrapped (unredirect) under the old address —
     // the right page, shown at the old URL. The Overtime one also stops an update falling back to the
     // previous release's cached page, whose modules no longer link against this release's.
     // Do NOT write a quoted string in a comment here: the ghost-entry check parses quoted paths.
-    "./guide.html",
-    "./fip.html",
     "./links.html",
     "./overtime.html",
     // What a computer at the Pages mirror is sent to instead of the app (mirror-gate.js, v28.81).
