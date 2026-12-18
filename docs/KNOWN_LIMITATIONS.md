@@ -1,6 +1,6 @@
 # KNOWN_LIMITATIONS.md — Intentional constraints and deferred work
 
-*Last updated: December 2026 — v29.60 · Updated every 0.10 version*
+*Last updated: December 2026 — v29.70 · Updated every 0.10 version*
 
 These are documented decisions, not oversights. Read before filing a bug or suggesting a fix.
 
@@ -28,10 +28,11 @@ durable lesson in the module header or contract that owns it, and any decision i
 - **Overtime Availability was archived** (owner, 4 December 2026): `docs/archive/OVERTIME_AVAILABILITY.md`
   says how to bring it back. Only its retention purge still runs, until about mid-March 2027.
 - **The Link Designer is paused** (owner, 27 Nov 2026): `CONFIG.LINK_DESIGNER_ENABLED`, every
-  saved design kept. `LINK_DESIGNER_REFERENCE.md` → Paused.
+  saved design kept, and since v29.68 its workspace is not downloaded while paused. `LINK_DESIGNER_REFERENCE.md` → Paused.
 - **The Links Selector is open to the New CEA Link page's audience** (owner, 28 Nov 2026; `CONFIG.LINKS_SELECTOR_OPEN`),
-  and the day it draws the new link from, Sunday 17 January 2027, is PROVISIONAL (`STARTS` in `links-selector-core.js`): when the day
-  is set, change it and `newlink-config.js` → `STARTS` together (`links-selector-core.test.mjs` holds the month).
+  and the day it draws the new link from, Sunday 17 January 2027, is PROVISIONAL: when the day is set, set
+  `newlink-config.js` → `START_DAY` and `START_DAY_CONFIRMED` — both pages read that one setting (v29.68) — and the
+  pack's copy, `docs/links-26/tooling/link.mjs` → `LINK_STARTS` (`newlink-config.test.mjs` holds them equal).
 
 ## The new design (Satin) is every page's only design; its run-time machinery waits for Part 3
 
@@ -73,16 +74,8 @@ Since v28.81 that is also what fills their folded rows' chips. **Tried and backe
 on first open — it works, and it breaks about fifteen e2e tests written to the page reading at once, and loses the
 chips. **What would close it:** a small summary document written beside the speed record, so the chips read that and
 the full record waits for the card to open.
-
-## The Pages mirror costs every cold load 21% more bytes (measured 5 Sep 2026)
-
-GitHub Pages serves the app's JS/CSS with **gzip** where Firebase Hosting serves **brotli**. Across the
-Calendar's 52 critical-path files: `myb-roster.web.app` **339 KB**, the Pages mirror **409 KB**.
-
-- **Who notices:** nobody by eye — the staff on the mirror (about half, until 18 Dec 2026) pay it on every cold load and
-  after every release.
-- **Workaround / fix:** none in this repo; GitHub Pages chooses its own encoding and takes no headers.
-  It prices the changeover to the canonical URL: `ROADMAP.md` → Address migration campaign.
+**Not pursued (v29.65 audit, 18 Dec 2026):** the page is the admin's alone and opened now and then, so the
+reads cost little; the summary document is a new write path, rules change and backend-first release for that.
 
 ## The deploy gate can flake, and a failed deploy does not retry itself
 

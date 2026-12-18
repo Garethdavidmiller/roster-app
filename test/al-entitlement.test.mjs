@@ -20,11 +20,12 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { countedAlDates, alPosition, consumesEntitlement, dispatcherBreakdown, winningEntriesOfType, leaveYearChoices, entitlementFor, entitlementNote, isWorkingDate, balanceFace, lowersAllowance } from '../al-entitlement.js';
+import { allowanceSource, countedAlDates, alPosition, consumesEntitlement, dispatcherBreakdown, winningEntriesOfType, leaveYearChoices, entitlementFor, entitlementNote, isWorkingDate, balanceFace, lowersAllowance } from '../al-entitlement.js';
 import { teamMembers, getBaseShift, getBankHolidays, CONFIG } from '../roster-data.js';
 import { parseISODate, formatISO, isSunday } from '../date-format.js';
 import { getALEntitlement, dispatcherBaseAL, dispatcherLieuDays, allowanceRole } from '../al-contract.js';
 import { allowanceForBoxingDay, boxingDayLieuDays, isChristmasLeaveDay } from '../christmas-leave.js';
+import { setAllowanceFigures } from '../al-allowance-figures.js';
 import { isRestShift, nextReplacedType, nextLeaveYear, buildOverrideCacheRecord } from '../override-utils.js';
 import { rangeWriteDates, swapDecisionDates } from '../al-swapped-days.js';
 
@@ -1280,5 +1281,48 @@ describe('balanceFace — the figure, its words and its tone', () => {
         assert.equal(balanceFace(5).tone, 'low');
         assert.equal(balanceFace(6).tone, 'ok');
         assert.deepEqual(balanceFace(12), { tone: 'ok', over: false, figure: '12', label: 'Remaining', short: 'left' });
+    });
+});
+
+describe('allowanceSource — where a year\u2019s allowance comes from, answered once', () => {
+    // One answer every surface reads (al-entitlement.js → allowanceSource): the clerks' sheet, a joining year typed into
+    // the member table, the grade's figure, or none. Invented members; the stored figures are cleared after each case.
+    const mk = (/** @type {object} */ extra = {}) => ({ name: 'S. Invented', role: 'CEA', rosterType: 'main', currentWeek: 1, ...extra });
+    const withSheet = (/** @type {number} */ allowance, /** @type {() => void} */ fn) => {
+        setAllowanceFigures([{ memberName: 'S. Invented', year: 2026, allowance, source: 'leave_sheet' }], { years: [2026] });
+        try { fn(); } finally { setAllowanceFigures([], { years: [2026] }); }
+    };
+
+    test('the grade\u2019s own figure is the contract', () => {
+        assert.equal(allowanceSource(mk(), 2026), 'contract');
+        assert.equal(allowanceSource(mk({ role: 'Dispatcher', rosterType: 'dispatcher', lieuDays: { 2026: 2 } }), 2026), 'contract',
+            'a Dispatcher\u2019s credited days in lieu are part of the contract figure');
+    });
+
+    test('a joining year typed into the member table says so', () => {
+        assert.equal(allowanceSource(mk({ startDate: new Date(2026, 5, 1), proRatedAL: { 2026: 19 } }), 2026), 'joining');
+        assert.equal(allowanceSource(mk({ startDate: new Date(2026, 5, 1), proRatedAL: { 2026: 19 } }), 2027), 'contract', 'only that year');
+    });
+
+    test('the clerks\u2019 sheet outranks both, as getALEntitlement does', () => {
+        withSheet(30, () => {
+            assert.equal(allowanceSource(mk(), 2026), 'sheet');
+            assert.equal(allowanceSource(mk({ proRatedAL: { 2026: 19 } }), 2026), 'sheet', 'a sheet figure replaces a joining year\u2019s too');
+            assert.equal(allowanceSource(mk(), 2027), 'contract', 'a figure for one year is not every year\u2019s');
+        });
+    });
+
+    test('no allowance on record is null, sheet or not', () => {
+        assert.equal(allowanceSource(null, 2026), null);
+        assert.equal(allowanceSource(mk({ role: 'Other' }), 2026), null, 'a grade with no leave figure');
+        withSheet(30, () => assert.equal(allowanceSource(mk({ startDate: new Date(2027, 0, 4) }), 2026), null,
+            'a year before the member joined stays null even with a stored figure, as getALEntitlement does'));
+    });
+
+    test('each answer agrees with the figure entitlementFor returns', () => {
+        // The point of one answer: it must describe the figure the surfaces show, never a different calculation.
+        withSheet(27, () => assert.equal(entitlementFor(mk(), 2026, []), 27));
+        assert.equal(entitlementFor(mk({ proRatedAL: { 2026: 19 } }), 2026, []), 19);
+        assert.equal(entitlementFor(mk(), 2026, []), 32);
     });
 });

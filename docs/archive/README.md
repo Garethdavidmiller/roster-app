@@ -13,6 +13,8 @@ limitations, and the long "how we got here" narratives.
   left `docs/DECISIONS.md`. Where a live heading is cited from code, the live document keeps that heading
   with a one-line stub pointing here, so every quoted section pointer from code still lands on a live page
   (`doc-parity.test.mjs` checks that each one quotes words the named file still holds).
+- **One exception from a test: `COORDINATOR_RATCHET.md`** — the argument for every raise and cut of a cap in
+  `test/coordinator-ratchet.test.mjs` up to 18 Dec 2026, moved so the cap table reads as a table.
 - **One exception, a folder: `legacy-design/`** — how to bring back the app's design before Satin (the
   guide `docs/SATIN_ONLY_PLAN.md` Part 1 asked for). It came from no live document; it is here because it
   describes code that has left, or is leaving, the tree, and is kept at the tag `legacy-design-final`.

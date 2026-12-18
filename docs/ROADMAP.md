@@ -1,6 +1,6 @@
 # Marylebone Roster — Product Roadmap
 
-*Last updated: December 2026 — v29.60 · Updated every 0.10 version*
+*Last updated: December 2026 — v29.70 · Updated every 0.10 version*
 
 **What should we build next, why, and what has to be true before we do it?** That is the only
 question this file answers. Everything that has already been built, removed, tried and reverted, or
@@ -318,7 +318,7 @@ recorded so the page grows toward a plan rather than by accretion.
 ## NEXT — likely, but a trigger is required
 
 ### Address migration campaign
-**Status:** Blocked on an owner decision (turning Pages off) — the campaign itself is overtaken: the app stops opening at the mirror on 18 Dec 2026 (`mirror-gate.js`, owner, 16 Dec 2026) · **Owner:** Gareth
+**Status:** Blocked on an owner decision (turning Pages off) — the campaign itself is overtaken: the app stopped opening at the mirror on 18 Dec 2026 (`mirror-gate.js`, owner, 16 Dec 2026) · **Owner:** Gareth
 
 Staff do not generally know the app has two addresses (`myb-roster.web.app` and the
 `garethdavidmiller.github.io/roster-app/` mirror), so moving them across needs a real campaign, not a
@@ -327,7 +327,7 @@ install from `myb-roster.web.app` and to move their Pay data first. The campaign
 rest.)
 
 **Why it is worth doing.** It is the one change with two payoffs: fewer bytes on every cold load
-(`KNOWN_LIMITATIONS.md` → the Pages mirror's 21%), and headers and redirects reaching the staff who
+(the mirror's gzip cost 21% more bytes than brotli, measured 5 Sep 2026), and headers and redirects reaching the staff who
 today get neither — about half of them, since installed users are roughly level between the two addresses (owner, 27 Nov 2026). The cost is
 operational, not technical: telling colleagues, and reinstalling from the canonical URL.
 
