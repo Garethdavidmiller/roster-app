@@ -22,7 +22,8 @@
  *
  * ⚠️ THESE MAY ONLY GO DOWN, and they must: the check fails on a cap above its file's worst figure, naming the figure
  * to write, so a function made simpler gives its room back at once. A raise is a decision argued in its commit —
- * the usual answer is to split the function (`parseQuestion` in trains-question.js, at 221, is the plain first one).
+ * the usual answer is to split the function, as `parseQuestion` (trains-question.js) was in v29.71: 221 to 50, by phase,
+ * each move checked against the old reader on every captured question.
  */
 
 /** No served function may branch more than this. */
@@ -80,7 +81,7 @@ export const CAPS = {
     'trains-change.js':                  44,
     'trains-journey.js':                 39,
     'trains-next-card.js':               68,
-    'trains-question.js':                221,
+    'trains-question.js':                50,
     'trains-render-journey.js':          119,
     'trains-render.js':                  58,
     'trains-stations.js':                40,
