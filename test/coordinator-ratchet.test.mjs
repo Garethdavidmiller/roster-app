@@ -103,6 +103,7 @@ const CAPS = {
     'admin-app.js':            972,
     'link-designer-design.js':          650,   // a DOMAIN module: large is less alarming here, but still capped
     'link-designer-generate.js':        600,
+    'trains-question.js':               1050,   // a DOMAIN module, Find a train's reader: crossed 900 when parseQuestion was split into phases, each argued in its own header (v29.71)
     'override-utils.js':        700,
     'firebase-client.js':       750,
     'session.js':               750,

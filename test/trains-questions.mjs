@@ -641,6 +641,8 @@ export const QUESTIONS = Object.freeze([
     { ask: 'what time is the next train from Chorleywood', place: 'CLW', dir: 'in', cue: '', time: null, unused: 'what time is', note: '"from" after words not read: the train went OUT' },
     { ask: 'direct train leaving Islip by 9am', place: 'ISP', dir: 'in', cue: 'leaveBy', time: '09:00', unused: 'direct', note: 'was a train going out, arriving by 09:00' },
     { ask: 'direct train to The Hawthorns', place: 'THW', dir: 'out', cue: '', time: null, unused: 'direct', note: '"The" was skipped with "to", and no station was found' },
+    { ask: 'to The Hawthorns from MYB from ten to six', place: 'THW', dir: 'out', cue: '', time: null, unused: 'from ten to six', note: 'words after "Hawthorns", its "The" dropped as a joiner, found no station (generated questions, seed 93; 18 Dec 2026)' },
+    { ask: 'leave for The Hawthorns from ten to six in the afternoon', place: 'THW', dir: 'out', cue: '', time: null, unused: 'from ten to six', note: 'the same, said with the part of the day (generated questions, seed 73; 18 Dec 2026)' },
 
     // ── Read wrongly by the first fix above for "from" after unread words (review, 4 Dec 2026): words AFTER a station ──
     { ask: 'train to Aylesbury from here', place: 'AYS', dir: 'out', cue: '', time: null, unused: 'from here', note: 'was a train coming IN' },
