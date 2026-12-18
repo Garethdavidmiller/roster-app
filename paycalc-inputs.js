@@ -62,6 +62,9 @@ export const HOURS_UNREADABLE = '⚠ Hours need a number like 7, 7.5 or 7:30';
 export function hoursTextToHM(raw) {
   const s = String(raw ?? '').trim();
   if (!hoursTextReads(s)) return null;   // "7.5.3" is not 7h 30m: an unreadable box prices nothing (hmPair)
+  // A separator alone ("." or ",", a slip on the decimal keypad) is a figure not yet typed, not 0h 0m: read as
+  // 0h 0m it REPLACED the minutes box, so a saved 0h 30m lost its 30 minutes on the blur split.
+  if (!/\d/.test(s)) return null;
   const clock = /^(\d*):(\d{0,2})$/.exec(s);
   if (clock) return clock[1] || clock[2] ? { h: parseInt(clock[1] || '0', 10), m: clampMinute(parseInt(clock[2] || '0', 10)) } : null;
   return /[.,]/.test(s) ? decimalToHM(Math.max(0, parseSmartFloat(s))) : null;

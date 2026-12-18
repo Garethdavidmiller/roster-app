@@ -25,8 +25,6 @@ import {
 } from '../paycalc-migrations.js';
 import { teamMembers } from '../roster-data.js';
 
-// Mirror of the private _memberSlug() in paycalc-migrations.js: lowercase, alphanumerics only.
-const slug = (/** @type {string} */ name) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 // ── Every member has a namespace of their own (test audit, 7 Nov 2026) ─────────────────────────
 // memberSlug's own comment says unique names mean unique slugs. They do not: punctuation and case
@@ -294,7 +292,7 @@ describe('hidden (leaver) member data is never treated as claimable legacy', () 
         const hidden = teamMembers.find(m => m.hidden);
         assert.ok(hidden, 'expected at least one hidden member in teamMembers');
         global.localStorage = makeLocalStorage({
-            [`myb_pc_${slug(hidden.name)}_rate`]: '20.74',   // owned by a hidden leaver
+            [`myb_pc_${memberSlug(hidden.name)}_rate`]: '20.74',   // owned by a hidden leaver
         });
         // No genuinely-unnamespaced data exists, so no member should be prompted.
         assert.equal(hasPendingLegacyMigration('G. Miller'), false);
@@ -517,7 +515,7 @@ describe('a migration that cannot write does not delete', () => {
         });
 
         test(`namespace migration keeps the legacy key when the member key fails (${mode})`, () => {
-            const memberKey = `myb_pc_${slug(MEMBER.name)}_code`;
+            const memberKey = `myb_pc_${memberSlug(MEMBER.name)}_code`;
             global.localStorage = makeFailingStorage(
                 { myb_pc_code: '1257L' }, (k) => k === memberKey, mode);
             setPaycalcNamespace(undefined);

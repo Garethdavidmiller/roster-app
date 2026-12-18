@@ -379,12 +379,12 @@ export function buildActualComparison({ actual, estimate }) {
 }
 
 /**
- * The provenance chips under the take-home £: quiet labels naming what fed THIS number, rendered on the navy
- * hero. A normal payslip renders NOTHING (the row costs no space); a chip appears only when something
+ * The provenance chips under the take-home £: quiet labels naming what fed THIS number, rendered in the
+ * result hero. A normal payslip renders NOTHING (the row costs no space); a chip appears only when something
  * noteworthy is inside the figure:
  *   - cumulative tax engaged (the YTD card is sharpening this payslip — names the source payslip)
- *   - the back-pay lump is ticked in (gold — money added)
- *   - the January HPP add is ticked in (gold — money added)
+ *   - the back-pay lump is ticked in (money added — `.prov-chip--add`)
+ *   - the January HPP add is ticked in (money added — `.prov-chip--add`)
  *   - some hours came from the calendar pre-fill rather than typing
  * Pure; `srcLabel` is app-generated (a formatted payday), no user text.
  *

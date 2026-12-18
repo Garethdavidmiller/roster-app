@@ -40,7 +40,7 @@ export const BACKUP_VERSION = 1;
  * `hpp_est_2026_27`, `bp_state_2026_27`, `snap_16`, `actuals`, …). Nothing else is legitimate, so
  * anything else in an imported blob is refused rather than written.
  */
-const KEY_RE = /^myb_pc_[A-Za-z0-9_]+$/;
+export const KEY_RE = /^myb_pc_[A-Za-z0-9_]+$/;
 
 /**
  * A key from the FILE, as a refusal quotes it so the member can find it. Rendered by textContent, so it

@@ -1,5 +1,7 @@
 /* Marylebone Roster — paycalc-hours.css, part 3 of the 6 files paycalc.css is served as:
-   the hours rows, the refusal card, the browser-will-not-save state, Clear's confirming state and the About lightbox.
+   the hours rows and their boxes, the Settings fields, the Year to Date strip and "This tax year so far", the
+   payslip check, the setup banner, the browser-will-not-save state, the Holiday Pay Premium and back-pay cards'
+   internals, Clear's confirming state and the About lightbox. (The refusal card is shared.css's `.role-card`.)
    paycalc.css's header names all 6 and says why their order is the cascade. */
 
     /* ── HOURS ROWS — discrete rounded cards (match the admin "Change a Shift"

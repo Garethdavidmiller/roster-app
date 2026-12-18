@@ -183,7 +183,7 @@ const { SK, periodKey, bpKey } = await import('../paycalc-migrations.js');
 const { getPeriods, CONFIG: PERIOD_CONFIG, payslipPeriodNum } = await import('../paycalc-periods.js');
 const { awardRatesFor, awardFromForYear } = await import('../paycalc-calc.js');
 const { resolveAuthoritativeRates } = await import('../paycalc-backpay-state.js');
-const { calcBackPay, prefillBackPay, restoreBpState, raiseByPercent, syncBackPayForViewedYear, bpState, runCalcBackPay } = await import('../paycalc-backpay.js');
+const { calcBackPay, prefillBackPay, restoreBpState, syncBackPayForViewedYear, bpState, runCalcBackPay, applyBpRisePct } = await import('../paycalc-backpay.js');
 const { _accrueBackPayPeriod, awardWindowFactor, _awardBackdateDate, paidInPeriodNum, awardWindow } =
     await import('../paycalc-backpay-accrual.js');
 const { getEffectiveContr, getProRateFactor } = await import('../paycalc-settings.js');
@@ -537,13 +537,11 @@ describe('manual mode returns what the member typed, and nothing else', () => {
     });
 
     test('a typed figure with no payslip to put it on is reported as landing nowhere', () => {
-        // The manual branch has its own copy of the paid-in gate, and it is the branch where the
-        // figure is a real number the member typed rather than something the app computed — so a
-        // gate that stopped reading would put a stated £ on whatever payslip is open.
-        // With the radios one group, as the page's (16 Dec 2026): no payslip means none in the member's
-        // hand, so "Enter the amount from your payslip" is closed and the card falls back to working it
-        // out — the manual branch's own "Select which payslip" line cannot be reached from the page. What
-        // matters is unchanged: nothing is handed back for no payslip.
+        // The manual branch is where the figure is a real number the member typed rather than something
+        // the app computed, so a gate that stopped reading would put a stated £ on whatever payslip is open.
+        // No payslip means none in the member's hand, so "Enter the amount from your payslip" is closed and
+        // the card falls back to working it out: that gate (`_payslipExists`) is the ONLY one — the manual
+        // branch relies on it for its paid-in payslip, and lost its own unreachable copy (audit paycalc-1-6).
         openCard({ mode: 'manual', paidIn: null });
         els.backPayPeriod.options.length = 0;
         els.bpManualAmt.value = '1,234.56';
@@ -588,14 +586,10 @@ describe('a year flagged as accepted opens with its own offered percentage, or n
             for (const id of ['oldRate', 'newRateInput', 'oldLondon', 'newLondon', 'bpRisePct']) els[id].value = '';
             prefillBackPay();
             assert.equal(els.bpRisePct.value, '', 'no percentage is on record for this year, so none may be offered');
-            // …and what the coordinator's "Pay rise %" step would then do with whatever was offered.
-            const pct = parseFloat(els.bpRisePct.value);
-            if (pct > 0) {
-                els.newRateInput.value = raiseByPercent(parseFloat(els.oldRate.value), pct).toFixed(2);
-                els.newLondon.value = raiseByPercent(parseFloat(els.oldLondon.value), pct).toFixed(2);
-            }
-            const out = calcBackPay();
-            assert.equal(out.bpAmount, 0, 'a lump was priced from a rise nobody has announced');
+            // …and what the coordinator's own "Pay rise %" step then does with whatever was offered — the
+            // exported function it runs, which re-prices the card and adopts the answer (bpState).
+            applyBpRisePct();
+            assert.equal(bpState().amount, 0, 'a lump was priced from a rise nobody has announced');
             assert.doesNotMatch(els.bpAwardScope.innerHTML, /Yours is roughly/);
         } finally {
             delete TY.rateUnconfirmed;
@@ -832,8 +826,8 @@ describe('a member who started after the award\'s window is told so, not "your p
 
 // ── THE ROLE AT THE TIME (owner, 16 Nov 2026) ─────────────────────────────────────────────────────
 // The page admits a member by the grade held on the days it shows, so a member can reach this card
-// whose award months were all under a role with no rates. `awardRatesFor` answers CEA's for a grade it
-// does not know, so the card used to price a manager's "back pay" at the CEA award — a guess.
+// whose award months were all under a role with no rates. The card once priced a manager's "back pay" at
+// the CEA award — a guess. `awardGrade` now refuses (and `awardRatesFor` answers null for an unknown grade).
 describe('an award whose months were all under a role with no rates is refused, never priced as CEA\'s', () => {
     test('no lump, nothing offered for the take-home, and the card says why', () => {
         openCard();
@@ -1047,6 +1041,8 @@ describe('the notice\'s tense follows the payslip in the member\'s hand, as the 
         openCard();
         calcBackPay();
         assert.match(els.backPayNotice.innerHTML, /was taxed in full on that payslip/);
+        assert.match(els.bpAwardScope.innerHTML, /was paid from .* arrived as one lump sum/,
+            'the story above the notice still spoke in the future tense on the payday clock');
     });
 
     test('typed from the payslip: the same', (t) => {
@@ -1056,6 +1052,7 @@ describe('the notice\'s tense follows the payslip in the member\'s hand, as the 
         const out = calcBackPay();
         assert.equal(out.bpAmount, 600, 'premise: the payslip is in hand, so the typed figure is the lump');
         assert.match(els.backPayNotice.innerHTML, /was taxed in full on that payslip/);
+        assert.match(els.bpAwardScope.innerHTML, /Yours was <span class="bp-story-amt">£600\.00<\/span>, from your payslip/);
     });
 
     test('before the cut-off it is still to come', (t) => {
@@ -1063,6 +1060,7 @@ describe('the notice\'s tense follows the payslip in the member\'s hand, as the 
         openCard();
         calcBackPay();
         assert.match(els.backPayNotice.innerHTML, /come off the lump sum like any pay/);
+        assert.match(els.bpAwardScope.innerHTML, /is paid from .* arrives as one lump sum/);
     });
 });
 
@@ -1162,7 +1160,6 @@ describe('the lump\'s non-premium share is the card\'s lump to the penny, with n
 // AN AWARD ANNOUNCED BUT NOT YET ON A PAYSLIP (M12, M13, M16, M17). Nothing reaches this path while no year
 // carries `rateUnconfirmed`, so these are written now, against a year flagged for the case (restored), rather
 // than on the day staff first see it (docs/PAYCALC_REFERENCE.md → "When the NEXT award is announced").
-const { applyBpRisePct } = await import('../paycalc-backpay.js');
 describe('a year flagged as accepted is priced as an ESTIMATE, from figures the member can correct', () => {
     /** Run `fn` with the 2026/27 award flagged as accepted and not yet paid. @param {() => void} fn */
     const flagged = (fn) => { TY.rateUnconfirmed = true; try { fn(); } finally { delete TY.rateUnconfirmed; } };

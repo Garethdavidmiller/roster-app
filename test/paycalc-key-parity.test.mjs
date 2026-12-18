@@ -24,10 +24,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DEVICE_KEYS, RETIRED_DEVICE_KEYS } from '../paycalc-migrations.js';
 import { TAX_YEARS } from '../paycalc-calc.js';
-
-/** The shape `paycalc-transfer.js` accepts. Kept as a literal, deliberately: importing the module's
- *  private KEY_RE is impossible, and a copy that DIVERGES is exactly what this test should catch. */
-const KEY_RE = /^myb_pc_[A-Za-z0-9_]+$/;
+// The shape `paycalc-transfer.js` accepts — ITS regex, imported, so what is checked is what the backup uses.
+import { KEY_RE } from '../paycalc-transfer.js';
 
 const SOURCES = readdirSync('.').filter(f => f.endsWith('.js') && !f.endsWith('.test.mjs'));
 const ALL_SRC = SOURCES.map(f => readFileSync(f, 'utf8')).join('\n');

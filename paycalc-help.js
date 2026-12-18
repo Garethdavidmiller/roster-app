@@ -14,7 +14,8 @@
  * Allowance and which January carries which year's premium all follow `paycalc-calc.js`.
  */
 
-import { TAX_YEARS, GRADES } from './paycalc-calc.js';
+import { TAX_YEARS, GRADES, HPP_PERCENT } from './paycalc-calc.js';
+import { OTHER_RDW_DEFAULT_MINS } from './other-day.js';
 
 // The contracted hours are read from the grade table, so this tip follows them if they ever change,
 // and says so per grade if the two grades stop matching.
@@ -63,7 +64,7 @@ export const HELP_CONTENT = {
         // Christmas Day and Boxing Day can never be Training or Other days (owner, Jul and 21 Nov 2026), so
         // nothing here routes one to the Boxing Day box; a bank holiday over-run is Bank Holiday Overtime, as
         // `resolveOtherPay` (other-day.js) fills it.
-        { icon: '🎓', html: 'Training, induction, assessment, team days, union courses and meetings — the <strong>Other</strong> days on your calendar — pay as the day they replace, so one on a normal weekday needs nothing here. The <strong>Peer Training</strong> row is only for days you spent training a colleague. A <strong>training rest-day</strong> pre-fills <strong>8 hours</strong> as a default — change it to the hours you actually did. It goes into the box the day itself calls for: normally RDW, or <strong>Bank Holiday Overtime</strong> if the day is a bank holiday. If training ran past your rostered shift, the extra time is overtime — <strong>Bank Holiday Overtime</strong> on a bank holiday, <strong>Overtime</strong> otherwise; Fill from calendar puts it there when the actual times are on your calendar.' },
+        { icon: '🎓', html: `Training, induction, assessment, team days, union courses and meetings — the <strong>Other</strong> days on your calendar — pay as the day they replace, so one on a normal weekday needs nothing here. The <strong>Peer Training</strong> row is only for days you spent training a colleague. A <strong>training rest-day</strong> pre-fills <strong>${OTHER_RDW_DEFAULT_MINS / 60} hours</strong> as a default — change it to the hours you actually did. It goes into the box the day itself calls for: normally RDW, or <strong>Bank Holiday Overtime</strong> if the day is a bank holiday. If training ran past your rostered shift, the extra time is overtime — <strong>Bank Holiday Overtime</strong> on a bank holiday, <strong>Overtime</strong> otherwise; Fill from calendar puts it there when the actual times are on your calendar.` },
       ]},
       { heading: 'Good to know', items: [
         { icon: '✂️', html: 'The <strong>cut-off date</strong> is the last shift date counted on this payslip — shifts <em>on</em> it count. Only shifts <strong>after</strong> it go on the next payslip.' },
@@ -117,13 +118,13 @@ export const HELP_CONTENT = {
         { icon: '🏖️', html: 'When you take annual leave, Chiltern only pays your <strong>basic contracted rate</strong> — you miss out on overtime, Rest Day Working and Sunday pay for those days.' },
         // R3-11: ALL overtime, RDW, Sunday, Bank Holiday Overtime and Boxing Day pay counts; only the
         // extra quarter on rostered Saturdays and bank holidays (`_varPayForPeriod`, paycalc-hpp-reads.js).
-        { icon: '➗', html: 'To compensate, Chiltern calculate a <strong>Holiday Pay Premium of 7.69%</strong> (4 weeks’ leave out of 52) of your pay above basic across the whole tax year: all of your overtime, Rest Day Working, Sunday, Bank Holiday Overtime and Boxing Day pay, and the extra quarter on rostered Saturdays and bank holidays. London Allowance is not included — it’s paid every payslip anyway, including while you’re on leave, so it needs no premium.' },
+        { icon: '➗', html: `To compensate, Chiltern calculate a <strong>Holiday Pay Premium of ${HPP_PERCENT}</strong> (4 weeks’ leave out of 52) of your pay above basic across the whole tax year: all of your overtime, Rest Day Working, Sunday, Bank Holiday Overtime and Boxing Day pay, and the extra quarter on rostered Saturdays and bank holidays. London Allowance is not included — it’s paid every payslip anyway, including while you’re on leave, so it needs no premium.` },
         { icon: '📅', html: HPP_WHEN_TIP },
       ]},
       { heading: 'Using the card', items: [
         // R3-6: the Holiday Pay Premium notice sends members to the "Rough estimate" option, and the
         // panel never explained it. The three labels are the card's own (paycalc.html, #hppModeRow).
-        { icon: '🧮', html: '<strong>Where should this year’s estimate come from?</strong> <strong>From your payslips in the calculator</strong> is the most accurate — it adds up the hours you’ve entered. <strong>Rough estimate from your Year to Date pay</strong> takes the part of the Taxable Pay on your Year to Date Figures card above the basic pay and London Allowance you’d expect after pension, and takes 7.69% of it — useful for a year with no hours entered here. <strong>Enter the figure yourself</strong> if you already know it.' },
+        { icon: '🧮', html: `<strong>Where should this year’s estimate come from?</strong> <strong>From your payslips in the calculator</strong> is the most accurate — it adds up the hours you’ve entered. <strong>Rough estimate from your Year to Date pay</strong> takes the part of the Taxable Pay on your Year to Date Figures card above the basic pay and London Allowance you’d expect after pension, and takes ${HPP_PERCENT} of it — useful for a year with no hours entered here. <strong>Enter the figure yourself</strong> if you already know it.` },
         { icon: '🟢', html: 'On the January payslip that carries it, a <strong>green note</strong> shows the estimated premium. It isn’t added to your take-home until you tick <strong>“Add this to this payslip’s take-home estimate”</strong> on the note — so it never changes your figure uninvited.' },
         { icon: '✅', html: 'When you move into the next tax year, last year’s estimate carries forward into this card. Once your real January figure lands, enter the confirmed <strong>Holiday Pay Premium</strong> amount here to replace the estimate.' },
       ]},

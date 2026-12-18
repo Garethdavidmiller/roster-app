@@ -1468,7 +1468,7 @@ test('satin pages: Pay — the payslip\'s facts are one card with the calendar a
             goPos: getComputedStyle(link, '::after').position, underline: getComputedStyle(link).textDecorationLine,
             arrowShown: /** @type {HTMLElement} */ (link.querySelector('.rvl-arrow')).checkVisibility(),
             how: getComputedStyle(/** @type {Element} */ (document.getElementById('pmSub')), '::after').content,
-            hintShown: /** @type {HTMLElement} */ (document.querySelector('.period-controls .period-hint')).checkVisibility(),
+            secondLine: [...document.querySelectorAll('.period-controls > .sp-sub > *')].some(e => /every 4 weeks/.test(e.textContent ?? '')),
         };
     });
     expect(new Set(facts.fills).size, 'the three parts are one paper').toBe(1);
@@ -1482,7 +1482,7 @@ test('satin pages: Pay — the payslip\'s facts are one card with the calendar a
     expect(facts.underline, 'a row, not an underlined line').toBe('none');
     expect(facts.arrowShown, 'the ← is today\'s, not the row\'s').toBe(false);
     expect(facts.how, 'how often Chiltern pays is a fact on the card').toMatch(/every 4 weeks/);
-    expect(facts.hintShown, 'and not a second line under the payslip').toBe(false);
+    expect(facts.secondLine, 'and not a second line under the payslip').toBe(false);
     // Where this year's Holiday Pay Premium comes from: one white list, no row a card of its own.
     await page.locator('#hppCardToggle').click();
     const list = await page.evaluate(() => {
@@ -2292,18 +2292,15 @@ test('satin pages: Pay\'s payslip, its chevron and its arrows share one centre, 
         return hits;
     });
     expect(overlaps, 'no two rows of the payslip\'s block overlap').toEqual([]);
-    // Paged away from today's: the way back sits under the line, above the hours worked, and the line keeps its own
-    // height — it once stretched to the pin's 36px with its words at the top, 8px above the pin's centre.
+    // Paged away from today's: the way back sits under the payslip's line, above the hours worked.
     await page.locator('#prevBtn').click();
     await expect(page.locator('#todayPeriodBtn')).toBeVisible();
     const back = await page.evaluate(() => {
         const box = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect();
-        const hint = box('.period-hint'), pin = box('#todayPeriodBtn'), prev = box('.period-meta');
-        return { hintHeight: hint.height, lineHeight: parseFloat(getComputedStyle(/** @type {Element} */ (document.querySelector('.period-hint'))).lineHeight),
-            pinTop: pin.top, pinBottom: pin.bottom, hintTop: hint.top, prevTop: prev.top };
+        const line = box('#periodSelectTrigger'), pin = box('#todayPeriodBtn'), prev = box('.period-meta');
+        return { pinTop: pin.top, pinBottom: pin.bottom, lineBottom: line.bottom, prevTop: prev.top };
     });
-    expect(back.hintHeight, 'how often Chiltern pays keeps one line\'s height').toBeLessThanOrEqual(back.lineHeight * 1.5);
-    expect(back.pinTop, 'the way back is under the payslip\'s line or beside it').toBeGreaterThanOrEqual(back.hintTop - 1);
+    expect(back.pinTop, 'the way back is under the payslip\'s line').toBeGreaterThanOrEqual(back.lineBottom - 1);
     expect(back.pinBottom, '…and above the hours worked').toBeLessThanOrEqual(back.prevTop);
 });
 

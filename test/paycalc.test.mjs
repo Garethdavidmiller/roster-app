@@ -205,11 +205,9 @@ describe('constants', () => {
     assert.equal(isPreAwardPeriod({ payday: new Date(2026, 7, 28) }, 'cea', '2026/27'), false); // on the 28 Aug award date
   });
 
-  test('AWARD_RATES drift guards: settled rate matches GRADES; each year’s pre = prior year rate', () => {
+  test('AWARD_RATES drift guards: each year’s pre = prior year rate', () => {
+    // (GRADES.rate is DERIVED from AWARD_RATES' newest settled rate, so the two cannot drift: no guard.)
     for (const grade of ['cea', 'ces']) {
-      // GRADES.rate holds the CURRENT (2026/27) settled rate — the two must not drift apart.
-      assert.equal(AWARD_RATES[grade]['2026/27'].rate, GRADES[grade].rate,
-        `${grade} 2026/27 AWARD_RATES.rate must match GRADES.rate`);
       // A year's `pre` is the prior year's settled rate.
       assert.equal(AWARD_RATES[grade]['2026/27'].pre, AWARD_RATES[grade]['2025/26'].rate,
         `${grade} 2026/27 pre must equal 2025/26 rate`);
@@ -473,16 +471,18 @@ describe('computeSL', () => {
     assert.ok(computeSL(2500, 'plan5', sl26) > 0, 'Plan 5 deducts normally in 2026/27');
   });
 
-  test('a plan and a Postgraduate Loan deduct independently — the coordinator sums two computeSL calls', () => {
+  test('a plan and a Postgraduate Loan deduct independently — pricePayslip sums two computeSL calls', () => {
     // Item 3: one undergraduate plan + a Postgraduate Loan can apply together (HMRC deducts both).
-    // The coordinator computes computeSL(plan) + computeSL('postgrad'); verify each is the independent
-    // HMRC calc and both are non-zero at a normal 4-weekly gross.
+    // pricePayslip computes computeSL(plan) + computeSL('postgrad'); verify each is the independent
+    // HMRC calc, both are non-zero at a normal 4-weekly gross, and the payslip deducts their sum.
     const sacGross = 3000;
     const under = computeSL(sacGross, 'plan2', sl);
     const post  = computeSL(sacGross, 'postgrad', sl);
     assert.equal(under, Math.floor((sacGross - Math.floor(sl.plan2.t * 100) / 100) * 0.09), 'plan 2 leg');
     assert.equal(post,  Math.floor((sacGross - Math.floor(sl.postgrad.t * 100) / 100) * 0.06), 'postgrad leg');
     assert.ok(under > 0 && post > 0 && under !== post, 'both loans deduct, at different rates/thresholds');
+    const r = pricePayslip({ gross: sacGross, pension: 0, taxCode: '1257L', thresholds: T25, plan: 'plan2', pgLoan: true });
+    assert.deepEqual([r.slUnder, r.slPost, r.sl], [under, post, under + post], 'the payslip deducts both loans');
   });
 
   // ── Real-payslip regression (the source of truth) ─────────────────────────────
@@ -961,13 +961,8 @@ describe('computeTax', () => {
   });
 
   test('0T code → no personal allowance, all taxed at 20%', () => {
-    const sacGross = 1000;
-    // No PA, basic band applies to full amount
-    const { tax } = computeTax(sacGross, '0T', T25);
-    const TAX = T25.tax;
-    const basicBand = Math.max(0, TAX.b - 0);
-    const expected = sacGross <= basicBand ? sacGross * TAX.r20 : /* higher */ sacGross * TAX.r40;
-    approx(tax, expected, '0T tax');
+    // No allowance: taxable floor(£1,000) = £1,000, inside the basic band (£37,700 ÷ 13 = £2,900) × 20% = £200.00
+    assert.equal(computeTax(1000, '0T', T25).tax, 200);
   });
 
   test('0T at the additional-rate boundary: 45% starts at TAXABLE £125,140, not one PA-width early', () => {
@@ -1060,14 +1055,10 @@ describe('computeTax', () => {
 
   test('K code (K500) → negative allowance adds to taxable income', () => {
     const sacGross = 1000;
-    // K500: PA = -(500 × 10 / 13) = -384.62; taxable = sacGross + 384.62
-    const negPa = 500 * 10 / P_YR;
-    const taxable = sacGross + negPa;
-    const TAX = T25.tax;
-    const basicBand = TAX.b;
-    const expected = taxable <= basicBand ? taxable * TAX.r20 : /* higher rate logic */ null;
+    // K500: allowance −(500 × 10 ÷ 13) = −£384.615385; taxable floor(£1,384.615385) = £1,384,
+    // inside the basic band × 20% = £276.80
     const { tax } = computeTax(sacGross, 'K500', T25);
-    approx(tax, taxable <= basicBand ? taxable * TAX.r20 : 0, 'K500', 1);
+    assert.equal(tax, 276.8);
     // Verify it taxes more than a standard code at the same gross
     const { tax: stdTax } = computeTax(sacGross, '1257L', T25);
     assert.ok(tax > stdTax, `K500 (${tax}) should tax more than 1257L (${stdTax})`);
@@ -1119,13 +1110,15 @@ describe('computeTax', () => {
   });
 
   test('M1 suffix → same non-cumulative behaviour as W1', () => {
-    const opts = { ytdPay: 5000, ytdTax: 100, periodN: 5 };   // fits 1257L, as above
+    const opts = { ytdPay: 5000, ytdTax: dueBy('1257L', T25, 5000, 4), periodN: 5 };   // fits 1257L, as above
+    assert.equal(computeTax(1200, '1257L', T25, opts).usingCumulative, true, 'premise: the pair fits 1257L');
     const { usingCumulative } = computeTax(1200, '1257LM1', T25, opts);
     assert.equal(usingCumulative, false, 'M1 code should not use cumulative path');
   });
 
   test('X suffix → non-cumulative', () => {
-    const opts = { ytdPay: 5000, ytdTax: 100, periodN: 5 };   // fits 1257L, as above
+    const opts = { ytdPay: 5000, ytdTax: dueBy('1257L', T25, 5000, 4), periodN: 5 };   // fits 1257L, as above
+    assert.equal(computeTax(1200, '1257L', T25, opts).usingCumulative, true, 'premise: the pair fits 1257L');
     const { usingCumulative } = computeTax(1200, '1257LX', T25, opts);
     assert.equal(usingCumulative, false, 'X suffix should not use cumulative path');
   });
@@ -1629,11 +1622,12 @@ describe('Year to Date figures must fit the tax code before the cumulative metho
 // code, and both knew only W1, M1 and X. Payslips also print Wk1, Mth1 and "Week 1/Month 1", which
 // read as UNRECOGNISED codes: priced on the standard allowance with the figures still applied.
 describe('readTaxCode — every way a payslip prints a week 1 / month 1 code', () => {
-  const FITS = { ytdPay: 5000, ytdTax: 100, periodN: 5 };   // fits 1257L, so only the marker can switch it off
+  const FITS = { ytdPay: 5000, ytdTax: dueBy('1257L', T25, 5000, 4), periodN: 5 };   // fits 1257L, so only the marker can switch it off
   const PRINTED = ['1257L W1', '1257L M1', '1257L X', '1257LX', '1257L Wk1', '1257L Mth1', '1257L Week 1/Month 1',
     '1257L W1/M1', '1257L WK1/MTH1', '1257L/M1', '1257L-W1', '1257L (Wk1/Mth1)', 'c1257l wk1'];
 
   test('each reads as week 1 / month 1 on the 1257L allowance, and prices exactly as 1257L W1', () => {
+    assert.equal(computeTax(1200, '1257L', T25, FITS).usingCumulative, true, 'premise: the pair fits 1257L');
     const w1 = computeTax(1200, '1257L W1', T25, FITS);
     for (const c of PRINTED) {
       const read = readTaxCode(c);
@@ -1959,13 +1953,8 @@ describe('getPensionForPeriod', () => {
     assert.equal(at(new Date(2026, 6, 31, 12)), r2(lines[0] + lines[1]));
   });
 
-  test('the grade default IS the newest step — the fallback cannot drift from the record', () => {
-    // GRADES.pension is what a period shows before its payslip resolves; if it disagreed with the
-    // newest step, the same payslip would show two pensions depending on how it was reached.
-    for (const grade of ['cea', 'ces']) {
-      assert.equal(GRADES[grade].pension, PENSION_STEPS[0].amount, `${grade}: GRADES.pension and the newest PENSION_STEPS entry`);
-    }
-  });
+  // (GRADES.pension is DERIVED from the newest PENSION_STEPS step, so the fallback cannot drift from the
+  // record — the guard that compared them went with the second copy.)
 
   test('PENSION_STEPS is newest-first with a null-from floor (the walk contract)', () => {
     assert.equal(PENSION_STEPS[PENSION_STEPS.length - 1].from, null, 'last entry is the floor');
@@ -2151,16 +2140,15 @@ describe('payslip integration (non-cumulative estimates against real payslips)',
     }
   });
 
-  // Take-home identity: every real payslip's own figures must reconcile as
+  // FIXTURE CONSISTENCY, not the code: every real payslip's own figures must reconcile as
   //   net = Taxable Pay − Tax − NI − Student Loan.
-  // This locks the fixture's internal consistency (every per-field assertion above leans on
-  // it) and documents the exact formula the calculator uses for the £ take-home it displays —
-  // the headline figure staff read. Combined with the per-field tax/NI/SL tests, it
-  // transitively confirms the code composes to the real take-home. Tolerance covers minor
-  // payslip rounding (largest observed drift ~28p). (v17.24 — closes the "net never asserted" gap.)
+  // It calls no app code. It locks the fixture's internal consistency, which every per-field
+  // assertion above leans on, and states the identity the take-home follows (the code's own,
+  // `takeHomePay`, is pinned through pricePayslip's `net` elsewhere). Tolerance covers minor payslip
+  // rounding (largest observed drift ~28p). (v17.24.)
   const withNet = Object.entries(PAYSLIP_ACTUALS).map(([date, v]) => ({ date, ...v }));
   for (const p of withNet) {
-    test(`${p.date}: net reconciles as gross − tax − NI − SL`, () => {
+    test(`${p.date}: the fixture's net reconciles as gross − tax − NI − SL`, () => {
       approx(p.gross - p.tax - p.ni - p.sl, p.net, `net ${p.date}`, 0.50);
     });
   }

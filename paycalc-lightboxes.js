@@ -310,12 +310,15 @@ export function initPaycalcLightboxes() {
       const keys = Object.keys(parsed);
       // Require the numeric fields the result display reads (gross/tax/ni/net), so a
       // malformed paste can never reach fmt(undefined) and TypeError inside calculate().
-      // sl/varPay are optional (treated as absent when missing).
+      // sl/varPay are optional (absent when missing), but a NUMBER when given: a text varPay summed as
+      // text in the premium estimate (paycalc-hpp-reads.js).
       const _num = ['gross', 'tax', 'ni', 'net'];
+      const isNum = (/** @type {unknown} */ v) => typeof v === 'number' && isFinite(v);
       const ok = keys.length > 0 && keys.every(k =>
         /^\d{4}-\d{2}-\d{2}$/.test(k) && parsed[k] && typeof parsed[k] === 'object' &&
-        _num.every(f => typeof parsed[k][f] === 'number' && isFinite(parsed[k][f])));
-      if (!ok) { setActualsStatus('Each key must be a YYYY-MM-DD date with numeric gross, tax, ni and net.'); return; }
+        _num.every(f => isNum(parsed[k][f])) &&
+        ['sl', 'varPay'].every(f => parsed[k][f] == null || isNum(parsed[k][f])));
+      if (!ok) { setActualsStatus('Each key must be a YYYY-MM-DD date with numeric gross, tax, ni and net (and sl and varPay, if given).'); return; }
       // Success is what storage READS BACK, never the count pasted in: a write the browser refused
       // used to say "Imported" and reload, taking the pasted text with the page. On a failure the
       // page stays, the text stays in its box, and the status line says so.

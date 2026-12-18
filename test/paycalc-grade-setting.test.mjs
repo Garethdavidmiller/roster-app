@@ -314,8 +314,8 @@ describe('saving the setting from the Grade box', () => {
     // THE PAYSLIP ON SCREEN, NOT TODAY'S (17 Nov 2026). Settings load before the payslip selector
     // exists, so the hidden "from which payslip?" is built with the payslip being earned today. A
     // member viewing an older payslip who then chose CES had it dated from today's: the payslip in front
-    // of them stayed at CEA rates, under a date naming another. Reproduced in a browser on 20 Dec 2026
-    // with the 23 Oct payslip on screen: the box named 15 Jan 2027. The row is picked by SHAPE.
+    // of them stayed at CEA rates, under a date naming another. Reproduced in a browser with its clock set to
+    // 20 Dec 2026 and the 23 Oct payslip on screen: the box named 15 Jan 2027. The row is picked by SHAPE.
     test('a grade chosen for the first time starts at the payslip ON SCREEN — never today\'s', (t) => {
         const CEA_ALL_YEAR = /** @type {string} */ (teamMembers.find(m => m.role === 'CEA' && !m.hidden
             && !m.managerOnly && !m.startDate && !m.roleHistory && !m.rosterChanges)?.name);

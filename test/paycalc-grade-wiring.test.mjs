@@ -427,9 +427,12 @@ describe('back pay is priced at the grade of the months the award covers', () =>
 
     test('a member on one grade is priced at it', (t) => {
         t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 13, 10) });
-        _session = { name: 'F. Mohamed' };
+        // Rows chosen by shape, as PROMOTED is: a member on one grade all year, with no start date.
+        const steady = (/** @type {string} */ role) => /** @type {any} */ (teamMembers.find((/** @type {any} */ m) =>
+            m.role === role && !m.roleHistory?.length && !m.startDate && !m.hidden))?.name;
+        _session = { name: steady('CES') };
         assert.equal(awardGrade(TY2627), 'ces');
-        _session = { name: 'G. Miller' };
+        _session = { name: steady('CEA') };
         assert.equal(awardGrade(TY2627), 'cea');
     });
 

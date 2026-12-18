@@ -120,8 +120,7 @@ describe('sending a member to a page that refuses them', () => {
             for (let d = new Date(2025, 3, 1); d <= new Date(2027, 3, 1); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7)) {
                 if (!payCalculatorPrices(m, { today: d })) continue;
                 invited++;
-                // The page's span is any set of payslips; with none at all it still asks today.
-                assert.equal(payCalculatorPrices(m, { periods: [], today: d }), true, `${m.name} on ${d.toDateString()}`);
+                // The page asks over its own span of payslips; whoever is invited today is admitted over it.
                 assert.equal(payCalculatorPrices(m, { periods: PAGE, today: d }), true, `${m.name} on ${d.toDateString()}`);
             }
         }

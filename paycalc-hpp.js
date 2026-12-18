@@ -13,7 +13,7 @@
  * Do not edit here for: basic gross maths, tax/NI, period navigation, last year's block.
  */
 
-import { HPP_FRACTION, taxYearForPeriod, getLondonAllowanceForPeriod, awardFromForYear, awardRatesFor } from './paycalc-calc.js';
+import { HPP_FRACTION, HPP_PERCENT, taxYearForPeriod, getLondonAllowanceForPeriod, awardFromForYear, awardRatesFor } from './paycalc-calc.js';
 import { CONFIG, getPeriods, currentPeriodNum, isTaxYearVisible, payslipMayBeInHand, YTD_SRC_EARLY } from './paycalc-periods.js';
 import { awardGrade, periodRate, getEffectiveContr, getProRateFactor, isPeriodPriced } from './paycalc-settings.js';
 import { lsGet } from './ls.js';
@@ -272,7 +272,7 @@ function _hppLabelText(ty, mode = 'hours') {
 
 /** The "how it's calculated" explainer, shared by both modes (it describes what HPP IS). @param {TaxYear} ty */
 function _hppNoteHtml(ty) {
-  return `<strong>How it’s calculated (confirmed by Chiltern payroll):</strong> Your pay above basic — all your overtime, Rest Day Working, Sunday, Bank Holiday Overtime and Boxing Day pay, and the extra quarter on rostered Saturdays and bank holidays — × 7.69% (that’s 4 weeks' leave out of 52). Basic pay, London Allowance, peer training, expenses and bonuses are not included. This estimate covers the <strong>tax year ${ty.label}</strong> — Chiltern will pay it in <strong>January ${ty.hppPaidJan}</strong>, and it shows as <strong>Holiday Pay Premium</strong> on that payslip. The more of your payslips you enter above, the closer this gets to the full-year figure.`;
+  return `<strong>How it’s calculated (confirmed by Chiltern payroll):</strong> Your pay above basic — all your overtime, Rest Day Working, Sunday, Bank Holiday Overtime and Boxing Day pay, and the extra quarter on rostered Saturdays and bank holidays — × ${HPP_PERCENT} (that’s 4 weeks' leave out of 52). Basic pay, London Allowance, peer training, expenses and bonuses are not included. This estimate covers the <strong>tax year ${ty.label}</strong> — Chiltern will pay it in <strong>January ${ty.hppPaidJan}</strong>, and it shows as <strong>Holiday Pay Premium</strong> on that payslip. The more of your payslips you enter above, the closer this gets to the full-year figure.`;
 }
 
 /** Store this year's estimate, or delete it when it rounds to nothing (`estimateToStore`, the one test) —
@@ -349,7 +349,7 @@ function _renderHppManual(ty, mode, { ytdRead = true } = {}) {
         // read against it make it HIGH — so the sentence names the payslip it assumed and how to change it.
         ? ` <span class="hpp-partial-hint">It reads your figures as coming from that payslip, so it covers ${ty.label} only up to there. If they are from a later payslip, choose it under “From which payslip?” in the Year to Date card — the Year to Date pay on your ${fdLong(yearLast.payday)} payslip covers the whole year.</span>` : '';
       basisEl.innerHTML = !y.below
-        ? `Rough estimate from your Year to Date pay up to your ${fdLong(y.upTo.payday)} payslip: ${fmt(extra)} premium pay (the part of your Year to Date Taxable Pay above the basic pay and London Allowance you’d expect after pension) × 7.69% · due January ${ty.hppPaidJan} <span class="hpp-partial-hint">This is an approximation from your Year to Date pay — for the accurate figure, fill in your hours on each payslip in the calculator and choose “From your payslips in the calculator”.</span>${part}${lumpNote}${premiumNote}`
+        ? `Rough estimate from your Year to Date pay up to your ${fdLong(y.upTo.payday)} payslip: ${fmt(extra)} premium pay (the part of your Year to Date Taxable Pay above the basic pay and London Allowance you’d expect after pension) × ${HPP_PERCENT} · due January ${ty.hppPaidJan} <span class="hpp-partial-hint">This is an approximation from your Year to Date pay — for the accurate figure, fill in your hours on each payslip in the calculator and choose “From your payslips in the calculator”.</span>${part}${lumpNote}${premiumNote}`
         : `Your Year to Date Taxable Pay looks lower than the expected basic pay, so there’s no premium to estimate from it — fill in your hours on each payslip in the calculator instead, or enter the figure yourself.`;
     }
     return;
@@ -456,8 +456,8 @@ export function calcHPP({ hold = false, ytdRead = true } = {}) {
         ? `${hoursRes.paidCount} paid and ${_upcoming} upcoming ${hoursRes.paidCount + _upcoming === 1 ? 'payslip' : 'payslips'} entered`
         : `${pCount} of ${_total} payslip${_total !== 1 ? 's' : ''} entered`;
       basisEl.textContent = usingActuals
-        ? `All ${pCount} payslips of ${ty.label} · ${fmt(totalVar)} extra pay × 7.69% · from your payslips · due January ${ty.hppPaidJan}`
-        : `${_countPhrase} · ${fmt(totalVar)} extra pay × 7.69% · due January ${ty.hppPaidJan}`;
+        ? `All ${pCount} payslips of ${ty.label} · ${fmt(totalVar)} extra pay × ${HPP_PERCENT} · from your payslips · due January ${ty.hppPaidJan}`
+        : `${_countPhrase} · ${fmt(totalVar)} extra pay × ${HPP_PERCENT} · due January ${ty.hppPaidJan}`;
       // Clean partial (no unreadable periods): nudge the member that the estimate isn't the
       // full-year figure yet, NAMING the paid payslips still empty so "N of M" is actionable.
       // All paid payslips entered → say so; only future ones remain.

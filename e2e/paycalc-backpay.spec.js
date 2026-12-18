@@ -3,8 +3,9 @@
  * Holiday Pay Premium — and the take-home £ and loan rows.
  *
  * Split by feature out of paycalc.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows these tests sign
- * in as, which are chosen by shape and never written down (payroll-anonymity.test.mjs).
+ * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows chosen by shape.
+ * Some tests still sign in as a long-standing roster row by name; payroll-anonymity.test.mjs keeps any
+ * payroll figure from being written beside one.
  */
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession, seedMember } from './helpers.js';
@@ -138,7 +139,6 @@ for (const width of [390, 320]) {
         await page.goto('/paycalc.html');
         await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
         await page.locator('#periodSelect').selectOption('55');   // Paid 28 August 2026 · P24
-        await page.evaluate(() => document.getElementById('backPayHeader')?.click());
         // The include tick lives in the card's paid-in wrap; set it the way its change handler hears it.
         await page.evaluate(() => {
             const t = /** @type {HTMLInputElement|null} */ (document.getElementById('bpIncludeTick'));

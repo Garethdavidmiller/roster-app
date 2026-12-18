@@ -355,11 +355,12 @@ describe('rule 5 — a fill preserves every field the calendar does not own', ()
         // suggestion no longer reports is zeroed" — is UNREACHABLE: every HM_PAIRS field is one
         // `isDataEmpty` looks at, so a period holding one is not fillable and never reaches the
         // write. That relationship is exactly what makes `{...empty, ...saved}` safe rather than a
-        // way of preserving stale hours, and it holds by coincidence of two separate lists.
+        // way of preserving stale hours. For the hours it holds because both read HM_PAIRS; the
+        // quiet payslip's `noSpecialHours` (written by the fill too, 18 Nov 2026) is named by hand in each.
         //
-        // So it is asserted structurally. Add a calendar-owned field that `isDataEmpty` ignores and
-        // the merge would silently start carrying a stale value forward — this fails first. The
-        // quiet payslip's `noSpecialHours` is written by the fill too (18 Nov 2026), so it is one.
+        // So it is asserted structurally. Add a calendar-owned field that `isDataEmpty` ignores — a flag
+        // like `noSpecialHours`, or an `isDataEmpty` that stops reading HM_PAIRS — and the merge would
+        // silently start carrying a stale value forward: this fails first.
         const owned = [...HM_PAIRS.flatMap(({ hId, mId }) => [[hId, 1], [mId, 1]]), ['noSpecialHours', true]];
         for (const [id, v] of owned) {
             const withOne = { ...emptyPeriodData(), [id]: v };

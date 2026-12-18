@@ -2,7 +2,7 @@
 /**
  * paycalc-backpay.js — Back-pay lump sum calculator for paycalc.html.
  *
- * Owns: prefillBackPay, calcBackPay, restoreBpState, viewedAwardTaxYear, _bpAwardTaxYear, the pure story strip
+ * Owns: prefillBackPay, calcBackPay, restoreBpState, viewedAwardTaxYear, the pure story strip
  *   (bpStoryHtml), and the card's state as the take-home reads it (bpState, and the wrappers that
  *   adopt calcBackPay's answer — runCalcBackPay, applyBpRisePct, refreshBackPayCard,
  *   syncBackPayForViewedYear).
@@ -95,22 +95,12 @@ function _surfaceCorruptReset(noticeEl, label) {
 // ── TAX YEAR HELPER ───────────────────────────────────────────────────────────
 
 /**
- * Period number the back-pay award is backdated FROM. Always the April period of the VIEWED
- * payslip's tax year — Chiltern's pay anniversary is always 1 April, so there is no user choice (do
- * not re-add a "backdated from" field). The April period is `48 + ty.first`: the accrual window's
- * lower bound, and the award tax year.
- * @returns {number}
- */
-export function _backdatedFromPNum() {
-  return 48 + viewedAwardTaxYear().first;
-}
-
-/**
  * The award tax year of the payslip ON SCREEN — the year whose card, saved blob (`bpKey(ty)`) and tick
  * are in play. The card follows the payslip on screen, and per-year saved state keeps each year's blob
- * and tick separate. ONE answer: five call sites went viewed payslip → its April period → back to the
- * same tax year (`_bpAwardTaxYear(_backdatedFromPNum())`), a round trip that could only drift (extras
- * audit D6). @returns {import('./paycalc-calc.js').TaxYear}
+ * and tick separate. ONE answer: five call sites once went viewed payslip → its April period → back to
+ * the same tax year, a round trip that could only drift (extras audit D6). The award is always
+ * backdated to 1 April of this year (`_awardBackdateDate`); the payslips it covers are `awardWindow`'s.
+ * @returns {import('./paycalc-calc.js').TaxYear}
  */
 export function viewedAwardTaxYear() {
   return getTaxYearForOffset(currentPeriodNum() - 48);
@@ -143,16 +133,6 @@ export function applyBpMode(mode = '') {
   return m;
 }
 
-/**
- * Tax year the back-pay award belongs to — derived from the "backdated from" period. Exported for the
- * tests; the card itself asks `viewedAwardTaxYear`. (Its old fallback to the viewed payslip for a falsy
- * period number was dead in every flow and is gone — extras audit D8.)
- * @param {number} fromPNum - Period number the award is backdated from.
- */
-export function _bpAwardTaxYear(fromPNum) {
-  return getTaxYearForOffset(fromPNum - 48);
-}
-
 // ── BACK PAY CARD PRE-FILL ────────────────────────────────────────────────────
 
 /**
@@ -163,8 +143,7 @@ export function _bpAwardTaxYear(fromPNum) {
 export function prefillBackPay() {
   _trackMemberEdits();
   // The VIEWED period's award, with per-year saved state (bpKey(ty)).
-  const pNum = currentPeriodNum();
-  const curP = periodByNum(pNum);
+  const curP = periodByNum(currentPeriodNum());
   const ty   = taxYearForPeriod(curP);
   const oldRateEl   = /** @type {HTMLInputElement} */ (document.getElementById('oldRate'));
   const newRateEl   = /** @type {HTMLInputElement} */ (document.getElementById('newRateInput'));
@@ -229,12 +208,16 @@ export function prefillBackPay() {
   // Default the "paid in" period: a SETTLED award defaults to the payslip that actually carried the
   // lump (its award-application date), so that period's estimate matches the real payslip. A pending
   // award defaults to TODAY'S payday (todaysPeriodNum), matching calcBackPay's accrual cap. The
-  // paid-in period is itself excluded from the accrual (calcBackPay's _capPNum).
+  // paid-in period is itself excluded from the accrual (calcBackPay's _capPNum). The same ladder as
+  // restoreBpState (resolvePaidInPeriod), so the two load paths cannot put the lump on different payslips.
   if (paidSel && !paidSel.value) {
-    const _target = _fromDate
-      ? (paidInPeriodNum(getPeriods(), _fromDate) ?? pNum)
-      : todaysPeriodNum();
-    _setSelectPeriod(paidSel, _target);
+    const _target = resolvePaidInPeriod({
+      awardDecided: !!_fromDate,
+      derivedPNum:  _fromDate ? paidInPeriodNum(getPeriods(), _fromDate) : null,
+      savedPNum:    null,
+      fallbackPNum: todaysPeriodNum(),
+    });
+    if (_target) _setSelectPeriod(paidSel, _target);
   }
   _bpGrade = _grade;
   return calcBackPay();
@@ -420,18 +403,21 @@ export function raiseByPercent(oldVal, pct) {
  *
  * @param {{ label: string, fromDate: Date|null, payday: Date|null, pNum: number, amount: number,
  *           state: 'computed'|'manual'|'manual-empty'|'no-figures'|'needs-rate'|'rate-order'|'empty-window'|'joined-after',
- *           now?: Date }} o
+ *           now?: Date, inHand?: boolean }} o
  *   state — which sentence-2 to append: 'computed' (rate×hours estimate → "roughly £X"),
  *   'manual' (figure typed from the payslip → exact), 'manual-empty' (prompt for the figure),
  *   'no-figures' (compute mode with no rates yet → award facts only), 'needs-rate' (an hourly rate
  *   is missing, so no figure), 'rate-order' (both rates typed, the new one not higher — no figure), 'empty-window' (no periods accrued), 'joined-after' (the member
  *   started after the whole window — the payslip is "the", not "your", and nothing is "yet").
+ *   `inHand` — whether the paid-in payslip may already be in the member's hand: the card passes
+ *   `payslipMayBeInHand` (its CUT-OFF), the clock the notice and the result banner read, so the story
+ *   cannot say "arrives" above a notice that says it "was taxed" (D7). Omitted, it is `payday < now`.
  *   `now` is injectable for tests; defaults to the real clock.
  * @returns {string}
  */
 export function bpStoryHtml(o) {
   const apr  = `1 April ${String(o.label).slice(0, 4)}`;
-  const past = !!(o.payday && o.payday < (o.now || new Date()));
+  const past = o.inHand ?? !!(o.payday && o.payday < (o.now || new Date()));
   const whose = o.state === 'joined-after' ? 'the' : 'your';
   const slip = o.payday ? `${whose} <strong>${fdLong(o.payday)} payslip</strong> (P${o.pNum})` : 'one payslip';
   let s1;
@@ -525,7 +511,7 @@ export function calcBackPay() {
                      @param {number} [amount] */ (state, amount = 0) => {
     if (_storyEl) _storyEl.innerHTML = bpStoryHtml({
       label: awardTy?.label || '', fromDate: _awardFromDate, payday: bpP?.payday || null,
-      pNum: bpP ? payslipPeriodNum(bpP) : 0, amount, state,
+      pNum: bpP ? payslipPeriodNum(bpP) : 0, amount, state, inHand: !!bpP && payslipMayBeInHand(bpP),
     });
   };
   /**
@@ -660,22 +646,19 @@ export function calcBackPay() {
       _renderNoLump('manual-empty', 'ℹ️ Enter the back-pay lump sum from your payslip above.');
       return { bpAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded };
     }
+    // Manual mode is reachable only with the paid-in payslip in hand (`_payslipExists`, above), so it is set.
+    const paidIn = /** @type {Period} */ (bpP);
     _story('manual', manualAmt);
     totalEl.style.display  = 'block';
     totalAmtEl.textContent = fmt(manualAmt);
-    if (labelEl) labelEl.textContent = bpP ? `💷 Lump sum · Paid ${fdShort(bpP.payday)}` : '💷 Lump sum on one payslip';
+    if (labelEl) labelEl.textContent = `💷 Lump sum · Paid ${fdShort(paidIn.payday)}`;
     totalBasEl.textContent = `Entered from your ${awardTy.label} payslip`;
     if (periodWrap) periodWrap.style.display = _periodDisplay;
     noticeEl.hidden = false;
-    if (bpP) {
-      // The story strip + hero already name the payslip — the notice carries only the tax fact.
-      noticeEl.innerHTML = _lumpTaxLine(bpP);
-    } else {
-      setStatus(noticeEl, '⚠️ Select which payslip carried this lump sum above.');
-    }
+    // The story strip + hero already name the payslip — the notice carries only the tax fact.
+    noticeEl.innerHTML = _lumpTaxLine(paidIn);
     _surfaceCorruptReset(noticeEl, awardTy?.label);
-    const newBpPNum = bpPNum > 0 ? bpPNum : 0;
-    return { bpAmount: newBpPNum > 0 ? manualAmt : 0, bpPNum: newBpPNum, bpIsEstimate: false, bpIncluded };
+    return { bpAmount: manualAmt, bpPNum, bpIsEstimate: false, bpIncluded };
   }
 
   if (!hasRate && !hasLondon) {
@@ -747,9 +730,9 @@ export function calcBackPay() {
         proRateFactor: getProRateFactor(p),
         // Only the FIRST period in the window is ever a fraction: its shift weeks run back into March, and
         // the award is backdated to 1 April (VAL-PAY-001, settled against the real payslip). Every later
-        // period returns 1. DELETE THIS LINE AND THE DEFECT RETURNS IN SILENCE: the accrual falls back to its
-        // `== null ? 1` default with every unit test still green. Guarded by the rendered £ in
-        // e2e/paycalc-backpay.spec.js ("...scales the first period of the award window").
+        // period returns 1. Without this line the accrual falls back to its `== null ? 1` default and the
+        // lump comes out high (19% on that payslip). Guarded by test/paycalc-backpay.test.mjs ("the FIRST
+        // payslip of the award year is a fraction of the others") and the rendered £ in the e2e.
         windowFactor:  awardWindowFactor(p, _backdateDate),
         // A NUMBER, as every other reader of the field converts it (`_decodeHours`, `knownYtdLumps`): a
         // backup made elsewhere can hold text, and `"two" × 2 × rate` made the row NaN, which `backPay > 0`
@@ -800,7 +783,7 @@ export function calcBackPay() {
     noticeEl.hidden = false;
     if (bpP) {
       // The story strip + hero already name the payslip — the notice carries only the tax fact, in
-      // the past tense for a payday already gone.
+      // the past tense once that payslip may be in hand (its cut-off — `_lumpTaxLine`).
       noticeEl.innerHTML = _lumpTaxLine(bpP);
     } else {
       setStatus(noticeEl, '⚠️ Choose the payslip the lump sum lands on, above, to see how it is taxed.');

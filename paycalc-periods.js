@@ -175,10 +175,7 @@ export function isTaxYearVisible(/** @type {{ last: number }} */ ty) {
  * at it, so selecting a future period can't accrue weeks not yet worked.
  */
 export function todaysPeriodNum() {
-  const periods = getPeriods();
-  const today = new Date();
-  const upcoming = periods.find((/** @type {Period} */ p) => p.payday > today);
-  return upcoming ? upcoming.num : periods[periods.length - 1].num;
+  return _todayAt(new Date()).today;
 }
 
 /** Return the period number currently shown in the period selector. */
@@ -385,7 +382,9 @@ export function buildPeriodSelect() {
   const periods = visiblePeriods(); // hide tax years before a new starter's join year
   const today   = new Date();
 
-  // The current earning period (first future payday) — also the default selection.
+  // The current earning period (first future payday) — also the default selection. Asked of the VISIBLE
+  // periods, not `todaysPeriodNum`: for a member whose first visible tax year is after today's (a starter
+  // added ahead of their start), today's period is not in the list, and the first of theirs is the default.
   const upcoming     = periods.find((/** @type {Period} */ p) => p.payday > today);
   const _currentPNum = upcoming ? upcoming.num : periods[periods.length - 1].num;
   let defPNum        = _currentPNum;

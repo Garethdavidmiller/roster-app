@@ -1654,7 +1654,7 @@ test('a guide\'s footer promises each card a dated pill only when every card has
 // with `.claude/rules/paycalc.md` → "Payslip line names", the table that file calls the source of truth — parsed,
 // never retyped. The same for the two percentages the guide states: the Holiday Pay Premium and the Postgraduate Loan.
 test('the Pay Calculator Guide\'s rates and payslip lines are the calculator\'s own', async () => {
-    const { computeGross, HPP_FRACTION, SL_BY_YEAR } = await import('../paycalc-calc.js');
+    const { computeGross, HPP_PERCENT, SL_BY_YEAR } = await import('../paycalc-calc.js');
     const html = readFileSync(new URL('./paycalc-guide.html', REPO_ROOT_URL), 'utf8').replace(/<!--[\s\S]*?-->/g, ' ');
     const rules = readFileSync(new URL('./.claude/rules/paycalc.md', REPO_ROOT_URL), 'utf8');
     const table = rules.slice(rules.indexOf('## Payslip line names'));
@@ -1700,7 +1700,12 @@ test('the Pay Calculator Guide\'s rates and payslip lines are the calculator\'s 
     // The pension line the guide quotes twice, the Holiday Pay Premium's 7.69% and the Postgraduate Loan's 6%.
     const smart = lineFor('Pension contribution');
     assert.ok(smart && html.includes(smart), `the guide must quote the pension line as the payslip prints it: "${smart}"`);
-    assert.match(html, new RegExp(`<strong>${(HPP_FRACTION * 100).toFixed(2)}%</strong>`), 'the guide\'s Holiday Pay Premium percentage is HPP_FRACTION');
+    assert.match(html, new RegExp(`<strong>${HPP_PERCENT}</strong>`), 'the guide\'s Holiday Pay Premium percentage is HPP_FRACTION');
+    // …and the one sentence in the calculator's own markup that states it (the scripts' read HPP_PERCENT).
+    const page = readFileSync(new URL('./paycalc.html', REPO_ROOT_URL), 'utf8').replace(/<!--[\s\S]*?-->/g, ' ');
+    const stated = page.match(/\d+\.\d\d%/g) ?? [];
+    assert.ok(stated.length > 0, 'premise: the Pay Calculator states the Holiday Pay Premium percentage');
+    assert.deepEqual([...new Set(stated)], [HPP_PERCENT], 'every percentage paycalc.html states is the Holiday Pay Premium\'s');
     const pg = new Set(Object.values(SL_BY_YEAR).map(y => y.postgrad.r * 100));
     assert.equal(pg.size, 1, 'premise: one Postgraduate Loan rate in every tax year, which the guide states once');
     assert.match(html, new RegExp(`Postgraduate Loan</strong> \\(${[...pg][0]}%\\)`), 'the guide\'s Postgraduate Loan rate is the calculator\'s');

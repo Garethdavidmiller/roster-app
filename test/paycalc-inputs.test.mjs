@@ -88,9 +88,11 @@ test('an hours box holding a clock time reads as hours and minutes — priced, p
                                [':30', { h: 0, m: 30 }], ['7:', { h: 7, m: 0 }], ['7:75', { h: 7, m: 59 }]]) {
     assert.deepEqual(hoursTextToHM(typed), want, JSON.stringify(typed));
   }
-  for (const typed of ['', '7', ':', 'abc']) assert.equal(hoursTextToHM(typed), null, `${JSON.stringify(typed)} is not more than whole hours`);
+  for (const typed of ['', '7', ':', 'abc', '.', ',', ' . ']) assert.equal(hoursTextToHM(typed), null, `${JSON.stringify(typed)} is not more than whole hours`);
   assert.deepEqual(hoursTextToHM('7.5'), { h: 7, m: 30 }, 'the decimal reading is the same reader');
   assert.deepEqual(hoursTextToHM('7,5'), { h: 7, m: 30 }, 'and the decimal comma');
+  installDom({ h: field('.'), m: field('30') });
+  assert.deepEqual(hmPair('h', 'm'), { h: 0, m: 30 }, 'a separator alone in the hours box keeps the minutes box');
   installDom({ h: field('7:30'), m: field('15') });
   assert.deepEqual(hmPair('h', 'm'), { h: 7, m: 30 }, 'the minutes box is replaced, as the blur split will');
   assert.equal(hhmmDec('h', 'm'), 7.5);

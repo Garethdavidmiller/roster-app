@@ -190,7 +190,9 @@ export function _hoursEstimate(ty, allPeriods) {
   periods.forEach(/** @param {Period} p */ p => {
     try {
       const _hppActual = _actuals?.[formatISO(p.payday)];
-      if (_hppActual?.varPay != null) {
+      // A NUMBER only: a pasted "100" summed as text ("0" + "100" → "0100") and made the estimate nonsense.
+      // Anything else is no actual, and the period is priced from its hours.
+      if (typeof _hppActual?.varPay === 'number' && Number.isFinite(_hppActual.varPay)) {
         totalVar += _hppActual.varPay;
         pCount++;
         if (p.payday <= _now) paidCount++;

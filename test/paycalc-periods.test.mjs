@@ -3,7 +3,7 @@
  * Unit tests for:
  *   paycalc-periods.js — period arithmetic, BH/Boxing Day detection, navigation
  *   paycalc-settings.js — pure helpers: getEffectiveContr, getProRateFactor, settingsKey
- *   paycalc-backpay.js  — _bpAwardTaxYear
+ *   paycalc-backpay.js  — raiseByPercent, bpStoryHtml
  *
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/paycalc-periods.test.mjs
  *
@@ -93,7 +93,7 @@ const {
 } = await import('../paycalc-settings.js');
 const { getContr } = await import('../paycalc-grade-setting.js');
 
-const { _bpAwardTaxYear, raiseByPercent, bpStoryHtml } = await import('../paycalc-backpay.js');
+const { raiseByPercent, bpStoryHtml } = await import('../paycalc-backpay.js');
 const { _accrueBackPayPeriod, paidInPeriodNum, awardWindowFactor, _awardBackdateDate } = await import('../paycalc-backpay-accrual.js');
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -661,32 +661,6 @@ describe('getProRateFactor', () => {
         const p = makePeriod(2026, 1, 11, 2026, 2, 7, 48);
         assert.equal(getProRateFactor(p), 1);
     });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// paycalc-backpay.js — _bpAwardTaxYear
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe('_bpAwardTaxYear', () => {
-    beforeEach(reset);
-
-    test('returns 2025/26 for P48 (offset 0, within first=-11..last=1)', () => {
-        assert.equal(_bpAwardTaxYear(48).label, '2025/26');
-    });
-
-    test('returns 2026/27 for P50 (offset 2, within first=2..last=14)', () => {
-        assert.equal(_bpAwardTaxYear(50).label, '2026/27');
-    });
-
-    test('returns 2025/26 for P37 (first period, offset -11)', () => {
-        assert.equal(_bpAwardTaxYear(37).label, '2025/26');
-    });
-
-    test('returns 2026/27 for P62 (last period, offset 14)', () => {
-        assert.equal(_bpAwardTaxYear(62).label, '2026/27');
-    });
-    // (Its fallback to the viewed payslip for a falsy period number was dead in every card flow and
-    // went, with the case that pinned it — extras audit D8. The card asks `viewedAwardTaxYear`.)
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

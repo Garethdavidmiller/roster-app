@@ -58,8 +58,8 @@ keyed on `TAX_YEARS['2026/27'].londonAllowFrom`. The **arrears** back to 1 Apr 2
 
 Add its tax year to `TAX_YEARS` with `rateUnconfirmed: true`
 and add the announced figure to `PENDING_AWARD_PCT` under that year's label (`paycalc-backpay.js` —
-empty while no award is pending). When its payslip lands: bump `GRADES.rate`, set the year's
-`AWARD_RATES.rate`, add the following year with `pre` = this rate, set the year's
+empty while no award is pending). When its payslip lands: set the year's `AWARD_RATES.rate` (`GRADES.rate`
+follows it), add the following year with `pre` = this rate, set the year's
 `londonAllow`/`londonAllowPre`/`londonAllowFrom` on `TAX_YEARS`, drop `rateUnconfirmed`, and add the
 `PENSION_STEPS` step from the award payslip.
 
@@ -303,7 +303,7 @@ one without confirmation. This is how each works.
 - **Plan 5** is NOT repayable in 2025/26 (repayments begin 6 Apr 2026) — absent from
   `SL_BY_YEAR['2025/26']`, so `computeSL` returns 0 there and the UI disables it for that year.
 - **One undergraduate plan + a Postgraduate Loan can apply together** — the UI is a plan `<select>`
-  (None/1/2/4/5) plus a separate Postgraduate Loan yes/no; the coordinator sums
+  (None/1/2/4/5) plus a separate Postgraduate Loan yes/no; `pricePayslip` sums
   `computeSL(plan) + computeSL('postgrad')`. HMRC deducts both independently.
 - **Scottish flat-rate codes:** `SD0`→intermediate 21% (`bands[2]`), `SD1`→higher 42% (`bands[3]`),
   `SD2`→advanced 45% (`bands[4]`), `SD3`→top 48% (`bands[5]`). rUK has no D2/D3.
@@ -592,7 +592,7 @@ confirm is reported as part-restored, never as "nothing was changed" (`applyRest
 **Date-first payslip identity (owner: "staff don't remember period numbers, they remember
 paydates").** Every user-facing reference to a payslip LEADS with its payday and keeps the printed
 P-number as the secondary cross-check (it matches the number printed on the payslip): the period
-selector reads "Paid 3 Jul 2026 · P16", the Settings chip shows the payday, notes say "your 31 Jul
+selector reads "Paid 3 July 2026 · P16", the Settings chip shows the payday, notes say "your 31 Jul
 payslip (P20)", the pension label "for the 3 Jul payslip", breakdown rows date-first. The gold
 `#periodBadge` P-chip beside the date strip stays (the date is adjacent; the badge IS the
 cross-check). Internal `p.num` keys and `payslipPeriodNum()` are unchanged — display order only.
@@ -673,7 +673,7 @@ periods surface a "may be too low" warning (no silent caps). Unit-tested by
 `paycalc-year-summary.test.mjs` through the REAL calc engine.
 
 **Provenance chips:** `#provChips` on the result hero names what fed THIS number (the chips are listed
-in `buildProvChips`'s doc comment, `paycalc-breakdown.js`): cumulative tax neutral, a lump ADDED gold.
+in `buildProvChips`'s doc comment, `paycalc-breakdown.js`): cumulative tax a neutral chip, a lump ADDED the money-added chip (`.prov-chip--add`).
 EMPTY (`:empty` hides the row) on a normal payslip. The back-pay/HPP *banners* remain the opt-in
 OFFER surfaces; a chip is the compact receipt once a figure is IN.
 

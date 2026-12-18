@@ -3,8 +3,9 @@
  * buttons, motion and print, and the desktop audit (PAY1–PAY12).
  *
  * Split by feature out of paycalc.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows these tests sign
- * in as, which are chosen by shape and never written down (payroll-anonymity.test.mjs).
+ * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows chosen by shape.
+ * Some tests still sign in as a long-standing roster row by name; payroll-anonymity.test.mjs keeps any
+ * payroll figure from being written beside one.
  */
 import { test, expect } from './fixtures.js';
 import { seedSession, seedMember, isTouchProject, scaleText, clippedText, clickInView } from './helpers.js';
@@ -788,7 +789,7 @@ test('paycalc: the period band\'s small print is never under the small step, on 
         i.style.fontSize = 'var(--type-small)';
         const small = parseFloat(getComputedStyle(i).fontSize);
         i.remove();
-        return { small, sizes: ['#saveStatus', '#clearBtn', '#rosterViewLink', '.period-hint', '#rosterDaysToggle', '#periodBadge']
+        return { small, sizes: ['#saveStatus', '#clearBtn', '#rosterViewLink', '#rosterDaysToggle', '#periodBadge']
             .map(sel => parseFloat(getComputedStyle(/** @type {Element} */ (document.querySelector(sel))).fontSize)) };
     });
     expect(m.small, 'premise: the small step is read').toBeGreaterThan(0);

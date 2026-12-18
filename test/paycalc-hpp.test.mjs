@@ -185,15 +185,6 @@ const P = (n) => /** @type {any} */ (getPeriods().find((/** @type {any} */ p) =>
 /** Save hours on a payslip of the real grid. @param {number} n @param {Record<string, number>} d */
 const saveHours = (n, d) => _ls.set(periodKey(n), JSON.stringify(d));
 
-/**
- * Period 50 (2026/27): payday Apr 10 2026.
- * No London Allowance pre/post split in 2026/27 → always 276.16.
- */
-function makeP50() {
-    return { start: new Date(2026, 2, 13), cutoff: new Date(2026, 3, 9),
-             payday: new Date(2026, 3, 10), num: 50 };
-}
-
 /** Asserts actual is within £0.005 of expected (half a penny). */
 function assertPounds(actual, expected, msg) {
     assert.ok(Math.abs(actual - expected) < 0.005,
@@ -306,37 +297,37 @@ describe('_decodeHours', () => {
 
     test('zeros bhHrs and bhOtHrs when hasBankHoliday is false', () => {
         _hasBankHolidayVal = false;
-        const h = _decodeHours(makeP50(), { bhH: 4, bhM: 0, bhOtH: 2, bhOtM: 0 });
+        const h = _decodeHours(P(50), { bhH: 4, bhM: 0, bhOtH: 2, bhOtM: 0 });
         assert.equal(h.bhHrs,   0, 'bhHrs should be 0');
         assert.equal(h.bhOtHrs, 0, 'bhOtHrs should be 0');
     });
 
     test('passes bhHrs and bhOtHrs through when hasBankHoliday is true', () => {
         _hasBankHolidayVal = true;
-        const h = _decodeHours(makeP50(), { bhH: 4, bhM: 0, bhOtH: 2, bhOtM: 0 });
+        const h = _decodeHours(P(50), { bhH: 4, bhM: 0, bhOtH: 2, bhOtM: 0 });
         assert.equal(h.bhHrs,   4, 'bhHrs should be 4');
         assert.equal(h.bhOtHrs, 2, 'bhOtHrs should be 2');
     });
 
     test('zeros boxHrs when hasBoxingDay is false', () => {
         _hasBoxingDayVal = false;
-        const h = _decodeHours(makeP50(), { boxH: 2, boxM: 30 });
+        const h = _decodeHours(P(50), { boxH: 2, boxM: 30 });
         assert.equal(h.boxHrs, 0, 'boxHrs should be 0');
     });
 
     test('passes boxHrs (including minutes) when hasBoxingDay is true', () => {
         _hasBoxingDayVal = true;
-        const h = _decodeHours(makeP50(), { boxH: 2, boxM: 30 });
+        const h = _decodeHours(P(50), { boxH: 2, boxM: 30 });
         assert.ok(Math.abs(h.boxHrs - 2.5) < 0.001, `expected 2.5, got ${h.boxHrs}`);
     });
 
     test('converts satM minutes to fractional hours', () => {
-        const h = _decodeHours(makeP50(), { satH: 7, satM: 30 });
+        const h = _decodeHours(P(50), { satH: 7, satM: 30 });
         assert.ok(Math.abs(h.satHrs - 7.5) < 0.001, `expected 7.5, got ${h.satHrs}`);
     });
 
     test('returns zero for all fields when data object is empty', () => {
-        const h = _decodeHours(makeP50(), {});
+        const h = _decodeHours(P(50), {});
         assert.equal(h.satHrs, 0);
         assert.equal(h.otHrs,  0);
         assert.equal(h.rdwHrs, 0);
@@ -346,28 +337,27 @@ describe('_decodeHours', () => {
     test('hours saved as TEXT are read as the figures they are, garbage as 0 (paycalc-2-15)', () => {
         // A backup made elsewhere can hold "5": `"5" + 0.5` is "50.5", so HPP, back pay and the year
         // block priced fifty hours where the form — which parses — showed five, and "abc" gave £NaN.
-        assert.equal(_decodeHours(makeP50(), { otH: '5', otM: '30' }).otHrs, 5.5);
-        assert.equal(_decodeHours(makeP50(), { satH: 'abc' }).satHrs, 0);
-        assert.ok(Number.isFinite(_varPayForPeriod(makeP50(), { satH: 'abc', sunH: '2' }, 20.74)));
+        assert.equal(_decodeHours(P(50), { otH: '5', otM: '30' }).otHrs, 5.5);
+        assert.equal(_decodeHours(P(50), { satH: 'abc' }).satHrs, 0);
+        assert.ok(Number.isFinite(_varPayForPeriod(P(50), { satH: 'abc', sunH: '2' }, 20.74)));
     });
 });
 
 describe('savedPeriodPension — the pension a saved payslip is priced with (paycalc-2-16)', () => {
     beforeEach(reset);
     test('its own figure, floored at £0 as the result card floors the box', () => {
-        assert.equal(savedPeriodPension(makeP50(), { pension: -50 }, 1), 0, 'a negative added untaxed headroom');
-        assert.equal(savedPeriodPension(makeP50(), { pension: 100 }, 1), 100);
-        assert.equal(savedPeriodPension(makeP50(), { pension: '£120.50' }, 1), 120.5);
+        assert.equal(savedPeriodPension(P(50), { pension: -50 }, 1), 0, 'a negative added untaxed headroom');
+        assert.equal(savedPeriodPension(P(50), { pension: 100 }, 1), 100);
+        assert.equal(savedPeriodPension(P(50), { pension: '£120.50' }, 1), 120.5);
     });
     test('none saved, or text that is not a figure: the period default, scaled for a joining period', () => {
-        assert.equal(savedPeriodPension(makeP50(), { pension: 'abc' }, 1), 147.36, 'as the box treats unreadable text');
-        assert.equal(savedPeriodPension(makeP50(), null, 0.5), 147.36 * 0.5);
+        assert.equal(savedPeriodPension(P(50), { pension: 'abc' }, 1), 147.36, 'as the box treats unreadable text');
+        assert.equal(savedPeriodPension(P(50), null, 0.5), 147.36 * 0.5);
     });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// _varPayForPeriod — P50 (2026/27), rate = 20.74, effContr = 140, proRate = 1
-//   London Allowance 2026/27 = 276.16 (no mid-year split)
+// _varPayForPeriod — P50 (2026/27, paid 10 Apr 2026), rate = 20.74, effContr = 140, proRate = 1
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('_varPayForPeriod', () => {
@@ -382,45 +372,45 @@ describe('_varPayForPeriod', () => {
     // London Allowance does NOT accrue HPP (removed v17.23; paycalc.md invariant 6 + Jan-2026
     // payslip) — a period with no variable premiums contributes ZERO to the HPP base.
     test('returns 0 when all hours are zero (London Allowance does not accrue HPP)', () => {
-        assertPounds(_varPayForPeriod(makeP50(), {}, RATE), 0, 'zero hours → zero HPP base');
+        assertPounds(_varPayForPeriod(P(50), {}, RATE), 0, 'zero hours → zero HPP base');
     });
 
     test('adds Saturday uplift (premium only, not full 1.25× rate)', () => {
         // satCapped=8, normHrs=132, bhCapped=0
         assertPounds(
-            _varPayForPeriod(makeP50(), { satH: 8 }, RATE),
+            _varPayForPeriod(P(50), { satH: 8 }, RATE),
             8 * SAT_UP, '8 sat hrs');
     });
 
     test('adds OT at r125', () => {
         assertPounds(
-            _varPayForPeriod(makeP50(), { otH: 4 }, RATE),
+            _varPayForPeriod(P(50), { otH: 4 }, RATE),
             4 * R125, '4 OT hrs');
     });
 
     test('adds RDW at r125', () => {
         assertPounds(
-            _varPayForPeriod(makeP50(), { rdwH: 4 }, RATE),
+            _varPayForPeriod(P(50), { rdwH: 4 }, RATE),
             4 * R125, '4 RDW hrs');
     });
 
     test('adds Sunday at r150', () => {
         assertPounds(
-            _varPayForPeriod(makeP50(), { sunH: 3 }, RATE),
+            _varPayForPeriod(P(50), { sunH: 3 }, RATE),
             3 * R150, '3 Sun hrs');
     });
 
     test('adds Boxing Day at r300 when hasBoxingDay is true', () => {
         _hasBoxingDayVal = true;
         assertPounds(
-            _varPayForPeriod(makeP50(), { boxH: 2 }, RATE),
+            _varPayForPeriod(P(50), { boxH: 2 }, RATE),
             2 * R300, '2 Boxing hrs');
     });
 
     test('excludes Boxing Day hours when hasBoxingDay is false', () => {
         _hasBoxingDayVal = false;
         assertPounds(
-            _varPayForPeriod(makeP50(), { boxH: 2 }, RATE),
+            _varPayForPeriod(P(50), { boxH: 2 }, RATE),
             0, 'boxH ignored when no Boxing Day');
     });
 
@@ -428,7 +418,7 @@ describe('_varPayForPeriod', () => {
         // satHrs=0, satCapped=0, normHrs=140, bhCapped=min(4,140)=4
         _hasBankHolidayVal = true;
         assertPounds(
-            _varPayForPeriod(makeP50(), { bhH: 4 }, RATE),
+            _varPayForPeriod(P(50), { bhH: 4 }, RATE),
             4 * SAT_UP, '4 BH hrs');
     });
 
@@ -438,14 +428,14 @@ describe('_varPayForPeriod', () => {
         // the BH premium is already accounted for in the Saturday rate.
         _hasBankHolidayVal = true;
         assertPounds(
-            _varPayForPeriod(makeP50(), { satH: 140, bhH: 4 }, RATE),
+            _varPayForPeriod(P(50), { satH: 140, bhH: 4 }, RATE),
             140 * SAT_UP, 'BH capped at normHrs=0');
     });
 
     test('adds BH overtime at r125 when hasBankHoliday is true', () => {
         _hasBankHolidayVal = true;
         assertPounds(
-            _varPayForPeriod(makeP50(), { bhOtH: 2 }, RATE),
+            _varPayForPeriod(P(50), { bhOtH: 2 }, RATE),
             2 * R125, '2 bhOt hrs');
     });
 });
@@ -504,11 +494,11 @@ describe('_varPayForPeriod — no joiner pro-rate (invariant 7)', () => {
     test('a joining period counts its premiums in full, whatever its pro-rate factor', () => {
         const RATE = 21.49;
         const d = { satH: 8, otH: 4, rdwH: 6, sunH: 5, bhOtH: 2 };
-        const full = _varPayForPeriod(makeP50(), d, RATE);
+        const full = _varPayForPeriod(P(50), d, RATE);
         assert.ok(full > 0, 'premiums were worked');
         for (const f of [0.25, 0.5, 10 / 28]) {
             _proRate = f;
-            assertPounds(_varPayForPeriod(makeP50(), d, RATE), full, `factor ${f.toFixed(3)}`);
+            assertPounds(_varPayForPeriod(P(50), d, RATE), full, `factor ${f.toFixed(3)}`);
         }
     });
 });
@@ -1022,8 +1012,8 @@ describe('premiumStillToEstimate — the reader the January notice is for (v26.2
     });
 
     test('a joiner part-way through the year IS a reader: their last payslip of it is what counts', () => {
-        // Started for the 13 Feb 2026 payslip: the year's first ten payslips predate them, its last
-        // three do not. Asking the FIRST payslip would turn away somebody a premium is due to.
+        // Started for the 13 Feb 2026 payslip: the year's first eleven payslips predate them, its last
+        // two do not. Asking the FIRST payslip would turn away somebody a premium is due to.
         const last = /** @type {any} */ (periodsInTaxYear(TY25, getPeriods()).at(-1));
         _proRate = (/** @type {any} */ p) => (p.num >= 48 ? 1 : 0);
         assert.equal(premiumStillToEstimate(TY25), 'open');
@@ -1519,5 +1509,16 @@ describe('the developer\'s payslip actuals count paid and upcoming payslips by p
         assert.equal(h.usingActuals, true, 'premise: the actuals were read');
         assert.equal(h.pCount, 2);
         assert.equal(h.paidCount, 1, 'an upcoming payslip was counted as paid');
+    });
+
+    test('a varPay that is not a number is no actual: never summed as text', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: NOV10 });
+        _logged = { name: 'G. Miller' };
+        const paid = P(56);
+        const iso = (/** @type {Date} */ d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        assert.equal(writePayslipActuals({ [iso(paid.payday)]: { varPay: '100' } }), true);
+        const h = _hoursEstimate(TY26, getPeriods());
+        assert.equal(typeof h.totalVar, 'number', `the premium's base became text: ${JSON.stringify(h.totalVar)}`);
+        assert.equal(h.usingActuals, false, 'a text figure was taken as the payslip\'s actual');
     });
 });

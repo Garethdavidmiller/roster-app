@@ -103,7 +103,6 @@ test('paycalc result card — with back pay (mobile 390)', async ({ page }) => {
     // No sleeps between the steps (test audit, 7 Nov 2026 — there were 600, 600 and 800ms): each handler
     // below acts as it is called, and the sentinels after them WAIT for the state they build.
     await page.locator('#periodSelect').selectOption(BACK_PAY_PERIOD);
-    await page.evaluate(() => document.getElementById('backPayHeader')?.click());
     // The include tick lives in the result card's green banner, which is not scrolled into view at
     // this size; set it the way the change handler sees it rather than fighting the viewport.
     await page.evaluate(() => {

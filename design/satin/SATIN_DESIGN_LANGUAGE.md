@@ -746,7 +746,8 @@ it"). Measured in the hand on a 375px phone against today's design: every Satin 
 (Calendar, Admin) was navy words and a chevron, where today's is a box; it is now the quiet pill — `--surface-sunken`, a
 `--border-mid` hairline, navy words, its chevron inside, still 28px with a 44px reach. **Pay's Earlier and Later** were
 bare ‹ › circles; full-width navy pills in words read as today's design ("look very dated design"), so they are the
-circles beside the payslip again, each with its word beneath it, small and quiet, part of the button. The month and the week stay
+circles beside the payslip again (each had its word beneath it until the payslip block's redesign, 10 Dec 2026, drew them
+bare, as Admin's week and the Calendar's month are). The month and the week stay
 words and a chevron: they title the sheet, and the arrows either side are a convention everyone reads.
 
 **Scanned at a glance** (owner, 10 Dec 2026: "What can we do to make it easier to scan at a glance", then "Only do A
