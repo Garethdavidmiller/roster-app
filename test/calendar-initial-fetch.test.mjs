@@ -8,15 +8,11 @@
  * retry success/failure, and calendar-fetching CSS class management.
  *
  * Note: mock.module provides a static snapshot for named exports; _initialFetchInProgress
- * cannot be tested as a live binding through module mocks. The visibilitychange tests
- * verify handler registration only.
+ * cannot be tested as a live binding through module mocks. The visibilitychange tests call the
+ * page's own listener: the hidden guard, the re-reads, Team View, the ten-minute check and bfcache.
  */
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
-const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 // ── Mock-controllable state ───────────────────────────────────────────────────
 
@@ -65,7 +61,7 @@ mock.module('../roster-data.js', {
 });
 
 const { initInitialFetch } = await import('../calendar-initial-fetch.js');
-const { knowledgeOf, noteKnowledge, _reset: resetKnowledge } = await import('../calendar-data-state.js');
+const { knowledgeOf, noteKnowledge, forget: resetKnowledge } = await import('../calendar-data-state.js');
 const { setDisplayMonth, setDisplayYear } = await import('../calendar-state.js');
 
 // ── Minimal DOM helpers ───────────────────────────────────────────────────────
@@ -511,7 +507,7 @@ describe('failure path', () => {
         let lost = 0;
         initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {}, onAccessLost: () => { lost++; } });
         await flushAsync();
-        _grantGen = 1;                       // the PIN was re-entered meanwhile
+        _grantGen = 1;                       // a fresh sign-in granted meanwhile
         fail(Object.assign(new Error('denied'), { code: 'permission-denied' }));
         await flushAsync();
         assert.equal(lost, 0, 'an old grant\'s refusal must not re-lock the new one');
@@ -531,7 +527,7 @@ describe('failure path', () => {
         initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { renders++; }, onAccessLost: () => { lost++; } });
         await flushAsync();
         const monthNow = (d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`)(new Date());
-        _hasAccess = false;                  // access went while the read was out — same grant, nobody has re-entered a PIN
+        _hasAccess = false;                  // access went while the read was out — same grant, nobody has signed in again
         fail(Object.assign(new Error('outlived its grant'), { code: READ_SUPERSEDED }));
         await flushAsync();
         assert.equal(getSyncChip(), null, 'a retry chip on a locked Calendar offers a recovery that cannot work');
@@ -554,7 +550,7 @@ describe('failure path', () => {
             /** @type {boolean[]} */ const flagAtRender = [];
             initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { flagAtRender.push(_fakeFetchInProgress); } });
             await flushAsync();
-            _grantGen = 1;                   // the PIN was re-entered while the read was out
+            _grantGen = 1;                   // a fresh sign-in granted while the read was out
             fail(Object.assign(new Error('from the earlier grant'), outcome));
             await flushAsync();
             assert.deepEqual(flagAtRender, [false],
@@ -720,7 +716,7 @@ describe('failure path', () => {
 // earlier-grant case, which is meant NOT to call it. A session that expires at boot then got
 // "Couldn't update — try again", and every tap was refused again: the loop the member cannot win.
 // Each direction is pinned on each path, because dropping the classifier (re-locking on ANY
-// failure) is the same mistake the other way round — a PIN demanded from somebody whose signal
+// failure) is the same mistake the other way round — a sign-in demanded from somebody whose signal
 // dropped.
 describe('a refused read re-locks; a failed one offers the retry', () => {
     const DENIED  = () => Object.assign(new Error('denied'), { code: 'permission-denied' });
@@ -1312,17 +1308,9 @@ describe('the read ticket: an outcome after access went stands down on every pat
 });
 
 // ── visibilitychange ──────────────────────────────────────────────────────────
-// _initialFetchInProgress is a static snapshot in the mock binding — only handler
-// registration and the "does not fire when hidden" guard are testable here.
+// Each test calls the listener the module registered, so a missing registration fails every one.
 
 describe('visibilitychange', () => {
-    test('visibilitychange handler registered on document', (t) => {
-        t.mock.timers.enable({ apis: ['setTimeout'] });   // the read never settles — see Helpers
-        _fetchImpl = () => new Promise(() => {});
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
-        assert.ok((_docListeners['visibilitychange']?.length ?? 0) > 0);
-    });
-
     test('handler does not call renderCalendar when document.hidden is true', (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => new Promise(() => {});
@@ -1476,9 +1464,9 @@ describe('visibilitychange', () => {
 
 // ── E1: the render path must never be gated on auth (AUTH_AND_SESSIONS.md → "The two-phase load (E1)") ───────
 //
-// THE INVARIANT THIS FILE EXISTS TO PIN. Track E will require a session to READ overrides. The
-// tempting implementation — await the auth promise, then fetch — puts a live signInAnonymously
-// round-trip in front of data the device already has in its Firestore cache, so a returning phone on
+// THE INVARIANT THIS FILE EXISTS TO PIN. Reading overrides needs a session (Track E). The
+// tempting implementation — await the auth promise, then fetch — puts a sign-in round trip
+// in front of data the device already has in its Firestore cache, so a returning phone on
 // flaky signal waits on the network to see a roster it could paint instantly. That breaks the app's
 // central promise ("offline first — Firestore is an enhancement") on its primary surface, and it does
 // so invisibly: no unit test would notice, and e2e/offline.spec.js is opt-in AND stubs Firebase at
@@ -1809,16 +1797,6 @@ describe('the owed retry survives having nowhere to show it', () => {
     });
 });
 
-// ── The chip must survive the calendar re-rendering (v19.11) ─────────────────
-//
-// Found by the post-v19.10 regression sweep. v19.10 moved the owed-retry state out of the DOM so a
-// failure with NO header could still be shown later — but it then STOPPED watching the moment the
-// chip attached. `buildCalendarContainer` rebuilds `.calendar-header` on every swipe and month
-// navigation, so the first swipe after a failed sync destroyed the chip and nothing put it back:
-// the state was held precisely so it could be re-rendered, and wasn't. Swiping is the calendar's
-// primary interaction, so this was the COMMON case, not the exotic one — v19.10 fixed the rare half
-// of its own finding.
-
 describe('the loading chip survives a calendar re-render (v25.06)', () => {
     // The renderer withholds its own "couldn't check" note while the first read runs, so this chip is
     // the cached grid's only label during it. It was built by hand, outside the recorded state, so
@@ -1839,6 +1817,16 @@ describe('the loading chip survives a calendar re-render (v25.06)', () => {
         assert.equal(chip.disabled, true, 'a loading chip is not a control');
     });
 });
+
+// ── The chip must survive the calendar re-rendering (v19.11) ─────────────────
+//
+// Found by the post-v19.10 regression sweep. v19.10 moved the owed-retry state out of the DOM so a
+// failure with NO header could still be shown later — but it then STOPPED watching the moment the
+// chip attached. `buildCalendarContainer` rebuilds `.calendar-header` on every swipe and month
+// navigation, so the first swipe after a failed sync destroyed the chip and nothing put it back:
+// the state was held precisely so it could be re-rendered, and wasn't. Swiping is the calendar's
+// primary interaction, so this was the COMMON case, not the exotic one — v19.10 fixed the rare half
+// of its own finding.
 
 describe('the retry survives a calendar re-render', () => {
     test('a header rebuild does not take the owed retry away', async () => {
@@ -1962,17 +1950,15 @@ describe('team view retry recovery', () => {
 // ── WHAT TEAM VIEW'S HELP NOTE PROMISES IS WHAT THIS MODULE DOES (17 Nov 2026) ──────────────────────
 // The note said a change saved on Admin appears "the next time this page loads" — true until the
 // stale-month re-read (v24.67), and wrong for every page left open since. It now states the re-read's
-// worst case: a month read just after one check is released at the second, so twice STALE_MONTH_MS.
-// Read from both files, so the figure on screen cannot drift from the timer behind it.
-test('Team View\'s help note states the re-read\'s real worst case — twice STALE_MONTH_MS', async () => {
-    const src  = readFileSync(new URL('./calendar-initial-fetch.js', REPO_ROOT_URL), 'utf8');
-    const minutes = Number(/const STALE_MONTH_MS = (\d+) \* 60_000;/.exec(src)?.[1]);
-    assert.ok(minutes > 0, 'STALE_MONTH_MS is no longer written as minutes × 60_000 — read it another way');
+// worst case: a month read just after one check is released at the second, so twice STALE_MONTH_MS — written
+// FROM the constant (calendar-tips.js imports it), so the figure cannot drift from the timer. This test once
+// read the number out of this module's source with a regex; it now holds only the words.
+test('Team View\'s help note states the re-read\'s real worst case, and no longer the old claims', async () => {
+    const { STALE_MONTH_MS } = await import('../calendar-data-state.js');
     // The note is the Tips panel's "When changes show" item since 25 Nov 2026 (calendar-tips.js).
     const { CARD_TIPS } = await import('../calendar-tips.js');
     const note = CARD_TIPS['team-week'].sections.find((/** @type {any} */ s) => s.heading === 'When changes show')?.items[0]?.html ?? '';
-    assert.match(note, new RegExp(`within ${minutes * 2} minutes while it stays open`),
-        `the note says "${note}" — the re-read reaches an open page within ${minutes * 2} minutes`);
+    assert.ok(note.includes(`within ${(2 * STALE_MONTH_MS) / 60_000} minutes while it stays open`), `the note says "${note}"`);
     assert.doesNotMatch(note, /next time this page loads/, 'the note still says only a reload shows a change');
     assert.doesNotMatch(note, /your base roster/, 'Team View shows everybody\'s base roster, not the reader\'s');
 });

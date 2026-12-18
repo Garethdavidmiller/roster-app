@@ -211,7 +211,7 @@ describe('doc viewer — a LOCK while a document is loading takes it down (v24.5
 describe('doc viewer — a COLD deep link waits for the access decision before calling itself locked', () => {
     // The viewer is wired before the Calendar decides access, so a notification tap that cold-opens
     // the page finds the gate shut simply because nothing has been decided yet — and told a
-    // signed-in member to enter the staff PIN for the second or two the decision took.
+    // signed-in member to unlock it (then with the staff PIN, since retired) for the second or two the decision took.
     // NO ANSWER IS WAITED ON, NOT TIMED OUT (calendar audit 1-1, 18 Dec 2026): the answer can take 10.5 s (the whole
     // access budget, then the silent sign-in's bound), and an 8 s bound of the viewer's own told a member whose answer
     // was still coming to sign in. Under the no-connection card there is no answer at all, and the card is the message.
@@ -297,7 +297,7 @@ describe('doc viewer — a COLD deep link waits for the access decision before c
     });
 
     // CLOSED WHILE IT SAID "Loading…", THE TAP IS GIVEN UP (whole-app check, 17 Nov 2026). The held key
-    // survives a close so that the PIN the LOCKED message asks for can finish the tap — but a reader who
+    // survives a close so that the sign-in the LOCKED message asks for can finish the tap — but a reader who
     // closed "Loading…" had been asked for nothing, and the grant a moment later (a signed-in member's
     // identity restoring) opened the viewer again by itself, over whatever they had gone back to.
     test('a waiting tap the reader CLOSED is given up — the grant that follows opens nothing and reads nothing', async () => {
@@ -531,7 +531,7 @@ describe('doc viewer — which URL the member actually opens (v24.19)', () => {
     });
 
     test('the open is counted against the SIGNED-IN member, never the selected one (v25.00)', async () => {
-        // Nobody signed in (the station PC on the PIN): counted, whatever row is selected — an
+        // Nobody signed in (as on the station PC under the retired staff PIN): counted, whatever row is selected — an
         // admin's included, which is exactly the case that used to drop every staff open there.
         _circularImpl = () => Promise.resolve({ storageUrl: STORED, fileType: 'pdf' });
         _opens.length = 0; _session = null;
@@ -809,8 +809,8 @@ describe('cal-docs-16 · the dialog is named for its document, and its outcome i
 
 // ── THE ☰ MENU LEARNS OF A NEWSLETTER THE VIEWER READ (review, 22 Nov 2026) ─────────────────────────────
 // The menu's Newsletter row follows the latest issue's date, which the Calendar asks once a load — and asks
-// nothing before access, so a page a Newsletter notification opened on the PIN card left the row hidden
-// after the PIN had opened the very issue it was hiding.
+// nothing before access, so a page a Newsletter notification opened on a lock card left the row hidden
+// after the unlock had opened the very issue it was hiding.
 describe('a Newsletter read here is kept for the ☰ menu', () => {
     test('the issue read is recorded; the server\'s "none" is recorded as none', async () => {
         _newsletterImpl = () => Promise.resolve({ date: '2026-11-20', storageUrl: 'https://x/n.pdf', fileType: 'pdf' });

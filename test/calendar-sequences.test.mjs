@@ -164,7 +164,7 @@ const {
     setOverrideAccessLostHandler, hasOverrideAccess, clearFetchedMonth, releaseStaleMonths, setInitialFetchInProgress,
 } = await import('../calendar-overrides.js');
 const { setCalendarAccess, hasCalendarAccess } = await import('../calendar-access-state.js');
-const { knowledgeOf, decideDisplay, showsRoster, forget, _reset: resetKnowledge } = await import('../calendar-data-state.js');
+const { knowledgeOf, decideDisplay, showsRoster, forget } = await import('../calendar-data-state.js');
 const { createRedrawScheduler, GESTURE_POLL_MS } = await import('../calendar-redraw.js');
 const { initInitialFetch } = await import('../calendar-initial-fetch.js');
 const { setDisplayMonth, setDisplayYear } = await import('../calendar-state.js');
@@ -631,7 +631,7 @@ async function runSequence(seed) {
     // wound down, so no read of its is still out to land in this one.)
     if (hasCalendarAccess()) setCalendarAccess(false);
     rosterOverridesCache.clear();
-    resetKnowledge();
+    forget();
     storage.clear();
     setInitialFetchInProgress(false);
     // The first load's clock: fresh for every sequence, so no timer of an earlier one can fire in it.

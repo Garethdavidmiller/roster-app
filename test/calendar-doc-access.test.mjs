@@ -23,7 +23,7 @@
  * green while a locked Calendar reported document access from its first line: the Huddle, Circular
  * and Newsletter viewers and the drawer's two document links would each issue a read the local
  * Firestore cache answers WITHOUT consulting the server's rules, and yesterday's Huddle would paint
- * for whoever picked up the station phone before any PIN. `AT_LOAD` is therefore captured at
+ * for whoever picked up the station phone before anybody signed in. `AT_LOAD` is therefore captured at
  * import, where the harness cannot reach it.
  * (`e2e/calendar-access.spec.js` does catch this in a real browser — this closes the unit half.)
  */
@@ -49,7 +49,7 @@ describe('open when it should be shut — the silent direction', () => {
         // the same question. Nothing in the app resets the state, so if it can load open, a locked
         // Calendar is open.
         assert.equal(AT_LOAD.has, false,
-            'the gate must load SHUT — a browser holding a cached Huddle would paint it before any PIN');
+            'the gate must load SHUT — a browser holding a cached Huddle would paint it before anybody signed in');
         assert.equal(AT_LOAD.viaHandle, false,
             'and the frozen handle the viewers are given must agree with it at load');
     });

@@ -124,7 +124,7 @@ mock.module('../override-utils.js', {
 
 // NOT mocked — pure, no imports of its own, and the renderer's grid/no-grid decision comes from it.
 // Stubbing it would mean these tests assert against a model that is not the shipped one.
-const { noteKnowledge, _reset: _resetKnowledge } = await import('../calendar-data-state.js');
+const { noteKnowledge, forget: _resetKnowledge } = await import('../calendar-data-state.js');
 
 const { createCalendarHeader, createDayCell, cellFace, getSwipeDirection, buildCalendarContainer, monthOnScreen, setSnapshotSource, rovingCellFor } =
     await import('../calendar-renderer.js');

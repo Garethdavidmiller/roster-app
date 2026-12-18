@@ -753,8 +753,8 @@ test('a member does not even FLASH a lock card', async ({ page }) => {
 // handed every caller a user synchronously — no restore budget in the app had ever been exercised.
 
 test('a member whose identity restores LATE is let in', async ({ page }) => {
-    // 15s is past every bound on the path (the 6.5s reconcile race, then the 6s first-emission
-    // budget), so the boot decision genuinely resolves `none` with a valid member session held.
+    // 15s is past every bound on the path (one 6.5s budget for the whole decision, calendar-access.js),
+    // so the boot decision genuinely resolves `none` with a valid member session held.
     // Before v20.79 that was terminal for the page load.
     test.setTimeout(60_000);
     await seedSession(page, 'G. Miller');

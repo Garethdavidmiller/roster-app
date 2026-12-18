@@ -1,5 +1,5 @@
 /**
- * calendar-desktop.spec.js — the Calendar (index.html): the desktop audit (CAL1–CAL12) and the header
+ * calendar-desktop.spec.js — the Calendar (index.html): the desktop audit (CAL1–CAL12; CAL4 has no test here) and the header
  * from 768px.
  *
  * Split by feature out of calendar.spec.js on 25 Nov 2026, test for test and unchanged; what more than

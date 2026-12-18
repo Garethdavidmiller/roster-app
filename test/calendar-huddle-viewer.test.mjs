@@ -9,8 +9,8 @@
  * Its sibling, calendar-doc-viewer.js, had 24 Node tests; this module had none, and its lock
  * teardown and generation guard rested on the browser suite alone.
  *
- * A FIRST, FOCUSED SET — not a suite. It drives the real `initHuddleViewer` through its own seams
- * (the gate's `onChange`, the `#huddle` tap, the snapshot callback) and pins two things:
+ * It drives the real `initHuddleViewer` through its own seams (the gate's `onChange`, the `#huddle` tap,
+ * the snapshot callback). It began as two things, and grew a block per later finding (each headed):
  *   · the TEARDOWN: shutting the gate detaches the listener, a snapshot that outlives it delivers
  *     nothing, and an open viewer says "locked" instead of showing the Huddle;
  *   · the GENERATION GUARD: a subscription still waiting for a session must not attach after a lock

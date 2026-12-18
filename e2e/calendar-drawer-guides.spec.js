@@ -403,7 +403,7 @@ test('about: a bug report says which address, design and screen, and quotes the 
     };
     const before = await bodyNow();
     expect(before).toContain(`Address: ${new URL(page.url()).host}\n`);
-    expect(before).toMatch(/\nDesign: (Satin|previous \(Satin turned off\))\n/);
+    expect(before).toContain('\nDesign: Satin\n');
     expect(before).toContain('Online: yes\n');
     expect(before).toContain('Screen: 390 × 844\n');
     expect(before, 'a page with no error says so, which is a finding too').toContain('Last error on this page: none\n');

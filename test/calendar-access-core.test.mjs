@@ -3,8 +3,8 @@
  * calendar-access-core.test.mjs — the Calendar access decision, pinned.
  * Run: node scripts/run-tests.mjs test/calendar-access-core.test.mjs   (part of `npm run test:hygiene`)
  *
- * WHY THESE CASES AND NOT A MATRIX. `decideAccess` has two inputs and three outputs, so a full
- * matrix is nine trivially-passing assertions that would all still pass if the function returned
+ * WHY THESE CASES AND NOT A MATRIX. `decideAccess` has two inputs and two outputs, so a full
+ * matrix is a handful of trivially-passing assertions that would all still pass if the function returned
  * `named` for the wrong identity. The cases below are chosen the other way round: each one is a state the
  * SHIPPED app can genuinely be in, and each has a specific wrong answer that would ship a bug.
  *

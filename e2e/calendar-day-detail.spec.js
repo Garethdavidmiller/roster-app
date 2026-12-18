@@ -577,8 +577,7 @@ test('day detail: a January leave day moved to last year\'s allowance says so, a
 
 test('day detail: an annual-leave day offers the leave dates, and no other day does', async ({ page }) => {
     // SIGNED IN, ON THEIR OWN CALENDAR — the only state the action is offered in since v23.04, and
-    // it has to be seeded explicitly: this file's default is a VIEWER session (see its header), and
-    // a PIN-unlocked machine now gets no personal actions at all. This test is about the AL rule,
+    // it is seeded here, on the member's own calendar. This test is about the AL rule,
     // so it needs the identity rule satisfied to reach it; the identity rule has its own test below.
     // `seedMemberSession`, not `seedSession` — `decideAccess` rule 1 wants a restored FIREBASE USER
     // as well as a local session, so a session alone leaves the access type `none` and the Calendar
@@ -639,8 +638,8 @@ test('day detail: an annual-leave day offers the leave dates, and no other day d
 // ─── A PERSONAL ACTION MUST BELONG TO SOMEBODY (v23.04) ─────────────────────────────────────────
 //
 // Reported by the owner, 6 Sep 2026. "Leave dates" opens Admin's record of YOUR leave and "Pay
-// estimate" opens YOUR calculator, so on a colleague's calendar both silently change subject, and
-// on a PIN-unlocked station PC neither has a subject at all.
+// estimate" opens YOUR calculator, so on a colleague's calendar both silently change subject (and on
+// the retired staff PIN's shared session neither had a subject at all).
 //
 // THE RULE IS UNIT-TESTED NEXT DOOR; THIS IS THE WIRING, which is the half that fails in practice —
 // `personalActionsAllowed` is trivially right about every input it is HANDED, and the ways to get
@@ -736,7 +735,7 @@ test('day detail: a COLLEAGUE’s day offers neither personal action', async ({ 
 //
 // v23.04 gated the day panel's two buttons and left the routes AROUND the panel ungated: a desktop
 // CLICK on a pay-marked cell and keyboard ENTER on one both called `navigateToPaycalc` directly, so
-// the panel was tidy and a colleague's calendar — or a PIN-unlocked station PC — still jumped.
+// the panel was tidy and a colleague's calendar — or the staff PIN's shared session, then — still jumped.
 //
 // v23.59 removed the first of those two. A click now opens the panel on every pointer type, so the
 // only way a pointer reaches the calculator is `#dayDetailPayBtn`, which `personalActionsAllowed`
@@ -999,8 +998,8 @@ for (const [width, height] of [[667, 375], [874, 402]]) {
 // ── ON A PHONE THE DAY PANEL IS A BOTTOM SHEET (owner, 29 Nov 2026: "Do the day panel only for now") ─────
 //
 // 600px and narrower it rises from the bottom edge, full width, under a grab handle that closes it by a press or
-// a drag down; wider it is centred, as before. The shape is index.css's, the drag and the lift that keeps the
-// tapped day above the sheet are calendar-day-sheet.js's, whose decisions calendar-day-sheet.test.mjs pins. What
+// a drag down; wider it is centred, as before. The shape is index.css's, the drag sheet-drag.js's, and the lift that
+// keeps the tapped day above the sheet calendar-day-sheet.js's, whose decisions calendar-day-sheet.test.mjs pins. What
 // only a browser can show is here: where the sheet sits, that a drag ends in the lightbox's own close (so Back,
 // focus and the scroll lock come out as the ✕ leaves them), and that the day the member tapped is not under it.
 

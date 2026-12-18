@@ -81,7 +81,7 @@ const { teamMembers, CONFIG, TEAM_GRADES } = await import('../roster-data.js');
 const { formatISO, parseISODate } = await import('../date-format.js');
 const { initTeamView } = await import('../calendar-team-view.js');
 const { applyTeamViewChrome } = await import('../calendar-team-chrome.js');
-const { noteKnowledge, _reset } = await import('../calendar-data-state.js');
+const { noteKnowledge, forget } = await import('../calendar-data-state.js');
 
 const monthKey = (/** @type {number} */ y, /** @type {number} */ m) => `${y}-${m}`;
 /** @type {Map<string, any>} */
@@ -89,7 +89,7 @@ let cache = new Map();
 
 /** Team View opened on `month` of `year`, every month it may need known. @param {number} year @param {number} month */
 function openOn(year, month, grade = 'CEA') {
-    _reset();
+    forget();
     for (let y = CONFIG.MIN_YEAR - 1; y <= CONFIG.MAX_YEAR + 1; y++) for (let m = 0; m < 12; m++) noteKnowledge([monthKey(y, m)], 'authoritative');
     const idx = teamMembers.findIndex(m => !m.hidden && m.role === grade);
     const tv = initTeamView({

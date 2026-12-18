@@ -1203,7 +1203,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-access.js` — `calendarAccessReady` · `calendarAuthReady` · `_resetPageForTest` · `getAccessType` · `finishSignIn` · `handleAccessLost` · `initCalendarAccess`
 - `calendar-al-lightbox.js` — `initCalendarLightboxes`
 - `calendar-app.js` — none
-- `calendar-data-state.js` — `noteKnowledge` · `noteCheckFailed` · `forget` · `knowledgeOf` · `worstKnowledge` · `decideDisplay` · `showsRoster` · `_reset`
+- `calendar-data-state.js` — `noteKnowledge` · `noteCheckFailed` · `STALE_MONTH_MS` · `forget` · `knowledgeOf` · `worstKnowledge` · `decideDisplay` · `showsRoster`
 - `calendar-day-sheet.js` — `SHEET_GAP_PX` · `liftFor` · `liftDayAboveSheet` · `daySheetKind`
 - `calendar-doc-access.js` — `hasDocumentAccess` · `onDocumentAccess` · `documentAccess` · `_clearDocumentSubscribersForTests`
 - `calendar-doc-viewer.js` — `initDocViewer`

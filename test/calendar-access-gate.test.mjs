@@ -9,11 +9,11 @@
  * it does is the single most likely way this feature ships broken. Rules are evaluated on the
  * SERVER. `getDocsFromCache` reads IndexedDB and never contacts one, so a browser that unlocked
  * yesterday still holds every override it saw — annual leave and absence for fifty named
- * colleagues — and would happily paint it before anybody typed a PIN.
+ * colleagues — and would happily paint it before anybody signed in.
  *
  * The shipped app has TWO defences. `calendar-app.js` does not initialise the Calendar at all while
  * locked, so nothing here is even reached; and this module refuses at source. This file tests the
- * second, because the first is a property of the CALL ORDER in a 1,000-line coordinator, which a
+ * second, because the first is a property of the CALL ORDER in the page's coordinator (`calendar-app.js`), which a
  * future edit can break with every existing test still green.
  *
  * ── WHY IT IS TESTED THROUGH MOCKED FIRESTORE ───────────────────────────────────────────────────
@@ -97,22 +97,8 @@ beforeEach(() => {
     forget();   // same reason, for what the calendar KNOWS about those months
 });
 
-describe('the gate is CLOSED until something opens it', () => {
-    test('access defaults to false on a freshly-loaded module', () => {
-        // The default is the security property. A gate that defaulted open would protect only the
-        // paths somebody remembered to close.
-        assert.equal(hasOverrideAccess(), false);
-    });
-
-    test('only a literal true opens it — no truthy values', () => {
-        for (const v of ['yes', 1, {}, [], 'true']) {
-            setCalendarAccess(/** @type {any} */ (v));
-            assert.equal(hasOverrideAccess(), false, `${JSON.stringify(v)} opened the gate`);
-        }
-        setCalendarAccess(true);
-        assert.equal(hasOverrideAccess(), true);
-    });
-});
+// "Shut as loaded" and "only a literal true opens it" are calendar-access-state.test.mjs's, through every reader at
+// once (the roster gate included), and so is "a shut forgets what every month knew".
 
 describe('THE CACHE PAINT — the read firestore.rules cannot stop', () => {
     test('with no access it neither queries the cache nor changes anything on screen', () => {
@@ -143,8 +129,8 @@ describe('THE CACHE PAINT — the read firestore.rules cannot stop', () => {
         await fetchOverridesForRangeFromCache('2026-08-01', '2026-08-31');
         assert.ok(rosterOverridesCache.size > 0);
 
-        // New browser session: the viewer's session-only Firebase identity is gone, so the
-        // coordinator never grants access — but IndexedDB survived.
+        // A later visit whose identity did not restore: the coordinator never grants access — but
+        // IndexedDB survived.
         rosterOverridesCache.clear();
         setCalendarAccess(false);
         calls.cache = 0;
@@ -295,8 +281,8 @@ describe('ACCESS LOST MID-SESSION — month navigation is the likely path, not t
     // none. So an expiry after page load rendered the month from the BASE ROSTER with a line in the
     // console and nothing on screen: somebody shown a shift they are not working.
     //
-    // It is not a theoretical trigger. Revoking the shared viewer's refresh tokens is a documented
-    // step of rotating the staff PIN, and it lands exactly here on every viewer's next navigation.
+    // It is not a theoretical trigger: an account's revoked refresh tokens, or a password reset by the admin,
+    // land exactly here on the member's next navigation.
 
     test('a permission-denied month fetch SHUTS THE GATE, forgets what was known and calls the handler', async () => {
         setCalendarAccess(true);
@@ -320,21 +306,9 @@ describe('ACCESS LOST MID-SESSION — month navigation is the likely path, not t
         calls.serverError = null;
     });
 
-    test('SHUTTING the gate forgets what every month knew — whichever route shut it (cal-data-6)', async () => {
-        // The forgetting hangs off the SHUT, not off the route that noticed. Only the month read above
-        // used to forget, beside its own shut; the first load's read and its chip's retry shut the
-        // gate and forgot nothing. A month still known after the lock was drawn as current by the
-        // next grant — and stayed current when that grant's own read failed.
-        setCalendarAccess(true);
-        await ensureOverridesCached(2026, 5, () => {});
-        assert.equal(knowledgeOf(monthKey(2026, 5)), 'authoritative', 'guard: a month must be known first');
-        setCalendarAccess(false);
-        assert.equal(knowledgeOf(monthKey(2026, 5)), 'unknown', 'shutting the gate kept a month known as current');
-    });
-
     test('an ORDINARY network failure does NOT re-lock — that would be a loop nobody can win', async () => {
         // The whole point of separating these: an offline blip must keep the last-good calendar and
-        // the retry chip. Re-locking on it would demand a PIN from someone whose PIN is fine.
+        // the retry chip. Re-locking on it would demand a sign-in from someone whose sign-in is fine.
         setCalendarAccess(true);
         let lost = 0;
         setOverrideAccessLostHandler(() => { lost++; });
@@ -348,9 +322,9 @@ describe('ACCESS LOST MID-SESSION — month navigation is the likely path, not t
     });
 
     test('a refusal from an EARLIER grant does not re-lock the grant that replaced it (v24.56)', async () => {
-        // The PIN rotates, a read issued under the old token is still in flight, the viewer
-        // re-enters the PIN — and then the old read's refusal arrives. It said "access has
-        // expired" straight after a correct PIN, and dropped the new grant's claim on the month.
+        // Access is lost and granted again, a read issued under the old token is still in flight —
+        // and then the old read's refusal arrives. (Found with the staff PIN, since retired.) It said
+        // "access has expired" straight after a good sign-in, and dropped the new grant's claim on the month.
         setCalendarAccess(true);
         let lost = 0;
         setOverrideAccessLostHandler(() => { lost++; });

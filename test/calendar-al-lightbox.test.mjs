@@ -302,17 +302,6 @@ describe('a balance is kept only while it is still the reader\'s own — asked a
             'the first member\'s late answer replaced the copy of the member now signed in');
         assert.equal(readLeaveBalance(PERSON.name, THIS_YEAR), null);
     });
-
-    test('the staff PIN took over while the read was out: the late answer keeps nothing', async () => {
-        openLeavePanel();
-        kind = 'viewer';
-        session = null;
-        setCalendarAccess(false);
-        setCalendarAccess(true);   // a viewer grant: still a Calendar, nobody's in particular
-        await answer();
-        assert.equal(store.get(CALENDAR_SNAPSHOT), undefined,
-            'a balance was kept on a device unlocked with the staff PIN');
-    });
 });
 
 describe('a year with no allowance says why, and ‹ stops at the member\'s first year', () => {
@@ -875,7 +864,7 @@ describe('panels audit B1–B3: the clerks’ figure never holds the Boxing Day 
 });
 
 describe('panels audit B4: a late answer about the clerks’ figures redraws from the records already drawn', () => {
-    test('the exact reported sequence: records land with a new booking, the allowance read lands late — the panel stays on them, reads nothing again', async () => {
+    test('the exact reported sequence: records land with a new booking, the allowance read lands late — the panel stays on them, reads nothing again', async (t) => {
         const { getBaseShift, isWorkedShift } = await import('../roster-data.js');
         // A worked day from tomorrow on, booked as leave since the saved copy was made; the panel opens on its year.
         let day = null;
@@ -892,12 +881,16 @@ describe('panels audit B4: a late answer about the clerks’ figures redraws fro
         /** @type {any} */ let release = null;
         allowanceHeldReads.push({ promise: new Promise((resolve) => { release = resolve; }), resolve: () => {}, reject: () => {} });
         byId('alLightbox').classList.add('open');
+        // The allowance read's 3 s "slow" bound on a mock clock (it was 3.2 s of real sleep, most of this file's time),
+        // handed back to the real one once it has passed: the helpers below wait on real zero-delay timers.
+        t.mock.timers.enable({ apis: ['setTimeout'] });
         try {
             openLeavePanel();
             // Records land with the new booking; the allowance read is still out (slow, 3s): held as 'checking'.
             const p = answer(rows);
-            await new Promise(r => setTimeout(r, 3200));
-            await p;
+            t.mock.timers.tick(3200);
+            t.mock.timers.reset();
+            await p; await settle(); await settle();
             assert.equal(byId('alLbBooked').textContent, '1', 'premise: this read’s booking is drawn');
             assert.equal(byId('alLbError').textContent, 'Checking the allowance on the clerks’ leave sheet…', 'premise: still checking');
             release(allowanceSnap());   // the allowance read lands late

@@ -18,12 +18,12 @@
 
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { noteKnowledge, noteCheckFailed, forget, knowledgeOf, worstKnowledge, decideDisplay, showsRoster, _reset }
+import { noteKnowledge, noteCheckFailed, forget, knowledgeOf, worstKnowledge, decideDisplay, showsRoster }
     from '../calendar-data-state.js';
 
 const JAN = '2026-0', FEB = '2026-1', MAR = '2026-2';
 
-beforeEach(() => _reset());
+beforeEach(() => forget());
 
 describe('the default is UNKNOWN, and unknown is not clear', () => {
     test('a month nobody has looked at is unknown', () => {
@@ -236,7 +236,7 @@ describe('showsRoster — is an actual roster on screen?', () => {
         // `false` and silently stop recording readiness for whatever case it represents — an
         // absence, which is the hardest kind of gap to notice in telemetry.
         const answers = ['unknown', 'cached', 'authoritative', 'error'].map(k => {
-            _reset();
+            forget();
             noteKnowledge(JAN, /** @type {any} */ (k));
             return showsRoster(decideDisplay(knowledgeOf(JAN)));
         });

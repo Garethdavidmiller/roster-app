@@ -27,7 +27,7 @@ globalThis.localStorage = /** @type {any} */ ({
 });
 
 const { ownMonthsToStore, ownCopyWindow, createOwnCopy } = await import('../calendar-own-copy.js');
-const { noteKnowledge, _reset: resetKnowledge } = await import('../calendar-data-state.js');
+const { noteKnowledge, forget: resetKnowledge } = await import('../calendar-data-state.js');
 const { MONTHS_BEFORE, MONTHS_AFTER } = await import('../calendar-snapshot.js');
 const { CALENDAR_SNAPSHOT, SELECTED_MEMBER, TEAM_VIEW } = await import('../storage-keys.js');
 

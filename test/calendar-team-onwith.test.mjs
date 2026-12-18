@@ -12,7 +12,7 @@ import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { teamMembers, TEAM_GRADES } from '../roster-data.js';
 import { buildOnWithCard, colleaguesOf, dayOf, cardDate, isPastDay, rolesInOrder, onWithOffered, lastOfferedDay, ONWITH_WEEKS_AHEAD, noOverlapWords } from '../calendar-team-onwith.js';
-import { noteKnowledge, _reset } from '../calendar-data-state.js';
+import { noteKnowledge, forget } from '../calendar-data-state.js';
 import { formatISO } from '../date-format.js';
 import { resolveEffectiveShift } from '../override-utils.js';
 
@@ -68,7 +68,7 @@ describe('premises', () => {
 
 describe('the card', () => {
     beforeEach(() => {
-        _reset();
+        forget();
         noteKnowledge(['2026-10'], 'authoritative');   // November, by the test's own spelling (month index 10)
         shifts = new Map();
         changes = new Map();
@@ -263,7 +263,7 @@ describe('the card', () => {
 
 describe('today and later only', () => {
     beforeEach(() => {
-        _reset();
+        forget();
         noteKnowledge(['2026-10'], 'authoritative');
         shifts = new Map(); changes = new Map();
         day(me, ISO, '14:00-22:30');
