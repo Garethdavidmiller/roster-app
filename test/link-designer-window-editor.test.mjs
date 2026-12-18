@@ -73,7 +73,7 @@ describe('painting', () => {
 describe('an edit (rule 1)', () => {
     test('an accepted time goes to setWindow as the whole window, the other row untouched', () => {
         typeAndLeave('winMonSatStart', '05:30');
-        assert.equal(given.length, 1, 'change and blur both commit, and the second finds nothing to do');
+        assert.equal(given.length, 1, 'one leave, one edit (here `change` does nothing: focus is not in the box, so the blur commits)');
         assert.deepEqual(given[0], { monSat: { start: '05:30', end: DEFAULT_WINDOW.monSat.end }, sun: { ...DEFAULT_WINDOW.sun } });
         assert.equal(els.winMoved.hidden, false, 'the moved flag follows the change');
     });
@@ -108,6 +108,16 @@ describe('a refusal (rule 2)', () => {
         typeAndLeave('winMonSatEnd', '22:00');
         assert.equal(els.winStatus.textContent, '');
         assert.equal(given.length, 1);
+    });
+
+    // LD2-2 (whole-app check, Dec 2026): only `paint()` cleared the line, and an unchanged pair returns without one, so
+    // tabbing through a valid window left "that change wasn't applied" beside it.
+    test('a valid but UNCHANGED entry clears the refusal too — the line never outlives the problem', () => {
+        typeAndLeave('winMonSatEnd', '05:00');
+        assert.match(els.winStatus.textContent, /A finish must be after its start/, 'premise: refused');
+        typeAndLeave('winMonSatEnd', DEFAULT_WINDOW.monSat.end);
+        assert.deepEqual(given, [], 'premise: the stored time again, so not an edit');
+        assert.equal(els.winStatus.textContent, '');
     });
 });
 

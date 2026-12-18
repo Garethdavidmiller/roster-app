@@ -162,8 +162,28 @@ export function runLengthsWhere(seq, counts, { requireMatch = false } = {}) {
     return out;
 }
 
-/** RD, OFF or empty is rest; SPARE is NOT. The Link Designer modules' one copy. @param {unknown} s */
+/** RD, OFF or empty is rest; SPARE is NOT. The Link Designer modules' ONE reading of a rest cell: the grid's amber
+ *  "not yet designed" row, the hard limits, the import summary and the old-length test all ask this, never a copy that
+ *  could disagree about `''` or `OFF`.
+ *  @param {unknown} s @returns {s is null | undefined | '' | 'RD' | 'OFF'} */
 export function isRest(s) { return !s || s === 'RD' || s === 'OFF'; }
+
+/**
+ * The HIGHEST line a design stores — its largest whole-number key, 0 for none. Not the COUNT of keys: a design missing
+ * some early lines (a blank one gets a row only when a cell is painted) and holding a later one would count under the
+ * rotation and hide its surplus. The over-length notice on screen and the printed masthead both read this, so the
+ * screen and the paper cannot disagree about what a design holds.
+ * @param {Record<string, any>|null|undefined} patterns
+ * @returns {number}
+ */
+export function highestStoredLine(patterns) {
+    let top = 0;
+    for (const k of Object.keys(patterns || {})) {
+        const n = Number(k);
+        if (Number.isInteger(n) && n > top) top = n;
+    }
+    return top;
+}
 
 /**
  * The worst-case WORKED run from every starting day (the spare-week budget written once). @param
@@ -178,7 +198,7 @@ export function workedRunLengths(seq) { return runLengthsWhere(seq, s => !isRest
  * @returns {'rd'|'spare'|'early'|'late'|'night'}
  */
 export function classifyShift(shift) {
-    if (!shift || shift === 'RD' || shift === 'OFF') return 'rd';
+    if (isRest(shift)) return 'rd';
     if (shift === 'SPARE') return 'spare';
     // The SAME strict parser as the coverage maths (a looser one counted a shift in day totals but not the
     // heat map or turnaround checks). An unparseable value falls to 'night', a visible `N:` flag. Do NOT map
@@ -352,7 +372,7 @@ export function weeklyHours(patterns, rotatingLines = ROTATING_LINES) {
             // worked day whose time nobody has set. It makes the figure INCOMPLETE (`complete: false`,
             // as an unreadable line does), never zero hours under a tick.
             if (s === 'SPARE' && !cover && d !== 'sun') { loneSpareDays++; continue; }
-            if (!s || s === 'RD' || s === 'OFF' || s === 'SPARE') continue;
+            if (isRest(s) || s === 'SPARE') continue;
             lineHasWork = true;
             const m = dutyMinutes(s);
             // A worked cell we cannot read is COUNTED as unreadable rather than silently skipped —
@@ -421,7 +441,7 @@ export function lineTotals(patterns, rotatingLines = ROTATING_LINES) {
         for (const d of DAYS) {
             const shift = row[d];
             if (shift === 'SPARE' && d !== 'sun') { loneSpare++; hasWork = true; continue; }
-            if (!shift || shift === 'RD' || shift === 'OFF' || shift === 'SPARE') continue;
+            if (isRest(shift) || shift === 'SPARE') continue;
             hasWork = true;
             const m = dutyMinutes(shift);
             if (m === null) { unreadable++; continue; }
@@ -501,8 +521,8 @@ export function calcHourlyCoverage(patterns, totalPos = ROTATING_LINES) {
         const p = /** @type {Record<string, any>} */ (patterns)[String(pos)];
         if (!p) continue;
         for (const [i, d] of DAYS.entries()) {
-            const s = p[d] ?? 'RD';
-            if (s === 'RD' || s === 'OFF') continue;
+            const s = p[d];
+            if (isRest(s)) continue;
             if (s === 'SPARE') { out[d].spare++; continue; }
             const st = startMinutes(s);
             const en = endMinutesAbs(s);

@@ -819,7 +819,7 @@ export function init() {
             name: design.name, staffedWindow: design.window,
             proposal: ws.proposalId ? { ref: proposalById(ws.proposalId)?.ref ?? '' } : null,
             savedBy: entry?.updatedBy, savedAt: lastSaveTime(entry), dirty: ws.dirty, now: new Date(),
-            heldLines: Object.keys(design.patterns || {}).length,
+            patterns: design.patterns,   // the masthead reads the highest line, as the screen's notice does
             queued: !!ws.designId && queuedIds.has(ws.designId),   // the pill's own reading (`_headerState`)
         });
     }

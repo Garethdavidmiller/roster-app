@@ -38,6 +38,7 @@
  */
 
 import { PROPOSALS, proposalDisplayName } from './link-designer-proposals.js';
+import { timeMs } from './link-designer-design-doc.js';
 
 /** The start of 2 Nov 2026 (UTC): a design last saved before this is one of the "older ones". */
 export const OLDER_BEFORE = Date.UTC(2026, 10, 2);
@@ -46,23 +47,12 @@ export const OLDER_BEFORE = Date.UTC(2026, 10, 2);
 export const LISTED_IN_DIALOG = 12;
 
 /**
- * When a design was last saved, in ms — from a Firestore Timestamp, a Date or a number — or null.
- * @param {any} v
- */
-function savedMs(v) {
-    if (typeof v === 'number') return Number.isFinite(v) ? v : null;
-    if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : v.getTime();
-    const ms = typeof v?.toMillis === 'function' ? v.toMillis() : null;
-    return typeof ms === 'number' && Number.isFinite(ms) ? ms : null;
-}
-
-/**
  * Is this one of the older designs — last saved before `OLDER_BEFORE`? Takes a design entry or a
- * raw Firestore document; an unreadable save time is NOT older.
+ * raw Firestore document; an unreadable save time is NOT older. The time is `timeMs`'s, the workspace's one reader.
  * @param {{ updatedAt?: any } | null | undefined} entry
  */
 export function isOlderDesign(entry) {
-    const ms = savedMs(entry?.updatedAt);
+    const ms = timeMs(entry?.updatedAt);
     return ms !== null && ms < OLDER_BEFORE;
 }
 

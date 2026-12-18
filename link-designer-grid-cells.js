@@ -18,7 +18,7 @@
  */
 
 import { escapeHtml } from './html-utils.js';
-import { DAYS, DAY_SHORT } from './link-designer-design.js';
+import { DAYS, DAY_SHORT, isRest } from './link-designer-design.js';
 
 /** The day names, in `DAYS` order (link-designer-design.js → `DAY_SHORT`). */
 export const DAY_LABELS = Object.freeze(DAYS.map(d => DAY_SHORT[d]));
@@ -28,7 +28,7 @@ export const DAY_LABELS = Object.freeze(DAYS.map(d => DAY_SHORT[d]));
  * @param {string|null|undefined} shift
  */
 export function shiftLabel(shift) {
-    if (!shift || shift === 'RD' || shift === 'OFF') return 'RD';
+    if (isRest(shift)) return 'RD';
     if (shift === 'SPARE') return 'SP';
     const dash = shift.indexOf('-');
     return dash > 0 ? `${shift.slice(0, dash)}\n${shift.slice(dash + 1)}` : shift;
@@ -43,11 +43,9 @@ export function cellName(shift) {
 /** An all-rest line: a blank for a line nobody has designed yet. */
 export const emptyPattern = () => Object.fromEntries(DAYS.map(d => [d, 'RD']));
 
-/** Is this line still all rest — "not yet designed" (rule 3)? @param {Record<string, string>|null|undefined} p */
-export const isUnfilledPattern = (p) => DAYS.every(d => {
-    const s = p?.[d] ?? 'RD';
-    return s === 'RD' || s === 'OFF';
-});
+/** Is this line still all rest — "not yet designed" (rule 3)? Rest is `isRest`'s, so an empty cell is rest here as in the
+ *  Design checks and the line totals. @param {Record<string, string>|null|undefined} p */
+export const isUnfilledPattern = (p) => DAYS.every(d => isRest(p?.[d]));
 
 /** What a cell is called on a screen reader: "Line 3 Mon: RD, rest day". @param {string|number} pos @param {string} day @param {string|null|undefined} shift */
 export const cellAriaName = (pos, day, shift) => `Line ${pos} ${DAY_LABELS[DAYS.indexOf(day)]}: ${cellName(shift)}`;

@@ -672,17 +672,13 @@ describe('the picker face while the designs have not loaded', () => {
     /** The failed-load state: nothing listed, nothing open, the shortlist present. */
     const failed = { designs: [], activeId: null, design: null, dirty: false, currentUser: ME, now: NOW, proposals: PROPOSALS, proposalId: null };
 
-    test('after a FAILED load every render leaves the face disabled — the Save buttons\' refresh included', () => {
+    // LOADING and FAILED are one flag, `pickerLocked`, so this covers the first read still in flight as well.
+    test('while LOADING or after a FAILED load every render leaves the face disabled — the Save buttons\' refresh included', () => {
         const { els, h } = harness();
         els.pickerButton.disabled = true;   // what the coordinator's own guard set before this render
         h.render({ ...failed, pickerLocked: true });
         assert.equal(els.pickerButton.disabled, true, 'the face reopened over the failed card');
         // `updateSaveBtn` renders again on its own; the lock must hold through that too.
-        h.render({ ...failed, pickerLocked: true });
-        assert.equal(els.pickerButton.disabled, true);
-    });
-    test('while the first read is still LOADING the face is disabled too', () => {
-        const { els, h } = harness();
         h.render({ ...failed, pickerLocked: true });
         assert.equal(els.pickerButton.disabled, true);
     });

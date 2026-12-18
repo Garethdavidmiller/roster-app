@@ -115,7 +115,6 @@ const ANY_CEILINGS = {
     'link-designer-grid.js':              1,
     'link-designer-import.js':            3,
     'link-designer-queued-saves.js':      1,
-    'link-designer-shortlist.js':         1,
     'link-designer-target-sets-store.js': 6,
     'link-designer-target-sets.js':       3,
     'link-designer-today.js':             2,

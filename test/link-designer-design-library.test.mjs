@@ -16,7 +16,7 @@
  * test cannot see.
  */
 
-import { test, describe, beforeEach, mock } from 'node:test';
+import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
 // ── A FAKE DOM: elements on demand, listeners recorded so a test can fire them ──────────────────
@@ -50,17 +50,17 @@ mock.module('../overlay.js', {
 
 const { createDesignLibrary } = await import('../link-designer-design-library.js');
 const { PROPOSALS, proposalDisplayName } = await import('../link-designer-proposals.js');
-const { OLDER_BEFORE } = await import('../link-designer-shortlist.js');
+const { OLDER_BEFORE, isOlderDesign } = await import('../link-designer-shortlist.js');
 
 /** A recording store and context.
- *  @param {{ restore?: Function, create?: Function, purge?: Function, binIfStill?: Function, activeId?: () => any, kept?: boolean, loadFailed?: () => boolean, isLoading?: () => boolean }} [over] */
+ *  @param {{ restore?: Function, create?: Function, purge?: Function, binIfStill?: Function, activeId?: () => any, kept?: boolean, loadFailed?: () => boolean, isLoading?: () => boolean, getHeader?: () => any }} [over] */
 function setup(over = {}) {
     _els = {};
     _confirmAnswer = true;
     _confirmed = [];
     // `seq` is the ORDER of the calls that matter to the masthead: whether a design is recorded as
     // queued before or after the open (or the picker repaint) that draws it.
-    const calls = /** @type {Record<string, any[]>} */ ({ restore: [], purge: [], create: [], add: [], activate: [], picker: [], status: [], tone: [], removed: [], marks: [], queued: [], refreshed: [], seq: [] });
+    const calls = /** @type {Record<string, any[]>} */ ({ restore: [], purge: [], create: [], add: [], activate: [], picker: [], status: [], tone: [], removed: [], marks: [], queued: [], refreshed: [], seq: [], moves: [] });
     /** @type {any[]} */ const designs = [];
     let open = false;
     let dirty = false;
@@ -68,7 +68,9 @@ function setup(over = {}) {
         restore: over.restore ?? (async (/** @type {string} */ id) => { calls.restore.push(id); return { status: 'ok', updatedAt: null, revision: 2 }; }),
         purge: over.purge ?? (async (/** @type {string} */ id) => { calls.purge.push(id); return 'removed'; }),
         create: over.create ?? (async (/** @type {any} */ payload) => { calls.create.push(payload); return { id: 'new1', updatedAt: null, baseline: { loadedRevision: 1 } }; }),
-        binIfStill: over.binIfStill ?? (async () => { calls.seq.push('move'); return 'moved'; }),
+        // Records what each move is ASKED with — the rule above all: a harness that ignored it let the press move
+        // every design whatever the rule said, with this file green (link audit, Dec 2026).
+        binIfStill: over.binIfStill ?? (async (/** @type {any[]} */ ...args) => { calls.seq.push('move'); calls.moves.push(args); return 'moved'; }),
     };
     const lib = createDesignLibrary({
         store, currentUser: 'G. Miller',
@@ -80,7 +82,7 @@ function setup(over = {}) {
         renderPicker: () => { calls.picker.push(1); calls.seq.push('picker'); },
         refreshLists: async () => { calls.refreshed.push(1); calls.seq.push('refresh'); },
         actionStatus: (msg, tone) => { calls.status.push(msg); calls.tone.push(tone); },
-        getHeader: () => null,
+        getHeader: over.getHeader ?? (() => null),
         removeDesigns: (ids, mark) => { calls.removed.push([...ids]); calls.marks.push(mark); calls.seq.push('removed'); return over.kept ?? false; },
         snapshot: () => { calls.seq.push('snapshot'); return { taken: calls.seq.length }; },
         markQueued: (id) => { calls.queued.push(id); calls.seq.push(`queued:${id}`); },
@@ -106,8 +108,6 @@ const clickBin = async (kind, id) => {
 const BINNED = (/** @type {string} */ id, /** @type {string} */ name) => ({ id, name, patterns: {}, window: null, deletedAt: null, deletedBy: 'S. Silva' });
 
 describe('the bin is the library\'s, and the coordinator reaches it through the interface', () => {
-    beforeEach(() => {});
-
     test('setBin / addToBin / upsertBin keep one list, newest first, no duplicates', () => {
         const { lib } = setup();
         lib.setBin([BINNED('a', 'A')]);
@@ -447,6 +447,45 @@ test('opening ··· More stamps the Keep only the shortlist row with OLDER_BEFO
     const expected = new Date(OLDER_BEFORE).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
     assert.equal(el('keepShortlistBefore').textContent, expected);
     assert.equal(expected, '2 November 2026', 'premise: the cut-off the owner asked for');
+});
+
+// THE PRESS, THROUGH ITS LISTENERS (T1, whole-app check, Dec 2026). These replaced static scans of the library's source
+// in link-designer-shortlist.test.mjs: the harness ignored the rule a move was asked with, so only a text match saw it.
+describe('Keep only the shortlist: the row, the press and the rule each move is asked with', () => {
+    const OLD = { id: 'old1', name: 'Old', updatedBy: 'S. Silva', updatedAt: { toMillis: () => Date.UTC(2026, 8, 1) } };
+    const RECENT = { id: 'new1', name: 'Recent', updatedBy: 'G. Miller', updatedAt: { toMillis: () => Date.UTC(2026, 10, 9) } };
+    test('each move is the store\'s binIfStill, asked with the SAME rule that listed it, by whoever pressed', async () => {
+        const s = setup({ activeId: () => null });
+        s.designs.push(OLD, RECENT);
+        await fire('keepShortlistBtn', 'click');
+        await settle();
+        assert.equal(s.calls.moves.length, 1, 'only the older design moves');
+        const [id, by, rule] = s.calls.moves[0];
+        assert.equal(id, 'old1');
+        assert.equal(by, 'G. Miller');
+        assert.equal(rule, isOlderDesign, 'the transaction re-asks the listing rule, so a design saved since is spared');
+    });
+    test('opening ··· More shows the row only while something older is left', async () => {
+        const s = setup();
+        s.designs.push(RECENT);
+        await fire('designMoreBtn', 'click');
+        assert.equal(el('keepShortlistBtn').hidden, true, 'nothing older: no row');
+        s.designs.push(OLD);
+        await fire('designMoreBtn', 'click');
+        assert.equal(el('keepShortlistBtn').hidden, false);
+    });
+    test('the row runs through the masthead\'s viaSheet when there is one, so the sheet has gone before the dialog', async () => {
+        /** @type {Function[]} */ const via = [];
+        const s = setup({ activeId: () => null, getHeader: () => ({ viaSheet: (/** @type {Function} */ fn) => { via.push(fn); } }) });
+        s.designs.push(OLD);
+        await fire('keepShortlistBtn', 'click');
+        await settle();
+        assert.equal(via.length, 1, 'handed to the sheet');
+        assert.equal(_confirmed.length, 0, 'and not asked until the sheet runs it');
+        await via[0]();
+        await settle();
+        assert.equal(_confirmed.length, 1);
+    });
 });
 
 describe('Keep only the shortlist warns about unsaved work only when the open design moves (links-design-10)', () => {

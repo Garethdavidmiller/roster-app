@@ -45,7 +45,7 @@
  */
 
 import { escapeHtml } from './html-utils.js';
-import { DAYS, ROTATING_LINES, classifyShift, calcCoverage, hmFromHours, hoursFigure, lineTotals, weeklyHours } from './link-designer-design.js';
+import { DAYS, ROTATING_LINES, classifyShift, calcCoverage, highestStoredLine, hmFromHours, hoursFigure, lineTotals, weeklyHours } from './link-designer-design.js';
 import { createLightbox } from './overlay.js';
 import { openOptionSheet, readGroups } from './select-sheet.js';
 import { createGridInput, trackPaintBarHeight } from './link-designer-grid-input.js';
@@ -201,12 +201,9 @@ export function createDesignGrid(deps) {
         const el = document.getElementById('linksOverLengthNotice');
         if (!el) return;
         const design = getDesign();
-        // The SURPLUS lines, not the count of keys: a design missing some early lines and holding a later one would
-        // count under the rotation and hide the notice while its surplus stayed stored.
-        const surplus = Object.keys(/** @type {Record<string, any>} */ (design?.patterns || {}))
-            .map(Number).filter(n => Number.isInteger(n) && n > TOTAL_POS);
-        if (!design || !surplus.length) { el.hidden = true; el.textContent = ''; return; }
-        const last = Math.max(...surplus);
+        // The HIGHEST line stored, never the count of keys (`highestStoredLine`) — the printed masthead reads the same.
+        const last = highestStoredLine(design?.patterns);
+        if (!design || last <= TOTAL_POS) { el.hidden = true; el.textContent = ''; return; }
         const lines = last === TOTAL_POS + 1 ? `Line ${last} is` : `Lines ${TOTAL_POS + 1}–${last} are`;
         el.hidden = false;
         el.textContent = `This design holds lines up to ${last} and the rotation is now ${TOTAL_POS}. `

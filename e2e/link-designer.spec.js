@@ -4256,7 +4256,7 @@ test('links: the worst-case design still prints on one A4 sheet, and its surplus
     await page.locator('#linksPrintBtn').click();
     const mast = page.locator('#printDesignName');
     await expect(mast).toContainText('includes unsaved changes');
-    await expect(mast).toContainText(`${ROTATING_LINES + 2} lines stored: lines ${ROTATING_LINES + 1}–${ROTATING_LINES + 2} are not shown or counted here`);
+    await expect(mast).toContainText(`lines up to ${ROTATING_LINES + 2} are stored: lines ${ROTATING_LINES + 1}–${ROTATING_LINES + 2} are not shown or counted here`);
 
     await page.emulateMedia({ media: 'print' });
     const printed = await page.evaluate(() => ({
@@ -4267,6 +4267,30 @@ test('links: the worst-case design still prints on one A4 sheet, and its surplus
     expect(printed.notice, 'the over-length notice stays on screen: the masthead says it on paper').toBe('none');
     expect(printed.mastLines, 'the premise: the name takes more than one line').toBeGreaterThan(30);
     expect(printed.gridH, 'the rotation, its totals and their key on ONE sheet (718px printable)').toBeLessThanOrEqual(718);
+});
+
+// THE PAPER AND THE SCREEN READ ONE "HIGHEST LINE" (LD2-1, whole-app check, Dec 2026). The coordinator handed the
+// masthead the COUNT of keys, so a design saved against a longer rotation and missing some early lines — fewer keys than
+// the rotation, a surplus all the same — printed nothing about the lines the screen's notice named.
+test('links: a SPARSE design saved against a longer rotation names its surplus on the printed sheet, as on screen', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await seedSession(page, 'G. Miller');
+    await page.addInitScript((lines) => {
+        localStorage.setItem('myb_links_welcome_seen', '1');
+        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
+        /** @type {any} */ const pat = {};
+        for (const i of [...Array.from({ length: lines - 6 }, (_, k) => k + 1), lines + 1, lines + 2]) {
+            pat[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: 'RD', wed: 'RD', thu: 'RD', fri: 'RD', sat: 'RD' };
+        }
+        // Saved recently: an old save with nothing on the last lines of the rotation would be moved to the bin on open.
+        w.__E2E.docs = [{ id: 'd1', name: 'Sparse', patterns: pat, updatedAt: Date.now(), updatedBy: 'S. Silva' }];
+        window.print = () => { window.dispatchEvent(new Event('beforeprint')); };
+    }, ROTATING_LINES);
+    await page.goto('/link-designer.html');
+    await expect(page.locator('#linksOverLengthNotice')).toContainText(`holds lines up to ${ROTATING_LINES + 2}`);
+    await page.locator('#linksPrintBtn').click();
+    await expect(page.locator('#printDesignName'))
+        .toContainText(`lines up to ${ROTATING_LINES + 2} are stored: lines ${ROTATING_LINES + 1}–${ROTATING_LINES + 2} are not shown or counted here`);
 });
 
 // ── WHAT SATIN OUT-RANKED (link audit, 16 Dec 2026) ─────────────────────────────────────────────────────────────────

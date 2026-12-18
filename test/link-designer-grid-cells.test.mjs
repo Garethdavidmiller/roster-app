@@ -10,7 +10,9 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { DAY_LABELS, shiftLabel, cellName, cellAriaName, emptyPattern, isUnfilledPattern, editCellHtml, compareCellHtml, coverCellsHtml } from '../link-designer-grid-cells.js';
-import { DAYS, classifyShift, calcCoverage } from '../link-designer-design.js';
+import { DAYS, classifyShift, calcCoverage, runDesignChecks, lineTotals } from '../link-designer-design.js';
+import { assessHardLimits } from '../link-designer-limits.js';
+import { summariseImport } from '../link-designer-import.js';
 
 describe('a cell says what it shows, then what that stands for (rule 1)', () => {
     test('labels: two times on two lines, RD for any rest, SP for spare', () => {
@@ -58,5 +60,20 @@ describe('an all-rest line is not yet designed (rule 3)', () => {
         assert.equal(isUnfilledPattern({ mon: 'OFF' }), true);
         assert.equal(isUnfilledPattern(undefined), true);
         assert.equal(isUnfilledPattern({ ...emptyPattern(), sat: 'SPARE' }), false);
+    });
+
+    // LD2-3 (whole-app check, Dec 2026): four hand-written "is this cell rest?" checks disagreed with `isRest` — a line
+    // of empty cells was undesigned to the Design checks and the totals, but not flagged amber here, and OFF was work
+    // to the import summary. Every reader now asks `isRest`, so a line of any rest value reads the same everywhere.
+    test('a line of ANY rest value — empty, RD, OFF — is undesigned to the grid, the checks, the totals, the limits and the import', () => {
+        for (const r of ['', 'RD', 'OFF']) {
+            const line = Object.fromEntries(DAYS.map(d => [d, r]));
+            const label = JSON.stringify(r);
+            assert.equal(isUnfilledPattern(line), true, `${label}: the grid's amber row`);
+            assert.deepEqual(runDesignChecks({ 1: line }, 1).unfilledLines, [1], `${label}: Design checks`);
+            assert.equal(lineTotals({ 1: line }, 1).rows[0].unfilled, true, `${label}: the line totals`);
+            assert.equal(assessHardLimits({ 1: line }, 1).checks.every(c => c.status === 'unknown'), true, `${label}: the hard limits have nothing to judge`);
+            assert.deepEqual(summariseImport({ 1: line }, 1), { filled: 0, lines: 1, worked: 0, spare: 0, rest: DAYS.length }, `${label}: the import summary`);
+        }
     });
 });

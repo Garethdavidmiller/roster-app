@@ -18,15 +18,15 @@
  */
 
 import { weeklyRoster } from './roster-data.js';
-import { classifyShift } from './link-designer-design.js';
+import { classifyShift, isRest } from './link-designer-design.js';
 import { DEFAULT_SHIFT_TIMES } from './link-designer-default-targets.js';
 import { assessFatigue } from './link-designer-fatigue.js';
 
 /**
- * The shift times the workspace offers. `early`/`late` are the MAIN roster's own (rule 1); the cell sheet's
- * `earlyOptions`/`lateOptions` add the default target table's, so a design generated from the default can be edited to
- * any time it is made of (roster-only lists left a row's time unselectable). No nights. (The brush bar uses the
- * DESIGN's own times, neither list.)
+ * The shift times the workspace offers. `early` is the MAIN roster's own earlies (rule 1), whose first is a new slot's
+ * default time; the cell sheet's `earlyOptions`/`lateOptions` add the default target table's, so a design generated from
+ * the default can be edited to any time it is made of (roster-only lists left a row's time unselectable). No nights.
+ * (The brush bar uses the DESIGN's own times, neither list.)
  * @param {Record<string, Record<string, string>>} [cycle]  a rotation, week → day → shift
  * @param {readonly string[]} [defaults]
  */
@@ -34,7 +34,7 @@ export function shiftOptionLists(cycle = weeklyRoster, defaults = DEFAULT_SHIFT_
     const worked = new Set();
     for (const week of Object.values(cycle)) {
         for (const shift of Object.values(week)) {
-            if (shift && shift !== 'RD' && shift !== 'OFF' && shift !== 'SPARE') worked.add(shift);
+            if (!isRest(shift) && shift !== 'SPARE') worked.add(shift);
         }
     }
     const split = (/** @type {Iterable<string>} */ times) => {
@@ -46,7 +46,7 @@ export function shiftOptionLists(cycle = weeklyRoster, defaults = DEFAULT_SHIFT_
         return { early, late };
     };
     const roster = split(worked), all = split([...worked, ...defaults]);
-    return { early: roster.early, late: roster.late, earlyOptions: all.early, lateOptions: all.late };
+    return { early: roster.early, earlyOptions: all.early, lateOptions: all.late };
 }
 
 /** @type {WeakMap<object, {summary: string, detail: string}|null>} */

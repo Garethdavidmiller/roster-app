@@ -591,8 +591,8 @@ service cloud.firestore {
       // design predates it and reads as the app default. Type-checked as a map only — its
       // {monSat,sun}:{start,end} shape is checked on the client by link-designer-window.js's
       // normaliseWindow, which is also the read path: a row it cannot read becomes the default, row
-      // by row, but a readable unpadded time ("6:20") passes through as stored. The editor always
-      // writes padded times.
+      // by row, and a readable row comes back padded ("6:20" reads "06:20", canonicaliseWindowTime).
+      // The editor always writes padded times.
       // `revision` is the v22.15 CONCURRENCY IDENTITY, and it ships here BEFORE any client writes
       // it — the three deploy workflows fire in parallel from one push with no ordering guarantee,
       // so a schema expansion must always land rules-first or every write in the window

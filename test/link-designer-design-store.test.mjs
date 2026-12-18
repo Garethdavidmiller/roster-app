@@ -69,7 +69,6 @@ function makeDb({ initial = null, onRead = null, failTx = null, cache = /** @typ
             writes.push({ kind: opts?.merge ? 'merge' : 'set', payload });
             store = opts?.merge ? { ...(store || {}), ...payload } : { ...payload };
         },
-        addDoc: async (_col, payload) => { store = { ...payload }; writes.push({ kind: 'add', payload }); return { id: ID }; },
         getDocs: async () => ({ docs: store ? [{ id: ID, data: () => store }] : [] }),
         runTransaction: async (_db, fn) => {
             if (failTx) { const e = new Error(failTx.message || 'tx failed'); e.code = failTx.code; throw e; }
@@ -1017,13 +1016,12 @@ describe('a queued write does not wait for a server that is not there', () => {
     });
 
     test('create (Sep 2026 re-review)', async () => {
-        // `addDoc` has the same shape — it resolves on the server's ack — and the first save of a
-        // generated design still awaited it, holding "Saving…" (and, page-wide, every Save) until
-        // the connection came back. An auto-id reference names the document before the write.
+        // The create used `addDoc`, which has the same shape — it resolves on the server's ack — and the first save
+        // of a generated design still awaited it, holding "Saving…" (and, page-wide, every Save) until the
+        // connection came back. Now an auto-id reference (`doc(designsCol)`) names the document before `setDoc`.
         const { api } = makeDb();
         api.isOnline = () => false;
         /** @type {any} */ let wrote = null;
-        api.addDoc = () => neverResolves();
         api.setDoc = (_ref, payload) => { wrote = payload; return neverResolves(); };
         const res = await Promise.race([createDesignStore(api).create({ name: 'New' }), hang()]);
         assert.notEqual(res, 'hung');

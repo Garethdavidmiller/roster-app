@@ -122,9 +122,10 @@ describe('canonicalisation on the way IN (the v19.94 defect)', () => {
 // `baselineFromEntry`, `conflictOf`'s own `freshRev`, the store's `liveRev` — so this coercion is
 // defence in depth for them, and a case in link-designer-concurrency.test.mjs cannot see it removed
 // (measured: with the guard replaced by `?? null`, that whole file stays green). But it is NOT
-// defence in depth for everybody. `link-designer-app.js`'s rename path reads the entry with
-// `(d.revision ?? null)` and no guard of its own, so this line is the only thing standing between a
-// corrupt document and the value `store.rename` compares to decide whether our baseline may advance.
+// defence in depth for everybody. A rename of a design that is NOT open reads its baseline from the entry
+// with `(entry.revision ?? null)` and no guard of its own (`renameBaseline`, link-designer-working-state.js),
+// so this line is the only thing standing between a corrupt document and the value `store.rename` compares
+// to decide whether our baseline may advance.
 describe('a revision arriving from Firestore is a number or it is nothing', () => {
     // The shapes a document can actually hold: an older client's string, a boolean somebody wrote,
     // an object, the empty string. Not NaN — that IS a number and the module lets it through, which
@@ -149,13 +150,15 @@ describe('a revision arriving from Firestore is a number or it is nothing', () =
             'zero is a number — the guard must test the TYPE, never the truthiness');
     });
 
-    test('the consumer\'s own expression sees null — `link-designer-app.js` reads `d.revision ?? null`', () => {
-        // Written as the call site writes it, because `??` is exactly what does NOT stop `false`
-        // or `'3'`. The rename path then hands that value to `store.rename` as `preRevision`, where
+    test('the consumer sees null — `renameBaseline`, for a design that is not open, reads `entry.revision ?? null`', async () => {
+        // Through the real consumer (link-designer-working-state.js), because `??` is exactly what does NOT stop
+        // `false` or `'3'`. The rename then hands that value to `store.rename` as `preRevision`, where
         // `liveRev === preRevision` decides whether our baseline may advance over a colleague's save.
+        const { createWorkingState } = await import('../link-designer-working-state.js');
+        const ws = createWorkingState();   // nothing open, so the baseline comes from the entry
         for (const bad of NOT_A_REVISION) {
             const entry = designFromDoc('d1', { name: 'A', revision: bad });
-            assert.equal(entry.revision ?? null, null,
+            assert.equal(ws.renameBaseline('d1', entry).preRevision, null,
                 'the one unguarded consumer would receive a non-number as an exact version identity');
         }
     });
@@ -204,8 +207,8 @@ describe('the working copy is genuinely a copy', () => {
 
 describe('the Firestore write payload', () => {
     test('it contains ONLY the keys firestore.rules allows', () => {
-        // The rules pin create/update to hasOnly(['name','patterns','updatedAt','updatedBy']) plus
-        // the window and the optional deleted pair. An extra key does not warn — every save
+        // The rules pin create/update to hasOnly — name, patterns, window, revision, updatedAt, updatedBy and the
+        // optional deleted pair; the store adds `revision`, not this payload. An extra key does not warn — every save
         // permission-denies, on every device, until the rules catch up (and hosting and rules ship
         // from the same push through separate workflows with no ordering guarantee).
         const payload = docPayload({ name: 'A', patterns: PATTERNS, window: MOVED },
@@ -382,6 +385,9 @@ describe('isPre26Design — which saved designs were drawn for the 24-line link'
 
     test('rest days on lines 25–26 are no evidence of a 26-line design', () => {
         const p = lines(24); p['25'] = { sun: 'RD', mon: 'RD', tue: 'RD', wed: 'RD', thu: 'RD', fri: 'RD', sat: 'RD' };
+        assert.equal(isPre26Design({ patterns: p, updatedAt: ts(BEFORE) }), true);
+        // OFF is rest too (`isRest`): it counted as drawn work, and kept such a design out of the move (LD2-3).
+        p['26'] = { sun: 'OFF', mon: 'OFF', tue: 'OFF', wed: 'OFF', thu: 'OFF', fri: 'OFF', sat: 'OFF' };
         assert.equal(isPre26Design({ patterns: p, updatedAt: ts(BEFORE) }), true);
     });
 

@@ -28,6 +28,7 @@ import {
     CONTRACTED_HOURS_PER_WEEK,
     hmFromHours,
     SPARE_WORKED_DAYS,
+    highestStoredLine, isRest,
 } from '../link-designer-design.js';
 import { generatePatterns, generateLink, groupIntoWaves, WAVE_SPAN_MINUTES, repairShortRest } from '../link-designer-generate.js';
 import { CONFIG, weeklyRoster } from '../roster-data.js';
@@ -808,6 +809,28 @@ describe('the rotation length is declared once', () => {
     });
 });
 
+
+describe('highestStoredLine — what a design holds, for the over-length notice and the printed sheet', () => {
+    test('the LARGEST whole-number key, not the count of keys', () => {
+        // A design saved against a longer rotation, missing some early lines: fewer keys than the rotation, a surplus
+        // all the same (LD2-1, whole-app check, Dec 2026 — the printed sheet read the count and said nothing).
+        const sparse = { '1': {}, '2': {}, [String(ROTATING_LINES + 2)]: {} };
+        assert.equal(highestStoredLine(sparse), ROTATING_LINES + 2);
+        assert.ok(Object.keys(sparse).length < ROTATING_LINES);
+    });
+    test('none, nothing, and keys that are not line numbers read 0', () => {
+        assert.equal(highestStoredLine(null), 0);
+        assert.equal(highestStoredLine(undefined), 0);
+        assert.equal(highestStoredLine({}), 0);
+        assert.equal(highestStoredLine({ x: {}, '2.5': {}, '-3': {} }), 0);
+        assert.equal(highestStoredLine({ x: {}, '4': {} }), 4);
+    });
+});
+
+test('isRest: empty, RD and OFF are rest; SPARE and a time are not', () => {
+    for (const r of [undefined, null, '', 'RD', 'OFF']) assert.equal(isRest(r), true, String(r));
+    for (const w of ['SPARE', '06:20-14:20']) assert.equal(isRest(w), false, w);
+});
 
 // ── HOURS A WEEK (v20.04) ────────────────────────────────────────────────────────────────────────
 //

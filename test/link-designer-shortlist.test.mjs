@@ -7,9 +7,9 @@
  * Three layers, because each can be right while the next is wrong: the RULES (`link-designer-shortlist.js`
  * — what counts as an older design, and when the row is offered), the MOVE (the store's existing
  * `binIfStill` asked with `isOlderDesign`, against a fake whose server copy can change under the
- * dialog), and the WIRING, which only a static read can see from Node — the press lives in
- * `link-designer-design-library.js`, which imports the browser's overlay, so pressing it for real is
- * `e2e/link-designer-shortlist.spec.js`.
+ * dialog), and the WIRING — the press lives in `link-designer-design-library.js`, whose listeners
+ * link-designer-design-library.test.mjs drives (the rule each move is asked with included); in a browser it is
+ * `e2e/link-designer-shortlist.spec.js`. Only what a listener cannot show stays a static read here.
  *
  * And one thing that must NOT happen, pinned here because the first version of this feature did it:
  * the shortlist is read-only (owner, 2 Nov 2026), so nothing here may save a copy of it.
@@ -37,6 +37,8 @@ describe('the rules', () => {
         assert.equal(isOlderDesign({ updatedAt: ts(AFTER) }), false, 'saved that day or later is new work');
         assert.equal(isOlderDesign({ updatedAt: BEFORE }), true, 'a millisecond figure reads the same as a Timestamp');
         assert.equal(isOlderDesign({ updatedAt: new Date(BEFORE) }), true);
+        // The reading is `timeMs`'s, the workspace's one (LD2-4): a shortlist-only copy could not read a `toDate` stub.
+        assert.equal(isOlderDesign({ updatedAt: { toDate: () => new Date(BEFORE) } }), true);
     });
 
     test('a save time that cannot be read is NOT older — not knowing is not "older"', () => {
@@ -96,7 +98,7 @@ function makeDb(initial) {
     const outside = async () => { throw new Error('the move wrote outside its transaction'); };
     const api = {
         db: {}, doc: () => ({ id: 'd1' }), getDoc: async () => ({ exists: () => !!doc, data: () => doc }),
-        setDoc: outside, addDoc: outside, getDocs: async () => ({ docs: [] }),
+        setDoc: outside, getDocs: async () => ({ docs: [] }),
         runTransaction: async (/** @type {any} */ _db, /** @type {any} */ fn) => fn({
             get: async () => ({ exists: () => !!doc, data: () => doc }),
             set: (/** @type {any} */ _ref, /** @type {any} */ data, /** @type {any} */ opts) => { writes.push({ data, merge: !!opts?.merge }); doc = { ...doc, ...data }; },
@@ -143,21 +145,16 @@ describe('the wiring (link-designer-design-library.js, link-designer.html)', () 
             + (/^['"]/.test(t) ? `['"]${esc(t.slice(1, -1))}['"]` : esc(t))).join(''));
     };
 
-    test('each move goes through binIfStill with the same rule that listed it', () => {
-        assert.match(lib, code('ctx.store.binIfStill(d.id, ctx.currentUser, isOlderDesign)'));
-        assert.match(lib, code('const keepOffered = () => !keeping && canKeepOnlyShortlist({ isAdmin, designs: ctx.getDesigns() });'));
-        assert.match(lib, code('async function keepOnlyShortlist() { if (!keepOffered()) return;'), 'the press re-asks the rule, not only the row');
-    });
-
     test('the shortlist stays READ-ONLY: nothing in the press creates a design', () => {
         const press = lib.slice(lib.indexOf('// ── Keep only the shortlist'), lib.indexOf('initDesignBin();'));
         assert.ok(press.length > 500, 'the press block was not found — this test is checking nothing');
         assert.doesNotMatch(press, /store\.(create|save)\b|docPayload|addDesign/, 'saving a copy of the shortlist is what the owner said no to');
     });
 
-    test('the row is wired in the library, and starts hidden', () => {
-        assert.match(lib, code("keepRow.hidden = !keepOffered();"));
-        assert.match(lib, code("keepRow?.addEventListener('click', () => { const h = ctx.getHeader(); if (h) h.viaSheet(keepOnlyShortlist); else keepOnlyShortlist(); });"));
+    // The rule each move is asked with, the row's showing and the press's route through the sheet are BEHAVIOUR, driven
+    // through the library's listeners in link-designer-design-library.test.mjs (T1, whole-app check, Dec 2026); the press
+    // re-asking the rule is its "second press is refused" case.
+    test('the row starts hidden in the markup', () => {
         assert.match(html, code('<button class="dm-menu-btn" id="keepShortlistBtn" type="button" hidden>'));
         // What the coordinator's `removeDesigns` does with them — compare reset and the page drawn again
         // (links-app-10), edits made meanwhile kept — is BEHAVIOUR, pinned in a browser:

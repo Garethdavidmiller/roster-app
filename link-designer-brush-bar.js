@@ -26,7 +26,7 @@
  */
 
 import { escapeHtml } from './html-utils.js';
-import { classifyShift, normaliseCustomShift } from './link-designer-design.js';
+import { classifyShift, normaliseCustomShift, isRest } from './link-designer-design.js';
 import { DEFAULT_SHIFT_TIMES } from './link-designer-default-targets.js';
 import { shiftLabel, cellName } from './link-designer-grid-cells.js';
 
@@ -40,7 +40,7 @@ export function brushTimes(patterns, brush) {
     const out = new Set();
     for (const row of Object.values(patterns || {})) {
         for (const s of Object.values(/** @type {Record<string, string>} */ (row) || {})) {
-            if (s && s !== 'RD' && s !== 'OFF' && s !== 'SPARE' && normaliseCustomShift(s)) out.add(s);   // never a night or past-midnight duty
+            if (!isRest(s) && s !== 'SPARE' && normaliseCustomShift(s)) out.add(s);   // never a night or past-midnight duty
         }
     }
     if (!out.size) for (const t of DEFAULT_SHIFT_TIMES) out.add(t);

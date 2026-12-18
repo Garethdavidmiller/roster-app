@@ -17,6 +17,10 @@ import { assessHardLimits, MAX_CONSECUTIVE_WORKED_DAYS, POLICY_SOURCE_CONFIRMED,
 import { ROTATING_LINES } from '../link-designer-design.js';
 import { assessFatigue } from '../link-designer-fatigue.js';
 import { weeklyRoster, bilingualRoster } from '../roster-cycle-data.js';
+import { CONFIG } from '../roster-data.js';
+
+// Each live roster at its OWN cycle length, never a written number (CLAUDE.md: a cycle's length is a CONFIG constant).
+const MAIN = CONFIG.MAIN_ROSTER_WEEKS, BILINGUAL = CONFIG.BILINGUAL_ROSTER_WEEKS;
 
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const W = '06:20-14:20';
@@ -137,11 +141,11 @@ describe('the live rosters', () => {
         // that cannot come back silently. The bilingual figure was 8 until v25.03: its two cover
         // weeks wrap into each other, and the second's Sunday is now overtime on top of its four.
         assert.deepEqual(
-            [only(weeklyRoster, 20).value, only(bilingualRoster, 8).value],
+            [only(weeklyRoster, MAIN).value, only(bilingualRoster, BILINGUAL).value],
             [9, 9],
         );
-        assert.equal(only(weeklyRoster, 20).status, 'ok');
-        assert.equal(only(bilingualRoster, 8).status, 'ok');
+        assert.equal(only(weeklyRoster, MAIN).status, 'ok');
+        assert.equal(only(bilingualRoster, BILINGUAL).status, 'ok');
     });
 });
 
@@ -151,7 +155,7 @@ describe('the separation from the advisory ORR factors', () => {
         // fatigue results array it will be tallied into "N present · N standing", wear the amber
         // edge, and collapse into the quiet-rows disclosure when it passes — none of which would
         // look wrong on screen.
-        const fat = assessFatigue(weeklyRoster, 20);
+        const fat = assessFatigue(weeklyRoster, MAIN);
         for (const r of fat.results) {
             assert.notEqual(r.id, 'consecutive-days');
             assert.doesNotMatch(String(r.family || ''), /legal/i);
@@ -162,10 +166,14 @@ describe('the separation from the advisory ORR factors', () => {
         // `present` / `standing` / `clear` / `n/a` are advisory words — a hard limit must not borrow
         // them, or a future render could pick up the fatigue module's icon and colour maps by name
         // and quietly turn a breach amber.
+        // Each roster at its own length: the bilingual one at the main's left lines 9 on undrawn, so every check was
+        // `unknown` and its `ok` never reached this loop.
         const statuses = new Set(['ok', 'breach', 'unknown']);
-        for (const patterns of [weeklyRoster, bilingualRoster, {}]) {
-            for (const c of assessHardLimits(patterns, 20).checks) assert.ok(statuses.has(c.status));
+        /** @type {Set<string>} */ const seen = new Set();
+        for (const [patterns, lines] of /** @type {Array<[any, number]>} */ ([[weeklyRoster, MAIN], [bilingualRoster, BILINGUAL], [{}, ROTATING_LINES]])) {
+            for (const c of assessHardLimits(patterns, lines).checks) { assert.ok(statuses.has(c.status)); seen.add(c.status); }
         }
+        assert.ok(seen.has('ok') && seen.has('unknown'), 'premise: both a judged roster and an empty design were assessed');
     });
 });
 

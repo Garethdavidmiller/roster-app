@@ -13,7 +13,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { printMastheadHtml } from '../link-designer-print-masthead.js';
 import { DEFAULT_WINDOW } from '../link-designer-window.js';
-import { ROTATING_LINES } from '../link-designer-design.js';
+import { ROTATING_LINES, highestStoredLine } from '../link-designer-design.js';
 import { formatDayMonthYear } from '../date-format.js';
 
 const NOW = new Date(2026, 11, 1, 9, 7);
@@ -65,14 +65,30 @@ describe('printMastheadHtml', () => {
     });
 
     // An over-length design's notice does not print (its 52px put the last lines on a second sheet), so the paper says
-    // it here, on the window line it already has (link audit, 16 Dec 2026).
-    test('a design holding MORE lines than the rotation says so; one at the rotation, or under it, says nothing', () => {
-        const held = ROTATING_LINES + 2;
-        assert.match(html({ heldLines: held }),
-            new RegExp(`Staffed window: [^<]* · ${held} lines stored: lines ${ROTATING_LINES + 1}–${held} are not shown or counted here</span>$`));
-        assert.doesNotMatch(html({ heldLines: ROTATING_LINES }), /lines stored/);
-        assert.doesNotMatch(html({ heldLines: 3 }), /lines stored/);
-        assert.doesNotMatch(html(), /lines stored/, 'no count given: nothing said');
+    // it here, on the window line it already has (link audit, 16 Dec 2026). The masthead is handed the design's own
+    // `patterns`, as the coordinator hands them, and reads the HIGHEST line, never the count of keys.
+    /** A design storing exactly these lines. @param {number[]} lines */
+    const holding = (lines) => Object.fromEntries(lines.map(n => [String(n), { mon: '06:20-14:20' }]));
+    const upTo = (/** @type {number} */ n) => Array.from({ length: n }, (_, i) => i + 1);
+    test('a design holding lines PAST the rotation says so; one at the rotation, or under it, says nothing', () => {
+        const last = ROTATING_LINES + 2;
+        assert.match(html({ patterns: holding(upTo(last)) }),
+            new RegExp(`Staffed window: [^<]* · lines up to ${last} are stored: lines ${ROTATING_LINES + 1}–${last} are not shown or counted here</span>$`));
+        assert.match(html({ patterns: holding(upTo(ROTATING_LINES + 1)) }),
+            new RegExp(` · lines up to ${ROTATING_LINES + 1} are stored: line ${ROTATING_LINES + 1} is not shown or counted here</span>$`));
+        assert.doesNotMatch(html({ patterns: holding(upTo(ROTATING_LINES)) }), /are stored/);
+        assert.doesNotMatch(html({ patterns: holding([1, 2, 3]) }), /are stored/);
+        assert.doesNotMatch(html(), /are stored/, 'no patterns given: nothing said');
+    });
+
+    // LD2-1 (whole-app check, Dec 2026): the coordinator passed the COUNT of keys, so a design saved against the
+    // longer rotation and missing some early lines printed nothing about its surplus while the screen's notice named it.
+    test('a SPARSE design — early lines missing, later ones held — still names its surplus on the paper', () => {
+        const last = ROTATING_LINES + 2;
+        const sparse = holding([...upTo(ROTATING_LINES - 6), ROTATING_LINES + 1, last]);
+        assert.ok(Object.keys(sparse).length < ROTATING_LINES, 'premise: fewer keys than the rotation has lines');
+        assert.match(html({ patterns: sparse }), new RegExp(` · lines up to ${last} are stored: lines ${ROTATING_LINES + 1}–${last} are not shown`));
+        assert.equal(highestStoredLine(sparse), last);
     });
 
     test('names are escaped, and an unnamed design is "Link design"', () => {

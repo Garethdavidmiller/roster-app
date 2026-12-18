@@ -586,6 +586,24 @@ describe('link-designer-tips.js — the ? panels describe the page as drawn', ()
         assert.match(tip, /not pass\/fail limits/, 'the ORR factors are explained as factors present, never pass or fail');
     });
 
+    // A BUTTON QUOTED BY NAME IS A BUTTON ON THE PAGE (LD2-12, whole-app check, Dec 2026): the tips and the staffing
+    // table's provenance note send the reader to buttons by their labels, typed by hand. Relabel one and the words
+    // pointed at nothing, and only a test checking the note against its own literal noticed.
+    test('every button label the tips and the provenance note quote is a button in link-designer.html', async () => {
+        const { CARD_TIPS } = await import('../link-designer-tips.js');
+        const { targetProvenanceNote } = await import('../link-designer-target-hours.js');
+        const buttons = [...src('link-designer.html').matchAll(/<button\b[^>]*>([^<]+)<\/button>/g)].map(m => m[1].trim());
+        const isButton = (/** @type {string} */ label) => buttons.some(b => b === label || b.endsWith(` ${label}`));
+        const tipHtml = Object.values(CARD_TIPS).flatMap((/** @type {any} */ t) => t.sections)
+            .flatMap((/** @type {any} */ sec) => sec.items.map((/** @type {any} */ i) => i.html)).join(' ');
+        // A tip names a button by its face, glyph and all: ↺ for a reset, + for an add.
+        const fromTips = [...tipHtml.matchAll(/<strong>([↺+] [^<]+)<\/strong>/g)].map(m => m[1]);
+        const note = /** @type {string} */ (targetProvenanceNote({ fromMemory: true, differsFromDefault: true, setName: 'X' }));
+        const fromNote = [...note.matchAll(/“([^”]+)”/g)].map(m => m[1]).filter(q => q !== 'X');
+        assert.ok(fromTips.length >= 3 && fromNote.length >= 2, `premise: the quoted labels were found (${fromTips} | ${fromNote})`);
+        for (const label of [...fromTips, ...fromNote]) assert.ok(isButton(label), `“${label}” is quoted, and no button says it`);
+    });
+
     // A CELL COUNTS EVERYONE ON AT ANY POINT IN ITS HOUR (links-analysis-1, routed to link-designer-tips.js): the
     // tip said "more people on at once", and the card now reports a gap inside an hour whose cell is not 0.
     test('Coverage: a cell counts everyone on at some point in its hour, and a shorter gap is named by the note', async () => {

@@ -38,7 +38,7 @@
  * believe.
  */
 
-import { DAYS, canonicaliseShift, ROTATING_LINES, normaliseCustomShift } from './link-designer-design.js';
+import { DAYS, canonicaliseShift, ROTATING_LINES, normaliseCustomShift, isRest } from './link-designer-design.js';
 import { MAX_DESIGN_NAME } from './link-designer-design-naming.js';
 
 /** How long a pasted design name may be — the picker's own limit, read from where it is set. */
@@ -352,7 +352,7 @@ export function summariseImport(patterns, lines = ROTATING_LINES) {
         for (const d of DAYS) {
             const s = row[d];
             if (s === 'SPARE') { spare++; holds = true; }
-            else if (s === 'RD' || !s) rest++;
+            else if (isRest(s)) rest++;
             else { worked++; holds = true; }
         }
         if (holds) filled++;
