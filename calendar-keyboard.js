@@ -101,6 +101,8 @@ export function initCalendarKeyboard({ navigateToPaycalc, openDayDetail }) {
   document.addEventListener('keydown', e => {
     const focused = /** @type {HTMLElement|null} */ (document.activeElement);
     if (!focused?.classList.contains('calendar-day') || focused.classList.contains('other-month')) return;
+    // A BROWSER CHORD IS THE BROWSER'S (Alt+← is Back, Ctrl+PageDown the next tab), as the page shortcuts below refuse it.
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
 
     // THE FOCUSED DAY'S OWN MONTH (the Calendar audit's D2): a document-wide list also held the months a resting finger
     // has parked either side, and the stored copy's, so an arrow could step into a month nobody can see.

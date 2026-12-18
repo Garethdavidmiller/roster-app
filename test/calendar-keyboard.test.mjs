@@ -89,10 +89,11 @@ initCalendarShortcuts({
 const shortcutKeydown = keydown;
 initCalendarKeyboard({ navigateToPaycalc: () => false, openDayDetail: c => opened.push(c) });
 
-/** Press `key` and report whether the default was prevented. */
-function press(/** @type {string} */ key) {
+/** Press `key`, with any modifiers held, and report whether the default was prevented.
+ *  @param {string} key @param {{ ctrlKey?: boolean, altKey?: boolean, metaKey?: boolean }} [held] */
+function press(key, held = {}) {
     let prevented = false;
-    keydown({ key, preventDefault: () => { prevented = true; } });
+    keydown({ key, ...held, preventDefault: () => { prevented = true; } });
     return prevented;
 }
 
@@ -181,6 +182,18 @@ describe('the handler only answers for a focused day of THIS month', () => {
         press('Enter');
         assert.deepEqual(opened, [cells[10]]);
     });
+
+    // A BROWSER CHORD IS THE BROWSER'S (whole-app check, Dec 2026): Alt+← is Back, Ctrl+PageDown the next tab and
+    // Ctrl+Enter a form's submit, and with a day focused the grid took each — focus moved, the month changed, a panel opened.
+    for (const [key, held] of /** @type {const} */ ([['ArrowLeft', { altKey: true }], ['PageDown', { ctrlKey: true }],
+        ['PageUp', { altKey: true }], ['Enter', { ctrlKey: true }], [' ', { metaKey: true }], ['ArrowDown', { metaKey: true }]])) {
+        test(`${Object.keys(held)[0].replace('Key', '')}+${key === ' ' ? 'Space' : key} on a focused day is left to the browser`, () => {
+            assert.equal(press(key, held), false, 'nothing prevented');
+            assert.equal(doc.activeElement, cells[10], 'focus did not move');
+            assert.deepEqual(clicked, [], 'the month did not change');
+            assert.deepEqual(opened, [], 'no day panel opened');
+        });
+    }
 });
 
 describe('the stored copy before the grant is READ, never used (whole-app review, Oct 2026)', () => {

@@ -217,6 +217,15 @@ test('the watcher answers a month drawn in the page or a stored copy mounted, an
         /** @type {HTMLElement} */ (document.querySelector('.container')).appendChild(copy);
         await tick();
         assert.equal(copy.querySelectorAll('.sp-slot').length, 0, 'the stored copy, mounted in the lock slot, is filled');
+        // A CHANGE OF SIZE REFITS BOTH (whole-app check, Dec 2026): only the months on screen were refitted, so a stored
+        // copy left up under the no-connection card kept the stacking of the phone's old width.
+        await tick();
+        /** @type {string[]} */
+        const fitted = [];
+        document.getElementById = (/** @type {string} */ id) => { fitted.push(id); return realGet(id); };
+        window.dispatchEvent(new window.Event('resize'));
+        await tick();
+        assert.deepEqual(fitted.sort(), ['calendarDisplay', 'calendarSnapshot'], 'a resize refits the months on screen and the stored copy');
     } finally {
         undo();
         if (had) Object.defineProperty(globalThis, 'HTMLElement', had); else delete /** @type {any} */ (globalThis).HTMLElement;

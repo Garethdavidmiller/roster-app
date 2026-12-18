@@ -544,8 +544,8 @@ describe('validateTeamMembers', () => {
 //   A LEAVER REAPPEARS in fifty pickers, with a roster the app happily projects forward from their
 //   last known cycle position. Nothing errors; it reads as a colleague still on the books.
 //
-//   A MANAGEMENT ROW REACHES `getALEntitlement`'s null branch — the one CLAUDE.md describes as
-//   "not reachable today… because every Management row carries `hidden: true`". That is a guard
+//   A MANAGEMENT ROW REACHES `getALEntitlement`'s null branch — the one al-contract.js's "NO ENTITLEMENT
+//   ON RECORD" comment says is on no staff picker, because every Management row carries `hidden: true`. That is a guard
 //   whose entire safety argument is that nobody can get to it, and THIS LINE is the argument. The
 //   branch exists because the fall-through it replaced handed such a row a CEA's 32 days: a
 //   complete, plausible leave figure belonging to somebody else. So the filter is not a tidiness
@@ -639,7 +639,7 @@ describe('populateTeamMemberDropdown — who the picker offers', () => {
                     .map(m => `${m.name} (${m.role})`);
                 assert.deepEqual(reachable, [],
                     'these accounts have no AL entitlement on record and the picker offers them, so '
-                    + "CLAUDE.md's \"not reachable today\" no longer holds:\n  " + reachable.join('\n  '));
+                    + 'al-contract.js\'s "NO ENTITLEMENT ON RECORD" (on no staff picker) no longer holds:\n  ' + reachable.join('\n  '));
             });
         });
     });

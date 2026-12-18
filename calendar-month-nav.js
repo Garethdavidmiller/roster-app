@@ -47,9 +47,9 @@ export function adminDateFor(year, month, today) {
     return `${yyyy}-${mm}-${dd}`;
 }
 
-// Refresh the Prev/Next buttons' state at the MIN_YEAR/MAX_YEAR boundaries (aria-disabled for screen readers,
-// opacity for the eye). Called from renderCalendar AND from the swipe commit: a swipe off a boundary month
-// onto a cached month does not re-run renderCalendar, and the button would stay greyed-out and refusing on a
+// Refresh the Prev/Next buttons' state at the MIN_YEAR/MAX_YEAR boundaries (`aria-disabled`; how the end looks is
+// the stylesheet's — `paintEndButton`). Called from renderCalendar AND from the swipe commit: a swipe off a boundary
+// month onto a cached month does not re-run renderCalendar, and the button would stay sunken and refusing on a
 // month where navigation is valid.
 export function updateNavButtonState() {
     const { atStart, atEnd } = monthAtBoundary(getDisplayYear(), getDisplayMonth());

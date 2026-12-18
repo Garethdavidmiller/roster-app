@@ -145,7 +145,7 @@ const INSTALL_NOTICE_DAY = new Date('2026-10-22T09:00:00Z');   // its posting da
 const ANDROID_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.36';
 const IPHONE_UA  = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 
-/** A member's phone browser whose earlier loads answered the timetable and Year to Date notices. */
+/** A member's phone browser whose earlier loads answered every notice but the install notice (the seeders' flags). */
 async function memberDueTheInstallNotice(page) {
     await page.clock.setFixedTime(INSTALL_NOTICE_DAY);
     await seedSession(page, 'G. Miller');
@@ -319,7 +319,7 @@ test('install notice: never on a desktop — and not flagged there, so the membe
 // sign-in reaches the gate, that the link really lands them ON the New link page (which turns away
 // anybody the notice should not have told), and that on a real phone the order holds across reloads.
 // Who it is for, every name on the roster, and the dates are pinned there.
-const NEWLINK_NOTICE_DAY = new Date('2026-12-08T09:00:00Z');   // the day after the result notice's posting; offered for two weeks
+const NEWLINK_NOTICE_DAY = new Date('2026-12-08T09:00:00Z');   // the result notice's first day; offered for two weeks
 /** Somebody on the roster who fits — found, not named, so a leaver cannot break a test (newlink.spec.js's rule),
  *  and never on a role list, which would reach the page by that list instead. @param {string} what
  *  @param {(m: any) => boolean} fits @returns {string} */
@@ -455,7 +455,7 @@ test('on a phone, the New link notice comes the load after the install notice �
 // What calendar-notices.test.mjs cannot see: the order holding on a real page across real reloads, each flag surviving a
 // reload exactly as a dismissal leaves it. Who waits for what, and every date, are pinned there. Both sessions are seeded
 // WITHOUT the seeders' notice flags, as in the order tests above: here the flags are the subject.
-const TIMETABLE_NOTICE_DAY = new Date('2026-12-05T09:00:00Z');   // before the New link result notice (7 Dec 2026); the timetable notice is offered to 12 December
+const TIMETABLE_NOTICE_DAY = new Date('2026-12-05T09:00:00Z');   // before the New link result notice (8 Dec 2026); the timetable notice is offered to 12 December
 const TIMETABLE_FINAL_WEEK = new Date('2026-12-07T09:00:00Z');   // inside its final week, from Sunday 6 December
 
 /** Sign the New link colleague in on this device and open the Calendar, with no notice answered yet. */
@@ -500,7 +500,7 @@ test('from 16 November the timetable notice comes after the install notice, and 
     test.setTimeout(90_000);
     const errors = collectFatalErrors(page);
     await colleagueWithNoNoticesAnswered(page, TIMETABLE_NOTICE_DAY);
-    // The New link result notice is not due until 7 Dec 2026, and nothing New link is ahead of the timetable notice any more.
+    // The New link result notice is not due until 8 Dec 2026, and nothing New link is ahead of the timetable notice any more.
     await answerInOrder(page, [...(isTouchProject(info) ? [['#installNoticeLb', '#installNoticeClose']] : []),
                                ['#timetableSoonNoticeLb', '#timetableSoonNoticeClose'],
                                ['#teamNoticeLb', '#teamNoticeClose'],
@@ -918,7 +918,7 @@ for (const [width, height] of [[360, 740], [375, 667], [390, 844]]) {
     });
 }
 
-// ── History notices five to eight: nearly closed (10), rebuilt (12), twice the size (14), West Hampstead (16 Dec) ──
+// ── History notices five to twelve: nearly closed (10 Dec) to A Christmas Carol (24 Dec), one every other day ──
 // Who, the order and the words are calendar-notices.test.mjs blocks 24 and 25. Here: each opens once the one before is
 // answered, its photo really loads from the app's own origin, the card fits, and its article opens in a new page.
 for (const [prefix, day, title, href] of /** @type {const} */ ([

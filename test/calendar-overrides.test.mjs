@@ -467,12 +467,6 @@ describe('fetchOverridesForRange deletion reconciliation', () => {
     });
 });
 
-// ── ensureOverridesCached — far-month fetch failure is silent, safe, retryable ─
-// Finding #5 (far-month half): a far-month override fetch that fails must degrade
-// silently — no partial paint, no cache poisoning, and it must stay retryable.
-// The app deliberately has NO override-load status indicator (CLAUDE.md, Team Week
-// View), so the guarantee here is clean silent fallback, verified by test.
-
 // ── WHO OWNS A MONTH'S CACHE ENTRY (v20.44) ────────────────────────────────────────────────────
 //
 // The defect these pin is the one the first load's own ordering (calendar-initial-fetch.js →
@@ -673,11 +667,11 @@ describe('a settled month is re-read once it is old (Oct 2026 review)', () => {
 
 describe('a GRANT is a fresh start (v20.41)', () => {
     // The bug this pins: losing access re-locks the Calendar and forgets what every month knew (the
-    // shut, `setCalendarAccess(false)`), but the months stayed CLAIMED in fetchedMonths. Re-entering
-    // the PIN therefore came back to a Calendar that would never read anything again — every
+    // shut, `setCalendarAccess(false)`), but the months stayed CLAIMED in fetchedMonths. A re-lock and
+    // a fresh sign-in therefore came back to a Calendar that would never read anything again — every
     // ensureOverridesCached a no-op against a claim from the previous session, every month stuck on
-    // "Checking this month", and a Try again that could not win. Revoking the viewer's tokens is a
-    // documented step of rotating the PIN, so this is the ordinary path, not a corner.
+    // "Checking this month", and a Try again that could not win. (Found under the staff PIN, retired
+    // 23 Nov 2026, whose rotation revoked every viewer; a lapsed or revoked sign-in takes the same path.)
     beforeEach(() => { rosterOverridesCache.clear(); _mockDocs = []; _getDocsThrows = false; });
     // These are the only tests in the file that SHUT the gate, and the module holds it process-wide —
     // leaving it shut silently disabled every read in every suite that ran afterwards.
@@ -694,7 +688,7 @@ describe('a GRANT is a fresh start (v20.41)', () => {
         await ensureOverridesCached(2031, 4, () => { renders++; });
         assert.equal(renders, 1);
 
-        // Access lost, then returns (the member entered the rotated PIN).
+        // Access lost, then returns (a re-lock and a fresh sign-in).
         setCalendarAccess(false);
         setCalendarAccess(true);
 
@@ -935,7 +929,7 @@ describe('an answer belongs to the grant that asked for it', () => {
         const a = ensureOverridesCached(2061, 2, () => { paintsA++; });
         await _tick();
         assert.equal(_releases.length, 1, 'premise: A is out');
-        setCalendarAccess(false); setCalendarAccess(true);   // re-locked (the shut forgets), then the PIN again
+        setCalendarAccess(false); setCalendarAccess(true);   // re-locked (the shut forgets), then a fresh sign-in
         _deferGetDocs = false; _getDocsThrows = true;
         await ensureOverridesCached(2061, 2, () => {});
         _getDocsThrows = false;
@@ -953,7 +947,7 @@ describe('an answer belongs to the grant that asked for it', () => {
         let paints = 0;
         const a = ensureOverridesCached(2062, 2, () => { paints++; });
         await _tick();
-        setCalendarAccess(false);   // access lost — and nobody has re-entered the PIN
+        setCalendarAccess(false);   // access lost — and nobody has signed in again
         _releases[0](); await a;
         assert.equal(rosterOverridesCache.size, 0, 'rows were written behind the lock card');
         assert.equal(knowledgeOf(key), 'unknown', 'a discarded answer is not a failure either — it is nothing');
@@ -1084,7 +1078,7 @@ describe('an answer belongs to the grant that asked for it', () => {
                 let paints = 0;
                 const a = ensureOverridesCached(2071, 2, () => { paints++; });
                 await _tick();
-                setCalendarAccess(false);                  // locked; nobody has re-entered the PIN
+                setCalendarAccess(false);                  // locked; nobody has signed in again
                 _releases[0](err); await a;
                 assert.equal(knowledgeOf(key), 'unknown', `${err.code}: a failed month was recorded against the locked Calendar`);
                 assert.equal(paints, 0, `${err.code}: a locked Calendar was asked to repaint`);
@@ -1139,6 +1133,12 @@ describe('ensureOverridesCached — a read answered by the offline cache', () =>
     });
 });
 
+// ── ensureOverridesCached — far-month fetch failure is silent, safe, retryable ─
+// Finding #5 (far-month half): a far-month override fetch that fails must degrade
+// silently — no partial paint, no cache poisoning, and it must stay retryable.
+// Team Week View deliberately has NO override-load status indicator (.claude/rules/calendar.md
+// → Team Week View), so the guarantee here is clean silent fallback, verified by test. (The
+// MONTH grid does label a failed re-check: CALENDAR_DATA.md 18.)
 describe('ensureOverridesCached fetch failure', () => {
     beforeEach(() => {
         rosterOverridesCache.clear();
@@ -1416,7 +1416,7 @@ describe('the initial fetch after a grant', async () => {
 
 // ── ACCESS LOST THROUGH THE FIRST LOAD FORGETS TOO (cal-data-6, 10 Nov 2026) ───────────────────────
 // The month read's route shut the gate AND forgot what every month knew; the first load's read and
-// its chip's retry shut the gate only. So after the next PIN a month read under the old grant was
+// its chip's retry shut the gate only. So after the next sign-in a month read under the old grant was
 // drawn as current — and stayed current, "As rostered" included, when the new grant's own read
 // failed. Driven through the REAL chip retry; `handleAccessLost` (calendar-access.js) is modelled by
 // the one step of it that touches this state, its `setCalendarAccess(false)`.
@@ -1459,7 +1459,7 @@ describe('losing access through the first load\'s chip forgets what the old gran
         setCalendarAccess(true);
     });
 
-    test('the chip\'s retry is refused, the Calendar re-locks, the PIN again — and the new grant\'s read fails', async () => {
+    test('the chip\'s retry is refused, the Calendar re-locks, a fresh sign-in — and the new grant\'s read fails', async () => {
         const chip = () => headerKids.find(k => k.tag === 'button' && k.isConnected);
         _mockCacheDocs = [AL(`${thisMonth}-10`)];   // the device holds this month: phase 1 paints it
         holdWhole(thisMonth);
@@ -1477,7 +1477,7 @@ describe('losing access through the first load\'s chip forgets what the old gran
         await _tick(); _releases.shift()?.(); await nav;
         assert.equal(knowledgeOf(farMonth), 'authoritative', 'premise: that month is current');
 
-        chip().onclick();                     // the PIN has been rotated; somebody presses the chip
+        chip().onclick();                     // the sign-in has been revoked; somebody presses the chip
         await _tick(30);
         _releases.shift()?.(DENIED());
         await _tick(30);
@@ -1485,7 +1485,7 @@ describe('losing access through the first load\'s chip forgets what the old gran
         assert.deepEqual([knowledgeOf(thisMonth), knowledgeOf(farMonth)], ['unknown', 'unknown'],
             'what the old grant knew survived the lock');
 
-        setCalendarAccess(true);              // the new PIN
+        setCalendarAccess(true);              // a fresh sign-in
         _mockDocs = [];
         const again = ensureOverridesCached(far.y, far.m, () => {});
         await _tick(); _releases.shift()?.(OFFLINE()); await again;

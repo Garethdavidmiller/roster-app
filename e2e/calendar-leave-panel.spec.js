@@ -114,7 +114,8 @@ test('calendar: the leave panel and the day panel are Satin\'s one opaque surfac
 });
 
 // …BUT ON A PHONE THE TWO SHEETS SHARE ONE GROUND (owner, 29 Nov 2026: "we must be consistent"): rising from the same
-// edge under the same handle, the leave sheet takes the day sheet's near-opaque navy glass rather than its own gradient.
+// edge under the same handle, the leave sheet wears the day sheet's ground — in Satin both are `--surface` (the test above)
+// — rather than a gradient of its own.
 test('calendar: on a phone the leave sheet and the day sheet wear one ground', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await seedMember(page);
@@ -380,10 +381,6 @@ test('calendar: the leave panel steps to next year and links to that year\'s rec
     await expect(year).toHaveText('2026');
 });
 
-// ── THE LEAVE PANEL'S LINKS SHOW WHERE THE KEYBOARD IS (whole-app review, 10 Nov 2026) ──────────
-// "Record leave" and "Leave dates" had no focus rule, so Tab gave them the app's NAVY fallback ring,
-// drawn 2px out on the panel's navy glass — 1.0–1.8:1, no indicator at all — while every other control
-// on the panel wears gold. calendar-controls-parity.test.mjs names the rule; this proves it wins.
 // ─── A FOCUSED ARROW KEEPS ITS FOCUS AT THE LAST YEAR ─────────────────────────────────────────────
 // `disabled` on the focused › at MAX_YEAR dropped keyboard focus to <body>, inside a modal: the next Tab
 // started from the page behind it. The end is `aria-disabled` and a no-op, as #prevMonth is.
@@ -497,8 +494,8 @@ test('calendar: the leave panel names whose leave it is, and follows the member 
 //
 // Exactly the day panel's sheet (e2e/calendar-day-detail.spec.js): 600px and narrower it rises from the bottom
 // edge under the same handle, which closes it by a press or a drag down through the lightbox's own close; wider it
-// is centred as before. One drag serves both (calendar-day-sheet.js, `wireSheetDrag`); the shape is index.css's.
-// What differs is pinned too: it keeps its own solid navy (above), and it lifts no page, being opened from a button.
+// is centred as before. One drag serves both (sheet-drag.js, `wireSheetDrag`); the shape is shared-overlays.css's
+// (`.lb-sheet`). What differs is pinned too: it lifts no page, being opened from a button.
 
 /** Open the leave panel at a size, and wait for it to finish rising. @param {import('@playwright/test').Page} page
  *  @param {{ width: number, height: number }} size */

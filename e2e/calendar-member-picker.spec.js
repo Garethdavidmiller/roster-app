@@ -208,7 +208,7 @@ test('calendar: a member whose own name has left the list is told so in their ow
     await expect(page.locator('#errorBanner'))
         .toContainText('Your name is no longer in the roster. Choose a name from the list below.');
     await expect(page.locator('#errorBanner')).not.toContainText('showing');
-    await expect(page.locator('#errorBanner')).not.toContainText('"A. Person"');
+    await expect(page.locator('#errorBanner'), 'never the name in quotes, as a colleague\'s would be').not.toContainText('A.\u00a0Person');
 });
 
 test('calendar: the removed-member line sits beside the banner\'s warning, and its timer takes only itself away (17 Nov 2026)', async ({ page }) => {
