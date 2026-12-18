@@ -8,7 +8,9 @@
 // Imports data and Firebase directly; receives admin-app.js-owned DOM handles and shared
 // functions via initALSection(deps) to avoid circular imports.
 
-import { escapeHtml } from './html-utils.js';import { parseISODate } from './date-format.js';import { fmtPeriodDate } from './admin-period-dates.js';
+import { escapeHtml } from './html-utils.js';
+import { parseISODate } from './date-format.js';
+import { fmtPeriodDate } from './admin-period-dates.js';
 import { getAllOverrides, buildMemberDateMap } from './admin-overrides.js';
 import { createRangeBookingSection } from './admin-range-booking.js';
 import { projectAlBooking, projectAlOverage, overridesAfterSave, lieuGoesWords, yearShiftWords, alsoNote, rangeSkippedDays, bookingTally } from './admin-al-projection.js';

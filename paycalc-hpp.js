@@ -19,7 +19,8 @@ import { awardGrade, periodRate, getEffectiveContr, getProRateFactor, isPeriodPr
 import { lsGet } from './ls.js';
 import { paySet, payDel } from './paycalc-store.js';
 import { readSavedPeriod, hppEstKey, hppActualKey, hppModeKey, ytdSrcKey } from './paycalc-migrations.js';
-import { parseSmartFloat } from './number-utils.js';import { fmt, fdList, fdLong } from './paycalc-format.js';
+import { parseSmartFloat } from './number-utils.js';
+import { fmt, fdList, fdLong } from './paycalc-format.js';
 import { skippedAdvice, unreadNote } from './paycalc-unread.js';
 import { hppPaidInTaxYear, periodsInTaxYear, januaryPayslipInTaxYear } from './paycalc-hpp-schedule.js';
 import { paidInPeriodNum, _awardBackdateDate, awardLumpNonPremium, awardWindow } from './paycalc-backpay-accrual.js';

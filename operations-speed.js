@@ -33,7 +33,8 @@ import {
     summariseUpdateOpens, CLEAN_TIMINGS_FROM, shareMeasuredBefore, perfRecordFullness,
     compactPct, THIN_SAMPLE,
 } from './perf-stats.js';
-import { escapeHtml } from './html-utils.js';import { PRIVACY_FOOTER, PAGE_META, metaFor, reportHeading, cardLoadError, monthToggle, monthLabel } from './operations-reports.js';
+import { escapeHtml } from './html-utils.js';
+import { PRIVACY_FOOTER, PAGE_META, metaFor, reportHeading, cardLoadError, monthToggle, monthLabel } from './operations-reports.js';
 
 /**
  * WHEN THE TIMING CHANGED, in the card's words: the release `CLEAN_TIMINGS_FROM` and `UPDATE_OPENS_FROM`

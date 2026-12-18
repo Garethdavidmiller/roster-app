@@ -14,7 +14,8 @@
  * together, and the AL card (admin-al.js), which is handed `update` as `updateALBanner`.
  */
 
-import { formatISO } from './date-format.js';import { alPosition, balanceFace, entitlementNote, boxingDayLieuIn } from './al-entitlement.js';
+import { formatISO } from './date-format.js';
+import { alPosition, balanceFace, entitlementNote, boxingDayLieuIn } from './al-entitlement.js';
 import { alFigureYear } from './admin-al-year.js';
 
 /**

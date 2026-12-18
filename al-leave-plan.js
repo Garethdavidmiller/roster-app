@@ -62,7 +62,8 @@ import { manualOverrideId } from './override-id.js';
 import { nextReplacedType, isForbiddenOnSunday, isChristmasOrBoxingDay, chunkByWrites, winnersByDate } from './override-utils.js';
 import { replacedTypeForSwap } from './al-swapped-days.js';
 import { nextLeaveYear, isValidLeaveYear } from './leave-year.js';
-import { isSunday } from './date-format.js';import { isChristmasClosureDate } from './christmas-leave.js';
+import { isSunday } from './date-format.js';
+import { isChristmasClosureDate } from './christmas-leave.js';
 import { LEAVE_FILE_MAX_AGE_DAYS, leaveFileAgeDays } from './al-leave-file.js';
 
 /**

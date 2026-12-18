@@ -20,7 +20,8 @@
  * No `title` attribute anywhere: an OS tooltip is invisible on a phone (native-surface-parity). A short form that needs
  * its long form says it to a screen reader in a visually hidden span.
  */
-import { escapeHtml as esc } from './html-utils.js';import { proposalDisplayName, proposalsAtoZ } from './link-designer-proposals.js';
+import { escapeHtml as esc } from './html-utils.js';
+import { proposalDisplayName, proposalsAtoZ } from './link-designer-proposals.js';
 // The shift rules are the Link Designer's, read rather than restated: a local copy counted a cover week only when all
 // SEVEN days were SPARE, while `isCoverWeek` deliberately ignores Sunday. link-designer-design.js already loads here
 // via link-designer-proposals.js.

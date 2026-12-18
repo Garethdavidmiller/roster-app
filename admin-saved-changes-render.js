@@ -8,7 +8,8 @@
  * here is a string from its arguments, escaped, so it is tested without a page (admin-saved-changes-render.test.mjs).
  */
 
-import { escapeHtml } from './html-utils.js';import { TYPES, rowValueText } from './admin-shift-types.js';
+import { escapeHtml } from './html-utils.js';
+import { TYPES, rowValueText } from './admin-shift-types.js';
 import { keepWholeHtml, retryButtonHtml } from './admin-period-dates.js';
 
 /**

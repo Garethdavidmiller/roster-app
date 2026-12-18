@@ -25,7 +25,9 @@
 // year with an absence and its year chips say which year is shown. So the picker's `onViewYearChange` is
 // deliberately not wired here — there is nothing on this card for it to correct.
 
-import { escapeHtml } from './html-utils.js';import { parseISODate } from './date-format.js';import { isBeforeMemberStart } from './override-utils.js';
+import { escapeHtml } from './html-utils.js';
+import { parseISODate } from './date-format.js';
+import { isBeforeMemberStart } from './override-utils.js';
 import { isChristmasClosureDate } from './christmas-leave.js';
 import { createRangeBookingSection } from './admin-range-booking.js';
 import { getAllOverrides, buildMemberDateMap } from './admin-overrides.js';

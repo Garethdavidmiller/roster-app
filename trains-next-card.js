@@ -24,7 +24,8 @@
  * first row, or with no rows to the card's chevron: never to the page, from which the next Tab starts at the top.
  */
 import { STATIONS, TIMETABLES, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from './trains-data.js';
-import { escapeHtml as esc } from './html-utils.js';import { routeTag } from './trains-routes.js';
+import { escapeHtml as esc } from './html-utils.js';
+import { routeTag } from './trains-routes.js';
 import { nextOut, countdownWords, NEXT_COUNT } from './trains-next.js';
 import { holidayNote, CHRISTMAS_ANSWER, BOXING_DAY_LINE, NO_TRAINS_CHRISTMAS } from './trains-render-journey.js';
 import { holidayOf } from './trains-service-day.js';

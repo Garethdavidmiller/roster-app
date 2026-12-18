@@ -17,7 +17,8 @@
  * 3. **An all-rest line is "not yet designed"** (`isUnfilledPattern`), flagged amber — never a vacancy.
  */
 
-import { escapeHtml } from './html-utils.js';import { DAYS, DAY_SHORT } from './link-designer-design.js';
+import { escapeHtml } from './html-utils.js';
+import { DAYS, DAY_SHORT } from './link-designer-design.js';
 
 /** The day names, in `DAYS` order (link-designer-design.js → `DAY_SHORT`). */
 export const DAY_LABELS = Object.freeze(DAYS.map(d => DAY_SHORT[d]));

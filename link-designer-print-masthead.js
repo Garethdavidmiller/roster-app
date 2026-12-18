@@ -17,7 +17,8 @@
  * name. Tested by link-designer-print-masthead.test.mjs.
  */
 
-import { escapeHtml } from './html-utils.js';import { printedStamp, formatClock, formatDayMonthYear } from './date-format.js';
+import { escapeHtml } from './html-utils.js';
+import { printedStamp, formatClock, formatDayMonthYear } from './date-format.js';
 import { formatWindow, isDefaultWindow } from './link-designer-window.js';
 import { ROTATING_LINES } from './link-designer-design.js';
 

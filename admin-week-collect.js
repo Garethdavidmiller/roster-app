@@ -22,7 +22,8 @@
 // four types get three different answers: `shift` is PROMOTED to `rdw`, `other` is refused unless it is
 // Spare, leave and absence are refused. `override-utils.test.mjs` pins each type to an answer.
 
-import { isSunday } from './date-format.js';import { TYPES } from './admin-shift-types.js';
+import { isSunday } from './date-format.js';
+import { TYPES } from './admin-shift-types.js';
 import { composeOtherValue, OTHER_FLAVOURS } from './override-utils.js';
 import { composeTimedValue } from './clock-input.js';
 

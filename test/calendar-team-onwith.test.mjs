@@ -13,7 +13,8 @@ import assert from 'node:assert/strict';
 import { teamMembers, TEAM_GRADES } from '../roster-data.js';
 import { buildOnWithCard, colleaguesOf, dayOf, cardDate, isPastDay, rolesInOrder, onWithOffered, lastOfferedDay, ONWITH_WEEKS_AHEAD, noOverlapWords } from '../calendar-team-onwith.js';
 import { noteKnowledge, _reset } from '../calendar-data-state.js';
-import { formatISO } from '../date-format.js';import { resolveEffectiveShift } from '../override-utils.js';
+import { formatISO } from '../date-format.js';
+import { resolveEffectiveShift } from '../override-utils.js';
 
 const ISO = '2026-11-27';                       // a Friday
 const TODAY = new Date(2026, 10, 27, 8, 0);     // that Friday morning: the card answers for today
