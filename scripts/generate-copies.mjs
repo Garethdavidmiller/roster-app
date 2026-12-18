@@ -234,11 +234,11 @@ export function firebaseSdk(read) {
  * exist, so it is left out, and the page's own import of it fails louder than this would.
  * @param {Reader} read @param {string[]} entries @param {{ dynamic?: boolean }} [opts] @returns {Set<string>}
  */
-function localModuleGraph(read, entries, { dynamic = false } = {}) {
+function localModuleGraph(read, entries, { dynamic = false, skip = new Set() } = {}) {
     const seen = new Set();
     /** @param {string} file */
     const walk = (file) => {
-        if (seen.has(file)) return;
+        if (seen.has(file) || skip.has(file)) return;
         let src;
         try { src = read(file); } catch { return; }
         seen.add(file);
@@ -264,7 +264,10 @@ export function staticLocalGraph(read, entry) {
  *  (the script tag itself, already being fetched), `.js` only. Sorted.
  *  @param {Reader} read @param {import('./app-pages.mjs').AppPage} page */
 export function localPreloads(read, page) {
-    const graph = staticLocalGraph(read, page.boot ?? page.coordinator);
+    // A pausable page's boot reaches its coordinator by a DYNAMIC import (see `pausedPages`): live, the coordinator's
+    // graph is preloaded as every other page's is; paused, only what the paused card loads.
+    const live = page.boot && !pausedPages(read).has(page.file);
+    const graph = localModuleGraph(read, [page.boot ?? page.coordinator, ...(live ? [page.coordinator] : [])]);
     if (page.boot) graph.delete(page.boot);
     return [...graph].filter(f => f.endsWith('.js')).sort();
 }
@@ -344,16 +347,42 @@ function workerArray(sw, name) {
  * PDF.js's folder and the Firebase Storage SDK are the two, and neither is an app module.
  * @param {Reader} read @returns {string[]}
  */
+/**
+ * THE PAGES SWITCHED OFF FOR EVERYONE, whose workspace is left out of the warm-up (an outside audit of v29.65, 17 Dec
+ * 2026: the paused Link Designer's 44 modules, about 940 KB, were downloaded by every device for a page nobody could
+ * open). A page names its switch (`pausedBy`, scripts/app-pages.mjs); while `CONFIG[pausedBy]` is false its boot
+ * imports the coordinator only dynamically, and this walk does not follow that edge. Read from the source, as the
+ * rest of this file reads, so a flipped switch fails generated-copies.test.mjs until the copies are written again. The
+ * setting's OWN line is read, so a comment that mentions `…: false` cannot pause a live page.
+ * @param {Reader} read @returns {Set<string>} the paused pages' files
+ */
+export function pausedPages(read) {
+    const config = read('roster-data.js');
+    return new Set(APP_PAGES.filter(p => p.pausedBy && new RegExp(`^\\s*${p.pausedBy}:\\s*false\\b`, 'm').test(config)).map(p => p.file));
+}
+
+/**
+ * The modules ONLY a paused page's workspace loads — left out of the warm-up and the network-first list, and never
+ * fetched while its switch is off. Sorted. @param {Reader} read @returns {string[]}
+ */
+export function pausedModules(read) {
+    const paused = APP_PAGES.filter(p => pausedPages(read).has(p.file)).map(p => p.coordinator);
+    const warm = new Set(appModules(read));
+    return [...localModuleGraph(read, paused, { dynamic: true })].filter(f => !warm.has(f)).sort();
+}
+
 export function appModules(read) {
+    const paused = pausedPages(read);
+    const skip = new Set(APP_PAGES.filter(p => paused.has(p.file)).map(p => p.coordinator));
     const entries = APP_PAGES.flatMap(page => [
-        page.coordinator,
+        ...(paused.has(page.file) ? [] : [page.coordinator]),
         ...(page.boot ? [page.boot] : []),
         ...[...read(page.file).matchAll(/<script[^>]*\bsrc="\.\/([^"]+\.m?js)"/g)].map(m => m[1]),
     ]);
     // A classic script cannot import, so one that ADDS a module to the page names it as `x.src = './y.js'`
     // (satin-early.js adds satin-boot.js on a Satin device): that module is an entry too, or it is never cached.
     const added = [...new Set(entries)].flatMap(f => [...read(f).matchAll(/\.src\s*=\s*'\.\/([^']+\.m?js)'/g)].map(m => m[1]));
-    return [...localModuleGraph(read, [...entries, ...added], { dynamic: true })].sort();
+    return [...localModuleGraph(read, [...entries, ...added], { dynamic: true, skip })].sort();
 }
 
 /**

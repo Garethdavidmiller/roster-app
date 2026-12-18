@@ -40,18 +40,18 @@ import { PROPOSALS, proposalsAtoZ as aToZ } from './link-designer-proposals.js';
 import { DAYS, ROTATING_LINES, isCoverWeek } from './link-designer-design.js';
 import { isChristmasRD, getBaseShift, getShiftClass, isWorkedShift } from './roster-data.js';
 import { isChristmasDueByPattern, isChristmasLeaveDay } from './christmas-leave.js';
+import { START_DAY } from './newlink-config.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
- * The Sunday the new link starts, as the Links Selector draws it — PROVISIONAL (owner, 27 Nov 2026: "It should
- * provisionally start on Sunday 17th January"). newlink-config.js → STARTS holds the month ('2027-01'); the test holds
- * the two to one month. Change both when the day is agreed.
+ * The Sunday the new link starts — newlink-config.js → START_DAY, the one setting (whether it is agreed, and the words
+ * that say so, are there too: `START_DAY_CONFIRMED`, `startQualifier`).
  */
-export const STARTS = '2027-01-17';
+export const STARTS = START_DAY;
 
 /** The first and last months the page can show: the start's month, and the end of the following year. */
-export const FIRST_MONTH = Object.freeze({ year: 2027, month: 0 });
-export const LAST_MONTH  = Object.freeze({ year: 2028, month: 11 });
+export const FIRST_MONTH = Object.freeze({ year: Number(START_DAY.slice(0, 4)), month: Number(START_DAY.slice(5, 7)) - 1 });
+export const LAST_MONTH  = Object.freeze({ year: FIRST_MONTH.year + 1, month: 11 });
 
 const DAY_MS = 86_400_000;
 

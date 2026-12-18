@@ -1349,8 +1349,8 @@ The Links Selector (`links-selector.html`) is **open** to the New CEA Link page'
 New CEA Link admits (`selectorRoles`, `auth-policy.js`). To put it back to the admin alone, set it `false`, bump and
 release, and in the same commit move the `nav-gates.test.mjs` assertion on the switch and the "who it admits" tests in
 `e2e/links-selector.spec.js`. Whoever the page refuses is told why by who they are, not by the switch
-(`refusalWords`). Nothing server-side moves either way: the page reads no Firestore of its own. When the new link's start day is agreed, set it in `links-selector-core.js` → `STARTS`,
-`newlink-config.js` → `STARTS` and `docs/links-26/tooling/link.mjs` → `LINK_STARTS` together; when the link is brought into the roster (above), the page stays a preview of
+(`refusalWords`). Nothing server-side moves either way: the page reads no Firestore of its own. When the new link's start day is agreed, set `newlink-config.js` → `START_DAY` and
+`START_DAY_CONFIRMED`, and `docs/links-26/tooling/link.mjs` → `LINK_STARTS` (the pages' "date not final" follows the flag); when the link is brought into the roster (above), the page stays a preview of
 the PROPOSALS, so retire it or point it at the chosen design then.
 
 ### Keep only the shortlist (Link Designer)

@@ -502,7 +502,7 @@ roster-app/
 ├── link-designer.html              ← the link design workspace (visible to `CONFIG.LINKS_DESIGNERS` only)
 ├── link-designer.css               ← CSS for link-designer.html
 ├── link-designer-app.js            ← coordinator for link-designer.html: the working copy and `dirty`, the save conversation and the wiring; no Firestore I/O of its own. Body is `init()`, run by link-designer-boot.js. See also coordinator-ratchet.test.mjs.
-├── link-designer-boot.js           ← two-line bootstrap for link-designer.html (CSP blocks inline module scripts)
+├── link-designer-boot.js           ← bootstrap for link-designer.html: paused, the card alone; live, the workspace by dynamic import
 ├── link-designer-design-library.js ← the design library's panels: import and the Recently deleted bin. Its header. See also link-designer-design-library.test.mjs.
 ├── link-designer-design-store.js ← the design collection's persistence lifecycle and concurrency protocol; the six rules it makes unwritable: its header. Tested by link-designer-design-store.test.mjs
 ├── link-designer-queued-saves.js ← the Link Designer saves only this browser's queue holds until the server answers. Pure; the seven rules are its header
@@ -536,7 +536,7 @@ roster-app/
 ├── link-designer-compare.js        ← link-designer.html compare mode; single source of truth for the compare state. Tested by link-designer-compare.test.mjs
 ├── link-designer-grid-input.js ← how the design grid is operated (keyboard, mouse strokes); what a cell means is link-designer-grid.js's. Tested by link-designer-grid-input.test.mjs and e2e/link-designer.spec.js
 ├── link-designer-print.js ← preparing the Link Designer for paper and putting it back (iOS sends no `afterprint`). Tested by link-designer-print.test.mjs
-├── link-designer-paused.js ← the page while `CONFIG.LINK_DESIGNER_ENABLED` is off: the `PAUSED` refusal and the one card shown instead (`renderPaused`). See also link-designer.spec.js.
+├── link-designer-paused.js ← the page while `CONFIG.LINK_DESIGNER_ENABLED` is off: its whole start-up (`startPaused`), the `PAUSED` refusal and the one card (`renderPaused`). See also link-designer.spec.js.
 ├── link-designer-print-masthead.js ← the printed sheet's masthead — which version, the window, when printed; unsaved edits SAID on paper (`printMastheadHtml`). Pure. Tested by link-designer-print-masthead.test.mjs.
 ├── link-designer-analyse.js ← ONE reading of a Link Designer design for every panel that reports on it. Pure; tested by link-designer-analyse.test.mjs
 ├── link-designer-action-words.js ← what the design actions SAY: the save conversation's three questions, the queued and refused save lines, and the lines a create, copy, delete and the old-length bin leave. Pure. Tested by link-designer-action-words.test.mjs.
@@ -1291,7 +1291,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `link-designer-import.js` — `parseCell` · `parseGrid` · `parseDesignImport` · `summariseImport`
 - `link-designer-limits.js` — `MAX_CONSECUTIVE_WORKED_DAYS` · `POLICY_SOURCE_CONFIRMED` · `LIMIT_CLAIM` · `CONTRACTED_DAYS_CEILING` · `contractedDaysPerYear` · `contractedDaysFromCounts` · `assessHardLimits`
 - `link-designer-orientation.js` — `LINKS_APP_LABEL` · `initLinksAbout` · `initLinksWelcome`
-- `link-designer-paused.js` — `PAUSED` · `renderPaused`
+- `link-designer-paused.js` — `PAUSED` · `startPaused` · `renderPaused`
 - `link-designer-print-masthead.js` — `printMastheadHtml`
 - `link-designer-print.js` — `createPrintPrep`
 - `link-designer-proposals.js` — `PROPOSAL_PREFIX` · `PROPOSALS` · `proposalDisplayName` · `proposalsAtoZ` · `PROPOSAL_NAMES` · `isProposalId` · `proposalById` · `proposalCopyName`
@@ -1329,7 +1329,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `nav-rail.js` — `isNavRail` · `setNavRail`
 - `newlink-app.js` — `init`
 - `newlink-boot.js` — none
-- `newlink-config.js` — `STARTS` · `TIMETABLE_STARTS` · `CONTACT` · `CONTACT_ROLE` · `CHOSEN` · `PHASE` · `pageLine` · `FOR_WHOM` · `chosenProposal` · `CLOSES` · `AUDIENCE` · `audienceNames` · `PACK_BASE` · `HAVE_YOUR_SAY`
+- `newlink-config.js` — `START_DAY` · `START_DAY_CONFIRMED` · `STARTS` · `startQualifier` · `TIMETABLE_STARTS` · `CONTACT` · `CONTACT_ROLE` · `CHOSEN` · `PHASE` · `pageLine` · `FOR_WHOM` · `chosenProposal` · `CLOSES` · `AUDIENCE` · `audienceNames` · `PACK_BASE` · `HAVE_YOUR_SAY`
 - `newlink-data.js` — `COLUMNS` · `GAINS` · `COSTS` · `DIFFERS` · `DIFFER_RULE` · `PERSONAS` · `NOTES` · `PACK`
 - `newlink-render.js` — `SELECTOR_URL` · `selectorHref` · `designName` · `aToZ` · `FOR_ALL_THREE` · `closesWords` · `startsWords` · `statusPhase` · `statusHint` · `linkStarted` · `weeksHint` · `renderStatus` · `renderList` · `renderCommon` · `renderDiffers` · `ifYou` · `renderFigures` · `figuresKey` · `renderPersonas` · `renderPersonaChips` · `dutyKind` · `renderWeeks` · `renderAllWeeks` · `renderWeeksKey` · `renderWeeksTabs` · `fileRow` · `renderPack` · `glanceFile` · `personaStatus` · `weeksStatus` · `weeksTitle`
 - `newlink-tips.js` — `CARD_TIPS`

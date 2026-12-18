@@ -10,16 +10,31 @@
  */
 
 import { initNavPanel } from './nav-panel.js';
-import { getSession, sessionReady } from './session.js';
+import { getSession, sessionReady, reconcileExpiredIdentity } from './session.js';
 import { navGatesFor } from './auth-policy.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { signOutAndLeave } from './page-session.js';
 import { markPageReady } from './perf-reporter.js';
 import { LINKS_APP_LABEL } from './link-designer-orientation.js';
+import { startPage } from './page-start.js';
+import { registerServiceWorker } from './sw-register.js';
 
 /** The start-up's answer while the Link Designer is switched off for everyone (`CONFIG.LINK_DESIGNER_ENABLED`). A
  *  refusal, signed in or not, told apart from a non-designer's by identity. @type {import('./auth-policy.js').AuthDecision} */
 export const PAUSED = Object.freeze({ decision: 'forbidden', reason: 'The Link Designer is paused for everyone' });
+
+/**
+ * THE PAUSED PAGE'S WHOLE START-UP (link-designer-boot.js calls it while the switch is off, so the workspace is never
+ * imported): what link-designer-app.js → `init` does before its gate — Satin, the service worker (so the page still
+ * updates), an expired identity torn down — then the shared start-up, whose one answer is `PAUSED`. Nothing is held on
+ * this page, so nothing makes an update wait. An in-place sign-in runs it again, decided afresh.
+ */
+export function startPaused() {
+    import('./satin-dress-cards.js').then(m => m.startSatinPage('links')).catch(err => console.error('[satin] could not start:', err));
+    registerServiceWorker();
+    reconcileExpiredIdentity().catch(() => {});   // it logs its own failures
+    startPage({ page: 'links', label: 'Link Designer', again: startPaused, decide: () => PAUSED, refuse: () => renderPaused() });
+}
 
 /**
  * The paused page: the drawer, so a visitor can leave, and one card saying the workspace is paused. Nothing is read:

@@ -25,6 +25,7 @@
 
 import { ROTATING_LINES } from './link-designer-design.js';
 import { startDate } from './links-selector-core.js';
+import { startQualifier } from './newlink-config.js';
 import { formatDayMonthYear, DAY_NAMES_FULL } from './date-format.js';
 import { chosenProposal } from './newlink-config.js';
 import { proposalDisplayName } from './link-designer-proposals.js';
@@ -41,7 +42,7 @@ const DECIDED_SECTIONS = WINNER ? [
         { icon: '🛡️', html: '<strong>Not on your roster yet.</strong> Your own roster carries on as it is until the new link starts, and nothing you choose here is saved anywhere but this device.' },
     ] },
     { heading: 'How to use it', items: [
-        { icon: '1️⃣', html: `Choose the <strong>week</strong> you’d start on, from ${START_WORDS} (date not final). Who starts on which week is decided later, so try a few.` },
+        { icon: '1️⃣', html: `Choose the <strong>week</strong> you’d start on, from ${START_WORDS}${startQualifier()}. Who starts on which week is decided later, so try a few.` },
         { icon: '⬇️', html: `Each Sunday you move on to the next week, and after week ${ROTATING_LINES} comes week 1. Swipe, or use the ‹ › arrows beside the month, or tap the month’s name to choose one.` },
         { icon: '👆', html: 'Select a day to see its shift, its week and what it means. The 🚩 button goes back to the month the link starts.' },
         { icon: '🔗', html: 'The address keeps your choice, so you can send a colleague exactly what you see.' },
@@ -78,7 +79,7 @@ export const CARD_TIPS = Object.freeze({
             ] },
             { heading: 'How to use it', items: [
                 { icon: '1️⃣', html: 'Choose a <strong>proposal</strong> at the top.' },
-                { icon: '2️⃣', html: `Choose the <strong>week</strong> you’d start on, from ${START_WORDS} (date not final). Who starts on which week is decided later, so try a few.` },
+                { icon: '2️⃣', html: `Choose the <strong>week</strong> you’d start on, from ${START_WORDS}${startQualifier()}. Who starts on which week is decided later, so try a few.` },
                 { icon: '⬇️', html: `Each Sunday you move on to the next week, and after week ${ROTATING_LINES} comes week 1. Swipe, or use the ‹ › arrows beside the month, or tap the month’s name to choose one.` },
                 { icon: '👆', html: 'Select a day to see its shift, its week and what it means. The 🚩 button goes back to the month the link starts.' },
                 { icon: '🔗', html: 'The address keeps your choice, so you can send a colleague exactly what you see.' },

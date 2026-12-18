@@ -16,7 +16,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as config from '../newlink-config.js';
-import { PHASE, CHOSEN, CLOSES, STARTS, TIMETABLE_STARTS, CONTACT, CONTACT_ROLE, AUDIENCE, audienceNames, PACK_BASE, HAVE_YOUR_SAY } from '../newlink-config.js';
+import { PHASE, CHOSEN, CLOSES, STARTS, START_DAY, START_DAY_CONFIRMED, startQualifier, TIMETABLE_STARTS, CONTACT, CONTACT_ROLE, AUDIENCE, audienceNames, PACK_BASE, HAVE_YOUR_SAY } from '../newlink-config.js';
 import { CHANGE_DATE } from '../trains-data.js';
 import { closesWords, startsWords, designName } from '../newlink-render.js';
 import { PROPOSALS } from '../link-designer-proposals.js';
@@ -159,6 +159,21 @@ test('the new link starts in January 2027, the day not yet known — not with th
     const pack = /^export const LINK_STARTS = '([^']+)';$/m.exec(readFileSync(new URL('./docs/links-26/tooling/link.mjs', REPO_ROOT_URL), 'utf8'))?.[1];
     assert.ok(pack, 'link.mjs states when the new link starts');
     assert.equal(startsWords(STARTS)?.replace(/^(in|on) /, ''), pack, 'the page says the start the pack says');
+});
+
+// ONE START, ITS WORDS DERIVED (an outside audit of v29.65, 17 Dec 2026). The start was in three places, and "date not
+// final" was written by hand into two more: agreeing the day meant finding each. Now START_DAY and START_DAY_CONFIRMED
+// are the setting; this page's month-or-day and the Selector's qualifier follow from them, and the words live here alone.
+test('the start day is the one setting: this page shows its month while it is provisional, and the words follow the flag', async () => {
+    assert.match(START_DAY, /^\d{4}-\d{2}-\d{2}$/, 'START_DAY is a whole date');
+    assert.equal(STARTS, START_DAY_CONFIRMED ? START_DAY : START_DAY.slice(0, 7), 'this page names the day only once it is agreed');
+    assert.equal(startQualifier(false), ' (date not final)');
+    assert.equal(startQualifier(true), '', 'an agreed day carries no qualifier');
+    assert.equal(startQualifier(), startQualifier(START_DAY_CONFIRMED), 'the default follows the setting');
+    // "date not final" is written in ONE served module, so a confirmed day cannot leave a stale copy behind.
+    const { servedModules, read: readSrc } = await import('./lib/source-scan.mjs');
+    const writers = servedModules().filter(f => /date not final/i.test(readSrc(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')));
+    assert.deepEqual(writers, ['newlink-config.js'], 'only newlink-config.js may write "date not final" — the others ask startQualifier');
 });
 
 test('the contact is Sara Silva, S. Silva on the roster — a real member, and the only person the page\'s words name', () => {

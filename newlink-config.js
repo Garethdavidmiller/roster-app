@@ -39,13 +39,37 @@ import { teamMembers, MONTH_NAMES } from './roster-data.js';
 import { PROPOSALS, proposalDisplayName } from './link-designer-proposals.js';
 
 /**
- * When the new link starts: 'YYYY-MM' while only the month is known, 'YYYY-MM-DD' once the day is set. NOT the
- * timetable's date: the new timetable starts in December and the link follows (owner, 2 Nov 2026), and the day is not
- * known (owner, 8 Nov 2026: "We don't now know exactly what day"). Until then today's link carries on, and the page
- * says so. The pack's copy, docs/links-26/tooling/link.mjs → LINK_STARTS, is held to this by newlink-config.test.mjs:
- * change both together.
+ * THE NEW LINK'S FIRST SUNDAY — THE ONE SETTING FOR WHEN IT STARTS. Every page that dates the link reads it from here:
+ * this page (as `STARTS`, below) and the Links Selector (links-selector-core.js, which may import this file and nothing
+ * else of the New CEA Link's). It was three hand-kept copies, two of them with "date not final" written in by hand
+ * (an outside audit of v29.65, 17 Dec 2026): agreeing the day would have meant finding every one.
+ *
+ * PROVISIONAL (owner, 27 Nov 2026: "It should provisionally start on Sunday 17th January"). NOT the timetable's date:
+ * the new timetable starts in December and the link follows (owner, 2 Nov 2026).
+ *
+ * WHEN THE DAY IS AGREED: set it here, set `START_DAY_CONFIRMED` to true, and set the pack's copy
+ * (docs/links-26/tooling/link.mjs → LINK_STARTS, held to `STARTS` by newlink-config.test.mjs). Nothing else: "date not
+ * final" leaves the Selector by itself (`startQualifier`), and this page names the day instead of the month.
  */
-export const STARTS = '2027-01';
+export const START_DAY = '2027-01-17';
+
+/** Is `START_DAY` agreed? false while it is provisional. @type {boolean} */
+export const START_DAY_CONFIRMED = false;
+
+/**
+ * When the new link starts, as THIS page says it: the day once it is agreed, only its month ('YYYY-MM') while it is
+ * provisional — a day the page named and then moved is the one colleagues would plan around (owner, 8 Nov 2026: "We
+ * don't now know exactly what day"). Until it starts, today's link carries on, and the page says so.
+ */
+export const STARTS = START_DAY_CONFIRMED ? START_DAY : START_DAY.slice(0, 7);
+
+/**
+ * What follows a written start day while it is provisional — " (date not final)", the Selector's words ("Date not
+ * final", not "provisional", the word nobody says aloud) — and nothing once it is agreed.
+ * @param {boolean} [confirmed]
+ * @returns {string}
+ */
+export const startQualifier = (confirmed = START_DAY_CONFIRMED) => (confirmed ? '' : ' (date not final)');
 
 /**
  * When the new TIMETABLE starts, 'YYYY-MM-DD' — the day the status line's "comes first, in December" becomes "started
