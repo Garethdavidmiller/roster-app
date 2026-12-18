@@ -52,8 +52,8 @@
 
         /* Numbered-step circle: the bulk bar genuinely IS a 1→2→3 sequence, so the
            step numbers get proper circular markers instead of plain "1." text — scannable at
-           a glance. The number stays real text (not aria-hidden) so screen readers keep the
-           ordering. --on-navy variant inverts for the navy Apply button. */
+           a glance. Decorative: each is aria-hidden, and the step labels carry the order.
+           --on-navy variant inverts for the navy Apply button. */
         .bulk-step-num {
             display: inline-flex;
             align-items: center;

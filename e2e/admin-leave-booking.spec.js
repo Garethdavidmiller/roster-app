@@ -14,12 +14,6 @@ import { teamMembers, getBaseShift, CONFIG } from '../roster-data.js';
 import { fmtPeriodDate } from '../admin-period-dates.js';
 import { inventedCea, serveInventedMember, openAdminOnThisWeek, LEAVE_LIST_DAY, deskAdmin, unfoldBulkBar, drawerAsDialog } from './admin-helpers.js';
 
-// ── THE SAVE RECEIPT (v21.38, external review) ──────────────────────────────────────────────────
-//
-// A count cannot answer "did I change the days I meant to?", and the commonest real mistake on this
-// page — a right-shaped batch against the wrong days — produces a perfectly plausible count. Driven
-// in a browser because the wording is unit-tested but the WIRING is not: whether the days a save
-// actually staged reach the receipt is a different pass over the same state.
 // ── THE AL COUNT ACTUALLY SEES THE OVERRIDES (v21.84) ───────────────────────────────────────────
 //
 // The behavioural half of the wiring audit's AL finding. Handing `countedAlDates`/`alPosition` an
@@ -94,9 +88,8 @@ test('admin: the AL banner counts leave that is already on record', async ({ pag
 
 // ── WHICH YEAR'S ALLOWANCE (v25.18) ─────────────────────────────────────────────────────────────
 // A January leave day may come out of the previous year's allowance (owner, 3 Nov 2026 —
-// leave-year.js). The panel ships switched OFF until the rules that accept the field are deployed;
-// the test seam turns it on, so the real panel is driven while it waits. The
-// rule and the markup are unit-tested; this proves the WIRING — that a tap reaches the save with the
+// leave-year.js). The choice is switched on (`LEAVE_YEAR_CHOICE`), and the test seam pins it on here, so
+// the test does not depend on that switch. The rule and the markup are unit-tested; this proves the WIRING — that a tap reaches the save with the
 // right year, and that the figures the panel and the banner read move together.
 test('admin: a January leave day can be moved to last year\'s allowance, and back', async ({ page }) => {
     const DAY = '2027-01-05';                        // a worked Tuesday on his line

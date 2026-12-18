@@ -507,7 +507,7 @@ export function createBookedPeriods(deps) {
         deps.onRendered?.(boxId);
     }
 
-    /** Choose a box's year as if its chip had been tapped — the Calendar's "View recorded leave"
+    /** Choose a box's year as if its chip had been tapped — the Calendar's "Leave dates"
      *  link names one. Safe with any value: `pickBookedYear` ignores a pinned year the
      *  member has no bookings in, so a link can never open an empty list.
      *  @param {string} boxId @param {string} year */

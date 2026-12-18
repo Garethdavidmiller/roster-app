@@ -12,13 +12,6 @@ import { seedSession, clickInView, seedMemberSession, isTouchProject, scaleText,
 import { teamMembers, getBaseShift } from '../roster-data.js';
 import { deskAdmin, unfoldBulkBar } from './admin-helpers.js';
 
-// ── ADMIN TOUCH LAYOUT — no horizontal blowout when a pill with hours is selected ──
-// Regression: on TOUCH devices (pointer: coarse) the bulk-bar time inputs' intrinsic
-// min-width (~180px each, unshrinkable without min-width: 0) stretched the whole page
-// to ~585px inside a ~393px viewport the moment a pill with hours (Shift/RDW/Other)
-// was selected — clipping the header, member bar, and every card at the right edge.
-// Desktop never showed it (the coarse-pointer stylesheet block doesn't apply), which
-// is why this must assert element widths on the Pixel-5 project, not desktop.
 test('a tips panel with more below the fold says so, and stops saying it at the bottom', async ({ page }) => {
     // The fade is a MASK on a scroll container: it appears in no screenshot the suite takes (no
     // baseline captures a scrolling panel), it changes no text, and no behavioural test could

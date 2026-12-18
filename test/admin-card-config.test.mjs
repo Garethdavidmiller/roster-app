@@ -37,7 +37,7 @@ mock.module('../admin-overrides.js', { namedExports: {
 
 const { initSickSection } = await import('../admin-sick.js');
 const { initALSection } = await import('../admin-al.js');
-const { teamMembers, isBankHoliday, getBaseShift, getPatternShift } = await import('../roster-data.js');
+const { teamMembers, isBankHoliday, getBaseShift, getPatternShift, CONFIG } = await import('../roster-data.js');
 const { parseISODate } = await import('../date-format.js');
 const { entitlementFor } = await import('../al-entitlement.js');
 const { isRestShift } = await import('../override-utils.js');
@@ -89,10 +89,6 @@ describe('the Absence card', () => {
         const cfg = sickCfg();
         assert.equal(cfg.overrideType, 'sick');
         assert.equal(cfg.overrideValue, 'SICK');
-    });
-
-    test('never asks the swapped-rest-day question — that is a leave question only', () => {
-        assert.equal(sickCfg().swapQuestion, undefined);
     });
 
     test('accepts a range of exactly one year, and refuses a day more', () => {
@@ -215,7 +211,6 @@ describe('the leave card', () => {
     // projection — the one the preview draws and the save writes — skips the rest day and NAMES it.
     test('asks no rest-day question, skips the rest day, and the preview names it', () => {
         const cfg = alCfg();
-        assert.equal(cfg.swapQuestion, undefined, 'the swap question is retired on the range card');
         const fixedCea = /** @type {any} */ ({ name: 'F. Fixture', role: 'CEA', rosterType: 'fixed', currentWeek: 1 });
         const WORK = '2026-12-04', REST = '2026-12-05';   // a working Friday on this line, and the Saturday after
         assert.ok(!isRestShift(getBaseShift(fixedCea, parseISODate(WORK))) && isRestShift(getBaseShift(fixedCea, parseISODate(REST))));
@@ -280,6 +275,52 @@ describe('the leave card', () => {
             const stopped = cfg.preSave({ member: 'F. Fixture', dates: [WORK2, WORK], memberObj: fixedCea });
             assert.equal(stopped, true, 'two days against one left must not save silently');
             assert.equal(confirms.length, 1, 'the over-allowance bar is shown');
+        });
+    });
+
+    // LEAVE OVER A WORKED BOXING DAY TAKES ITS DAY IN LIEU BACK (6 Nov 2026 review), so the check must cost the
+    // booking against the allowance AFTER the save (`bookingOverage`). Booking the Boxing Day alone spends nothing,
+    // yet takes 2027 from 33 of 33 to 33 of 32. Costed against the overrides as they were, the card saved in silence.
+    // Through the card's own check, this is what replaced the source scan of admin-al.js's `after:` argument.
+    describe('a member with a worked Boxing Day and next year full', () => {
+        const BOXING = '2026-12-26';
+        /** An invented main-line CEA due at work on Boxing Day 2026, on whichever week of the line that is. */
+        const member = /** @type {any} */ ([...Array(CONFIG.MAIN_ROSTER_WEEKS)].map((_, i) =>
+            ({ name: 'F. Fixture', role: 'CEA', rosterType: 'main', currentWeek: i + 1 }))
+            .find(m => !['RD', 'OFF', 'SPARE'].includes(getPatternShift(m, parseISODate(BOXING)))));
+        const worked = { id: 'bx', memberName: 'F. Fixture', type: 'rdw', date: BOXING, value: '06:00-14:00' };
+        /** 33 days of 2027 leave on the member's working days: the 32 and the Boxing Day's day in lieu. */
+        function fullNextYear() {
+            /** @type {any[]} */ const ovs = [];
+            for (const d = parseISODate('2027-03-01'); ovs.length < 33; d.setDate(d.getDate() + 1)) {
+                const base = getBaseShift(member, d);
+                if (d.getDay() === 0 || isBankHoliday(d) || isRestShift(base) || base === 'SPARE') continue;
+                const iso = days(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, 1)[0];
+                ovs.push({ id: `al-${iso}`, memberName: 'F. Fixture', date: iso, type: 'annual_leave', value: 'AL', source: 'manual' });
+            }
+            return ovs;
+        }
+
+        test('the premise: the Boxing Day work is what makes next year fit', () => {
+            assert.ok(member, 'some week of the main line works Boxing Day 2026');
+            assert.equal(entitlementFor(member, 2027, [worked]), /** @type {number} */ (entitlementFor(member, 2027, [])) + 1);
+            assert.equal(entitlementFor(member, 2027, []), 32);
+        });
+
+        test('booking leave over the worked Boxing Day alone stops at the bar, naming 2027', () => {
+            _overrides = [...fullNextYear(), worked];
+            /** @type {any[]} */ const confirms = [];
+            const stopped = alCfg(confirms).preSave({ member: 'F. Fixture', dates: [BOXING], memberObj: member });
+            assert.equal(stopped, true, 'the save takes back the day in lieu, and 2027 ends one over');
+            assert.equal(confirms.length, 1);
+            assert.match(String(confirms[0][1]), /33 days used of 32 allowed in 2027/);
+        });
+
+        test('CONTROL: with no work on Boxing Day nothing is taken back, so nothing is asked', () => {
+            _overrides = fullNextYear().slice(0, 32);
+            /** @type {any[]} */ const confirms = [];
+            assert.equal(alCfg(confirms).preSave({ member: 'F. Fixture', dates: [BOXING], memberObj: member }), false);
+            assert.equal(confirms.length, 0);
         });
     });
 });

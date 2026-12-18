@@ -24,6 +24,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import { resolveDeepLink, NESTED_DEEP_LINKS, createDeepLinkLanding } from '../admin-deep-link.js';
 
@@ -116,9 +117,15 @@ describe('opening the wrong thing — what a guessed selector would do', () => {
     });
 
     test('the nested map names only ids that resolve to a body and a chevron', () => {
+        // Against the real page: a renamed id in admin.html would leave the map pointing at nothing, and the
+        // link would land on a box that never unfolds.
+        const html = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
         for (const [id, entry] of Object.entries(NESTED_DEEP_LINKS)) {
             assert.ok(entry.body && entry.chevron, `${id} must name both halves of its fold`);
             assert.notEqual(entry.body, entry.chevron, `${id}: the body is not the chevron`);
+            for (const named of [id, entry.body, entry.chevron]) {
+                assert.ok(html.includes(`id="${named}"`), `${id}: admin.html has no element with id "${named}"`);
+            }
         }
     });
 });

@@ -12,7 +12,7 @@
  *
  * ── THE PREVIEW IS THE SAVE'S OWN PLAN ──────────────────────────────────────────────────────────
  *
- * Leave staged on a day the plan leaves alone (Christmas Day or Boxing Day) is not written (`planAlWeekSave`,
+ * Leave staged on a day the plan leaves alone (Christmas Day or Boxing Day) is not written (`planAlLeave`,
  * admin-al-week-save.js), so a preview reading the collector alone would promise "Rest day → Annual Leave"
  * over a save that writes nothing. The preview runs the same planner on the same answers and says each day it
  * leaves alone in the receipt's words (`leftAloneWords`) — .claude/rules/admin.md: the answer must reach
@@ -27,7 +27,7 @@ import { resolveDayShift } from './christmas-leave.js';
 import { replacedTypeOnWrite } from './al-swapped-days.js';
 import { collectWeekRows, REST_DAY_WAITING, USE_A_LEAVE_DAY } from './admin-week-collect.js';
 import { changeWords, hiddenAbsenceWords, leftAloneWords } from './admin-save-receipt.js';
-import { planAlWeekSave } from './admin-al-week-save.js';
+import { planAlLeave } from './admin-al-week-save.js';
 import { formatDisplay, keepWholeHtml } from './admin-period-dates.js';
 import { drawnDays } from './admin-week-row-state.js';
 
@@ -96,7 +96,7 @@ export function stagedDayChanges(grid, toSave, drawn) {
 /**
  * The staged days' changes for the PREVIEW: the collector run on read-only stand-ins for the rows, so a row still
  * being typed into is never marked as an error before Save is pressed — and then the save's own leave plan
- * (`planAlWeekSave`, as the Save handler calls it), so a day it leaves alone is said as the receipt will say it.
+ * (`planAlLeave`, the leave half of what the Save handler calls), so a day it leaves alone is said as the receipt will say it.
  * `leftAlone` are those days — staged, and not written — which the preview's count leaves out (`gridPreviewHtml`);
  * `waiting` the days of leave on a rest day whose warning is not accepted yet, which Save refuses, so the count leaves
  * them out too and says what they wait for.
@@ -113,7 +113,7 @@ export function previewChanges(rows, memberName, grid, ovByDate = null) {
     try {
         const { toSave, toDelete, swapAnswers } = collectWeekRows({ rows: /** @type {any} */ (quiet), memberName, formatDate: formatDisplay });
         const member = teamMembers.find(m => m.name === memberName);
-        const plan = member ? planAlWeekSave({ member, memberName, toSave, toDelete, ovByDate, swapAnswers }) : null;
+        const plan = member ? planAlLeave({ member, toSave, toDelete, ovByDate, swapAnswers }) : null;
         const free = new Set(plan?.skipped ?? []), kept = new Set(plan?.keptLeave ?? []);
         const out = stagedDayChanges(grid, toSave);
         for (const d of free) out.set(d, leftAloneWords(d, kept.has(d)));   // the save writes no leave there

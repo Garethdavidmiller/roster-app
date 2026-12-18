@@ -417,7 +417,7 @@ export function asShown(ids) {
  *
  * THIS DEVICE'S OWN UNSENT SAVES GO FIRST: an offline save shows as saved but the transaction reads the
  * SERVER, so a delete "succeeded" and the queued save put the record back. The transaction waits until none
- * of its records has this account's write on its way (`whenOwnWritesSentFor`, claim-retry.js — per record,
+ * of its records has this account's write on its way (`whenOwnWritesSentFor`, firebase-client.js → own-writes.js — per record,
  * because the SDK's whole-queue wait can be held for good by ANOTHER account's leftover write). Still queued
  * at the bound → `unavailable`: `commitChecked` holds a save behind the queue, and a removal is refused.
  * @param {Iterable<string|{id: string}>} items

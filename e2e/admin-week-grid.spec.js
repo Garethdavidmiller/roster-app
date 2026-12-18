@@ -934,6 +934,13 @@ test('admin: on a phone the bulk-bar pills share the chips\' left edge, and so d
         .toBeLessThanOrEqual(1);
 });
 
+// ── ADMIN TOUCH LAYOUT — no horizontal blowout when a pill with hours is selected ──
+// Regression: on TOUCH devices (pointer: coarse) the bulk-bar time inputs' intrinsic
+// min-width (~180px each, unshrinkable without min-width: 0) stretched the whole page
+// to ~585px inside a ~393px viewport the moment a pill with hours (Shift/RDW/Other)
+// was selected — clipping the header, member bar, and every card at the right edge.
+// Desktop never showed it (the coarse-pointer stylesheet block doesn't apply), which
+// is why this must assert element widths on the Pixel-5 project, not desktop.
 test('admin: selecting a pill with hours causes no horizontal blowout (touch layout)', async ({ page }) => {
     // 360px = the most common Android CSS width (1080 physical ÷ 3, e.g. Samsung) — the
     // width where the second-round residue (the nowrap bulk-time-group) actually clipped.

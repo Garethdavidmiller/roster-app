@@ -330,7 +330,7 @@ export function buildWeekGridInto(container, dateStr) {
 
         // What this day cannot take is off at its pills, with the reason — the Sunday rule's layer 1, 25 and 26
         // December, before the start date; Other offers Spare alone on an ordinary Sunday.
-        restrictDayPills(row, { sunday: isSunday(dateISO), beforeStart, christmas: christmasDayName(dateISO) });
+        restrictDayPills(row, { dateISO, member });
 
         const checkbox = /** @type {HTMLInputElement|null} */ (row.querySelector('.day-cb'));
         const pills    = row.querySelectorAll('.type-pill-btn');

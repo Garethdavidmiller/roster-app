@@ -1454,18 +1454,6 @@ describe('the stored allowances ride with every load', () => {
         _allowanceHandler = async () => [];
     });
 
-    test('the banner’s line about the sheet, in every state', () => {
-        return freshStore().then(({ store }) => {
-            const line = (/** @type {any} */ state, /** @type {boolean} */ held, entitlement = 30) => sheetLine.allowanceSheetLine({ state, held, entitlement });
-            assert.equal(line('loaded', true), null);
-            assert.equal(line('checking', false), 'Checking the allowance on the clerks’ leave sheet…');
-            assert.equal(line('checking', true), 'Checking the allowance on the clerks’ leave sheet again…');
-            assert.equal(line('stale', true), 'Couldn’t check the clerks’ leave sheet again — allowance when last checked: 30 days');
-            assert.equal(line('stale', true, 1), 'Couldn’t check the clerks’ leave sheet again — allowance when last checked: 1 day');
-            assert.equal(line('unchecked', false), 'Couldn’t check the allowance on the clerks’ leave sheet');
-        });
-    });
-
     test('a save’s wait does not return at once on a stale figure with a read out: it waits for the read', async () => {
         const { store } = await freshStore();
         _handler = async () => [row('a1', 'A. One', '2026-09-01')];

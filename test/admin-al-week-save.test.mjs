@@ -6,7 +6,7 @@
  * The sequence this pins used to live inside `admin-app.js`'s Save handler, where it could only be
  * reached through a browser. The decisions in it are not DOM decisions — they are about somebody's
  * leave — and two of them are ORDERINGS, which is the class of thing a test can hold and a reader
- * cannot see: the answered-free drop happens before `exclude` is computed, and the over-entitlement
+ * cannot see: the answered-free drop happens before the after picture is built, and the over-entitlement
  * check reads the projection's `consuming` rather than re-deriving from the stored record.
  *
  * Organised by what a wrong answer COSTS: a day of leave written that should not have been, a day
@@ -18,7 +18,7 @@ import assert from 'node:assert/strict';
 
 import { teamMembers, getBaseShift, getPatternShift, isWorkedShift, getBankHolidays, CONFIG } from '../roster-data.js';
 import { formatISO } from '../date-format.js';
-import { planAlWeekSave, planAlDelete } from '../admin-al-week-save.js';
+import { planAlLeave, planAlWeekSave, planAlDelete } from '../admin-al-week-save.js';
 import { isChristmasLeaveDay } from '../christmas-leave.js';
 // The cross-layer block at the foot needs the surfaces the review named, not just the planner:
 // what the Calendar draws, what the entitlement costs, and what the receipt says.
@@ -51,6 +51,18 @@ test('premise: `oneDayLeft` leaves exactly ONE day of the year\'s allowance', ()
     // Every case that uses it assumes this, and nothing checked it (test audit, 7 Nov 2026).
     assert.equal(entitlementFor(fixedCea, '2026', oneDayLeft), oneDayLeft.length + 1);
     assert.equal(countedAlDates({ overrides: oneDayLeft, member: fixedCea, year: '2026' }).size, oneDayLeft.length);
+});
+
+// THE PREVIEW ASKS THE SAME PLAN (`planAlLeave`, admin-day-change.js `previewChanges`): what Change a Shift says
+// beside Save is what Save does, so the leave half must be the save's own, and only the overage left out.
+test('the preview\'s plan is the save\'s, less the over-allowance check', () => {
+    const toSave = [al(MON), al(SAT), al('2026-12-25'), { memberName: 'F. Fixture', date: '2026-06-16', type: 'shift', value: '09:00-17:00' }];
+    const saved = planAlWeekSave({ member: fixedCea, memberName: 'F. Fixture', toSave, ovByDate: NO_OV, overrides: oneDayLeft });
+    const { consuming, ...previewed } = planAlLeave({ member: fixedCea, toSave, ovByDate: NO_OV });
+    assert.ok(saved.skipped.length && saved.unanswered.length, 'premise: the batch has a day left alone and a day unanswered');
+    const { overage, ...rest } = saved;
+    assert.deepEqual(previewed, rest);
+    assert.deepEqual(consuming, [MON], 'and the days it charges are the ones the save\'s check counts');
 });
 
 describe('a batch with no leave in it is not this module\'s business', () => {
@@ -288,10 +300,10 @@ describe('the over-entitlement bar', () => {
     });
 });
 
-describe('ORDERING: the drop happens before `exclude` is built', () => {
-    // `exclude` names the dates this batch OVERWRITES, so they are not counted twice against the
-    // year. A day left alone overwrites nothing — excluding it would hide a day of the member's
-    // EXISTING leave from the check, and the bar would not appear when it should.
+describe('ORDERING: the drop happens before the after picture is built', () => {
+    // The after picture (`overridesAfterSave`) REPLACES the dates this batch overwrites, so they are not
+    // counted twice against the year. A day left alone overwrites nothing — replacing it would hide a day
+    // of the member's EXISTING leave from the check, and the bar would not appear when it should.
     // `replacedType: 'shift'` is what makes this record COUNT: leave on a rest day costs nothing
     // unless the member was swapped onto it, and that field is how a previous save recorded exactly
     // that (v23.75). The first cut of this block left it out and FAILED — correctly, because a plain
@@ -313,9 +325,9 @@ describe('ORDERING: the drop happens before `exclude` is built', () => {
         assert.ok(plan.overage, 'the untouched record must still count — 32 already used, 1 more booked');
     });
 
-    test('a day that IS overwritten is excluded, so it is not counted twice', () => {
-        // The mirror image, and the reason `exclude` exists: re-saving a day that already holds
-        // leave replaces it. Without the exclusion this same booking would read as 33 days.
+    test('a day that IS overwritten is replaced in the after picture, so it is not counted twice', () => {
+        // The mirror image: re-saving a day that already holds leave replaces it. Counted beside its
+        // old record, this same booking would read as 33 days.
         const plan = planAlWeekSave({
             member: fixedCea, memberName: 'F. Fixture',
             toSave: [al(SAT, { existingId: 'sat-al' })],

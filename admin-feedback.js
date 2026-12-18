@@ -19,7 +19,7 @@ import { setStatus } from './status-text.js';
 /**
  * @param {{ doc: Document, line: HTMLElement, onHide: () => void }} deps
  *   line — the feedback line (#formFeedback); onHide — what else clearing the line clears
- * @returns {{ showSuccess: (msg: string, lines?: string[], o?: { toast?: boolean }) => void, showToast: (msg: string) => void,
+ * @returns {{ showSuccess: (msg: string, lines?: string[]) => void, showToast: (msg: string) => void,
  *   showError: (msg: string) => void, hideFeedback: () => void, holdLine: () => void }}
  */
 export function createFeedback({ doc, line, onHide }) {
@@ -32,9 +32,8 @@ export function createFeedback({ doc, line, onHide }) {
      * @param {string[]} [lines] one per changed DAY — rendered as an expandable receipt. Built with DOM
      *   nodes rather than markup: the lines carry member-entered times and notes, and textContent
      *   cannot be made to mean anything but text.
-     * @param {{ toast?: boolean }} [o] `toast: false` for STAGED days (Apply): the toast confirms a SAVE, and it covered the Unsaved bar.
      */
-    function showSuccess(msg, lines, { toast = true } = {}) {
+    function showSuccess(msg, lines) {
         clearTimeout(_feedbackTimer);
         formFeedback.className = 'feedback success';
         setStatus(formFeedback, '✓ ' + msg);
@@ -52,7 +51,7 @@ export function createFeedback({ doc, line, onHide }) {
         if (!lines?.length) _feedbackTimer = setTimeout(hideFeedback, 7000);
 
         // Also show a bottom-anchored toast so confirmation is visible regardless of scroll position
-        if (toast) showToast('✓ ' + msg);
+        showToast('✓ ' + msg);
     }
 
     /**

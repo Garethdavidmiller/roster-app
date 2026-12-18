@@ -155,7 +155,6 @@ test('over a month of Spare turns, the note counts exactly the days the booking 
     // Since 21 Nov 2026 a Spare week stops costing at four, so the Spare days BOOKED can outnumber
     // the days CHARGED — and the note is handed both (admin-al.js), so each must be right.
     const spareDays = spareDaysOf(f.m, dates, spare);
-    assert.equal(spareDaysOf(f.m, dates, spare).length, spareDays.length);
     assert.equal(spareDays.filter(d => booked.consuming.includes(d)).length, booked.consuming.length,
         'every day the booking charges is a Spare day the note counts');
     assert.deepEqual([...booked.consuming, ...booked.freeWritten].filter(d => spareDays.includes(d)).sort(), spareDays,

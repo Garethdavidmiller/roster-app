@@ -734,25 +734,10 @@ describe('the two-tap ✕ keeps ONE disarm timer (the copy Saved Changes had fix
     });
 });
 
-// A DOUBLE TAP IS ONE GESTURE (confirm review, Nov 2026). The second tap of a double tap met an armed ✕
-// and deleted at once — the Pay Calculator's Clear had already been fixed for exactly this. The minimum
-// lives in `twoTap`, the one way to arm, so these drive the shared control as every caller does.
-describe('the two-tap ignores the second tap of a double tap', () => {
-    it('a row\'s ✕: a tap at once after arming deletes nothing, and a later one deletes', async () => {
-        const del = renderList({ entries: [leaveOn('2026-11-02')], counted: ['2026-11-02'] });
-        const x = del.xs()[0];
-        x.click();
-        advance(TWO_TAP_MIN_MS - 1);
-        x.click();
-        assert.equal(del.calls.length, 0, 'the double tap\'s second tap is not a confirmation');
-        assert.equal(x.textContent, 'Delete?', 'and the ✕ is still asking');
-        advance(1);
-        x.click();
-        assert.equal(del.calls.length, 1, 'a tap once the minimum has passed confirms');
-    });
-
-    // The bulk delete's re-arm for a new selection is the control's own rule: two-tap.test.mjs.
-});
+// A DOUBLE TAP IS ONE GESTURE (confirm review, Nov 2026): the second tap of a double tap met an armed ✕ and deleted
+// at once. The minimum lives in `twoTap`, the one way to arm, and two-tap.test.mjs holds it (and the bulk delete's
+// re-arm). That a row's ✕ arms THROUGH `twoTap` is held above: the Christmas row's ✕ and the `armTimer` countdown
+// both go red when the row arms any other way.
 
 // ── THE DELETE IS IN FLIGHT FROM THE CONFIRMING TAP (review, 22 Nov 2026) ──────────────────────────
 // Was a source guard over admin-app.js, which imports Firebase. The delete is admin-period-delete.js now,

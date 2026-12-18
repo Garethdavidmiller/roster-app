@@ -77,18 +77,17 @@ test('a receipt never times out: its fold is a control', (t) => {
 test('holdLine stops a pending fade, so an earlier success cannot take the question down', (t) => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     const { fb, line, hides } = page();
-    fb.showSuccess('Saved', [], { toast: false });
+    fb.showSuccess('Saved', []);
     fb.holdLine();
     t.mock.timers.tick(10_000);
     assert.equal(line.className, 'feedback success');
     assert.equal(hides(), 0);
 });
 
-test('an error replaces a fading success, stays, and scrolls into view; staged days show no toast', (t) => {
+test('an error replaces a fading success, stays, and scrolls into view', (t) => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
-    const { fb, line, toast } = page();
-    fb.showSuccess('Staged', undefined, { toast: false });
-    assert.ok(!toast.classList.contains('visible'));
+    const { fb, line } = page();
+    fb.showSuccess('Saved');
     fb.showError('Could not save');
     assert.equal(line.className, 'feedback error');
     assert.equal(line.textContent, '⚠ Could not save');

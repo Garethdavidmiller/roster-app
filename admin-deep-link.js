@@ -3,7 +3,7 @@
  * admin-deep-link.js — WHERE A HASH ON admin.html ACTUALLY LANDS.
  *
  * Admin is a page of folded cards, so arriving at `admin.html#something` is only useful if the thing named is
- * UNFOLDED when you get there. A link that names a box INSIDE a card — the Calendar's "View leave dates" →
+ * UNFOLDED when you get there. A link that names a box INSIDE a card — the Calendar's "Leave dates" →
  * the **Recorded Annual Leave dates** box, which has a fold of its own — needs two things opened: the card
  * AROUND the target, and the box's own fold. Miss either and the link silently lands on something folded
  * away; a button that appears to do nothing is worse than no button, so this owns the answer.
