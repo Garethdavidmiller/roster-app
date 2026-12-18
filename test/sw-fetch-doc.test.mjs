@@ -18,7 +18,8 @@
 //   3. Nothing cached + a 4xx/5xx → the SERVER's answer, not "Offline" about a device that is online.
 //   4. A failing navigation preload on a miss → the worker's own fetch, not the offline page.
 //   5. Something to fall back to + a hung network → the cached fallback at the 2s race.
-//   6. The page itself cached → served at once, and the network still refreshes the cache.
+//   6. The page itself cached → served at once; nothing is fetched and the copy is never rewritten.
+//   7. A JS module or the manifest this release lacks → the NEWEST older release's copy, never the oldest.
 // Part of test:hygiene (no mocks, nothing installed).
 
 import { test, describe } from 'node:test';
@@ -41,8 +42,9 @@ const CACHE = `myb-roster-v${VERSION}`;
 /** The worker's timers run this many times faster, so a "2 s" race costs 100 ms of test time. */
 const SPEED = 20;
 
-/** An in-memory Cache Storage keyed by absolute URL. @param {Record<string, Record<string, string>>} seed */
-function makeCaches(seed) {
+/** An in-memory Cache Storage keyed by absolute URL; a cache named in `broken` refuses to open.
+ *  @param {Record<string, Record<string, string>>} seed @param {Set<string>} [broken] */
+function makeCaches(seed, broken = new Set()) {
     /** @type {Map<string, Map<string, Response>>} */
     const stores = new Map();
     const key = (/** @type {any} */ req, ignoreSearch = false) => {
@@ -73,7 +75,10 @@ function makeCaches(seed) {
     return {
         stores,
         api: {
-            open: async (/** @type {string} */ n) => cacheFor(n),
+            open: async (/** @type {string} */ n) => {
+                if (broken.has(n)) throw new DOMException('the cache will not open', 'UnknownError');
+                return cacheFor(n);
+            },
             keys: async () => [...stores.keys()],
             match: async (/** @type {any} */ req, /** @type {any} */ opts) => {
                 for (const n of stores.keys()) { const r = await cacheFor(n).match(req, opts); if (r) return r; }
@@ -85,12 +90,17 @@ function makeCaches(seed) {
 
 /** An older release's cache, as a device mid-transition holds one. */
 const OLDER_CACHE = 'myb-roster-v1.00';
+/** A second, MORE RECENT older release: with two, "the oldest" and "the newest older" are different copies. */
+const RECENT_CACHE = 'myb-roster-v2.00';
 
 /**
- * Boot the real worker in a sandbox and send it one navigation. `older` seeds an older release's cache;
- * `scope` installs it under another scope (the Pages mirror's sub-path); `unanswered` allows the worker
- * to leave the request to the browser, reported as `{ answered: false }`.
- * @param {{ cached?: Record<string, string>, older?: Record<string, string>, network: (req: Request, signal?: AbortSignal) => Promise<Response>,
+ * Boot the real worker in a sandbox and send it one navigation. `older` seeds an older release's cache,
+ * and `recent` a second, more recent one, created AFTER it (as a device that has been through two releases
+ * holds them — so an oldest-first lookup finds `older`'s copy first); `brokenCache` makes THIS release's
+ * cache refuse to open. `scope` installs it under another scope (the Pages mirror's sub-path); `unanswered`
+ * allows the worker to leave the request to the browser, reported as `{ answered: false }`.
+ * @param {{ cached?: Record<string, string>, older?: Record<string, string>, recent?: Record<string, string>, brokenCache?: boolean,
+ *           network: (req: Request, signal?: AbortSignal) => Promise<Response>,
  *           preload?: Promise<Response|undefined>, path: string, mode?: string, destination?: string, scope?: string, unanswered?: boolean }} o
  * @returns {Promise<any>}
  */
@@ -98,8 +108,9 @@ async function navigate(o) {
     // The completion marker is always present: no warm-up starts, so "nothing cached" stays true.
     const { stores, api } = makeCaches({
         ...(o.older ? { [OLDER_CACHE]: o.older } : {}),
+        ...(o.recent ? { [RECENT_CACHE]: o.recent } : {}),
         [CACHE]: { './__precache-complete': 'ok', ...(o.cached || {}) },
-    });
+    }, new Set(o.brokenCache ? [CACHE] : []));
     /** @type {Record<string, Function>} */
     const listeners = {};
     const fetches = /** @type {string[]} */ ([]);
@@ -395,6 +406,32 @@ describe('service worker — a JS module (Oct 2026 production review)', () => {
         const keys = [.../** @type {Map<string, Response>} */ (stores.get(CACHE)).keys()];
         assert.ok(keys.some(k => k.endsWith('/calendar-app.js')));
     });
+
+    // ── THE NEWEST OLDER COPY, NEVER THE OLDEST (pwa.md; whole-app check, Dec 2026) ─────────────────
+    // A bare caches.match() searches the caches in the order they were made, so it answers the OLDEST
+    // release's module — under a page of a newer one. With ONE older cache the oldest IS the newest, so
+    // these hold two, and a revert of the fallback to caches.match() serves the wrong one.
+    test('a MISS the network answers 502 → the NEWEST older release\'s copy, not the oldest', async () => {
+        const { body } = await navigate({
+            path: '/calendar-app.js', destination: 'script', mode: 'cors',
+            older: { './calendar-app.js': 'export const v = "oldest release";' },
+            recent: { './calendar-app.js': 'export const v = "recent release";' },
+            network: async () => new Response('Bad Gateway', { status: 502 }),
+        });
+        assert.match(body, /recent release/, 'a 502 mid-deploy must fall back to the newest older copy');
+    });
+
+    test('this release\'s cache will not open → the network, never the OLDEST release\'s copy', async () => {
+        // The broken-storage backstop: with a bare caches.match() it served the oldest release's module to an
+        // ONLINE device without asking the network at all.
+        const { body } = await navigate({
+            path: '/calendar-app.js', destination: 'script', mode: 'cors', brokenCache: true,
+            older: { './calendar-app.js': 'export const v = "oldest release";' },
+            recent: { './calendar-app.js': 'export const v = "recent release";' },
+            network: async () => js('export const v = "fresh";'),
+        });
+        assert.match(body, /fresh/);
+    });
 });
 
 // ── THE CACHE-FIRST BRANCH: icons, fonts, manifest.json (28 Nov 2026) ─────────────────────────────
@@ -422,6 +459,26 @@ describe('service worker — an icon, font or manifest.json', () => {
         });
         assert.match(body, /older release/);
         assert.deepEqual(fetches, []);
+    });
+
+    test('held by TWO older releases → the newest older copy, not the oldest', async () => {
+        const { body } = await navigate({
+            path: '/manifest.json', destination: 'manifest', mode: 'cors',
+            older: { './manifest.json': '{"v":"oldest release"}' },
+            recent: { './manifest.json': '{"v":"recent release"}' },
+            network: async () => json('{"v":"network"}'),
+        });
+        assert.match(body, /recent release/);
+    });
+
+    test('this release’s cache will not open → the network, never the oldest release’s copy', async () => {
+        const { body } = await navigate({
+            path: '/manifest.json', destination: 'manifest', mode: 'cors', brokenCache: true,
+            older: { './manifest.json': '{"v":"oldest release"}' },
+            recent: { './manifest.json': '{"v":"recent release"}' },
+            network: async () => json('{"v":"fresh"}'),
+        });
+        assert.match(body, /fresh/);
     });
 
     test('a MISS is fetched past the browser HTTP cache, and stored in this release’s cache', async () => {

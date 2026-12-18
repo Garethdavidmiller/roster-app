@@ -21,7 +21,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync, mkdtempSync, mkdirSync, rmSync, realpathSync, writeFileSync, symlinkSync } from 'node:fs';
 import { join, dirname, matchesGlob } from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { SPREAD, BASES, BROWSER_REFUSED_PORTS, portFor, devServerPort, devServer } from '../e2e/dev-server.mjs';
@@ -3542,6 +3542,28 @@ test('deploy-mirror.yml: its precache check passes on this tree', () => {
             assert.fail(`the mirror's precache check fails on this tree, so the mirror would not deploy:\n${e.stdout ?? ''}${e.stderr ?? ''}`);
         }
         assert.match(out, /All \d+ precached paths are in the site/);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+// …AND IT SEES THE APP'S OWN MODULES (whole-app check, Dec 2026). Since the app files became the generated
+// APP_FILES, MANAGED_FILES and CORE_ASSETS only SPREAD it, and the step read neither spread: it counted 63
+// paths, none of them a module, and passed on a site with no calendar-app.js. So the step is run against
+// this tree with one generated module taken out, and must refuse it.
+test('deploy-mirror.yml: its precache check refuses a site missing one of the generated app files', () => {
+    const script = stepScript(readFileSync(join(WF_DIR, 'deploy-mirror.yml'), 'utf8'), 'Every precached file is in the site');
+    const gone = 'calendar-app.js';
+    assert.match(readFileSync('service-worker.js', 'utf8'), new RegExp(`const APP_FILES = \\[[^\\]]*'${gone}'`),
+        `premise: ${gone} is one of the worker's generated APP_FILES`);
+    const dir = mkdtempSync(join(tmpdir(), 'mirror-precache-'));
+    try {
+        mkdirSync(join(dir, '_site'));
+        for (const f of readdirSync('.')) if (f !== gone) symlinkSync(realpathSync(f), join(dir, '_site', f));
+        writeFileSync(join(dir, 'check.sh'), script);
+        const run = spawnSync('bash', ['--noprofile', '--norc', 'check.sh'], { cwd: dir, encoding: 'utf8' });
+        assert.notEqual(run.status, 0, `the mirror would publish a site without ${gone}:\n${run.stdout}`);
+        assert.match(run.stderr, new RegExp(`APP_FILES: ${gone.replace('.', '\\.')}`));
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }

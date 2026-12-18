@@ -445,25 +445,10 @@ test('APP_VERSION is NN.NN — the one shape the worker and CI order alike', () 
         + 'segment and CI by hundredths, and the two agree only on NN.NN — bump to the next NN.NN instead.');
 });
 
-// The cross-version cache fallback must prefer the NEWEST older cache, not the arbitrary
-// oldest one caches.match() returns (v16.86 mixed-version mitigation). Guards against an
-// accidental revert of the two hot fallback paths (JS/CSS cold miss + doc serveFallback) back
-// to a bare any-version caches.match(event.request), which would re-widen the version skew.
-test('service-worker.js cross-version fallback uses matchNewestManagedCache, not oldest-first caches.match', () => {
-    const sw = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');
-    assert.ok(sw.includes('function matchNewestManagedCache'),
-        'matchNewestManagedCache helper is missing');
-    // The two primary fallbacks must route through the newest-older selector.
-    assert.ok(sw.includes('matchNewestManagedCache(event.request)'),
-        'the JS/CSS cold-cache fallback should use matchNewestManagedCache(event.request)');
-    assert.ok(sw.includes('matchNewestManagedCache(event.request, { ignoreSearch: true })'),
-        'the doc serveFallback should use matchNewestManagedCache(event.request, { ignoreSearch: true })');
-    // The oldest-first any-version lookups those replaced must be gone from the primary paths
-    // (the deep broken-storage .catch backstops may still use a plain caches.match — those are
-    // hit only on wedged Cache Storage, so they are intentionally left out of scope).
-    assert.ok(!sw.includes('caches.match(event.request, { ignoreSearch: true })'),
-        'the doc fallback still has a bare oldest-first caches.match(event.request, { ignoreSearch: true })');
-});
+// The cross-version fallback (the NEWEST older cache, never the oldest-first caches.match) is pinned at
+// RUNTIME, with two older caches so oldest and newest differ: the document branch in sw-lifecycle.test.mjs,
+// JS/CSS and the cache-first branch (and their broken-storage backstops) in sw-fetch-doc.test.mjs. The text
+// check that stood here could not tell which branch a string belonged to, so a revert of one stayed green.
 
 // Every .md doc that carries a version stamp must be current to the latest 0.10
 // milestone. CLAUDE.md uses its "Documentation milestone `X.YZ`" row; the others use a

@@ -913,11 +913,12 @@ self.addEventListener("fetch", event => {
             // (matchNewestManagedCache) — a bad response to a <script type=module> would stick the splash.
             const net = await network;
             return (net && net.ok ? net : null) || (await matchNewestManagedCache(event.request)) || Response.error();
-        })().catch(() => caches.match(event.request).catch(() => null)
+        })().catch(() => matchNewestManagedCache(event.request)
             .then(r => r || fetch(event.request).catch(() => Response.error()))));
         // A rejected respondWith for a <script type=module> breaks the module graph and sticks the
-        // splash, so a broken Cache Storage must degrade: the backstop's own lookup is caught, and it
-        // ends with a real network attempt (an online device with wedged storage still gets its modules).
+        // splash, so a broken Cache Storage must degrade: the backstop's lookup cannot reject (and, like
+        // every fallback here, is never the oldest-first caches.match), and it ends with a real network
+        // attempt (an online device with wedged storage still gets its modules).
     } else {
         // Cache-first: icons/fonts/manifest from THIS version's cache, then the newest older one — never a bare
         // caches.match(), the OLDEST release's copy (manifest.json is precached in each); a miss is fetched `no-cache`.
@@ -935,7 +936,7 @@ self.addEventListener("fetch", event => {
                     }))
                 // As the other branches: on broken storage or an offline miss, degrade (the lookup
                 // guarded, then a network attempt) — never a rejected respondWith.
-                .catch(() => caches.match(event.request).catch(() => null)
+                .catch(() => matchNewestManagedCache(event.request)
                     .then(r => r || fetch(event.request).catch(() => Response.error())))
         );
     }

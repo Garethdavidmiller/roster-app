@@ -657,6 +657,7 @@ describe('the Error Log read', () => {
     });
 
     test('a sweep that fails does not take the Error Log down with it', async () => {
+        signIn();   // signed out there is no sweep at all, and nothing here could fail
         seedError('expired-fixed', { resolved: true, ageMs: 200 * DAY, resolvedAgoMs: 91 * DAY });
         seedError('open', { ageMs: DAY });
         state.failNext.set('clientErrors/expired-fixed', 'permission-denied');
@@ -787,6 +788,7 @@ describe('the Usage read', () => {
     });
 
     test('a failed prune, or an unreadable origins document, never breaks the read', async () => {
+        signIn();   // signed out there is no prune at all, and its failure could not be reached
         state.docs.set('analytics/activeAccounts', { months: { [monthKey(now)]: 3 }, daily: { [daysAgo(60)]: 1 } });
         state.failNext.set('analytics/activeAccounts', 'permission-denied');   // the prune's write
         state.failNext.set('read:analytics/origins', 'unavailable');           // the origins read
