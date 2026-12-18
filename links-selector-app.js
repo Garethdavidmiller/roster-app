@@ -56,7 +56,7 @@ import { lsGet, lsSet, lsAvailable } from './ls.js';
 import { CARD_TIPS } from './links-selector-tips.js';
 import { formatDayMonth, formatDayMonthYear, formatClock, printedStamp, DAY_NAMES_FULL } from './date-format.js';
 import { proposalById, proposalDisplayName } from './link-designer-proposals.js';
-import { chosenProposal } from './newlink-config.js';
+import { chosenProposal, startQualifier } from './newlink-config.js';
 import { buildSelectorMonth, buildSelectorTable, buildSelectorYear } from './links-selector-render.js';
 import { FIRST_MONTH, LAST_MONTH, inRange, openingMonth, shiftTypesInMonth, shiftTypesInMonthAll, hasBlankDays, initialChoice, choiceQuery, lineOptions, proposalsAtoZ, selectorProposals, startDate,
     lineOn, ignoredWords, refusalWords, rosterDayOn, isCoverLine, dayOn, shiftTypesInYear, countedDates, MONTH_VIEW, YEAR_VIEW, COMPARE_VIEW, MINE_VIEW } from './links-selector-core.js';
@@ -324,13 +324,13 @@ function wireDayPanel(el) {
  * WHAT EACH VIEW IS, the note above it: what you are looking at, then the one thing it could mislead about — the same
  * week number is not a promise of the same start in each proposal, and "your roster today" is the pattern without
  * anything recorded. SHORT, every one (owner, 28 Nov 2026: the top looked "messy"); how the weeks turn over, and why the
- * first fortnight is your own, are the ? panel's. "Date not final", not "provisional", the word nobody says aloud. Once
+ * first fortnight is your own, are the ? panel's. "Date not final" while the day is provisional (`startQualifier`). Once
  * one is chosen it is "the new link", not yet on anybody's roster, and there is no Compare to word.
  * @param {Date} startDay the Sunday the new link starts
  * @returns {Partial<Record<string, [string, string]>>} the view → its bold lead and the rest
  */
 function notesFor(startDay) {
-    const from = `${DAY_NAMES_FULL[startDay.getDay()]} ${formatDayMonthYear(startDay)} (date not final)`;
+    const from = `${DAY_NAMES_FULL[startDay.getDay()]} ${formatDayMonthYear(startDay)}${startQualifier()}`;
     return WINNER ? {
         [MONTH_VIEW]: ['The new link, not on your roster yet.', ` Choose the week you’d start on, from ${from}. Who starts on which week is decided later.`],
         [YEAR_VIEW]: ['The new link, not on your roster yet.', ' The whole year, each day coloured by what it is. Select a month to see it day by day.'],

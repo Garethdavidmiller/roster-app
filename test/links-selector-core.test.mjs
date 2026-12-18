@@ -15,16 +15,17 @@ import { STARTS, FIRST_MONTH, LAST_MONTH, startDate, lineOn, dayOn, proposalsAto
     compareRows, shiftTypesInMonthAll, VIEW_PARAM, COMPARE_VIEW, MINE_VIEW, MONTH_VIEW, YEAR_VIEW, rosterDayOn, shiftTypesInYear,
     countedDates, dayTotals, totalsWords, totalsRows, dayKind } from '../links-selector-core.js';
 import { readFileSync } from 'node:fs';
-import { STARTS as NEWLINK_STARTS } from '../newlink-config.js';
+import { START_DAY } from '../newlink-config.js';
 import { PROPOSALS, proposalDisplayName } from '../link-designer-proposals.js';
 import { DAYS, ROTATING_LINES } from '../link-designer-design.js';
 
 const day = (/** @type {number} */ y, /** @type {number} */ m, /** @type {number} */ d) => new Date(y, m - 1, d);
 
-test('the start is a Sunday, in the month the New CEA Link page says the link starts', () => {
+test('the start is a Sunday, the one setting the New CEA Link page reads too', () => {
     assert.equal(startDate().getDay(), 0, `${STARTS} is not a Sunday — a link turns on a Sunday`);
-    assert.equal(STARTS.slice(0, 7), NEWLINK_STARTS.slice(0, 7), 'the two pages disagree about the month the new link starts');
+    assert.equal(STARTS, START_DAY, 'the Selector dates the link from newlink-config.js → START_DAY');
     assert.deepEqual({ ...FIRST_MONTH }, { year: startDate().getFullYear(), month: startDate().getMonth() });
+    assert.deepEqual({ ...LAST_MONTH }, { year: startDate().getFullYear() + 1, month: 11 }, 'it runs to the end of the following year');
 });
 
 test('before the start a proposal has no day — never a proposal\'s shift before the link begins', () => {
