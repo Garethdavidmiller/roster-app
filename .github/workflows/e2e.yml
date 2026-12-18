@@ -676,6 +676,9 @@ jobs:
         run: npm run test:e2e -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }} --workers=4
         env:
           CI: true
+          # A test that passed only on its retry FAILS a pull request's run (e2e/flaky-reporter.mjs, 18 Dec 2026);
+          # main's push run only warns, so a flake found after a merge never holds back a release.
+          PW_FAIL_ON_FLAKY: ${{ github.event_name == 'pull_request' }}
           # Where the cut falls: the entry's `weights` (e2e.yml's smoke job says why and how they were measured).
           PWTEST_SHARD_WEIGHTS: ${{ matrix.weights }}
 
@@ -887,6 +890,9 @@ jobs:
         run: npm run test:webkit -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }}
         env:
           CI: true
+          # A test that passed only on its retry FAILS a pull request's run (e2e/flaky-reporter.mjs, 18 Dec 2026);
+          # main's push run only warns, so a flake found after a merge never holds back a release.
+          PW_FAIL_ON_FLAKY: ${{ github.event_name == 'pull_request' }}
           # Where the cut falls: the entry's `weights` (the smoke job above says why; the measurements are below).
           PWTEST_SHARD_WEIGHTS: ${{ matrix.weights }}
 
@@ -1085,6 +1091,9 @@ jobs:
         run: npm run test:signed-in
         env:
           CI: true
+          # A test that passed only on its retry FAILS a pull request's run (e2e/flaky-reporter.mjs, 18 Dec 2026);
+          # main's push run only warns, so a flake found after a merge never holds back a release.
+          PW_FAIL_ON_FLAKY: ${{ github.event_name == 'pull_request' }}
 
       - name: Upload Playwright report on failure
         if: failure()

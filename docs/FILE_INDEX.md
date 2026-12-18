@@ -875,6 +875,7 @@ roster-app/
 │   ├── audit-deps-script.test.mjs ← `scripts/audit-functions-deps.sh`, run with a fake `npm`
 │   ├── server-identity.test.mjs ← a Playwright run never tests another checkout's server
 │   ├── runner-parity.test.mjs ← **an opt-in spec must not run in the behavioural lanes**
+│   ├── flaky-reporter.test.mjs ← a retry-only pass fails a PR's run
 │   ├── firebase-client.test.mjs ← the Firestore and Auth I/O layer through the real module against the recording fake SDK
 │   ├── auth-endpoints.test.mjs ← the account-and-credential handlers through the real code against fakes
 │   ├── account-lifecycle.test.mjs ← functions/account-lifecycle.js's pure rules at their edges
@@ -1032,7 +1033,7 @@ roster-app/
 │   ├── visual-baselines/   ← committed baseline PNGs for visual.spec.js
 │   ├── dev-server.mjs ← which static server a Playwright run talks to, and when reusing one is safe. Its header
 │   ├── server-identity.mjs ← that `globalSetup`: a reused server must prove it is this checkout's, or the run stops
-│   ├── flaky-reporter.mjs ← names each test that passed only on its CI retry, on the run's summary
+│   ├── flaky-reporter.mjs ← names each CI retry-only pass; fails a PR's run on one
 │   ├── touch-projects.js ← `TOUCH_PROJECTS`, in a file that imports nothing (its header says why)
 │   ├── helpers.js          ← shared spec helpers, the session seeders among them
 │   ├── satin-space.js      ← where a Satin screen has paper with nothing on it: every box padded past the guide or unbalanced, and every empty band over 30px. Used by satin-pages.spec.js and experiments/livery/states.spec.mjs
