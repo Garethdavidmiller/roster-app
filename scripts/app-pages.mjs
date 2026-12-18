@@ -142,9 +142,9 @@ export const REDIRECT_PAGES = Object.freeze([
 
 /**
  * Old addresses whose stub has gone, answered now by a 301 in firebase.json alone. The Pages mirror closed after
- * 17 December 2026 (it sends every device to moved.html), so a stub there redirected nobody; on Firebase Hosting a
- * file that exists is served BEFORE a redirect rule is read, so the 301 only took over once the file was deleted
- * (owner, 16 Dec 2026: remove them after the close). Bookmarks to them still land, with their #fragment and ?query.
+ * 17 December 2026 (it sends every device to moved.html), so a stub there redirected nobody, and they went (owner, 16 Dec
+ * 2026: remove them after the close). On Firebase Hosting the 301 always answered first — configured redirects come
+ * before static files in its order — so bookmarks there land as they did, with their #fragment and ?query.
  * @type {ReadonlyArray<{ file: string, to: string }>}
  */
 export const RETIRED_REDIRECTS = Object.freeze([

@@ -1011,14 +1011,14 @@ test('a legacy redirect page is a redirect, and points somewhere real', () => {
 });
 
 // A STUB THAT HAS GONE IS ANSWERED BY ITS 301 ALONE (18 Dec 2026). guide.html and fip.html were deleted the day after
-// the Pages mirror closed; on Firebase Hosting a file that exists is served before a redirect rule is read, so only
-// now does firebase.json's 301 answer them. Drop that rule, or bring a file back with the name, and an old bookmark
-// to the Staff Guide is a 404 — or a stub nobody holds to the rules above.
+// the Pages mirror closed, which was the only host whose visitors needed them (it serves no redirects). On Firebase
+// Hosting firebase.json's 301 answers them, as it always did. Drop that rule and an old bookmark to the Staff Guide is
+// a 404; bring a file back by the name and it is a stub nobody holds to the rules above.
 test('a retired redirect stub is gone, and firebase.json still sends its address on with a 301', () => {
     assert.ok(RETIRED_REDIRECTS.length > 0, 'premise: the retired addresses are declared');
     const rules = JSON.parse(read('./firebase.json')).hosting.redirects;
     for (const { file, to } of RETIRED_REDIRECTS) {
-        assert.ok(!existsSync(new URL(`./${file}`, REPO_ROOT_URL)), `${file} is back in the tree — a file is served before its 301 is read`);
+        assert.ok(!existsSync(new URL(`./${file}`, REPO_ROOT_URL)), `${file} is back in the tree — a stub no REDIRECT_PAGES entry holds to its rules`);
         assert.ok(!LEGACY_REDIRECTS.has(file), `${file} is both retired and a live stub`);
         const rule = rules.find((/** @type {any} */ r) => r.source === `/${file}`);
         assert.deepEqual(rule && { destination: rule.destination, type: rule.type }, { destination: to, type: 301 },

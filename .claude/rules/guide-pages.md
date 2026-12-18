@@ -60,8 +60,8 @@ paths:
   Do not add a `shared.css` import to any guide.
 - **The two OLD guide URLs are 301s alone** since 18 Dec 2026, the day after the Pages mirror closed (owner, 16 Dec
   2026): `guide.html` → `staff-guide.html`, `fip.html` → `fip-guide.html`, in `firebase.json`, which keeps a bookmark's
-  `#country` and `?from=`. Their stubs are deleted — on Firebase Hosting a file that exists is served before a redirect
-  rule is read — and `RETIRED_REDIRECTS` in `scripts/app-pages.mjs` names both, held by `page-contract-parity.test.mjs`
+  `#country` and `?from=`. Their stubs are deleted (they served only the mirror, which has no redirects), and
+  `RETIRED_REDIRECTS` in `scripts/app-pages.mjs` names both, held by `page-contract-parity.test.mjs`
   (no file by that name, the 301 kept, and the service worker's offline fallback to the guide). **A guide rename now
   needs only the Firebase redirect.** The stubs that remain (`links.html`, `overtime.html`) are `REDIRECT_PAGES`.
 - Guide pages use **no inline `<script>` or `onclick` handlers** — Firebase Hosting CSP
