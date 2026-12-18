@@ -552,6 +552,17 @@ describe('the sign-in card — a sign-in in flight belongs to the person it was 
         }
     });
 
+    test('a remembered grade nobody holds any more is not restored — the card starts at the grade', () => {
+        const real = teamMembers.filter(m => m.role === 'Other Staff');
+        for (const m of real) teamMembers.splice(teamMembers.indexOf(m), 1);
+        try {
+            store.set('myb_login_grade', 'Other Staff');   // saved when Other Staff still had a login
+            const card = mount();
+            assert.equal(card.grade.value, '', 'a grade the picker does not offer was restored');
+            assert.equal(card.name.disabled, true, 'an empty name list was offered');
+        } finally { teamMembers.push(...real); }
+    });
+
     // ── THE CALENDAR'S OWN CARD: a notice line, and no second way in ───────────────────────────────────
     // The line about the retired staff PIN that used to fill it went in the PIN's cleanup release (27 Nov
     // 2026); the line itself stays, for the callers that pass a notice, and a card with none says nothing.

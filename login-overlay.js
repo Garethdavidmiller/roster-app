@@ -264,7 +264,8 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
 
     // Only a grade somebody holds: a grade with nobody on it (Other Staff, until its first login is added) would
     // otherwise be offered and lead to an empty name list.
-    GRADE_ORDER.filter(g => getMembersForGrade(g).length > 0).forEach(g => gradeSelect.appendChild(new Option(g, g)));
+    const offeredGrades = GRADE_ORDER.filter(g => getMembersForGrade(g).length > 0);
+    offeredGrades.forEach(g => gradeSelect.appendChild(new Option(g, g)));
 
     // THE SIGN-IN CASCADE GOES THROUGH THE APP'S OWN PICKER (CLAUDE.md → "No native <select> POPUP").
     //
@@ -327,9 +328,10 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         : '';
     const namePreset = !!presetGrade;
 
-    // Restore last-used grade so returning users go straight to name → password.
+    // Restore last-used grade so returning users go straight to name → password — only one still offered: a grade
+    // emptied since (its last login removed) would restore a picker showing nothing over an empty name list.
     const savedGrade = lsGet(GRADE_KEY);
-    const gradeRestored = namePreset || !!(savedGrade && GRADE_ORDER.includes(savedGrade));
+    const gradeRestored = namePreset || !!(savedGrade && offeredGrades.includes(savedGrade));
     if (gradeRestored) {
         const grade = /** @type {string} */ (namePreset ? presetGrade : savedGrade);
         gradeSelect.value = grade;

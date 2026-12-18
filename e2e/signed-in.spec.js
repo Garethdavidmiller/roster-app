@@ -52,9 +52,8 @@
  *                         says it was sent, and the admin's queue holds it; nothing is reset.
  *  15. a new password    — Settings re-authenticates first, so a wrong current password is refused as
  *                         that; after the change the old password is refused and the new one signs in.
- *                         Beside it, a FIXME for an app defect it found: Settings opened while that
- *                         change's record is still queued on the device reads the record's pending
- *                         time as none, and says the member is still using their surname.
+ *                         Beside it, the defect it found (fixed v25.98): Settings opened while that
+ *                         change's record is still queued on the device says the password is set.
  *  16. two tabs          — a sign-out in one tab sends the other to its sign-in, with nobody's week
  *                         behind it, and neither tab writes as nobody (9, 21).
  *  17. a browser restart — a new browser from the old one's disk (local storage and IndexedDB, not
@@ -184,7 +183,7 @@ async function anotherPhone(browser, testInfo, storageState) {
 
 /**
  * Who the page's own Firebase SDK holds once its start-up has settled — the account's email, or
- * `(no email)` for the staff PIN's account, which has none — or null for nobody.
+ * `(no email)` for an account with none — or null for nobody.
  * @param {import('@playwright/test').Page} page
  */
 function sdkHolds(page) {
@@ -923,7 +922,8 @@ test('a new password from Settings: a wrong current one is refused for what it i
     const firstSet = await passwordSetAt();
 
     // Settings opened again later: the Password card says a password of their own is set. Later means
-    // after this device has heard the record land, not merely after it has landed (see the fixme below).
+    // after this device has heard the record land, not merely after it has landed (the next test opens it
+    // while the record is still on its way).
     expect(await page.evaluate(() => import('/firebase-client.js').then((m) => m.whenOwnWritesSent(20_000))),
         'this device still had saves waiting').toBe(true);
     await page.reload();
@@ -1015,9 +1015,6 @@ test('two tabs: signing out in one sends the other to its sign-in, and nothing i
 });
 
 test('a browser restart: a member\'s sign-in survives it', async ({ browser }, testInfo) => {
-    // (Until the staff PIN was retired, 23 Nov 2026, this first proved the PIN died with the browser
-    // on a station PC unlocked and reloaded once — the half CALENDAR_DATA.md 12 was about. A leftover
-    // PIN session is now signed out on arrival whatever survives: journey 6.)
     // A member's phone through a restart: their own sign-in is meant to last (60 days). What the
     // browser keeps on disk (local storage and IndexedDB, where a long-lived sign-in lives) comes back.
     const phone = await anotherPhone(browser, testInfo);

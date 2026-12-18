@@ -191,8 +191,8 @@ for (const [kind, code, locks] of /** @type {[string, string|undefined, boolean]
 
 // ── B1 NAMED-SESSION ENFORCEMENT ──────────────────────────────────────────────
 // These run with sign-in forced to fail (window.__E2E.failSignIn). They prove the per-page matrix:
-// admin/settings re-show the login overlay even though a valid LOCAL session was seeded;
-// operations/links redirect to admin; paycalc stays soft (calculator still renders). (They used to
+// admin, settings, operations and the Link Designer each show the in-place sign-in even though a valid
+// LOCAL session was seeded; paycalc stays soft (calculator still renders). (They used to
 // rewrite roster-data.js to force `ENFORCE_NAMED_SESSION` on; that switch was retired v24.34 and
 // enforcement is simply how every page behaves.)
 

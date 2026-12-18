@@ -255,8 +255,6 @@ describe('validateNewPassword', () => {
     });
 });
 
-// The rule behind "a reset signs other devices out" (Oct 2026 production review): it is only as
-// strong as its refusals, so every way it could wave a stale device through is pinned.
 // WHICH BOX THE CARET GOES BACK TO (sign-in check, 11 Nov 2026). Settings used to send it to Confirm
 // whenever the two boxes differed, so a too-short new password with Confirm still empty left the caret
 // in Confirm under a message about the NEW password. Tied to validateNewPassword's own messages, so a
@@ -339,6 +337,8 @@ describe('passwordChangeFailure — what a failed password change says, and wher
     });
 });
 
+// The rule behind "a reset signs other devices out" (Oct 2026 production review): it is only as
+// strong as its refusals, so every way it could wave a stale device through is pinned.
 describe('sessionPredatesReset', () => {
     test('never reset → never refused', () => {
         assert.equal(sessionPredatesReset(1000, 0), false);
@@ -404,7 +404,8 @@ describe('isRestThrottled', () => {
 // proposed setting it as typed. That would lock a member out: every sign-in, and Settings' re-authentication,
 // sends the typed value TRIMMED (`credentialCandidatesFor`). Trimmed on both sides, a pasted trailing space —
 // which the password manager keeps — reaches Firebase as the password that was set. One side changed alone
-// breaks it, so both halves are pinned here, together.
+// breaks it. The sending half is pinned here; the setting half is own-password.js's `changeOwnPassword`, the one
+// door every surface sets a password through, and firebase-client.test.mjs drives it ("stored trimmed").
 describe('a password is trimmed alike where it is set and where it is sent', () => {
     test('sign-in sends what a password manager fills, trimmed: the value the set paths stored', () => {
         assert.deepEqual(credentialCandidatesFor('G. Miller', 'Abcdefgh1 '), ['Abcdefgh1']);
@@ -416,14 +417,5 @@ describe('a password is trimmed alike where it is set and where it is sent', () 
             'a trailing space the store drops cannot make two passwords differ');
         assert.match(String(validateNewPassword('G. Miller', '        ', '        ')), /at least/,
             'a password of spaces is no password');
-    });
-
-    test('both set paths store the new password trimmed, as sign-in sends it', async () => {
-        const { readFileSync } = await import('node:fs');
-        for (const file of ['settings-password-card.js', 'password-force.js']) {
-            const src = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
-            assert.match(src, /const next\s+=\s+newEl\.value\.trim\(\);/,
-                `${file} stores the new password untrimmed, while sign-in trims what it sends: a pasted trailing space locks the member out`);
-        }
     });
 });

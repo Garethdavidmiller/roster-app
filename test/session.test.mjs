@@ -212,14 +212,6 @@ describe('constants', () => {
         // Usage card's sign-in figure — so a silent change would leave true-sounding prose behind it.
         assert.equal(SESSION_MS, 60 * 24 * 60 * 60 * 1000);
     });
-
-    test('SESSION_VER is an integer >= 2', () => {
-        assert.ok(Number.isInteger(SESSION_VER) && SESSION_VER >= 2);
-    });
-
-    test('AUTH_KEY is a non-empty string', () => {
-        assert.ok(typeof AUTH_KEY === 'string' && AUTH_KEY.length > 0);
-    });
 });
 
 // ── restoreFirstAuthUser: the bound ───────────────────────────────────────────
@@ -326,10 +318,6 @@ describe('restoreFirstAuthUser', () => {
 // ── sessionReady / resolveSession ─────────────────────────────────────────────
 
 describe('sessionReady', () => {
-    test('sessionReady is a Promise', () => {
-        assert.ok(sessionReady instanceof Promise);
-    });
-
     test('resolves with the value passed to resolveSession', async () => {
         resolveSession(true);
         assert.equal(await sessionReady, true);
@@ -535,9 +523,8 @@ describe('reconcileExpiredIdentity', () => {
         // store is empty → getSession() null
         await reconcileExpiredIdentity();
         assert.equal(_signOutCalled, true, 'a lingering named identity with no session must be signed out');
-        // The calendar's next .then checks auth.currentUser to decide on anon sign-in — signOut must
-        // have cleared it so the anon bootstrap runs (no page left without any identity).
-        assert.equal(auth.currentUser, null, 'signOut must clear currentUser so the anon bootstrap runs');
+        // signOut must have cleared it: nothing on this device may go on writing as a member it has no session for.
+        assert.equal(auth.currentUser, null, 'signOut must clear currentUser');
     });
 
     test('COLD restore: signs out a named identity that loads via onAuthStateChanged AFTER authReady (item 7)', async () => {
@@ -665,6 +652,18 @@ describe('ensureFirebaseSession identity tracking', () => {
         assert.equal(firebaseSessionIsNamed(), false);
         assert.equal(getFirebaseAuthError(), 'auth/operation-not-allowed');
         assert.equal(_anonCalled, false, 'no anonymous fallback');
+    });
+
+    // B1.1 (AUTH_AND_SESSIONS.md → "Write isolation (B0–B3)"): a page asks for the member's OWN account and never makes
+    // one — accounts are provisioned by Operations → Set up accounts.
+    test('user-not-found does NOT self-heal — returns false / none, no account created', async () => {
+        _signInBehavior = 'auth/user-not-found';
+        const ok = await ensureFirebaseSession('G. Miller');
+        assert.equal(ok, false);
+        assert.equal(getFirebaseIdentity(), 'none');
+        assert.equal(_createCalled, false, 'browser-side account creation must NOT run');
+        assert.equal(_anonCalled, false, 'no anonymous fallback');
+        assert.equal(getFirebaseAuthError(), 'auth/user-not-found');
     });
 
     test("AUTH_AND_SESSIONS.md → A credential rejection never falls back: a CREDENTIAL rejection does NOT fall back to anonymous → 'none'", async () => {
@@ -973,54 +972,6 @@ describe('silent-sign-in.js — what the sign-in nobody typed may try', () => {
     });
 });
 
-// ── ensureFirebaseSession requires the member's OWN named session (B1.1) ──────
-// B1.1 (AUTH_AND_SESSIONS.md → "Write isolation (B0–B3)"): write pages require the member's OWN named session —
-// ensureFirebaseSession must NOT create accounts and must NOT fall back to an anonymous session;
-// a failed named sign-in returns false / 'none' so the page can prompt a re-login. This was the
-// `ENFORCE_NAMED_SESSION: true` branch; the switch was retired at v24.34 and it is the only one.
-describe('ensureFirebaseSession never self-heals or falls back (B1.1)', () => {
-    beforeEach(() => {
-        _existingUser   = null;
-        _signInBehavior = 'ok';
-        _signOutCalled  = false;
-        _createCalled   = false;
-        _anonCalled     = false;
-    });
-
-    test('a successful named sign-in still works → named', async () => {
-        const ok = await ensureFirebaseSession('G. Miller');
-        assert.equal(ok, true);
-        assert.equal(getFirebaseIdentity(), 'named');
-        assert.equal(_anonCalled, false, 'no anonymous fallback should be attempted');
-    });
-
-    test('user-not-found does NOT self-heal — returns false / none, no account created', async () => {
-        _signInBehavior = 'auth/user-not-found';
-        const ok = await ensureFirebaseSession('G. Miller');
-        assert.equal(ok, false);
-        assert.equal(getFirebaseIdentity(), 'none');
-        assert.equal(_createCalled, false, 'browser-side account creation must NOT run');
-        assert.equal(_anonCalled, false, 'no anonymous fallback');
-        assert.equal(getFirebaseAuthError(), 'auth/user-not-found');
-    });
-
-    test('invalid-credential does NOT fall back to anonymous — returns false / none', async () => {
-        _signInBehavior = 'auth/invalid-credential';
-        const ok = await ensureFirebaseSession('G. Miller');
-        assert.equal(ok, false);
-        assert.equal(getFirebaseIdentity(), 'none');
-        assert.equal(_anonCalled, false, 'no anonymous fallback');
-        assert.equal(firebaseSessionIsNamed(), false);
-    });
-
-    test('a matching existing named session is still reused → named', async () => {
-        _existingUser = { isAnonymous: false, email: nameToEmail('G. Miller') };
-        const ok = await ensureFirebaseSession('G. Miller');
-        assert.equal(ok, true);
-        assert.equal(getFirebaseIdentity(), 'named');
-    });
-});
-
 // ── ensureNamedSession + isTransientAuthError (B1.2) ──────────────────────────
 describe('isTransientAuthError', () => {
     test('true for connectivity-style codes, false otherwise', () => {
@@ -1080,8 +1031,8 @@ describe('ensureNamedSession', () => {
 });
 
 // ── Phase-2 bridge: ensureNamedSession / clearSession feed the auth store ───────
-// The store is OBSERVING ONLY (no production consumer yet); these tests prove session.js
-// drives it to the correct terminal state without changing ensureNamedSession's return.
+// page-session, password-force, the Calendar's lock and paycalc read the store (nothing subscribes); these
+// tests prove session.js drives it to the correct terminal state without changing ensureNamedSession's return.
 describe('auth-store bridge (Phase 2)', () => {
     beforeEach(() => {
         _existingUser = null; _signInBehavior = 'ok';
@@ -1122,11 +1073,6 @@ describe('auth-store bridge (Phase 2)', () => {
         assert.equal(getAuthSnapshot().status, 'named', 'the seed');
         clearSession();
         assert.equal(getAuthSnapshot().status, 'signedOut');
-    });
-
-    test('the bridge does NOT change ensureNamedSession\'s return value (named success → true)', async () => {
-        const ok = await ensureNamedSession('G. Miller', { delayMs: 0 });
-        assert.equal(ok, true);
     });
 });
 

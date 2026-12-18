@@ -36,7 +36,11 @@ import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // v
         set(v) {
             const want = String(v);
             let found = false;
-            for (const o of this.options) { const pick = !found && o.value === want; o.toggleAttribute('selected', pick); found ||= pick; }
+            for (const o of /** @type {HTMLOptionElement[]} */ ([...this.options])) {
+                const pick = !found && o.value === want;
+                o.toggleAttribute('selected', pick);
+                if (pick) found = true;
+            }
         },
     });
     const elementProto = Object.getPrototypeOf(Object.getPrototypeOf(proto('button')));   // HTMLElement

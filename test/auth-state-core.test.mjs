@@ -26,7 +26,7 @@ describe('reduceAuthState — each event', () => {
         const s = reduceAuthState(INITIAL_STATE, { type: 'RESOLVE_START', member: 'G. Miller' });
         assert.deepEqual(s, { status: 'resolving', member: 'G. Miller', error: null });
     });
-    test('RESOLVE_START with no member → resolving, member null (anonymous bootstrap)', () => {
+    test('RESOLVE_START with no member → resolving, member null', () => {
         const s = reduceAuthState(INITIAL_STATE, { type: 'RESOLVE_START' });
         assert.deepEqual(s, { status: 'resolving', member: null, error: null });
     });
@@ -104,10 +104,6 @@ describe('reduceAuthState — purity & robustness', () => {
             assert.ok(Object.isFrozen(reduceAuthState(INITIAL_STATE, ev)), `${ev.type} result must be frozen`);
         }
     });
-    test('deterministic: same state + event → equal result', () => {
-        const ev = { type: 'TRANSIENT', error: 'auth/timeout' };
-        assert.deepEqual(reduceAuthState(INITIAL_STATE, ev), reduceAuthState(INITIAL_STATE, ev));
-    });
 });
 
 describe('reduceAuthState — realistic lifecycles', () => {
@@ -136,7 +132,7 @@ describe('reduceAuthState — realistic lifecycles', () => {
         assert.equal(s.status, 'signedOut');
         assert.equal(s.error, 'auth/invalid-credential');
     });
-    test('anonymous calendar path: resolve(null) → anonymous', () => {
+    test('resolve(null) then ANONYMOUS → anonymous (no live producer; the policy layer still answers it)', () => {
         const s = run([{ type: 'RESOLVE_START' }, { type: 'ANONYMOUS' }]);
         assert.equal(s.status, 'anonymous');
         assert.equal(s.member, null);

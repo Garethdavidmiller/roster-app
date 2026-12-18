@@ -109,8 +109,8 @@ test('each app page\'s declared stylesheet, coordinator and boot shim are real a
 
 test('the page list itself is not empty or accidentally filtered to nothing', () => {
     // Guard the guard: every assertion below is "X contains Y", all of which pass vacuously over an
-    // empty list. The six app pages are calendar, admin, paycalc, operations, settings, links —
-    // plus overtime.
+    // empty list. The app pages are scripts/app-pages.mjs's (nine today); fewer than six means the list
+    // was filtered by mistake.
     assert.ok(APP_PAGES.length >= 6, `expected at least six app pages, found ${APP_PAGES.join(', ') || 'none'}`);
     assert.ok(APP_PAGES.includes('index.html'), 'the calendar must be in the list');
 });
@@ -379,9 +379,7 @@ test('every app page and its assets are registered in the service worker', () =>
 test('every app page has an auth-policy entry, so none falls back to the fail-closed default', () => {
     // `requirePage` fails closed on an unknown page name — safe, but it means a missing entry looks
     // like "admin required" rather than like a mistake, and the page is simply unreachable.
-    const policy = read('./auth-policy.js');
-    const pageIds = APP_PAGES.map(pageIdOf);
-    const missing = pageIds.filter(id => !new RegExp(`^\\s{4}${id}:\\s*\\{`, 'm').test(policy));
+    const missing = APP_PAGES.map(pageIdOf).filter(id => !Object.hasOwn(PAGE_POLICIES, id));
     assert.deepEqual(missing, [], 'page ids with no PAGE_POLICIES entry');
 });
 
@@ -419,7 +417,7 @@ function sessionStepSource() {
 // ── The after-auth wiring: the calls whose failure is INVISIBLE ────────────────────────────────
 //
 // Three writers run once per page from its coordinator, and all three are fire-and-forget writes to
-// Firestore collections whose rules require `request.auth != null`. Called before an identity
+// Firestore collections whose rules ask for a claim (AUTH_AND_SESSIONS.md 9). Called before an identity
 // exists, every write is silently rejected — so the ERROR LOG LOOKS HEALTHY BECAUSE IT IS BROKEN,
 // the Usage card simply under-reports, and the latency samples thin out. None of those failures
 // raises anything, appears in the UI, or turns a test red. CLAUDE.md gives `initErrorReporter` its
@@ -613,7 +611,7 @@ test('no page asks for the staff PIN or keeps a PIN viewer — it is retired (ow
 // ── TRAINS SIGNS A LEFTOVER PIN SESSION OUT BEFORE ITS SIGN-IN (owner, 23 Nov 2026) ──────────────────────
 // Until the retirement a browser with no member was asked `holdsStaffPin` here and kept a PIN session. Now
 // the teardown runs as the page starts and the start-up's `beforeCard` WAITS for it — within a budget — so the
-// sign-in is offered only after it, and its card says the PIN is retired once the teardown has signed one out.
+// sign-in is offered only after it.
 // That the card waits for a promise `beforeCard` returns is page-start.test.mjs's.
 test('Trains: the signed-out branch tears a leftover PIN session down, then offers the sign-in', () => {
     const code = codeOf('trains-app.js');
@@ -1124,7 +1122,7 @@ test('a page that warns on unload also asks before a drawer or About-panel link 
 });
 
 test('every page with a named sign-in follows it with guardNamedSession', () => {
-    // The Calendar (the staff PIN) and the Pay Calculator (a SOFT policy that never asks for a login)
+    // The Calendar (its own access gate, calendar-access.js) and the Pay Calculator (a SOFT policy that never asks for a login)
     // are the two deliberate exceptions — their own headers say why. Everybody else re-asks for a
     // sign-in when their own session cannot be confirmed AND when it goes later.
     const EXEMPT = new Set(['calendar-app.js', 'paycalc-app.js']);

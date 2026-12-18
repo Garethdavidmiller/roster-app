@@ -38,9 +38,8 @@
  *    exactly the shape the audit warned about: B4's whole point is that the ROSTER comes from the
  *    server and not the request body, and that is a property of the wiring, not of either helper.
  *
- * `getSignInStats` is deliberately not here yet: it is a read, it returns four integers and no
- * identity, and its aggregation is already pinned by `summariseSignIns`. It is the next one to do
- * if this file grows again, not the one to do first.
+ * `getSignInStats`, a read of four integers and no identity, is driven here too (its own block, at the
+ * end), for the wiring `summariseSignIns`'s pure test cannot see.
  *
  * Every test drives the REAL handler against a fake Firestore, a fake Auth and a recording push
  * transport, so what it asserts is what production would send — and every fake RECORDS rather than
@@ -1860,29 +1859,6 @@ describe('setupRosterAuth releases the push records of leavers already disabled'
 // 500 as well. The status code is identical either way and proves nothing by itself. What separates
 // a deliberate refusal from an unhandled crash is the NAMED message — which is the line the admin
 // reads and acts on — so that is the assertion that fails under mutation, and both were checked.
-// TWO NAMES, ONE LOGIN (sign-in check, 11 Nov 2026). setCustomUserClaims REPLACES every claim, so a
-// second roster entry deriving the same address as the first would re-stamp that account under the
-// second name — an admin could silently lose admin. The guard keeps the first and reports the second;
-// deleting it left this file green.
-describe('setupRosterAuth refuses a second roster entry that derives the same login', () => {
-    test('the first keeps its account and claims; the second is reported, and touches nothing', async () => {
-        const twin = 'L. SPRINGER';   // derives l.springer@…, the same address as MEMBER
-        assert.equal(emailFor(twin), emailFor(MEMBER), 'fixture check: the two names collide');
-        const { eps, authOps } = build({ rosterJson: {
-            activeMembers: [ADMIN, MEMBER, twin, MANAGER],
-            roles: { admin: [ADMIN], manager: [MANAGER], designer: [] },
-        } });
-        const out = await call(eps.setupRosterAuth, asAdmin({}));
-        assert.equal(out.code, 200, JSON.stringify(out.body));
-        assert.ok(out.body.failed.some((f) => f.startsWith(`${twin} (duplicate login ${emailFor(MEMBER)}`)),
-            `the duplicate is reported: ${JSON.stringify(out.body.failed)}`);
-        const stamps = authOps.filter((o) => o.op === 'setCustomUserClaims' && o.uid === uidFor(MEMBER));
-        assert.equal(stamps.length, 1, 'the shared account is stamped once');
-        assert.equal(stamps[0].claims.name, MEMBER, 'and under the FIRST name');
-        assert.ok(!JSON.stringify(authOps).includes(twin), 'nothing was created, changed or stamped as the second name');
-    });
-});
-
 describe('setupRosterAuth refuses a server roster it cannot trust', () => {
     /** A healthy fixture, so each broken one below differs in exactly ONE field. */
     const HEALTHY = {
@@ -1945,6 +1921,29 @@ describe('setupRosterAuth refuses a server roster it cannot trust', () => {
         assert.equal(claims.length, 3, 'all three fixture members were provisioned');
         assert.deepEqual(claims.find((c) => c.uid === uidFor(ADMIN)).claims,
             { admin: true, name: ADMIN, member: ADMIN }, 'from the INJECTED roster, not the real one');
+    });
+});
+
+// TWO NAMES, ONE LOGIN (sign-in check, 11 Nov 2026). setCustomUserClaims REPLACES every claim, so a
+// second roster entry deriving the same address as the first would re-stamp that account under the
+// second name — an admin could silently lose admin. The guard keeps the first and reports the second;
+// deleting it left this file green.
+describe('setupRosterAuth refuses a second roster entry that derives the same login', () => {
+    test('the first keeps its account and claims; the second is reported, and touches nothing', async () => {
+        const twin = 'L. SPRINGER';   // derives l.springer@…, the same address as MEMBER
+        assert.equal(emailFor(twin), emailFor(MEMBER), 'fixture check: the two names collide');
+        const { eps, authOps } = build({ rosterJson: {
+            activeMembers: [ADMIN, MEMBER, twin, MANAGER],
+            roles: { admin: [ADMIN], manager: [MANAGER], designer: [] },
+        } });
+        const out = await call(eps.setupRosterAuth, asAdmin({}));
+        assert.equal(out.code, 200, JSON.stringify(out.body));
+        assert.ok(out.body.failed.some((f) => f.startsWith(`${twin} (duplicate login ${emailFor(MEMBER)}`)),
+            `the duplicate is reported: ${JSON.stringify(out.body.failed)}`);
+        const stamps = authOps.filter((o) => o.op === 'setCustomUserClaims' && o.uid === uidFor(MEMBER));
+        assert.equal(stamps.length, 1, 'the shared account is stamped once');
+        assert.equal(stamps[0].claims.name, MEMBER, 'and under the FIRST name');
+        assert.ok(!JSON.stringify(authOps).includes(twin), 'nothing was created, changed or stamped as the second name');
     });
 });
 
@@ -2136,9 +2135,8 @@ describe('getAccountSetupGaps — the provisioning audit', () => {
 // ── getSignInStats ──────────────────────────────────────────────────────────────────────────────
 
 /**
- * The exact sign-in count, driven for real — the last Auth handler with no handler-level test
- * (KNOWN_LIMITATIONS → "Test coverage gaps"). It was left last deliberately: it is
- * a read, it returns four integers, and `summariseSignIns` pins its arithmetic next door. What the
+ * The exact sign-in count, driven for real. It was left until last deliberately: it is a read, it returns
+ * four integers, and `summariseSignIns` pins its arithmetic next door. What the
  * pure test cannot see is the WIRING, and every property below is a property of the wiring:
  *
  *   · the population is the SERVER roster minus its admins — an allowlist the handler builds — so an

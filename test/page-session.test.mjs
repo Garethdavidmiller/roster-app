@@ -163,8 +163,8 @@ describe('guardNamedSession', () => {
     });
 
     test('a confirmed session is watched, and its LATER loss runs the same sign-in', async () => {
-        await ps.guardNamedSession({ page: 'overtime', pageLabel: 'Overtime', member: 'A. Member', established: true });
-        assert.deepEqual(log, ['requirePage:overtime', 'watch']);
+        await ps.guardNamedSession({ page: 'settings', pageLabel: 'Settings', member: 'A. Member', established: true });
+        assert.deepEqual(log, ['requirePage:settings', 'watch']);
         assert.equal(watchArgs.uid, 'u1');
         currentUser = null;
         assert.equal(watchArgs.stillLost(), true, 'no Firebase user, and the page still belongs to this member');
@@ -174,7 +174,7 @@ describe('guardNamedSession', () => {
         log = [];
         watchArgs.onLost();
         await settle();
-        assert.deepEqual(log, ['releasePush', 'clearSession', 'resetNavPanel', 'login:Overtime'],
+        assert.deepEqual(log, ['releasePush', 'clearSession', 'resetNavPanel', 'login:Settings'],
             'an identity lost mid-visit releases this device\'s push record too (audit A1)');
     });
 
@@ -639,7 +639,7 @@ describe('back/forward cache', () => {
             assert.deepEqual(log, ['reload'], 'a colleague signed in elsewhere: this tab would write on their token');
             log = [];
             change(null, 'B. Member');
-            assert.deepEqual(log, ['reload'], 'a signed-out (or PIN) tab follows a sign-in elsewhere');
+            assert.deepEqual(log, ['reload'], 'a signed-out tab follows a sign-in elsewhere');
         });
     });
 
@@ -779,7 +779,6 @@ describe('leaving by a drawer or About-panel link (askBeforeLeavingByDrawer)', (
     });
 });
 
-// ── KEEPING UNSAVED WORK WHEN THE PAGE IS HIDDEN (iPhone audit, Nov 2026) ───────────────────────
 // ── LEAVING BY ONE CONTROL (review, 15 Nov 2026) ─────────────────────────────────────────────────
 // The Operations header logo was the one way off that page that did not ask: a phone never shows
 // the browser's own question, so a tap discarded a leave sheet's answers without a word.
@@ -838,6 +837,7 @@ describe('leaving by one control (leaveAfterAsking) — the Operations header lo
     });
 });
 
+// ── KEEPING UNSAVED WORK WHEN THE PAGE IS HIDDEN (iPhone audit, Nov 2026) ───────────────────────
 describe('keepDraftWhenHidden — the trigger for unsaved-draft.js', () => {
     const slot = { keep: () => log.push('keep'), forget: () => log.push('forget') };
 

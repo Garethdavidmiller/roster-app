@@ -173,10 +173,10 @@ describe('surname derivation — browser ↔ functions parity', () => {
 // authenticates against `y@myb-roster.local` — an account that does not exist, for a member who is
 // simply locked out, with "Set up accounts" reporting success.
 //
-// The two implementations are already written DIFFERENTLY, which is what makes this worth pinning
-// rather than assuming: the browser delegates its surname to `normaliseSurname`, the functions copy
-// inlines the same expression. They agree today on all 51 real names and on accents, apostrophes,
-// hyphens, particles and doubled spaces — so this is a drift guard, not a bug report.
+// The two implementations are separate copies, which is what makes this worth pinning rather than
+// assuming: each side goes through its own one surname core (the browser's `normaliseSurname`, the
+// functions' `surnameCore`). They agree today on every real name and on accents, apostrophes, hyphens,
+// particles and doubled spaces — so this is a drift guard, not a bug report.
 describe('nameToEmail parity across the browser / functions boundary', () => {
     const { nameToEmail: fnEmail } = require('./functions/roster-parse-helpers.js');
 

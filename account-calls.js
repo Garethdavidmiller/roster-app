@@ -93,7 +93,9 @@ export function buildAccountCalls({ auth }) {
         const user = auth.currentUser;
         if (!user) throw new Error('Not signed in');
         const { token } = await user.getIdTokenResult(/* forceRefresh */ true);
-        // A READ, so a timeout may say plainly that it failed. 65s clears the 60s server ceiling.
+        // A READ, so a timeout may say plainly that it failed: no try here, because fetchWithTimeout already gives a
+        // body cut off by the deadline its timeout code (the siblings catch only to reword it). 65s clears the 60s
+        // server ceiling.
         const r = await fetchWithTimeout(ACCOUNT_GAPS_URL, {
             method:  'GET',
             headers: { 'Authorization': `Bearer ${token}` },

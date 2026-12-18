@@ -133,7 +133,7 @@ describe('elevatedClaimsLost — what a re-stamp takes away', () => {
 // ── LEAVERS ALREADY DISABLED (audit D2) ─────────────────────────────────────────────────────────
 //
 // Too narrow, and a leaver's phone goes on receiving every broadcast. Too wide is worse: a current
-// member's records deleted silences their phone, and the shared PIN account's silences the station.
+// member's records deleted silences their phone.
 describe('disabledLeaverUids — the leavers the sweep has already disabled', () => {
     const active = new Set(['a.member@myb-roster.local']);
 

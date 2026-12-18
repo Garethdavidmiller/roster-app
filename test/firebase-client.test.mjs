@@ -313,6 +313,14 @@ describe('changing your own password, with the stamp left to finish on its own',
         assert.deepEqual(writes('passwordStatus/').map((w) => w.data), [{ passwordSetAt: SERVER_TS }]);
     });
 
+    // Sign-in sends what was typed TRIMMED (credentialCandidatesFor), so the one door every surface sets a password
+    // through stores it trimmed too: a pasted trailing space kept would be a password nobody could ever send.
+    test('the new password is stored trimmed, as sign-in will send it', async () => {
+        signIn({ uid: 'uid_springer' });
+        await fc.changeOwnPassword(MEMBER, ' Abcdefgh1 ');
+        assert.deepEqual(state.authOps.find((o) => o.op === 'updatePassword'), { op: 'updatePassword', uid: 'uid_springer', pw: 'Abcdefgh1' });
+    });
+
     test('a stamp that fails settles false — it never rejects, because the password changed', async () => {
         signIn();
         state.failNext.set('passwordStatus/', 'unavailable');

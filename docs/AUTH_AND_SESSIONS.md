@@ -262,8 +262,9 @@ fallback has since gone altogether (v24.34, invariant 9); rollback is reverting 
 
 With email-enumeration protection a failure arrives as `auth/invalid-credential`, indistinguishable
 from "no account", so one message covers both and promises neither a reset nor set-up — "ask the
-admin" (`login-overlay.js` holds the words). `auth/too-many-requests` has its own message and is never
-retried; the client's three-strikes, 30-second lockout counts returned failures only. **The hint is
+admin" (`login-core.js` holds the words). `auth/too-many-requests` has its own message and is never
+retried; the client's three-strikes, 30-second lockout counts wrong-password answers only — never a rate
+limit, a timeout or a lost connection. **The hint is
 static**: a per-member hint would need a Firestore read on the sign-in path, which the login freeze
 forbids.
 
