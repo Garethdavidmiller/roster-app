@@ -13,29 +13,14 @@
  */
 
 import { trainRoute } from './trains-routes.js';
-import { escapeHtml as esc, isBankHoliday } from './roster-data.js';
+import { escapeHtml as esc } from './roster-data.js';
 import { JOURNEY_PLANNER_URL, dateWords, serviceMinutes, viaWords, railwayToday } from './trains-change.js';
-import { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, BANK_HOLIDAYS } from './trains-data.js';
+import { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from './trains-data.js';
 import { questionText, parseQuestion, NAMED_DAYS, DATE_TYPED } from './trains-question.js';
 import { isoDate, dayWord, christmasTrain } from './trains-journey.js';
+import { holidayOf, referenceOf } from './trains-service-day.js';
 import { DAY_NAMES, renderFurtherChanges, wholeNameHtml } from './trains-render.js';
 import { townStations } from './trains-station-search.js';
-
-/**
- * The day a date is when the books hold an ordinary day's trains for it that may not run: 'Christmas Day',
- * 'Boxing Day', 'New Year’s Day', a bank holiday the timetable data names (`BANK_HOLIDAYS`), or a SUBSTITUTE bank
- * holiday in the Christmas weeks, else null (`renderJourney`'s header). The substitutes come from the roster's own
- * bank-holiday list (`isBankHoliday`, roster-data.js): when Boxing Day 2026 fell on a Saturday its bank holiday was
- * Monday 28 December, and that Monday's answer had read as an ordinary Monday's "Scheduled" trains.
- * @param {Date} date @returns {string|null}
- */
-export const holidayOf = (date) => date.getMonth() === 11 && date.getDate() === 25 ? 'Christmas Day'
-    : date.getMonth() === 11 && date.getDate() === 26 ? 'Boxing Day'
-    : date.getMonth() === 0 && date.getDate() === 1 ? 'New Year’s Day'
-    : /** @type {Record<string, string>} */ (BANK_HOLIDAYS)[isoDate(date)]
-        ?? (date.getMonth() === 11 && date.getDate() > 26 && isBankHoliday(date) ? 'the Christmas bank holiday'
-        : date.getMonth() === 0 && date.getDate() <= 4 && isBankHoliday(date) ? 'the New Year bank holiday'
-        : null);
 
 /** What Find a train says of Christmas Day, when no Chiltern train runs (owner, 28 Nov 2026; `renderJourney`). */
 export const NO_TRAINS_CHRISTMAS = 'No Chiltern trains run on Christmas Day.';
@@ -76,11 +61,13 @@ export const CHRISTMAS_ANSWER = `<p class="tr-answer"><strong>${NO_TRAINS_CHRIST
 
 /**
  * On Boxing Day or a bank holiday the books hold an ordinary day's trains, so the answer says so first; '' on any other
- * date, and on Christmas Day, which has its own answer (`CHRISTMAS_ANSWER`).
- * @param {Date} date
+ * date, and on Christmas Day, which has its own answer (`CHRISTMAS_ANSWER`). `day` is the holiday the trains shown stand
+ * in for (`referenceOf`, trains-service-day.js) where it is not the railway day's own: the 00:01 filed under Thursday
+ * that leaves on Good Friday is "Good Friday's trains are not on this page — these are an ordinary Thursday's".
+ * @param {Date} date  the railway day the trains are filed under
+ * @param {string|null} [day]
  */
-export const holidayNote = (date) => {
-    const day = holidayOf(date);
+export const holidayNote = (date, day = holidayOf(date)) => {
     if (!day || day === 'Christmas Day') return '';
     const named = day.charAt(0).toUpperCase() + day.slice(1);
     return String(html`<p class="card-explainer tr-lead tr-jr-holiday"><strong>${named}’s trains are not on this page — these are an ordinary ${
@@ -234,9 +221,16 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
     const on = (/** @type {Date} */ d) => dateWords(isoDate(d), 0, { weekday: true }) + (far(d) ? ` ${d.getFullYear()}` : '');
     /** A station's name kept whole on its line (`wholeNameHtml`). @param {string} n */
     const whole = (n) => safe(wholeNameHtml(n));
-    // 25 and 26 December: no "Scheduled", and what the trains are, first (the header).
+    // A holiday: no "Scheduled", and what the trains are, first (the header). WHICH holiday is the shared decision about
+    // the trains this answer shows (`referenceOf`, trains-service-day.js) — the day they are filed under, or the day one
+    // of them leaves on: the 00:01 asked for at midnight on Good Friday is Thursday's, and was given as "Scheduled" with
+    // no word of Good Friday while Next out called it a reference time (an outside review of v29.65, 17 Dec 2026).
+    // The asked day's trains are all of them (`j.trains`); a next day shows only its first.
+    /** @param {import('./trains-journey.js').JourneyDay} day @returns {string|null} */
+    const refOf = (day) => holidayOf(day.date)
+        ?? (day === j ? j.trains : day.trains.slice(0, 1)).map(t => referenceOf(day.date, t.dep)).find(Boolean) ?? null;
     const meta = (/** @type {import('./trains-journey.js').JourneyDay} */ day) => cat(html`<p class="tr-jr-meta"><span>${on(day.date)}</span>`,
-        html`<span>${day.timetable.label}</span>${holidayOf(day.date) ? '' : safe('<span class="tr-jr-sched">Scheduled</span>')}</p>${safe(holidayNote(day.date))}`);
+        html`<span>${day.timetable.label}</span>${refOf(day) ? '' : safe('<span class="tr-jr-sched">Scheduled</span>')}</p>${safe(holidayNote(day.date, refOf(day)))}`);
     /** One train: its time and end, its route, when it gets there, and its stops on tap. */
     const train = (/** @type {import('./trains-journey.js').Departure} */ t, /** @type {boolean} */ via,
         /** @type {import('./trains-journey.js').Departure|null} */ first) => {
@@ -270,7 +264,7 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
         ? html`<div class="tr-picks tr-jr-others"><p class="tr-picks-label">Or did you mean</p>${others.map(c =>
             html`<button type="button" class="tr-pick" data-journey="${c}">${stations[c] ?? c}</button>`)}</div>`
         : '';
-    const sched = (/** @type {import('./trains-journey.js').JourneyDay} */ day) => holidayOf(day.date) ? ''
+    const sched = (/** @type {import('./trains-journey.js').JourneyDay} */ day) => refOf(day) ? ''
         : html`<p class="card-explainer tr-note">Scheduled means Chiltern’s published time, not live running: on the day a train can still be late or cancelled.</p>`;
     // The overview's own Christmas line (`renderFurtherChanges`), under the date it is about — said once.
     const festive = (/** @type {import('./trains-journey.js').JourneyDay|null} */ day) => day?.timetable.festive

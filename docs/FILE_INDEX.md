@@ -479,6 +479,7 @@ roster-app/
 ├── trains-question.js      ← PURE: the line typed into Find a train, read — station, direction, time and what it means; asks when unclear. Tested by trains-questions.test.mjs and trains-questions-generated.test.mjs
 ├── trains-tips.js          ← CARD_TIPS for trains.html's `?` panels, with the page's caveats and sources
 ├── trains-next.js          ← PURE: "Next out" — the next trains to leave Marylebone from the clock, by the page's own rules (railway day, the timetable a date runs on, Christmas, the books' end). Tested by trains-next.test.mjs
+├── trains-service-day.js   ← PURE: what a timetabled departure IS, decided once for every Trains card: a holiday, the date it leaves on, whether its time is only a reference
 ├── trains-next-card.js     ← draws Next out, the first card on trains.html: timetabled times, live running handed to Realtime Trains. Proven by e2e/trains.spec.js and trains-next-card.test.mjs
 ├── newlink.html            ← the new link page: the three shortlisted proposals for the new CEA link (from January 2027), presented evenly, and the pack. Signed-in only
 ├── newlink.css             ← CSS for newlink.html
@@ -1467,9 +1468,10 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `trains-next-card.js` — `renderNext`
 - `trains-next.js` — `NEXT_COUNT` · `nextOut` · `countdownWords`
 - `trains-question.js` — `NAMED_DAYS` · `DATE_TYPED` · `parseQuestion` · `questionText` · `findStation`
-- `trains-render-journey.js` — `holidayOf` · `NO_TRAINS_CHRISTMAS` · `BOXING_DAY_LINE` · `CHRISTMAS_ANSWER` · `holidayNote` · `DAY_WORDS` · `unreadNote` · `timeHint` · `MARYLEBONE_HINT` · `JOURNEY_HINT` · `journeyHint` · `renderJourney` · `renderChoice` · `renderWhichStation` · `renderNoStation`
+- `trains-render-journey.js` — `NO_TRAINS_CHRISTMAS` · `BOXING_DAY_LINE` · `CHRISTMAS_ANSWER` · `holidayNote` · `DAY_WORDS` · `unreadNote` · `timeHint` · `MARYLEBONE_HINT` · `JOURNEY_HINT` · `journeyHint` · `renderJourney` · `renderChoice` · `renderWhichStation` · `renderNoStation`
 - `trains-render.js` — `DAY_NAMES` · `wholeNameHtml` · `wholeNamesHtml` · `DAYTIME` · `changesTitle` · `HEADLINES_SHOWN` · `partialStopsNote` · `leadWords` · `renderFurtherChanges` · `signInAbout` · `chipWordsHtml` · `renderHeadlines` · `endWords` · `renderStation` · `renderGrid` · `renderTotals` · `renderPicks` · `renderLookup` · `renderLastTrains`
 - `trains-routes.js` — `ROUTES` · `trainRoute` · `stationRoutes` · `routeTag` · `routesAt` · `routeTagsHtml`
+- `trains-service-day.js` — `holidayOf` · `departsOn` · `referenceOf`
 - `trains-station-search.js` — `busiestStations` · `nameWords` · `matchStations` · `townStations` · `searchOrder`
 - `trains-stations.js` — `boardingTime` · `parseStops` · `stopsKnown` · `callsOf` · `lineOf` · `callingAt` · `endingAt` · `knowableWithoutStops` · `decemberKnown` · `summarise` · `stationView` · `stationTrains` · `stopChanges` · `stationBands` · `stoppingGrid` · `orderStations` · `pairColumns` · `lastTrains`
 - `trains-status.js` — `sayLookup` · `lookupLine` · `announce` · `statusLine` · `matchesLine`

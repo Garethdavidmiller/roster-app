@@ -2795,9 +2795,8 @@ test.describe('trains — Next out, and the page as the timetable', () => {
     const expected = async (at, count) => {
         const { nextOut } = await import('../trains-next.js');
         const { londonNow } = await import('../trains-change.js');
-        const { holidayOf } = await import('../trains-render-journey.js');
         const { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } = await import('../trains-data.js');
-        const r = nextOut(londonNow(new Date(at)), { timetables: TIMETABLES, dates: { change: CHANGE_DATE, festiveUntil: FURTHER_CHANGES_UNTIL, validUntil: DEC_VALID_UNTIL }, count, holidayOf });
+        const r = nextOut(londonNow(new Date(at)), { timetables: TIMETABLES, dates: { change: CHANGE_DATE, festiveUntil: FURTHER_CHANGES_UNTIL, validUntil: DEC_VALID_UNTIL }, count });
         return r.trains.map(t => `${t.dep} ${STATIONS[t.to]}`);
     };
 

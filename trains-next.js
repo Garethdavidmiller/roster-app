@@ -11,22 +11,23 @@
  *     nothing once both have ended (`DEC_VALID_UNTIL`) — an ended timetable's times are never offered as the next trains;
  *   · that date's trains only (`rowsOn`): a Monday never lists a Tuesday-to-Thursday train;
  *   · no train on Christmas Day (`christmasTrain`), and Christmas Eve's after-midnight trains with it;
- *   · a holiday's own trains are not in the books (`holidayOf`, trains-render-journey.js): TODAY's list still shows
+ *   · a holiday's own trains are not in the books (`holidayOf`, trains-service-day.js): TODAY's list still shows
  *     the ordinary day's, under the page's usual note, but the list never ROLLS ON into a holiday, where it would
  *     present an ordinary day's times as that day's.
  * When the day's trains run out the list carries on into the next railway day, each of those marked with its day
  * ("Tomorrow", or the date), so a late turn sees the morning's first trains rather than an empty card.
  *
- * ── TWO DATES, ONE ANSWER: IS THIS A COUNTDOWN OR A REFERENCE? (an outside review of v29.64, 17 Dec 2026) ──
- * Which trains to list is the RAILWAY day's; what day it IS, to the colleague reading the clock, is the CALENDAR day's.
- * Between midnight and 03:00 the two differ, and each way round was wrong: at 00:00 on New Year's Day the card counted
- * down "in 1 min" to the evening before's last trains and, under them, said New Year's Day's trains were not on the page;
- * at 00:00 on 2 January it still called the day New Year's Day. So `nextOut` answers once, for the card, in `reference`:
- * the holiday the railway day's times only stand in for — the railway day's own, else the calendar day's — and the card
- * counts down to no train of today's while it is set. Christmas Day is never one: it lists no trains at all.
+ * ── EACH TRAIN CARRIES THE SHARED DECISION (outside reviews of v29.64 and v29.65, 17 Dec 2026) ──
+ * Whether a train's time is a countdown or only a reference is decided per TRAIN, by the rule every card on the page
+ * uses (`referenceOf`, trains-service-day.js): the railway day it is filed under, or the date it actually leaves on, is a
+ * holiday. Decided per card from the clock instead, the same 00:01 to Oxford was "in 2 min" at 23:59 on New Year's Eve
+ * and "Usual" a minute later, and Find a train disagreed with both. Each train also carries the kind of day it is filed
+ * under (`kind`) and that day's own holiday (`filed`), so the card's clock line describes the trains it SHOWS — at 00:11
+ * on 2 January, after New Year's Day's last train, Saturday's, not "New Year's Day's late trains".
  */
 import { railwayToday, serviceMinutes } from './trains-change.js';
 import { addDays, christmasTrain, dayKindOf, dayWord, isoDate, rowsOn, timetableOn } from './trains-journey.js';
+import { holidayOf, referenceOf } from './trains-service-day.js';
 import { DAY_NAMES, formatClock, formatDayMonth } from './date-format.js';
 import { parseStops } from './trains-stations.js';
 import { trainRoute } from './trains-routes.js';
@@ -52,22 +53,22 @@ const DAYS_LOOKED_AHEAD = 3;
  * @property {string} date  the railway day it runs on, 'YYYY-MM-DD' — what identifies it, with `dep` and `to`, while `day`,
  *   the words, change under it: "Tomorrow" becomes "Today" at midnight (an outside review, 14 Dec 2026)
  * @property {ReadonlyArray<{ crs: string, time: string }>} stops  every stop after Marylebone
+ * @property {'SX'|'SO'|'SU'} kind  the kind of day it is filed under
+ * @property {string|null} filed  that railway day's own holiday (`holidayOf`), if any
+ * @property {string|null} reference  the holiday its time only stands in for (`referenceOf`): no countdown while set
  */
 
 /**
  * The next `count` trains out of Marylebone from `now`.
  * @param {Date} now  London's clock (`londonNow`)
- * @param {{ timetables: any, dates: import('./trains-journey.js').TimetableDates, count?: number,
- *   holidayOf?: (date: Date) => string|null }} opts  `holidayOf` names a date the books do not cover (trains-render-journey.js)
+ * @param {{ timetables: any, dates: import('./trains-journey.js').TimetableDates, count?: number }} opts
  * @returns {{ trains: NextTrain[], ended: boolean, christmas: boolean, festive: boolean, kind: 'SX'|'SO'|'SU',
- *   holiday: string|null, calendarHoliday: string|null, reference: string|null, stoppedAt: string|null,
- *   stoppedToday: boolean, booksEnd: boolean }}
- *   holiday: the railway day's; calendarHoliday: the calendar day's (`now`'s own date); reference: the holiday the railway
- *   day's trains are only reference times for — no countdown while it is set (the header); stoppedAt: the holiday the list
+ *   holiday: string|null, calendarHoliday: string|null, stoppedAt: string|null, stoppedToday: boolean, booksEnd: boolean }}
+ *   holiday: the railway day's; calendarHoliday: the calendar day's (`now`'s own date); stoppedAt: the holiday the list
  *   stopped short of; stoppedToday: that holiday is the calendar day already — after midnight, the rows before it are
  *   the evening before's last trains, leaving on it; booksEnd: the list stopped where the timetables on the page end
  */
-export function nextOut(now, { timetables, dates, count = NEXT_COUNT, holidayOf = () => null }) {
+export function nextOut(now, { timetables, dates, count = NEXT_COUNT }) {
     const today = railwayToday(now);
     const from = serviceMinutes(formatClock(now));
     const first = timetableOn(today, dates);
@@ -89,16 +90,16 @@ export function nextOut(now, { timetables, dates, count = NEXT_COUNT, holidayOf 
             .map(r => /** @type {[number, TrainRow]} */ ([serviceMinutes(r[0]) + k * 1440, r]))
             .filter(([m]) => m >= from)
             .sort((a, b) => a[0] - b[0]);
+        const kind = dayKindOf(date), filed = holidayOf(date);
         for (const [m, r] of rows) {
             if (trains.length >= count) break;
             trains.push({ dep: r[0], to: r[1], route: trainRoute(r[1], r[2]), inMinutes: m - from,
-                day: k === 0 ? null : dayLabel(date, now), date: isoDate(date), stops: parseStops(r) });
+                day: k === 0 ? null : dayLabel(date, now), date: isoDate(date), stops: parseStops(r),
+                kind, filed, reference: referenceOf(date, r[0]) });
         }
     }
-    const holiday = holidayOf(today), calendarHoliday = holidayOf(now);
-    const reference = holiday === 'Christmas Day' || calendarHoliday === 'Christmas Day' ? null : holiday ?? calendarHoliday;
     return { trains, ended: first.ended, christmas, festive: first.festive, kind: dayKindOf(today),
-        holiday, calendarHoliday, reference, stoppedAt, stoppedToday, booksEnd };
+        holiday: holidayOf(today), calendarHoliday: holidayOf(now), stoppedAt, stoppedToday, booksEnd };
 }
 
 /**

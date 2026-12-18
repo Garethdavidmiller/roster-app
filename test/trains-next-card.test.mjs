@@ -120,6 +120,41 @@ describe('after midnight, around a holiday', () => {
     });
 });
 
+// THE SAME DECISION FOR THE SAME TRAIN, AND A CLOCK LINE THAT DESCRIBES WHAT IS SHOWN (an outside review of v29.65,
+// 17 Dec 2026). The 00:01 to Oxford was "in 2 min" at 23:59 and "Usual" a minute later; at 00:11 on 2 January the line said
+// "New Year's Day's late trains · Usual weekday times shown" over Saturday's mornings, and over nothing on New Year's Day.
+describe('the clock line describes the trains shown, and a train reads the same either side of midnight', () => {
+    const words = () => rows().map(r => r.querySelector('.tr-next-in') ? 'a countdown' : r.querySelector('.tr-next-day')?.textContent);
+    const leads = () => [...box.querySelectorAll('.tr-lead')].map(e => e.textContent);
+    test('the 00:01 to Oxford is "Usual" at 23:59 on New Year\'s Eve, as at 00:00 on New Year\'s Day', () => {
+        const oxford = () => rows().find(r => r.dataset.key === '2026-12-31 00:01 OXF')?.querySelector('.tr-next-in, .tr-next-day')?.textContent;
+        draw('2026-12-31T23:59:00Z', { more: false });
+        assert.equal(oxford(), 'Usual');
+        assert.equal(hint.textContent, 'It is 23:59 · New Year’s Day from midnight · Usual weekday times shown');
+        draw('2027-01-01T00:00:00Z', { more: false });
+        assert.equal(oxford(), 'Usual');
+    });
+    test('at 23:50 on New Year\'s Eve its own 23:57 still counts down, and the line says the times after midnight are usual ones', () => {
+        draw('2026-12-31T23:50:00Z', { more: false });
+        assert.deepEqual(words(), ['a countdown', 'Usual', 'Usual', 'Usual']);
+        assert.equal(hint.textContent, 'It is 23:50 · Weekday timetable · Usual times from midnight');
+    });
+    for (const [iso, kind] of [['2027-01-02T00:11:00Z', 'Saturday'], ['2026-12-27T01:00:00Z', 'Sunday'], ['2027-03-27T00:11:00Z', 'Saturday']]) {
+        test(`at ${iso}, the holiday's last train gone, the line describes the ${kind} morning listed — and says nothing of the holiday`, () => {
+            draw(iso, { more: false });
+            assert.equal(hint.textContent, `It is ${iso.slice(11, 16)} · ${kind} timetable · Scheduled times only`);
+            assert.deepEqual(leads(), [], 'a holiday\'s "these are an ordinary day\'s" over the next day\'s trains');
+            assert.ok(rows().length > 0 && words().every(w => w === 'Today'), String(words()));
+        });
+    }
+    test('on New Year\'s Day with nothing listed, the line names the day and says no times are shown', () => {
+        draw('2027-01-01T00:11:00Z', { more: false });
+        assert.equal(rows().length, 0, 'premise: nothing left before New Year\'s Day\'s own trains');
+        assert.equal(hint.textContent, 'It is 00:11 · New Year’s Day');
+        assert.equal(box.querySelector('.tr-next-stopped')?.textContent, 'The rest of New Year’s Day’s trains are not on this page. Check the journey planner.');
+    });
+});
+
 describe('what a redraw keeps', () => {
     test('"Show fewer" pressed after the longer list shrank: the button goes, and focus goes to the first row, not the page', () => {
         const state = { more: false };

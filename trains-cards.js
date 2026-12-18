@@ -26,7 +26,8 @@ import { headlineChanges } from './trains-headlines.js';
 import { sayLookup } from './trains-status.js';
 import { renderHeadlines, renderStation, renderGrid, renderLookup as lookupHtml, renderTotals, renderPicks, renderLastTrains, DAYTIME, DAY_NAMES,
     leadWords, renderFurtherChanges, partialStopsNote } from './trains-render.js';
-import { renderJourney, renderChoice, renderNoStation, renderWhichStation, timeHint, journeyHint, holidayOf, CHRISTMAS_ANSWER, holidayNote, unreadNote,
+import { holidayOf } from './trains-service-day.js';
+import { renderJourney, renderChoice, renderNoStation, renderWhichStation, timeHint, journeyHint, CHRISTMAS_ANSWER, holidayNote, unreadNote,
     NO_TRAINS_CHRISTMAS } from './trains-render-journey.js';
 /** The overview's first words on Christmas Day, when no Chiltern train runs: the answer's own sentence (`NO_TRAINS_CHRISTMAS`),
  *  said of today — one fact typed once, so the two cannot come to say different things (Trains audit, 15 Dec 2026). Were its
