@@ -32,6 +32,10 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { pruneOldDocs } from '../doc-retention.js';
 import { sixMonthCutoffISO } from '../storage-utils.js';
+import { createRequire } from 'node:module';
+
+// The server's Huddle twin. huddle-retention.js requires no Firebase SDK, so it loads here.
+const { huddleCutoffISO } = createRequire(import.meta.url)('../functions/huddle-retention.js');
 
 const COLL = 'circulars';
 const TODAY = '2026-08-27';
@@ -276,5 +280,38 @@ describe('and it still actually sweeps', () => {
         const st = makeStorage();
         await pruneOldDocs(COLL, backdated, {}, st.refFn, st.deleteObject, fs);
         assert.deepEqual(deleted, []);
+    });
+});
+
+// ── THE SERVER'S TWIN: the Huddle sweep's cutoff (functions/huddle-retention.js) ────────────────
+//
+// The same month-end clamp, copied into CommonJS, deleting Huddles (document AND file) on every
+// ingest. Its clamp stood unprotected until the whole-app check of 18 Dec 2026 showed that removing
+// it stayed green in every lane: an ingest on 31 May would then compute "31 Feb" → 3 Mar and delete
+// the Huddles dated 28 Feb–2 Mar three days early.
+describe('huddleCutoffISO — three months back, clamped at a month end', () => {
+    /** month is 0-based, as nowInLondon returns it. @param {number} y @param {number} m @param {number} d */
+    const ldn = (y, m, d) => ({ year: y, month: m, day: d });
+
+    test('31 May → 28 Feb, and in a leap year → 29 Feb', () => {
+        assert.equal(huddleCutoffISO(ldn(2026, 4, 31)), '2026-02-28');
+        assert.equal(huddleCutoffISO(ldn(2028, 4, 31)), '2028-02-29');
+    });
+    test('31 Aug → 31 May (the target month has the day: nothing to clamp)', () => {
+        assert.equal(huddleCutoffISO(ldn(2026, 7, 31)), '2026-05-31');
+    });
+    test('29 Feb → 29 Nov of the year before', () => {
+        assert.equal(huddleCutoffISO(ldn(2028, 1, 29)), '2027-11-29');
+    });
+    test('31 Dec → 30 Sep (September has 30 days)', () => {
+        assert.equal(huddleCutoffISO(ldn(2026, 11, 31)), '2026-09-30');
+    });
+
+    test('is the browser\'s algorithm: equal to sixMonthCutoffISO, asked for six months, on every day of 2027–2028', () => {
+        // One test holds the two copies to one rule (E5), so neither can be "fixed" alone.
+        for (let t = new Date(2027, 0, 1); t.getFullYear() < 2029; t.setDate(t.getDate() + 1)) {
+            const iso = huddleCutoffISO(ldn(t.getFullYear(), t.getMonth(), t.getDate()), 6);
+            assert.equal(iso, sixMonthCutoffISO(new Date(t)), `diverged on ${t.toDateString()}`);
+        }
     });
 });
