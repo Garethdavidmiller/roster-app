@@ -12,8 +12,7 @@ import { _initialFetchInProgress, setInitialFetchInProgress, addFetchedMonths, r
 import { isAccessFailure } from './claim-retry.js';
 import { noteKnowledge, knowledgeOf } from './calendar-data-state.js';
 import { getDisplayMonth, getDisplayYear } from './calendar-state.js';
-import { formatISO } from './roster-data.js';
-
+import { formatISO } from './date-format.js';
 /** @typedef {import('./calendar-overrides.js').ReadTicket} ReadTicket */
 
 /**

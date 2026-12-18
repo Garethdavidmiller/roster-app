@@ -11,7 +11,8 @@
  * Initialised by admin-app.js via initOverrides().
  */
 
-import { teamMembers, getBaseShift, parseISODate } from './roster-data.js';
+import { teamMembers, getBaseShift } from './roster-data.js';
+import { parseISODate } from './date-format.js';
 import { shouldReplaceOverride, buildOverrideWrite, buildOverrideCacheRecord, nextLeaveYear, chunkByWrites,
          parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
 import { manualOverrideId } from './override-id.js';

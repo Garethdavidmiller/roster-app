@@ -37,7 +37,8 @@ mock.module('../admin-overrides.js', { namedExports: {
 
 const { initSickSection } = await import('../admin-sick.js');
 const { initALSection } = await import('../admin-al.js');
-const { teamMembers, isBankHoliday, parseISODate, getBaseShift, getPatternShift } = await import('../roster-data.js');
+const { teamMembers, isBankHoliday, getBaseShift, getPatternShift } = await import('../roster-data.js');
+const { parseISODate } = await import('../date-format.js');
 const { entitlementFor } = await import('../al-entitlement.js');
 const { isRestShift } = await import('../override-utils.js');
 

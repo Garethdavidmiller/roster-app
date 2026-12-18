@@ -37,7 +37,8 @@
  */
 
 import { SHARED_SCREEN } from './login-core.js';
-import { formatISO, teamMembers, isOtherStaff } from './roster-data.js';
+import { teamMembers, isOtherStaff } from './roster-data.js';
+import { formatISO } from './date-format.js';
 import { roleCard } from './role-card.js';
 import { initNavPanel } from './nav-panel.js';
 import { sessionReady, reconcileExpiredIdentity } from './session.js';

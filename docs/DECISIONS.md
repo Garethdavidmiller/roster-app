@@ -374,9 +374,10 @@ Its last text is `git show 28b217d0:docs/ROADMAP_HISTORY.md`. The decisions with
   declined. Measure a cold load in a private window: the installed app hides the cost.
 - **Usage analytics are first-party, in Firestore** — **never Google or Firebase Analytics**. Counts are per
   account-device, a trend and not a headcount.
-- **Refactors refused:** splitting `roster-data.js` (data tables may still move out on their own merits); the
-  CommonJS/ES-module duplication; a "Phase 10" removing the duplicate post-login `ensureNamedSession`; the
-  remaining `@type {any}` casts (a `@typedef` pass of its own).
+- **Splitting `roster-data.js` — REVERSED** (owner, 18 Dec 2026): tooling now carries its Jul 2026 cost
+  (generated SW list and preloads, no re-exports, `module-namespace-parity`).
+- **Refactors refused:** the CommonJS/ES-module duplication; a "Phase 10" removing the duplicate post-login
+  `ensureNamedSession`; the remaining `@type {any}` casts (a `@typedef` pass of its own).
 - **Freezing Calendar and Team View aesthetics — DECLINED** (owner, 19 Sep 2026). **A Huddle's TEXT is
   confidential** (7 Sep 2026): the three documents need a sign-in.
 - **A running footer on printed guides — WON'T DO, on evidence**; rendering is the check.

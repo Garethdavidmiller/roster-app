@@ -31,10 +31,11 @@
  * day that was worked, which is the direction that misreads the record.
  */
 
-import { DAY_NAMES, MONTH_ABB, getBaseShift, formatISO, isSunday, parseISODate, isWorkedShift, escapeHtml } from './roster-data.js';
+import { DAY_NAMES, MONTH_ABB, getBaseShift, isWorkedShift } from './roster-data.js';
+import { escapeHtml } from './html-utils.js';
 import { isRestShift } from './override-utils.js';
 import { WORKED_OVERRIDE_TYPES } from './admin-shift-types.js';
-import { formatDayMonthYear, formatWeekdayDate } from './date-format.js';
+import { formatDayMonthYear, formatWeekdayDate, formatISO, isSunday, parseISODate } from './date-format.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**

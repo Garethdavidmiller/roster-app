@@ -36,7 +36,8 @@ import { DAY_STATES, NEEDS_A_LOOK, COUNT_KEYS, REMOVAL_VERDICTS, leaveRecordabil
     removalVerdict, TIMED_SHIFT } from '../al-leave-compare.js';
 import { projectAlBooking } from '../admin-al-projection.js';
 import { alPosition, entitlementFor, entitlementNote } from '../al-entitlement.js';
-import { getBaseShift, parseISODate, isSunday, isBankHoliday } from '../roster-data.js';
+import { getBaseShift, isBankHoliday } from '../roster-data.js';
+import { parseISODate, isSunday } from '../date-format.js';
 import { isBeforeMemberStart } from '../override-utils.js';
 import { LEAVE_FILE_FORMAT, LEAVE_FILE_VERSION } from '../al-leave-file.js';
 

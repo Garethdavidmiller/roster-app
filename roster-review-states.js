@@ -26,7 +26,8 @@
  *      base change.
  */
 
-import { getBaseShift, isSunday, parseISODate } from './roster-data.js';
+import { getBaseShift } from './roster-data.js';
+import { isSunday, parseISODate } from './date-format.js';
 import { shouldReplaceOverride, isContractedWorkOverride, contractEvidence, isBeforeMemberStart, isRestShift } from './override-utils.js';
 import { normaliseCellValue, RDW_PREFIX, isRdwEncoded, stripRdw, UNKNOWN_PREFIX, isUnknownEncoded, stripUnknown,
     normRest, isTimeRange, findTimeRange } from './roster-cell-rules.js';

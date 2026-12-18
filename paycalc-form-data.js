@@ -13,7 +13,7 @@
  */
 
 import { hmPair, numVal } from './paycalc-inputs.js';
-import { parseSmartFloatOrNull } from './roster-data.js';
+import { parseSmartFloatOrNull } from './number-utils.js';
 import { minutesFieldText, HM_PAIRS } from './paycalc-format.js';
 import { isSavedPeriodShape } from './paycalc-inventory.js';
 

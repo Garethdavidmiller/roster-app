@@ -113,7 +113,8 @@ test('an absence on a rest day with nothing contracted under it says what the Ca
 // change it makes, and an unaccepted one — which the save refuses — says what it is waiting for, in the refusal's words.
 test('the preview says an accepted rest day becomes leave, and what an unaccepted one waits for, as the save does', async () => {
     const { previewChanges } = await import('../admin-day-change.js');
-    const { teamMembers, getBaseShift, parseISODate } = await import('../roster-data.js');
+    const { teamMembers, getBaseShift } = await import('../roster-data.js');
+    const { parseISODate } = await import('../date-format.js');
     const member = /** @type {any} */ ({ name: 'F. Fixture', role: 'CEA', rosterType: 'fixed', currentWeek: 1 });   // invented, the Mon–Fri line
     const iso = '2026-12-05';   // a Saturday, a rest day on this line (checked below)
     assert.equal(getBaseShift(member, parseISODate(iso)), 'RD', 'premise: a rest day');

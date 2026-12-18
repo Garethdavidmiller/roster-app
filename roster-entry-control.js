@@ -42,7 +42,9 @@
  * true as the admin types, because a re-render would destroy the field being typed into.
  */
 
-import { escapeHtml as esc, isSunday, isChristmasRD, parseISODate } from './roster-data.js';
+import { isChristmasRD } from './roster-data.js';
+import { isSunday, parseISODate } from './date-format.js';
+import { escapeHtml as esc } from './html-utils.js';
 import { TYPES, PILL_TYPES } from './admin-shift-types.js';
 import { manualCellValue, isForbiddenOnSunday, composeOtherValue, isRestShift, OTHER_FLAVOURS } from './override-utils.js';
 import { normaliseCellValue, isZeroLengthRange } from './roster-cell-rules.js';

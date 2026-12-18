@@ -13,7 +13,8 @@
  * Edit here for: login, page wiring. Not here: the grid, the Save press, a save's write, shared CSS.
  */
 
-import { CONFIG, teamMembers, MONTH_ABB, formatISO, isSunday } from './roster-data.js';
+import { CONFIG, teamMembers } from './roster-data.js';
+import { MONTH_ABB, formatISO, isSunday } from './date-format.js';
 import { addDays, isRestGap, fmtPeriodDate, fmtPeriodRange } from './admin-period-dates.js';
 import { auth, writeWithClaimRetry } from './firebase-client.js';
 import { askBeforeSignOut, askBeforeLeavingByDrawer, signOutAndLeave, warnOnUnload, keepDraftWhenHidden, onReturnToPage, leaveAfterAsking, DISCARD_QUESTION } from './page-session.js';

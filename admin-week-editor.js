@@ -22,13 +22,13 @@
  * keeps this out of a cycle with the coordinator that wires it.
  */
 
-import { teamMembers, getBaseShift, getShiftBadge, getSpecialDayBadges, formatISO, isSunday,
-         DAY_NAMES, MONTH_ABB, escapeHtml, parseISODate, isWorkedShift } from './roster-data.js';
+import { teamMembers, getBaseShift, getShiftBadge, getSpecialDayBadges, DAY_NAMES, MONTH_ABB, isWorkedShift } from './roster-data.js';
+import { escapeHtml } from './html-utils.js';
 import { restDayLeaveDates } from './al-swapped-days.js';
 import { USE_A_LEAVE_DAY, restDayWarning } from './admin-week-collect.js';
 import { isRestShift, isBeforeMemberStart, OTHER_FLAVOURS, isChristmasOrBoxingDay, contractEvidence, isContractedWorkOverride } from './override-utils.js';
 import { formatDisplay, retryButtonHtml } from './admin-period-dates.js';
-import { formatDayMonth } from './date-format.js';
+import { formatDayMonth, formatISO, isSunday, parseISODate } from './date-format.js';
 import { isChristmasLeaveDay, resolveDayShift, allowanceForBoxingDay } from './christmas-leave.js';
 import { TYPES, PILL_TYPES, typePillHtml } from './admin-shift-types.js';
 import { christmasDayName, weekStepAllowed, weekSunday } from './admin-shift-rules.js';

@@ -49,7 +49,8 @@
  */
 
 import { parseOtherValue, isRestShift, isBeforeMemberStart } from './override-utils.js';
-import { CONFIG, formatISO, parseISODate } from './roster-data.js';
+import { CONFIG } from './roster-data.js';
+import { formatISO, parseISODate } from './date-format.js';
 
 /** Maximum length of a single shift. */
 const MAX_SHIFT_MINS = 12 * 60;

@@ -9,7 +9,8 @@
  * overlay.
  */
 
-import { CONFIG, CONTACT_EMAIL_MAX, contactEmailProblem, workEmailLocalPart, workEmailFrom, emailMayBeAnyDomain, teamMembers } from './roster-data.js';
+import { CONFIG, teamMembers } from './roster-data.js';
+import { CONTACT_EMAIL_MAX, contactEmailProblem, workEmailLocalPart, workEmailFrom, emailMayBeAnyDomain } from './email-utils.js';
 import { payCalculatorPrices, sentPayReminder } from './pay-audience.js';
 import { formatDayMonthYear } from './date-format.js';
 import { getStaffContact, saveStaffContact, deleteStaffContact, withClaimRetry } from './firebase-client.js';
@@ -329,7 +330,7 @@ export function init() {
         // AN OTHER STAFF LOGIN TYPES THE WHOLE ADDRESS, on any domain (owner, 12 Dec 2026): they need not have a
         // Chiltern mailbox. For them the field is a plain email box — no domain beside it, nothing stripped or
         // completed — and the save asks only that it is an address. Everyone else is held to Chiltern's, as the
-        // staffContact rule holds them (emailMayBeAnyDomain, roster-data.js).
+        // staffContact rule holds them (emailMayBeAnyDomain, email-utils.js).
         const anyDomain = emailMayBeAnyDomain(currentUser);
         /** What the field shows of a saved address. @param {string} v */
         const shown = v => (anyDomain ? v : workEmailLocalPart(v));
@@ -458,7 +459,7 @@ export function init() {
             const email = full(emailInput.value);
             setFeedback('', '');
 
-            // ONE DECISION, worded here (contactEmailProblem, roster-data.js): Operations asks it too, and it is the rule's.
+            // ONE DECISION, worded here (contactEmailProblem, email-utils.js): Operations asks it too, and it is the rule's.
             const problem = contactEmailProblem(email, currentUser);
             if (problem) {
                 setFeedback({ 'empty': 'Please enter your work email address.',

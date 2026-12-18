@@ -381,6 +381,7 @@ describe('a row\'s ✕ takes the uncounted leave at its edges, and no further', 
 describe('the ✕, through the real pipeline, leaves nothing of the booking behind', () => {
     it('deletes the Friday and Saturday leave the old ✕ left on record', async () => {
         const rd = await import('../roster-data.js');
+        const df = await import('../date-format.js');
         const ou = await import('../override-utils.js');
         const pd = await import('../admin-period-dates.js');
         const { consumesEntitlement } = await import('../al-entitlement.js');
@@ -389,8 +390,8 @@ describe('the ✕, through the real pipeline, leaves nothing of the booking behi
             for (let i = 0; i < 120 && !found; i++) {
                 const d = new Date(2026, 10, 2 + i);
                 if (d.getDay() !== 1) continue;
-                const iso = (/** @type {number} */ k) => rd.formatISO(new Date(d.getFullYear(), d.getMonth(), d.getDate() + k));
-                const rest = (/** @type {number} */ k) => ou.isRestShift(rd.getBaseShift(m, rd.parseISODate(iso(k))));
+                const iso = (/** @type {number} */ k) => df.formatISO(new Date(d.getFullYear(), d.getMonth(), d.getDate() + k));
+                const rest = (/** @type {number} */ k) => ou.isRestShift(rd.getBaseShift(m, df.parseISODate(iso(k))));
                 if (![0, 1, 2, 3].some(rest) && rest(4) && rest(5)) found = { m, dates: [0, 1, 2, 3, 4, 5].map(iso) };
             }
             if (found) break;
@@ -405,7 +406,7 @@ describe('the ✕, through the real pipeline, leaves nothing of the booking behi
             doc: /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => /** @type {any} */ (els)[id] || null,
                 createElement: (/** @type {string} */ t) => new El(t), activeElement: null }),
             getEntries: () => ovs, hasAuthority: () => true, memberFor: () => found.m,
-            isSunday: rd.isSunday, mergePeriods: ou.mergeBookedPeriods, isRestGap: pd.isRestGap, addDays: pd.addDays,
+            isSunday: df.isSunday, mergePeriods: ou.mergeBookedPeriods, isRestGap: pd.isRestGap, addDays: pd.addDays,
             monthAbb: rd.MONTH_ABB, memberDateMap: () => byDate, fmtDate: pd.fmtPeriodDate, fmtRange: pd.fmtPeriodRange,
             onDelete: (/** @type {string} */ type, /** @type {string} */ memberName, /** @type {string} */ start, /** @type {string} */ end) => {
                 deleted.push(ou.computePeriodDeleteIds(ovs, { type, memberName, start, end, isRestGap: (/** @type {string} */ d) => pd.isRestGap(d, found.m) }));
@@ -538,6 +539,7 @@ describe('periodDelete — what a row\'s ✕ deletes, and the line that says so'
 describe('the list does not join two runs of leave across a rest day the member worked', () => {
     it('one period across a bare rest day; two across the same day holding Rest Day Working', async () => {
         const rd = await import('../roster-data.js');
+        const df = await import('../date-format.js');
         const ou = await import('../override-utils.js');
         const pd = await import('../admin-period-dates.js');
         const { consumesEntitlement } = await import('../al-entitlement.js');
@@ -545,9 +547,9 @@ describe('the list does not join two runs of leave across a rest day the member 
         for (const [rosterType, weeks] of [['main', rd.CONFIG.MAIN_ROSTER_WEEKS], ['bilingual', rd.CONFIG.BILINGUAL_ROSTER_WEEKS]]) for (let w = 1; w <= weeks && !found; w++) {
             const m = { name: 'Q. Example', currentWeek: w, rosterType, role: 'CEA' };
             for (let i = 0; i < 90 && !found; i++) {
-                const iso = (/** @type {number} */ k) => rd.formatISO(new Date(2026, 10, 2 + i + k));
-                const works = (/** @type {number} */ k) => !rd.isSunday(iso(k)) && !ou.isRestShift(rd.getBaseShift(m, rd.parseISODate(iso(k))));
-                if (works(0) && !rd.isSunday(iso(1)) && !works(1) && works(2)) found = { m, days: [iso(0), iso(1), iso(2)] };
+                const iso = (/** @type {number} */ k) => df.formatISO(new Date(2026, 10, 2 + i + k));
+                const works = (/** @type {number} */ k) => !df.isSunday(iso(k)) && !ou.isRestShift(rd.getBaseShift(m, df.parseISODate(iso(k))));
+                if (works(0) && !df.isSunday(iso(1)) && !works(1) && works(2)) found = { m, days: [iso(0), iso(1), iso(2)] };
             }
         }
         assert.ok(found, 'premise: a working day, a non-Sunday rest day and a working day in a row on some week of a line');
@@ -562,7 +564,7 @@ describe('the list does not join two runs of leave across a rest day the member 
                 doc: /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => /** @type {any} */ (els)[id] || null,
                     createElement: (/** @type {string} */ t) => new El(t), activeElement: null }),
                 getEntries: () => leave, hasAuthority: () => true, memberFor: () => found.m,
-                isSunday: rd.isSunday, mergePeriods: ou.mergeBookedPeriods, isRestGap: pd.isRestGap, addDays: pd.addDays,
+                isSunday: df.isSunday, mergePeriods: ou.mergeBookedPeriods, isRestGap: pd.isRestGap, addDays: pd.addDays,
                 monthAbb: rd.MONTH_ABB, memberDateMap: () => byDate, fmtDate: pd.fmtPeriodDate, fmtRange: pd.fmtPeriodRange,
                 onDelete: async (/** @type {string} */ _t, /** @type {string} */ _m, /** @type {string} */ start, /** @type {string} */ end) => { asked.push([start, end]); },
             }).render({ type: 'annual_leave', memberName: found.m.name, boxId: 'box', bodyId: 'body', feedbackId: 'fb',

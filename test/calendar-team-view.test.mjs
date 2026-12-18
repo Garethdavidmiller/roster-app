@@ -77,7 +77,8 @@ globalThis.HTMLElement = /** @type {any} */ (class {});
 // The week box's "more below" fade listens for the window's resize (overlay-panel-scroll.js).
 globalThis.window = /** @type {any} */ ({ addEventListener() {}, removeEventListener() {} });
 
-const { teamMembers, CONFIG, formatISO, parseISODate, TEAM_GRADES } = await import('../roster-data.js');
+const { teamMembers, CONFIG, TEAM_GRADES } = await import('../roster-data.js');
+const { formatISO, parseISODate } = await import('../date-format.js');
 const { initTeamView } = await import('../calendar-team-view.js');
 const { applyTeamViewChrome } = await import('../calendar-team-chrome.js');
 const { noteKnowledge, _reset } = await import('../calendar-data-state.js');

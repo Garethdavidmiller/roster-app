@@ -149,3 +149,55 @@ export function londonDate(at) {
     const get = (/** @type {string} */ type) => Number(parts.find(p => p.type === type)?.value);
     return new Date(get('year'), get('month') - 1, get('day'), 12);
 }
+
+
+// ── ISO DATES (moved from roster-data.js with their importers, an outside audit of v29.65, 17 Dec 2026) ──
+// The machine spelling of a day, "YYYY-MM-DD", beside the words above: both are how this app writes a date.
+
+const _isoCache = new Map();
+const _isoCacheMax = 64;
+
+/**
+ * YYYY-MM-DD from local time components. Never toISOString().slice(0,10), which can give the previous day
+ * behind UTC near midnight.
+ * @param {Date} d
+ * @returns {string}  e.g. "2026-03-18"
+ */
+// Small FIFO cache on date.getTime() (formatISO runs per cell and in the payday/bank-holiday loops); full, it
+// drops the OLDEST entry.
+export function formatISO(d) {
+    const k = d.getTime();
+    const cached = _isoCache.get(k);
+    if (cached) return cached;
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    if (_isoCache.size >= _isoCacheMax) _isoCache.delete(_isoCache.keys().next().value);
+    _isoCache.set(k, iso);
+    return iso;
+}
+
+/**
+ * Parse "YYYY-MM-DD" at LOCAL NOON — the inverse of formatISO(). Noon avoids the DST/BST off-by-one of `new
+ * Date("YYYY-MM-DD")` (UTC midnight). Always use this rather than inlining `new Date(str + 'T12:00:00')`.
+ * @param {string} dateStr  "YYYY-MM-DD"
+ * @returns {Date}
+ */
+export function parseISODate(dateStr) {
+    return new Date(dateStr + 'T12:00:00');
+}
+
+/**
+ * True on a Sunday — uncontracted for all staff, so never AL or an absence.
+ * @param {string} dateStr  YYYY-MM-DD
+ * @returns {boolean}
+ */
+export function isSunday(dateStr) {
+    return parseISODate(dateStr).getDay() === 0;
+}
+
+// Compare two dates by calendar day only (ignores time component)
+/** @param {Date} date1 @param {Date} date2 */
+export function isSameDay(date1, date2) {
+    return date1.getDate()     === date2.getDate()  &&
+           date1.getMonth()    === date2.getMonth() &&
+           date1.getFullYear() === date2.getFullYear();
+}

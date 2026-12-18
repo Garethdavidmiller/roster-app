@@ -17,7 +17,7 @@
  * 3. **An all-rest line is "not yet designed"** (`isUnfilledPattern`), flagged amber — never a vacancy.
  */
 
-import { escapeHtml } from './roster-data.js';
+import { escapeHtml } from './html-utils.js';
 import { DAYS, DAY_SHORT } from './link-designer-design.js';
 
 /** The day names, in `DAYS` order (link-designer-design.js → `DAY_SHORT`). */

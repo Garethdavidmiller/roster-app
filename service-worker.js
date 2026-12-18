@@ -6,7 +6,7 @@
 //   Anything under docs/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '29.68';
+const APP_VERSION = '29.69';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -234,6 +234,7 @@ const APP_FILES = [
     'document-url.js',
     'documents-client.js',
     'drawer-drag.js',
+    'email-utils.js',
     'error-reporter.js',
     'feedback-line.js',
     'festive.js',
@@ -243,6 +244,7 @@ const APP_FILES = [
     'glossary.js',
     'guide-index.js',
     'guide-search.js',
+    'html-utils.js',
     'huddle-table-grid.js',
     'huddle.js',
     'install-prompt.js',
@@ -286,6 +288,7 @@ const APP_FILES = [
     'notif-card-core.js',
     'notif-card.js',
     'notif.js',
+    'number-utils.js',
     'operations-account-row.js',
     'operations-account-setup.js',
     'operations-accounts.js',

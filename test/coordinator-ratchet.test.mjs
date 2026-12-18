@@ -294,7 +294,8 @@ const CAPS = {
     // handed in. Measured + ~30, so the saving is not banked as headroom.
     // 1015 → 970 on 4 Dec 2026, a SPLIT at 996 of 1,015: the feedback line and the toast left for admin-feedback.js,
     // moved verbatim with its handles handed in, 996 measured lines to 940. Measured + 30.
-    'admin-app.js':            970,
+    // 970 → 972 on 18 Dec 2026, a RAISE, said so: roster-data.js's split (v29.69) gave the dates an import of their own.
+    'admin-app.js':            972,
     // 1500 → 1503 in the second whole-app check (Nov 2026), a RAISE, said so: two RULES grew where rules belong — the rest
     // repair tries the earlier duty of a short turnaround when no swap of the later one works, and the shift balance counts a
     // cover week as its duties — each pinned in link-designer-design.test.mjs. Nothing in it is coordination. At the measured size.
@@ -400,7 +401,9 @@ const CAPS = {
     // of data. A new plain notice is a row; only a notice that acts or changes its words with the day is code.
     'calendar-notices.js':     1150,
                                        //   ← 1320 until v23.69, when the month LEGEND left for calendar-legend.js (1264 then)
-    'roster-data.js':          1050,   // mostly data, not logic
+    // 1050 → 830 on 18 Dec 2026, brought DOWN: escapeHtml, the number parsers, the email rules and the ISO dates left for
+    // html-utils.js, number-utils.js, email-utils.js and date-format.js (an outside audit of v29.65), 1,005 lines to 803.
+    'roster-data.js':          830,   // mostly data, not logic
     // 1250 → 1200 on 16 Nov 2026 (v26.2x), an EXTRACT at 1250 of 1250: the seam the v22.50 note below names,
     // taken. The leave allowance — `getALEntitlement`, `dispatcherBaseAL` and the bank-holiday count it could
     // not leave without — went to al-contract.js, where the owner's "role at the time" rule then landed. Measured

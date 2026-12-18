@@ -18,7 +18,9 @@
  * day. Every rule in it is there because a week was written onto the wrong days, or nearly was.
  */
 
-import { MONTH_ABB, getShiftBadge, escapeHtml, formatISO, isSunday, parseISODate } from './roster-data.js';
+import { MONTH_ABB, getShiftBadge } from './roster-data.js';
+import { formatISO, isSunday, parseISODate } from './date-format.js';
+import { escapeHtml } from './html-utils.js';
 import { db, collection, query, where, getDocs, COLLECTIONS } from './firebase-client.js';
 import { parseOtherValue } from './override-utils.js';
 import { overrideFromSnapshot } from './override-compare.js';

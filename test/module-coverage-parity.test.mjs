@@ -73,7 +73,7 @@ const UNNAMED_BY_DESIGN = {
     // These two were named by sw-asset-check's preload table until the preloads became generated
     // (scripts/generate-copies.mjs reads them from scripts/app-pages.mjs, which names no file).
     'paycalc-boot.js':    'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
-    'link-designer-boot.js':      'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
+    'link-designer-boot.js':      'boot shim — one branch, paused or live; both driven by e2e/link-designer.spec.js and e2e/auth.spec.js ("Back to links"), and page-contract-parity asserts it exists',
     'links-selector-boot.js':     'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
 
     'settings-install-card.js': 'driven through its card by e2e/settings.spec.js ("settings: an iPhone in a browser is told to install, not that it is all set", and the Pages mirror tests); its rule is installNeed, held by settings-status.test.mjs',

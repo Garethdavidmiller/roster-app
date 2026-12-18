@@ -19,7 +19,8 @@
  * member who has LEFT since the file was made — on the roster, hidden, also taken by rule — whose
  * records the card must not read.
  */
-import { teamMembers, getBaseShift, parseISODate, isBankHoliday, isSunday } from '../roster-data.js';
+import { teamMembers, getBaseShift, isBankHoliday } from '../roster-data.js';
+import { parseISODate, isSunday } from '../date-format.js';
 import { leaveRecordability } from '../al-leave-compare.js';
 import { entitlementFor } from '../al-entitlement.js';
 import { sealLeaveFile, LEAVE_FILE_FORMAT, LEAVE_FILE_VERSION } from '../al-leave-file.js';

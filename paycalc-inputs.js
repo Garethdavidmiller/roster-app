@@ -8,7 +8,7 @@
 // that USES them (autoDecimalHours, onHhMm) stays in the coordinator, because it closes over
 // calculate()/autosave()/period state.
 
-import { parseSmartFloat, parseSmartFloatOrNull } from './roster-data.js';
+import { parseSmartFloat, parseSmartFloatOrNull } from './number-utils.js';
 import { clampMinute, decimalToHM } from './paycalc-format.js';
 import { taxCodeNotRecognised } from './paycalc-breakdown.js';
 import { setStatus } from './status-text.js';

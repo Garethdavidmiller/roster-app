@@ -13,8 +13,7 @@ import {
   computeGross, computeTax, computeNI, computeSL, calcProRateFactor, getPensionForPeriod, PENSION_STEPS,
   readTaxCode, pricePayslip, takeHomeInputs, periodInTaxYear, payslipGross,
 } from '../paycalc-calc.js';
-import { parseSmartFloatOrNull } from '../roster-data.js';
-
+import { parseSmartFloatOrNull } from '../number-utils.js';
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 // ── THE REAL PAYSLIP FIXTURE IS OPTIONAL, AND ITS ABSENCE IS LOUD (v23.71) ──────────────────────
@@ -749,7 +748,7 @@ describe('takeHomeInputs — what the payslip on screen is priced on, and the pr
   });
 
   // A BLANK PENSION BOX IS THE PAYSLIP'S DEFAULT, NEVER £0 — or retyping the field would flash a
-  // take-home inflated by the whole pension. The box is read by parseSmartFloatOrNull (roster-data.js)
+  // take-home inflated by the whole pension. The box is read by parseSmartFloatOrNull (number-utils.js)
   // as calculate() reads it, so a lone "." or "-" mid-edit is blank too.
   test('the pension: a blank or unreadable box is the default, a typed 0 is kept, a negative is £0', () => {
     const pension = (/** @type {string} */ typed) => inputs({ pensionBox: parseSmartFloatOrNull(typed), pensionDefault: 151.86 }).pension;

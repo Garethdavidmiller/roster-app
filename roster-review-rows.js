@@ -23,7 +23,7 @@
  * `chosen` — it never decides it.
  */
 
-import { escapeHtml as esc } from './roster-data.js';
+import { escapeHtml as esc } from './html-utils.js';
 import { entryControlHtml, entryLeftAsRest, unreadableTag } from './roster-entry-control.js';
 import { guardedRowHtml, CHRISTMAS_NOTE } from './roster-review-states.js';
 

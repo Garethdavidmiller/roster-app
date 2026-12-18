@@ -101,7 +101,6 @@ mock.module('../roster-data.js', {
         ...realRosterData,   // the shipped module; only what is listed below is replaced
         getBaseShift: (...args) => _getBaseShiftFn(...args),
         getPatternShift: (...args) => _getPatternShiftFn(...args),
-        isSunday:     dateStr => new Date(dateStr + 'T12:00:00').getDay() === 0,
         CONFIG:       { MIN_YEAR: 2024, MAX_YEAR: 2030 },
         teamMembers:  [],
     },

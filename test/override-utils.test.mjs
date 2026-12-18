@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { PILL_TYPES, TYPES } from '../admin-shift-types.js';
 import { manualOverrideId } from '../override-id.js';
 import { sameOverrideRecord, overrideFromSnapshot, keptRecord, sameKeptRecord } from '../override-compare.js';
-import { isSunday, teamMembers } from '../roster-data.js';
+import { teamMembers } from '../roster-data.js';
+import { isSunday } from '../date-format.js';
 import { tsToMillis, shouldReplaceOverride, reconcileRangeIntoCache, isBeforeMemberStart, isRestShift, computePeriodDeleteIds,
          OTHER_FLAVOURS, OTHER_RDW_DEFAULT_MINS, isOtherValue, parseOtherValue, composeOtherValue, resolveOtherPay,
          isOverrideDisplaySuppressed, mergeBookedPeriods, resolveEffectiveShift, toOverrideRecord,

@@ -22,7 +22,8 @@
 import { test, describe, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { getBaseShift, parseISODate, isSunday, isBankHoliday } from '../roster-data.js';
+import { getBaseShift, isBankHoliday } from '../roster-data.js';
+import { parseISODate, isSunday } from '../date-format.js';
 import { comparePerson } from '../al-leave-compare.js';
 import { planPerson, dayKey } from '../al-leave-plan.js';
 import { logFields, logLists, oldestKeptLogYear } from '../al-leave-log.js';

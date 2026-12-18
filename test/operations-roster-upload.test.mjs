@@ -3453,7 +3453,7 @@ describe('upload to review: an uncertain weekday cell is shown as "check the PDF
 // computeCellStates makes them, and this module's real `shiftDisplay`.
 const { personSummary, guardedRowHtml: guardedRowHtmlForRows } = await import('../roster-review-states.js');
 const { reviewRow } = await import('../roster-review-rows.js');
-const { escapeHtml: escapeForRows } = await import('../roster-data.js');
+const { escapeHtml: escapeForRows } = await import('../html-utils.js');
 describe('a person\'s section and its rows', () => {
     const WHO = 'Q. Tester';
     const states = (/** @type {Record<string, any>} */ byDate) => new Map(Object.entries(byDate).map(([d, s]) => [`${WHO}|${d}`, s]));

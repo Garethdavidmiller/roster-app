@@ -501,9 +501,9 @@ test('recorded-dates rows keep the chip and ✕ on the row, at every width and t
         await page.setViewportSize({ width, height: 900 });
         for (const scale of [1, 1.15, 1.3, 1.5]) {
             const rows = await page.evaluate(async ({ scale }) => {
-                const [bp, ou, rd, pd] = await Promise.all([
+                const [bp, ou, df, pd] = await Promise.all([
                     import('./admin-booked-periods.js'), import('./override-utils.js'),
-                    import('./roster-data.js'),          import('./admin-period-dates.js'),
+                    import('./date-format.js'),          import('./admin-period-dates.js'),
                 ]);
                 // A nine-day booking across a month end — the owner's actual row.
                 const dates = ['2026-04-24','2026-04-25','2026-04-27','2026-04-28','2026-04-29',
@@ -513,11 +513,11 @@ test('recorded-dates rows keep the chip and ✕ on the row, at every width and t
                     getEntries:   () => dates.map(date => ({ date, type: 'annual_leave' })),
                     hasAuthority: () => true,
                     memberFor:    () => ({ name: 'G. Miller' }),
-                    isSunday:     rd.isSunday,
+                    isSunday:     df.isSunday,
                     mergePeriods: ou.mergeBookedPeriods,
                     isRestGap:    () => true,        // the gap days are rest days, so it stays ONE period
                     addDays:      pd.addDays,
-                    monthAbb:     rd.MONTH_ABB,
+                    monthAbb:     df.MONTH_ABB,
                     fmtDate:      pd.fmtPeriodDate,
                     fmtRange:     pd.fmtPeriodRange,
                     onDelete:     () => {},

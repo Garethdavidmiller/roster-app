@@ -29,8 +29,7 @@
  * Which days those are is the caller's (`leftAlone`): it needs the member and their records.
  */
 import { isForbiddenOnSunday } from './override-utils.js';
-import { isSunday } from './roster-data.js';
-
+import { isSunday } from './date-format.js';
 /** @typedef {'' | 'rest' | 'setRest' | 'christmas' | 'start'} LeftAlone */
 
 /**

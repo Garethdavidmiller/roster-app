@@ -21,7 +21,8 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { checkShiftRules, constrainingTime, effectiveEndMins, parseMinutes, checkDayRules, isBoxingDay, christmasDayName, weekStepAllowed, weekStepTarget, linkableDate, sameWeek } from '../admin-shift-rules.js';
-import { CONFIG, parseISODate, formatISO } from '../roster-data.js';
+import { CONFIG } from '../roster-data.js';
+import { parseISODate, formatISO } from '../date-format.js';
 import { TYPES } from '../admin-shift-types.js';
 
 /** A harness with no neighbours unless the test supplies them. */

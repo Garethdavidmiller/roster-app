@@ -27,7 +27,7 @@
  * `loadedUpdatedAt`) or unsaved state, so moving them would export the editor's state — the reverse of this boundary.
  */
 
-import { escapeHtml } from './roster-data.js';
+import { escapeHtml } from './html-utils.js';
 import { rolesFor } from './auth-policy.js';
 import { serverTimestamp } from './firebase-client.js';
 import { createLightbox, confirmDialog } from './overlay.js';

@@ -7,8 +7,8 @@
  * Does NOT own: AL/sick save logic, week grid, or any other admin section.
  */
 
-import { CONFIG, DAY_NAMES, MONTH_NAMES, formatISO, parseISODate, SWIPE_THRESHOLD, SWIPE_VELOCITY } from './roster-data.js';
-import { formatWeekdayDate } from './date-format.js';
+import { CONFIG, DAY_NAMES, MONTH_NAMES, SWIPE_THRESHOLD, SWIPE_VELOCITY } from './roster-data.js';
+import { formatWeekdayDate, formatISO, parseISODate } from './date-format.js';
 
 /**
  * Returns an array of ISO date strings from fromVal to toVal inclusive,

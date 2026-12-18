@@ -14,7 +14,7 @@
  */
 
 import { trainRoute, routeTagsHtml, routesAt } from './trains-routes.js';
-import { escapeHtml as esc } from './roster-data.js';
+import { escapeHtml as esc } from './html-utils.js';
 import { changeLabel, daysLabel, PATTERN_HOURS, compareRoutes, trainsNear, routeName, routeKey, LINES, lineDepth, dateWords, NEAR_WINDOW_MIN, serviceMinutes, holidaysWithin,
     JOURNEY_PLANNER_URL, minsWords, monthWords } from './trains-change.js';
 import { pairColumns, lineOf, orderStations, stopChanges, parseStops } from './trains-stations.js';

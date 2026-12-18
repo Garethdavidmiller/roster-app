@@ -24,7 +24,8 @@
  * is priced.
  */
 
-import { formatISO, parseSmartFloatOrNull } from './roster-data.js';
+import { formatISO } from './date-format.js';
+import { parseSmartFloatOrNull } from './number-utils.js';
 import { RATE_125, RATE_150, RATE_300, taxYearForPeriod, getThresholds, payslipGross, pricePayslip, takeHomeInputs } from './paycalc-calc.js';
 import { lsGet } from './ls.js';
 import { unreadNow } from './paycalc-store.js';

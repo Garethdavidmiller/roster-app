@@ -15,8 +15,8 @@
  * fixture from the real roster.
  */
 
-import { teamMembers, getBaseShift, parseISODate, formatISO } from './roster-data.js';
-import { londonDate } from './date-format.js';
+import { teamMembers, getBaseShift } from './roster-data.js';
+import { londonDate, parseISODate, formatISO } from './date-format.js';
 import { isRdwEncoded, stripRdw, isUnknownEncoded, normRest } from './roster-cell-rules.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 

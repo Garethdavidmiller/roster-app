@@ -14,7 +14,9 @@
  * not carry the `admin` claim yet, and one refresh picks it up. Every write says when the server is slow to answer
  * (slow-save.js), and an UNKNOWN outcome says so and stays off (AUTH_AND_SESSIONS 21/22).
  */
-import { CONFIG, CONTACT_EMAIL_MAX, signInMembers, getMembersForGrade, contactEmailProblem, workEmailFrom, emailMayBeAnyDomain, escapeHtml } from './roster-data.js';
+import { CONFIG, signInMembers, getMembersForGrade } from './roster-data.js';
+import { escapeHtml } from './html-utils.js';
+import { CONTACT_EMAIL_MAX, contactEmailProblem, workEmailFrom, emailMayBeAnyDomain } from './email-utils.js';
 import { getAllStaffContacts, saveStaffContact, deleteStaffContact, getAllPasswordStatus, resetMemberPassword,
          getResetRequests, clearResetRequest, withClaimRetry } from './firebase-client.js';
 import { isPasswordMigrated } from './auth-identity.js';
@@ -326,10 +328,10 @@ export async function initAccountStatus() {
         input.select();
 
         saveBtn.addEventListener('click', async () => {
-            // The one completion rule Settings uses too (`workEmailFrom`, roster-data.js).
+            // The one completion rule Settings uses too (`workEmailFrom`, email-utils.js).
             const email = full(input.value);
             if (email) input.value = email;
-            // ONE DECISION, worded here (contactEmailProblem, roster-data.js): the one Settings asks, and the rule's.
+            // ONE DECISION, worded here (contactEmailProblem, email-utils.js): the one Settings asks, and the rule's.
             const problem = contactEmailProblem(email, m.name);
             if (problem) {
                 errorEl.textContent = problem === 'not-chiltern' ? `Use a Chiltern work email (@${CONFIG.WORK_EMAIL_DOMAIN})`

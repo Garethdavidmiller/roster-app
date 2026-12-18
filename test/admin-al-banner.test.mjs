@@ -17,7 +17,8 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createAlBanner } from '../admin-al-banner.js';
 import { alPosition, consumesEntitlement } from '../al-entitlement.js';
-import { formatISO, CONFIG, getBaseShift } from '../roster-data.js';
+import { CONFIG, getBaseShift } from '../roster-data.js';
+import { formatISO } from '../date-format.js';
 import { isChristmasLeaveDay } from '../christmas-leave.js';
 
 const NAME = 'A. Invented';

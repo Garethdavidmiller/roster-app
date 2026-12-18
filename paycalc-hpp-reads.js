@@ -25,7 +25,8 @@ import { CONFIG, getPeriods, hasBankHoliday, hasBoxingDay } from './paycalc-peri
 import { getLoggedMember, settledRateFor, getEffectiveContr, getProRateFactor, joinerDefaultPension, isPensionOptedOut, isPeriodPriced } from './paycalc-settings.js';
 import { lsGet, lsGetChecked } from './ls.js';
 import { readSavedPeriod, hppEstKey, hppActualKey, hppIncKey, hppModeKey, ytdSrcKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';
-import { formatISO, parseSmartFloatOrNull } from './roster-data.js';
+import { formatISO } from './date-format.js';
+import { parseSmartFloatOrNull } from './number-utils.js';
 import { hppTaxYearForPayslip, periodsInTaxYear } from './paycalc-hpp-schedule.js';
 
 // isDataEmpty (no hours or special flags entered) lives in paycalc-format.js — the fill-year module

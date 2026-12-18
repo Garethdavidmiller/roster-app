@@ -33,7 +33,7 @@ import {
     summariseUpdateOpens, CLEAN_TIMINGS_FROM, shareMeasuredBefore, perfRecordFullness,
     compactPct, THIN_SAMPLE,
 } from './perf-stats.js';
-import { escapeHtml } from './roster-data.js';
+import { escapeHtml } from './html-utils.js';
 import { PRIVACY_FOOTER, PAGE_META, metaFor, reportHeading, cardLoadError, monthToggle, monthLabel } from './operations-reports.js';
 
 /**

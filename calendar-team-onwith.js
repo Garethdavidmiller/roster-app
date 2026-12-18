@@ -38,8 +38,9 @@
  * the same time" (`noOverlapWords`).
  */
 
-import { teamMembers, TEAM_GRADES, hasTeamGradeLine, MONTH_NAMES, escapeHtml, isWorkedShift, parseISODate } from './roster-data.js';
-import { DAY_NAMES, DAY_NAMES_FULL } from './date-format.js';
+import { teamMembers, TEAM_GRADES, hasTeamGradeLine, MONTH_NAMES, isWorkedShift } from './roster-data.js';
+import { escapeHtml } from './html-utils.js';
+import { DAY_NAMES, DAY_NAMES_FULL, parseISODate } from './date-format.js';
 import { isBeforeMemberStart } from './override-utils.js';
 import { worstKnowledge, decideDisplay } from './calendar-data-state.js';
 import { workedTimes, whoIsOnWith, togetherWords } from './team-overlap.js';

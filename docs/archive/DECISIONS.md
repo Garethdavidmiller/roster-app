@@ -1495,7 +1495,7 @@ deliberately not built.
 
 **Two refactors refused, one left half-done on purpose.**
 
-- **Splitting `roster-data.js` — REJECTED** (Jul 2026): the payoff is smaller files, the blast radius
+- **Splitting `roster-data.js` — REJECTED** (Jul 2026; **reversed 18 Dec 2026, v29.69** — docs/DECISIONS.md): the payoff is smaller files, the blast radius
   is every importer, the SW precache, the preload graphs and `APP_VERSION`. Revisit only if it becomes a
   real pain point (frequent conflicts, a section needing independent testing) or a build step is
   adopted. Data tables may still move out on their own merits, re-exported, as `teamMembers` and the

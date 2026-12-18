@@ -17,7 +17,8 @@
 // `rangeSundayCorrections` is both range cards' Sunday rule (which worked Sundays a booking sets as rest),
 // here so the preview and receipt name those days before the write rather than calling them "skipped".
 
-import { projectAnnualLeaveOverage, parseISODate, isSunday, getBaseShift } from './roster-data.js';
+import { projectAnnualLeaveOverage, getBaseShift } from './roster-data.js';
+import { parseISODate, isSunday } from './date-format.js';
 import { isRestShift, isBeforeMemberStart, nextLeaveYear, shouldReplaceOverride } from './override-utils.js';
 import { WORKED_OVERRIDE_TYPES } from './admin-shift-types.js';
 import { swapDecisionDates, restDayLeaveDates, rangeWriteDates, absenceHiddenDates, replacedTypeOnWrite } from './al-swapped-days.js';
