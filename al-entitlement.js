@@ -52,6 +52,26 @@ export function entitlementFor(member, year, overrides = []) {
 }
 
 /**
+ * WHERE A YEAR'S ALLOWANCE COMES FROM — one answer, decided here, that every surface and test reads instead of
+ * working it out again (an outside audit of v29.65 asked for the source to be a property of the calculation):
+ *   'sheet'    — the clerks' leave sheet, confirmed on Operations (`alAllowances`), replaces the code's figure;
+ *   'joining'  — the member table's own figure for a joining year (`proRatedAL`), typed by hand;
+ *   'contract' — the grade's figure, with a Dispatcher's credited `lieuDays`;
+ *   null       — no allowance on record (`entitlementFor` is null).
+ * A day in lieu for a worked Boxing Day is added on top of any of the three (`boxingDayLieuSplit`). Whether a sheet
+ * figure is fresh or this device's last copy belongs to the page's READ, not the year, so it stays the caller's
+ * (`entitlementNote`'s `sheetLastChecked`).
+ * @param {TeamMember|null|undefined} member @param {number|string} year
+ * @returns {'sheet'|'joining'|'contract'|null}
+ */
+export function allowanceSource(member, year) {
+    const y = parseInt(String(year), 10);
+    if (!member || getALEntitlement(member, y) === null) return null;
+    if (storedAllowance(member.name, y) !== null) return 'sheet';
+    return member.proRatedAL?.[y] !== undefined ? 'joining' : 'contract';
+}
+
+/**
  * WHICH ALLOWANCE HOLDS THE DAY IN LIEU FOR WORKING BOXING DAY `boxingYear` — that year's, the next, or
  * `null` (owner, 25 Nov 2026). Valid for a year from 27 December and SPENT WHERE IT IS NEEDED: its own year
  * when leave from 27 December on (a January day charged back included) is more than the year's allowance
@@ -458,7 +478,7 @@ export function dispatcherBreakdown({ member, year, overrides }) {
     const split = boxingDayLieuSplit(member, y, overrides);
     const boxingDay = split.carried + split.late;
     const proRated = member.proRatedAL?.[y] !== undefined;
-    const fromSheet = storedAllowance(member.name, y) !== null;
+    const fromSheet = allowanceSource(member, y) === 'sheet';
     // A JOINING YEAR'S STORED FIGURE IS ALL BASE (30 Nov 2026): a sheet 13 beside the code's 12 is the
     // clerks' joiner figure, not a day in lieu nobody credited.
     if (fromSheet && proRated) {
@@ -499,13 +519,14 @@ export function entitlementNote({ member, year, overrides, sheetLastChecked = fa
     if (entitlementFor(member, year, overrides) === null) return null;
     const y = parseInt(String(year), 10);
     /** @type {string[]} */ const parts = [];
-    const stored = storedAllowance(member.name, y);
+    const source = allowanceSource(member, y);
     const grade = gradeAllowance(member, y);
     // A joining year: the start date's, or a year the member table pro-rates (a Dispatcher joiner's split above).
     const joining = (member.startDate instanceof Date && member.startDate.getFullYear() === y) || member.proRatedAL?.[y] !== undefined;
-    if (stored !== null) {
-        if (stored !== grade) parts.push(`${joining && grade !== null && stored < grade ? `Pro-rated for starting part way through ${y}, from` : 'From'} the clerks’ leave sheet${sheetLastChecked ? ' when last checked' : ''}`);
-    } else if (member.proRatedAL?.[y] !== undefined) parts.push(`Pro-rated for starting part way through ${y}`);
+    if (source === 'sheet') {
+        const stored = storedAllowance(member.name, y);
+        if (stored !== grade) parts.push(`${joining && grade !== null && stored !== null && stored < grade ? `Pro-rated for starting part way through ${y}, from` : 'From'} the clerks’ leave sheet${sheetLastChecked ? ' when last checked' : ''}`);
+    } else if (source === 'joining') parts.push(`Pro-rated for starting part way through ${y}`);
     for (const by of boxingDayYearsOf(y, boxingDayLieuSplit(member, y, overrides))) {
         parts.push(`${parts.length ? 'includes' : 'Includes'} 1 day in lieu for working Boxing Day ${by}${lateWords(by, y)}`);
     }

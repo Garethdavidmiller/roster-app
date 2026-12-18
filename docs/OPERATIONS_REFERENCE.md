@@ -1,6 +1,6 @@
 # Operations Reference — Marylebone Roster
 
-*Last updated: December 2026 — v29.60 · Updated every 0.10 version*
+*Last updated: December 2026 — v29.70 · Updated every 0.10 version*
 
 How the app is run day to day: the steps and facts an operator or an editor needs. Referenced from
 `CLAUDE.md`. What changed at which version is in git, not here.
@@ -1265,7 +1265,7 @@ January 2027, not with the timetable** (owner, 2 Nov 2026; the day not yet set, 
 since v25.60 to everyone on the normal CEA contract and the managers (owner, 9 Nov 2026), and to the names
 in `CONFIG.NEWLINK_PREVIEW` (`roster-data.js`).
 
-**Every setting is one line in `newlink-config.js`** — `CHOSEN`, `STARTS`, `TIMETABLE_STARTS`, `CONTACT`,
+**Every setting is one line in `newlink-config.js`** — `CHOSEN`, `START_DAY` and `START_DAY_CONFIRMED` (`STARTS` follows them), `TIMETABLE_STARTS`, `CONTACT`,
 `CONTACT_ROLE`, `CLOSES`, `AUDIENCE`, `PHASE`, `PACK_BASE` and the "Have your say" lines — each an owner
 decision recorded beside its line.
 
