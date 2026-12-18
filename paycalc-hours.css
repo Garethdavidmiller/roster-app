@@ -124,7 +124,7 @@
     .boxing-banner {
       position: relative;
       background: var(--primary-blue); color: white;
-      font-size: var(--type-small); font-weight: 700;
+      font-size: var(--type-small); font-weight: 700; line-height: 1.4;   /* the card pages' one reading rhythm: it wraps on a narrow phone, and only shows in a pay period holding 26 December — so the rhythm check (e2e/satin-pages.spec.js) meets it only then */
       border-radius: var(--radius-sm); text-align: center;
       text-wrap: balance;   /* centred over two lines, never "… 3× rate / applies" */
       padding: 0; margin-bottom: 0;
