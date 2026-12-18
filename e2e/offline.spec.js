@@ -70,8 +70,10 @@ test('service worker precaches the app and serves it offline', async ({ page, co
     expect(nav?.status(), 'offline navigation should be served 200 from cache').toBe(200);
     expect(await page.content()).toContain('Marylebone Roster');
 
-    // 6) An UNCACHED deep link, offline, routes to the SW's navigation fallback (still a real page,
-    //    status 200 — the SW synthesises/serves a fallback rather than failing the navigation).
+    // 6) An UNCACHED deep link routes to the SW's cached navigation fallback (a real page, status 200,
+    //    not the dev server's 404). Not by being offline — `setOffline` does not cut the WORKER's network
+    //    (the note below) — but through the 4xx branch: the worker fetches the page, gets the 404 and
+    //    serves the cached Calendar, the path a tap takes when the site is down.
     const fallback = await page.goto('/never-cached-page.html', { waitUntil: 'commit' });
     expect(fallback?.status(), 'offline uncached navigation should hit the SW fallback').toBe(200);
 });

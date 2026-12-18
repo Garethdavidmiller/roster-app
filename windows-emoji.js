@@ -38,7 +38,7 @@ export function emojiOnWindows(doc = document, nav = globalThis.navigator, warm 
 }
 
 /** How many pieces the Noto set is cut into (fonts/noto-emoji/noto-emoji-0…9.woff2) — one per @font-face in
- * the end of shared-cards.css; satin-flag.test.mjs holds the two equal. */
+ * the end of shared-cards.css; windows-emoji.test.mjs holds the two equal. */
 export const NOTO_EMOJI_SUBSETS = 10;
 
 /**
@@ -53,8 +53,10 @@ export function notoEmojiUrls() {
  * Fetch every piece of the Noto set once the page is idle, so it works OFFLINE (owner, 10 Dec 2026: "work offline").
  * The browser fetches a piece only when a page draws one of ITS emoji, and the service worker keeps a font only once
  * something has asked for it — so without this, a Windows computer that went offline drew any emoji it had not yet met
- * in Segoe, the look the set exists to replace. Asking for each piece puts it in the service worker's cache-first font
- * cache; on a later load the same requests are answered from that cache, without the network.
+ * in Segoe, the look the set exists to replace. Asking for each piece puts it in THIS release's cache, through the
+ * service worker's cache-first branch; on a later load the same requests are answered from there, without the network.
+ * The pieces are not precached, so the next release's cache starts without them and its first online Windows load
+ * fetches them again.
  *
  * Windows only, by the caller: a phone draws its own emoji and never downloads these 208 KB. Skipped where the browser
  * says it is offline (there is nothing to fetch) or the person asked to save data. Best-effort: a failure is the same

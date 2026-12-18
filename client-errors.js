@@ -4,11 +4,13 @@
  * ordered and retained.
  *
  * No DOM, no Firebase: the "humble object" core of getClientErrors() in analytics-client.js, which keeps only
- * the I/O (two queries + the deletes). Tested by client-errors.test.mjs.
+ * the I/O (three queries — unresolved, resolved, the expired — and the deletes). Tested by client-errors.test.mjs.
  *
  * Records are plain objects shaped like a Firestore doc: { id, resolved, timestamp, resolvedAt }, the times
  * Firestore Timestamps or absent. The helpers only call `.toMillis?.()`, so any object of that shape works.
  */
+
+import { NAV_PAGES } from './nav-destinations.js';
 
 /** Origins the app's OWN dependencies load from — a crash inside those is a real failure. */
 const APP_SCRIPT_ORIGINS = ['www.gstatic.com', 'cdn.jsdelivr.net'];
@@ -282,6 +284,13 @@ export function parseErrorContext(text) {
     };
 }
 
+/** Built FROM the menu, so a new page's faults take its colour without a second list: each pill's file → its id
+ *  (the Calendar's url './' is ''), plus the Calendar's other two spellings. @type {Readonly<Record<string, string>>} */
+const PAGE_ID_BY_FILE = Object.freeze(Object.fromEntries([
+    ...NAV_PAGES.map(p => [p.url.replace(/^\.\//, ''), p.id]),
+    ['index.html', 'calendar'], ['calendar', 'calendar'],
+]));
+
 /**
  * PURE: the page a record names, as the menu's id (nav-destinations.js → NAV_PAGES), so the Error Log can draw each
  * fault in its page's colour and emoji. A record names the FILE ('admin.html'); the Calendar is the site's root, so
@@ -291,12 +300,7 @@ export function parseErrorContext(text) {
  */
 export function errorPageId(page) {
     const file = String(page ?? '').trim().toLowerCase().replace(/^.*\//, '');
-    const MAP = /** @type {Record<string, string>} */ ({
-        '': 'calendar', 'index.html': 'calendar', calendar: 'calendar', 'admin.html': 'admin', 'paycalc.html': 'paycalc',
-        'operations.html': 'operations', 'link-designer.html': 'links', 'trains.html': 'trains', 'newlink.html': 'newlink',
-        'links-selector.html': 'selector', 'settings.html': 'settings',
-    });
-    return MAP[file] ?? null;
+    return Object.hasOwn(PAGE_ID_BY_FILE, file) ? PAGE_ID_BY_FILE[file] : null;
 }
 
 /**

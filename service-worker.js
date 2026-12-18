@@ -746,33 +746,34 @@ self.addEventListener("fetch", event => {
         // Only applies to document (navigation) requests — JS/CSS get Response.error() on failure.
         // A NAVIGATION, not just a page path (the outer `isDoc`): a page fetched by a script gets no offline page.
         const isNavigation = event.request.destination === 'document';
+        // [path segment, the page that stands in for it offline, the name the offline page gives it].
         const PAGE_FALLBACKS = [
-            ['paycalc',    './paycalc.html',    'Pay Calculator hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['operations', './operations.html', 'Operations hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['settings',   './settings.html',   'Settings hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['link-designer', './link-designer.html', 'The Link Designer hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['trains',     './trains.html',     'Trains hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['newlink',    './newlink.html',    'New CEA Link hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['links-selector', './links-selector.html', 'The Links Selector hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['admin',      './admin.html',       'Admin hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
+            ['paycalc',    './paycalc.html',    'Pay Calculator'],
+            ['operations', './operations.html', 'Operations'],
+            ['settings',   './settings.html',   'Settings'],
+            ['link-designer', './link-designer.html', 'The Link Designer'],
+            ['trains',     './trains.html',     'Trains'],
+            ['newlink',    './newlink.html',    'New CEA Link'],
+            ['links-selector', './links-selector.html', 'The Links Selector'],
+            ['admin',      './admin.html',       'Admin'],
             // The guides fall back to THEMSELVES (Nov 2026, owner): through the default, a guide the warm-up
             // had not reached was answered with the Calendar at the race. A stub falls back to its page.
-            ['staff-guide',    './staff-guide.html',    'The Staff &amp; Admin Guide hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['paycalc-guide',  './paycalc-guide.html',  'The Pay Calculator Guide hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['railcard-guide', './railcard-guide.html', 'The Railcard Guide hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['rangers-guide',  './rangers-guide.html',  'The Rangers &amp; Rovers Guide hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['fip-guide',      './fip-guide.html',      'The FIP Travel Guide hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['guide',          './staff-guide.html',    'The Staff &amp; Admin Guide hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['fip',            './fip-guide.html',      'The FIP Travel Guide hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['links',          './link-designer.html',  'The Link Designer hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['moved',          './moved.html',          'This page hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['overtime',       './index.html',          'The Calendar hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
+            ['staff-guide',    './staff-guide.html',    'The Staff &amp; Admin Guide'],
+            ['paycalc-guide',  './paycalc-guide.html',  'The Pay Calculator Guide'],
+            ['railcard-guide', './railcard-guide.html', 'The Railcard Guide'],
+            ['rangers-guide',  './rangers-guide.html',  'The Rangers &amp; Rovers Guide'],
+            ['fip-guide',      './fip-guide.html',      'The FIP Travel Guide'],
+            ['guide',          './staff-guide.html',    'The Staff &amp; Admin Guide'],
+            ['fip',            './fip-guide.html',      'The FIP Travel Guide'],
+            ['links',          './link-designer.html',  'The Link Designer'],
+            ['moved',          './moved.html',          'This page'],
+            ['overtime',       './index.html',          'The Calendar'],
         ];
         // Match the page by its exact path segment, not a substring — path.includes('admin') would mis-route
         // a future '/admin-report.html' to the wrong fallback (the class of the historical /admin-app.js MIME bug).
         const match      = isNavigation && PAGE_FALLBACKS.find(([seg]) => path.endsWith(`/${seg}.html`));
         const fallback   = match ? match[1] : (isNavigation ? './index.html' : null);
-        const offlineMsg = match ? match[2] : 'The Calendar hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.';
+        const offlineMsg = `${match ? match[2] : 'The Calendar'} hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.`;
         // This version's cache first, then the newest older one (never caches.match — pwa.md); iOS can
         // evict ALL Cache Storage, so a synthesised page is the floor. ignoreSearch: navigations are
         // stored under the bare path. Every lookup is caught, so broken storage still reaches the floor.
@@ -970,9 +971,9 @@ self.addEventListener("push", event => {
     try { if (event.data) Object.assign(data, event.data.json()); } catch (_) {}
 
     const url = data.url || "./";
-    // Prefer explicit tag from payload; infer from the URL for legacy payloads; else a neutral tag
-    // (NOT 'huddle') so an unidentified push never replaces/mislabels a real Huddle notification.
-    const tag = data.tag || (url.includes('paycalc') ? 'pay-reminder' : 'update');
+    // buildPushPayload always sets a tag; a push without one gets a neutral tag (NOT 'huddle'), so an
+    // unidentified push never replaces or mislabels a real Huddle notification.
+    const tag = data.tag || 'update';
 
     event.waitUntil(
         self.registration.showNotification(data.title, {

@@ -263,7 +263,7 @@ roster-app/
 ├── sw-register.js          ← shared service-worker registration and update lifecycle. Reasoning beside each rule. Tested by sw-register.test.mjs
 ├── splash-watchdog.js      ← CLASSIC (non-module) recovery script for index.html, so it runs even when the module graph fails: one guarded reload, then a Reload / Reset-cache panel. Tested by splash-watchdog.test.mjs
 ├── festive.js ← Christmas 2026; festive.test.mjs.
-├── error-reporter.js       ← the shared uncaught-error reporter, writing to Firestore `clientErrors`; its header has the four call shapes, the start-up hold and the per-load limit. See also error-reporter.test.mjs, error-reporter-startup.test.mjs.
+├── error-reporter.js       ← the shared uncaught-error reporter, writing to Firestore `clientErrors`; its header has the three call shapes, the start-up hold and the per-load limit. See also error-reporter.test.mjs, error-reporter-startup.test.mjs.
 ├── last-error.js           ← the last real error this page caught, quoted by the bug-report email (no imports, so About works without Firebase).
 ├── fetch-timeout.js ← the time bound on every Cloud Function call, and on a file read by silence. **A timed-out WRITE is never reported as not having happened.** Tested by fetch-timeout.test.mjs
 ├── usage-reporter.js ← the shared anonymous usage recorder (no identity stored). Tested by usage-reporter.test.mjs
@@ -1469,7 +1469,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `storage-utils.js` — `isSafeStorageUrl` · `isDocxUpload` · `officeViewerUrl` · `SIGNED_URL_MARGIN_MS` · `resolveDocumentOpenUrl` · `sixMonthCutoffISO` · `legacyDocPath` · `versionedDocPath` · `uploadMimeType`
 - `sw-register.js` — `_resetForTest` · `hasPendingUpdate` · `lazyImport` · `reloadWhileHidden` · `reloadWhenNotBusy` · `reloadForUpdate` · `registerServiceWorker`
 - `team-overlap.js` — `DAY_MINUTES` · `MAX_DUTY_MINUTES` · `shiftSpan` · `workedTimes` · `clockAt` · `whoIsOnWith` · `togetherWords`
-- `text-scale.js` — `LARGE_FROM` · `COMPACT_FROM` · `LARGE_VALUE` · `COMPACT_VALUE` · `tierFor` · `measureTextScale` · `applyTextScale`
+- `text-scale.js` — `LARGE_FROM` · `COMPACT_FROM` · `tierFor` · `measureTextScale` · `applyTextScale`
 - `timetable-notice-words.js` — `TIMETABLE_SOON_RECORD` · `timetableCountdownWords` · `TIMETABLE_COUNTDOWN_RECORD` · `TIMETABLE_LAUNCH_RECORD` · `timetableLaunchWords` · `postedWords` · `localDayKey`
 - `tips-lightbox.js` — `GLOSSARY_KEY` · `openGlossary` · `initTipsLightbox`
 - `trains-app.js` — `init`

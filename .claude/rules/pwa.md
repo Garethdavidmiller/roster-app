@@ -39,7 +39,8 @@ decisions and the reason each must not be undone.
 
 ## How the service worker caches
 
-- **Update lifecycle:** install does ONLY `skipWaiting()`; activate does ONLY `clients.claim()`; the
+- **Update lifecycle:** install does ONLY `skipWaiting()`; activate claims every tab and turns
+  Navigation Preload off, and nothing else; the
   whole-app precache (`CORE_ASSETS` + `SUPPLEMENTARY_ASSETS`) runs as a DETACHED post-activation
   warm-up. **Never move the precache back into install's or activate's `waitUntil`** — install's held
   every update behind a fetch of the whole app (the "app updates with a lot of lag" complaint), and

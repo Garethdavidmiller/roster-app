@@ -2,7 +2,7 @@
 // Deployment-hygiene checks:
 //  1. Every root JS module is referenced in service-worker.js — catches the
 //     "added a new module but forgot to list it in the SW" mistake.
-//  2. APP_VERSION matches in all 9 bump locations (8 files) — catches a
+//  2. APP_VERSION matches in its 2 runtime locations (roster-data.js, service-worker.js) — catches a
 //     partial version bump, which would serve staff a stale cached asset.
 //  3. every version-stamped doc is current to the latest 0.10 milestone — makes the
 //     "update docs every 0.10 version" policy (CLAUDE.md) self-enforcing
@@ -366,7 +366,7 @@ test('every served page carries the noindex meta, matching the X-Robots-Tag head
     assert.match(header[1], /\bnoindex\b/, 'X-Robots-Tag must assert noindex');
 
     const pages   = readdirSync(ROOT).filter(f => f.endsWith('.html')).sort();
-    assert.ok(pages.length >= 10, `expected the six app pages + four guides, found ${pages.length}`);
+    assert.ok(pages.length >= 10, `expected the app pages and the guides, found ${pages.length}`);
     const missing = pages.filter(f => !/<meta\s+name="robots"\s+content="[^"]*\bnoindex\b/
         .test(readFileSync(join(ROOT, f), 'utf8')));
     assert.deepEqual(missing, [],

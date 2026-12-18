@@ -47,8 +47,8 @@ const header = parseCsp(headerCsp(read));
 const meta = parseCsp(metaCspFor(headerCsp(read)));
 
 test('the header actually contains at least one meta-incompatible directive (else this guard is moot)', () => {
-    // frame-ancestors 'none' is the real one today; if the header ever drops all of them this test
-    // still passes (meta === header), it just flags that the exclusion set is now inert.
+    // frame-ancestors 'none' is the real one today. If the header ever drops all of them this test FAILS,
+    // on purpose: the exclusion set would be inert, so decide whether META_INCOMPATIBLE still earns its place.
     const present = [...header.keys()].filter(k => INCOMPATIBLE.has(k));
     assert.ok(present.length >= 1, 'expected the header to carry frame-ancestors (or another meta-incompatible directive)');
 });

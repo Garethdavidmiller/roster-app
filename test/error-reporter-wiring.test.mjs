@@ -212,4 +212,11 @@ describe('a slow save while online is written as a DIAGNOSTIC that says how much
         ]);
         assert.ok(writes.every(w => w.message.length <= 300), 'every line fits the 300 characters the record keeps');
     });
+
+    test('a fresh page load has its own three: the test above spent them, and this one is still written', () => {
+        // _resetReporterForTest is "a fresh page load"; one that kept the spent ceiling would drop this
+        // save and fail a test for a reason not its own.
+        listeners['myb-slow-save']({ detail: { phase: 'done', id: 904, onlineWhenSlow: true, batched: false, ok: true, ms: 9_000, hiddenMs: 0 } });
+        assert.equal(writes.length, 1);
+    });
 });

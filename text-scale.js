@@ -43,8 +43,8 @@ export const LARGE_FROM = 1.1;
 export const COMPACT_FROM = 1.2;
 /** The attribute values the stylesheet keys on: `html[data-text-scale]` matches either tier,
  *  `html[data-text-scale="compact"]` only the upper one. */
-export const LARGE_VALUE = 'large';
-export const COMPACT_VALUE = 'compact';
+const LARGE_VALUE = 'large';
+const COMPACT_VALUE = 'compact';
 /** The probe's reference size; its rendered height over this is the scale. */
 const PROBE_PX = 16;
 

@@ -65,7 +65,7 @@ const PAGES = [
 /** Read what an iPhone shows badly on the page as it stands (header). Runs in the page. */
 /** @param {string|null} scope an opened sheet to read alone, or null for the whole page */
 function readFindings(scope) {
-    const W = innerWidth, H = innerHeight, out = /** @type {string[]} */ ([]);
+    const W = innerWidth, out = /** @type {string[]} */ ([]);
     const root = (scope && document.querySelector(scope)) || document.body;
     const name = (/** @type {Element} */ e) => {
         const id = e.id ? `#${e.id}` : '';
@@ -115,7 +115,6 @@ function readFindings(scope) {
             out.push(`Safari zooms on: ${name(e)} (${getComputedStyle(e).fontSize} text)`);
         }
     }
-    void H;
     return out;
 }
 

@@ -281,7 +281,8 @@ describe('the deadline covers reading the body', () => {
 // ── …and so is the CALLER's signal (Nov 2026) ────────────────────────────────────────────────────
 // The caller's listener was removed when the headers arrived, so a cancel while the body was still
 // arriving did nothing: the read finished and the caller was handed a success for a request it had
-// cancelled — Overtime's `cancelled` branch, written for exactly this, could not be reached.
+// cancelled — a caller's `cancelled` branch (the archived Overtime page had one), written for exactly
+// this, could not be reached.
 describe('a caller cancel during the body read', () => {
     /** Headers at once; the body finishes after `ms` unless the request's signal aborts it first. */
     function slowBodyFetch(ms) {

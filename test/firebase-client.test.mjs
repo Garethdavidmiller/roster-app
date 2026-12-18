@@ -119,7 +119,7 @@ describe('a push subscription carries its owner', () => {
         assert.equal(del.path, save.path, 'the same hashed id both ways');
     });
     test('with no owner session it REFUSES at once and writes nothing (48-hour review)', async () => {
-        // No user, an anonymous one or the PIN viewer can never satisfy the owner-only delete rule;
+        // No user, or an anonymous one, can never satisfy the owner-only delete rule;
         // the caller (releaseDevicePush) needs to know NOW, not after a round trip, to drop the
         // browser subscription instead.
         await assert.rejects(fc.deletePushSubscription('https://push.example/abc'), /no-owner-session/);
@@ -359,7 +359,7 @@ describe('the password calls act on the page member\'s OWN account, or send noth
     const coded = (/** @type {any} */ e) => e?.code === 'myb/account-mismatch';
     for (const [who, user] of /** @type {const} */ ([
         ['a colleague signed in from another tab', { uid: 'uid_colleague', email: 'g.miller@myb-roster.local' }],
-        ['an account with no email (the staff PIN)', { uid: 'calendar-viewer', email: null }],
+        ['an account with no email', { uid: 'calendar-viewer', email: null }],
     ])) {
         test(`${who}: both refuse, coded, before anything is sent`, async () => {
             signIn(/** @type {any} */ (user));
@@ -624,24 +624,8 @@ describe('the Error Log read', () => {
         assert.equal(truncated, false);
     });
 
-    test('it asks for ONE MORE unresolved row than it shows — the only way to know more exist', async () => {
-        await fc.getClientErrors();
-        const open = state.reads.find((q) => q.wheres.some((w) => w.field === 'resolved' && w.value === false));
-        assert.equal(open?.limit, 101, 'limit(100) cannot tell "exactly 100" from "hundreds"');
-    });
-
-    test('101 open errors: 100 shown and the card is told there are more', async () => {
-        for (let i = 0; i < 101; i++) seedError(`e${i}`, { ageMs: i * 1000 });
-        const { errors, truncated } = await fc.getClientErrors();
-        assert.equal(errors.length, 100);
-        assert.equal(truncated, true, 'a silently hidden error is the failure this card exists to prevent');
-    });
-
-    test('exactly 100 open errors is NOT reported as truncated', async () => {
-        for (let i = 0; i < 100; i++) seedError(`e${i}`, { ageMs: i * 1000 });
-        const { truncated } = await fc.getClientErrors();
-        assert.equal(truncated, false);
-    });
+    // The 100-row cap and its `truncated` flag (limit(101), and exactly 100 is not truncated) are pinned in
+    // analytics-client.test.mjs ("more than 100 unresolved is SAID"), which fails on limit(100) as these did.
 
     test('the retention sweep deletes only RESOLVED records past 90 days, never an open one', async () => {
         signIn();   // the admin: the sweep's clock is their ID token's issue time, and signed out there is none
