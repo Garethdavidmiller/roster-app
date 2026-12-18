@@ -27,6 +27,7 @@ import { sessionReady } from './session.js';
 import { confirmDialog, confirmWithOption, createLightbox } from './overlay.js';
 import { withSlowSaveNotice } from './slow-save.js';
 import { createRowLedger, buildAccountRow, paintReset, paintRemove, say, sayEmail } from './operations-account-row.js';
+import { reportWork } from './unsaved-work.js';
 
 /**
  * Account status: one per-member table joining getAllStaffContacts + getAllPasswordStatus (both admin-only) — the
@@ -162,6 +163,25 @@ export async function initAccountStatus() {
      * @type {Map<string, HTMLElement>}
      */
     const parked = new Map();
+
+    // ── WHAT LEAVING WOULD LOSE (unsaved-work.js) ──
+    // The forms are this card's work, so the card reports them, and every way off the page asks (operations-app.js →
+    // `workUnsaved`): an address refused or unconfirmed, one still saving, or one typed that differs from what is stored.
+    // The page's list was kept by hand and the card was never on it, so a refused address was kept against another
+    // editor opening and then lost to the drawer's Calendar link without a word (an outside audit of v29.65, 17 Dec 2026).
+    // A form opened and left as it was holds nothing. Shown and parked forms alike; the worst is reported.
+    /** @type {import('./unsaved-work.js').WorkState[]} */
+    const WORST_FIRST = ['unconfirmed', 'failed', 'saving', 'editing'];
+    reportWork('a work email', () => {
+        const forms = new Set([...(listEl?.querySelectorAll('.email-set-form') ?? []), ...parked.values()]);
+        const held = [...forms].map(f => {
+            const state = formState(/** @type {HTMLElement} */ (f));
+            if (state !== 'editing') return state;
+            const typed = /** @type {HTMLInputElement|null} */ (f.querySelector('.email-set-input'))?.value.trim() ?? '';
+            return typed !== (emailMap.get(/** @type {HTMLElement} */ (f).dataset.member ?? '') ?? '') ? 'editing' : null;
+        });
+        return WORST_FIRST.find(w => held.includes(w)) ?? null;
+    });
     function sayParked() {
         if (!parkedEl) return;
         const names = [...parked.keys()];
@@ -265,6 +285,7 @@ export async function initAccountStatus() {
         const form = document.createElement('div');
         form.className = 'email-set-form';
         form.dataset.state = 'editing';
+        form.dataset.member = m.name;   // whose address it holds, for what leaving would lose (`reportWork`, above)
         form.setAttribute('role', 'group');
         form.setAttribute('aria-label', `Work email for ${m.name}`);
 

@@ -6580,11 +6580,18 @@ test('paused: a designer arriving at the Link Designer is told it is paused, and
     expect(errors).toEqual([]);
 });
 
+// The old address is a stub (REDIRECT_PAGES): Firebase's 301 keeps a bookmark's ?query and #fragment, and on a host that
+// serves no redirects — the dev server, as the Pages mirror was — legacy-redirect.js carries them, replacing the stub's
+// history entry so Back does not land on it and send the reader forward again. (guide.html and fip.html proved this
+// until their stubs went, 18 Dec 2026; this is the one that still has a stub.)
 test('paused: signed out, the page says so and asks nobody to sign in, and the old address lands there too', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await pauseLinkDesigner(page);
-    await page.goto('/links.html');
-    await expect(page).toHaveURL(/link-designer\.html/);
+    const script = page.waitForResponse(r => r.url().endsWith('/legacy-redirect.js'));
+    await page.goto('/links.html?from=trains.html#plan');
+    expect((await script).status(), 'the stub fetched its script').toBe(200);
+    await expect(page).toHaveURL(/\/link-designer\.html\?from=trains\.html#plan$/);
+    expect(await page.evaluate(() => history.length), 'the stub left an entry of its own in the history').toBe(2);
     await expect(page.locator('#linksPausedCard')).toBeVisible();
     await expect(page.locator('#loginOverlay')).toBeHidden();
     expect(errors).toEqual([]);

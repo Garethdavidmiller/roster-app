@@ -6,7 +6,8 @@
  * 1. EVERY WAY OFF THE PAGE ASKS ABOUT ALL THE WORK ON IT. The drawer's sign-out, the header logo, a drawer or
  *    About-panel link and the unload question asked only about the Annual Leave sheet, so a roster review — or a
  *    PDF still being read — went without a word (Operations audit, 16 Dec 2026). Each of the four is handed ONE
- *    predicate, `workUnsaved`, and it must answer for both cards.
+ *    predicate, `workUnsaved`, and it must answer for every card — including one that reports its own work through
+ *    unsaved-work.js (the email editor, whose refused address the drawer once lost: an outside audit of v29.65).
  * 2. A SERVICE WORKER UPDATE WAITS FOR ROSTER WORK, asked of the roster module, never read off its markup.
  * 3. BACK TO THE TAB, THE ERROR LOG AND THE DATE CHIPS ARE READ AGAIN — the Error Log with the same options as
  *    its first read, so the re-read still feeds the Needs-attention strip.
@@ -82,6 +83,7 @@ const anyEl = () => ({ classList: { add: noop }, prepend: noop, scrollIntoView: 
 /** @type {any} */ (globalThis).history = { state: null, replaceState: noop };
 
 const { init, workUnsaved } = await import('../operations-app.js');
+const { reportWork } = await import('../unsaved-work.js');
 init();
 await new Promise(r => setTimeout(r, 0));
 
@@ -95,6 +97,23 @@ test('workUnsaved answers for the leave sheet AND the roster card', () => {
     assert.equal(workUnsaved(), true, 'unsaved leave answers');
     clear(); state.roster = true;
     assert.equal(workUnsaved(), true, 'a roster review or a PDF being read');
+});
+
+test('workUnsaved answers for a card that reports its own work — the email editor — in every state it reports', () => {
+    clear();
+    let held = /** @type {import('../unsaved-work.js').WorkState|null} */ (null);
+    const off = reportWork('a work email', () => held);
+    try {
+        assert.equal(workUnsaved(), false, 'premise: nothing held');
+        for (const s of /** @type {const} */ (['editing', 'saving', 'failed', 'unconfirmed'])) {
+            held = s;
+            assert.equal(workUnsaved(), true, `a work email ${s} was not asked about`);
+        }
+        const [[{ isBusy }]] = /** @type {any} */ (seen.registerServiceWorker);
+        held = 'failed';
+        assert.equal(isBusy(), true, 'a notification tap navigated a refused address away');
+    } finally { off(); }
+    assert.equal(workUnsaved(), false, 'a report taken off still counted');
 });
 
 test('every way off the page is handed the one question — sign-out, the logo, a drawer link, the unload', () => {
@@ -127,6 +146,8 @@ test('an update reload and a tap wait for roster work, asked of the roster modul
     clear(); state.alBusy = true;
     assert.equal(beforeReload(), true, 'a leave check on screen holds an update');
     assert.equal(isBusy(), false, '…but not a tap: only its unsaved answers do');
+    clear(); state.al = true;
+    assert.equal(isBusy(), true, 'a notification tap navigated unsaved leave answers away');
 });
 
 test('back to the tab: the Error Log is read again with its first read\'s options, and the date chips with it', () => {

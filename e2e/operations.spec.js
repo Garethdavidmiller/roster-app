@@ -1150,6 +1150,33 @@ for (const [code, line, staysOff] of [
     });
 }
 
+// A FAILED WORK-EMAIL SAVE WAS LOST BY A DRAWER LINK (the v29.65 audit). The page's "would leaving lose
+// something?" knew only the leave sheet and the roster upload, so an address the admin had typed and
+// failed to save went with the first tap on Calendar. The card now reports its own forms
+// (unsaved-work.js): an editor opened and left untouched asks nothing; a failed one asks.
+test('operations account status: an email that failed to save asks before a drawer link takes it away', async ({ page }) => {
+    await page.addInitScript(() => {
+        /** @type {any} */ (window).__E2E = { authUser: true, failSetCode: 'unavailable', docs: [], docsByPath: { staffContact: [], passwordStatus: [], resetRequests: [] } };
+    });
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    const armed = () => page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+    const row = page.locator('.acct-row').first();
+    await row.locator('.email-set-btn').first().click();
+    expect(await armed(), 'an editor opened and left untouched holds nothing').toBe(false);
+    await row.locator('.email-set-form input').fill('test.person@chilternrailways.co.uk');
+    await row.locator('.email-set-save').click();
+    await expect(row.locator('.email-set-error')).toHaveText(/Couldn.t save/);
+    expect(await armed(), 'a failed save arms the leave-page warning').toBe(true);
+    if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();   // a computer's rail is the menu already
+    await page.locator('.nav-panel-pill--calendar').click();
+    await expect(page.locator('.lb-overlay.open .dialog-message')).toHaveText('Your unsaved changes on this page will be lost.');
+    await page.locator('.lb-overlay.open .dialog-btn-cancel').click();
+    await expect(page).toHaveURL(/operations\.html/);
+    await expect(row.locator('.email-set-form input'), 'Cancel keeps the address').toHaveValue('test.person@chilternrailways.co.uk');
+});
+
 // THE ADMIN SAVES AN OTHER STAFF LOGIN'S EMAIL ON ANY DOMAIN (owner, 12 Dec 2026), as the staffContact rule allows for
 // that record alone; a rostered member's row is still held to Chiltern's. The record decides, not the admin.
 test('operations account status: an Other Staff row takes an email on any domain; a rostered row does not', async ({ page }) => {

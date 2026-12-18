@@ -35,10 +35,33 @@ const MAX_REROUTE_MIN = 5;
 /**
  * The hour the RAILWAY day starts (see the header): 03:00. The books file the 00:01, 00:05 and 00:10 under the evening
  * before, and no train leaves Marylebone between those and the first of the morning, so the day turns while nothing is
- * running. The one copy: `serviceMinutes`, `railwayToday` and `londonNow` read it, and so is the Christmas rule meant to
- * (trains-journey.js → `christmasTrain`), rather than its own `< 3`.
+ * running. The one copy: `serviceMinutes`, `railwayToday` and `londonNow` read it, and every other module asks the
+ * helpers below (`inSmallHours`, `smallHoursNow`, `RAILWAY_DAY_START`, `RAILWAY_DAY_LAST`) rather than its own `< 3` —
+ * trains-change-parity.test.mjs refuses a hand-written one.
  */
 export const RAILWAY_DAY_START_HOUR = 3;
+
+/** The railway day's first minute as a clock, "03:00": a question with no time looks from here. */
+export const RAILWAY_DAY_START = `${String(RAILWAY_DAY_START_HOUR).padStart(2, '0')}:00`;
+
+/** The railway day's last minute as a clock, "02:59": "by the end of the night" asks up to here. */
+export const RAILWAY_DAY_LAST = `${String(RAILWAY_DAY_START_HOUR - 1).padStart(2, '0')}:59`;
+
+/**
+ * Is this "HH:MM" in the small hours — after midnight and before the railway day starts, so filed under the day
+ * before? Every Trains module asks this rather than reading the hour against its own `3` (an outside audit of v29.65,
+ * 17 Dec 2026: seven copies of the rule, which would each have stayed behind if the hour ever moved).
+ * @param {string} hhmm
+ * @returns {boolean}
+ */
+export const inSmallHours = (hhmm) => Number(hhmm.slice(0, 2)) < RAILWAY_DAY_START_HOUR;
+
+/**
+ * Is this moment in the small hours? The Date is London's clock as the page holds it (`londonNow`).
+ * @param {Date} now
+ * @returns {boolean}
+ */
+export const smallHoursNow = (now) => now.getHours() < RAILWAY_DAY_START_HOUR;
 
 /**
  * Lines that run on: the onward stops' trains are this line's trains (see the header). Keyed by the
@@ -470,7 +493,7 @@ export function londonNow(at = Date.now()) {
  */
 export function railwayToday(now = londonNow()) {
     const d = new Date(now);
-    if (d.getHours() < RAILWAY_DAY_START_HOUR) d.setDate(d.getDate() - 1);
+    if (smallHoursNow(d)) d.setDate(d.getDate() - 1);
     return d;
 }
 

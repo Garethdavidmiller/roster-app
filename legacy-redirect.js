@@ -2,8 +2,9 @@
 /**
  * Marylebone Roster — the one script the legacy addresses carry (owner, 10 Nov 2026).
  *
- * `guide.html`, `fip.html`, `links.html` (the old address of the Link Designer, v27.10) and `overtime.html` (the
- * archived Overtime page, v28.16 — it goes to the Calendar) are redirect stubs (`REDIRECT_PAGES` in scripts/app-pages.mjs). On
+ * `links.html` (the old address of the Link Designer, v27.10) and `overtime.html` (the archived Overtime page,
+ * v28.16 — it goes to the Calendar) are redirect stubs; `guide.html` and `fip.html` were too, until 18 Dec 2026, and
+ * are now answered by their 301 alone (`RETIRED_REDIRECTS`) (`REDIRECT_PAGES` in scripts/app-pages.mjs). On
  * Firebase Hosting a 301 in firebase.json answers them before they load, and keeps the #fragment and
  * the ?query. The GitHub Pages mirror — where about half the staff still open the app — serves no redirects, so
  * there the stub IS the redirect, and a meta refresh can only go to a fixed address: an old bookmark

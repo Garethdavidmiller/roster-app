@@ -128,6 +128,7 @@ mock.module('../operations-reports.js', { namedExports: {
 const { signInMembers, getMembersForGrade, CONFIG } = await import('../roster-data.js');
 const { initAccountStatus, createResetRequests } = await import('../operations-accounts.js');
 const { createRowLedger, buildAccountRow, paintReset } = await import('../operations-account-row.js');
+const await_unsaved = await import('../unsaved-work.js');
 
 const WHO = signInMembers()[0].name;
 /** A grade whose filter does not list WHO. */
@@ -385,6 +386,49 @@ describe('an email form whose save failed', () => {
         await form.querySelector('.email-set-save').fire('click');
         await drain();
         assert.equal(rowOf().querySelector('.email-set-form'), null);
+    });
+});
+
+// THE CARD REPORTS WHAT LEAVING WOULD LOSE (unsaved-work.js; an outside audit of v29.65, 17 Dec 2026). The page's list
+// was kept by hand and this card was never on it: a refused address survived another editor opening, then the drawer's
+// Calendar link lost it without a word. The card now reports its forms, and the page's one question asks.
+describe('what leaving the page would lose — the card reports its own forms', () => {
+    const { workHeld, _resetUnsavedWorkForTest } = await_unsaved;
+    const mine = () => workHeld().find(w => w.name === 'a work email')?.state ?? null;
+    test('nothing open; a form opened and left as it was; typed into; saving; refused; cancelled', async () => {
+        _resetUnsavedWorkForTest();
+        await initAccountStatus();
+        assert.equal(mine(), null, 'nothing open, yet something to lose');
+        await rowOf().querySelector('.email-set-btn').fire('click');
+        const form = rowOf().querySelector('.email-set-form');
+        assert.equal(mine(), null, 'a form opened on the stored address, untouched, was reported as work');
+        form.querySelector('input').value = 'someone.else@chilternrailways.co.uk';
+        assert.equal(mine(), 'editing', 'a typed address that differs from the stored one was not reported');
+        saveNext = deferred();
+        const pressed = form.querySelector('.email-set-save').fire('click');
+        await drain();
+        assert.equal(mine(), 'saving');
+        await chooseGrade(OTHER_GRADE);
+        assert.equal(mine(), 'saving', 'a form the filter parked is still work');
+        saveNext.reject(Object.assign(new Error('offline'), { code: 'unavailable' }));
+        await pressed; await drain();
+        assert.equal(mine(), 'failed', 'a refused address, parked, was not reported — the drawer would lose it');
+        await chooseGrade('');
+        await rowOf().querySelector('.email-set-btn').fire('click');   // Cancel: the admin's own word
+        assert.equal(mine(), null, 'a cancelled form was still reported');
+    });
+    test('an unconfirmed save is reported as such', async () => {
+        _resetUnsavedWorkForTest();
+        await initAccountStatus();
+        await rowOf().querySelector('.email-set-btn').fire('click');
+        const form = rowOf().querySelector('.email-set-form');
+        form.querySelector('input').value = 'someone.else@chilternrailways.co.uk';
+        saveNext = deferred();
+        const pressed = form.querySelector('.email-set-save').fire('click');
+        await drain();
+        saveNext.reject(Object.assign(new Error('signed out'), { code: 'auth/signed-out-during-request' }));
+        await pressed; await drain();
+        assert.equal(mine(), 'unconfirmed');
     });
 });
 

@@ -14,7 +14,7 @@
 
 import { trainRoute } from './trains-routes.js';
 import { escapeHtml as esc } from './roster-data.js';
-import { JOURNEY_PLANNER_URL, dateWords, serviceMinutes, viaWords, railwayToday } from './trains-change.js';
+import { JOURNEY_PLANNER_URL, dateWords, serviceMinutes, viaWords, railwayToday, inSmallHours, smallHoursNow } from './trains-change.js';
 import { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from './trains-data.js';
 import { questionText, parseQuestion, NAMED_DAYS, DATE_TYPED } from './trains-question.js';
 import { isoDate, dayWord, christmasTrain } from './trains-journey.js';
@@ -274,7 +274,7 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
     const shownVia = j.trains.length ? j.via : !!j.next?.via;
     const unread = safe(unreadNote(unused, shownVia));
     // A time after midnight on today's railway day is tonight's, never "today after 02:30" (the Trains page check, 2 Dec 2026).
-    const small = asked === 'time' && !!j.at && Number(j.at.slice(0, 2)) < 3;
+    const small = asked === 'time' && !!j.at && inSmallHours(j.at);
     // Only of the night still running: the night after it is named by its date (`railwayToday`).
     const tonight = isoDate(j.date) === isoDate(railwayToday(now));
     const dayText = (small ? (tonight ? 'tonight' : null) : dayWord(j.date, now)) ?? `on ${on(j.date)}`;
@@ -285,10 +285,10 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
     const other = out ? `If the customer means arriving by ${at}, type “${name}, arriving by ${at}”. For a train coming back, type “from ${name}, after ${at}”.`
         : `If the customer means arriving at ${london} by ${at}, type “from ${name}, arriving by ${at}”.`;
     // In the small hours a deadline gone is tonight's, and the answer is the night after's: named by its date.
-    const night = now.getHours() < 3;
+    const night = smallHoursNow(now);
     // How to ask for the next train from now, as a station chip would write it.
     const fromNow = `For the next train from now, type “${out ? name : `from ${name}`}”.`;
-    const [what, how] = firstLeft ? [`The first train ${out ? `to ${name}` : `from ${name} to ${london}`}${now.getHours() < 3 ? '' : ' today'}, the ${firstLeft}, has left.`, '']
+    const [what, how] = firstLeft ? [`The first train ${out ? `to ${name}` : `from ${name} to ${london}`}${smallHoursNow(now) ? '' : ' today'}, the ${firstLeft}, has left.`, '']
         : gone ? [`${gone} has passed tonight, so this answer is from now.`, '']
         : passed && at ? [`${at} has passed ${night ? 'tonight' : 'today'}, so this answer is for ${night ? on(j.date) : dayWord(j.date, now) ?? on(j.date)}.`, fromNow]
         : guessed && asked === 'time' && at ? [`Answering for trains ${took}.`, other] : ['', ''];
@@ -351,7 +351,7 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
     // 00:10", asked at 00:30, read as a train gone twenty minutes before (Trains audit, 4 Dec 2026) — and so did "Tuesday 15
     // December · Last train to Aylesbury · 00:10" asked at 14:00, under the main heading (Trains audit, 15 Dec 2026). So it
     // says which morning, wherever the train listed first is the last.
-    const afterMidnight = (/** @type {import('./trains-journey.js').JourneyDay} */ day, /** @type {boolean} */ lastOne) => lastOne && day.trains[0]?.dep && Number(day.trains[0].dep.slice(0, 2)) < 3
+    const afterMidnight = (/** @type {import('./trains-journey.js').JourneyDay} */ day, /** @type {boolean} */ lastOne) => lastOne && day.trains[0]?.dep && inSmallHours(day.trains[0].dep)
         ? `: it leaves after midnight, early on ${dateWords(isoDate(day.date), 1, { weekday: true })}` : '';
     if (j.trains.length) {
         const ask = (j.by ? `Last train ${toWhere} arriving by ${at}` : j.leaveBy ? `Last train ${toWhere} leaving by ${at}`

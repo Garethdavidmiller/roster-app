@@ -2,13 +2,12 @@
 paths:
   - "guide*.*"
   - "*-guide.*"
-  - "fip.*"
 ---
 
 # Guide pages — full reference
 
 > **The `paths:` list above uses GLOBS, and must stay that way.** An enumerated list of filenames
-> falls behind (it once missed `guide-back.js`); three globs cover every guide page, stylesheet and
+> falls behind (it once missed `guide-back.js`); two globs cover every guide page, stylesheet and
 > script, including any added later.
 
 ## Shared rules (all five guide pages)
@@ -59,14 +58,12 @@ paths:
   content wrapper) between the shell and their own CSS. Each page then has its own external CSS file
   (`staff-guide.css`, `paycalc-guide.css`, `railcard-guide.css`, `fip-guide.css`, `rangers-guide.css`).
   Do not add a `shared.css` import to any guide.
-- **The two OLD guide URLs are still served, as redirect stubs**: `guide.html` → `staff-guide.html`,
-  `fip.html` → `fip-guide.html`. `firebase.json` 301s both on the canonical origin only; the GitHub
-  Pages mirror (about half the staff's installs — owner, 27 Nov 2026) serves no redirects, so the redirect is also in the
-  HTML. No content, no stylesheet, ONE script — the shared `legacy-redirect.js` (owner, 10 Nov 2026),
-  which keeps a bookmark's `#country` and `?from=`, with a meta refresh as the no-script fallback. They
-  are NOT guides: `REDIRECT_PAGES` in `scripts/app-pages.mjs` (which also holds `links.html`, the Link Designer's old address), with their own contract
-  (`LEGACY_REDIRECTS`, `page-contract-parity.test.mjs`). **The two stubs go after the mirror's close** (owner,
-  16 Dec 2026; MAINTENANCE_CALENDAR.md); the 301s stay. From then a guide rename needs only the Firebase redirect.
+- **The two OLD guide URLs are 301s alone** since 18 Dec 2026, the day after the Pages mirror closed (owner, 16 Dec
+  2026): `guide.html` → `staff-guide.html`, `fip.html` → `fip-guide.html`, in `firebase.json`, which keeps a bookmark's
+  `#country` and `?from=`. Their stubs are deleted — on Firebase Hosting a file that exists is served before a redirect
+  rule is read — and `RETIRED_REDIRECTS` in `scripts/app-pages.mjs` names both, held by `page-contract-parity.test.mjs`
+  (no file by that name, the 301 kept, and the service worker's offline fallback to the guide). **A guide rename now
+  needs only the Firebase redirect.** The stubs that remain (`links.html`, `overtime.html`) are `REDIRECT_PAGES`.
 - Guide pages use **no inline `<script>` or `onclick` handlers** — Firebase Hosting CSP
   (`script-src 'self'`) blocks them. All guide JS is in external files, and every guide loads the same
   three of its own: `guide-back.js`, `guide-print.js` (which also gives a Windows PC the app's emoji) and the chip bar's
