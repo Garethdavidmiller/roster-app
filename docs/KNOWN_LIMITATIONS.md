@@ -31,7 +31,8 @@ durable lesson in the module header or contract that owns it, and any decision i
   saved design kept, and since v29.68 its workspace is not downloaded while paused. `LINK_DESIGNER_REFERENCE.md` → Paused.
 - **The Links Selector is open to the New CEA Link page's audience** (owner, 28 Nov 2026; `CONFIG.LINKS_SELECTOR_OPEN`),
   and the day it draws the new link from, Sunday 17 January 2027, is PROVISIONAL: when the day is set, set
-  `newlink-config.js` → `START_DAY` and `START_DAY_CONFIRMED` — both pages read that one setting (v29.68).
+  `newlink-config.js` → `START_DAY` and `START_DAY_CONFIRMED` — both pages read that one setting (v29.68) — and the
+  pack's copy, `docs/links-26/tooling/link.mjs` → `LINK_STARTS` (`newlink-config.test.mjs` holds them equal).
 
 ## The new design (Satin) is every page's only design; its run-time machinery waits for Part 3
 
