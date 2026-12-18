@@ -11,7 +11,8 @@
  * Do not edit here for: pay maths (paycalc-calc.js), UI wiring (paycalc-app.js).
  */
 
-import { getBaseShift, formatISO, parseISODate } from './roster-data.js';
+import { getBaseShift } from './roster-data.js';
+import { formatISO, parseISODate } from './date-format.js';
 import { bhsForYear } from './paycalc-periods.js';
 import { parseOtherValue, resolveOtherPay, OTHER_RDW_DEFAULT_MINS, shouldReplaceOverride, isBeforeMemberStart,
   isOverrideDisplaySuppressed, isChristmasOrBoxingDay } from './override-utils.js';

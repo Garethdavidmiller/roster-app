@@ -38,7 +38,8 @@
  */
 
 import { enhanceSelect } from './select-sheet.js';
-import { APP_VERSION, escapeHtml } from './roster-data.js';
+import { APP_VERSION } from './roster-data.js';
+import { escapeHtml } from './html-utils.js';
 import { db, doc, addDoc, collection, getDocs, serverTimestamp, runTransaction, COLLECTIONS, writeWithClaimRetry } from './firebase-client.js';
 import { withSlowSaveNotice } from './slow-save.js';
 import { confirmDialog, promptDialog, createLightbox } from './overlay.js';

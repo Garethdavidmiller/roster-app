@@ -25,8 +25,8 @@
  * unit-testable in Node — see date-picker.test.mjs.
  */
 
-import { DAY_NAMES, MONTH_NAMES, formatISO, parseISODate } from './roster-data.js';
-import { formatWeekdayDate } from './date-format.js';
+import { DAY_NAMES, MONTH_NAMES } from './roster-data.js';
+import { formatWeekdayDate, formatISO, parseISODate } from './date-format.js';
 import { createLightbox } from './overlay.js';
 import { wireSheetDrag } from './sheet-drag.js';
 

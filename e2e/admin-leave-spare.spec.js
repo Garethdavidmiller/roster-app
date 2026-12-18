@@ -9,7 +9,8 @@
  */
 import { test, expect } from './fixtures.js';
 import { seedSession, clickInView } from './helpers.js';
-import { teamMembers, getBaseShift, isBankHoliday, formatISO } from '../roster-data.js';
+import { teamMembers, getBaseShift, isBankHoliday } from '../roster-data.js';
+import { formatISO } from '../date-format.js';
 
 test('admin: the AL preview names a Spare day and says it costs one day of leave', async ({ page }) => {
     // THE WIRING, not the helper. `spareShiftNote` has its own unit test, and a unit test is exactly
@@ -40,6 +41,7 @@ test('admin: the AL preview names a Spare day and says it costs one day of leave
     // branch that touched neither Admin nor annual leave.
     const pick = await page.evaluate(async () => {
         const rd = await import('./roster-data.js');
+        const df = await import('./date-format.js');
         const today = new Date(); today.setHours(0, 0, 0, 0);
         for (const m of rd.teamMembers) {
             if (m.hidden || m.managerOnly) continue;
@@ -49,7 +51,7 @@ test('admin: the AL preview names a Spare day and says it costs one day of leave
                 const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
                 // `isSunday` takes the ISO STRING, not a Date — handing it a Date makes it a silent
                 // no-op that filters nothing, which is how the first version of this fix "passed".
-                if (rd.isSunday(iso)) continue;                     // AL is refused on a Sunday
+                if (df.isSunday(iso)) continue;                     // AL is refused on a Sunday
                 if (rd.getBaseShift(m, d) !== 'SPARE') continue;
                 return {
                     name: m.name,
@@ -107,6 +109,7 @@ test('admin: booking a whole Spare week off previews four days, and says why', a
     // no bank holiday in it and inside one month, so one page of the picker holds both ends.
     const pick = await page.evaluate(async () => {
         const rd = await import('./roster-data.js');
+        const df = await import('./date-format.js');
         const today = new Date(); today.setHours(0, 0, 0, 0);
         const iso = (/** @type {Date} */ d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         for (const m of rd.teamMembers) {
@@ -275,13 +278,14 @@ test('admin: a Spare day a roster upload has since assigned is not called Spare'
     // Same search as the test above, and for the same reasons (never a Sunday, never a fixed date).
     const pick = await page.evaluate(async () => {
         const rd = await import('./roster-data.js');
+        const df = await import('./date-format.js');
         const today = new Date(); today.setHours(0, 0, 0, 0);
         for (const m of rd.teamMembers) {
             if (m.hidden || m.managerOnly || (m.role !== 'CEA' && m.role !== 'CES')) continue;
             for (let i = 1; i <= 200; i++) {
                 const d = new Date(today); d.setDate(d.getDate() + i);
                 const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-                if (rd.isSunday(iso) || rd.getBaseShift(m, d) !== 'SPARE') continue;
+                if (df.isSunday(iso) || rd.getBaseShift(m, d) !== 'SPARE') continue;
                 return { name: m.name, iso, monthsAhead: (d.getFullYear() - today.getFullYear()) * 12 + (d.getMonth() - today.getMonth()) };
             }
         }

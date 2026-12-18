@@ -176,7 +176,8 @@ const { clearAllowanceFigures: clearFiguresOnly } = await import('../al-allowanc
 const { resetAllowanceKnowledge } = await import('../al-allowance-state.js');
 /** The figures and what the page knows of them go together: both are the page's for the visit. */
 const clearAllowanceFigures = () => { clearFiguresOnly(); resetAllowanceKnowledge(); };
-const { getPaydaysAndCutoffs, formatISO, CONFIG } = await import('../roster-data.js');
+const { getPaydaysAndCutoffs, CONFIG } = await import('../roster-data.js');
+const { formatISO } = await import('../date-format.js');
 const { initCalendarLightboxes } = await import('../calendar-al-lightbox.js');
 
 // calendar-app.js's own listener, wired as the page wires it: a Calendar that has lost access keeps
@@ -555,7 +556,8 @@ describe('on a colleague\'s calendar, the panels offer nothing addressed to the 
 // because the stand-in ignored them. It honours them now, so each case is asked as the member meets it: the
 // figures on screen are `alPosition`'s for every row, and a read that stopped short would leave a row out.
 describe('the panel reads every day this year\'s allowance holds', async () => {
-    const { getBaseShift, isWorkedShift, parseISODate } = await import('../roster-data.js');
+    const { getBaseShift, isWorkedShift } = await import('../roster-data.js');
+    const { parseISODate } = await import('../date-format.js');
     const { isChristmasLeaveDay } = await import('../christmas-leave.js');
     /** The first day from `from` whose pattern shift `member` works, never a Sunday. @param {any} member @param {string} from */
     const workedDayFrom = (member, from) => {

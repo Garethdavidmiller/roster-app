@@ -25,7 +25,8 @@
  * a Sunday AL, which is the one thing the seven-layer Sunday rule exists to prevent.
  */
 
-import { isSunday, isChristmasRD, parseISODate } from './roster-data.js';
+import { isChristmasRD } from './roster-data.js';
+import { isSunday, parseISODate } from './date-format.js';
 import { sundaySafeValue, isOtherValue } from './override-utils.js';
 
 // ── THE TWO REVIEW-ONLY ENCODINGS, DEFINED ONCE ──────────────────────────────────────────────────

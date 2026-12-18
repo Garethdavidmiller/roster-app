@@ -79,20 +79,24 @@ mock.module('../roster-data.js', {
         // its job, restating a rule is a harness that cannot see the rule change.
         ...realRosterData,
         // ── Injected state, one per thing a test needs to decide about a DATE ────────────────
-        isSameDay:      (a, b) => _mockIsSameDay(a, b),
         isBankHoliday:  d  => _mockIsBH(d),
         isChristmasDay: d  => _mockIsXmas(d),
         isEasterSunday: d  => _mockIsEaster(d),
         isPayday:       d  => _mockIsPayday(d),
         isCutoffDate:   d  => _mockIsCutoffDate(d),
         getBaseShift:   (m, d) => _mockGetBaseShift(m, d),
-        isSunday:       dateStr => _mockIsSunday(dateStr),
         // The roster the header names. Pinned rather than real so the header assertions describe a
         // fixed week label instead of whatever week the real cycle maths puts today in.
         getWeekNumberForDate: (d, m) => _mockWeekNumber(d, m),
         getRosterForMember:   (m, d) => _mockRoster(m, d),
         paydayForCutoff:      () => null,
     },
+});
+// The two DATE seams live where the dates do since v29.69 (date-format.js): a seam left on roster-data.js would replace
+// nothing, and "today" would never match.
+const realDateFormat = await import('../date-format.js?real');
+mock.module('../date-format.js', {
+    namedExports: { ...realDateFormat, isSameDay: (a, b) => _mockIsSameDay(a, b), isSunday: dateStr => _mockIsSunday(dateStr) },
 });
 
 mock.module('../calendar-member.js', {

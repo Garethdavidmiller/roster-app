@@ -16,7 +16,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { teamMembers, getBaseShift, getPatternShift, formatISO, isWorkedShift, getBankHolidays, CONFIG } from '../roster-data.js';
+import { teamMembers, getBaseShift, getPatternShift, isWorkedShift, getBankHolidays, CONFIG } from '../roster-data.js';
+import { formatISO } from '../date-format.js';
 import { planAlWeekSave, planAlDelete } from '../admin-al-week-save.js';
 import { isChristmasLeaveDay } from '../christmas-leave.js';
 // The cross-layer block at the foot needs the surfaces the review named, not just the planner:

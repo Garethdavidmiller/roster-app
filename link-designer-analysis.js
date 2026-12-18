@@ -24,8 +24,7 @@ import {
     DEC_2026_DEMAND, DEC_2026_SOURCE, DAY_CLASSES,
     demandAt, demandBucket, peakCars, peakHours, describeHours, describeMovements,
 } from './link-designer-demand.js';
-import { escapeHtml } from './roster-data.js';
-import { COMPARE_ACTIVE_FALLBACK } from './link-designer-compare.js';
+import { escapeHtml } from './html-utils.js';import { COMPARE_ACTIVE_FALLBACK } from './link-designer-compare.js';
 import { analyse } from './link-designer-analyse.js';
 import { DAY_LABELS } from './link-designer-grid-cells.js';   // the grid's own day names, not a second list
 

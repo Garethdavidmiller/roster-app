@@ -8,8 +8,7 @@
  * of the design state READ-ONLY via injected getters and never touches the save/concurrency baseline — which is what
  * makes this a safe slice.
  */
-import { escapeHtml } from './roster-data.js';
-import { DAYS, DAY_SHORT, ROTATING_LINES, MIN_REST_MINUTES, classifyShift, calcCoverage, hoursFigure } from './link-designer-design.js';
+import { escapeHtml } from './html-utils.js';import { DAYS, DAY_SHORT, ROTATING_LINES, MIN_REST_MINUTES, classifyShift, calcCoverage, hoursFigure } from './link-designer-design.js';
 import { COVER_DUTY_WORDS } from './link-designer-fatigue.js';
 import { formatWindow, windowsDiffer } from './link-designer-window.js';
 import { compareDesigns } from './link-designer-compare-analysis.js';

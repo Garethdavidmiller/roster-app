@@ -8,7 +8,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spareShiftNote, spareDaysOf, spareWeekDaysOf } from '../admin-al-spare-note.js';
-import { teamMembers, getBaseShift, isSunday } from '../roster-data.js';
+import { teamMembers, getBaseShift } from '../roster-data.js';
+import { isSunday } from '../date-format.js';
 import { projectAlBooking } from '../admin-al-projection.js';
 
 test('no Spare days → no line at all', () => {

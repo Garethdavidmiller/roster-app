@@ -16,8 +16,9 @@
  * Do not edit here for: personal calendar, override cache management, nav structure.
  */
 
-import { CONFIG, teamMembers, DAY_NAMES, MONTH_NAMES, TEAM_GRADES, hasTeamGradeLine, getBaseShift, escapeHtml, formatISO,
-         SHIFT_TIME_REGEX, getShiftKind, shiftBadgeParts, isSunday, parseISODate } from './roster-data.js';
+import { CONFIG, teamMembers, DAY_NAMES, MONTH_NAMES, TEAM_GRADES, hasTeamGradeLine, getBaseShift, SHIFT_TIME_REGEX, getShiftKind, shiftBadgeParts } from './roster-data.js';
+import { formatISO, isSunday, parseISODate } from './date-format.js';
+import { escapeHtml } from './html-utils.js';
 import { shiftWords, CHRISTMAS_LEAVE_WORDS } from './shift-words.js';
 import { buildOnWithCard, dayOf } from './calendar-team-onwith.js';
 import { getSunday, weekStartForMonth, weekAfterDateChange, getTeamWeekDates, formatTeamWeekLabel } from './calendar-team-week.js';

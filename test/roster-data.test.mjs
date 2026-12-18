@@ -13,59 +13,11 @@ import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import {
-    getBankHolidays,
-    isBankHoliday,
-    isChristmasDay,
-    isEasterSunday,
-    getPaydaysAndCutoffs,
-    isPayday,
-    isCutoffDate,
-    isWorkedShift,
-    projectAnnualLeaveOverage,
-    validateRosterPatterns,
-    isChristmasRD,
-    isEarlyShift,
-    isNightShift,
-    getShiftKind,
-    getShiftClass,
-    getShiftBadge,
-    shiftBadgeParts,
-    getWeekNumberForDate,
-    getRosterForMember,
-    resolveMemberRoster,
-    getBaseShift,
-    isSameDay,
-    teamMembers,
-    hasTeamGradeLine,
-    computeEaster,
-    escapeHtml,
-    parseSmartFloat,
-    avatarInitials,
-    avatarHue,
-    getSpecialDayBadges,
-    isSunday,
-    parseISODate,
-    formatISO,
-    CONFIG,
-    fixedRoster,
-    FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS,
-    weeklyRoster,
-    bilingualRoster,
-    cesRoster,
-    dispatcherRoster,
-    isValidEmail,
-    isChilternWorkEmail,
-    workEmailLocalPart,
-    workEmailFrom,
-    emailMayBeAnyDomain,
-    contactEmailProblem,
-    CONTACT_EMAIL_MAX,
-    getMembersForGrade,
-    signInMembers,
-    isOtherStaff,
-    parseSmartFloatOrNull,
-} from '../roster-data.js';
+import { getBankHolidays, isBankHoliday, isChristmasDay, isEasterSunday, getPaydaysAndCutoffs, isPayday, isCutoffDate, isWorkedShift, projectAnnualLeaveOverage, validateRosterPatterns, isChristmasRD, isEarlyShift, isNightShift, getShiftKind, getShiftClass, getShiftBadge, shiftBadgeParts, getWeekNumberForDate, getRosterForMember, resolveMemberRoster, getBaseShift, teamMembers, hasTeamGradeLine, computeEaster, avatarInitials, avatarHue, getSpecialDayBadges, CONFIG, fixedRoster, FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS, weeklyRoster, bilingualRoster, cesRoster, dispatcherRoster, getMembersForGrade, signInMembers, isOtherStaff } from '../roster-data.js';
+import { isValidEmail, isChilternWorkEmail, workEmailLocalPart, workEmailFrom, emailMayBeAnyDomain, contactEmailProblem, CONTACT_EMAIL_MAX } from '../email-utils.js';
+import { parseSmartFloat, parseSmartFloatOrNull } from '../number-utils.js';
+import { escapeHtml } from '../html-utils.js';
+import { isSameDay, isSunday, parseISODate, formatISO } from '../date-format.js';
 // The grade on a day lives beside the data it reads, in a module of its own (roster-data.js is at its size cap).
 import { roleOn, rolesInRange } from '../roster-roles.js';
 // The contract allowance left roster-data.js for a module of its own (Nov 2026 — its header says why).

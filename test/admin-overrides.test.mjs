@@ -468,7 +468,8 @@ describe('recordRangeOverrides — a rest day in the range', () => {
     beforeEach(() => { _batchWrites.length = 0; });
 
     test('the premise: the dates are a rest day and a working day on his line', async () => {
-        const { getBaseShift, parseISODate } = await import('../roster-data.js');
+        const { getBaseShift } = await import('../roster-data.js');
+        const { parseISODate } = await import('../date-format.js');
         const m = teamMembers.find(x => x.name === 'G. Miller');
         assert.ok(isRestShift(getBaseShift(m, parseISODate(REST))));
         assert.ok(!isRestShift(getBaseShift(m, parseISODate(WORK))));
@@ -575,7 +576,8 @@ describe('the leave-year choice — what is written', () => {
     });
 
     test('the premise: the day is worked on his line, so the leave costs a day', async () => {
-        const { getBaseShift, parseISODate } = await import('../roster-data.js');
+        const { getBaseShift } = await import('../roster-data.js');
+        const { parseISODate } = await import('../date-format.js');
         const m = teamMembers.find(x => x.name === MEMBER);
         assert.ok(!isRestShift(getBaseShift(m, parseISODate(DAY))));
     });
@@ -827,7 +829,8 @@ describe('the leave-year choice — what is written', () => {
 describe('recordRangeOverrides sets as rest days exactly the Sundays the range cards name', () => {
     test('every kind of record already on the day, leave and absence alike', async () => {
         const { rangeSundayCorrections } = await import('../admin-al-projection.js');
-        const { formatISO, getBaseShift, parseISODate } = await import('../roster-data.js');
+        const { getBaseShift } = await import('../roster-data.js');
+        const { formatISO, parseISODate } = await import('../date-format.js');
         mockAuth.currentUser = { uid: 'x', getIdToken: async () => {} };
         const already = [null, { type: 'correction', value: 'RD' }, { type: 'rdw', value: '08:00-16:00' },
             { type: 'shift', value: '08:00-16:00' }, { type: 'annual_leave', value: 'AL' }];
@@ -886,7 +889,8 @@ describe('executeSave — a day answered "swapped" carries the contracted-work s
     });
 
     test('the premise: it is a rest day on this line, so the question is asked at all', async () => {
-        const { getBaseShift, parseISODate } = await import('../roster-data.js');
+        const { getBaseShift } = await import('../roster-data.js');
+        const { parseISODate } = await import('../date-format.js');
         const m = teamMembers.find(x => x.name === MEMBER);
         assert.ok(isRestShift(getBaseShift(m, parseISODate(REST_DAY))));
     });

@@ -8,8 +8,7 @@
  */
 import { sessionReady } from './session.js';
 import { withClaimRetry, getUsageStats, getSignInStats } from './firebase-client.js';
-import { escapeHtml } from './roster-data.js';
-import { PRIVACY_FOOTER, PAGE_META, OPEN_META, metaFor, reportHeading, staffPageIds, withEveryStaffPage, cardLoadError, monthToggle, monthLabel } from './operations-reports.js';
+import { escapeHtml } from './html-utils.js';import { PRIVACY_FOOTER, PAGE_META, OPEN_META, metaFor, reportHeading, staffPageIds, withEveryStaffPage, cardLoadError, monthToggle, monthLabel } from './operations-reports.js';
 
 // ============================================
 // USAGE CARD

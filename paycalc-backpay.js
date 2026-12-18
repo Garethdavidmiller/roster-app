@@ -16,8 +16,7 @@
  * at the foot compare it with bpState and re-price (onBackPayChange → calculate()) if it changed.
  */
 
-import { parseSmartFloat } from './roster-data.js';
-import {
+import { parseSmartFloat } from './number-utils.js';import {
   getTaxYearForOffset, taxYearForPeriod, awardRatesFor, awardFromForYear,
 } from './paycalc-calc.js';
 import { getPeriods, currentPeriodNum, periodByNum, todaysPeriodNum, payslipPeriodNum, _setSelectPeriod, buildBackPayPeriodSelect, payslipMayBeInHand } from './paycalc-periods.js';

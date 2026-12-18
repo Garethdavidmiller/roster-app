@@ -27,7 +27,8 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { addDays, isRestGap, fmtPeriodDate, fmtPeriodRange, namedDays, keepWholeParts, keepWholeHtml } from '../admin-period-dates.js';
-import { teamMembers, getBaseShift, isSunday, parseISODate } from '../roster-data.js';
+import { teamMembers, getBaseShift } from '../roster-data.js';
+import { isSunday, parseISODate } from '../date-format.js';
 import { isRestShift } from '../override-utils.js';
 
 const member = teamMembers.find(m => !m.hidden && !m.managerOnly && m.rosterType === 'main');

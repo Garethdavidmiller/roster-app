@@ -4407,9 +4407,12 @@ test('links: the variety switch is what keeps you off one shift type for months'
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {}; w.__E2E.docs = [];
     });
     await page.goto('/link-designer.html');
-    // No designs seeded, so the grid is empty until the first generate — wait on the generator.
-    await expect(page.locator('#genApplyBtn')).toBeAttached();
+    // No designs seeded, so the grid is empty until the first generate — wait on the generator. VISIBLE, not attached:
+    // the button is in the static HTML, and the page around it stays hidden until access is decided (`auth-ready`),
+    // which since v29.68 lands a beat after load — the workspace is a dynamic import (link-designer-boot.js), and a
+    // click in that beat found a button with no box to click.
     await page.evaluate(() => { document.getElementById('generatorBody')?.classList.add('open'); });
+    await expect(page.locator('#genApplyBtn')).toBeVisible();
 
     const blockAfter = async () => {
         // Blank the line first and wait for it to be WRITTEN, not read it straight after the

@@ -44,8 +44,7 @@
  * link-designer-grid-wiring.test.mjs.
  */
 
-import { escapeHtml } from './roster-data.js';
-import { DAYS, ROTATING_LINES, classifyShift, calcCoverage, hmFromHours, hoursFigure, lineTotals, weeklyHours } from './link-designer-design.js';
+import { escapeHtml } from './html-utils.js';import { DAYS, ROTATING_LINES, classifyShift, calcCoverage, hmFromHours, hoursFigure, lineTotals, weeklyHours } from './link-designer-design.js';
 import { createLightbox } from './overlay.js';
 import { openOptionSheet, readGroups } from './select-sheet.js';
 import { createGridInput, trackPaintBarHeight } from './link-designer-grid-input.js';

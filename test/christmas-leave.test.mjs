@@ -22,7 +22,8 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 
-import { teamMembers, getBaseShift, getPatternShift, isWorkedShift, formatISO, CONFIG, shiftBadgeParts } from '../roster-data.js';
+import { teamMembers, getBaseShift, getPatternShift, isWorkedShift, CONFIG, shiftBadgeParts } from '../roster-data.js';
+import { formatISO } from '../date-format.js';
 import { getALEntitlement } from '../al-contract.js';
 import { resolveEffectiveShift, isChristmasOrBoxingDay } from '../override-utils.js';
 import {

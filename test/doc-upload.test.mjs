@@ -19,11 +19,12 @@ import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 mock.module('../session.js', { namedExports: { sessionReady: Promise.resolve() } });
-const _realRosterData = await import('../roster-data.js?real');   // spread first: only what is named is replaced
-/** The REAL formatISO for the London-day tests below (5 Dec 2026); a fixed date for every other block. */
+const _realDateFormat = await import('../date-format.js?real');   // spread first: only what is named is replaced
+/** The REAL formatISO for the London-day tests below (5 Dec 2026); a fixed date for every other block. formatISO lives
+ *  in date-format.js since v29.69, so it is seamed there: a seam left on roster-data.js would replace nothing. */
 let _realISO = false;
-mock.module('../roster-data.js', { namedExports: { ..._realRosterData,
-    formatISO: (/** @type {Date} */ d) => (_realISO ? _realRosterData.formatISO(d) : '2026-11-10'),
+mock.module('../date-format.js', { namedExports: { ..._realDateFormat,
+    formatISO: (/** @type {Date} */ d) => (_realISO ? _realDateFormat.formatISO(d) : '2026-11-10'),
 } });
 
 const { isPdfFile, isDocxFile, initDocUploadCard } = await import('../doc-upload.js');

@@ -13,8 +13,7 @@
  */
 
 import { trainRoute } from './trains-routes.js';
-import { escapeHtml as esc } from './roster-data.js';
-import { JOURNEY_PLANNER_URL, dateWords, serviceMinutes, viaWords, railwayToday, inSmallHours, smallHoursNow } from './trains-change.js';
+import { escapeHtml as esc } from './html-utils.js';import { JOURNEY_PLANNER_URL, dateWords, serviceMinutes, viaWords, railwayToday, inSmallHours, smallHoursNow } from './trains-change.js';
 import { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from './trains-data.js';
 import { questionText, parseQuestion, NAMED_DAYS, DATE_TYPED } from './trains-question.js';
 import { isoDate, dayWord, christmasTrain } from './trains-journey.js';

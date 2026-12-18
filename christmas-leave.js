@@ -28,7 +28,8 @@
  * (AL_WORKBOOK.md §4 and §9).
  */
 
-import { getPatternShift, isChristmasRD, isWorkedShift, formatISO, parseISODate, getBaseShift, shiftBadgeParts } from './roster-data.js';
+import { getPatternShift, isChristmasRD, isWorkedShift, getBaseShift, shiftBadgeParts } from './roster-data.js';
+import { formatISO, parseISODate } from './date-format.js';
 import { resolveEffectiveShift, isOverrideDisplaySuppressed, winnersByDate, isChristmasOrBoxingDay } from './override-utils.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 

@@ -16,8 +16,7 @@ import { currentPeriodNum, periodByNum, viewedPeriod } from './paycalc-periods.j
 import { getLoggedMember, getEffectiveContr } from './paycalc-settings.js';
 import { getContr } from './paycalc-grade-setting.js';
 import { getRosterSuggestion, getOverridesFetchState, fetchOverridesForPeriod } from './paycalc-roster-suggestions.js';
-import { escapeHtml } from './roster-data.js';
-import { formatWeekdayDate } from './date-format.js';
+import { escapeHtml } from './html-utils.js';import { formatWeekdayDate } from './date-format.js';
 import { lsGet } from './ls.js';
 import { paySet } from './paycalc-store.js';
 import { pcPrefix, readSavedPeriod } from './paycalc-migrations.js';

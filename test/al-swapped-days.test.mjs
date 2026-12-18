@@ -7,7 +7,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { swapDecisionDates, restDayLeaveDates, replacedTypeForSwap, replacedTypeOnWrite, rangeWriteDates, absenceHiddenDates } from '../al-swapped-days.js';
-import { teamMembers, getBaseShift, getPatternShift, parseISODate, formatISO, CONFIG } from '../roster-data.js';
+import { teamMembers, getBaseShift, getPatternShift, CONFIG } from '../roster-data.js';
+import { parseISODate, formatISO } from '../date-format.js';
 import { isRestShift } from '../override-utils.js';
 import { projectAlBooking } from '../admin-al-projection.js';
 

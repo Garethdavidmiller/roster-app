@@ -37,7 +37,8 @@ const {
 } = await import('../paycalc-roster-suggestions.js');
 const { bhsForYear } = await import('../paycalc-periods.js');
 
-const { teamMembers, parseISODate, formatISO } = await import('../roster-data.js');
+const { teamMembers } = await import('../roster-data.js');
+const { parseISODate, formatISO } = await import('../date-format.js');
 const cReen = teamMembers.find(m => m.name === 'C. Reen');
 // C. Reen: fixed roster — Mon–Fri 12:00-19:00 (7h), Sat/Sun RD.
 const sBoyle = teamMembers.find(m => m.name === 'S. Boyle');

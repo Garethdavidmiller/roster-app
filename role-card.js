@@ -9,8 +9,7 @@
  * Pure: a string of HTML, no DOM. Every word is escaped except `extra`, which the caller builds from its own literals.
  */
 
-import { escapeHtml } from './roster-data.js';
-
+import { escapeHtml } from './html-utils.js';
 /**
  * @param {{ icon: string, title: string, why: string, about: readonly string[], help?: string, extra?: string }} o
  *   icon — the masthead emoji · title, why — the reason · about — the page's "What it does" lines · help — a closing

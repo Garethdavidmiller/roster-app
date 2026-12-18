@@ -21,7 +21,8 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { teamMembers, formatISO, getBaseShift, getPatternShift, isWorkedShift, getBankHolidays, isBankHoliday } from '../roster-data.js';
+import { teamMembers, getBaseShift, getPatternShift, isWorkedShift, getBankHolidays, isBankHoliday } from '../roster-data.js';
+import { formatISO } from '../date-format.js';
 import { projectAlBooking, projectAlOverage, overridesAfterSave, lieuGoesWords, rangeSundayCorrections, projectAbsenceRange, yearShiftWords, alsoNote, sundayShiftWords,
     rangeSkippedDays } from '../admin-al-projection.js';
 import { consumesEntitlement, countedAlDates, entitlementFor, allowanceYearsReached } from '../al-entitlement.js';

@@ -6,12 +6,7 @@
 // Cache-Control: no-cache (firebase.json), and the service worker's cache name embeds APP_VERSION.
 
 /** Single source of truth for the app version. Update this on every commit that touches app behaviour. */
-export const APP_VERSION = '29.68';
-
-// PERFORMANCE CACHES — at the top, above everything that reads them: a `const` read before its line has run
-// throws (the temporal dead zone) while this module is still loading.
-const _isoCache = new Map();
-const _isoCacheMax = 64;
+export const APP_VERSION = '29.69';
 
 // ── CONFIGURATION ──
 
@@ -157,6 +152,7 @@ const DAY_KEYS    = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 // DAY_NAMES, MONTH_ABB and MONTH_NAMES live in `date-format.js`, beside the composers that spell with
 // them, and are re-exported here for everything that reads them from this module.
 export { DAY_NAMES, MONTH_ABB, MONTH_NAMES } from './date-format.js';
+import { formatISO } from './date-format.js';
 export const TEAM_GRADES = ['CEA', 'CES', 'Dispatcher'];
 
 /**
@@ -202,15 +198,6 @@ export function computeEaster(year) {
     return new Date(year, month, day);
 }
 
-// ── DATE UTILITIES ──
-
-// Compare two dates by calendar day only (ignores time component)
-/** @param {Date} date1 @param {Date} date2 */
-export function isSameDay(date1, date2) {
-    return date1.getDate()     === date2.getDate()  &&
-           date1.getMonth()    === date2.getMonth() &&
-           date1.getFullYear() === date2.getFullYear();
-}
 
 // ── SPECIAL (ONE-OFF) BANK HOLIDAYS ── Government-announced extras outside the algorithm, e.g. { year: 2023,
 // month: 5, day: 8 } (month 1-based). None scheduled for 2024–2030; the gov.uk check is a yearly row in
@@ -742,70 +729,6 @@ export function getPatternShift(member, date) {
     return (data[weekNum] && data[weekNum][DAY_KEYS[date.getDay()]]) || 'RD';
 }
 
-// ── SECURITY UTILITIES ──
-
-/**
- * Escape HTML special characters; use on every Firestore-sourced string bound for innerHTML. null/undefined →
- * ''.
- * @param {string|null|undefined} str
- * @returns {string}
- */
-export function escapeHtml(str) {
-    if (str == null) return '';
-    return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');   // also escape ' — defence-in-depth for any single-quoted attribute interpolation
-}
-
-/**
- * Parse a numeric field, normalising the smart hyphens/minus signs and curly quotes iOS keyboards insert
- * (parseFloat would silently give NaN). 0 for empty or unparseable. Single source for paycalc-app.js numVal()
- * and the HPP rate (which must agree with calculate()'s).
- * @param {string|null|undefined} v - Raw field value.
- * @returns {number}
- */
-export function parseSmartFloat(v) {
-    if (!v) return 0;
-    return parseFloat(_cleanNumericString(v)) || 0;
-}
-
-/**
- * Numeric cleaning: smart hyphens → '-', quotes normalised; £, thousands commas and EVERY space stripped —
- * parseFloat stops at the first comma or space ("3 105.40" would read as £3). `\s` covers pasted
- * no-break/thin spaces. @param {string|null|undefined} v
- */
-function _cleanNumericString(v) {
-    const s = String(v)
-        .replace(/[‐-―−−]/g, '-')
-        .replace(/[‘’]/g, "'")
-        .replace(/£/g, '')
-        .replace(/\s+/g, '');
-    // ONE comma with digits after it is a thousands separator only where it sits like one ("1,234",
-    // "21,758"); anything else is a DECIMAL comma ("21758,94", ",5"), and dots before it are thousands
-    // separators ("1.234,56").
-    const one = /^(-?)([\d.]*),(\d+)$/.exec(s);
-    if (one && !(one[3].length === 3 && /^[1-9]\d{0,2}$/.test(one[2]))) {
-        return `${one[1]}${one[2].replace(/\./g, '')}.${one[3]}`;
-    }
-    return s.replace(/,/g, '');
-}
-
-/**
- * parseSmartFloat that returns null, not 0, for empty or unparseable input: a mid-edit "." read as £0 in a
- * Year to Date field would flip computeTax into cumulative mode and collapse Income Tax to £0.00. Signed
- * money fields treat null as "not provided".
- * @param {string|null|undefined} v - Raw field value.
- * @returns {number|null}
- */
-export function parseSmartFloatOrNull(v) {
-    if (v === null || v === undefined || String(v).trim() === '') return null;
-    const n = parseFloat(_cleanNumericString(v));
-    return Number.isFinite(n) ? n : null;
-}
-
 /**
  * Up-to-two-letter initials for the nav-panel footer badge: "G. Miller" → "GM"; "C. Francisco-Charles" →
  * "CF"; one word → one letter.
@@ -832,131 +755,6 @@ export function avatarHue(name) {
     return `oklch(52% 0.12 ${h}deg)`;
 }
 
-/**
- * The single email validator — the SHAPE of an address, letter for letter the pattern the staffContact rule in
- * firestore.rules builds from `emailLocal()` and `emailDomain()` (firestore-contract-parity.test.mjs holds them equal).
- * A local part of letters, digits and . _ % + ' - that never starts, ends or doubles a dot; an @; then labels of letters,
- * digits and inner hyphens, one dot apart, ending in a run of two or more letters. So no spaces, commas, brackets or
- * `domain..com` (an outside review, 12 Dec 2026: the looser `[^\s@]+@[^\s@]+\.…` took all three).
- * @param {string} v
- * @returns {boolean}
- */
-export function isValidEmail(v) {
-    return /^[A-Za-z0-9_%+'-]+(?:\.[A-Za-z0-9_%+'-]+)*@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/.test(v);
-}
-
-/** The longest address a record may hold — the staffContact rule's `workEmail.size() <= 200` (the parity test). */
-export const CONTACT_EMAIL_MAX = 200;
-
-/**
- * A valid Chiltern WORK email: domain exactly `CONFIG.WORK_EMAIL_DOMAIN` (case-insensitive). The "@" anchor
- * rejects look-alikes and subdomains. Mirrors the staffContact write rule in firestore.rules — keep the two
- * in sync.
- * @param {string} v
- * @returns {boolean}
- */
-export function isChilternWorkEmail(v) {
-    if (typeof v !== 'string') return false;
-    const e = v.trim();
-    return isValidEmail(e) && e.toLowerCase().endsWith('@' + CONFIG.WORK_EMAIL_DOMAIN);
-}
-
-/**
- * MAY THIS MEMBER'S EMAIL BE ON ANY DOMAIN? Only an Other Staff login's (owner, 12 Dec 2026): somebody with no
- * roster need not have a Chiltern mailbox, so their work email may be their own employer's. Everyone else is held
- * to `CONFIG.WORK_EMAIL_DOMAIN`. The client copy of `otherStaffNames()` in firestore.rules, which
- * generate:copies writes from the same rows — that copy is the protection, this one drives the screens.
- * @param {string|null|undefined} memberName  the record's name (whose email it is, not who is typing it)
- * @returns {boolean}
- */
-export function emailMayBeAnyDomain(memberName) {
-    return !!memberName && teamMembers.some(t => t.name === memberName && isOtherStaff(t));
-}
-
-/**
- * WHAT IS WRONG WITH THIS ADDRESS FOR THIS RECORD, if anything — the ONE decision Settings and Operations both ask
- * (an outside review, 12 Dec 2026: each screen made it for itself, which is how two screens drift), and exactly what the
- * staffContact rule in firestore.rules accepts: no more than CONTACT_EMAIL_MAX characters, the shape `isValidEmail`
- * checks, and Chiltern's domain unless the record is an Other Staff login's (`emailMayBeAnyDomain`). Each screen words
- * the answer in its own voice; none decides it.
- * @param {string} v  the full address, as it would be saved
- * @param {string|null|undefined} memberName  whose record it is
- * @returns {'empty'|'too-long'|'invalid'|'not-chiltern'|null}  null when the record may hold it
- */
-export function contactEmailProblem(v, memberName) {
-    const e = typeof v === 'string' ? v.trim() : '';
-    if (!e) return 'empty';
-    if (e.length > CONTACT_EMAIL_MAX) return 'too-long';
-    if (!isValidEmail(e)) return 'invalid';
-    if (!emailMayBeAnyDomain(memberName) && !isChilternWorkEmail(e)) return 'not-chiltern';
-    return null;
-}
-
-/**
- * The LOCAL PART of a work email — what a member types beside the `@chilternrailways.co.uk` suffix. Strips
- * ONLY our domain: stripping any `@…` would let the save complete a foreign address into a plausible wrong
- * Chiltern one, so a foreign domain stays visible for `isChilternWorkEmail` to refuse.
- * @param {string} v  a full address, or a local part already
- * @returns {string}
- */
-export function workEmailLocalPart(v) {
-    if (typeof v !== 'string') return '';
-    const e = v.trim();
-    const suffix = '@' + CONFIG.WORK_EMAIL_DOMAIN;
-    return e.toLowerCase().endsWith(suffix) ? e.slice(0, -suffix.length) : e;
-}
-
-/**
- * The inverse: the full address to SAVE. Idempotent on our domain (safe after autofill), never rewrites a
- * foreign domain onto ours, and NOR AN ADDRESS WHOSE `@` WAS DELETED: text already ending in our domain is
- * returned as it is, for `isValidEmail` to refuse.
- * @param {string} v  a local part, or a full address already
- * @returns {string}  '' when there is nothing to save
- */
-export function workEmailFrom(v) {
-    if (typeof v !== 'string') return '';
-    const e = v.trim();
-    if (!e) return '';
-    if (e.includes('@') || e.toLowerCase().endsWith(CONFIG.WORK_EMAIL_DOMAIN.toLowerCase())) return e;
-    return e + '@' + CONFIG.WORK_EMAIL_DOMAIN;
-}
-
-/**
- * YYYY-MM-DD from local time components. Never toISOString().slice(0,10), which can give the previous day
- * behind UTC near midnight.
- * @param {Date} d
- * @returns {string}  e.g. "2026-03-18"
- */
-// Small FIFO cache on date.getTime() (formatISO runs per cell and in the payday/bank-holiday loops); full, it
-// drops the OLDEST entry. `_isoCache` is declared at the top to avoid the TDZ.
-export function formatISO(d) {
-    const k = d.getTime();
-    const cached = _isoCache.get(k);
-    if (cached) return cached;
-    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    if (_isoCache.size >= _isoCacheMax) _isoCache.delete(_isoCache.keys().next().value);
-    _isoCache.set(k, iso);
-    return iso;
-}
-
-/**
- * Parse "YYYY-MM-DD" at LOCAL NOON — the inverse of formatISO(). Noon avoids the DST/BST off-by-one of `new
- * Date("YYYY-MM-DD")` (UTC midnight). Always use this rather than inlining `new Date(str + 'T12:00:00')`.
- * @param {string} dateStr  "YYYY-MM-DD"
- * @returns {Date}
- */
-export function parseISODate(dateStr) {
-    return new Date(dateStr + 'T12:00:00');
-}
-
-/**
- * True on a Sunday — uncontracted for all staff, so never AL or an absence.
- * @param {string} dateStr  YYYY-MM-DD
- * @returns {boolean}
- */
-export function isSunday(dateStr) {
-    return parseISODate(dateStr).getDay() === 0;
-}
 
 // Validate at load on localhost or ?debug=1 only — production skips the full scan for first paint.
 if (typeof location !== 'undefined' &&

@@ -13,7 +13,8 @@
  * e2e/admin-week-grid.spec.js.
  */
 
-import { teamMembers, getBaseShift, isSunday, parseISODate } from './roster-data.js';
+import { teamMembers, getBaseShift } from './roster-data.js';
+import { isSunday, parseISODate } from './date-format.js';
 import { isRestShift, isForbiddenOnSunday, isBeforeMemberStart } from './override-utils.js';
 import { isWorkingDate } from './al-entitlement.js';
 import { formatDisplay } from './admin-period-dates.js';

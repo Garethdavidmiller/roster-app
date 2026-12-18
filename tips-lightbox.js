@@ -22,8 +22,7 @@
  * @module tips-lightbox
  */
 
-import { escapeHtml } from './roster-data.js';
-import { createLightbox } from './overlay.js';
+import { escapeHtml } from './html-utils.js';import { createLightbox } from './overlay.js';
 import { GLOSSARY, GLOSSARY_GROUPS, GLOSSARY_TITLE, glossaryLabel, mentionsGlossaryTerm } from './glossary.js';
 
 /** The glossary's key among a page's tips. Not a `data-card` value any page uses. */

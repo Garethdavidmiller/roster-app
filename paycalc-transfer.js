@@ -12,7 +12,8 @@
 
 import { DEVICE_KEYS, memberSlug, PAY_DATA_GENERATION, keyOwnerSlug } from './paycalc-migrations.js';
 import { inventoryOf, damagedEntries, classifyPayKey, describePayKey } from './paycalc-inventory.js';
-import { formatISO, teamMembers } from './roster-data.js';
+import { teamMembers } from './roster-data.js';
+import { formatISO } from './date-format.js';
 import { periodByNum, payslipPeriodNum } from './paycalc-periods.js';
 import { fdLong } from './paycalc-format.js';
 

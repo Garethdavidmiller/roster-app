@@ -27,9 +27,8 @@
  * Calm, UK English, no exclamation marks (CLAUDE.md → staff-facing wording); "the admin" is never named,
  * because the reader is the admin.
  */
-import { formatWeekdayDate, formatDayMonthYear, NO_DATE } from './date-format.js';
+import { formatWeekdayDate, formatDayMonthYear, NO_DATE, parseISODate } from './date-format.js';
 import { londonDayOf } from './al-leave-file.js';
-import { parseISODate } from './roster-data.js';
 import { parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
 
 /** "Tue 24 February 2026" — every date on the card carries its year, because the sheet runs into the next. @param {string} iso */

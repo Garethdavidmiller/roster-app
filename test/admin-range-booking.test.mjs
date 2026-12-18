@@ -688,7 +688,8 @@ describe('D. the range asks no rest-day question', () => {
 // wired as `admin-al.js` wires it (`skipRestDays`), through the real listener.
 
 const { projectAlBooking } = await import('../admin-al-projection.js');
-const { getBaseShift, parseISODate } = await import('../roster-data.js');
+const { getBaseShift } = await import('../roster-data.js');
+const { parseISODate } = await import('../date-format.js');
 const { isRestShift } = await import('../override-utils.js');
 
 describe('the receipt names the rest days it left alone', () => {

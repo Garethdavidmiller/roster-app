@@ -33,12 +33,13 @@
  * colleague's day reads there. The heading is the Calendar's own, so the month picker opens from it.
  */
 
-import { MONTH_NAMES, isSameDay, isBankHoliday, isChristmasDay, isEasterSunday, isPayday, isCutoffDate, isWorkedShift, getShiftClass, shiftBadgeParts, escapeHtml } from './roster-data.js';
+import { MONTH_NAMES, isBankHoliday, isChristmasDay, isEasterSunday, isPayday, isCutoffDate, isWorkedShift, getShiftClass, shiftBadgeParts } from './roster-data.js';
+import { escapeHtml } from './html-utils.js';
 import { createCalendarHeader, createDayCell, cellFace, drawCellFace, dayCellParts, dayCellName, dayMarkers } from './calendar-renderer.js';
 import { shiftWords, splitShiftLine, CHRISTMAS_LEAVE_WORDS } from './shift-words.js';
 import { ROTATING_LINES } from './link-designer-design.js';
 import { dayOn, rosterDayOn, monthLines, isCoverLine, compareRows, countedDates, dayTotals, totalsWords, totalsRows, monthParam, dayKind } from './links-selector-core.js';
-import { DAY_NAMES as SHORT_DAY_NAMES, DAY_NAMES_FULL as FULL_DAY_NAMES } from './date-format.js';
+import { DAY_NAMES as SHORT_DAY_NAMES, DAY_NAMES_FULL as FULL_DAY_NAMES, isSameDay } from './date-format.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** No member is drawn, so no member's `permanentShift` forces a badge: every worked day wears its time's own kind. */

@@ -15,7 +15,8 @@
 
 import { db, collection, query, where, getDocs, getDocsFromCache, COLLECTIONS } from './firebase-client.js';
 import { isAccessFailure as _isAccessFailure } from './claim-retry.js';
-import { getBaseShift, formatISO, isSunday, isNightShift } from './roster-data.js';
+import { getBaseShift, isNightShift } from './roster-data.js';
+import { formatISO, isSunday } from './date-format.js';
 import { reconcileRangeIntoCache, collectOverrideRecords, isBeforeMemberStart, isOtherValue, isChristmasOrBoxingDay } from './override-utils.js';
 import { isChristmasLeaveDay, resolveDayShift } from './christmas-leave.js';
 import { noteKnowledge, noteCheckFailed, knowledgeOf, forget as forgetKnowledge } from './calendar-data-state.js';

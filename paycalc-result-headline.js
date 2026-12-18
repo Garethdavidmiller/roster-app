@@ -39,8 +39,7 @@
 
 import { fmt, fdShort, estimated } from './paycalc-format.js';
 import { setStatus } from './status-text.js';
-import { parseSmartFloatOrNull } from './roster-data.js';
-import { buildActualCheck, buildActualComparison } from './paycalc-breakdown.js';
+import { parseSmartFloatOrNull } from './number-utils.js';import { buildActualCheck, buildActualComparison } from './paycalc-breakdown.js';
 import { openCard } from './card-collapse.js';
 
 /**

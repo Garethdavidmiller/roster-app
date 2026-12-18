@@ -22,7 +22,8 @@
  * in, keeping this pure and the boundary testable.
  */
 
-import { getBaseShift, isSunday, isChristmasRD, parseISODate, formatISO } from './roster-data.js';
+import { getBaseShift, isChristmasRD } from './roster-data.js';
+import { isSunday, parseISODate, formatISO } from './date-format.js';
 import { getALEntitlement, dispatcherBaseAL, allowanceRole, gradeAllowance } from './al-contract.js';
 import { storedAllowance } from './al-allowance-figures.js';
 import { isRestShift, isContractedWorkOverride, contractEvidence, shouldReplaceOverride, isBeforeMemberStart, winnersByDate } from './override-utils.js';

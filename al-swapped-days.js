@@ -19,7 +19,8 @@
 // A question that appears must be ANSWERED — no default. A surface never offers a choice it cannot honour: a
 // day an existing `replacedType: 'shift'` settles is not asked again.
 
-import { isSunday, getBaseShift, parseISODate } from './roster-data.js';
+import { getBaseShift } from './roster-data.js';
+import { isSunday, parseISODate } from './date-format.js';
 import { isChristmasClosureDate } from './christmas-leave.js';
 import { isRestShift, isContractedWorkOverride, contractEvidence, nextReplacedType, isBeforeMemberStart,
          isOverrideDisplaySuppressed, isChristmasOrBoxingDay } from './override-utils.js';

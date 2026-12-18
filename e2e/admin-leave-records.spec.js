@@ -10,7 +10,8 @@
 import { test, expect } from './fixtures.js';
 import { seedSession, seedMember, clickInView, seedMemberSession, pastDoubleTap, waitForReadsToLand } from './helpers.js';
 import { isRestShift } from '../override-utils.js';
-import { teamMembers, getBaseShift, getPatternShift, parseISODate, CONFIG, isBankHoliday, formatISO } from '../roster-data.js';
+import { teamMembers, getBaseShift, getPatternShift, CONFIG, isBankHoliday } from '../roster-data.js';
+import { parseISODate, formatISO } from '../date-format.js';
 import { entitlementFor } from '../al-entitlement.js';
 import { inventedCea, serveInventedMember, LEAVE_LIST_DAY } from './admin-helpers.js';
 
@@ -68,9 +69,10 @@ test('admin: an AL day on a REST day is not listed and does not count', async ({
     // The premise again, in the PAGE's copy of the roster: the one the list actually reads.
     const premise = await page.evaluate(async (name) => {
         const rd = await import('./roster-data.js');
+        const df = await import('./date-format.js');
         const m = rd.teamMembers.find(x => x.name === name);
-        return { five: String(rd.getBaseShift(m, rd.parseISODate('2026-12-05'))),
-                 seven: String(rd.getBaseShift(m, rd.parseISODate('2026-12-07'))) };
+        return { five: String(rd.getBaseShift(m, df.parseISODate('2026-12-05'))),
+                 seven: String(rd.getBaseShift(m, df.parseISODate('2026-12-07'))) };
     }, who);
     expect(premise.five, 'Sat 5 Dec 2026 must be a REST day on the chosen line, or this test proves nothing')
         .toMatch(/^(RD|OFF)$/);

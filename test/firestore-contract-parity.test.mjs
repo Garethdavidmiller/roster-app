@@ -180,7 +180,8 @@ test('every override type the client can create is permitted by firestore.rules'
 // offers a save the rules refuse, or refuses one they would take), and the names, which
 // generate:copies writes from teamMembers (generated-copies.test.mjs holds that list current).
 test('the rules accept any domain only for an Other Staff record, with isValidEmail\'s own shape and the client\'s cap', async () => {
-    const { teamMembers, isOtherStaff, CONTACT_EMAIL_MAX } = await import('../roster-data.js');
+    const { teamMembers, isOtherStaff } = await import('../roster-data.js');
+    const { CONTACT_EMAIL_MAX } = await import('../email-utils.js');
     const block = RULES.match(/match \/staffContact\/\{memberName\} \{([\s\S]*?)\n {4}\}/);
     assert.ok(block, 'the staffContact block was not found in firestore.rules');
     assert.match(block[1], /memberName in otherStaffNames\(\) &&\s*request\.resource\.data\.workEmail\.matches\('\^' \+ emailLocal\(\) \+ '@' \+ emailDomain\(\) \+ '\$'\)/,
@@ -191,8 +192,8 @@ test('the rules accept any domain only for an Other Staff record, with isValidEm
         assert.ok(m, `${fn}() was not found in firestore.rules`);
         return m[1].replace(/\\\\/g, '\\');
     };
-    const client = read('roster-data.js').match(/export function isValidEmail\(v\) \{\s*return \/(.+?)\/\.test\(v\);/);
-    assert.ok(client, 'isValidEmail() was not found in roster-data.js');
+    const client = read('email-utils.js').match(/export function isValidEmail\(v\) \{\s*return \/(.+?)\/\.test\(v\);/);
+    assert.ok(client, 'isValidEmail() was not found in email-utils.js');
     assert.equal(`^${part('emailLocal')}@${part('emailDomain')}$`, client[1], 'the rules\' email shape differs from isValidEmail()');
     const cap = block[1].match(/workEmail\.size\(\) <= (\d+)/);
     assert.ok(cap, 'the staffContact size cap was not found');

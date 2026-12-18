@@ -25,8 +25,7 @@
  * ("every paint chip is a shift the design actually contains", in both directions).
  */
 
-import { escapeHtml } from './roster-data.js';
-import { classifyShift, normaliseCustomShift } from './link-designer-design.js';
+import { escapeHtml } from './html-utils.js';import { classifyShift, normaliseCustomShift } from './link-designer-design.js';
 import { DEFAULT_SHIFT_TIMES } from './link-designer-default-targets.js';
 import { shiftLabel, cellName } from './link-designer-grid-cells.js';
 

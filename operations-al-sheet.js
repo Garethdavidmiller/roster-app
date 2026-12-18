@@ -65,8 +65,8 @@
  * Clear forgets them, and it asks first.
  */
 import { sessionReady, getSession } from './session.js';
-import { teamMembers, formatISO } from './roster-data.js';
-import { londonDate } from './date-format.js';
+import { teamMembers } from './roster-data.js';
+import { londonDate, formatISO } from './date-format.js';
 import { readMemberRecords, readUploadLogs, CACHED_READ } from './al-leave-save.js';
 import { readAllowanceRows, ALLOWANCES_CACHED } from './al-allowance-read.js';
 import { setAllowanceFigures, ALLOWANCE_YEARS } from './al-allowance-figures.js';

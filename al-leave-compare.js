@@ -69,7 +69,8 @@
  * shown, not offered. Nor a figure the rules would refuse (`blocked: 'range'`).
  */
 
-import { getBaseShift, parseISODate, isSunday, isOtherStaff } from './roster-data.js';
+import { getBaseShift, isOtherStaff } from './roster-data.js';
+import { parseISODate, isSunday } from './date-format.js';
 import { isBeforeMemberStart, isOverrideDisplaySuppressed, isChristmasOrBoxingDay, tsToMillis, winnersByDate } from './override-utils.js';
 import { consumesEntitlement, costsWithoutSpareCap, alPosition, entitlementFor, entitlementNote, countedAlDates, boxingDayLieuIn } from './al-entitlement.js';
 import { allowanceRole, gradeAllowance } from './al-contract.js';

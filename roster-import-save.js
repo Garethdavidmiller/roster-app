@@ -59,8 +59,7 @@ import { sameOverrideRecord } from './override-compare.js';
 import { replacedTypeOnWrite, replacedTypeForSwap } from './al-swapped-days.js';
 import { shiftValueToOverrideType, isZeroLengthRange } from './roster-cell-rules.js';
 import { isRdwEncoded, stripRdw } from './roster-review-states.js';
-import { parseISODate } from './roster-data.js';
-import { formatWeekdayDate } from './date-format.js';
+import { formatWeekdayDate, parseISODate } from './date-format.js';
 import { withSlowSaveNotice } from './slow-save.js';
 import { NO_SERVER_CODES as NO_SERVER } from './claim-retry.js';
 

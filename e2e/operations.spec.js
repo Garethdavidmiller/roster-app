@@ -24,8 +24,7 @@ import { LEAVE_FILE_MAX_AGE_DAYS, LEAVE_FILE_MAX_BYTES } from '../al-leave-file.
 import { writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseISODate } from '../roster-data.js';
-
+import { parseISODate } from '../date-format.js';
 // ── OPERATIONS (operations.html) ──────────────────────────────────────────
 
 test('operations: shows the in-place login when not signed in', async ({ page }) => {

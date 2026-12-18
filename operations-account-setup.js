@@ -13,8 +13,7 @@
  * No hardcoded secret — the request uses a short-lived signed JWT from Firebase Auth.
  */
 
-import { escapeHtml } from './roster-data.js';
-import { auth, getAccountSetupGaps } from './firebase-client.js';
+import { escapeHtml } from './html-utils.js';import { auth, getAccountSetupGaps } from './firebase-client.js';
 import { sessionReady, getFirebaseAuthError, restoreFirstAuthUser } from './session.js';
 import { fetchWithTimeout, isFetchTimeout, serverRefusal } from './fetch-timeout.js';
 import { endpointSentence, isMarkup } from './operations-reset.js';

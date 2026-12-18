@@ -19,7 +19,9 @@
  * every layer. And an absence the Calendar will not draw — on a rest day, with nothing contracted under it —
  * is said as what the Calendar shows (`hiddenAbsenceWords`), here and in the receipt, never "Absent".
  */
-import { isSunday, teamMembers, escapeHtml } from './roster-data.js';
+import { teamMembers } from './roster-data.js';
+import { escapeHtml } from './html-utils.js';
+import { isSunday } from './date-format.js';
 import { isChristmasOrBoxingDay, parseOtherValue } from './override-utils.js';
 import { resolveDayShift } from './christmas-leave.js';
 import { replacedTypeOnWrite } from './al-swapped-days.js';
