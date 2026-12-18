@@ -19,7 +19,7 @@ const TEST_DIR = new URL('./', import.meta.url);
 /** A selector compared by hand: `sel === '#x'`, `s === '.y'`, `q === 'input[…]'`. */
 const HAND_FAKE = /\b(?:sel|selector|s|q|query)\s*===\s*['"`][#.[a-zA-Z]/g;
 /** The count on 12 Dec 2026, after page-session.test.mjs moved to the real card (10 → 3). Lower it as fakes go. */
-const CAP = 107;   // 108 → 107 (17 Dec 2026): the Calendar check replaced two stubs with real-DOM selector answers, and one fake went with a rewritten suite
+const CAP = 106;   // 107 → 106 (18 Dec 2026): login-overlay.test.mjs mounts the real sign-in card
 
 const counts = readdirSync(TEST_DIR).filter(f => f.endsWith('.test.mjs') && f !== 'fake-dom-ratchet.test.mjs')
     .map(f => [f, (readFileSync(new URL(f, TEST_DIR), 'utf8').match(HAND_FAKE) ?? []).length])
