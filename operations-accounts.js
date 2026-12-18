@@ -77,13 +77,15 @@ export async function initAccountStatus() {
     /** @type {HTMLElement|null} */ let parkedEl = null;   // whose email form the filter is hiding (`parked`)
 
     /**
-     * Where an email form is, as its `data-state` says (an outside review of v29.64, 17 Dec 2026: "editing, saving, failed
-     * and saved"): 'editing' — open, and the admin's to close, or any other form's opening closes it; 'saving' — its save
-     * is out, so it stays open and its row's Cancel is held; 'failed' — its save did not land, so it stays, address and
-     * failure, until the admin cancels it or tries again. Saved, it is gone: the row is redrawn with the address.
-     * @param {HTMLElement} f @returns {'editing'|'saving'|'failed'}
+     * Where an email form is, as its `data-state` says (outside reviews of v29.64 and v29.65, 17 Dec 2026): 'editing' —
+     * open, and the admin's to close, or any other form's opening closes it; 'saving' — its save is out, so it stays open
+     * and its row's Cancel is held; 'failed' — its save was REFUSED, so it stays, address and failure, until the admin
+     * cancels it or tries again; 'unconfirmed' — its OUTCOME IS UNKNOWN (signed out mid-save, `isUnknownOutcome`): it may
+     * have saved, so nothing may say it did not, and Save stays off (AUTH_AND_SESSIONS 21/22). Saved, it is gone: the row
+     * is redrawn with the address.
+     * @param {HTMLElement} f @returns {'editing'|'saving'|'failed'|'unconfirmed'}
      */
-    const formState = (f) => /** @type {'editing'|'saving'|'failed'|undefined} */ (f.dataset.state) ?? 'editing';
+    const formState = (f) => /** @type {'editing'|'saving'|'failed'|'unconfirmed'|undefined} */ (f.dataset.state) ?? 'editing';
     /** A member's Set email / Edit (Cancel while their form is open), with the email map's word for it. @param {Element} btn @param {string} nm */
     const sayEmailOf = (btn, nm) => sayEmail(btn, nm, emailMap.has(nm));
 
@@ -165,16 +167,20 @@ export async function initAccountStatus() {
         const names = [...parked.keys()];
         // A form whose save failed says so in as many words (an outside review of v29.64, 17 Dec 2026): "any answer is
         // waiting in it" left the admin to guess that the answer was a failure.
-        const failed = names.filter(n => formState(/** @type {HTMLElement} */ (parked.get(n))) === 'failed');
-        const open = names.filter(n => !failed.includes(n));
+        const stateOf = (/** @type {string} */ n) => formState(/** @type {HTMLElement} */ (parked.get(n)));
+        const failed = names.filter(n => stateOf(n) === 'failed');
+        // …and one whose outcome is unknown says THAT, never "wasn't saved": it may have been (an outside review of v29.65).
+        const unknown = names.filter(n => stateOf(n) === 'unconfirmed');
+        const open = names.filter(n => !failed.includes(n) && !unknown.includes(n));
         // …and an answer to a Reset or a Remove that landed with the member's row off the page (the ledger's `unseen`).
         const waiting = ledger.unseen();
         parkedEl.hidden = !names.length && !waiting.length;
         parkedEl.textContent = [
             ...(failed.length ? [`The email address for ${failed.join(', ')} wasn’t saved.`] : []),
+            ...(unknown.length ? [`We couldn’t confirm whether the email address for ${unknown.join(', ')} was saved.`] : []),
             ...(open.length ? [`The email form for ${open.join(', ')} is kept while this grade is shown, and any answer to its save is waiting in it.`] : []),
             ...(waiting.length ? [`The answer for ${waiting.join(', ')} is waiting on their row.`] : []),
-            ...(names.length || waiting.length ? [`Choose All grades to ${failed.length ? 'review' : 'see'} ${names.length + waiting.length > 1 ? 'them' : 'it'}.`] : []),
+            ...(names.length || waiting.length ? [`Choose All grades to ${failed.length || unknown.length ? 'review' : 'see'} ${names.length + waiting.length > 1 ? 'them' : 'it'}.`] : []),
         ].join(' ');
     }
 
@@ -335,8 +341,8 @@ export async function initAccountStatus() {
                 const unknown = isUnknownOutcome(e);
                 errorEl.textContent = writeFailureLine(e, { failed: 'Couldn’t save', what: 'this save', whereToCheck: 'this list' });
                 saveBtn.disabled = unknown; saveBtn.textContent = 'Save'; input.readOnly = false;
-                form.dataset.state = 'failed';
-                // A form parked by the grade filter: the note under the counts now says it was not saved.
+                form.dataset.state = unknown ? 'unconfirmed' : 'failed';
+                // A form parked by the grade filter: the note under the counts now says what became of it.
                 if (parked.get(m.name) === form) sayParked();
                 const btn = emailBtnOf(m.name);
                 if (btn) btn.disabled = false;

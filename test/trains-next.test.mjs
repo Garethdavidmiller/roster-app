@@ -8,12 +8,11 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { nextOut, countdownWords, NEXT_COUNT } from '../trains-next.js';
 import { londonNow, serviceMinutes } from '../trains-change.js';
-import { holidayOf } from '../trains-render-journey.js';
 import { TIMETABLES, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from '../trains-data.js';
 
 const DATES = { change: CHANGE_DATE, festiveUntil: FURTHER_CHANGES_UNTIL, validUntil: DEC_VALID_UNTIL };
 /** Next out at a UTC instant, read on London's clock as the page reads it. @param {string} iso @param {number} [count] */
-const at = (iso, count) => nextOut(londonNow(new Date(iso)), { timetables: TIMETABLES, dates: DATES, count, holidayOf });
+const at = (iso, count) => nextOut(londonNow(new Date(iso)), { timetables: TIMETABLES, dates: DATES, count });
 /** Is this train in that book's day? @param {'now'|'dec'} side @param {'SX'|'SO'|'SU'} kind @param {{dep: string, to: string}} t */
 const inBook = (side, kind, t) => TIMETABLES[side][kind].dep.some((/** @type {any[]} */ r) => r[0] === t.dep && r[1] === t.to);
 
@@ -118,21 +117,31 @@ describe('Next out', () => {
         }
     });
 
-    // THE ONE ANSWER THE CARD COUNTS DOWN BY (an outside review of v29.64, 17 Dec 2026): `reference` is the railway day's
-    // holiday, else the calendar day's, and never Christmas Day's, which lists no trains at all.
-    test('reference: the railway day\'s holiday, else the calendar day\'s — and stoppedToday where the stop is the calendar day', () => {
-        for (const [iso, railway, calendar, reference, stoppedToday] of [
-            ['2027-01-01T00:00:00Z', null, 'New Year’s Day', 'New Year’s Day', true],
-            ['2027-01-02T00:00:00Z', 'New Year’s Day', null, 'New Year’s Day', false],
-            ['2026-12-28T00:00:00Z', null, 'the Christmas bank holiday', 'the Christmas bank holiday', true],
-            ['2026-12-26T13:00:00Z', 'Boxing Day', 'Boxing Day', 'Boxing Day', false],
-            ['2026-12-31T23:50:00Z', null, null, null, false],
-            ['2026-12-16T00:10:00Z', null, null, null, false],
-            ['2026-12-25T00:10:00Z', null, 'Christmas Day', null, true],
-            ['2026-12-26T00:10:00Z', 'Christmas Day', 'Boxing Day', null, true],
-        ]) {
-            const r = at(/** @type {string} */ (iso), 6);
-            assert.deepEqual([r.holiday, r.calendarHoliday, r.reference, r.stoppedToday], [railway, calendar, reference, stoppedToday], /** @type {string} */ (iso));
+    // THE SHARED DECISION, PER TRAIN (outside reviews of v29.64 and v29.65, 17 Dec 2026): a train's time is a reference
+    // where the railway day it is filed under, or the date it leaves on, is a holiday (`referenceOf`, trains-service-day.js)
+    // — so the same 00:01 to Oxford is "Usual" at 23:59 on New Year's Eve and at 00:00 on New Year's Day alike.
+    test('each train carries its own reference: the same 00:01 either side of midnight, and nothing on an ordinary night', () => {
+        const oxford = (/** @type {string} */ iso) => at(iso, 12).trains.find(t => t.dep === '00:01' && t.date === '2026-12-31');
+        for (const iso of ['2026-12-31T23:59:00Z', '2027-01-01T00:00:00Z']) {
+            const t = oxford(iso);
+            assert.ok(t, `premise: the 00:01 is listed at ${iso}`);
+            assert.equal(t.reference, 'New Year’s Day', iso);
+            assert.equal(t.filed, null, `${iso}: filed under New Year's Eve`);
+        }
+        const before = at('2026-12-31T23:50:00Z', 6).trains;
+        assert.equal(before[0].dep, '23:57'); assert.equal(before[0].reference, null, 'New Year\'s Eve\'s own 23:57 counts down');
+        assert.ok(at('2026-12-16T00:10:00Z', 6).trains.every(t => t.reference === null), 'an ordinary night');
+        // After a holiday's last train, the morning's are the next day's own: Saturday, nothing a reference.
+        const after = at('2027-01-02T00:11:00Z', 6).trains;
+        assert.ok(after.length > 0 && after.every(t => t.reference === null && t.kind === 'SO' && t.filed === null), JSON.stringify(after.map(t => [t.dep, t.kind, t.reference])));
+        // Boxing Day's own trains are filed under it.
+        const boxing = at('2026-12-26T13:00:00Z', 1).trains[0];
+        assert.deepEqual([boxing.reference, boxing.filed, boxing.kind], ['Boxing Day', 'Boxing Day', 'SO']);
+    });
+
+    test('stoppedToday: the holiday the list stops at is already the calendar day', () => {
+        for (const [iso, stoppedToday] of [['2027-01-01T00:00:00Z', true], ['2026-12-31T23:50:00Z', false], ['2026-12-28T00:00:00Z', true]]) {
+            assert.equal(at(/** @type {string} */ (iso), 6).stoppedToday, stoppedToday, /** @type {string} */ (iso));
         }
     });
 

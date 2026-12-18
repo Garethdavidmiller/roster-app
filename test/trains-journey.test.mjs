@@ -20,7 +20,8 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseQuestion, questionText, findStation } from '../trains-question.js';
 import { journey, dayDate, journeyDate, journeyDateAt, dayWord, timetableOn, legs, viaMatters, railwayDateAsked, dayKindOf, dayKindAsked, isoDate, addDays, christmasTrain, runsIntoChristmas } from '../trains-journey.js';
-import { renderJourney, renderChoice, renderNoStation, renderWhichStation, timeHint, holidayOf, DAY_WORDS, NO_TRAINS_CHRISTMAS } from '../trains-render-journey.js';
+import { holidayOf } from '../trains-service-day.js';
+import { renderJourney, renderChoice, renderNoStation, renderWhichStation, timeHint, DAY_WORDS, NO_TRAINS_CHRISTMAS } from '../trains-render-journey.js';
 import { londonNow, railwayToday, serviceMinutes } from '../trains-change.js';
 import { busiestStations } from '../trains-station-search.js';
 import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, LEAF_FALL } from '../trains-data.js';
@@ -669,6 +670,35 @@ async function onPage(t, typed, instant, day) {
         t.mock.timers.reset();
     }
 }
+
+// ONE DECISION WITH NEXT OUT (an outside review of v29.65, 17 Dec 2026): at midnight on Good Friday Next out called the
+// 00:01 to Oxford a reference time, and Find a train gave it as the next "Scheduled" train with no word of Good Friday —
+// it is filed under Thursday's railway day, and the answer judged the day, not the date the train leaves on. Both now ask
+// the one rule (`referenceOf`, trains-service-day.js).
+describe('Find a train and Next out agree on a train that leaves on a holiday (trains-service-day.js)', () => {
+    test('"Oxford" at 00:00 on Good Friday: the 00:01, not "Scheduled", under Good Friday\'s note', async (t) => {
+        const { html, text } = await onPage(t, 'Oxford', '2027-03-26T00:00:00Z');
+        assert.match(text, /00:01 to Oxford/, 'premise: the 00:01 is the answer');
+        assert.match(text, /^Thursday 25 March .*Good Friday’s trains are not on this page — these are an ordinary Thursday’s\./, text);
+        assert.doesNotMatch(html, /tr-jr-sched/, 'a time that leaves on Good Friday was called "Scheduled"');
+        const { nextOut } = await import('../trains-next.js');
+        const { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } = await import('../trains-data.js');
+        t.mock.timers.enable({ apis: ['Date'], now: new Date('2027-03-26T00:00:00Z') });
+        try {
+            const next = nextOut(londonNow(), { timetables: TIMETABLES, dates: { change: CHANGE_DATE, festiveUntil: FURTHER_CHANGES_UNTIL, validUntil: DEC_VALID_UNTIL } });
+            assert.equal(next.trains.find(x => x.dep === '00:01')?.reference, 'Good Friday', 'and Next out says the same of it');
+        } finally { t.mock.timers.reset(); }
+    });
+    test('an ordinary midnight keeps "Scheduled": the rule is the holiday, not the hour', async (t) => {
+        const { html } = await onPage(t, 'Oxford', '2026-12-16T00:00:00Z');
+        assert.match(html, /tr-jr-sched/);
+    });
+    test('the asked day\'s trains decide, not tomorrow\'s: "Oxford" at 23:50 on New Year\'s Eve lists the 00:01 too, and says so', async (t) => {
+        const { html, text } = await onPage(t, 'Oxford', '2026-12-31T23:50:00Z');
+        assert.match(text, /New Year’s Day’s trains are not on this page/, text);
+        assert.doesNotMatch(html, /tr-jr-sched/);
+    });
+});
 
 describe('a deadline from 03:00 to 04:59 is the end of tonight, never tomorrow\'s start (Trains audit, 4 Dec 2026)', () => {
     // "by 4am" asked at 23:00 answered "No train to Aylesbury arrives by 04:00 tomorrow", though the 00:10 arrives at

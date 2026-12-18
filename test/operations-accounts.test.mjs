@@ -358,6 +358,25 @@ describe('an email form whose save failed', () => {
         assert.ok(rowOf(other).querySelector('.email-set-form'), 'and the other form is left alone');
     });
 
+    // AN UNKNOWN OUTCOME IS NOT A FAILURE (an outside review of v29.65, 17 Dec 2026): signed out while the save was out,
+    // the note said "wasn't saved" while the row, rightly, said "signed out before this save was confirmed".
+    test('signed out mid-save: the note says it could not be confirmed — never "wasn\'t saved" — and Save stays off', async () => {
+        await initAccountStatus();
+        const { form, pressed } = await saveOut();
+        await chooseGrade(OTHER_GRADE);
+        saveNext.reject(Object.assign(new Error('signed out'), { code: 'auth/signed-out-during-request' }));
+        await pressed; await drain();
+        assert.equal(form.dataset.state, 'unconfirmed');
+        assert.equal(note().textContent, `We couldn’t confirm whether the email address for ${WHO} was saved. Choose All grades to review it.`);
+        await chooseGrade('');
+        const back = rowOf().querySelector('.email-set-form');
+        assert.ok(back, 'the form whose outcome is unknown was thrown away');
+        assert.match(back.querySelector('.email-set-error').textContent, /^You were signed out before this save was confirmed/);
+        assert.equal(back.querySelector('.email-set-save').disabled, true, 'a second save of an unknown one would be refused');
+        await rowOf(signInMembers().find(m => m.name !== WHO)?.name).querySelector('.email-set-btn').fire('click');
+        assert.ok(back.isConnected, 'opening another editor closed it');
+    });
+
     test('tried again and saved, it closes like any other', async () => {
         await initAccountStatus();
         const { form, pressed } = await saveOut();
