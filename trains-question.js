@@ -755,7 +755,7 @@ export function parseQuestion(text, now = null) {
         .map(t => t.replace(/^[(["“'‘]+/, '').replace(/[)\]?!"”'’.:]+$/, '').replace(/^(?:-+>|→|=>|>)$/, '-'))
         .filter(t => /[\p{L}\p{N}&\-–—]/u.test(t));
     const lc = lower;
-    /** Whether token `i` is part of a time (`timeAt`, below). @param {number} i */
+    /** Whether token `i` is part of a time (`isTimeIn`), for the order words below. @param {number} i */
     const isTime = (i) => isTimeIn(tokens, i);
     // A day named, with an "on", "this" or "next" before it, taken out of the place and kept (trains-journey.js → `dayDate`) —
     // first, so "Oxford last tomorrow" ends with its "last" (`atEdge`).
@@ -811,8 +811,6 @@ export function parseQuestion(text, now = null) {
     const { sides, place, timeText, time, read, hour, half, halfSaid, unread, clash } = readTimeWords({ tokens, spoken, day, dayWords, dateText, now });
     // Which way the train goes, and the words that open the place (`readDirection`).
     const { inner, lead, dir } = readDirection({ tokens, sides, london });
-    // What the time is: the cue word nearest before it decides; then "for" straight before it; then "onwards" or "latest"
-    // after it; then "arrive" before the place.
     // What the time means, and whether the page must ask (`readCue`): only where a time was typed.
     const { cue, either, unclear: cueUnclear } = timeText
         ? readCue({ sides, lead, inner, london, arriveLondon, leaveLondon, arriveWordLondon, beLondon, timeBeforeArrive })
