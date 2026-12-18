@@ -51,7 +51,7 @@
  * (e2e/operations.spec.js).
  */
 import { fetchWithTimeout, serverRefusal } from './fetch-timeout.js';
-import { isMarkup } from './operations-reset.js';
+import { endpointSentence, isMarkup } from './operations-reset.js';
 import { functionUrl } from './function-url.js';
 
 /** Admin-only Cloud Function — a preview unless the body says `rotate: true`. */
@@ -262,11 +262,21 @@ function answerOf(err) {
  */
 const reasonOf = (refused) => (isMarkup(refused.reason) ? `the server answered ${refused.status}` : refused.reason);
 
-/** Why a CHECK failed. Nothing changes on a check, so there is no unknown to report. @param {any} err */
+/**
+ * Why a CHECK failed. Nothing changes on a check, so there is no unknown to report — only the cause, and the
+ * connection is named only when no answer came at all (an audit, 18 Dec 2026: a 500 or the endpoint's own 503 said
+ * "check your connection", as the account audit's did until 16 Dec — `gapsFailureLine`, operations-account-setup.js).
+ * @param {any} err
+ */
 export function checkFailure(err) {
     const refused = serverRefusal(err);
-    return refused ? `Couldn’t check the links: ${reasonOf(refused)}`
-        : 'Couldn’t check the links — check your connection and try again.';
+    if (refused) return `Couldn’t check the links: ${reasonOf(refused)}`;
+    const answered = /^Server responded (5\d\d): ([\s\S]*)$/.exec(String(err?.message ?? ''));
+    if (!answered) return 'Couldn’t check the links — check your connection and try again.';
+    if (answerOf(err).body?.changed === false) return 'Couldn’t check the links: the server couldn’t read the documents. Try again in a minute.';
+    const line = endpointSentence(answered[2]);
+    return line ? `Couldn’t check the links: ${line.replace(/[.\s]+$/, '')}. Try again in a few minutes.`
+        : `Couldn’t check the links: the server answered ${answered[1]}. Try again in a few minutes.`;
 }
 
 /** Not known to have finished, and not known not to have. */

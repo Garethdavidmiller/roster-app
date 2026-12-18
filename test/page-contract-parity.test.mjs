@@ -1282,24 +1282,10 @@ test('every page with a busy check holds an update while a write is unconfirmed'
 // password save is on its way…"), not a read of `const _busy = …` (settings review, Nov 2026): that regex
 // passed on a page whose busy check was right and whose password write was never counted at all.
 
-test('Operations: an update waits for the Annual Leave sheet card; a notification tap waits only for its UNSAVED answers', () => {
-    // The card's answer is a long read, so an UPDATE holds while it is running or on screen
-    // (`alSheetBusy`). A notification TAP is the reader's own choice: it is held only by what leaving
-    // would lose — answers or confirmations not yet saved, or a Save or an Undo running
-    // (`alSheetUnsaved`, Phase 2b) — never by an answer merely on screen, which asked "this one has
-    // unsaved changes" of a check that had none (review, 14 Nov 2026). The browser tests read the
-    // card's own hold and the tap's answer; this pins which of the two each registration consults.
-    const src = codeOf('operations-app.js');
-    const reg = swRegistrationProps(src) ?? {};
-    assert.match(reg.beforeReload ?? '', /alSheetBusy\(\)/, 'the update reload no longer waits for the leave sheet card');
-    assert.doesNotMatch(reg.isBusy ?? '', /alSheetBusy/, 'a notification tap is held by an answer merely on screen again');
-    // Sign-out asks the page's ONE question, which covers this card's answers and roster work alike (Operations
-    // audit, 16 Dec 2026); test/operations-app.test.mjs drives each way off the page through it.
-    assert.match(src, /beforeSignOut:\s*askBeforeSignOut\(workUnsaved\)/, 'sign-out no longer asks the page’s one question about unsaved work');
-    // WHAT the one question covers is driven, not read: test/operations-app.test.mjs puts each card's work — the leave
-    // sheet's answers, roster work, a work email in each state it reports (unsaved-work.js) — through every way off the
-    // page. A regex on its body pinned the hand-kept list the email editor was missing from (an outside audit of v29.65).
-});
+// Operations' own holds — an update waits for the Annual Leave sheet card (`alSheetBusy`), a notification tap only for
+// its UNSAVED answers, and sign-out asks the page's one question — are DRIVEN by test/operations-app.test.mjs through the
+// real `init()` and the recorded `registerServiceWorker` / `askBeforeSignOut` seams (an audit, 18 Dec 2026: the regex
+// here added only the obligation to keep a function's name, and each of its three assertions was already mutation-red there).
 
 // ── A MESSAGE BOX THAT HIDES WHILE EMPTY IS NEVER ITS OWN LIVE REGION (review, 11 Nov 2026) ──────────
 // Each box is display:none while empty, which takes it out of the accessibility tree, and a region only

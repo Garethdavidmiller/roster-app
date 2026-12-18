@@ -6,7 +6,7 @@
  * 1. EVERY WAY OFF THE PAGE ASKS ABOUT ALL THE WORK ON IT. The drawer's sign-out, the header logo, a drawer or
  *    About-panel link and the unload question asked only about the Annual Leave sheet, so a roster review — or a
  *    PDF still being read — went without a word (Operations audit, 16 Dec 2026). Each of the four is handed ONE
- *    predicate, `workUnsaved`, and it must answer for every card — including one that reports its own work through
+ *    predicate, unsaved-work.js's `workAtRisk`, and it must answer for every card — including one that reports its own work through
  *    unsaved-work.js (the email editor, whose refused address the drawer once lost: an outside audit of v29.65).
  * 2. A SERVICE WORKER UPDATE WAITS FOR ROSTER WORK, asked of the roster module, never read off its markup.
  * 3. BACK TO THE TAB, THE ERROR LOG AND THE DATE CHIPS ARE READ AGAIN — the Error Log with the same options as
@@ -19,7 +19,7 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
-const state = { al: false, alBusy: false, roster: false, writes: 0, docLinks: false };
+const state = { al: false, alBusy: false, roster: false, writes: 0, docLinks: false, upload: false };
 /** What each seam was handed. @type {Record<string, any[]>} */
 const seen = {};
 const record = (/** @type {string} */ name) => (/** @type {any[]} */ ...args) => { (seen[name] ||= []).push(args); };
@@ -67,6 +67,7 @@ mock.module('../tips-lightbox.js', { namedExports: { initTipsLightbox: noop } })
 mock.module('../operations-tips.js', { namedExports: { CARD_TIPS: {} } });
 mock.module('../sw-register.js', { namedExports: { registerServiceWorker: record('registerServiceWorker'), reloadWhenNotBusy: (/** @type {() => boolean} */ busy) => busy() } });
 mock.module('../slow-save.js', { namedExports: { writesInFlight: () => state.writes } });
+mock.module('../doc-upload.js', { namedExports: { docUploadInFlight: () => state.upload } });
 mock.module('../satin-dress-cards.js', { namedExports: { startSatinPage: noop } });
 mock.module('../operations-status-chips.js', { namedExports: { initStatusChips: () => chips } });
 
@@ -82,38 +83,38 @@ const anyEl = () => ({ classList: { add: noop }, prepend: noop, scrollIntoView: 
 /** @type {any} */ (globalThis).location = { hash: '', pathname: '/operations.html', search: '' };
 /** @type {any} */ (globalThis).history = { state: null, replaceState: noop };
 
-const { init, workUnsaved } = await import('../operations-app.js');
-const { reportWork } = await import('../unsaved-work.js');
+const { init } = await import('../operations-app.js');
+const { reportWork, workAtRisk } = await import('../unsaved-work.js');
 init();
 await new Promise(r => setTimeout(r, 0));
 
 /** Reset the page's work to none. */
-const clear = () => Object.assign(state, { al: false, alBusy: false, roster: false, writes: 0, docLinks: false });
+const clear = () => Object.assign(state, { al: false, alBusy: false, roster: false, writes: 0, docLinks: false, upload: false });
 
-test('workUnsaved answers for the leave sheet AND the roster card', () => {
+test('workAtRisk answers for the leave sheet AND the roster card', () => {
     clear();
-    assert.equal(workUnsaved(), false);
+    assert.equal(workAtRisk(), false);
     state.al = true;
-    assert.equal(workUnsaved(), true, 'unsaved leave answers');
+    assert.equal(workAtRisk(), true, 'unsaved leave answers');
     clear(); state.roster = true;
-    assert.equal(workUnsaved(), true, 'a roster review or a PDF being read');
+    assert.equal(workAtRisk(), true, 'a roster review or a PDF being read');
 });
 
-test('workUnsaved answers for a card that reports its own work — the email editor — in every state it reports', () => {
+test('workAtRisk answers for a card that reports its own work — the email editor — in every state it reports', () => {
     clear();
     let held = /** @type {import('../unsaved-work.js').WorkState|null} */ (null);
     const off = reportWork('a work email', () => held);
     try {
-        assert.equal(workUnsaved(), false, 'premise: nothing held');
+        assert.equal(workAtRisk(), false, 'premise: nothing held');
         for (const s of /** @type {const} */ (['editing', 'saving', 'failed', 'unconfirmed'])) {
             held = s;
-            assert.equal(workUnsaved(), true, `a work email ${s} was not asked about`);
+            assert.equal(workAtRisk(), true, `a work email ${s} was not asked about`);
         }
         const [[{ isBusy }]] = /** @type {any} */ (seen.registerServiceWorker);
         held = 'failed';
         assert.equal(isBusy(), true, 'a notification tap navigated a refused address away');
     } finally { off(); }
-    assert.equal(workUnsaved(), false, 'a report taken off still counted');
+    assert.equal(workAtRisk(), false, 'a report taken off still counted');
 });
 
 test('every way off the page is handed the one question — sign-out, the logo, a drawer link, the unload', () => {
@@ -143,6 +144,9 @@ test('an update reload and a tap wait for roster work, asked of the roster modul
     assert.equal(isBusy(), true, 'a notification tap navigated roster work away');
     clear(); state.writes = 1;
     assert.equal(beforeReload(), true, 'a write on its way holds an update');
+    clear(); state.upload = true;
+    assert.equal(beforeReload(), true, 'a document upload on its way holds an update (doc-upload.js `docUploadInFlight`)');
+    assert.equal(isBusy(), true, 'a notification tap navigated an upload away');
     clear(); state.alBusy = true;
     assert.equal(beforeReload(), true, 'a leave check on screen holds an update');
     assert.equal(isBusy(), false, '…but not a tap: only its unsaved answers do');

@@ -27,7 +27,7 @@ mock.module('../date-format.js', { namedExports: { ..._realDateFormat,
     formatISO: (/** @type {Date} */ d) => (_realISO ? _realDateFormat.formatISO(d) : '2026-11-10'),
 } });
 
-const { isPdfFile, isDocxFile, initDocUploadCard } = await import('../doc-upload.js');
+const { isPdfFile, isDocxFile, initDocUploadCard, docUploadInFlight } = await import('../doc-upload.js');
 const claim = await import('../claim-retry.js');
 const { buildDocumentClient } = await import('../documents-client.js');
 const { resolveUploadCommit } = await import('../upload-commit.js');
@@ -82,7 +82,7 @@ function el(id) {
     /** @type {any[]} */ let files = [];
     let value = '';
     return {
-        id, max: '', textContent: '', className: '', disabled: false, /** @type {Record<string,string>} */ dataset: {},
+        id, max: '', textContent: '', className: '', disabled: false,
         get files() { return files; }, set files(v) { files = v; },
         get value() { return value; }, set value(v) { value = v; if (v === '') files = []; },
         classList: { add: (/** @type {string} */ c) => classes.add(c), remove: (/** @type {string} */ c) => classes.delete(c), contains: (/** @type {string} */ c) => classes.has(c) },
@@ -101,8 +101,6 @@ function card(cfg) {
     /** @type {Record<string, any>} */ const byId = { d: els.date, f: els.file, l: els.label, b: els.btn, fb: els.feedback };
     /** @type {any} */ (globalThis).document = {
         getElementById: (/** @type {string} */ id) => byId[id] ?? null,
-        // The exact question Operations' busy check asks (operations-app.js `_opsBusy`).
-        querySelector: (/** @type {string} */ sel) => (sel === '[data-uploading]' && els.btn.dataset.uploading ? els.btn : null),
     };
     initDocUploadCard({
         dateId: 'd', fileId: 'f', fileLabelId: 'l', uploadBtnId: 'b', feedbackId: 'fb',
@@ -173,7 +171,7 @@ describe('one upload at a time, per card (cal-docs-4, whole-app review 10 Nov 20
     // The admin picks the wrong Circular, presses Upload, notices, and picks the right one. The card
     // used to come back to life at that pick, so a second upload for the same date ran beside the
     // first; whichever COMMITTED last became the live document, both said "uploaded", and the first
-    // to finish dropped `data-uploading` while the other still ran.
+    // to finish ended the card's upload (`docUploadInFlight`) while the other still ran.
 
     beforeEach(() => claim._resetUnconfirmedWrites());
 
@@ -209,10 +207,10 @@ describe('one upload at a time, per card (cal-docs-4, whole-app review 10 Nov 20
         const second = u.els.btn.fire('click');
         await tick();
         assert.equal(u.calls(), 1, 'exactly one upload ran');
-        assert.ok(document.querySelector('[data-uploading]'), 'Operations still sees an upload in flight');
+        assert.equal(docUploadInFlight(), true, 'Operations still sees an upload in flight');
         await u.release();
         await second;
-        assert.equal(document.querySelector('[data-uploading]'), null, 'and stops seeing one when it has answered');
+        assert.equal(docUploadInFlight(), false, 'and stops seeing one when it has answered');
         assert.equal(u.els.feedback.textContent, 'Huddle uploaded for 10 November 2026 — staff can open it from ☰ → Daily Huddle');
     });
 });
@@ -261,7 +259,7 @@ describe('what the admin is told is what the engine decided (cal-docs-12, cal-do
             'a sign-out is worded as one — not as a dropped connection');
         assert.deepEqual(e.deleted, [], 'the file is kept: the write is held for that account and may yet land');
         // What keeps Operations from reloading under it once the button is back (`_opsBusy`).
-        assert.equal(document.querySelector('[data-uploading]'), null, 'the button has come back…');
+        assert.equal(docUploadInFlight(), false, 'the button has come back…');
         assert.equal(claim.hasUnconfirmedWrite(), true, '…and the page still knows a write is unconfirmed');
         // The next upload on this page is refused BEFORE it starts, in the app's one sentence for it.
         await pick(els, pdf('huddle-again.pdf'));

@@ -40,6 +40,7 @@ import { initTipsLightbox } from './tips-lightbox.js';
 import { CARD_TIPS } from './operations-tips.js';
 import { registerServiceWorker, reloadWhenNotBusy } from './sw-register.js';
 import { writesInFlight } from './slow-save.js';
+import { docUploadInFlight } from './doc-upload.js';
 import { initStatusChips } from './operations-status-chips.js';
 import { reportWork, workAtRisk } from './unsaved-work.js';
 
@@ -47,16 +48,10 @@ import { reportWork, workAtRisk } from './unsaved-work.js';
 reportWork('the Annual Leave sheet', () => (alSheetUnsaved() ? 'editing' : null));
 reportWork('the roster upload', () => (rosterUploadBusy() ? 'saving' : null));
 
-/**
- * WOULD LEAVING THIS PAGE LOSE WORK? Whatever a card REPORTS (unsaved-work.js): the leave sheet's answers, roster work at
- * risk, a work email typed, saving, refused or unconfirmed. Every way off the page asks it — sign-out, the logo, the
- * drawer, the unload question, an update's reload. It was a hand-kept list the email editor was never on, so a refused
- * address went with the drawer's Calendar link unasked (an outside audit of v29.65, 17 Dec 2026).
- * @returns {boolean}
- */
-export function workUnsaved() {
-    return workAtRisk();
-}
+// WOULD LEAVING THIS PAGE LOSE WORK? `workAtRisk` (unsaved-work.js): whatever a card REPORTS — the leave sheet's answers,
+// roster work at risk, a work email typed, saving, refused or unconfirmed. Every way off the page asks it — sign-out, the
+// logo, the drawer, the unload question, an update's reload. It was a hand-kept list the email editor was never on, so a
+// refused address went with the drawer's Calendar link unasked (an outside audit of v29.65, 17 Dec 2026).
 
 /**
  * The coordinator body, called by operations-boot.js (CSP `script-src 'self'` blocks an inline module
@@ -72,10 +67,10 @@ export function init() {
     // Register the service worker UNCONDITIONALLY, before the access gate: a signed-out or non-admin
     // visit returns early below and would otherwise never register or update it.
     // An update reload waits, asked at the moment of reloading, for what a reload loses: whatever a card reports
-    // (`workUnsaved`), a document UPLOAD (`data-uploading`, until doc-upload.js answers for itself), any WRITE on its way
+    // (`workAtRisk`), a document UPLOAD (`docUploadInFlight`), any WRITE on its way
     // (`writesInFlight`, an UNKNOWN outcome included — AUTH_AND_SESSIONS 22) and a Document links run, whose report is
     // its only record. An Annual Leave sheet check also holds an UPDATE; a tap is the reader's own choice.
-    const _opsBusy = () => workUnsaved() || !!document.querySelector('[data-uploading]') || writesInFlight() > 0 || docLinksRequestInFlight();
+    const _opsBusy = () => workAtRisk() || docUploadInFlight() || writesInFlight() > 0 || docLinksRequestInFlight();
     registerServiceWorker({ beforeReload: () => reloadWhenNotBusy(() => _opsBusy() || alSheetBusy()), isBusy: _opsBusy });
     // Tear down a privileged Firebase identity whose local session has expired, so a deep link cannot
     // keep an old credential live. Fire-and-forget and login-safe.
@@ -118,11 +113,11 @@ export function init() {
         memberName:  currentUser,
         ...navGatesFor(currentUser),   // the pill gates (auth-policy.js); the page gate above already required the admin role
         onLogoClick: () => openAboutLightbox?.(),
-        onSignOut:   () => signOutAndLeave({ to: './' }), beforeSignOut: askBeforeSignOut(workUnsaved),
+        onSignOut:   () => signOutAndLeave({ to: './' }), beforeSignOut: askBeforeSignOut(workAtRisk),
     });
     // The other two ways off the page ask it too: a drawer or About-panel link (a phone never shows the browser's own question), and the tab.
-    warnOnUnload(workUnsaved);
-    askBeforeLeavingByDrawer(workUnsaved);
+    warnOnUnload(workAtRisk);
+    askBeforeLeavingByDrawer(workAtRisk);
 
     // Each folded section's state on its row (operations-status-chips.js).
     const chips = initStatusChips({ ready: sessionReady,
@@ -294,7 +289,7 @@ export function init() {
         });
         if (about) openAboutLightbox = about.open;
 
-        wireHeaderLogo(() => leaveAfterAsking(workUnsaved, () => { window.location.href = './'; }));   // asks first, as the drawer does
+        wireHeaderLogo(() => leaveAfterAsking(workAtRisk, () => { window.location.href = './'; }));   // asks first, as the drawer does
     })();
 
     // ============================================

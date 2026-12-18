@@ -701,8 +701,8 @@ test('operations reset requests: a request stamped ahead of this device\'s clock
 });
 
 // ── OPERATIONS: the reset-request push deep link (v18.95) ──────────────────────────────────────
-// The admin's notification opens operations.html#reset-requests. Operations has nine collapsed
-// cards, so landing on the page alone would still leave them hunting for the one it was about.
+// The admin's notification opens operations.html#reset-requests. Operations' cards start collapsed,
+// so landing on the page alone would still leave them hunting for the one it was about.
 test('operations #reset-requests deep link opens and scrolls to the queue card', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     // Deliberately seeded EMPTY: with rows the card auto-opens anyway, so an empty queue is the only
@@ -802,7 +802,7 @@ test('operations: an Error Log tap on an OPEN page re-reads the log, and a secon
 // REMOVED at v22.37: 'the typed value is not hidden under the Show button'. It measured that the
 // New Password field reserved enough padding-right for the `Show` button overlaid on it — a real
 // hazard, and one that cannot arise any more, because there is no overlaid button. The reveal is
-// now a labelled checkbox BELOW the three fields ('Show passwords reveals all THREE fields' above),
+// now a labelled checkbox BELOW the three fields ('Show passwords reveals all THREE fields', e2e/settings.spec.js),
 // which is both the accessibility fix and the end of that whole class of collision.
 
 // ── OPERATIONS: exact unique-account sign-in counts on the Usage card (v18.96) ──────────────────
@@ -2502,8 +2502,9 @@ test('operations: a reset whose server never answers is not reported as a failur
     await expect(dialog).toContainText('Couldn’t confirm the reset');
     await expect(dialog).toContainText(String(name));
     await expect(dialog).toContainText('may still have gone through');
-    // …and the button does not describe an outcome nobody knows. "Try again" is the failure
-    // affordance and belongs only to a request that provably did not land.
+    // …and the button does not describe an outcome nobody knows. A dropped connection or a 5xx with no
+    // sentence is just as unknown and DOES offer "Try again" (owner, 16 Dec 2026 — operations-reset.js
+    // `resetFailure`); only the timeout leaves the button on "Reset".
     await expect(row.locator('.btn-acct-reset')).toHaveText('Reset');
     await expect(row.locator('.btn-acct-reset')).not.toHaveText('Try again');
 });
@@ -2846,11 +2847,6 @@ test('operations: every row type recedes when it is set aside', async ({ page })
         .toHaveLength(1);
 });
 
-// ── Roster review: resolving a flagged cell (v19.32, CI-gated) ────────────────────────────────
-// The visual baseline covers this table's COMPOSITION but is opt-in and not a CI gate, so the
-// feature's WIRING is asserted here where every branch runs it. What only a real browser proves is
-// that the pick reaches the save collector — the rules themselves are unit-tested in
-// operations-roster-upload.test.mjs, and duplicating them here would be a second, weaker copy.
 // v24.39 (external review): a sign-out while the FIRST batch waits used to be read as "nothing
 // committed", leaving the review open to apply again with fresh ids beside a batch that may still
 // land. It is ambiguous, so the review closes as a partial one does.
@@ -3043,7 +3039,7 @@ test('operations: a refused roster Save keeps a skipped person skipped, and Rest
 // A ROSTER REVIEW ON SCREEN ASKS BEFORE EVERY WAY OFF THE PAGE (owner's call, 16 Dec 2026 — O1 of the audit). Only the
 // leave sheet's answers were asked about, so the drawer, the header logo, sign-out and closing the tab each threw away
 // a review the admin had spent minutes ticking, without a word. One question now covers both cards
-// (operations-app.js → workUnsaved, which asks operations-roster-upload.js → rosterUploadBusy), and each way off asks
+// (unsaved-work.js → workAtRisk, which operations-app.js has ask operations-roster-upload.js → rosterUploadBusy), and each way off asks
 // it ONCE: a second wiring opened two dialogs, which `.dialog-message` matching twice would fail.
 test('operations: a roster review on screen asks before the drawer, the logo, sign-out and the tab take it away', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });   // a phone's header: from 1200px Satin's rail replaces the logo's way off
@@ -3148,6 +3144,11 @@ test('operations: a roster Save that only adds is still held on the device, and 
     await expect(page.locator('#rosterApplyFeedback')).toContainText('Done — 3 changes applied');
 });
 
+// ── Roster review: resolving a flagged cell (v19.32, CI-gated) ────────────────────────────────
+// The visual baseline covers this table's COMPOSITION but is opt-in and not a CI gate, so the
+// feature's WIRING is asserted here where every branch runs it. What only a real browser proves is
+// that the pick reaches the save collector — the rules themselves are unit-tested in
+// operations-roster-upload.test.mjs, and duplicating them here would be a second, weaker copy.
 test('operations: a flagged roster cell can be resolved from the review table', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 900 });
     await seedSession(page, 'G. Miller');
@@ -3385,10 +3386,6 @@ test('operations: a read with no duplicate list, as an older Function sends, nam
     await expect(page.locator('#rosterChangeList')).not.toContainText('appeared more than once');
 });
 
-// Skip means "write nothing", so it must never wear the colour that means "this will be saved".
-// Asserted on computed style rather than by screenshot: --text-mid (L45%) and --success-green
-// (L48.5%) differ in HUE at near-equal luminance, and pixelmatch's delta is luminance-dominated, so
-// the visual baseline provably cannot see this swap (verified in v19.34).
 // The review's "Week ending …" heading sat flush under "Read roster", reading as the button's caption (polish,
 // 29 Nov 2026): the review is a step of its own, so it starts a step down.
 test('operations: the roster review starts a clear step under the Read roster button', async ({ page }) => {
@@ -3401,6 +3398,10 @@ test('operations: the roster review starts a clear step under the Read roster bu
     expect(gap, 'the gap between Read roster and the review heading').toBeGreaterThanOrEqual(14);
 });
 
+// Skip means "write nothing", so it must never wear the colour that means "this will be saved".
+// Asserted on computed style rather than by screenshot: --text-mid (L45%) and --success-green
+// (L48.5%) differ in HUE at near-equal luminance, and pixelmatch's delta is luminance-dominated, so
+// the visual baseline provably cannot see this swap (verified in v19.34).
 test('operations: the review table Skip button is not the success colour', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 900 });
     await seedSession(page, 'G. Miller');
@@ -4057,7 +4058,7 @@ test('operations: a Christmas-week roster leaves 25 and 26 December unticked, an
 // `computeCellStates` normalises an absence on a base rest day to RD before it picks a state, so the
 // comparison saw `RD === RD` and returned MATCH — and MATCH rows are not rendered. The PDF said
 // Absent; the admin was shown nothing at all for that day. (Leave did the same until 30 Nov 2026, when
-// the owner ruled the roster's leave on a rest day is leave: the next two tests.)
+// the owner ruled the roster's leave on a rest day is leave: the two tests above this block.)
 //
 // The unit tests pin the state. Only a browser can answer the half that made it invisible: whether
 // a row is actually DRAWN, since the defect was never in the classification's value — it was in a
@@ -4392,9 +4393,9 @@ test('operations: an absence entered on a rest day and answered "Rest day" is an
 });
 
 test('operations: the entry control never offers a type Sunday forbids', async ({ page }) => {
-    // Sunday is uncontracted, so AL, Absent and a plain Shift may never be written to one — six
+    // Sunday is uncontracted, so AL, Absent and a plain Shift may never be written to one — the
     // numbered enforcement layers say so, and this control consults that list rather than keeping
-    // a seventh copy. RDW is the type that BELONGS on a Sunday and must stay available.
+    // a copy of its own. RDW is the type that BELONGS on a Sunday and must stay available.
     await seedSession(page, 'G. Miller');
     await openRosterReview(page, {
         weekEnding: '2026-08-08', rosterType: 'cea', dates: ROSTER_REVIEW_DATES,
@@ -4611,12 +4612,11 @@ test('operations: App speed times the wait after a release, from the version tha
 // answer where the admin will see it — including into the strip, which lives in a different module
 // and is fed by a callback nothing else exercises end to end.
 //
-// The second test is the one worth having. The endpoint is UNREACHABLE in every other spec in this
-// file (no route is registered, so the call simply fails), which means every one of them is already
-// exercising the failure path — and the "clean page has NO attention strip" test above passes
-// BECAUSE the audit reports nothing when it does not know. That is the intended behaviour and it is
-// also indistinguishable from the audit not being wired at all, so it gets an assertion of its own
-// rather than being left as a happy accident.
+// The second test is the one worth having. The endpoint is UNREACHABLE in most other specs in this
+// file (no route is registered, so the call simply fails), which means they exercise the failure
+// path — where the audit reports nothing because it does not know. That is the intended behaviour
+// and it is also indistinguishable from the audit not being wired at all, so it gets an assertion
+// of its own rather than being left as a happy accident.
 
 const GAPS_URL = 'https://europe-west2-myb-roster.cloudfunctions.net/getAccountSetupGaps';
 
@@ -5486,9 +5486,8 @@ test('operations annual leave sheet: each person is checked against their own re
 // reader sees: a day is a TILE of its kind (no stripe down its side), one that agrees is paper; a rest day's answers and
 // a person's confirmation are rows, the navy breath once chosen; the summary's kinds lead with a swatch; the names the
 // sheet lacks are chips, their commas still there for a screen reader. operations-reports.css → THE LEAVE SHEET'S ANSWER.
-test('operations annual leave sheet, in Satin: each day a tile of its kind, the answers rows, the names chips', async ({ page }) => {
+test('operations annual leave sheet: each day a tile of its kind, the answers rows, the names chips', async ({ page }) => {
     const fx = await alSheetFixture();
-    await page.addInitScript(() => localStorage.setItem('myb_satin_calendar', '1'));
     await openAlSheet(page, fx.records);
     await expect(page.locator('body'), 'premise: Satin is on').toHaveClass(/\bsatinops\b/);
     await chooseLeaveFile(page, fx.text);
@@ -6599,7 +6598,7 @@ test('operations annual leave sheet: a Save the app could not read back is recor
     const feedback = page.locator('#alSheetFeedback');
     await expect(feedback).toContainText(SAVE_WORDS.unreadAfter);
     await expect(feedback, 'and the fresh check could not read either').toContainText(CARD_WORDS.offline);
-    expect(await writtenTo(page, 'overrides'), 'the rest day answered "free" writes nothing').toHaveLength(1);
+    expect(await writtenTo(page, 'overrides'), 'only the missing day: the rest day answered "free" writes nothing').toHaveLength(1);
     expect(await writtenTo(page, 'alUploads')).toEqual([]);
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsFromCache = false; });
     // Another copy of the sheet checked meanwhile is not where that Save's record belongs: its log would

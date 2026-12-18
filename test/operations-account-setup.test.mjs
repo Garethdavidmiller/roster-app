@@ -23,9 +23,9 @@
  * A FALSE ALARM costs the feature its readership. An admin who is told three people are unprovisioned
  * and finds they are not stops reading the block, and then the real one goes past too.
  *
- * NOT COVERED HERE: the Set up accounts button itself. It is a write, it is well covered
- * server-side, and this file is about the read that was added beside it — the button is pressed
- * here only for the re-audit it runs afterwards.
+ * THE BUTTON is pressed here for what the card SAYS about a run — what it sent, every failure's words,
+ * the leaver Confirm — through the real fetch-timeout.js over a recorded `fetch` (18 Dec 2026: it was a
+ * mock of the whole module, with a hand copy of `serverRefusal`). What the run DOES is covered server-side.
  */
 import { test, describe, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -117,6 +117,7 @@ mock.module('../firebase-client.js', {
         } },
         getAccountSetupGaps: async () => {
             _calls += 1;
+            if (!_signedIn) throw new Error('Not signed in');   // account-calls.js, with no Firebase user
             if (_next instanceof Error) throw _next;
             return _next;
         },
@@ -134,7 +135,7 @@ mock.module('../firebase-client.js', {
 });
 mock.module('../select-sheet.js', { namedExports: { enhanceSelect: () => {} } });
 mock.module('../overlay.js', { namedExports: {
-    confirmDialog: async () => false, confirmWithOption: async () => ({ ok: false }), createLightbox: () => ({}),
+    confirmDialog: async () => false, confirmWithOption: async () => ({ confirmed: false, option: false }), createLightbox: () => ({}),
 } });
 mock.module('../session.js', {
     namedExports: {
@@ -143,27 +144,22 @@ mock.module('../session.js', {
         restoreFirstAuthUser: async () => (_signedIn ? { uid: 'admin' } : null),
     },
 });
-mock.module('../fetch-timeout.js', {
-    namedExports: {
-        fetchWithTimeout: async (/** @type {string} */ _url, /** @type {any} */ init) => {
-            _setupSent.push(JSON.parse(init.body));
-            const reply = Array.isArray(_setupReply) ? _setupReply.shift() : _setupReply;
-            if (reply instanceof Error) throw reply;
-            // `{ status, body }` is a reply the server ANSWERED with an error (5 Dec 2026).
-            if (reply?.status) return { ok: false, status: reply.status, json: async () => JSON.parse(reply.body), text: async () => reply.body };
-            return { ok: true, json: async () => reply, text: async () => '' };
-        },
-        isFetchTimeout: (/** @type {any} */ e) => e?.timedOut === true,
-        // fetch-timeout.js's own rule, word for word (a mocked module cannot hand back its real export): the
-        // audit's failure line names a refusal's reason (16 Dec 2026), so the fake must read one as the page does.
-        serverRefusal: (/** @type {any} */ err) => {
-            const m = /^Server responded (4\d\d): ([\s\S]*)$/.exec(String(err?.message ?? ''));
-            if (!m) return null;
-            let reason = m[2].trim();
-            try { const parsed = JSON.parse(reason); if (parsed && typeof parsed.error === 'string') reason = parsed.error; } catch { /* not JSON */ }
-            return { status: Number(m[1]), reason: reason || `The server refused the request (${m[1]}).` };
-        },
-    },
+/** A request that never answers, until the bound aborts it — what the timeout test hands `fetch`. */
+const HANG = Symbol('hang');
+// THE REAL fetch-timeout.js, over a recorded `fetch` (18 Dec 2026): a mock of the module tested a hand copy of
+// `serverRefusal`, and a timeout `fetchWithTimeout` can never throw.
+globalThis.fetch = /** @type {any} */ (async (/** @type {string} */ _url, /** @type {any} */ init) => {
+    _setupSent.push(JSON.parse(init.body));
+    const reply = Array.isArray(_setupReply) ? _setupReply.shift() : _setupReply;
+    if (reply === HANG) {
+        return new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))));
+    }
+    // A 200 whose body cannot be read is a JSON failure in `r.json()`, not in `fetch`.
+    if (reply instanceof SyntaxError) return { ok: true, status: 200, json: async () => { throw reply; }, text: async () => '' };
+    if (reply instanceof Error) throw reply;
+    // `{ status, body }` is a reply the server ANSWERED with an error (5 Dec 2026).
+    if (reply?.status) return { ok: false, status: reply.status, json: async () => JSON.parse(reply.body), text: async () => reply.body };
+    return { ok: true, status: 200, json: async () => reply, text: async () => '' };
 });
 
 const { initAuthSetup } = await import('../operations-account-setup.js');
@@ -538,7 +534,14 @@ test('a page without the block still initialises', async () => {
     };
     _next = CLEAN;
     assert.doesNotThrow(() => initAuthSetup({}));
-    for (let i = 0; i < 6; i++) await Promise.resolve();
+    await drain();
+    // …and the button works: it was asserted only not to throw (18 Dec 2026).
+    _setupReply = { created: ['N. Ew'], skipped: [] };
+    await els.authSetupBtn.fire('click');
+    await drain();
+    assert.deepEqual(_setupSent, [{ removeOrphans: false }]);
+    assert.match(els.authSetupResult.textContent, /Created \(1\): N\. Ew/);
+    assert.equal(els.authSetupBtn.textContent, 'Set up accounts');
 });
 
 // ── THE RETIRED STAFF PIN IS NOT ON THE CARD (its server release, Nov 2026) ─────────────────────
@@ -643,10 +646,15 @@ describe('a run tells the page, and a failed one says why in words', () => {
         }
     });
 
-    test('a timeout points at this card’s own check, not at Account status', async () => {
+    test('a timeout points at this card’s own check, not at Account status', async (t) => {
         await wire(CLEAN);
-        _setupReply = Object.assign(new Error('aborted'), { timedOut: true });
-        await els.authSetupBtn.fire('click');
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        _setupReply = HANG;
+        const pressed = els.authSetupBtn.fire('click');
+        await drain();
+        assert.equal(_setupSent.length, 1, 'premise: the request went');
+        t.mock.timers.tick(130_000);   // the card's own bound (fetchWithTimeout's real timer)
+        await pressed;
         await drain();
         const text = els.authSetupResult.textContent;
         assert.match(text, /account setup may still be running\. Reload the page and read the check at the top of this card before you run it again\./);
@@ -697,8 +705,9 @@ describe('a run nobody knows the end of says it may have run, in words', () => {
         const confirm = confirmButton();
         await confirm.fire('click'); await drain();
         const text = els.authSetupResult.textContent;
-        assert.match(text, /❌ The connection dropped — account setup may still have run\. Reload the page and read the check at the top of this card before you run it again\. Tap Confirm to try again\./);
-        assert.doesNotMatch(text, /Load failed|\.\s*—/);
+        // Its next step is to LOOK, alone: "press Confirm to try again" beside it said the opposite (18 Dec 2026).
+        assert.match(text, /❌ The connection dropped — account setup may still have run\. Reload the page and read the check at the top of this card before you run it again\.<\/p>$/);
+        assert.doesNotMatch(text, /Load failed|\.\s*—|Confirm to try again/);
         assert.equal(confirm.disabled, false);
         assert.equal(confirm.textContent, 'Confirm — disable 1 leaver');
     });
@@ -737,20 +746,25 @@ test('a confirm that fails asks Account status for nothing', async () => {
     await els.authSetupBtn.fire('click'); await drain();
     await confirmButton().fire('click'); await drain();
     assert.equal(runs.length, 1);
-    assert.match(els.authSetupResult.textContent, /❌ Couldn’t set up the accounts: x\. Tap Confirm to try again\./);
+    // Answered, so nothing ran: pressing again is the next step.
+    assert.match(els.authSetupResult.textContent, /❌ Couldn’t set up the accounts: x\. Press Confirm to try again\.<\/p>$/);
 });
 
 describe('a check that could not answer says why, and blames the connection only when it was', () => {
-    for (const [what, err, line] of /** @type {Array<[string, Error, string]>} */ ([
+    for (const [what, err, line] of /** @type {Array<[string, Error|null, string]>} */ ([
         ['a lost admin claim', new Error('Server responded 403: {"error":"Admin only."}'), 'Couldn’t check the accounts: Admin only.'],
         ['a refusal with a page for a body', new Error('Server responded 404: <!doctype html><title>Not Found</title>'), 'Couldn’t check the accounts: the server answered 404.'],
         ['a 500 in a sentence', new Error('Server responded 500: {"error":"Could not list the accounts"}'), 'Couldn’t check the accounts: Could not list the accounts.'],
         ['a 500 with no sentence', new Error('Server responded 500: <html>Internal error</html>'), 'Couldn’t check the accounts: the server answered 500. Try again in a few minutes.'],
         ['a dropped connection', new TypeError('Failed to fetch'), 'Couldn’t check the accounts — check your connection.'],
+        // No Firebase user here at all (18 Dec 2026): it said "check your connection".
+        ['no admin sign-in on this device', null, 'Couldn’t check the accounts — your admin sign-in could not be confirmed on this device. Sign out, sign back in, then try again.'],
     ])) {
         test(what, async () => {
-            const { gaps, reported, withdrawals } = await wire(err);
+            if (!err) _signedIn = false;
+            const { gaps, reported, withdrawals } = await wire(err ?? CLEAN);
             assert.equal(gaps.querySelector('.auth-gap-unknown')?.textContent, line);
+            if (!err) assert.equal(_calls, 0, 'nobody to ask as, so the endpoint is not called');
             assert.deepEqual(reported, [], 'unknown is never a count');
             assert.equal(withdrawals.length, 1);
         });

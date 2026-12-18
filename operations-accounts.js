@@ -167,8 +167,8 @@ export async function initAccountStatus() {
     const parked = new Map();
 
     // ── WHAT LEAVING WOULD LOSE (unsaved-work.js) ──
-    // The forms are this card's work, so the card reports them, and every way off the page asks (operations-app.js →
-    // `workUnsaved`): an address refused or unconfirmed, one still saving, or one typed that differs from what is stored.
+    // The forms are this card's work, so the card reports them, and every way off the page asks (unsaved-work.js →
+    // `workAtRisk`): an address refused or unconfirmed, one still saving, or one typed that differs from what is stored.
     // The page's list was kept by hand and the card was never on it, so a refused address was kept against another
     // editor opening and then lost to the drawer's Calendar link without a word (an outside audit of v29.65, 17 Dec 2026).
     // A form opened and left as it was holds nothing. Shown and parked forms alike; the worst is reported.

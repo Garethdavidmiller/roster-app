@@ -18,8 +18,8 @@
  * anyway changes nothing, and a second press is ignored. Re-opened by a new pick, an admin who noticed the
  * wrong Circular and picked the right one ran two uploads for one date side by side: both reported success,
  * whichever COMMITTED last became the live document (the wrong file as often as not), the other sat in
- * Storage unreferenced, and the first to finish dropped `data-uploading` — Operations' sign that a reload
- * must wait — while the second still ran.
+ * Storage unreferenced, and the first to finish ended the card's upload — Operations' sign that a reload
+ * must wait (`docUploadInFlight`) — while the second still ran.
  *
  * ── THE UPLOAD IS A WRITE LIKE ANY OTHER (AUTH_AND_SESSIONS 22) ────────────────────────────────
  * It goes through `runGatedWrite` (claim-retry.js): refused while an earlier write on this page is
@@ -35,6 +35,17 @@ import { runGatedWrite, unconfirmedWriteLine } from './claim-retry.js';
 /** 20 MB — matches functions/index.js MAX_FILE_BYTES and storage.rules request.resource.size, kept in
  *  step by upload-cap-parity.test.mjs, whose header says why a client cap above the rules' costs most. */
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+
+/** The cards with an upload between Upload and its answer, by their button. */
+const _cardsUploading = new Set();
+
+/**
+ * Whether any upload card is between Upload and its answer: Operations holds an update's reload while it is
+ * (operations-app.js `_opsBusy`). It was a `data-uploading` attribute the page looked for in the markup — a
+ * convention two files kept between them, which an edit to either could break unseen (an audit, 18 Dec 2026).
+ * @returns {boolean}
+ */
+export const docUploadInFlight = () => _cardsUploading.size > 0;
 
 /** How long a receipt waits, after its upload, for the read that says whether a newer document hides it. */
 const NEWEST_WAIT_MS = 3000;
@@ -162,9 +173,9 @@ export function initDocUploadCard(cfg) {
   function _setUploading(on) {
     _uploading = on;
     fileInput.disabled = on;
-    // Operations defers an SW-update reload while this is set (operations-app.js `_opsBusy`).
-    if (on) uploadBtn.dataset.uploading = 'true';
-    else delete uploadBtn.dataset.uploading;
+    // Operations defers an SW-update reload while this is set (`docUploadInFlight`).
+    if (on) _cardsUploading.add(uploadBtn);
+    else _cardsUploading.delete(uploadBtn);
   }
 
   fileInput.addEventListener('change', () => {
