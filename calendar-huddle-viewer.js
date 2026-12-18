@@ -200,10 +200,6 @@ function _watchWideTables(root) {
     return watch;
 }
 
-/** How long a cold tap waits for the Calendar's access decision before it is answered anyway — the
- *  Circular viewer's bound on the same wait (`DOC_FETCH_TIMEOUT_MS`, calendar-doc-viewer.js). */
-const ACCESS_DECISION_BOUND_MS = 8000;
-
 /**
  * Wire up the Huddle viewer overlay and start the Firestore subscription. Call once on page load.
  * @param {{ authReady?: Promise<any>, accessDecided?: Promise<any>, docAccess?: { has: () => boolean, onChange: (fn: (open: boolean) => void) => (() => void) } }} [deps]
@@ -214,10 +210,12 @@ const ACCESS_DECISION_BOUND_MS = 8000;
  *   message rather than doing nothing, and is FINISHED when access arrives — in place, or across the
  *   reload a sign-in still makes on a page granted before (the held tap is carried across it).
  *   Defaults to always-open, which is what every page other than the Calendar means.
- *   accessDecided — settles once the Calendar has decided access, granted or locked (the Circular viewer takes the
- *   same promise). A COLD `#huddle` tap finds the gate shut only because nothing is decided yet, so it is answered
- *   at the decision: granted, the subscription opens it; still locked, "Sign in to read the Daily Huddle" — it was
- *   silent here before, the sign-in card and nothing else (calendar audit B1). Defaults to already-settled.
+ *   accessDecided — settles at the Calendar's first ANSWER on access, a grant or a refusal (the Circular viewer takes
+ *   the same promise). A COLD `#huddle` tap finds the gate shut only because nothing is answered yet, so it is answered
+ *   then: granted, the subscription opens it; refused, "Sign in to read the Daily Huddle" — it was silent here before,
+ *   the sign-in card and nothing else (calendar audit B1). NO ANSWER never settles it, and this viewer sets no time
+ *   limit of its own: the no-connection card is the message, and the grant finishes the tap (calendar audit 1-1).
+ *   Defaults to already-settled.
  */
 export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided = /** @type {Promise<any>} */ (Promise.resolve()), docAccess = { has: () => true, onChange: () => () => {} } } = {}) {
     const viewer = /** @type {HTMLElement} */ (document.getElementById('huddleViewer'));
@@ -608,7 +606,7 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
     // (doc-viewer-common.js, shared with calendar-doc-viewer.js) has the argument.
     registerPopInterceptor(() => window.location.hash === '#huddle');
 
-    // The page is already open and the SW navigated it to #huddle (hash only, no reload), so the IIFE ran
+    // The page is already open and the SW navigated it to #huddle (hash only, no reload), so `initHuddleViewer` ran
     // with _autoOpen=false: set it, and open now if data is loaded, or let the subscription callback catch it.
     window.addEventListener('hashchange', () => {
         if (window.location.hash !== '#huddle') return;
@@ -734,20 +732,18 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
         }
     });
 
-    // ── A COLD TAP ON A LOCKED CALENDAR IS ANSWERED AT THE DECISION (calendar audit B1, 16 Dec 2026) ──────────
+    // ── A COLD TAP ON A LOCKED CALENDAR IS ANSWERED AT THE ANSWER (calendar audit B1, 16 Dec 2026) ──────────────
     // The viewer is wired before the Calendar decides access, so a cold `#huddle` link finds the gate shut whatever
-    // the decision will be; it waits for it, as the Circular viewer does (`accessDecided`, bounded). Granted, the
-    // subscription the grant starts opens the Huddle. Still locked, the viewer says what unlocks it — before this it
-    // said nothing, and the sign-in card stood alone, unlike a Circular or Newsletter link.
+    // the answer will be; it waits for it, as the Circular viewer does (`accessDecided`). Granted, the subscription
+    // the grant starts opens the Huddle. Refused, the viewer says what unlocks it — before this it said nothing, and
+    // the sign-in card stood alone, unlike a Circular or Newsletter link. No answer: it keeps waiting, unbounded.
     // A CARRIED TAP IS FOR THE SIGN-IN'S RELOAD ALONE (calendar audit B3). `pagehide` cannot tell `finishSignIn`'s
     // reload from a manual one, or from leaving and coming back inside the minute; the next load can — after a
-    // sign-in it is granted. So a carried tap still locked at the decision is DROPPED without a word, never met by a
+    // sign-in it is granted. So a carried tap still refused at the answer is DROPPED without a word, never met by a
     // "Sign in" message for a tap made on an earlier load.
-    /** @type {ReturnType<typeof setTimeout>|undefined} */ let decisionBound;
-    Promise.race([accessDecided, new Promise(r => { decisionBound = setTimeout(r, ACCESS_DECISION_BOUND_MS); })])
+    Promise.resolve(accessDecided)
         .catch(() => {})
         .then(() => {
-            clearTimeout(decisionBound);
             const carried = _carriedTap, cold = _coldTap;
             _carriedTap = false; _coldTap = false;
             if (!_autoOpen || _autoOpened || docAccess.has()) return;   // nothing waiting, or the grant has it

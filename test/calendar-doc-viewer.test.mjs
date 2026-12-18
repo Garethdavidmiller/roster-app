@@ -212,16 +212,40 @@ describe('doc viewer — a COLD deep link waits for the access decision before c
     // The viewer is wired before the Calendar decides access, so a notification tap that cold-opens
     // the page finds the gate shut simply because nothing has been decided yet — and told a
     // signed-in member to enter the staff PIN for the second or two the decision took.
-    test('undecided: "Loading…", not the locked message', async (t) => {
-        // Mock timers (test audit, 7 Nov 2026): a decision that never comes leaves the viewer's own 8s
-        // bound waiting, correctly — on the real clock it held this file open for eight seconds.
+    // NO ANSWER IS WAITED ON, NOT TIMED OUT (calendar audit 1-1, 18 Dec 2026): the answer can take 10.5 s (the whole
+    // access budget, then the silent sign-in's bound), and an 8 s bound of the viewer's own told a member whose answer
+    // was still coming to sign in. Under the no-connection card there is no answer at all, and the card is the message.
+    test('unanswered: "Loading…", not the locked message — at 8 s, at a minute — and the grant still finishes the tap', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
+        let fetched = 0;
+        _circularImpl = () => { fetched++; return Promise.resolve(null); };
+        const gate = gateOf(false);
         global.window.location.hash = '#circular';
-        initDocViewer({ authReady: Promise.resolve(), accessDecided: new Promise(() => {}),
-            docAccess: { has: () => false, onChange: () => () => {} } });
+        initDocViewer({ authReady: Promise.resolve(), accessDecided: new Promise(() => {}), docAccess: gate });
         await flush();
-        assert.doesNotMatch(bodyText(), /Sign in to read/, 'a member was told to sign in before access was decided');
-        assert.match(bodyText(), /Loading/);
+        for (const ms of [8000, 2500, 50_000]) {                  // past the old bound, past the worst decision, a minute
+            t.mock.timers.tick(ms);
+            await flush();
+            assert.doesNotMatch(bodyText(), /Sign in to read/, `a member was told to sign in before access was answered (${ms} ms more)`);
+            assert.match(bodyText(), /Loading/);
+        }
+        gate.set(true);                                           // the connection is back: the grant
+        await flush();
+        assert.equal(fetched, 1, 'the grant did not finish the tap it had waited for');
+    });
+
+    test('a REFUSAL that comes after 10 s still says what unlocks it', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        let decide = () => {};
+        global.window.location.hash = '#circular';
+        initDocViewer({ authReady: Promise.resolve(), accessDecided: new Promise(r => { decide = r; }), docAccess: gateOf(false) });
+        await flush();
+        t.mock.timers.tick(10_000);
+        await flush();
+        assert.match(bodyText(), /Loading/, 'premise: nothing decided before the answer');
+        decide();
+        await flush();
+        assert.match(bodyText(), /Sign in to read the Weekly Retail Circular/);
     });
 
     test('decided LOCKED: only now does it say what unlocks it', async () => {
@@ -644,6 +668,22 @@ describe('cal-docs-1 · a tap the lock is holding survives the sign-in\'s reload
         assert.equal(fetched, 0, 'a tap given up was finished by a sign-in nobody made for it');
     });
 
+    test('a carried tap outlives a slow answer: the grant at 10 s still finishes it', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        _tabStore.set(HELD, `${Date.now()}|circular`);           // the sign-in's reload carried it here
+        let fetched = 0;
+        _circularImpl = () => { fetched++; return Promise.resolve(null); };
+        const gate = gateOf(false);
+        let decide = () => {};
+        initDocViewer({ authReady: Promise.resolve(), docAccess: gate, accessDecided: new Promise(r => { decide = r; }) });
+        await flush();
+        t.mock.timers.tick(10_000);                               // the old 8 s bound dropped it here
+        await flush();
+        gate.set(true); decide();
+        await flush();
+        assert.equal(fetched, 1, 'a slow answer dropped the tap the sign-in carried');
+    });
+
     test('a FRESH tap on the same document before the decision is answered as a tap of its own', async () => {
         _tabStore.set(HELD, `${Date.now()}|circular`);
         const gate = gateOf(false);
@@ -872,7 +912,8 @@ describe('the guards no test held (calendar audit T3–T5)', () => {
         assert.equal(focused, 0, 'and focus was dragged into it');
     });
 
-    test('T4 · the decision writes nothing into a viewer the LOCK took down and the reader then closed', async () => {
+    test('T4 · the decision writes nothing into a viewer the LOCK took down and the reader then closed', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });   // the hanging read's 8 s deadline, off the real clock
         const gate = gateOf(true);
         let decide = () => {};
         _circularImpl = () => new Promise(() => {});  // still loading when the lock lands
