@@ -104,4 +104,8 @@
     /* Under Android's largest text (2×) the result table's longest words ran it 7px past a 320px phone (16 Dec 2026).
        A word there may break, but only where a line cannot hold it. */
     .cols td { overflow-wrap: anywhere; }
+    /* …but `anywhere` also lets the table shrink the name column to a letter or two, so at ordinary sizes it broke
+       "Pension contribution" and "National Insurance" mid-word (guide check, 19 Dec 2026). A third of the table
+       keeps each name's words whole; at 2× the rule above still breaks one that cannot fit. */
+    .cols td:first-child { width: 34%; }
 }
