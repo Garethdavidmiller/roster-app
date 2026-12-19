@@ -3480,6 +3480,9 @@ test('satin pages: every Pay section leads with its tile, Year to Date\'s in its
     const green = await tile('payslipCard').evaluate(e => getComputedStyle(e).backgroundColor);
     expect(green, '"in use" is a third colour, the good-news green').not.toBe(orange);
     expect(green).not.toBe(navy);
+    // The payslip the figures came from points on (owner's call 12): neither colour, as nothing is wrong or used here.
+    await page.evaluate(() => { const c = /** @type {HTMLElement} */ (document.getElementById('ytdStatusChip')); c.textContent = '→ your 20 Nov payslip'; c.classList.remove('ytd-status-chip--live'); c.classList.add('ytd-status-chip--plain'); });
+    expect(await tile('payslipCard').evaluate(e => getComputedStyle(e).backgroundColor), 'the pointer leaves the tile navy').toBe(navy);
     // The two totals and "From which payslip?" are one tile, and its labels the one field label, not a navy heading.
     const fields = await page.locator('#payslipCardBody > .field').first().evaluate(e => getComputedStyle(e).backgroundColor);
     expect(fields, 'the payslip\'s Year to Date box is a tile').not.toBe('rgba(0, 0, 0, 0)');

@@ -537,56 +537,99 @@ export function ytdSourceAfterRetype(raw, { p, ty, now = new Date(), firstPNum =
 }
 
 /**
- * What the Year to Date card says on payslip `p`: the note under its heading and the header chip (readable
- * while shut), written together.
- * "IN USE" IS WHAT computeTax DID (`inUse` = `usingCumulative`), NOT WHAT THE BOXES HOLD.
- *  - Chip '': nothing to report (no figures, no source, or the year's first payslip).
- *  - Note '': no source or no figure yet (the card already asks).
- *  - Otherwise it names the source payslip, date first. Straight after it, figures not in use say why (an
- *    each-payslip-alone code, a misfit — `ytdMisfit` — or an incomplete pair); elsewhere it offers the
- *    payslip before this one once paid, only if newer than the source and not before the member started.
- *  - From the year's LAST payslip they sharpen no payslip at all: the next is April's, where Year to Date starts
- *    again, and the take-home reads only this year's source. The note says so, and what they are still for —
- *    the Holiday Pay Premium's rough estimate, which the January notice sends members to copy them for. It named
- *    April's payslip as the one they sharpen (4 Dec 2026).
+ * What the Year to Date card says on payslip `p` — its TWO JOBS, each with its own status (evolution plan, Release 3,
+ * confusion C5) — and the header chip (readable while shut), written together.
+ *
+ * FOR YOUR TAX. "IN USE" IS WHAT computeTax DID (`inUse` = `usingCumulative`), NOT WHAT THE BOXES HOLD.
+ *  - Note '' and no chip: no figure or no source (the card already asks). The year's first payslip says Year to Date
+ *    starts fresh, with no chip.
+ *  - Used here: "✓ Used on this payslip", the chip "✓ in use", green.
+ *  - Straight after the source and NOT used: why (an each-payslip-alone code, a misfit — `ytdMisfit` — or an
+ *    incomplete pair), the chip "not in use", orange — these are figures that could not be used.
+ *  - From the year's LAST payslip: no later payslip uses them for tax, since the next is April's, where Year to Date
+ *    starts again (it named April's payslip, 4 Dec 2026). The chip is the premium's: "✓ for the premium", green, when
+ *    the year's premium reads them, else none — never orange, as nothing is wrong.
+ *  - ON THE SOURCE PAYSLIP ITSELF: they were copied from it, so they are for the next one — the chip a sunken
+ *    "→ your 15 Jan payslip" (owner's call 12, 19 Dec 2026), never the orange "not in use", which members read as
+ *    "it didn't work".
+ *  - Anywhere else: the payslip they are used on is named, and the payslip before this one is offered once paid, only
+ *    if newer than the source and not before the member started (`ytdCopyFrom`); "not in use", orange.
+ * FOR THE PREMIUM. The Holiday Pay Premium's rough estimate reads the year's Taxable Pay from whichever payslip it
+ * came from, so whether this pair is used for it is one answer for EVERY payslip of the year: the year's SAVED choice
+ * (`premiumSource`, `_sourceOf(readHppState(ty))`), never the boxes — 'used' when it is the rough estimate. Whether
+ * that estimate has anything to READ is the Taxable Pay box alone (`hasTaxablePay`, above £0 as `_ytdRoughHpp` reads
+ * it), never "either box": with only Tax Paid typed it said "✓ Used … which reads the Taxable Pay above" (review, 19 Dec).
+ * "Sharpen" is retired from every word here (Release 3): each says what is used where.
  * @param {{ p: Period, ty: { label: string, first: number, last?: number }, src: number, hasFigures: boolean,
- *           inUse?: boolean, taxCode?: string, misfit?: boolean, now?: Date, firstPNum?: number }} a
- * @returns {{ note: string, noteLive: boolean, chip: string, chipLive: boolean }}
+ *           inUse?: boolean, taxCode?: string, misfit?: boolean, now?: Date, firstPNum?: number,
+ *           premiumSource?: 'hours'|'ytd'|'exact'|'unknown'|null, hasTaxablePay?: boolean }} a
+ *   `premiumSource` — the year's saved premium source; null when not known (the page cannot price), which says nothing.
+ *   `hasTaxablePay` — the Taxable Pay box holds a figure above £0, which is all the rough estimate reads
+ * @returns {{ note: string, noteLive: boolean, chip: string, chipTone: ''|'good'|'warn'|'plain', chipLive: boolean,
+ *             premium: 'used'|'not-used', premiumNote: string, premiumLive: boolean }}
+ *   `premiumLive` — the premium reads a Taxable Pay that is there: its line is the good-news green
  */
-export function ytdAnchorStatus({ p, ty, src, hasFigures, inUse = false, taxCode = '', misfit = false, now = new Date(), firstPNum = _firstEmployed() }) {
+export function ytdAnchorStatus({ p, ty, src, hasFigures, inUse = false, taxCode = '', misfit = false, now = new Date(), firstPNum = _firstEmployed(), premiumSource = null, hasTaxablePay = false }) {
+  const premium = premiumSource === 'ytd' ? 'used' : 'not-used';
+  const premiumReads = premium === 'used' && hasTaxablePay;
+  const tax = _ytdTaxStatus({ p, ty, src, hasFigures, inUse, taxCode, misfit, now, firstPNum }, premiumReads);
+  return { ...tax, chipLive: tax.chipTone === 'good', premium, premiumNote: _ytdPremiumNote(ty, premiumSource, hasTaxablePay),
+    premiumLive: premiumReads };
+}
+
+/** "For your tax": the note and the chip (`ytdAnchorStatus` says which, and why).
+ *  @param {{ p: Period, ty: { label: string, first: number, last?: number }, src: number, hasFigures: boolean,
+ *            inUse: boolean, taxCode: string, misfit: boolean, now: Date, firstPNum: number }} a
+ *  @param {boolean} premiumReads  the premium's rough estimate reads a Taxable Pay that is there
+ *  @returns {{ note: string, noteLive: boolean, chip: string, chipTone: ''|'good'|'warn'|'plain' }} */
+function _ytdTaxStatus({ p, ty, src, hasFigures, inUse, taxCode, misfit, now, firstPNum }, premiumReads) {
   const srcP = src ? periodByNum(src) : null;
-  const next = !!srcP && p.num === src + 1;
-  const first = periodInTaxYear(p, ty) <= 1;
-  const chip = (!hasFigures || !srcP || first) ? '' : (inUse ? '✓ in use' : 'not in use');
-  const out = { noteLive: inUse, chip, chipLive: inUse && !!chip };
-  if (first) return { ...out, note: `This is the first payslip of ${ty.label} — Year to Date starts fresh in April, so you can leave these blank.` };
-  if (!srcP || !hasFigures) return { ...out, note: '' };
+  /** @type {{ note: string, noteLive: boolean, chip: string, chipTone: ''|'good'|'warn'|'plain' }} */
+  const quiet = { note: '', noteLive: false, chip: '', chipTone: '' };
+  if (periodInTaxYear(p, ty) <= 1) return { ...quiet, note: `This is the first payslip of ${ty.label} — Year to Date starts fresh in April, so you can leave these blank.` };
+  if (!srcP || !hasFigures) return quiet;
+  if (inUse) return { note: '<span aria-hidden="true">✓</span> Used on this payslip. Copy them again from each new payslip.', noteLive: true, chip: '✓ in use', chipTone: 'good' };
   const from = `your <strong>${fdShort(srcP.payday)} payslip</strong> (P${payslipPeriodNum(srcP)})`;
-  if (inUse) return { ...out, note: `<span aria-hidden="true">✓</span> Your Year to Date figures are from ${from} — they sharpen <strong>this payslip’s</strong> tax estimate.` };
+  const unused = (/** @type {string} */ note) => ({ ...quiet, note, chip: 'not in use', chipTone: /** @type {'warn'} */ ('warn') });
+  const eachAlone = readTaxCode(taxCode).nonCumulative;
   // Never "the standard method": a term the member has no way to know. Each note says what happens.
-  if (next) return { ...out, note: readTaxCode(taxCode).nonCumulative
+  if (p.num === src + 1) return unused(eachAlone
     ? `Your Year to Date figures are from ${from}, but a tax code ending in W1, M1 or X works out each payslip on its own, so these figures are not used.`
     : misfit
       // The figures and the code disagree (owner, 15 Nov 2026): the code in Your Settings or the source
       // payslip may be wrong (a source one payslip out reads like a wrong code). The source first,
       // because it is on this card; the Income Tax line carries the two figures.
       ? `Your Year to Date figures are from ${from}, but they don’t fit your tax code, so this payslip’s tax is worked out from this payslip alone. Check they came from that payslip, and that the code in Your Settings is the one printed on it.`
-      : `Your Year to Date figures are from ${from} — fill in both <strong>Taxable Pay</strong> and <strong>Tax Paid</strong> to sharpen this payslip’s tax estimate.` };
+      : `Your Year to Date figures are from ${from} — fill in both <strong>Taxable Pay</strong> and <strong>Tax Paid</strong> to use them on this payslip’s tax.`);
+  // The year's last payslip: April starts Year to Date again, so no payslip takes them for tax.
+  if (ty.last !== undefined && periodInTaxYear(srcP, ty) >= ty.last - ty.first + 1) {
+    return { ...quiet, note: `Your Year to Date figures are from ${from}, the last payslip of ${ty.label}, so no later payslip uses them for tax — Year to Date starts again in April.`,
+      ...(premiumReads ? { chip: '✓ for the premium', chipTone: 'good' } : {}) };
+  }
+  const nextP = periodByNum(src + 1);
+  const nextName = nextP ? `your <strong>${fdShort(nextP.payday)} payslip</strong>` : 'the payslip straight after it';
+  // Under a week 1 / month 1 code no payslip uses them, so the source payslip never says the next one does (review, 19 Dec).
+  if (p.num === src && eachAlone) return unused('Copied from this payslip — but a tax code ending in W1, M1 or X works out each payslip on its own, so no payslip uses them for tax.');
+  if (p.num === src && nextP) return { ...quiet, note: `Copied from this payslip — used on ${nextName}, the next one.`, chip: `→ your ${fdShort(nextP.payday)} payslip`, chipTone: 'plain' };
   // The payslip to copy from is ytdCopyFrom's — the take-home line's own rule — so the card and the
   // line never offer different payslips. Only one NEWER than the source is worth it: an older one
   // would replace good figures with stale ones.
   const copyP = ytdCopyFrom({ p, ty, now, firstPNum });
   const upd = copyP && copyP.num > src
-    ? ` To sharpen this one, copy the figures from your <strong>${fdShort(copyP.payday)} payslip</strong> (P${payslipPeriodNum(copyP)}).`
+    ? ` To use them on this one, copy the figures from your <strong>${fdShort(copyP.payday)} payslip</strong> (P${payslipPeriodNum(copyP)}).`
     : '';
-  // The year's last payslip: April starts Year to Date again, so no payslip takes them.
-  if (ty.last !== undefined && periodInTaxYear(srcP, ty) >= ty.last - ty.first + 1) {
-    return { ...out, note: `Your Year to Date figures are from ${from}, the last payslip of ${ty.label}. Year to Date starts again in April, so they change no payslip’s tax — the Holiday Pay Premium card can still use your <strong>Taxable Pay</strong> for its rough estimate.` };
-  }
-  // The payslip they DO sharpen is named, not "it".
-  const nextP = periodByNum(src + 1);
-  const sharpens = nextP ? `your <strong>${fdShort(nextP.payday)} payslip</strong>` : 'the payslip straight after it';
-  return { ...out, note: `Your Year to Date figures are from ${from}, so they only sharpen ${sharpens}. This payslip’s tax is worked out from this payslip alone.${upd}` };
+  return unused(`Your Year to Date figures are from ${from}, so they’re used only on ${nextName}. This payslip’s tax is worked out from this payslip alone.${upd}`);
+}
+
+/** "For the premium": whether the year's Holiday Pay Premium reads this Taxable Pay, from its SAVED source ('' when
+ *  the source is not known). @param {{ label: string }} ty @param {string|null} source @param {boolean} hasTaxablePay */
+function _ytdPremiumNote(ty, source, hasTaxablePay) {
+  if (source === 'ytd') return hasTaxablePay
+    ? `<span aria-hidden="true">✓</span> Used by your ${ty.label} rough estimate of the Holiday Pay Premium, which reads the <strong>Taxable Pay</strong> above.`
+    : `Your ${ty.label} Holiday Pay Premium is set to the rough estimate, which reads the <strong>Taxable Pay</strong> above — copy it from your payslip.`;
+  if (source === 'hours') return `Not used: your ${ty.label} Holiday Pay Premium is worked out from your payslips in the calculator.`;
+  if (source === 'exact') return `Not used: your ${ty.label} Holiday Pay Premium is the figure you typed in.`;
+  return '';
 }
 
 /**

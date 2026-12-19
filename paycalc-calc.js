@@ -541,7 +541,7 @@ export function readTaxCode(taxCode) {
  * judged not to come from it (owner, 15 Nov 2026; below too from 21 Nov). Real payslips land within 25p
  * (paycalc.md → "(code × 10) + 9"), so £2 is rounding room. computeTax says why.
  */
-const YTD_FIT_TOLERANCE = 2;
+export const YTD_FIT_TOLERANCE = 2;
 
 /**
  * Income tax for a pay period: nL, BR, D0, D1, NT, 0T, Kn, a week 1 / month 1 marker (`readTaxCode`), S
@@ -722,9 +722,13 @@ export function computeSL(sacGross, plan, slByYear, skip = false) {
  *   handed to computeTax as they are (the Year to Date figures and period number); its
  *   `otherDeductions` is this payslip's NI + loans, set here
  * @returns {ReturnType<typeof computeTax> & { sacGross: number, ni: number, slUnder: number,
- *   slPost: number, sl: number, afterPension: number, net: number }}
+ *   slPost: number, sl: number, afterPension: number, net: number, taxStandalone: number }}
  *   sacGross — the UNROUNDED pay after pension the deductions are worked out on; afterPension and
  *   net — the summary's rows, to the penny (takeHomePay).
+ *   taxStandalone — the Income Tax THIS PAYSLIP ALONE would take: computeTax on the same pay, code and period
+ *   with no Year to Date figures (Release 3, the line saying what the figures changed). ADDITIVE: it moves no
+ *   figure, and it IS `tax` whenever the cumulative method did not run (`usingCumulative` false — none given, a
+ *   misfit, a week 1 / month 1 code), so it can only differ where the figures were really used.
  */
 export function pricePayslip({ gross, pension, taxCode, thresholds, plan, pgLoan, slSkip = false, slPaidOff = false, taxOptions = {} }) {
   const sacGross = Math.max(0, gross - pension);
@@ -733,8 +737,11 @@ export function pricePayslip({ gross, pension, taxCode, thresholds, plan, pgLoan
   const slPost   = (pgLoan && !slPaidOff) ? computeSL(sacGross, 'postgrad', thresholds.sl, slSkip) : 0;
   const sl       = slUnder + slPost;
   const taxed    = computeTax(sacGross, taxCode, thresholds, { ...taxOptions, otherDeductions: ni + sl });
+  const taxStandalone = taxed.usingCumulative
+    ? computeTax(sacGross, taxCode, thresholds, { periodN: taxOptions.periodN ?? null, otherDeductions: ni + sl }).tax
+    : taxed.tax;
   const { afterPension, net } = takeHomePay({ gross, pension, tax: taxed.tax, ni, sl });
-  return { ...taxed, sacGross, ni, slUnder, slPost, sl, afterPension, net };
+  return { ...taxed, sacGross, ni, slUnder, slPost, sl, afterPension, net, taxStandalone };
 }
 
 /**

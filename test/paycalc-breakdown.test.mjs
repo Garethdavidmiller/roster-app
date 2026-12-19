@@ -152,6 +152,20 @@ test('buildSummaryRows: cumulative tax adds the "adjusted from payslip" note; sl
     assert.ok(html.includes(sl), 'pre-rendered slLines passed through unchanged');
 });
 
+// What the Year to Date figures changed (Release 3): its own line straight under Income Tax, carrying no
+// `data-row` (the same-£ guard records figures of the take-home, and a wording release never edits its record),
+// and in place of the row's "adjusted from payslip" tag, which said the same in two words.
+test('buildSummaryRows: the Year to Date payoff line sits straight under Income Tax, with no data-row, in place of the tag', () => {
+    const line = 'With your Year to Date figures, this payslip’s Income Tax is <strong>£23.00\u00a0less</strong> (£603.00, not £626.00 worked out from this payslip alone).';
+    const html = buildSummaryRows({ ...SUM_BASE, usingCumulative: true, ytdPayoffLine: line });
+    const rows = html.split('\n').map(l => l.trim()).filter(Boolean);
+    const at = rows.findIndex(l => l.includes('data-row="sum-tax"'));
+    assert.equal(rows[at + 1], `<div class="sum-row sum-compare sum-ytd-payoff" id="ytdPayoffLine"><span class="lbl">${line}</span></div>`);
+    assert.doesNotMatch(rows[at + 1], /data-row/);
+    assert.doesNotMatch(rows[at], /adjusted from payslip/, 'the line says it in full');
+    assert.doesNotMatch(buildSummaryRows({ ...SUM_BASE, usingCumulative: true }), /sum-ytd-payoff/, 'no line, no row');
+});
+
 // Built markup carries classes, not inline styles: an inline style is a copy of the stylesheet's
 // recipe that a token change never reaches (whole-app review, 24 Nov 2026).
 test('the summary and breakdown rows carry no inline style', () => {
@@ -501,7 +515,7 @@ test('buildActualCheck: a close gap names the tax code first — before the Year
     assert.match(close, /^Close — your payslip pays £23\.20 less than this estimate\./);
     assert.match(close, /this estimate’s tax code, 1257L, matches the Tax Code on your payslip/);
     assert.ok(close.indexOf('1257L') < close.indexOf('Year to Date'), 'the code before the Year to Date figures');
-    assert.match(close, /If it does, small gaps usually come from tax adjustments; entering your Year to Date figures/);
+    assert.match(close, /If it does, small gaps usually come from tax adjustments; copying your Year to Date figures brings the next estimate closer/);
     assert.doesNotMatch(close, /pension/, 'a pension is never a gap this small — naming it would be noise');
 });
 
@@ -547,7 +561,7 @@ test('buildActualCheck: with Year to Date figures in use, a big gap names the pa
     assert.match(big, /If all of that matches, check this payslip’s hours are complete/);
     // A close gap is never a whole payslip counted twice, and the figures are already in.
     const close = text(buildActualCheck(3114.48, 3130.00, { taxCode: '1257L', pension: 151.86, ytdFrom: '25 Sep' }));
-    assert.doesNotMatch(close, /25 Sep|entering your Year to Date figures/);
+    assert.doesNotMatch(close, /25 Sep|copying your Year to Date figures/);
     assert.match(close, /If it does, small gaps usually come from tax adjustments\.$/);
     // Without them in use, nothing changes; and only a payday label is ever quoted.
     assert.doesNotMatch(text(buildActualCheck(2800, 2993.40, { taxCode: '1257L', pension: 151.86 })), /counts your Year to Date/);

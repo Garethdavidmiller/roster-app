@@ -5,7 +5,8 @@
  *
  * Owns: whether the card holds figures (`ytdHasFigures`), refreshing the source anchor for the tax year on
  * screen (`refreshYtdSrc` — rebuilds the select and records a source for figures that never had one),
- * painting the note and chip from what computeTax DID (`updateYtdNote`), and the card's wiring — the two
+ * painting the two jobs' words and the chip — "For your tax" from what computeTax DID, "For the premium" from the
+ * year's saved premium source (`updateYtdNote`), and the card's wiring — the two
  * figure boxes and the "From which payslip?" select (`wireYtdCard`).
  * Does NOT own: the RULES — which payslip is stamped, offered, or in use (paycalc-periods.js →
  * `ytdSourceToStamp`, `buildYtdSourceSelect`, `ytdAnchorStatus`) — or the cumulative tax itself
@@ -16,6 +17,7 @@
  */
 
 import { lsGet, lsGetChecked } from './ls.js';
+import { parseSmartFloatOrNull } from './number-utils.js';
 import { paySet } from './paycalc-store.js';
 import { ytdSrcKey } from './paycalc-migrations.js';
 import { taxYearForPeriod } from './paycalc-calc.js';
@@ -68,20 +70,34 @@ export function refreshYtdSrc(ty, { typed = false, figuresRead = true } = {}) {
 }
 
 /**
- * The card's note and header chip for the payslip on screen (`ytdAnchorStatus`), from what computeTax
+ * The card's two jobs and its header chip for the payslip on screen (`ytdAnchorStatus`), from what computeTax
  * DID — written by calculate() on every run, so a tax code, a pair that does not fit it (`misfit`) or
- * a half-typed pair that stops the figures being used is said at once.
+ * a half-typed pair that stops the figures being used is said at once. "For the premium" is the year's SAVED
+ * premium source (`premiumSource`), which calculate() reads; without one (no estimate on screen) that part is hidden.
+ * The chip's tone is a class: `--live` green, `--plain` the sunken "→ your … payslip", neither the orange.
  * @param {TaxYear} ty @param {Period} p @param {number} src @param {boolean} inUse @param {string} taxCode
- * @param {boolean} [misfit]
+ * @param {boolean} [misfit] @param {'hours'|'ytd'|'exact'|'unknown'|null} [premiumSource]
  */
-export function updateYtdNote(ty, p, src, inUse, taxCode, misfit = false) {
+export function updateYtdNote(ty, p, src, inUse, taxCode, misfit = false, premiumSource = null) {
   const note = document.getElementById('ytdUptoNote');
   if (!note) return;
-  const s = ytdAnchorStatus({ p, ty, src, hasFigures: ytdHasFigures(), inUse, taxCode, misfit });
+  // What the rough estimate reads is the Taxable Pay box alone, above £0 (`_ytdRoughHpp`'s `taxable > 0`): never "either box".
+  const pay = parseSmartFloatOrNull((/** @type {HTMLInputElement|null} */ (document.getElementById('ytdPay')))?.value ?? '');
+  const s = ytdAnchorStatus({ p, ty, src, hasFigures: ytdHasFigures(), inUse, taxCode, misfit, premiumSource, hasTaxablePay: (pay ?? 0) > 0 });
   note.classList.toggle('ytd-upto-note--live', s.noteLive);
   note.innerHTML = s.note;   // '' is hidden by `.ytd-upto-note:empty`
   const chip = document.getElementById('ytdStatusChip');
-  if (chip) { chip.classList.toggle('ytd-status-chip--live', s.chipLive); chip.textContent = s.chip; }
+  if (chip) {
+    chip.classList.toggle('ytd-status-chip--live', s.chipTone === 'good');
+    chip.classList.toggle('ytd-status-chip--plain', s.chipTone === 'plain');
+    chip.textContent = s.chip;
+  }
+  const part = document.getElementById('ytdPremiumPart'), line = document.getElementById('ytdPremiumNote');
+  if (part && line) {
+    part.hidden = !s.premiumNote;
+    line.classList.toggle('ytd-premium-note--used', s.premiumLive);
+    line.innerHTML = s.premiumNote;
+  }
 }
 
 /**

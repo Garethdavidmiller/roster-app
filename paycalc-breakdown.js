@@ -72,13 +72,18 @@ export function fmtHrsMins(h) {
  * The estimate summary rows (#summary): pay → back pay → HPP → pension → tax → NI → Student Loan → take-home.
  * `slLines` from `buildLoanLines`. `taxCodeRecognised` false → a line saying the figure is on the standard
  * allowance. `taxPayLimited` (`payLimited`) → check the figures. `taxYtdMisfit` (`ytdMisfit`) with `ytdFrom`
- * → the figures did not fit the code and were not used (`ytdMisfitNote`).
+ * → the figures did not fit the code and were not used (`ytdMisfitNote`). `ytdPayoffLine` (`ytdPayoff`,
+ * paycalc-ytd-payoff.js) → what the figures changed, a quiet line of its own under Income Tax that replaces the
+ * row's "adjusted from payslip" tag, because it says the same thing in full. It carries NO `data-row`: it is words
+ * about the Income Tax row's figure, not a figure of the take-home, so the same-£ guard (whose record a wording
+ * release never edits) neither gains nor loses a key by it — its £ are held by paycalc-ytd-payoff.test.mjs and
+ * e2e/paycalc-ytd-payoff.spec.js instead.
  * @param {{
  *   _bpThisPeriod:number, _hppForPeriod:number, gross:number, grossWithBp:number,
  *   _bpIsEstimate:boolean, _hppIsEstimate:boolean, pension:number, sacGross:number,
  *   usingCumulative:boolean, tax:number, ni:number, slLines:string, net:number, taxRefund?:number,
  *   taxCode?:string, taxCodeRecognised?:boolean, taxPayLimited?:boolean,
- *   taxYtdMisfit?:{ expected:number, paid:number }|null, ytdFrom?:string
+ *   taxYtdMisfit?:{ expected:number, paid:number }|null, ytdFrom?:string, ytdPayoffLine?:string
  * }} d
  * @returns {string} innerHTML for #summary
  */
@@ -86,7 +91,7 @@ export function buildSummaryRows(d) {
     const {
         _bpThisPeriod, _hppForPeriod, gross, grossWithBp, _bpIsEstimate, _hppIsEstimate,
         pension, sacGross, usingCumulative, tax, ni, slLines, net, taxRefund = 0,
-        taxCode = '', taxCodeRecognised = true, taxPayLimited = false, taxYtdMisfit = null, ytdFrom = '',
+        taxCode = '', taxCodeRecognised = true, taxPayLimited = false, taxYtdMisfit = null, ytdFrom = '', ytdPayoffLine = '',
     } = d;
     const codeNote = (taxCodeRecognised === false ? `<span class="sum-net-sub">${taxCodeNotRecognised(taxCode).row}</span>` : '')
         + (taxPayLimited ? '<span class="sum-net-sub">Your Year to Date figures ask for more tax than this payslip pays, so this shows only what it can — check Taxable Pay and Tax Paid against your payslip.</span>' : '')
@@ -100,7 +105,8 @@ export function buildSummaryRows(d) {
           : `<div class="sum-row sum-gross" data-row="sum-total"><span class="lbl">Total pay</span><span class="val">${fmt(gross)}</span></div>`}
         ${pension > 0 ? `<div class="sum-row sum-ded" data-row="sum-pension"><span class="lbl">Pension contribution</span><span class="val">−${fmt(pension)}</span></div>` : ''}
         ${pension > 0 ? `<div class="sum-row sum-gross" data-row="sum-after-pension"><span class="lbl">Pay after pension deduction</span><span class="val">${fmt(sacGross)}</span></div>` : ''}
-        <div class="sum-row sum-ded" data-row="sum-tax"><span class="lbl">Income Tax${usingCumulative ? ' <span class="sum-est">adjusted from payslip</span>' : ''}${_refundNote(taxRefund)}${codeNote}</span><span class="val">−${fmt(tax)}</span></div>
+        <div class="sum-row sum-ded" data-row="sum-tax"><span class="lbl">Income Tax${usingCumulative && !ytdPayoffLine ? ' <span class="sum-est">adjusted from payslip</span>' : ''}${_refundNote(taxRefund)}${codeNote}</span><span class="val">−${fmt(tax)}</span></div>
+        ${ytdPayoffLine ? `<div class="sum-row sum-compare sum-ytd-payoff" id="ytdPayoffLine"><span class="lbl">${ytdPayoffLine}</span></div>` : ''}
         <div class="sum-row sum-ded" data-row="sum-ni"><span class="lbl">National Insurance</span><span class="val">−${fmt(ni)}</span></div>
         ${slLines}
         <div class="sum-row sum-net" data-row="sum-net"><span class="lbl">Estimated <span class="lbl-keep">take-home</span> pay${_netNote(d) ? `<span class="sum-net-sub">${_netNote(d)}</span>` : ''}</span><span class="val">${fmt(net)}</span></div>
@@ -376,13 +382,13 @@ export function buildActualCheck(actual, estimated, used = {}) {
     }
     if (ad <= 25) {
         if (!knowsCode)
-            return `<div class="check-actual-line check-near">Close — your payslip pays ${gap} Small gaps usually come from tax adjustments; entering your Year to Date figures sharpens the next estimate.</div>`;
+            return `<div class="check-actual-line check-near">Close — your payslip pays ${gap} Small gaps usually come from tax adjustments; copying your Year to Date figures brings the next estimate closer.</div>`;
         const codeCheck = plainCode
             ? `First check that this estimate’s tax code, <strong>${shownCode}</strong>, matches the Tax Code on your payslip — you can change it in Your Settings.`
             : 'First check that the tax code in Your Settings matches the Tax Code on your payslip.';
         if (ytdFrom)
             return `<div class="check-actual-line check-near">Close — your payslip pays ${gap} ${codeCheck} If it does, small gaps usually come from tax adjustments.</div>`;
-        return `<div class="check-actual-line check-near">Close — your payslip pays ${gap} ${codeCheck} If it does, small gaps usually come from tax adjustments; entering your Year to Date figures sharpens the next estimate.</div>`;
+        return `<div class="check-actual-line check-near">Close — your payslip pays ${gap} ${codeCheck} If it does, small gaps usually come from tax adjustments; copying your Year to Date figures brings the next estimate closer.</div>`;
     }
     const pension = used.pension;
     const lookFurther = "this payslip’s hours are complete, and look for absence, back pay, a payroll correction, or a student loan deduction that isn’t on the payslip.";
