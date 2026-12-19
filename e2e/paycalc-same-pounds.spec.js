@@ -441,9 +441,8 @@ for (const c of CASES) {
     });
 }
 
-// ── STATES TODAY'S CODE CANNOT PUT ON SCREEN (the plan's Appendix B, 0a) ────────────────────────────
-// · "Act on 2025/26 from a 2026/27 payslip": today a 2026/27 payslip carries 2025/26's confirm box only, with no
-//   choice of source and no typed figure, and a 2025/26 payslip shows 2024/25 as last year — so the same act
-//   cannot be made from both and compared. Release 1's per-year blocks make it expressible.
-// · "Call 11's ledger" (each seed's January £ beside the new figure): there is no new figure until Release 1;
-//   the January £ of every premium seed is recorded above as the "before".
+// ── THE TWO STATES 0a COULD NOT PUT ON SCREEN — Release 1 made both expressible ─────────────────────
+// · "Act on 2025/26 from a 2026/27 payslip": e2e/paycalc-premium.spec.js ("premium (C2)") fills 2025/26 from the
+//   premium card on a 2026/27 payslip and on a 2025/26 one, and holds the two years' keys equal.
+// · "Call 11's ledger": the two `premium-call-11-*` cases above, recorded on the code before Release 1 and
+//   re-recorded after it, in their own commits — the January £ before and after is in that re-record's message.
