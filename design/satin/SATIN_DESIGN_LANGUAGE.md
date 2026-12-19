@@ -504,7 +504,9 @@ is the cure: **a colour is a meaning, and a meaning has one colour.**
 3. **A state is told by a sign, never by more tint.** A day being changed takes its NEW kind's tile with a **2px edge**
    in that kind and its box ticked; a saved change keeps its kind's tile and the navy **Saved** tag; something **outside
    what the page shows** — your days before a proposal starts — is its kind's **dashed edge, no fill** (§6: dashed is
-   "not part of this").
+   "not part of this"). The one dashed edge that is not: Pay's **gold dashed edge** on a figure from your calendar that
+   is yours to keep and not yet kept (§6 "Yours, not yet kept"; owner's call 1, 19 Dec 2026) — gold and filled, so it
+   never reads as a grey "cannot be chosen".
 4. **Solid colour is for a chosen meaning and for actions**, and white words go only on a solid colour that holds 4.5:1
    for them — never on Early's orange or on gold; those take their ink.
 5. **A page's colour stays at the door.** Inside a page, its colour is its head's tile and nothing else, so a page's
@@ -660,9 +662,10 @@ alone (a `&nbsp;` in the page's markup). Titles may still balance: they are one 
 | **Where you are** (current page) | the page tile's **gold ring**; "You are here" in the menu | a solid pill |
 | **Chosen** (one of several) | **raised paper in a sunken track** (tabs, the year chips, quick ticks) — or **a breath of navy + a navy ✓** in a list | gold; the page's colour |
 | **Ticked, nothing chosen yet** | a breath of navy on the row | gold |
-| **Becoming something** (a day being changed, a range being chosen) | **the Tile of what it will become, with a 2px edge** — leave's teal, absence's grey — and its box ticked (§3.4 rule 3: a sign, not more tint) | gold "ready to save" |
+| **Becoming something** (a day being changed, a range being chosen) | **the Tile of what it will become, with a 2px edge** — leave's teal, absence's grey — and its box ticked (§3.4 rule 3: a sign, not more tint) | gold "ready to save" (a gold dashed edge is Pay's "yours, not yet kept", below — a figure, not a day being changed) |
+| **Yours, not yet kept** (Pay only: a figure from your calendar, counted in the estimate, not saved) | the figure's **gold tint with a dashed gold edge**, and the save line counts it (owner's call 1, 19 Dec 2026). It differs from "cannot be chosen" on purpose: that dash is **grey on no fill** — not part of this — and this one is **gold on gold**: yours, waiting only to be kept | a grey dash; a warning colour (nothing is wrong) |
 | **Changed** (saved, differs from roster) | its kind's Tile and the navy **"Changed"** / "Saved" tag; the old value struck through | a box of its own colour |
-| **Cannot be chosen** | **dashed outline, struck word, no fill** | faded (a fade fails contrast) |
+| **Cannot be chosen** | **dashed outline, struck word, no fill** — grey, never gold (gold dashed is "yours, not yet kept") | faded (a fade fails contrast) |
 | **Error** | the error's **tint + edge** on the thing at fault, its words in error ink with ⚠ | a red box inside a box |
 | **Warning** | ⚠ and the orange ink in a quiet line; in a question sheet, an **orange warning tile** | a yellow banner |
 | **Good news** | a **green quiet-tint tile** with success ink | — |
@@ -924,7 +927,7 @@ suggestions"):**
 | The persona tiles, the proposal tabs | one **sunken track** each, the chosen one **raised paper** — today's solid teal read as "the new link" |
 | The figures | the head a **sunken row**; Today's column in **gold ink** (gold is now), its figures quiet; the best a **green pill** |
 | "A proposal — not your roster" | a **navy pill without the ⚠️** — what the grid is, never a warning (today: red, dashed) |
-| The 26 weeks | Team Week View's **7px chips**; a rest day outlined, no fill; a cover week Spare's purple; **no dashed outline** (dashed is "cannot be chosen"); on a narrow grid (a container query in em, under 22em) the times a step smaller |
+| The 26 weeks | Team Week View's **7px chips**; a rest day outlined, no fill; a cover week Spare's purple; **no dashed outline** (a grey dash is "cannot be chosen"); on a narrow grid (a container query in em, under 22em) the times a step smaller |
 | The pack | **one card of rows** per group, the icon in the 32px tile, the format and length the quiet line, › |
 | Once the vote is in: "Chosen" | a **navy pill with ✓**, a breath of navy — as every chosen thing; the page's teal stays the page's tile |
 | A pack file opened (the PDF viewer) | a **sheet from the foot** over the dimmed page, as the Daily Huddle (§6.1): the name at 18px, its details the quiet line, the ✕ and the zoom quiet 36px circles (the ✕ above the +), the pages on the sunken ground with a hairline |
@@ -965,7 +968,7 @@ and polish the trains page".**
 | The three views, the day | inside the sheet, **one sunken track each, the chosen one raised paper** with navy words — New CEA Link's track and tiles exactly (14px corner, 4px in and between, the soft navy lift); the views icon (20px) over word (13px), a long word on two balanced lines; raspberry stays the page's tile. Today: raspberry tiles on the navy |
 | Going there / coming back, the grid's Now / From | the same track, 44px, inside their section |
 | What's changing | **one card of rows** (§6.5's pack): a hairline between, the kind a 48px status tile (green more, red fewer, orange moved), the lead 15px navy, the › navy; **under the words, the place's route tags** (§3.4's route family: the quiet tint, a 7px dot, the line's words; three or more lines read "Main line"). Today: a bordered box each |
-| Show more, Change station | the **quiet act** (§6.1 "Acts": 44px, 12px corner, a quiet navy tint, navy words) — never a dashed box (dashed is "cannot be chosen") |
+| Show more, Change station | the **quiet act** (§6.1 "Acts": 44px, 12px corner, a quiet navy tint, navy words) — never a dashed box (a grey dash is "cannot be chosen"; a gold one is Pay's "yours, not yet kept") |
 | Find a train's answer | the first train **in its route's breath** (8%, edge 30%), its time 24px in the route's ink after the route's dot; the next two are rows under hairlines, each led by its route's dot; "Where it stops" opens **as the line** — a 3px rule in the route's colour through a ring at each station, the station asked about filled (borders, so a forced-colours theme keeps it). "The 17:15" compared keeps the note's breath of navy (5%, edge 13%); "Scheduled" a 7px chip |
 | "Or did you mean", the stations to choose | quiet acts; a station you picked edged in navy with a navy ✓ (chosen in a list) |
 | A station's answer | New CEA Link's gains and costs (9%, edge 34%): **more green, fewer or moved orange** (a cost to weigh), not known grey; no coloured edge |

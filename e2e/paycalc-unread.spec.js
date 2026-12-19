@@ -209,17 +209,45 @@ test('paycalc: Save in Settings over a payslip whose read fails says its pension
 test('paycalc: a status read that fails after a save that read back says what was saved, never "No entries saved"', async ({ page }) => {
     await openOctober(page, { [KEY]: JSON.stringify(SAVED) }, []);
     await expect(page.locator('#saveStatus')).toHaveText(ENTRIES_SAVED);
-    await page.evaluate((k) => {   // the save's read, its read-back and the calendar snapshot's work; the status line's (the 4th) fails
+    // The save's read, its read-back and the calendar snapshot's work; every read the STATUS LINE makes during the edit
+    // fails. Since Release 6 the line is painted twice an edit — after the save, and again at the end of calculate(),
+    // which re-reads — so failing only the first left the second to paint over it and this test stood guard over
+    // nothing (review of Release 6). Its reads are told by the function on the stack (`_paintSaveStatus`).
+    await page.evaluate((k) => {
         const get = Storage.prototype.getItem;
-        let n = 0;
         Storage.prototype.getItem = function (key) {
-            if (key === k && ++n === 4) { Storage.prototype.getItem = get; throw new DOMException('busy', 'UnknownError'); }
+            if (key === k && /_paintSaveStatus/.test(new Error().stack ?? '')) throw new DOMException('busy', 'UnknownError');
             return get.call(this, key);
         };
+        /** @type {any} */ (window).__getItem = get;
     }, KEY);
     await page.locator('#sunH').fill('2');
     await expect.poll(async () => JSON.parse(await storedRaw(page) ?? 'null')?.sunH).toBe(2);
     await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await page.evaluate(() => { Storage.prototype.getItem = /** @type {any} */ (window).__getItem; });
+});
+
+// …AND A REFUSED READ OF THE CALENDAR FIGURES' OWN CLAIMS NOTHING (review of Release 6). The derivation behind the dashed
+// edge and the save line's count reads the payslip too; refused, it read as "nothing saved", and every gold box —
+// each one saved by the Fill — was counted: "✓ Entries saved, except 3 figures…" over a payslip holding them all.
+test('paycalc: a refused read of the calendar figures counts nothing as unsaved, and paints no new edge', async ({ page }) => {
+    await openOctober(page, { [KEY]: JSON.stringify(SAVED) }, []);
+    await expect(page.locator('#rosterStateBadge')).toContainText('Includes recorded changes', { timeout: 10000 });
+    await page.locator('#fillFromRosterBtn').click();   // every calendar figure gold AND saved
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    expect(await page.locator('#hoursCard input.roster-suggested').count(), 'premise: gold figures on screen').toBeGreaterThan(0);
+    await page.evaluate((k) => {   // every read the derivation makes fails from here
+        const get = Storage.prototype.getItem;
+        Storage.prototype.getItem = function (key) {
+            if (key === k && /markUnsavedCalendarFigures|unsavedCalendarCats/.test(new Error().stack ?? '')) throw new DOMException('busy', 'UnknownError');
+            return get.call(this, key);
+        };
+    }, KEY);
+    await page.locator('#otH').fill('1');
+    await expect.poll(async () => JSON.parse(await storedRaw(page) ?? 'null')?.otH).toBe(1);
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(page.locator('#hoursCard input.roster-unsaved')).toHaveCount(0);
+    await expect(page.locator('#rosterRows .roster-row--unsaved')).toHaveCount(0);
 });
 
 test('paycalc: switching to a payslip whose read fails is the same: said, no estimate, nothing written, and Try again', async ({ page }) => {

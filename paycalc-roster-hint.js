@@ -296,7 +296,7 @@ export function updateRosterHint() {
         totalText = fmtH(r.h, r.m);
         metaText  = `<span>${dayStr}</span><span class="roster-row-unsaved">Suggested, not saved</span>${estimateH ? confHtml : ''}`;
         arrowHtml = `<span class="roster-cat-arrow" aria-hidden="true">→</span>`;
-        action    = 'select to save these hours';
+        action    = 'select to save the figures from your calendar';
       } else if (enteredMins === suggestMins) {
         rowClass  = 'roster-row roster-row--matched';
         totalText = fmtH(r.h, r.m);

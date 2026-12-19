@@ -83,7 +83,7 @@ function _comingFacts(p, card, greenNote) {
  *   `adjNegative` the ± button's sign for "Any other payslip adjustment"; `ytdRead` whether the Year to Date figures
  *   for the payslip on screen were read; `becomeUnread` the page's answer to a read refused while pricing — it calls
  *   this pass again, which then shows no figure.
- * @returns {() => void} calculate
+ * @returns {() => boolean} calculate — true when the payslip was priced
  */
 export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
   // The last breakdown render, so an identical string skips innerHTML's parse and layout. The
@@ -94,6 +94,10 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
   // (`priceAndPaint`), so every early return — no payslip, no rate, anything unread, the premium's read refused —
   // paints an empty slot, and a row never outlives the payslip or the figures it was worked out from.
   let _coming = '';
+  // Whether this run PRICED the payslip (an estimate is on screen): set at the start of every run and only at its end,
+  // so every early return — no payslip, no rate, anything unread, the premium's read refused — reads as no estimate.
+  // The save line asks it (paycalc-app.js): figures nothing priced were not "counted".
+  let _priced = false;
 
   // ── CALCULATION ENGINE ────────────────────────────────────────────────────────
   /** The hours rows' badges: the multiplier and its £ an hour on THIS payslip — the multiplier alone with no
@@ -121,7 +125,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
   }
 
   function calculate() {
-    _coming = '';
+    _coming = ''; _priced = false;
     // Resolve thresholds for the selected period's tax year
     const _pNum   = currentPeriodNum();
     const _curP   = periodByNum(_pNum);
@@ -347,12 +351,15 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
       // The OPT-IN back-pay lump, so year-so-far agrees with the result card (see the module).
       bpLump: (_bpIncluded && _bpPNum > 0 && _bpAmount > 0) ? { pNum: _bpPNum, amount: _bpAmount } : null,
     });
+    _priced = true;
   }
 
-  /** The pass, then the "Coming up" slot it left (`_coming`): one paint, on every run, whichever way it ended. */
+  /** The pass, then the "Coming up" slot it left (`_coming`): one paint, on every run, whichever way it ended.
+   *  @returns {boolean} whether the payslip was priced (`_priced`) */
   function priceAndPaint() {
     calculate();
     paintComing(_coming);
+    return _priced;
   }
 
   return priceAndPaint;

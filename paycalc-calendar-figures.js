@@ -22,8 +22,11 @@
  *    still holds the old figure; that box shows nothing, so it is not a figure on screen to keep.
  * 4. A FIGURE IS A PAIR. The count is of hours-and-minutes pairs (one per hours row), so "2 figures" is two rows; only
  *    the box that differs takes the edge.
- * 5. NOTHING READABLE SAVED IS NOTHING SAVED. A damaged or unread payslip keeps nothing on screen, so every gold box with
- *    something in it is unsaved; the save line's own warning outranks the count there (`saveStatusWords`).
+ * 5. A READ STORAGE REFUSED SAYS NOTHING. A read that failed (`readSavedPeriod`'s `unread`) is not "nothing saved": the
+ *    derivation counts nothing then, and the paint leaves the edges as the last read drew them, so a lone refused read
+ *    never puts "except N figures" over a payslip whose figures are all kept. A DAMAGED record (read, but unreadable)
+ *    keeps nothing on screen, so every gold box with something in it is unsaved; the save line's own warning ("Couldn't
+ *    read this payslip's saved entries") outranks the count there (`saveStatusWords`).
  * 6. THE RECEIPT READS THE RESULT, IT DOES NOT ASSERT IT. The take-home before and after a fill are the result card's own
  *    figure, read either side of the fill; it says what changed, never why (the Pay plan's review 2, 11a).
  */
@@ -39,11 +42,12 @@ const _num = (s) => Number(String(s).trim());
 
 /**
  * The calendar figures on screen that storage does not hold (rules 1, 3, 4, 5). Pure.
- * @param {{ boxes: Record<string, { value: string, gold: boolean }|undefined>, saved: { data: any, error?: boolean }|null }} a
+ * @param {{ boxes: Record<string, { value: string, gold: boolean }|undefined>, saved: { data: any, error?: boolean, unread?: boolean }|null }} a
  *   boxes — each hours box by its id; saved — `readSavedPeriod`'s answer for the payslip on screen
  * @returns {{ ids: string[], cats: string[] }} the boxes to edge, and the rows (one per figure) they belong to
  */
 export function unsavedCalendarFigures({ boxes, saved }) {
+  if (saved?.unread) return { ids: [], cats: [] };   // rule 5: never a state that could not be read
   const data = saved && !saved.error ? saved.data : null;
   /** @type {string[]} */ const ids = [];
   /** @type {string[]} */ const cats = [];
@@ -85,7 +89,9 @@ export function unsavedCalendarCats(pNum) {
  * @param {number} pNum @returns {number} the count, for the save line
  */
 export function markUnsavedCalendarFigures(pNum) {
-  const { ids, cats } = unsavedCalendarFigures({ boxes: _boxesOnScreen(), saved: readSavedPeriod(pNum) });
+  const saved = readSavedPeriod(pNum);
+  if (saved.unread) return 0;   // rule 5: the edges stay as the last read drew them, and the line claims nothing
+  const { ids, cats } = unsavedCalendarFigures({ boxes: _boxesOnScreen(), saved });
   const edged = new Set(ids);
   for (const { hId, mId } of HM_PAIRS) {
     for (const id of [hId, mId]) document.getElementById(id)?.classList.toggle(UNSAVED_CLASS, edged.has(id));

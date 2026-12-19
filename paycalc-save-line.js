@@ -56,20 +56,24 @@ import { isDataEmpty, hasSavedComparison } from './paycalc-format.js';
  *     to keep them (owner's call 1, 19 Dec 2026), never "saved" over them. With nothing of the member's saved, the
  *     hint card's button reads "Fill from calendar" and typing anything saves them too; with entries saved it reads
  *     "Replace with calendar values", which would overwrite the member's own, so the act named is the figure's own
- *     row, whose tap saves that row alone.
- * @param {{ failure: string|null, saved: { data: any, error: any }|null, defaultPension: number, unsavedShown?: number }} a
+ *     row, whose tap saves it — and, as any save does, every calendar figure beside it. Figures on a payslip nothing
+ *     priced (a grade with no rates, a read refused) were not "counted", and the line says only that they are on the
+ *     payslip (`counted`). Where the browser will not save at all (`canSave`, ls.js → `lsAvailable`) no act can keep
+ *     them, so the line says what it always said there, and the hours card's warning says why.
+ * @param {{ failure: string|null, saved: { data: any, error: any }|null, defaultPension: number, unsavedShown?: number,
+ *   counted?: boolean, canSave?: boolean }} a
  *   saved — `parseSavedPeriod`'s answer for what storage holds, null for nothing stored; unsavedShown — how many
- *   calendar figures on screen are not saved
+ *   calendar figures on screen are not saved; counted — the payslip was priced; canSave — the browser saves at all
  * @returns {{ text: string, cls: 'failed'|'corrupt'|'saved'|'unsaved' }}
  */
-export function saveStatusWords({ failure, saved, defaultPension, unsavedShown = 0 }) {
+export function saveStatusWords({ failure, saved, defaultPension, unsavedShown = 0, counted = true, canSave = true }) {
   if (failure) return { text: failure, cls: 'failed' };
   if (saved?.error) return { text: "⚠ Couldn’t read this payslip’s saved entries — anything you type will replace them", cls: 'corrupt' };
   const d = saved?.data;
   const kept = savedWords(d, defaultPension);
-  if (unsavedShown > 0) {
+  if (unsavedShown > 0 && canSave) {
     const entries = !!d && !isDataEmpty(d);
-    return { text: `${kept && !entries ? `${kept}. ` : ''}${unsavedWords(unsavedShown, entries)}`, cls: 'unsaved' };
+    return { text: `${kept && !entries ? `${kept}. ` : ''}${unsavedWords(unsavedShown, entries, counted)}`, cls: 'unsaved' };
   }
   return kept ? { text: kept, cls: 'saved' } : { text: 'No entries saved for this payslip', cls: 'unsaved' };
 }
@@ -87,13 +91,18 @@ function savedWords(d, defaultPension) {
 /**
  * The save line over `n` calendar figures not saved (`saveStatusWords`). @param {number} n
  * @param {boolean} entriesSaved  the payslip has entries of the member's saved
+ * @param {boolean} counted  the payslip was priced, so they are in an estimate
  * @returns {string}
  */
-function unsavedWords(n, entriesSaved) {
+function unsavedWords(n, entriesSaved, counted) {
   const one = n === 1, figures = one ? '1 figure' : `${n} figures`;
-  return entriesSaved
-    ? `✓ Entries saved, except ${figures} from your calendar — select ${one ? 'its row' : 'their rows'} under “From your calendar” to save ${one ? 'it' : 'them'}`
-    : `${figures} from your calendar ${one ? 'is' : 'are'} counted but not saved — Fill from calendar, or type, to save ${one ? 'it' : 'them'}`;
+  if (entriesSaved) {
+    return one
+      ? '✓ Entries saved, except 1 figure from your calendar — select its row under “From your calendar” to save it'
+      : `✓ Entries saved, except ${figures} from your calendar — select any of their rows under “From your calendar” to save them all`;
+  }
+  return `${figures} from your calendar ${one ? 'is' : 'are'} ${counted ? 'counted but not saved' : 'on this payslip but not saved'}`
+    + ` — Fill from calendar, or type, to save ${one ? 'it' : 'them'}`;
 }
 
 /**

@@ -237,13 +237,26 @@ describe('saveStatusWords — what the status line says about a payslip', () => 
         // them: the act named is the figure's own row.
         assert.deepEqual(saveStatusWords({ failure: null, saved: saved({ otH: 2 }), defaultPension: DEF, unsavedShown: 1 }),
             { text: '✓ Entries saved, except 1 figure from your calendar — select its row under “From your calendar” to save it', cls: 'unsaved' });
-        assert.match(saveStatusWords({ failure: null, saved: saved({ otH: 2 }), defaultPension: DEF, unsavedShown: 3 }).text,
-            /except 3 figures from your calendar — select their rows .* to save them$/);
+        // Any row's tap saves every figure beside it (a save stores the whole payslip), so the plural says so.
+        assert.equal(saveStatusWords({ failure: null, saved: saved({ otH: 2 }), defaultPension: DEF, unsavedShown: 3 }).text,
+            '✓ Entries saved, except 3 figures from your calendar — select any of their rows under “From your calendar” to save them all');
         assert.equal(saveStatusWords({ failure: null, saved: saved({ pension: 0 }), defaultPension: DEF, unsavedShown: 1 }).text,
             '✓ Pension saved for this payslip. 1 figure from your calendar is counted but not saved — Fill from calendar, or type, to save it',
             'a pension alone is not an entry: Fill from calendar is the button then, and what IS kept is still said');
         assert.match(saveStatusWords({ failure: null, saved: saved({ actualNet: 1750 }), defaultPension: DEF, unsavedShown: 2 }).text,
             /^✓ Take-home comparison saved\. 2 figures from your calendar are counted but not saved/);
+    });
+
+    // Review of Release 6: a payslip nothing priced (a grade with no rates; £–) counted nothing, and a browser that will
+    // not save cannot be told to Fill or type to save.
+    test('figures on a payslip with no estimate are "on this payslip", never "counted"', () => {
+        assert.equal(saveStatusWords({ failure: null, saved: null, defaultPension: DEF, unsavedShown: 2, counted: false }).text,
+            '2 figures from your calendar are on this payslip but not saved — Fill from calendar, or type, to save them');
+    });
+
+    test('a browser that will not save keeps its plain words: no act is offered that cannot work', () => {
+        assert.deepEqual(saveStatusWords({ failure: null, saved: null, defaultPension: DEF, unsavedShown: 2, canSave: false }),
+            { text: 'No entries saved for this payslip', cls: 'unsaved' });
     });
 
     test('…never over a failure or unreadable entries, and nothing unsaved changes nothing', () => {

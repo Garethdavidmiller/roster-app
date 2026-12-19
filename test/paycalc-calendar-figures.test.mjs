@@ -51,8 +51,15 @@ describe('unsavedCalendarFigures — one answer for the edge, the count and the 
         assert.deepEqual(unsavedCalendarFigures({ boxes: boxes({}, { otH: '3', otM: '15' }), saved: null }).cats, []);
     });
 
-    test('a damaged or unread payslip keeps nothing on screen: every gold figure is unsaved', () => {
+    test('a damaged payslip keeps nothing on screen: every gold figure is unsaved', () => {
         assert.deepEqual(unsavedCalendarFigures({ boxes: boxes({ satH: '8' }), saved: { data: null, error: true } }).cats, ['sat']);
+    });
+
+    // Review of Release 6: one refused read counted every gold box, so "✓ Entries saved, except N…" stood over a payslip
+    // whose figures were all kept. A read that failed is not "nothing saved": it claims nothing.
+    test('a read storage REFUSED counts nothing — never a state that could not be read', () => {
+        assert.deepEqual(unsavedCalendarFigures({ boxes: boxes({ satH: '8', sunH: '7' }), saved: { data: null, error: true, unread: true } }),
+            { ids: [], cats: [] });
     });
 });
 

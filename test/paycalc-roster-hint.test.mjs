@@ -377,7 +377,7 @@ describe('the estimate badge reaches the rendered row', () => {
         const html = renderApplied({ rdwH: 7, rdwM: 30, rdwCount: 1, defaulted8h: {}, defaulted7h: {} });
         assert.match(html, /class="roster-row roster-row--unsaved"/);
         assert.match(html, /Suggested, not saved/);
-        assert.match(html, /select to save these hours/, 'the row\'s name says what selecting it does');
+        assert.match(html, /select to save the figures from your calendar/, 'the row\'s name says what selecting it does');
         assert.doesNotMatch(html, /roster-cat-match/, 'no ✓: nothing is kept yet');
     });
 
