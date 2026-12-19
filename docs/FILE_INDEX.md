@@ -391,6 +391,7 @@ roster-app/
 ├── paycalc-result-headline.js ← which figure is the pay result's headline and what it is called. **An actual is never called an estimate.** Tested by paycalc-result-headline.test.mjs
 ├── paycalc-ytd-card.js     ← the Year to Date card on the page; owns no rule. Tested by paycalc-ytd-card.test.mjs
 ├── paycalc-ytd-payoff.js   ← what the Year to Date figures changed, under Income Tax. Tested by paycalc-ytd-payoff.test.mjs
+├── paycalc-check-evidence.js ← what the typed payslip lines PROVE for the payslip check’s verdict: the pension, to the penny (call 3). **The tax code is always named.** Tested by paycalc-check-evidence.test.mjs
 ├── paycalc-ytd-in-place.js ← a year's Taxable Pay typed in the premium card, into an EMPTY Year to Date pair only (call 8). Tested by paycalc-ytd-in-place.test.mjs
 ├── paycalc-disclosures.js  ← the Pay page's button-and-panel disclosures. Tested by paycalc-disclosures.test.mjs
 ├── paycalc-payslip-header.js ← how the page names the payslip on screen; labels only. Tested by paycalc-payslip-header.test.mjs
@@ -800,6 +801,7 @@ roster-app/
 │   ├── paycalc-result-headline.test.mjs ← never calling an estimate an actual
 │   ├── paycalc-ytd-card.test.mjs ← the Year to Date card's note, chip and source anchor (--experimental-test-module-mocks)
 │   ├── paycalc-ytd-payoff.test.mjs ← its words, and `taxStandalone`
+│   ├── paycalc-check-evidence.test.mjs ← the pension proven only to the penny; empty and non-numeric prove nothing
 │   ├── paycalc-ytd-in-place.test.mjs ← the per-year writer: an empty pair only, the Year to Date card's bytes, the last payslip's stamp
 │   ├── paycalc-lumps-coming.test.mjs ← every gate of the "Coming up" rows
 │   ├── paycalc-disclosures.test.mjs ← every disclosure's `aria-expanded` and arrow in step with its panel
@@ -997,6 +999,7 @@ roster-app/
 │   ├── paycalc-unread.spec.js ← a payslip that could not be read, and Try again
 │   ├── paycalc-ytd.spec.js ← the payslip check and the Year to Date figures
 │   ├── paycalc-ytd-payoff.spec.js ← Year to Date's two jobs (Release 3)
+│   ├── paycalc-check.spec.js ← the payslip check under the take-home tile, the bar's words, the verdict spoken only on `change` (Release 7)
 │   ├── paycalc-ytd-in-place.spec.js ← last year's Taxable Pay typed in the premium card: the same storage as the Year to Date card (Release 5)
 │   ├── paycalc-lumps-coming.spec.js ← the "Coming up" rows and the cross-links (Release 4)
 │   ├── paycalc-notices.spec.js ← the Pay notices and the Holiday Pay Premium, a joiner's included
@@ -1421,6 +1424,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-calculate.js` — `createCalculate`
 - `paycalc-calendar-figures.js` — `UNSAVED_CLASS` · `unsavedCalendarFigures` · `unsavedCalendarCats` · `markUnsavedCalendarFigures` · `fillReceiptWords`
 - `paycalc-card-inputs.js` — `wireBackPayInputs` · `wireHppInputs`
+- `paycalc-check-evidence.js` — `checkEvidence`
 - `paycalc-clear-confirm.js` — `createClearConfirm`
 - `paycalc-disclosures.js` — `setDisclosure` · `toggleDisclosure` · `toggleHoursExtra` · `toggleHppNote` · `toggleBD` · `toggleBpBreakdown` · `toggleActualMore` · `toggleDisclaimer`
 - `paycalc-fill-year.js` — `FETCH_TIMEOUT_MS` · `answerWithin` · `fillablePeriods` · `fillYearFromCalendar` · `fillYearReceipt`
@@ -1444,7 +1448,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-pension.js` — `parsePensionTimeline` · `serialisePensionTimeline` · `isOptedOutAt` · `withPensionChange` · `withOptOutStartAt` · `withRejoinAt` · `optOutStartsAt` · `migrateLegacyOptOut`
 - `paycalc-period-merge.js` — `PERIOD_UNITS` · `planPeriodSave` · `formChangedSince` · `fieldsOfUnits` · `unitValueText` · `periodSaveQuestion`
 - `paycalc-periods.js` — `CONFIG` · `getPeriods` · `periodByNum` · `payslipPeriodNum` · `computeEarliestVisiblePNum` · `payslipsShownTo` · `setEarliestVisiblePeriod` · `getEarliestVisiblePNum` · `visiblePeriods` · `isTaxYearVisible` · `todaysPeriodNum` · `currentPeriodNum` · `viewedPeriod` · `hasBoxingDay` · `bhsForYear` · `hasBankHoliday` · `CONDITIONAL_ROWS` · `updateBhRows` · `_setSelectPeriod` · `appendPayslipOptions` · `offerRecordedPayslip` · `periodLinkMissNote` · `periodPaidInMonth` · `buildPeriodSelect` · `payslipMayBeInHand` · `ytdSourceOffered` · `ytdAutoSource` · `ytdSourceToStamp` · `YTD_SRC_EARLY` · `ytdSourceAfterRetype` · `ytdAnchorStatus` · `buildYtdSourceSelect` · `buildBackPayPeriodSelect` · `updateTyTabs` · `jumpToTaxYear` · `prevPeriod` · `nextPeriod` · `ytdUpdateFrom`
-- `paycalc-result-headline.js` — `headlineLabels` · `renderResultHeadline` · `renderUnpricedPayslip` · `renderActualCheck` · `renderYtdLine` · `wireYtdLine`
+- `paycalc-result-headline.js` — `headlineLabels` · `renderResultHeadline` · `renderUnpricedPayslip` · `renderActualCheck` · `wireActualCheckSpeech` · `renderYtdLine` · `wireYtdLine`
 - `paycalc-role-card.js` — `PAYCALC_GUIDE_URL` · `unsupportedRoleCopy` · `paintRoleCard` · `PAYCALC_SIGN_IN_ABOUT`
 - `paycalc-roster-hint.js` — `_confBadge` · `snapKey` · `recordCalendarFigures` · `_restoreRosterSuggested` · `updateRosterHint` · `updateJoinerNotice` · `toggleRosterDays` · `clearRosterSuggestedAll` · `_applyRosterSuggestion` · `fillCategoryFromRoster` · `refreshFromCalendarInBackground` · `fillFromRoster`
 - `paycalc-roster-suggestions.js` — `_setOverridesForTest` · `_addBhDateForTest` · `_removeBhDateForTest` · `resetOverrides` · `getOverridesFetchState` · `fetchOverridesForPeriod` · `getRosterSuggestion`

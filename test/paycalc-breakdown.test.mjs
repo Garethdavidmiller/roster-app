@@ -577,6 +577,53 @@ test('buildActualCheck: told nothing about the settings, it says what it said be
         buildActualCheck(2900, 2900), 'an exact match has nothing to explain');
 });
 
+// ── CALL 3: A SETTING THE TYPED LINES PROVE RIGHT IS DROPPED (owner, 19 Dec 2026; evolution plan, Release 7) ──────
+// A member who typed the payslip's pension line, equal to the estimate's to the penny, was still sent to check the
+// pension. `pensionProven` (paycalc-check-evidence.js) drops it; the tax code is ALWAYS named; nothing else changes.
+describe('buildActualCheck: a pension the typed lines prove right is not asked about (call 3)', () => {
+    const text = (/** @type {string} */ h) => h.replace(/<[^>]+>/g, '');
+    test('a big gap with the pension proven names only the code', () => {
+        const proven = text(buildActualCheck(2800, 2993.40, { taxCode: '1257L', pension: 151.86, pensionProven: true }));
+        assert.match(proven, /^Your payslip pays £193\.40 less than this estimate\. /, 'the gap, as before');
+        assert.match(proven, /Your pension matches your payslip, so check the tax code first: this estimate uses tax code 1257L\. Compare it with the Tax Code on your payslip, and correct it in Your Settings\. If it matches, check this payslip’s hours are complete/);
+        assert.doesNotMatch(proven, /£151\.86|Smart RPS CR Scheme|two settings|no pension/, 'the pension is neither quoted nor asked about');
+        // And with Year to Date figures in use, the anchor sentence still follows the code.
+        const ytd = text(buildActualCheck(2800, 2993.40, { taxCode: '1257L', pension: 151.86, ytdFrom: '25 Sep', pensionProven: true }));
+        assert.match(ytd, /this estimate uses tax code 1257L\. Compare it with the Tax Code/);
+        assert.match(ytd, /copied from your 25 Sep payslip/);
+        assert.doesNotMatch(ytd, /£151\.86|Smart RPS CR Scheme/);
+        // An unrecognised code: named as that, and the pension acknowledged rather than asked about.
+        const odd = text(buildActualCheck(2800, 3033.40, { taxCode: 'OT', recognised: false, pension: 151.86, pensionProven: true }));
+        assert.match(odd, /The tax code in Your Settings, OT, isn’t one the calculator recognises/);
+        assert.match(odd, /Your pension matches your payslip\. If both are right/);
+        assert.doesNotMatch(odd, /£151\.86|Smart RPS CR Scheme/);
+    });
+    test('the tax code is ALWAYS named, whatever is proven', () => {
+        for (const [a, e] of [[2800, 2993.40], [2980, 2993.40]])
+            assert.match(text(buildActualCheck(a, e, { taxCode: '1182L', pension: 0, pensionProven: true })), /1182L/);
+    });
+    test('unproven, nothing changes — byte for byte', () => {
+        for (const used of [{ taxCode: '1257L', pension: 151.86 }, { taxCode: '1257L', pension: 0, ytdFrom: '25 Sep' },
+                            { taxCode: 'OT', recognised: false, pension: 151.86 }])
+            for (const [a, e] of [[2800, 2993.40], [2980, 2993.40], [2993.40, 2993.40]])
+                assert.equal(buildActualCheck(a, e, { ...used, pensionProven: false }), buildActualCheck(a, e, used));
+        // A close gap never named the pension, so proving it changes nothing there either.
+        assert.equal(buildActualCheck(2980, 2993.40, { taxCode: '1257L', pension: 151.86, pensionProven: true }),
+            buildActualCheck(2980, 2993.40, { taxCode: '1257L', pension: 151.86 }));
+    });
+    test('never red: every verdict, proven or not, is check-ok or check-near — a mismatch is information', () => {
+        for (const pensionProven of [false, true])
+            for (const used of [{}, { taxCode: '1257L', pension: 151.86 }, { taxCode: 'OT', recognised: false, pension: 0 },
+                                { taxCode: '1257L', pension: 151.86, ytdFrom: '25 Sep' }])
+                for (const a of [1, 2000, 2800, 2980, 2992, 2993.40, 3100, 9000]) {
+                    const html = buildActualCheck(a, 2993.40, { ...used, pensionProven });
+                    const classes = [...html.matchAll(/class="([^"]*)"/g)].map(m => m[1]).join(' ');
+                    assert.match(classes, /^check-actual-line check-(ok|near)$/, `£${a}: ${classes}`);
+                    assert.doesNotMatch(html, /error|danger|warn|alert|red\b|invalid/i, `£${a}: nothing that reads as an error`);
+                }
+    });
+});
+
 // Provenance chips (v18.44 — review item 1): the take-home £ names its sources; a normal payslip
 // renders NOTHING.
 test('buildProvChips: empty on a normal payslip; one chip per active source', () => {

@@ -5,8 +5,8 @@
  * Owns: the result card's headline label and figure, the summary rows when a confirmed payslip is on screen,
  * the breakdown button's label, the sticky bar's amount, label and accessible name, the Year to Date line
  * under the figure with its button (`renderYtdLine` / `wireYtdLine`), a payslip with no figure at all
- * (`renderUnpricedPayslip` — a role with no confirmed rates), and "Check against your payslip" at the card's
- * foot (`renderActualCheck`).
+ * (`renderUnpricedPayslip` — a role with no confirmed rates), and "Check against your payslip" under the
+ * take-home tile and its share bar (`renderActualCheck`, and `wireActualCheckSpeech`, which speaks its verdict).
  * Does NOT own: any calculation (paycalc-calc.js), the breakdown rows (paycalc-breakdown.js), or the sticky
  * bar's show/hide behaviour (paycalc-sticky-total.js).
  * Edit here for: the words beside the money. Do not edit here for: the money.
@@ -24,7 +24,8 @@
  *
  * The sticky bar names the payday because a scrolled-away £ must say WHICH payslip it belongs to (the
  * back-pay lump lands on exactly one), in two weights because one flat muted string read as noise — on both
- * branches.
+ * branches. It reads "Estimated · 18 Dec payslip · £3,003.16 ›" (Release 7): the `›` is drawn by the stylesheet,
+ * and its accessible name holds the same words in the same order, then what pressing it does.
  *
  * `headlineLabels` is PURE and holds every word, so the agreement is testable without a DOM; the renderer
  * below writes every target on both paths. Tested by paycalc-result-headline.test.mjs.
@@ -38,9 +39,10 @@
  */
 
 import { fmt, fdShort, estimated } from './paycalc-format.js';
-import { setStatus } from './status-text.js';
+import { setStatus, speakAfterMount } from './status-text.js';
 import { parseSmartFloatOrNull } from './number-utils.js';
 import { buildActualCheck, buildActualComparison } from './paycalc-breakdown.js';
+import { checkEvidence } from './paycalc-check-evidence.js';
 import { openCard } from './card-collapse.js';
 
 /**
@@ -68,12 +70,12 @@ export function headlineLabels({ hasActual, payday, bpThisPeriod = 0, hppForPeri
     if (hasActual) {
         return {
             netLabel: '✅ Your actual take-home pay',
-            // Two weights (v18.15): the payday is the load-bearing half, so it renders full-white
-            // semibold while the descriptor stays muted. App-built markup, no user content.
+            // Two weights (v18.15): the payslip is the load-bearing half, so it renders semibold while the
+            // descriptor stays muted. App-built markup, no user content.
             stickyLabelHtml: when
-                ? `✅ <span class="s-pay">Paid ${when}</span><span class="s-desc"> · Actual take-home</span>`
-                : '<span class="s-desc">✅ Actual take-home</span>',
-            stickyWords: when ? `Paid ${when}, Actual take-home` : 'Actual take-home',
+                ? `<span class="s-desc">Actual · </span><span class="s-pay">${when} payslip</span>`
+                : '<span class="s-desc">Actual take-home</span>',
+            stickyWords: when ? `Actual, ${when} payslip` : 'Actual take-home',
             // The button changes JOB, not just wording: with an actual on screen the panel below is
             // a comparison against the estimate rather than a breakdown of the figure above.
             bdBtnHtml: 'Compare with estimate <span class="bd-arrow disclosure-arrow" aria-hidden="true">▾</span>',
@@ -93,10 +95,13 @@ export function headlineLabels({ hasActual, payday, bpThisPeriod = 0, hppForPeri
 
     return {
         netLabel: suffix ? `💷 Estimated take-home pay (${suffix})` : '💷 Estimated take-home pay',
+        // "Estimated · 18 Dec payslip" (evolution plan, Release 7; review 2's finding 6): the confidence, then WHICH
+        // payslip by its payday — never "Paid", which read as money already paid. No emoji: a glyph on navy at 13px
+        // said nothing the words do not.
         stickyLabelHtml: when
-            ? `💷 <span class="s-pay">Paid ${when}</span><span class="s-desc"> · Estimated take-home</span>`
-            : `<span class="s-desc">💷 ${suffix ? `Estimated take-home (${suffix})` : 'Estimated take-home'}</span>`,
-        stickyWords: when ? `Paid ${when}, Estimated take-home`
+            ? `<span class="s-desc">Estimated · </span><span class="s-pay">${when} payslip</span>`
+            : `<span class="s-desc">${suffix ? `Estimated take-home (${suffix})` : 'Estimated take-home'}</span>`,
+        stickyWords: when ? `Estimated, ${when} payslip`
             : suffix ? `Estimated take-home (${suffix})` : 'Estimated take-home',
         bdBtnHtml: 'Full pay breakdown <span class="bd-arrow disclosure-arrow" aria-hidden="true">▾</span>',
     };
@@ -160,7 +165,7 @@ export function renderResultHeadline({ actual, net, payday, bpThisPeriod = 0, hp
     // What pressing it DOES: it scrolls to the result card and leaves the breakdown shut
     // (paycalc-sticky-total.js). No "up" or "back" (the result may be above or below), and no "tap" — a
     // keyboard reaches this bar as often as a thumb does.
-    if (stickyBar) stickyBar.setAttribute('aria-label', `${L.stickyWords} ${amount} — go to the result`);
+    if (stickyBar) stickyBar.setAttribute('aria-label', `${L.stickyWords}, ${amount} — go to the result`);
 
     if (actual) {
         const netDisplay = byId('netDisplay');
@@ -197,13 +202,17 @@ export function renderUnpricedPayslip(line) {
 }
 
 /**
- * "Check against your payslip" at the result card's foot: the member's own payslip figures set against this
- * estimate. Shown from the payslip's CUT-OFF, because a payslip arrives before it pays — `inHand`, which the
- * caller asks of `payslipMayBeInHand` (paycalc-periods.js, whose import chain reaches the SDK, so this module
- * stays loadable in Node). The verdict names THIS estimate's tax code and pension first (buildActualCheck),
- * and the other lines are compared with the SAME figures the summary rows show (buildActualComparison), never
- * guessing a cause; the payslip's pay figure is its Taxable Pay, after the pension, so it is set against "Pay
- * after pension deduction".
+ * "Check against your payslip", under the take-home tile and its share bar (evolution plan, Release 7): the member's
+ * own payslip figures set against this estimate. Shown from the payslip's CUT-OFF, because a payslip arrives before it
+ * pays — `inHand`, which the caller asks of `payslipMayBeInHand` (paycalc-periods.js, whose import chain reaches the
+ * SDK, so this module stays loadable in Node). The verdict names THIS estimate's tax code and pension first
+ * (buildActualCheck) — the pension only until the typed pension line proves it right to the penny (owner's call 3,
+ * paycalc-check-evidence.js) — and the other lines are compared with the SAME figures the summary rows show
+ * (buildActualComparison), never guessing a cause; the payslip's pay figure is its Taxable Pay, after the pension, so
+ * it is set against "Pay after pension deduction".
+ * THE VERDICT IS REPAINTED ON EVERY RUN AND IS NOT A LIVE REGION: every calculate() — a keystroke in any box, a
+ * reload, another payslip — writes it, so it can never show a stale figure, and as a live region it re-announced on
+ * every one of them. It is spoken from `#actualVerdictSpoken` on the check's own `change` (`wireActualCheckSpeech`).
  * @param {{ inHand: boolean, net: number, taxCode: string, recognised: boolean, deducted: number, ytdFrom: string,
  *   estimate: { gross: number, pension: number, tax: number, ni: number, net: number } }} o
  *   deducted — the pension the estimate actually took; ytdFrom — the payslip its Year to Date figures
@@ -221,8 +230,9 @@ export function renderActualCheck({ inHand, net, taxCode, recognised, deducted, 
     return el ? parseSmartFloatOrNull(el.value) : null;
   };
   const actual = inHand ? Math.max(0, typed('actualNetInput') || 0) : 0;
+  const { pensionProven } = checkEvidence({ typedPension: typed('actualPensionInput'), estimatedPension: deducted });
   const verdict = document.getElementById('actualVerdict');
-  if (verdict) verdict.innerHTML = buildActualCheck(actual, net, { taxCode, recognised, pension: deducted, ytdFrom });
+  if (verdict) verdict.innerHTML = buildActualCheck(actual, net, { taxCode, recognised, pension: deducted, ytdFrom, pensionProven });
   const cmp = document.getElementById('actualCompare');
   if (cmp) {
     cmp.innerHTML = inHand ? buildActualComparison({
@@ -231,6 +241,27 @@ export function renderActualCheck({ inHand, net, taxCode, recognised, deducted, 
       estimate,
     }) : '';
   }
+}
+
+/** The check's boxes, whose `change` speaks the verdict. */
+const CHECK_INPUTS = ['actualNetInput', 'actualGrossInput', 'actualPensionInput', 'actualTaxInput', 'actualNiInput'];
+
+/**
+ * Speak the verdict when the member COMMITS a figure in the check — the `change` of any of its boxes (leaving it, or
+ * Enter), never per keystroke: typing "2800" is four calculate() runs and four verdicts, and the member wants the one.
+ * By then calculate() has run on the box's `input` (autosave, paycalc-app.js), so the verdict on screen is the
+ * current one. The region is emptied first and written a frame later (`speakAfterMount`), so the same verdict twice —
+ * a figure retyped — is still heard; an empty verdict (the take-home box cleared) leaves it silent.
+ */
+export function wireActualCheckSpeech() {
+  const spoken = document.getElementById('actualVerdictSpoken');
+  if (!spoken) return;
+  const say = () => {
+    const words = (document.getElementById('actualVerdict')?.textContent ?? '').trim();
+    spoken.textContent = '';
+    if (words) speakAfterMount(spoken, () => setStatus(spoken, words));
+  };
+  for (const id of CHECK_INPUTS) document.getElementById(id)?.addEventListener('change', say);
 }
 
 /**

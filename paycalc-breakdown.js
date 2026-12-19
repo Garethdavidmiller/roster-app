@@ -322,6 +322,41 @@ export function breakdownRoundingNote(rows, { gross, grossWithBp, bp, hpp }) {
         : 'Each line is rounded to the penny, and the total is worked out before rounding, so the lines can differ from it by a few pence.';
 }
 
+/** The opening a gap's sentence shares: the payslip's direction and size. @param {number} diff  actual − estimate */
+const gapWords = diff => `${fmt(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} than this estimate.`;
+const LOOK_FURTHER = "this payslip’s hours are complete, and look for absence, back pay, a payroll correction, or a student loan deduction that isn’t on the payslip.";
+
+/** A big or close gap under a tax code the calculator does not recognise: named as that, never as applied, with the
+ *  zero-not-O hint when it holds an O, and no Year to Date advice. The pension is named on a big gap unless the typed
+ *  lines prove it right (call 3). @param {number} ad @param {string} gap @param {string|null} plainCode
+ *  @param {{ pension?: number, pensionProven?: boolean }} used */
+function unrecognisedCodeLine(ad, gap, plainCode, used) {
+    const zeroNotO = plainCode && codeBase(plainCode).includes('O') ? ' — 0T and D0 are written with a zero, not the letter O' : '';
+    const notKnown = plainCode
+        ? `The tax code in Your Settings, <strong>${shownTaxCode(plainCode)}</strong>, isn’t one the calculator recognises, so this estimate uses the standard allowance instead. Check it against the Tax Code on your payslip${zeroNotO}.`
+        : "The tax code in Your Settings isn’t one the calculator recognises, so this estimate uses the standard allowance instead. Check it against the Tax Code on your payslip.";
+    if (ad <= 25)
+        return `<div class="check-actual-line check-near">Close — your payslip pays ${gap} ${notKnown}</div>`;
+    const pension = used.pension;
+    const pensionNote = typeof pension !== 'number' || !Number.isFinite(pension) ? ''
+        : used.pensionProven ? ' Your pension matches your payslip.'
+        : ` This estimate also takes ${pension > 0 ? `a pension of <strong>${fmt(pension)}</strong>` : '<strong>no pension</strong>'} — compare it with the "Smart RPS CR Scheme" line.`;
+    return `<div class="check-actual-line check-near">Your payslip pays ${gap} ${notKnown}${pensionNote} If both are right, check ${LOOK_FURTHER}</div>`;
+}
+
+/** A big gap's "check the settings first" sentence: the tax code ALWAYS, and the pension unless the typed lines prove
+ *  it right to the penny (owner's call 3, 19 Dec 2026, through paycalc-check-evidence.js). Nothing else changes.
+ *  @param {string} code  the code as the sentence names it @param {number} pension  the pension this estimate took
+ *  @param {boolean} proven @returns {{ ask: string, ifRight: string }} */
+function settingsFirst(code, pension, proven) {
+    if (proven)
+        return { ask: `Your pension matches your payslip, so check the tax code first: this estimate uses ${code}. Compare it with the Tax Code on your payslip, and correct it in Your Settings.`,
+                 ifRight: 'If it matches' };
+    const pensionUsed = pension > 0 ? `a pension of <strong>${fmt(pension)}</strong>` : '<strong>no pension</strong>';
+    return { ask: `Check two settings first: this estimate uses ${code} and ${pensionUsed}. Compare them with the Tax Code and the "Smart RPS CR Scheme" line on your payslip, and correct them in Your Settings.`,
+             ifRight: 'If they match' };
+}
+
 /**
  * The "check against your payslip" line: the member types a PAID payslip's take-home and this says calmly how
  * close the estimate is. Pure; '' with no figure.
@@ -334,33 +369,37 @@ export function breakdownRoundingNote(rows, { gross, grossWithBp, bp, hpp }) {
  * guesses. The close band names the code alone, BEFORE the Year to Date advice: Year to Date figures make a
  * wrong code WORSE (£23.20 out without, £207.60 with). Only a plain alphanumeric code is quoted — nothing
  * typed becomes markup.
+ * A SETTING THE TYPED LINES PROVE RIGHT IS DROPPED (owner's call 3, 19 Dec 2026): the pension, when the payslip's
+ * pension line as typed is the estimate's to the penny (`pensionProven`, paycalc-check-evidence.js). The tax code is
+ * ALWAYS named. Never red: every gap is `check-near`, information, not an error.
  * A CODE THE CALCULATOR DOES NOT RECOGNISE IS NEVER QUOTED AS APPLIED (priced on the standard allowance):
  * "OT" said as applied looked like 0T and sent a member to their hours, £233.40 out. Named as unrecognised,
  * with the zero-not-O hint when it holds an O, and no Year to Date advice.
  * WHERE YEAR TO DATE FIGURES ARE IN USE, A LARGE GAP NAMES THE PAYSLIP THEY COUNT FROM: copied from a payslip
  * after the one stamped, that pay counts twice (£193.40 out). A close gap is never this cause.
+ * The verdict is NOT a live region: it is repainted on every calculate() run, and spoken only on the check's
+ * `change` (paycalc-result-headline.js → wireActualCheckSpeech).
  * @param {number} actual    take-home printed on the payslip (0/absent → '')
  * @param {number} estimated the app's take-home for the same payslip
- * @param {{ taxCode?: string, recognised?: boolean, pension?: number, ytdFrom?: string }} [used] what
- *   THIS estimate applied: the code `computeTax` read, whether it recognised it, the pension
+ * @param {{ taxCode?: string, recognised?: boolean, pension?: number, ytdFrom?: string, pensionProven?: boolean }} [used]
+ *   what THIS estimate applied: the code `computeTax` read, whether it recognised it, the pension
  *   deducted, and — only when the cumulative method used Year to Date figures — the payday of the
- *   payslip they are counted from ("25 Sep"). Absent, the lines read as they did before v24.87;
- *   `recognised` absent is taken as recognised.
+ *   payslip they are counted from ("25 Sep"); and `pensionProven`, the typed lines' evidence. Absent, the lines
+ *   read as they did before v24.87; `recognised` absent is taken as recognised.
  * @returns {string}
  */
 export function buildActualCheck(actual, estimated, used = {}) {
     if (!(actual > 0)) return '';
     const diff = actual - estimated;
     const ad   = Math.abs(diff);
-    // The ✓ is wrapped because this lands in `#actualVerdict`, which is `aria-live="polite"`.
-    // A pure builder returning markup is a shape `status-glyph-parity` cannot see —
+    // The ✓ is wrapped so a screen reader is not read a tick: the verdict is spoken (wireActualCheckSpeech) from
+    // its text. A pure builder returning markup is a shape `status-glyph-parity` cannot see —
     // it has no assignment target to attribute — so this one is kept right by hand.
     if (ad < 0.005)
         return `<div class="check-actual-line check-ok"><span aria-hidden="true">✓</span> Matches your payslip exactly.</div>`;
     if (ad <= 2)
         return `<div class="check-actual-line check-ok"><span aria-hidden="true">✓</span> Matches your payslip to within ${fmt(ad)} — normal payroll rounding.</div>`;
-    const dir = diff > 0 ? 'more' : 'less';
-    const gap = `${fmt(ad)} ${dir} than this estimate.`;
+    const gap = gapWords(diff);
     const knowsCode = typeof used.taxCode === 'string';
     const plainCode = knowsCode ? plainTaxCode(used.taxCode) : null;
     // Shown as a payslip prints it, because this sentence asks the member to compare the two.
@@ -368,18 +407,7 @@ export function buildActualCheck(actual, estimated, used = {}) {
     // A payday label the app wrote ("25 Sep"); anything else is left out rather than quoted.
     const ytdFrom = typeof used.ytdFrom === 'string' && /^[0-9]{1,2} [A-Z][a-z]{2}( [0-9]{4})?$/.test(used.ytdFrom) ? used.ytdFrom : '';
     // Each sentence is written out whole, so the words on screen can be found in this file.
-    if (knowsCode && used.recognised === false) {
-        const zeroNotO = plainCode && codeBase(plainCode).includes('O') ? ' — 0T and D0 are written with a zero, not the letter O' : '';
-        const notKnown = plainCode
-            ? `The tax code in Your Settings, <strong>${shownCode}</strong>, isn’t one the calculator recognises, so this estimate uses the standard allowance instead. Check it against the Tax Code on your payslip${zeroNotO}.`
-            : "The tax code in Your Settings isn’t one the calculator recognises, so this estimate uses the standard allowance instead. Check it against the Tax Code on your payslip.";
-        if (ad <= 25)
-            return `<div class="check-actual-line check-near">Close — your payslip pays ${gap} ${notKnown}</div>`;
-        const pensionNote = typeof used.pension === 'number' && Number.isFinite(used.pension)
-            ? ` This estimate also takes ${used.pension > 0 ? `a pension of <strong>${fmt(used.pension)}</strong>` : '<strong>no pension</strong>'} — compare it with the "Smart RPS CR Scheme" line.`
-            : '';
-        return `<div class="check-actual-line check-near">Your payslip pays ${gap} ${notKnown}${pensionNote} If both are right, check this payslip’s hours are complete, and look for absence, back pay, a payroll correction, or a student loan deduction that isn’t on the payslip.</div>`;
-    }
+    if (knowsCode && used.recognised === false) return unrecognisedCodeLine(ad, gap, plainCode, used);
     if (ad <= 25) {
         if (!knowsCode)
             return `<div class="check-actual-line check-near">Close — your payslip pays ${gap} Small gaps usually come from tax adjustments; copying your Year to Date figures brings the next estimate closer.</div>`;
@@ -391,14 +419,13 @@ export function buildActualCheck(actual, estimated, used = {}) {
         return `<div class="check-actual-line check-near">Close — your payslip pays ${gap} ${codeCheck} If it does, small gaps usually come from tax adjustments; copying your Year to Date figures brings the next estimate closer.</div>`;
     }
     const pension = used.pension;
-    const lookFurther = "this payslip’s hours are complete, and look for absence, back pay, a payroll correction, or a student loan deduction that isn’t on the payslip.";
     if (!knowsCode || typeof pension !== 'number' || !Number.isFinite(pension))
-        return `<div class="check-actual-line check-near">Your payslip pays ${gap} Check ${lookFurther}</div>`;
+        return `<div class="check-actual-line check-near">Your payslip pays ${gap} Check ${LOOK_FURTHER}</div>`;
     const code = plainCode ? `tax code <strong>${shownCode}</strong>` : 'the tax code in Your Settings';
-    const pensionUsed = pension > 0 ? `a pension of <strong>${fmt(pension)}</strong>` : '<strong>no pension</strong>';
+    const { ask, ifRight } = settingsFirst(code, pension, used.pensionProven === true);
     if (ytdFrom)
-        return `<div class="check-actual-line check-near">Your payslip pays ${gap} Check two settings first: this estimate uses ${code} and ${pensionUsed}. Compare them with the Tax Code and the "Smart RPS CR Scheme" line on your payslip, and correct them in Your Settings. It also counts your Year to Date figures as copied from your <strong>${ytdFrom}</strong> payslip — if they came from a later one, choose that payslip in the Year to Date Figures card. If all of that matches, check ${lookFurther}</div>`;
-    return `<div class="check-actual-line check-near">Your payslip pays ${gap} Check two settings first: this estimate uses ${code} and ${pensionUsed}. Compare them with the Tax Code and the "Smart RPS CR Scheme" line on your payslip, and correct them in Your Settings. If they match, check ${lookFurther}</div>`;
+        return `<div class="check-actual-line check-near">Your payslip pays ${gap} ${ask} It also counts your Year to Date figures as copied from your <strong>${ytdFrom}</strong> payslip — if they came from a later one, choose that payslip in the Year to Date Figures card. If all of that matches, check ${LOOK_FURTHER}</div>`;
+    return `<div class="check-actual-line check-near">Your payslip pays ${gap} ${ask} ${ifRight}, check ${LOOK_FURTHER}</div>`;
 }
 
 /**

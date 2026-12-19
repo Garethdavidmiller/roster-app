@@ -90,3 +90,61 @@ for (const { name, id, open, guideTitle } of [
         expect(reachable, 'nothing to Tab to in a header that is not drawn').toEqual([]);
     });
 }
+
+// THE PAYSLIP CHECK'S VERDICT IS SPOKEN ON `change`, NEVER PER KEYSTROKE (Pay evolution plan, Release 7; review 2's finding
+// 4). The verdict under "Check against your payslip" is repainted on every calculate() run — every keystroke in any box —
+// so as a live region it re-announced on each of them, mid-figure ("…£2,722.16 more…", "…£2,443.16 less…"). It is no
+// longer one: an off-screen region speaks the verdict once the member COMMITS a figure (the box's `change`), and stays
+// silent while anything else repaints it. Read off the region's own writes, which is what a screen reader is handed.
+test('a screen reader hears the payslip check\'s verdict once a figure is committed, not on every keystroke', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-19T09:00:00Z'));   // the 18 Dec payslip is in hand
+    await seedSession(page, 'G. Miller');
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); });
+    await page.goto('/paycalc.html?payday=2026-12-18');
+    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+    const verdict = page.locator('#actualVerdict'), spoken = page.locator('#actualVerdictSpoken');
+    await expect(page.locator('#checkActualWrap'), 'premise: the payslip is in hand').toBeVisible();
+    expect(await verdict.evaluate(el => el.closest('[aria-live]')?.id ?? null), 'the verdict is not inside any live region').toBeNull();
+    await expect(spoken).toHaveAttribute('aria-live', 'polite');
+    await expect(spoken).toHaveAttribute('role', 'status');
+    // Every non-empty thing the region is given, in order.
+    await spoken.evaluate(el => {
+        /** @type {any} */ (window).__said = [];
+        new MutationObserver(() => { const t = (el.textContent ?? '').trim(); if (t) /** @type {any} */ (window).__said.push(t); })
+            .observe(el, { childList: true, subtree: true, characterData: true });
+    });
+    const said = () => page.evaluate(() => /** @type {string[]} */ (/** @type {any} */ (window).__said));
+
+    // Four keystrokes: four verdicts painted, nothing spoken.
+    const box = page.locator('#actualNetInput');
+    await box.click();
+    const painted = [];
+    for (const key of ['2', '8', '0', '0']) {
+        await box.press(key);
+        painted.push(await verdict.textContent());
+    }
+    expect(new Set(painted).size, 'premise: each keystroke repainted the verdict').toBeGreaterThan(1);
+    await page.waitForTimeout(150);
+    expect(await said(), 'nothing is spoken while the figure is typed').toEqual([]);
+
+    // Leaving the box commits it: the verdict on screen is spoken, once, without its glyph read as a word.
+    await box.press('Tab');
+    const words = (/** @type {string} */ (await verdict.textContent())).trim();
+    await expect.poll(said).toEqual([words]);
+    expect(words, 'premise: a big gap, so a sentence to hear').toMatch(/^Your payslip pays £[\d,.]+ less than this estimate\./);
+
+    // Another box's keystrokes repaint the verdict too — still silent — and its `change` speaks it again.
+    await page.locator('#actualMoreBtn').click();
+    const pensionBox = page.locator('#actualPensionInput');
+    await pensionBox.pressSequentially('12');
+    await page.waitForTimeout(150);
+    expect((await said()).length, 'typing in another line of the check speaks nothing').toBe(1);
+    await pensionBox.press('Tab');
+    await expect.poll(async () => (await said()).length).toBe(2);
+    // Anything else that re-runs the calculation — an hours box — repaints the verdict and leaves the region alone.
+    const before = await verdict.textContent();
+    await page.locator('#rdwH').fill('4');
+    await expect(verdict, 'premise: the verdict was repainted').not.toHaveText(/** @type {string} */ (before));
+    await page.waitForTimeout(150);
+    expect((await said()).length, 'a recalculation elsewhere is not announced').toBe(2);
+});
