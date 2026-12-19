@@ -2796,8 +2796,12 @@ test.describe('trains — Next out, and the page as the timetable', () => {
         expect(six, 'premise: six trains').toHaveLength(6);
         await expect.poll(() => rows(page)).toEqual(six);
         await expect(page.locator('#trNext .tr-next-row').first().locator('.tr-next-in')).toHaveText('in 2 min');
+        const arrow = () => page.locator('#trNextMore').evaluate(b => getComputedStyle(b, '::after').transform);
+        expect(await arrow(), 'folded, the ▾ points down').toBe('none');
         await page.locator('#trNextMore').click();
         await expect(page.locator('#trNextMore')).toHaveAttribute('aria-expanded', 'true');
+        // Open, it turns over, as every fold on the page does: "Show fewer ▾" pointed the way the list had gone (polish pass 1).
+        await expect.poll(arrow).toMatch(/^matrix\(-1, /);
         await expect.poll(() => rows(page)).toEqual(await expected('2026-12-14T17:31:00Z', 12));
         // Choosing a train opens every stop with its time.
         await page.locator('#trNext .tr-next-row summary').nth(1).click();

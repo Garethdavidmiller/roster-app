@@ -403,7 +403,10 @@ text stays its label alone. */
     touch-action: manipulation;
     transition: border-color var(--dur-med), color var(--dur-med);
 }
-.tr-more::after { content: '▾'; font-size: var(--type-micro); }
+.tr-more::after { content: '▾'; display: inline-block; font-size: var(--type-micro); transition: transform var(--dur-base) var(--ease-standard); }
+/* Next out's Show more is a fold: open, its ▾ turns over, as every other fold on the page does (shared.css →
+   `.disclosure-arrow`). "Show fewer ▾" pointed the way the list had just gone (polish pass 1, 19 Dec 2026). */
+.tr-more[aria-expanded="true"]::after { transform: rotate(180deg); }
 /* The two that ACT rather than reveal — "Change station" and the grid's "Show every station" — are
 a small outlined pill: white, a hairline, badge type, a press. */
 .tr-change-station, .tr-grid-focus .tr-more {
@@ -816,7 +819,7 @@ size or colour here would win over shared.css at equal specificity (until v24.93
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .tr-tab, .tr-pick, .tr-more, .tr-route, .tr-route-sum::after, .tr-jr-stops > summary::after { transition: none; }
+    .tr-tab, .tr-pick, .tr-more, .tr-more::after, .tr-route, .tr-route-sum::after, .tr-jr-stops > summary::after { transition: none; }
 }
 
 @media print {
