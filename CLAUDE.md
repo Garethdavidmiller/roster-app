@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-*Last updated: December 2026 — v29.90 · Updated every 0.10 version*
+*Last updated: December 2026 — v30.00 · Updated every 0.10 version*
 
 # Claude Code Instructions — MYB Roster App
 
@@ -11,7 +11,7 @@
 | GitHub repository | `Garethdavidmiller/roster-app` |
 | Firebase project ID | `myb-roster` |
 | Firebase project region | `europe-west2` (London) |
-| Documentation milestone | `29.90` — the 0.10 checkpoint these docs are written against, and **deliberately NOT the current version**, which only `APP_VERSION` in `roster-data.js` states. The stamp in every stamped doc (this file, OPERATIONS_REFERENCE, KNOWN_LIMITATIONS, ROADMAP) is held to the latest milestone by `sw-asset-check.test.mjs` and `githooks/pre-commit`, so a bump crossing a 0.10 line fails until each is reviewed and re-stamped. |
+| Documentation milestone | `30.00` — the 0.10 checkpoint these docs are written against, and **deliberately NOT the current version**, which only `APP_VERSION` in `roster-data.js` states. The stamp in every stamped doc (this file, OPERATIONS_REFERENCE, KNOWN_LIMITATIONS, ROADMAP) is held to the latest milestone by `sw-asset-check.test.mjs` and `githooks/pre-commit`, so a bump crossing a 0.10 line fails until each is reviewed and re-stamped. |
 | Hosted URL | Deployed to Firebase Hosting via GitHub Actions on push to `main` |
 | Staff-facing URL | `https://myb-roster.web.app` — canonical, the **install target and the only address that takes notifications** (the mirror unsubscribes itself: `.claude/rules/notifications.md`). The GitHub Pages mirror `https://garethdavidmiller.github.io/roster-app/` (**note the `/roster-app/` path**) **closed after 17 December 2026**: every device there is sent to `moved.html` (`mirror-gate.js`), but Pages still publishes every committed file (the Pay Calculator's `?keep=pay` way through, the New link PDFs) with **no redirects and no HTTP headers** — which is why every page carries a `<meta>` CSP. ARCHITECTURE.md EXC-006. |
 | Cloud Function URLs | Base `https://europe-west2-myb-roster.cloudfunctions.net/` + the endpoint name. Each endpoint's header holds its rules; the two that are easy to get wrong are marked: |
@@ -44,8 +44,6 @@ nothing on screen names the cause. The allowlist must include `myb-roster.fireba
 domain means updating the allowlist **and `ADMIN_FUNCTION_ORIGINS` in `functions/index.js`** in the same
 change — KNOWN_LIMITATIONS.md task #1.
 
----
-
 ## Deployment health check — do this occasionally (and in every review)
 
 > **⚠️ The installed PWA hides live-site breakage.** An installed phone launches, and even updates,
@@ -65,11 +63,9 @@ symptom table: KNOWN_LIMITATIONS.md → "The installed PWA masks live-site break
 that deploys, run `npm run test:live` once Deploy Firebase Hosting and the mirror's deploy have
 FINISHED** — not at the merge, which reads the previous release (README.md → "The test lanes").
 
----
-
 ## Version bumping (MANDATORY on every change)
 
-**Every change a user can see or experience is bumped, with `npm run bump <version>` — never by
+**Every change a user can see or experience is bumped, with `npm run bump next` — never by
 hand.** That means logic, data, UI text, CSS, security rules, HTTP headers, the manifest and
 service-worker caching. Pure `.md` edits, tests, CI and dev scripts do not bump. **A comment-only change to a served file does** — any `.js`, `.css` or `.html` the app serves,
 or anything under `functions/` — because CI's `version` job (`e2e.yml`) cannot tell a comment from
@@ -79,10 +75,11 @@ commit`, ask: did this touch anything a user can see or experience?**
 The rules; the incident behind each is DECISIONS.md → "Version bumping and merging — the incidents
 behind the rules".
 
-- **Bump against `main`, NOT the branch you started from** — re-check main's `APP_VERSION` just before
-  merging. Two branches on one number ship one service worker, and no device updates;
-  `npm run bump` and CI each refuse a number another branch holds. Mid-merge, it settles a
-  version-only conflict.
+- **Bump LAST, with `npm run bump next`** — as the final commit before the PR, not when work starts:
+  a number held for hours is the one another session outruns. `next` reads every branch and takes the
+  first free number above main; when CI or the bump refuses yours, `npm run bump next` again is the
+  whole fix. Two branches on one number ship one service worker, and no device updates. Mid-merge,
+  it settles a version-only conflict.
 - **A gap in the version space is the rule working** — never reuse a number to close it up.
 - **The increment is exactly 0.01 per change — never 0.10**, and never a value ≤ `main`'s: the version
   names the SW cache. The "every 0.10" rule below is only when to re-stamp docs.
@@ -106,8 +103,6 @@ runs `npm run generate:copies`, THE one generator (`docs/FILE_INDEX.md`'s rows a
 its copies; an export line is never written by hand), and commits what it writes. `githooks/pre-commit`
 enforces it on the commit as staged, and also blocks a stale doc stamp and runs ESLint on staged JS.
 
----
-
 ## How to work with the owner
 
 Gareth built this app through extended Claude.ai collaboration. He has strong operational knowledge and is actively learning software development. Every session is both development and teaching.
@@ -119,8 +114,6 @@ Gareth built this app through extended Claude.ai collaboration. He has strong op
 - **Never assume prior knowledge** of cloud services, auth patterns, or backend concepts
 - **UK English** — British spelling, 3 November 2026 dates, 24-hour times: in all app copy and every message to the owner (owner, 3 Nov 2026; `staff-wording-parity.test.mjs`)
 
----
-
 ## Compact instructions
 
 When compacting, always preserve:
@@ -129,8 +122,6 @@ When compacting, always preserve:
 - The current version number being worked on
 - Any decisions made about architecture or approach
 - The branch name
-
----
 
 ## Area rules — what loads only when you open an area's files
 
@@ -156,8 +147,6 @@ discussion" decisions that bind only that area. A decision that binds more than 
 | `staff-copy.md` | the owner's standard for words that teach, and the reasons behind the wording conventions below | every page's HTML · `*-words.js` · `*-tips.js` · `*-render.js` · the notices |
 
 **Any UI change — a screen, pop-up, control or style: read `design/satin/SATIN_DESIGN_LANGUAGE.md` §0 BEFORE building** (the token, class and helper for each role; the component to reuse; worked examples) **and finish with its §0.4 definition of done** (screenshots against the nearest example). Its rules live there alone.
-
----
 
 ## Feature contracts — read one BEFORE changing a feature
 
@@ -202,8 +191,6 @@ regression somewhere the author was not looking.
 | `CONFIG.ADMIN_NAMES` / `MANAGER_NAMES` / `LINKS_DESIGNERS` / `FIRST_PAYDAY` / `PAYDAY_INTERVAL_DAYS`, or any `teamMembers` row | the SERVER's copy, and the rules' `otherStaffNames()` — run `npm run generate:copies` in the same commit | `generated-copies.test.mjs` · `sw-asset-check.test.mjs` |
 | a Firebase SDK bump (`package.json`'s exact `firebase`, its one pin) | `firebase-client.js`'s URLs, `FIREBASE_SDK_VERSION` and every page's SDK preloads — `npm run generate:copies` writes them | `generated-copies.test.mjs` |
 | the VAPID key | `functions/index.js` **and** `notif.js` — a mismatch is silent AND permanent | `sw-asset-check.test.mjs` |
-
----
 
 ## Current file structure
 
@@ -255,13 +242,9 @@ and **a cached file is never re-fetched**, so a change reaches devices only thro
 roster DATA is always live from Firestore. The lifecycle and its do-not-revert decisions:
 `.claude/rules/pwa.md`.
 
----
-
 ## Brand colours — Chiltern Railways
 
 Full hex table and "never hardcode" rule: see `.claude/rules/css-tokens.md` → Brand colours.
-
----
 
 ## Architecture decisions — never change without discussion
 
@@ -294,24 +277,12 @@ These bind more than one area. A decision that binds only one area is in that ar
 | Huddle notification → `#huddle` hash pattern | The documents' viewers open **only** via their hash (`#huddle`, `#circular`, `#newsletter`). `.claude/rules/calendar.md` → "The document viewers open by hash". |
 | `initErrorReporter()` call pattern | It writes `clientErrors`, so it needs an auth context. **Never call it bare** — every write is silently rejected and the error log looks HEALTHY because it is broken. The three canonical call sites: the header of **`error-reporter.js`**; AUTH_AND_SESSIONS.md 13. |
 
----
-
 ## One-time notice pattern
 
 **Invoke `/new-notice` to add, re-post or retire a notice** — the skill holds the template, the rules,
 the lessons and **the current-notices table**. A notice is for signed-in members only, opens through
 `openNoticeIfClear`, and goes INERT the moment `isNoticeExpired` fires. **Monthly cleanup:** on the 1st,
 remove every notice 180 days past Posted by the skill's checklist, and bump the version.
-
----
-
-## Payday calculator — integrated
-
-Paydays and cut-offs come from `getPaydaysAndCutoffs` / `isPayday` / `isCutoffDate` (`roster-data.js`)
-and draw as 💷 / ✂️ on the Calendar; the rest is `docs/PAYCALC_REFERENCE.md` → "Paydays, cut-offs and
-the roster-assist".
-
----
 
 ## Shift types
 
@@ -329,8 +300,6 @@ the roster-assist".
 **Classification:** Early 04:00–10:59 · Late 11:00–20:59 · Night 21:00–03:59
 
 **`isWorkedShift`:** false for RD, OFF, SPARE, AL, SICK. True for everything else including RDW.
-
----
 
 ## Roster data structure
 
@@ -393,8 +362,6 @@ Every collection's fields, meanings, access summary and retention: **`docs/DATA_
 - **No `alert()`** — `console.error()` for developer errors. No visible error text for recoverable failures.
 - **Code quality** — pure functions where possible, JSDoc on all functions, meaningful variable names, error handling on all async operations.
 
----
-
 ## Known issues & deferred work
 
 Active constraints and deferred fixes: **`KNOWN_LIMITATIONS.md`**. Future capabilities: **`ROADMAP.md`**.
@@ -422,13 +389,9 @@ Disclosure may hide the fourth, never the first. In full: **`.claude/rules/staff
 
 Daily Huddle PDF/DOCX → Power Automate → `ingestHuddle` → Firebase Storage + Firestore `huddles` + a push notification: **see `OPERATIONS_REFERENCE.md`**. **Every Web Push payload follows `.claude/rules/notifications.md`** — the feature's own emoji first, "Latest X" for documents, a calm tone, the monochrome badge, and the single `buildPushPayload` builder. Never hand-write a payload literal.
 
----
-
 ## Weekly Roster Upload
 
 Admin uploads PDF → `parseRosterPDF` (`MODEL_REQUEST` in `functions/roster-prompt.js`) → review UI → Firestore, for every grade's roster. **`source: 'roster_import'`** on every roster-upload override (`computeCellStates()` reads it). **Read `.claude/rules/roster-import.md` before changing anything in the import** — every rule in it is there because a week was written onto the wrong days, or nearly was. The request/response format: `OPERATIONS_REFERENCE.md`.
-
----
 
 ## Firebase Auth
 
@@ -454,8 +417,6 @@ contract is `docs/AUTH_AND_SESSIONS.md`; the working notes are `.claude/rules/se
 
 Email/password convention: **see `OPERATIONS_REFERENCE.md`**.
 
----
-
 ## Pay calculator
 
 Manual-entry: staff enter hours, and the calculator computes tax, NI, pension and take-home. **The
@@ -463,7 +424,9 @@ rates, allowances and pension defaults live in `docs/PAYCALC_REFERENCE.md` alone
 `paycalc-calc.js`) — never restate them. The pay-maths regression net is real payslips kept OUT of the
 repo: paycalc.md → Example payslips.
 
----
+**Paydays and cut-offs** come from `getPaydaysAndCutoffs` / `isPayday` / `isCutoffDate` (`roster-data.js`)
+and draw as 💷 / ✂️ on the Calendar; the rest is `docs/PAYCALC_REFERENCE.md` → "Paydays, cut-offs and
+the roster-assist".
 
 ## Guide pages
 

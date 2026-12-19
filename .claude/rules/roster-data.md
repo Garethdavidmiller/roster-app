@@ -26,7 +26,7 @@ Always invoke `/new-starter` — it has the full checklist, including:
 
 ## APP_VERSION
 
-`APP_VERSION` here is the **primary source**. `npm run bump <version>` updates it and the service-worker.js cache const — the two runtime locations. Do not edit either by hand.
+`APP_VERSION` here is the **primary source**. `npm run bump next` updates it and the service-worker.js cache const — the two runtime locations. Do not edit either by hand.
 
 ## Member fields, `rosterChanges` and the cycles
 

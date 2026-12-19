@@ -345,11 +345,11 @@ test('a sheet served as several files is linked whole, in order and one after an
     assert.deepEqual(problems, []);
     // Guard the guard: a reordered, a missing and a separated part are each seen.
     const [a, b, c] = STYLESHEET_PARTS['shared.css'];
-    const whole = [...STYLESHEET_PARTS['shared.css'], 'link-designer.css'];   // a page sheet served as one file (trains.css was, until its Satin part)
+    const whole = [...STYLESHEET_PARTS['shared.css'], 'newlink.css'];   // a page sheet served as one file (link-designer.css was, until 19 Dec 2026)
     assert.deepEqual(splitSheetProblems(whole), []);
     assert.equal(splitSheetProblems([a, c, b, ...whole.slice(3)]).length, 1, 'a reordered part passed');
     assert.equal(splitSheetProblems(whole.filter(f => f !== c)).length, 1, 'a missing part passed');
-    assert.equal(splitSheetProblems([...whole.slice(0, 2), 'link-designer.css', ...whole.slice(2, -1)]).length, 1, 'a separated part passed');
+    assert.equal(splitSheetProblems([...whole.slice(0, 2), 'newlink.css', ...whole.slice(2, -1)]).length, 1, 'a separated part passed');
 });
 
 test('every app page boots through a shim rather than an inline module', () => {

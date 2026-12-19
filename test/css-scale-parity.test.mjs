@@ -26,7 +26,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { APP_PAGES, appStylesheetFiles } from '../scripts/app-pages.mjs';
+import { APP_PAGES, appStylesheetFiles, STYLESHEET_PARTS } from '../scripts/app-pages.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -195,16 +195,20 @@ test('no text-entry field is under 16px without a coarse-pointer override', () =
         // `}` match ends it at the FIRST inner close and every selector after that is invisible —
         // which is how the first cut of this test reported `.gen-input` as an offender when
         // link-designer.css raises it correctly eleven lines in.
+        // A sheet served as PARTS is one cascade (STYLESHEET_PARTS, loaded in order), so an override in this
+        // part or any LATER one is below the rule it beats (the Link Designer's split, 19 Dec 2026).
+        const parts = Object.values(STYLESHEET_PARTS).find(p => p.includes(file)) ?? [file];
+        const below = stripComments(parts.slice(parts.indexOf(file)).map(read).join('\n'));
         const coarse = new Set();
-        for (const open of [...css.matchAll(/@media[^{]*pointer:\s*coarse[^{]*\{/g)]) {
+        for (const open of [...below.matchAll(/@media[^{]*pointer:\s*coarse[^{]*\{/g)]) {
             let depth = 1, i = /** @type {number} */ (open.index) + open[0].length;
             const from = i;
-            while (i < css.length && depth > 0) {
-                if (css[i] === '{') depth++;
-                else if (css[i] === '}') depth--;
+            while (i < below.length && depth > 0) {
+                if (below[i] === '{') depth++;
+                else if (below[i] === '}') depth--;
                 i++;
             }
-            for (const r of css.slice(from, i - 1).matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+            for (const r of below.slice(from, i - 1).matchAll(/([^{}]+)\{([^}]*)\}/g)) {
                 if (/font-size/.test(r[2])) for (const sel of r[1].split(',')) coarse.add(sel.trim());
             }
         }
@@ -429,7 +433,7 @@ const GREY_CHIPS = /** @type {const} */ ([
     ['shared-cards.css', '.card-year-chip', 'standard'],
     ['trains.css', '.tr-jr-sched', 'quiet'],
     ['link-designer.css', '.sum-chip', 'quiet'],
-    ['link-designer.css', '.design-chip', 'quiet'],
+    ['link-designer-tools.css', '.design-chip', 'quiet'],
 ]);
 const GREY_TIER = {
     standard: { background: 'var(--bg-faint)', color: 'var(--primary-blue)' },

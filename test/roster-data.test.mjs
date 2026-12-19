@@ -223,12 +223,6 @@ test('getALEntitlement: a Dispatcher\u2019s bank holidays WORKED add nothing —
     assert.equal(entitlementFor({ ...member, lieuDays: { 2026: 1 } }, 2027, []), 22, 'for its own year only');
 });
 
-test('getALEntitlement: all CEAs incl. fixed-line get the standard 32 — no fixed premium', () => {
-    // Invented people, as every leave figure in this file is: the GitHub Pages mirror serves the test
-    // files, so a real roster name beside an allowance would publish it (payroll-anonymity.test.mjs).
-    assert.equal(getALEntitlement({ name: 'F. Fixedline', role: 'CEA', rosterType: 'fixed', currentWeek: 1 }), 32);
-    assert.equal(getALEntitlement({ name: 'T. Trainee', role: 'CEA', rosterType: 'fixed', currentWeek: 3 }), 32);
-});
 
 test('getALEntitlement: every CEA on a fixed line in the REAL roster gets the plain contract figure', () => {
     // Drives the shipped data, selected by shape rather than by name. A fixed-line CEA's joining year

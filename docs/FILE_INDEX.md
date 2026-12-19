@@ -514,7 +514,8 @@ roster-app/
 ├── pdf-viewer.js           ← the in-app PDF viewer (`#pdfViewer`, newlink.html), drawing with PDF.js; why it exists is pdf-viewer-core.js's header. See also newlink.spec.js.
 ├── pdf-viewer-core.js      ← the PDF viewer's pure rules, including never offering to open a file inside an installed app's scope, and what a phone too old for PDF.js is told
 ├── link-designer.html              ← the link design workspace (visible to `CONFIG.LINKS_DESIGNERS` only)
-├── link-designer.css               ← CSS for link-designer.html
+├── link-designer.css               ← CSS for link-designer.html, part 1 of 5: the frame, the summary bar, coverage
+├── link-designer-grid.css / link-designer-tools.css / link-designer-panels.css / link-designer-satin.css ← the rest of link-designer.css, linked after it in this order (split 19 Dec 2026)
 ├── link-designer-app.js            ← coordinator for link-designer.html: the working copy and `dirty`, the save conversation and the wiring; no Firestore I/O of its own. Body is `init()`, run by link-designer-boot.js. See also coordinator-ratchet.test.mjs.
 ├── link-designer-boot.js           ← bootstrap for link-designer.html: paused, the card alone; live, the workspace by dynamic import
 ├── link-designer-design-library.js ← the design library's panels: import and the Recently deleted bin. Its header. See also link-designer-design-library.test.mjs.
@@ -875,9 +876,10 @@ roster-app/
 │   ├── admin-al-week-save.test.mjs ← a week-grid save's annual leave
 │   ├── card-header-parity.test.mjs ← the card-header conventions
 │   ├── page-identity-parity.test.mjs ← page colour through `--page-accent`
-│   ├── coordinator-ratchet.test.mjs ← **coordinators coordinate; domain modules decide** — a size RATCHET; each cap's history is in docs/archive/COORDINATOR_RATCHET.md
+│   ├── coordinator-ratchet.test.mjs ← **coordinators coordinate; domain modules decide** — a size RATCHET; each cap's history is in git (`git show efaaad32e:docs/archive/COORDINATOR_RATCHET.md`)
 │   ├── any-ratchet.test.mjs ← a served script may not hold more `{any}` (or checker opt-outs) than it does today — a RATCHET, not a ban, and why
 │   ├── stylesheet-ratchet.test.mjs ← the stylesheet size ratchet
+│   ├── test-size-ratchet.test.mjs ← the test-suite size ratchet: `test/` and `e2e/` may not quietly grow; a raise is argued beside its figure
 │   ├── doc-size-ratchet.test.mjs ← every document's size ceiling in characters, so a document cannot quietly grow
 │   ├── update-ratchets.test.mjs ← `scripts/update-ratchets.mjs`, run on a scratch tree: it lowers, never raises, keeps every comment
 │   ├── public-data-classification.test.mjs ← **`roster-data.js` is served to anyone who asks**: every field needs a classification
@@ -1086,7 +1088,7 @@ roster-app/
 ├── scripts/
 │   ├── app-pages.mjs             ← THE ONE LIST OF THE APP'S PAGES for the tests and tools; page-contract-parity.test.mjs checks the app's own lists against it
 │   ├── run-tests.mjs             ← every `node --test` script runs through this, because a `describe` that throws while being built **exits 0**
-│   ├── bump-version.mjs          ← `npm run bump <version>` — writes `APP_VERSION` in both runtime locations, refusing a number another branch holds; mid-merge, resolves a conflict on the version alone (`version-conflict.mjs`)
+│   ├── bump-version.mjs          ← `npm run bump next` (or `<version>`) — takes the next number no branch holds and writes `APP_VERSION` in both runtime locations, refusing a number another branch holds; mid-merge, resolves a conflict on the version alone (`version-conflict.mjs`)
 │   ├── version-claims.mjs        ← the rule the bump uses: which numbers other branches hold, and the next free one (pure)
 │   ├── version-conflict.mjs      ← the rule the bump uses mid-merge: resolve a conflict block only where the version or generated lines alone differ (pure)
 │   ├── generate-copies.mjs         ← `npm run generate:copies`, THE one generator: every fact kept in two files, from where it is edited (its header lists them)
@@ -1097,7 +1099,7 @@ roster-app/
 │   ├── generate-sri.mjs            ← after a Mammoth move: the CDN build's SRI hash (`--apply` patches huddle.js)
 │   ├── classic-scripts.mjs / doc-stamps.mjs ← the classic page scripts, read from the pages; THE stamped documents and their 0.10 check
 │   ├── module-exports.mjs          ← what each module exports, read from its code, and the format of this file's generated export list
-│   ├── update-ratchets.mjs       ← `npm run ratchets:update` — lowers the four ratchet tests' figures in place; never raises one
+│   ├── update-ratchets.mjs       ← `npm run ratchets:update` — lowers the five ratchet tests' figures in place; never raises one
 │   ├── ratchet-rules.mjs         ← how those ratchets measure a file and round a figure, shared by the tests and that tool
 │   ├── complexity-caps.mjs       ← how tangled one served function may be: a ceiling, and the files already past it held to their worst (read by eslint.config.js)
 │   ├── check-complexity-caps.mjs ← run by `npm run lint`: each complexity cap is its file's worst function today, so a simpler function gives its room back

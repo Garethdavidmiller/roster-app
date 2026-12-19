@@ -60,7 +60,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
+import { GUIDE_PAGES, STYLESHEET_PARTS } from '../scripts/app-pages.mjs';
+
+/** The whole sheet a file is part of, stripped (a sheet served as PARTS is one cascade, so a rule's [hidden]
+ *  companion may sit in another part of it — the Link Designer's split, 19 Dec 2026). @param {string} file */
+const wholeSheetOf = (file) => stripCss((Object.values(STYLESHEET_PARTS).find(p => p.includes(file)) ?? [file])
+    .map(f => read(`./${f}`)).join('\n'));
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -237,7 +242,7 @@ test('a JS-hidden element with a display rule also has its [hidden] companion', 
         for (const sel of sels) {
             for (const { file, css } of sheets) {
                 if (!setsDisplay(css, sel)) continue;
-                if (hasHiddenCompanion(css, sel)) continue;
+                if (hasHiddenCompanion(wholeSheetOf(file), sel)) continue;
                 broken.push(`#${id} (hidden by ${[...files].join(', ')}): "${sel}" gets a display rule in `
                     + `${file} with no ${sel}[hidden] companion — it will render in full while the code `
                     + 'believes it is hidden');
@@ -256,7 +261,7 @@ test('a markup-hidden element with a display rule also has its [hidden] companio
         for (const sel of hiddenSelectors(html)) {
             for (const { file, css } of sheets) {
                 if (!setsDisplay(css, sel)) continue;
-                if (hasHiddenCompanion(css, sel)) continue;
+                if (hasHiddenCompanion(wholeSheetOf(file), sel)) continue;
                 broken.push(`${page}: "${sel}" gets a display rule in ${file} with no ${sel}[hidden] companion `
                     + '— the element will render in full while the code believes it is hidden');
             }

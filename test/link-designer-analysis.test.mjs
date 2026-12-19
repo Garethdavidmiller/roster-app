@@ -161,6 +161,9 @@ test('an unfilled (all-rest) line is reported by the checks panel', () => {
 // that keeps the visual suite opt-in.
 // ─────────────────────────────────────────────────────────────────────────────
 import { readFileSync } from 'node:fs';
+import { sheetFiles } from '../scripts/app-pages.mjs';
+/** The Link Designer's whole stylesheet: its five parts, in cascade order (STYLESHEET_PARTS, split 19 Dec 2026). */
+const linkDesignerCss = () => sheetFiles('link-designer.css').map(f => readFileSync(new URL('./' + f, REPO_ROOT_URL), 'utf8')).join('\n');
 
 /**
  * The class-name families this panel is allowed to emit. A PREFIX list, not a class list — and it is
@@ -207,7 +210,7 @@ function emittedClasses(js) {
 
 test('every class the panel emits is defined in link-designer.css', () => {
     const js  = readFileSync(new URL('./link-designer-analysis.js', REPO_ROOT_URL), 'utf8');
-    const css = readFileSync(new URL('./link-designer.css', REPO_ROOT_URL), 'utf8');
+    const css = linkDesignerCss();
 
     const used = new Set(
         [...emittedClasses(js).all].filter(c => CLASS_PREFIXES.some(p => c.startsWith(p))),
@@ -586,7 +589,7 @@ test('no fatigue code is wider than the fixed code column can hold', () => {
 
     // …and the width must actually be FIXED. `min-width` looks equivalent and is the thing that was
     // wrong, so assert the declaration rather than trusting the comment above it.
-    const css = readFileSync(new URL('./link-designer.css', REPO_ROOT_URL), 'utf8');
+    const css = linkDesignerCss();
     const rule = css.slice(css.indexOf('.check-code {'), css.indexOf('}', css.indexOf('.check-code {')));
     assert.match(rule, /\bwidth:\s*52px/, '.check-code must set a fixed width');
     assert.doesNotMatch(rule, /min-width/,

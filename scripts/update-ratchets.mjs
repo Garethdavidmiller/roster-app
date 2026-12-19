@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // @ts-check
 /**
- * update-ratchets.mjs — `npm run ratchets:update` — lowers the four ratchet tests' figures to what each
+ * update-ratchets.mjs — `npm run ratchets:update` — lowers the five ratchet tests' figures to what each
  * test's own rule allows, and NEVER raises one.
  *
  * ── WHAT IT WRITES ─────────────────────────────────────────────────────────────────────────────
@@ -20,7 +20,7 @@
  *                                            its cap by the rule, as the test asks; a gone one's is deleted.
  *
  * How a file is measured, which files each test covers and each rounding rule come from
- * scripts/ratchet-rules.mjs, which the four tests import too — so this and they cannot disagree.
+ * scripts/ratchet-rules.mjs, which the five tests import too — so this and they cannot disagree.
  *
  * ── WHAT IT REFUSES ────────────────────────────────────────────────────────────────────────────
  *
@@ -49,6 +49,7 @@ import { resolve } from 'node:path';
 import {
     REPO_ROOT_URL, readRepoFile, countLines, LARGE_THRESHOLD, lineCapFor, coordinatorModules, stylesheets,
     servedScripts, countAny, countOptOuts, countChars, docCapFor, docCapTooGenerous, cappedDocuments,
+    TEST_SUITES, suiteLines, suiteCapFor,
 } from './ratchet-rules.mjs';
 
 /**
@@ -85,7 +86,7 @@ export function readTable(lines, table) {
     return { open, close, entries };
 }
 
-// ── THE FOUR RULES ───────────────────────────────────────────────────────────────────────────────
+// ── THE RULES ───────────────────────────────────────────────────────────────────────────────
 
 /** Read a file the way the test does, or `null` when it is gone. @param {URL} root @param {string} f */
 const readOrNull = (root, f) => (existsSync(new URL(f, root)) ? readRepoFile(f, root) : null);
@@ -172,7 +173,29 @@ const docPlan = () => (entries, root) => {
     return plan;
 };
 
-/** The four tests' tables, and the rule each is held to. @type {Table[]} */
+/**
+ * The test-suite ratchet: a cap above `suiteCapFor(n)` comes down to it, a suite over its cap is refused,
+ * and the table holds exactly the suites `TEST_SUITES` names (a new one is added at its rule, a gone one removed).
+ * @returns {Table['plan']}
+ */
+const suitePlan = () => (entries, root) => {
+    /** @type {Plan} */ const plan = { changes: [], errors: [] };
+    const capped = new Set(entries.map(e => e.key));
+    for (const { key, value: cap } of entries) {
+        if (!(key in TEST_SUITES)) { plan.changes.push({ type: 'remove', key, why: 'it is no longer a test suite' }); continue; }
+        const n = suiteLines(key, root);
+        // THE NEVER-RAISE GUARD: over its figure, the entry is refused and left exactly as it is.
+        if (n > cap) { plan.errors.push(`${key} is ${n} lines, over its figure of ${cap}`); continue; }
+        const to = Math.min(cap, suiteCapFor(n));
+        if (to < cap) plan.changes.push({ type: 'lower', key, from: cap, to, measured: n });
+    }
+    for (const suite of Object.keys(TEST_SUITES)) {
+        if (!capped.has(suite)) { const n = suiteLines(suite, root); plan.changes.push({ type: 'add', key: suite, to: suiteCapFor(n), measured: n }); }
+    }
+    return plan;
+};
+
+/** The ratchet tests' tables, and the rule each is held to. @type {Table[]} */
 export const TABLES = [
     { test: 'test/coordinator-ratchet.test.mjs', table: 'CAPS', align: 'left', unit: 'lines',
         plan: linePlan(coordinatorModules, 'module') },
@@ -184,6 +207,8 @@ export const TABLES = [
         plan: exactPlan(countOptOuts, 'checker opt-outs') },
     { test: 'test/doc-size-ratchet.test.mjs', table: 'CAPS', align: 'right', unit: 'characters',
         plan: docPlan() },
+    { test: 'test/test-size-ratchet.test.mjs', table: 'CAPS', align: 'left', unit: 'lines',
+        plan: suitePlan() },
 ];
 
 // ── WRITING A TABLE ──────────────────────────────────────────────────────────────────────────────
