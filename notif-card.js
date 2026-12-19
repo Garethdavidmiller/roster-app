@@ -39,7 +39,7 @@
  */
 
 import { notifSupported, peekNotifState, getNotifState, enableNotifications, disableNotifications,
-    notifOffByChoice, isIOS, isStandalonePWA, onPagesMirror } from './notif.js';
+    notifOffByChoice, isIOS, isStandalonePWA } from './notif.js';
 import { notifCardWords, homeScreenLabel, punctuateKinds,
     STILL_ASKING_LINE, ENABLE_FAILED_LINE } from './notif-card-core.js';
 import { initCardCollapse } from './overlay.js';
@@ -90,7 +90,7 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
     /** The device facts the words need, besides the state. @returns {Omit<import('./notif-card-core.js').NotifDevice, 'state'>} */
     const device = () => ({
         supported: notifSupported(), offByChoice: notifOffByChoice(), ios: isIOS(),
-        android: /Android/i.test(navigator.userAgent), installed: isStandalonePWA(), onMirror: onPagesMirror(),
+        android: /Android/i.test(navigator.userAgent), installed: isStandalonePWA(),
         appLabel: homeScreenLabel(document),
     });
 
@@ -135,11 +135,7 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
         _disableBtn.textContent = 'Turn off notifications';
         _enableBtn.hidden  = words.button !== 'enable';
         _disableBtn.hidden = words.button !== 'disable';
-        if (words.link) {
-            // The Pages mirror's line ends in the main address, as a link (notif-card-core.js says why).
-            const a = Object.assign(document.createElement('a'), { href: words.link.href, textContent: words.link.text });
-            _statusMsg.replaceChildren(words.status, a, words.link.tail);
-        } else _statusMsg.textContent = words.status;
+        _statusMsg.textContent = words.status;
         const steps = words.steps;
         if (!steps) {
             _deniedMsg.replaceChildren();
@@ -158,7 +154,7 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
      * FOCUS STAYS ON THE CARD (owner, 26 Nov 2026). The button pressed is disabled while it works and then
      * hidden (Turn on gives way to Turn off), which drops focus to `<body>`. When focus has fallen there (and
      * only then: a member who has moved on keeps their place), it goes to whichever button the card now
-     * shows. A card with neither (blocked; the Pages mirror) leaves it; the status line, a live region, says
+     * shows. A card with neither (blocked) leaves it; the status line, a live region, says
      * what happened.
      */
     function keepFocus() {

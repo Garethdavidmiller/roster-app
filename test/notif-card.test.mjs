@@ -24,7 +24,7 @@ import assert from 'node:assert/strict';
 
 // ── notif.js, as the card sees it ────────────────────────────────────────────────────────────────
 const env = {
-    supported: true, ios: false, standalone: false, mirror: false, offByChoice: false,
+    supported: true, ios: false, standalone: false, offByChoice: false,
     /** what both reads answer @type {string} */ state: 'off-default',
     peeks: 0, gets: 0, enables: 0, subscribes: 0, disables: 0,
     /** when set, enableNotifications waits on this before answering @type {Promise<void>|null} */ enableHold: null,
@@ -35,7 +35,6 @@ mock.module('../notif.js', { namedExports: {
     notifSupported: () => env.supported,
     isIOS: () => env.ios,
     isStandalonePWA: () => env.standalone,
-    onPagesMirror: () => env.mirror,
     notifOffByChoice: () => env.offByChoice,
     peekNotifState: async () => { env.peeks++; return env.state; },
     getNotifState: async () => { env.gets++; return env.state; },
@@ -128,7 +127,7 @@ const shown = (/** @type {any} */ b) => b.hidden === false;
 
 /** @type {any[]} */ let kinds;
 beforeEach(() => {
-    Object.assign(env, { supported: true, ios: false, standalone: false, mirror: false, offByChoice: false, state: 'off-default',
+    Object.assign(env, { supported: true, ios: false, standalone: false, offByChoice: false, state: 'off-default',
         peeks: 0, gets: 0, enables: 0, subscribes: 0, disables: 0, enableHold: null, enableHangs: false });
     kinds = installDom();
 });
@@ -305,24 +304,6 @@ describe('after Turn on or Turn off, focus goes to the button the card now shows
         await els.notifEnableBtn.click();
         await settle();
         assert.equal(document.activeElement, elsewhere);
-    });
-});
-
-describe('on the Pages mirror', () => {
-    test('off: no button, and the main address is a link', async () => {
-        env.mirror = true;
-        await openCard();
-        assert.ok(!shown(els.notifEnableBtn) && !shown(els.notifDisableBtn), 'Turn on offered at the address that is closing');
-        assert.equal(els.notifStatusMsg.textContent, 'This is the app’s older address, which will close. Turn notifications on at myb-roster.web.app instead.');
-        const link = els.notifStatusMsg.children?.find((/** @type {any} */ n) => typeof n !== 'string');
-        assert.equal(link?.href, 'https://myb-roster.web.app/');
-        assert.deepEqual(lastReport(), ['n/a', 'Off', undefined]);
-    });
-    test('on: Turn off is still there', async () => {
-        Object.assign(env, { mirror: true, state: 'on' });
-        await openCard();
-        assert.ok(shown(els.notifDisableBtn));
-        assert.deepEqual(lastReport(), ['ok', '✓ On', undefined]);
     });
 });
 

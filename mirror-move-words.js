@@ -3,9 +3,9 @@
  * mirror-move-words.js — where the app lives now: the main address the GitHub Pages mirror sends a member to.
  *
  * All that is left of the mirror's desktop line ("This is the app’s older address, which will close"), retired on
- * 11 Dec 2026 when a computer at the mirror stopped opening the app at all (mirror-gate.js → moved.html; owner). A
- * phone there still opens the app, and the Settings card's notifications line still names this address
- * (notif-card-core.js re-exports it).
+ * 11 Dec 2026 when a computer at the mirror stopped opening the app at all (mirror-gate.js → moved.html; owner). Since
+ * 18 Dec 2026 no device there opens the app but for the Pay Calculator's way through, whose drawer bell still names
+ * this address (`MIRROR_OFF_LINE`, notif-card-core.js).
  *
  * Declared HERE, in a module with NO imports, because every sign-in page loads notif-card-core.js's words without
  * the rest of it: declared there it brought the Settings card's words onto every page. mirror-gate.js, a classic

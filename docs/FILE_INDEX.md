@@ -1347,7 +1347,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `newsletter-recency.js` — `NEWSLETTER_RECENT_DAYS` · `NEWSLETTER_LATEST_KEY` · `isRecentIssue` · `latestNewsletterDate` · `newsletterInMenu` · `recordLatestNewsletter` · `DOC_DATES_CHANGED` · `announceDocDates` · `noteNewsletterUploaded` · `checkLatestNewsletter`
 - `notice-archive.js` — `noticeDateInFull` · `isNoticeExpired` · `archiveNotice` · `reviseArchivedNotice` · `readArchivedNotices` · `READ_AGAIN_IDS` · `noticeReadsAgain` · `READ_AGAIN_PARAM` · `readAgainHref`
 - `notice-photo-viewer.js` — `initNoticePhotoViewer`
-- `notif-card-core.js` — `homeScreenLabel` · `punctuateKinds` · `STILL_ASKING_LINE` · `ENABLE_FAILED_LINE` · `MAIN_ADDRESS` · `MIRROR_OFF_LINE` · `notifCardWords`
+- `notif-card-core.js` — `homeScreenLabel` · `punctuateKinds` · `STILL_ASKING_LINE` · `ENABLE_FAILED_LINE` · `MIRROR_OFF_LINE` · `notifCardWords`
 - `notif-card.js` — `initNotificationsCard`
 - `notif.js` — `notifOffByChoice` · `isIOS` · `isStandalonePWA` · `onPagesMirror` · `notifSupported` · `getNotifState` · `peekNotifState` · `enableNotifications` · `disableNotifications` · `releaseDevicePush`
 - `number-utils.js` — `parseSmartFloat` · `parseSmartFloatOrNull`

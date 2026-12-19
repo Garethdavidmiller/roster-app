@@ -355,11 +355,11 @@ describe('the pay reminder is promised only to the grades it is sent to, everywh
         /** @type {string[]} */ const lines = [STILL_ASKING_LINE, ENABLE_FAILED_LINE, MIRROR_OFF_LINE];
         let pointsAtList = 0;
         for (const state of /** @type {const} */ (['on', 'off-default', 'off-lapsed', 'denied', 'unsupported']))
-            for (const offByChoice of [false, true]) for (const onMirror of [false, true]) for (const installed of [false, true])
+            for (const offByChoice of [false, true]) for (const installed of [false, true])
                 for (const [ios, android] of [[true, false], [false, true], [false, false]]) {
                     const w = /** @type {any} */ (notifCardWords({ supported: state !== 'unsupported', state, offByChoice, ios, android,
-                        installed, onMirror, appLabel: 'Home Label' }));
-                    const said = [w.status, w.steps?.text, w.steps?.lead, w.steps?.route, w.steps?.tail, w.link?.text, w.link?.tail]
+                        installed, appLabel: 'Home Label' }));
+                    const said = [w.status, w.steps?.text, w.steps?.lead, w.steps?.route, w.steps?.tail]
                         .filter(Boolean).join(' ');
                     lines.push(said);
                     if (/listed above/.test(said)) pointsAtList++;

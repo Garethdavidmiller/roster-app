@@ -97,7 +97,7 @@ const ANY_DOMAIN_EMAIL_TIP = { icon: '✉️', html: 'Type your <strong>whole wo
 
 /**
  * The tips for this reader. An Other Staff login types a whole address on any domain (`emailMayBeAnyDomain`,
- * roster-data.js), so their Work Email panel says so in place of the Chiltern line; everyone else gets CARD_TIPS.
+ * email-utils.js), so their Work Email panel says so in place of the Chiltern line; everyone else gets CARD_TIPS.
  * @param {{ anyDomainEmail: boolean }} reader
  * @returns {typeof CARD_TIPS}
  */

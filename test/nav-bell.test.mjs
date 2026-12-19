@@ -141,15 +141,13 @@ test('a turn-on that ends "off-lapsed" opens the info panel with the card\'s fai
 // ── AN OFF BELL ON THE PAGES MIRROR EXPLAINS; AN ON ONE STILL TURNS OFF (owner, 26 Nov 2026) ──────────────────
 // A subscription made at the GitHub Pages mirror belongs to an address that will close, and a member who also turns
 // them on at the main address gets every broadcast twice. The Settings card and the Calendar strip offered no Turn on
-// there; the bell did. Its OFF tap now opens the drawer's info panel with the card's own mirror line, and never asks
-// notif.js to subscribe — while an ON bell (a device subscribed there before v26.92) still turns them off.
-test('on the Pages mirror an OFF bell opens the info panel with the card\'s mirror line and never calls enable', async () => {
+// there; the bell did. Its OFF tap now opens the drawer's info panel with its mirror line, and never asks
+// notif.js to subscribe — while an ON bell (a device subscribed there before v26.92) still turns them off. Since the
+// mirror closed (18 Dec 2026) the one page it still opens with the drawer is the Pay Calculator's way through.
+test('on the Pages mirror an OFF bell opens the info panel with its mirror line and never calls enable', async () => {
     const { wireNavBell } = await import(R + 'nav-bell.js');
-    const { MIRROR_OFF_LINE, notifCardWords } = await import(R + 'notif-card-core.js');
-    // The bell's words ARE the card's: the card's lead, its link's text and its tail, read through the card's own function.
-    const card = notifCardWords({ supported: true, state: 'off-default', offByChoice: false, ios: false, android: true,
-        installed: false, onMirror: true, appLabel: null });
-    assert.equal(MIRROR_OFF_LINE, card.status + card.link?.text + card.link?.tail, 'one sentence, two surfaces');
+    const { MIRROR_OFF_LINE } = await import(R + 'notif-card-core.js');
+    assert.match(MIRROR_OFF_LINE, /Turn notifications on at myb-roster\.web\.app instead\.$/, 'the line names the main address');
     mirror = true;
     try {
         for (const before of ['off-default', 'off-lapsed']) {
@@ -165,7 +163,7 @@ test('on the Pages mirror an OFF bell opens the info panel with the card\'s mirr
             await bell.on.click();
             assert.equal(enables, 0, `${before}: the mirror tap never asks to subscribe`);
             assert.equal(calls[0], 'visual close', before);
-            assert.equal(calls[1]?.[1], MIRROR_OFF_LINE, `${before}: the Settings card's mirror line`);
+            assert.equal(calls[1]?.[1], MIRROR_OFF_LINE, `${before}: the mirror line`);
             assert.equal(calls[1]?.[0]?.dataset?.csTitle, 'Turn on at the app’s main address', `${before}: its own heading`);
             assert.equal(calls.length, 2, `${before}: one tap, one hand-over`);
             assert.equal(bell.dataset.notifState, before, `${before}: the bell is left as it was`);
