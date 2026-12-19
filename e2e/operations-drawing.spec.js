@@ -37,7 +37,7 @@ async function openOperations(page) {
         const w = /** @type {any} */ (window);
         w.__E2E = Object.assign(w.__E2E || {}, { authUser: true,
             docsByPath: { resetRequests: [
-                { id: 'S. Silva', memberName: 'S. Silva', requestedAt: now - 3600e3, count: 2, provisioned: true },
+                { id: 'T. Example', memberName: 'T. Example', requestedAt: now - 3600e3, count: 2, provisioned: true },
                 { id: 'Z. Nobody', memberName: 'Z. Nobody', requestedAt: now - 60e3, count: 1, provisioned: false }] },
             docs: [
                 { id: 'err1', memberName: 'X. Tester', page: 'admin.html', message: 'TypeError: x is undefined', stack: 'at save (admin.js:12)', appVersion: '29.40',

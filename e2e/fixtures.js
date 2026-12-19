@@ -264,6 +264,20 @@ export async function withRosterRows(page, rows) {
 }
 
 /**
+ * Add one INVENTED colleague to the served roster for this page, through `withRosterRows`, and answer their name — for
+ * a test that needs a signed-in member of some grade but not any real colleague's roster row, so that nobody's name is
+ * printed by a test and no leaver breaks one. A main-line CEA unless `fields` says otherwise. Call BEFORE page.goto().
+ * @param {import('@playwright/test').Page} page
+ * @param {Record<string, unknown>} [fields] the row's other properties: `name`, `role`, `rosterType`, `currentWeek`…
+ * @returns {Promise<string>}
+ */
+export async function withInventedMember(page, fields = {}) {
+    const row = { name: 'Q. Example', currentWeek: 1, rosterType: 'main', role: 'CEA', ...fields };
+    await withRosterRows(page, [row]);
+    return /** @type {string} */ (row.name);
+}
+
+/**
  * Add one INVENTED "Other Staff" login to the served roster for this page (owner, 23 Nov 2026), through
  * `withRosterRows`. Call BEFORE page.goto(). `fields` is JavaScript source for any further properties of the row —
  * `roleHistory: [...]` for a colleague moved to Other Staff from a priced grade.

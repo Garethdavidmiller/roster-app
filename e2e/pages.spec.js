@@ -1710,7 +1710,7 @@ test('no control has a tap target under 24px @a11y', async ({ page }, info) => {
         const w = /** @type {any} */ (window);
         w.__E2E = w.__E2E || {};
         w.__E2E.docs = [{ id: 'd1', name: 'Design A', patterns: p,
-            updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' }];
+            updatedAt: 1_750_000_000_000, updatedBy: 'Q. Example' }];
         // A SAVED WORK EMAIL, and deliberately no `passwordSetAt` beside it. Settings' single-doc
         // read serves both cards, so this one seed puts the page in the state where BOTH of the
         // controls this guard used to miss are on screen: "Remove saved email" exists only once an

@@ -38,7 +38,7 @@
  * Where the FILL should change, the fill is now what is asserted; the histogram is kept only for
  * the pair whose fill is identical by design.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, withInventedMember } from './fixtures.js';
 import { seedSession, seedCalendarMember, stubPerfReads, stubUsageReads, openRosterReview } from './helpers.js';
 import { CONFIG } from '../roster-data.js';
 import zlib from 'node:zlib';
@@ -224,7 +224,7 @@ test.describe('Windows High Contrast — a chosen control shows its choice', () 
 
     test('Trains: a view tab, a day segment and an in-card tab', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-10-21T09:00:00Z'));
-        await seedSession(page, 'C. Reen');
+        await seedSession(page, await withInventedMember(page));
         await page.goto('/trains.html');
         await page.locator('[data-view="stations"]').click();
         await expect(page.locator('[data-view="stations"]')).toHaveAttribute('aria-pressed', 'true');
@@ -437,7 +437,7 @@ test.describe('Windows High Contrast — the Link Designer keeps its edges', () 
             const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
             /** @type {any} */ const pat = {};
             for (let i = 1; i <= 26; i++) pat[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: '06:20-14:20', wed: 'RD', thu: '15:15-23:55', fri: '15:15-23:55', sat: 'RD' };
-            w.__E2E.docs = [{ id: 'd1', name: 'Option A', patterns: pat, updatedAt: 1750000000000, updatedBy: 'S. Silva' }];
+            w.__E2E.docs = [{ id: 'd1', name: 'Option A', patterns: pat, updatedAt: 1750000000000, updatedBy: 'Q. Example' }];
         });
         await page.goto('/link-designer.html');
         expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
@@ -587,7 +587,7 @@ async function opsEveryCardOpen(page) {
     await page.addInitScript(t => {
         const w = /** @type {any} */ (window);
         w.__E2E = Object.assign(w.__E2E || {}, { authUser: true,
-            docsByPath: { resetRequests: [{ id: 'S. Silva', memberName: 'S. Silva', requestedAt: t - 3600e3, count: 2, provisioned: true }] },
+            docsByPath: { resetRequests: [{ id: 'T. Example', memberName: 'T. Example', requestedAt: t - 3600e3, count: 2, provisioned: true }] },
             docs: [{ id: 'e1', memberName: 'X. Tester', page: 'admin.html', message: 'TypeError', stack: 'at save (admin.js:12)', appVersion: '29.40',
                 userAgent: 'Mozilla/5.0 (Linux; Android 14)', timestamp: t - 7200e3, resolved: false }] });
     }, now);

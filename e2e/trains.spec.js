@@ -8,7 +8,7 @@
  * out), and that every member is offered it (v24.81). Opening the wrong view from a headline, or
  * summarising the wrong direction for Coming back, leaves every unit test green.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, seedSession, seedMemberSession, seedMember, clearNoticeFlags, isTouchProject, scaleText, pickFirstMemberAndPassword } from './helpers.js';
 import { TIMETABLES, STATIONS } from '../trains-data.js';
 import { busiestStations, matchStations } from '../trains-station-search.js';
@@ -202,7 +202,7 @@ test.describe('trains', () => {
         test(`a return visit still shows the Christmas line, with the overview folded — ${words}`, async ({ page }) => {
             await page.setViewportSize({ width: 390, height: 844 });
             await page.clock.setFixedTime(new Date(when));
-            await seedSession(page, 'C. Reen');
+            await seedSession(page, await withInventedMember(page));
             await page.addInitScript(() => localStorage.setItem('myb_trains_overview_seen', '1'));
             await page.goto('/trains.html');
             await expect(page.locator('#trNext .tr-next-row').first()).toBeVisible();
@@ -286,7 +286,7 @@ test.describe('trains', () => {
         // A Sunday after the change. Until v24.83 the columns still said "Now" of the stopped timetable
         // and "the 15:38" — December's Moor Street train — read "No train leaves at exactly 15:38 today".
         await page.clock.setFixedTime(new Date('2026-12-20T10:00:00Z'));
-        await seedSession(page, 'C. Reen');
+        await seedSession(page, await withInventedMember(page));
         await page.goto('/trains.html');
         await expect(page.locator('#trCountdown')).toHaveText('Now running');
         await expect(page.locator('#trLead')).toContainText('This page compares the timetable that ran until Saturday 12 December with the new one');
@@ -305,7 +305,7 @@ test.describe('trains', () => {
 
     test('once December\'s books run out, the page says both timetables have ended (v24.83) — on a return visit too', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2027-05-17T09:00:00Z'));
-        await seedSession(page, 'C. Reen');
+        await seedSession(page, await withInventedMember(page));
         // A device that has read the overview before: it would open folded, but its one message now is
         // that both timetables have ended, and that must be seen (v24.92).
         await page.addInitScript(() => localStorage.setItem('myb_trains_overview_seen', '1'));
@@ -367,7 +367,7 @@ test.describe('trains', () => {
 
     test('a station card, coming back, as a member reads it: Amersham leaf fall, and the Monday-and-Friday Snow Hill train (v24.83)', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-10-21T09:00:00Z'));
-        await seedSession(page, 'C. Reen');
+        await seedSession(page, await withInventedMember(page));
         await page.goto('/trains.html');
         await page.locator('[data-view="stations"]').click();
         await findStation(page, 'amersham');
@@ -389,7 +389,7 @@ test.describe('trains', () => {
 
     test('a headline opens its station going there; Back returns to the list; focus lands on the station\'s name (v24.83, v24.92)', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-10-21T09:00:00Z'));
-        await seedSession(page, 'C. Reen');
+        await seedSession(page, await withInventedMember(page));
         await page.goto('/trains.html');
         // Leave the station view facing Coming back, then open a station from the list.
         await page.locator('[data-view="stations"]').click();
@@ -434,7 +434,7 @@ test.describe('trains', () => {
     test('Find a train from the page head: it opens the card, folded or not, and puts the cursor in its box', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.clock.setFixedTime(new Date('2026-12-15T09:00:00Z'));
-        await seedSession(page, 'C. Reen');
+        await seedSession(page, await withInventedMember(page));
         await page.goto('/trains.html');
         const jump = page.locator('#trFindJump');
         // In the page head, on the first screen — the card itself is a screenful of departures further down.
@@ -460,7 +460,7 @@ test.describe('trains', () => {
     test('the page opens on the answers (v24.92): the overview folds from the second visit, the lookup follows Next out', async ({ page }) => {
         await page.setViewportSize({ width: 393, height: 727 });
         await page.clock.setFixedTime(new Date('2026-10-23T09:00:00Z'));
-        await seedSession(page, 'C. Reen');
+        await seedSession(page, await withInventedMember(page));
         await page.goto('/trains.html');
         // First visit: the overview is open and read.
         await expect(page.locator('#trOverviewBody')).toHaveClass(/\bopen\b/);
@@ -516,7 +516,7 @@ test.describe('trains', () => {
 
     test('a chosen station folds the picker away; Change station brings it back; the headlines read as lead, detail and a chip (v24.92)', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-10-23T09:00:00Z'));
-        await seedSession(page, 'C. Reen');
+        await seedSession(page, await withInventedMember(page));
         await page.goto('/trains.html');
         const first = page.locator('#trChanges .tr-head').first();
         await expect(first.locator('.tr-chip')).toHaveText('New route');
@@ -558,7 +558,7 @@ test.describe('trains', () => {
     test('where they stop: a column tap shows one train\'s stops, the lines are banded, and the heads follow the reader down (v24.92)', async ({ page }) => {
         await page.setViewportSize({ width: 393, height: 727 });
         await page.clock.setFixedTime(new Date('2026-10-23T09:00:00Z'));
-        await seedSession(page, 'C. Reen');
+        await seedSession(page, await withInventedMember(page));
         await page.goto('/trains.html');
         await expect(page.locator('[data-view="grid"]')).toHaveText(/Where they stop/);
         await page.locator('[data-view="grid"]').click();
@@ -618,7 +618,7 @@ test.describe('trains', () => {
         test('where they stop: "new stop" and "no longer stops" differ in shape, not only in colour', async ({ page }) => {
             await page.setViewportSize({ width: 393, height: 900 });
             await page.clock.setFixedTime(new Date('2026-10-23T09:00:00Z'));
-            await seedSession(page, 'C. Reen');
+            await seedSession(page, await withInventedMember(page));
             await page.goto('/trains.html');
             await page.locator('[data-view="grid"]').click();
             await page.locator('[data-grid="dec"]').click();
@@ -664,7 +664,7 @@ test.describe('trains', () => {
         test(`where they stop: a column head is padded like the cells beneath it at ${width}px`, async ({ page }) => {
             await page.setViewportSize({ width, height: 900 });
             await page.clock.setFixedTime(new Date('2026-10-23T09:00:00Z'));
-            await seedSession(page, 'C. Reen');
+            await seedSession(page, await withInventedMember(page));
             await page.goto('/trains.html');
             await page.locator('[data-view="grid"]').click();
             await expect(page.locator('#trPattern .tr-grid-colbtn').first()).toBeVisible();
@@ -681,7 +681,7 @@ test.describe('trains', () => {
     test('where they stop: the focus ring on a column head is drawn whole', async ({ page }) => {
         await page.setViewportSize({ width: 393, height: 900 });
         await page.clock.setFixedTime(new Date('2026-10-23T09:00:00Z'));
-        await seedSession(page, 'C. Reen');
+        await seedSession(page, await withInventedMember(page));
         await page.goto('/trains.html');
         await page.locator('[data-view="grid"]').click();
         const heads = page.locator('#trPattern .tr-grid-colbtn');
@@ -710,7 +710,7 @@ test.describe('trains', () => {
     test('where they stop: scrolled sideways, each line\'s name stays at the left with the station names', async ({ page }) => {
         await page.setViewportSize({ width: 393, height: 727 });
         await page.clock.setFixedTime(new Date('2026-10-23T09:00:00Z'));
-        await seedSession(page, 'C. Reen');
+        await seedSession(page, await withInventedMember(page));
         await page.goto('/trains.html');
         await page.locator('[data-view="grid"]').click();
         await expect(page.locator('#trPattern .tr-grid-band')).toHaveText(['Main line', 'Aylesbury via Amersham']);
@@ -737,7 +737,7 @@ test.describe('trains', () => {
     // button corner (or rounder), and its tabs sit inside it on one smaller corner of their own, so the two curves nest.
     // Read from every tab on the page, shown or not, against the token as this page resolves it.
     test('every tab strip is a tray on the button corner, its tabs nested inside it', async ({ page }) => {
-        await seedSession(page, 'C. Reen');
+        await seedSession(page, await withInventedMember(page));
         await page.goto('/trains.html');
         await expect(page.locator('.tr-tab').first()).toBeVisible();
         const g = await page.evaluate(() => {
@@ -765,7 +765,7 @@ test.describe('trains', () => {
         // A WEEKDAY, pinned (21 Nov 2026): the page opens on today's timetable, and a Saturday has five
         // big changes or fewer, so on a weekend there was no "Show N more" to measure and this failed.
         await page.clock.setFixedTime(new Date('2026-10-07T09:00:00Z'));
-        await seedSession(page, 'C. Reen');
+        await seedSession(page, await withInventedMember(page));
         await page.goto('/trains.html');
         await expect(page.locator('#trHeadsMore')).toBeVisible();
         const g = await page.evaluate(() => {
@@ -784,7 +784,7 @@ test.describe('trains', () => {
     // on whatever was last touched. Every other hover in these sheets waits for a mouse; the grid's row
     // tint did not. Read from the stylesheet the page actually parsed, so a new rule is held to it too.
     test('every hover tint in the stylesheet waits for a mouse', async ({ page }) => {
-        await seedSession(page, 'C. Reen');
+        await seedSession(page, await withInventedMember(page));
         await page.goto('/trains.html');
         await expect(page.locator('.tr-tab').first()).toBeVisible();
         const g = await page.evaluate(() => {
@@ -860,9 +860,9 @@ test.describe('trains', () => {
     }
 
     test('every member is offered the pill, and the pill opens the page (live for everyone, v24.81)', async ({ page }) => {
-        // C. Reen holds no role at all: what they get, every member gets. Until v24.81 the pill was
+        // An invented colleague holds no role at all: what they get, every member gets. Until v24.81 the pill was
         // the admin's only and this same visit was sent back to the roster.
-        await seedSession(page, 'C. Reen');
+        await seedSession(page, await withInventedMember(page));
         await page.goto('/admin.html');
         // A Satin page (Admin, since 2.9) wears its menu as a rail on a computer, with no ☰.
         if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
@@ -1045,9 +1045,10 @@ test.describe('trains — the eight improvements (v24.94)', () => {
     test('the Calendar\'s timetable notice opens in its final week, and its link opens this page', async ({ page }) => {
         const errors = collectFatalErrors(page);
         await page.clock.setFixedTime(new Date('2026-12-07T09:00:00Z'));
-        await seedSession(page, 'C. Reen');
-        await seedMemberSession(page, 'C. Reen');
-        await seedMember(page, 'C. Reen');
+        const member = await withInventedMember(page);
+        await seedSession(page, member);
+        await seedMemberSession(page, member);
+        await seedMember(page, member);
         await clearNoticeFlags(page);
         // The install notice is still live in December; this device answered it, so the timetable notice is the only one due.
         await page.addInitScript(() => localStorage.setItem('myb_notice_install_app_2026_done', '1'));
@@ -1124,7 +1125,7 @@ test.describe('trains — the heads copy is clamped to the grid', () => {
     test('a scroll reported past either end leaves the copy on the first or the last column', async ({ page }) => {
         await page.setViewportSize({ width: 393, height: 727 });
         await page.clock.setFixedTime(new Date('2026-10-23T09:00:00Z'));
-        await seedSession(page, 'C. Reen');
+        await seedSession(page, await withInventedMember(page));
         await page.goto('/trains.html');
         await page.locator('[data-view="grid"]').click();
         await expect(page.locator('#trPattern .tr-dot').first()).toBeVisible();

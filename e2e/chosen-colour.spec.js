@@ -20,7 +20,7 @@
  * picker is read in satin-pages.spec.js.
  * Windows High Contrast is the other half of the same release, and `forced-colors.spec.js` reads it.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, withInventedMember } from './fixtures.js';
 import { seedSession, openRosterReview, ROSTER_REVIEW_PARSE } from './helpers.js';
 
 /**
@@ -176,7 +176,7 @@ test('operations: the date picker\'s chosen day is Satin\'s navy ring', async ({
 // deeper bar in that colour, not the page's. The rule that wins must be the route's, never navy.
 test('trains: the chosen timetable column is marked in its own route\'s colour', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-10-23T09:00:00Z'));
-    await seedSession(page, 'C. Reen');
+    await seedSession(page, await withInventedMember(page));
     await page.goto('/trains.html');
     await page.locator('[data-view="grid"]').click();
     const oxford = page.locator('#trPattern .tr-grid-colbtn', { hasText: /^:06/ });

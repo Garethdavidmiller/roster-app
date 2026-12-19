@@ -914,7 +914,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
             const w = /** @type {any} */ (window);
             w.__E2E = w.__E2E || {};
             w.__E2E.docs = [{ id: 'd1', name: 'Design A', patterns,
-                updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' }];
+                updatedAt: 1_750_000_000_000, updatedBy: 'Q. Example' }];
         });
         await page.goto('/link-designer.html');
         // Wait for the content itself, not the shell — the whole point of this test.
@@ -951,8 +951,8 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
             const w = /** @type {any} */ (window);
             w.__E2E = w.__E2E || {};
             w.__E2E.docs = [
-                { id: 'd1', name: 'Design A', patterns: mk('06:20-14:20', 0), updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' },
-                { id: 'd2', name: 'Design B', patterns: mk('14:00-22:00', 3), updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' },
+                { id: 'd1', name: 'Design A', patterns: mk('06:20-14:20', 0), updatedAt: 1_750_000_000_000, updatedBy: 'Q. Example' },
+                { id: 'd2', name: 'Design B', patterns: mk('14:00-22:00', 3), updatedAt: 1_750_000_000_000, updatedBy: 'Q. Example' },
             ];
         });
         await page.goto('/link-designer.html');

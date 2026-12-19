@@ -1179,7 +1179,7 @@ test('Link Designer: a design checks heading prints with its first row @print', 
             wed: '06:20-14:20', thu: '14:00-22:00', fri: 'RD', sat: 'RD' };
         const w = /** @type {any} */ (window);
         w.__E2E = w.__E2E || {};
-        w.__E2E.docs = [{ id: 'd1', name: 'Design A', patterns, updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' }];
+        w.__E2E.docs = [{ id: 'd1', name: 'Design A', patterns, updatedAt: 1_750_000_000_000, updatedBy: 'Q. Example' }];
     });
     await page.goto('/link-designer.html');
     await expect(page.locator('.check-family').first()).toBeAttached();
