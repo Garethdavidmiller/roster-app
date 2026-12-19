@@ -759,6 +759,50 @@ test('paycalc: no word in a calendar row runs under its → or ✓, at any phone
     await sweep('matched (✓)');
 });
 
+// The owner's screenshot of the 15 Jan 2027 payslip (polish pass 2, 19 Dec 2026): "Bank Holiday Rostered 17h" broke its
+// "2 days" onto a line of its own, and the day counts stood at three places down the card. The rows are one table now
+// (paycalc-panels.css, a subgrid each): every name, every hours figure and every day count starts at one place, a count
+// is never broken, and where the box is wide the row is one line. Measured unfilled and filled, on a phone and a computer.
+test('paycalc: the calendar rows are one table — names, hours and day counts each start at one place', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.clock.setFixedTime(new Date('2026-09-02T09:00:00Z'));
+    await seedSession(page);
+    await seedMember(page);
+    await page.addInitScript(() => {
+        localStorage.setItem('myb_pc_ns_migrated', '1');
+        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
+        w.__E2E.docs = [{ id: 'b1', memberName: 'G. Miller', date: '2026-08-31', type: 'rdw', value: '06:00-14:30', source: 'manual' }];
+    });
+    await page.goto('/paycalc.html?payday=2026-09-18');
+    await expect(page.locator('.roster-row[data-cat="bhOt"]')).toBeVisible({ timeout: 10000 });
+    expect(await page.locator('.roster-row').count(), 'premise: rows to line up').toBeGreaterThan(1);
+    const read = () => page.locator('.roster-row').evaluateAll(els => {
+        const left = (/** @type {Element} */ e) => Math.round(e.getBoundingClientRect().left * 2) / 2;
+        const lines = (/** @type {Element} */ e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size; };
+        const rows = els.map(row => {
+            const label = /** @type {Element} */ (row.querySelector('.roster-row-label'));
+            const total = /** @type {Element} */ (row.querySelector('.roster-row-total'));
+            const count = /** @type {Element} */ (row.querySelector('.roster-row-meta > :first-child'));
+            return { label: left(label), total: left(total), count: left(count), countLines: lines(count),
+                oneLine: Math.abs(label.getBoundingClientRect().top - total.getBoundingClientRect().top) < 4 };
+        });
+        return { labels: new Set(rows.map(r => r.label)).size, totals: new Set(rows.map(r => r.total)).size,
+            counts: new Set(rows.map(r => r.count)).size, broken: rows.filter(r => r.countLines > 1).length,
+            oneLine: rows.every(r => r.oneLine) };
+    });
+    for (const [state, fill] of [['unfilled', false], ['filled', true]]) {
+        if (fill) for (const cat of await page.locator('.roster-row').evaluateAll(els => els.map(e => e.getAttribute('data-cat'))))
+            await page.locator(`.roster-row[data-cat="${cat}"]`).click();
+        for (const width of [375, 1366]) {
+            await page.setViewportSize({ width, height: 800 });
+            const m = await read();
+            expect({ labels: m.labels, totals: m.totals, counts: m.counts, broken: m.broken }, `${state} rows at ${width}px`)
+                .toEqual({ labels: 1, totals: 1, counts: 1, broken: 0 });
+            expect(m.oneLine, `${state} rows at ${width}px: one line only where the box is wide`).toBe(width > 1000);
+        }
+    }
+});
+
 // PAY7 — `.roster-row:hover` (0,2,0) outranked the "matches"/"differs" tints (0,1,0), so pointing at a
 // row that carried a verdict turned it the plain grey of a row with none.
 test('paycalc: pointing at a calendar row keeps its "matches" tint — and the "suggested, not saved" one', async ({ page }, info) => {
