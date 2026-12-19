@@ -16,6 +16,7 @@ import { RATE_125, RATE_150, RATE_300, capHours, awardFromForYear } from './payc
 import { periodsInTaxYear } from './paycalc-hpp-schedule.js';
 import { CONFIG as PERIOD_CONFIG } from './paycalc-periods.js';
 import { allRatesOnRecord } from './paycalc-backpay-state.js';
+import { isDataEmpty } from './paycalc-format.js';
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 
 // ── PAID-IN PERIOD (pure) ─────────────────────────────────────────────────────
@@ -71,6 +72,25 @@ export function _awardBackdateDate(awardTy) {
 }
 
 /**
+ * How many days of a period's SHIFT WINDOW fall on or after the award's backdate — the count behind
+ * `awardWindowFactor`, and the "this estimate counts the 4 days from 1 April" the card's first row says (C9),
+ * so the words and the £ come from one sum. Null for a period wholly inside the award (every period but the
+ * first) or with no backdate in hand; 0 for one wholly before it.
+ * @param {{start?: Date, cutoff?: Date}} p a period from getPeriods()
+ * @param {Date|null} backdatedFrom
+ * @param {number} [periodDays]
+ * @returns {number|null}
+ */
+export function awardWindowDays(p, backdatedFrom, periodDays = PERIOD_CONFIG.PERIOD_DAYS) {
+  if (!p?.start || !p?.cutoff || !backdatedFrom) return null;
+  if (p.start  >= backdatedFrom) return null;   // the ordinary case: every period but the first
+  if (p.cutoff <  backdatedFrom) return 0;      // wholly before the award — owes nothing
+  const DAY  = 86400000;
+  const days = Math.round((p.cutoff.getTime() - backdatedFrom.getTime()) / DAY) + 1;  // inclusive
+  return Math.max(0, Math.min(periodDays, days));
+}
+
+/**
  * How much of a period's SHIFT WINDOW falls on or after the award's backdate — 0…1.
  * WHY: the first period of a tax year is mostly MARCH shifts, and counting it whole made the app 19% high
  * against the real 28 Aug 2026 payslip (VAL-PAY-001: £977.69 vs £821.68; that period has only 4 days in
@@ -90,12 +110,8 @@ export function _awardBackdateDate(awardTy) {
 export function awardWindowFactor(p, backdatedFrom, periodDays = PERIOD_CONFIG.PERIOD_DAYS) {
   // No backdate in hand → change nothing. Failing towards the OLD behaviour keeps a missing or
   // malformed tax-year label from silently zeroing somebody's whole lump.
-  if (!p?.start || !p?.cutoff || !backdatedFrom) return 1;
-  if (p.start  >= backdatedFrom) return 1;   // the ordinary case: every period but the first
-  if (p.cutoff <  backdatedFrom) return 0;   // wholly before the award — owes nothing
-  const DAY  = 86400000;
-  const days = Math.round((p.cutoff.getTime() - backdatedFrom.getTime()) / DAY) + 1;  // inclusive
-  return Math.max(0, Math.min(1, days / periodDays));
+  const days = awardWindowDays(p, backdatedFrom, periodDays);
+  return days == null ? 1 : Math.max(0, Math.min(1, days / periodDays));
 }
 
 // ── ONE PERIOD'S ARREARS ──────────────────────────────────────────────────────
@@ -136,6 +152,80 @@ export function _accrueBackPayPeriod(i) {
     backPay: (i.effContr * i.rateDiff + premium + (i.peer || 0) * 2 * i.rateDiff + londonPart) * w,
     varPay:  premium * w,
   };
+}
+
+// ── THE WHOLE WINDOW ──────────────────────────────────────────────────────────────────────────
+
+/**
+ * @typedef {{ p: Period, amount: number, days: number|null }} BackPayRow
+ *   One payslip's arrears, penny-rounded as the card prints it; `days` is the first period's day count from
+ *   1 April (`awardWindowDays`), null for a whole period.
+ * @typedef {{ rows: BackPayRow[], total: number, inWindow: number, employed: number, entered: number,
+ *   missing: Date[], skipped: Date[], unread: number }} BackPayAccrual
+ *   `total` is summed from the rows, so the rows always add up to it. `employed` — the window's payslips the
+ *   member was employed for; `entered` — those with hours saved; `missing` — the paydays of those with none,
+ *   counted at the basic-rate arrears only; `skipped` — the paydays whose saved hours could not be read, of which
+ *   `unread` storage refused.
+ */
+
+/**
+ * THE ONE ACCRUAL of a pay award's back pay over its window (invariant 14): the card's lump (`calcBackPay`) and the
+ * estimate kept beside a figure typed from the payslip (the card's part 4) are both this, so there is no second
+ * copy to drift. PURE in what it decides: the caller hands it the readers — a period's saved hours (`read`), the
+ * contracted hours and pro-rate (`effContr`, `proRateFactor`) and the hours decoder — and nothing here touches the
+ * page or storage itself.
+ *
+ * Every payslip in the window counts, even one never opened: a contracted week is owed the rise whether worked or
+ * on leave (Gareth), so one with no hours saved accrues the contracted part and London only — and is NAMED in
+ * `missing`, unless it is from before a joiner started (pro-rate 0, which owes nothing). A payslip whose hours
+ * cannot be read is NAMED in `skipped`, never dropped silently. Only the FIRST period is ever a fraction
+ * (`awardWindowFactor`, VAL-PAY-001); without that the lump is 19% high against the real payslip.
+ * @param {{ window: Period[], rateDiff: number, londonDiff: number, backdate: Date|null,
+ *   read: (p: Period) => { data?: any, error?: boolean, unread?: boolean },
+ *   effContr: (p: Period) => number, proRateFactor: (p: Period) => number,
+ *   hours: (p: Period, d: any) => any }} a
+ * @returns {BackPayAccrual}
+ */
+export function accrueAwardWindow({ window, rateDiff, londonDiff, backdate, read, effContr, proRateFactor, hours }) {
+  /** @type {BackPayAccrual} */
+  const out = { rows: [], total: 0, inWindow: 0, employed: 0, entered: 0, missing: [], skipped: [], unread: 0 };
+  for (const p of window) {
+    try {
+      out.inWindow++;
+      if (proRateFactor(p) > 0) out.employed++;
+      const parsed = read(p);
+      if (parsed.error) {
+        out.skipped.push(p.payday);
+        if (parsed.unread) out.unread++;
+        console.warn('[PayCalc] Back-pay unreadable period', p.num);
+        continue;
+      }
+      const d = parsed.data || {};
+      if (proRateFactor(p) !== 0) {
+        if (!parsed.data || isDataEmpty(d)) out.missing.push(p.payday); else out.entered++;
+      }
+      const { backPay } = _accrueBackPayPeriod({
+        effContr: effContr(p), proRateFactor: proRateFactor(p),
+        // Only the first period of the window is a fraction; every later one returns 1 (invariant 14).
+        windowFactor: awardWindowFactor(p, backdate),
+        // A NUMBER, as every other reader of the field converts it: a backup made elsewhere can hold text, and
+        // `"two" × 2 × rate` made the row NaN, which `backPay > 0` then dropped with no warning naming it.
+        peer: Number(d.peer) || 0,
+        rateDiff, londonDiff, hours: hours(p, d),
+      });
+      if (backPay > 0) {
+        // The PENNY-ROUNDED row is what is summed, so the printed rows always add up to the total.
+        const amount = Math.round(backPay * 100) / 100;
+        out.total += amount;
+        out.rows.push({ p, amount, days: awardWindowDays(p, backdate) });
+      }
+    } catch (e) {
+      // A corrupted period must not abort the lump, nor be dropped silently.
+      out.skipped.push(p.payday);
+      console.warn('[PayCalc] Back-pay skipped period', p.num, e);
+    }
+  }
+  return out;
 }
 
 // ── THE LUMP'S NON-PREMIUM SHARE ──────────────────────────────────────────────

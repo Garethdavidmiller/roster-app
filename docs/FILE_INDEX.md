@@ -109,6 +109,7 @@ stale export line. A task that needs a file nobody would guess gets a line in th
 | Holiday Pay Premium card — "When your payslip arrives": the confirmed figure, and the estimate kept beside it | `paycalc-hpp-confirm.js` |
 | Pay calculator payslip header — Prev / Next, meta row, chips, tax-year tabs, print line | `paycalc-payslip-header.js` |
 | Back-pay lump sum calculator | `paycalc-backpay.js` |
+| Back-pay card — "When your payslip arrives": the estimate kept beside the payslip's figure, and the tax sentence | `paycalc-backpay-ledger.js` |
 | Shared date/currency formatters (pure) | `paycalc-format.js` |
 | Result-card HTML builders (pure) — summary + breakdown | `paycalc-breakdown.js` |
 | Pay calculator `?` panel text | `paycalc-help.js` |
@@ -413,7 +414,8 @@ roster-app/
 ├── paycalc-year-card.js ← the "This tax year so far" block and its fill control. Its header. Tested by paycalc-year-card.test.mjs
 ├── paycalc-year-summary.js ← the "This tax year so far" figures. Tested by paycalc-year-summary.test.mjs
 ├── paycalc-backpay.js      ← the back-pay lump-sum card. See also paycalc-backpay.test.mjs.
-├── paycalc-backpay-accrual.js ← what a pay award owes, period by period. Pure. Tested through paycalc-backpay.test.mjs and paycalc-hpp.test.mjs
+├── paycalc-backpay-accrual.js ← what a pay award owes, period by period, and over its whole window (the ONE accrual, invariant 14). Pure. Tested through paycalc-backpay.test.mjs and paycalc-hpp.test.mjs
+├── paycalc-backpay-ledger.js ← the back-pay card's part 4: the payslip's figure with the estimate and the difference beside it, and the tax sentence. Tested by paycalc-backpay.test.mjs
 ├── paycalc-backpay-state.js ← which figure ends up in which back-pay box, and which the member may change. Its header. Tested by paycalc-backpay-state.test.mjs
 ├── paycalc-pension.js ← WHEN a member was in the pension scheme; an empty timeline means contributing. Its header. Pure; tested by paycalc-pension.test.mjs
 ├── paycalc-format.js       ← shared pure paycalc formatters and time-input helpers. See also paycalc-format.test.mjs.
@@ -999,6 +1001,7 @@ roster-app/
 │   ├── paycalc-helpers.js ← what more than one paycalc-*.spec.js needs, the roster rows chosen by shape included (not a spec)
 │   ├── paycalc-cards.spec.js ← the Pay Calculator's occasional cards against the rest of the page
 │   ├── paycalc-premium.spec.js ← the Holiday Pay Premium card: the year it leads with, the sources and the fill in place, the estimate kept beside the payslip's figure (Release 1)
+│   ├── paycalc-backpay-parts.spec.js ← the back-pay card's four parts: April's days, the lines to add, the estimate kept beside the payslip's figure (Release 2)
 │   ├── paycalc-same-pounds.spec.js ← the same-£ guard: every £ the page shows, keyed by its `data-row` role, in each premium, back-pay and Year to Date state, against `fixtures/paycalc-same-pounds.json` (re-recorded only in a reviewed commit for a real rate, threshold, award or owner-decided figure change). Its header says what holds each figure still and how a re-record is made
 │   ├── pages.spec.js       ← the browser tests that SPAN pages: every-page sweeps, the drawer, dialogs, the select sheet, large text. The `@a11y` `KNOWN_SMALL` baseline only shrinks
 │   ├── every-page.spec.js  ← the release gate's iPhone check (deploy-hosting.yml's `safari` job): every page opens, every guide draws, every old address lands. Pages from scripts/app-pages.mjs
@@ -1401,7 +1404,8 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `password-force.js` — `shouldForcePasswordSet` · `passwordStepMayBeDue` · `initPasswordForce`
 - `pay-audience.js` — `pricedGradeOn` · `heldPricedGrade` · `payCalculatorPrices` · `sentPayReminder`
 - `paycalc-app.js` — `init`
-- `paycalc-backpay-accrual.js` — `paidInPeriodNum` · `awardWindow` · `_awardBackdateDate` · `awardWindowFactor` · `_accrueBackPayPeriod` · `awardLumpNonPremium`
+- `paycalc-backpay-accrual.js` — `paidInPeriodNum` · `awardWindow` · `_awardBackdateDate` · `awardWindowDays` · `awardWindowFactor` · `_accrueBackPayPeriod` · `accrueAwardWindow` · `awardLumpNonPremium`
+- `paycalc-backpay-ledger.js` — `bpDifference` · `ledgerEstimate` · `renderBpLedger` · `bpTaxLineHtml` · `wireBpYtdLink`
 - `paycalc-backpay-state.js` — `BP_FIELDS` · `readBpFields` · `bpFieldWrites` · `resolveAuthoritativeRates` · `blobFitsGrade` · `allRatesOnRecord` · `resolvePaidInPeriod` · `newerSaveAction`
 - `paycalc-backpay.js` — `viewedAwardTaxYear` · `applyBpMode` · `prefillBackPay` · `restoreBpState` · `raiseByPercent` · `bpStoryHtml` · `calcBackPay` · `bpState` · `onBackPayChange` · `runCalcBackPay` · `applyBpRisePct` · `refreshBackPayCard` · `syncBackPayForViewedYear`
 - `paycalc-boot.js` — none

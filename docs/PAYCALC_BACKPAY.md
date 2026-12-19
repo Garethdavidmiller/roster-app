@@ -96,11 +96,10 @@ below are in the comments of `prefillBackPay`, `restoreBpState` and `calcBackPay
    `#bpRatesLine`** ("🔒 On record — hourly rate £A → £B · London Allowance £C → £D a payslip"). The
    boxes (`#bpRateField`/`#bpLondonField`) stay in the DOM hidden — they remain `calcBackPay`'s value
    store — and SHOW whenever any figure is NOT on record, so hand-completion still works.
-2. The hero basis then reads "N payslips backdated at the rates on record" — the rates are never stated
-   twice.
-3. **The notice does not restate the paid-in payslip** whenever `bpP` is set (the story strip and hero
-   eyebrow already name it, date-first + P-number) — only the taxed-in-full fact (+ the missing-hours
-   line).
+2. The tile's basis then reads "From your payslips · N of N entered · 🔒 rates on record" — the rates are
+   never stated twice — and adds "missing payslips counted at basic-rate arrears" while the card names any.
+3. **The notice does not restate the paid-in payslip** whenever `bpP` is set — only how the lump is taxed
+   ("as pay on that one payslip", never "in full", C8; a link to Year to Date) and the missing-hours line.
 4. **"Enter the amount from your payslip" is DISABLED until the paid-in payslip can be in hand**
    (`payslipMayBeInHand`). A restored manual selection for a still-future payslip falls back to
    compute (`applyBpMode('compute')`, the persisted state healed by `_saveBpState`). A prior/paid award
@@ -112,9 +111,16 @@ estimate come from?" with second-person option labels ("your hours", "your paysl
 
 **The STORY leads the back-pay card** ("lead with the story, not the controls"). `calcBackPay`
 rewrites the `#bpAwardScope` strip on EVERY exit path via the pure `bpStoryHtml()` (exported,
-unit-tested in `paycalc-backpay.test.mjs`; its doc comment lists the states), so the £ can never go
-stale. In compute mode the figure is always "roughly £X" — an hours-derived estimate. **Do not re-add
+unit-tested in `paycalc-backpay.test.mjs`; its doc comment lists the states). **Do not re-add
 a static explainer above the story**: the controls below are the mechanics, not the message.
+
+**Four parts, as the premium card** (Release 2, 19 Dec 2026): the story (no £ — the paid-in payslip "is not one of
+the backdated months"); the tile ("£X roughly", or the typed figure); the radios and "Breakdown by payslip", whose
+first row "counts the N days from 1 April" (`awardWindowDays`, the count the £ is scaled by — the estimate's method,
+not payroll's); and manual mode's `bpManualAmt` (blob, switch and default unchanged) with "add together every
+back-pay line" and the ESTIMATE kept beside it (`paycalc-backpay-ledger.js`). That estimate is `accrueAwardWindow`,
+the one accrual `calcBackPay` prices with (invariant 14) — "—" without a usable rate pair; the typed figure is still
+the lump the tick adds. `calcBackPay` returns `state` (`BpCardState`) and `missing` on every path; `_bp` keeps both.
 
 **Back-pay estimate is AUTOMATIC, inclusion is OPT-IN (owner decision).** At init and on every period change `syncBackPayForViewedYear()` calls
 `restoreBpState()`: **true** (a same-year saved blob exists — even all-blank, which is a deliberate
@@ -149,7 +155,8 @@ which also holds `calculate()` to handing the banners those same two sums.
   Its words, its three states and the rule that "Includes" only ever describes a sum in the figure
   are `paycalc-money-banner.js`'s header. The second line (`.bp-banner-note`, owner request Jul
   2026): "For the best estimate, fill in your hours on each payslip back to 1 April <award year>." —
-  none for a lump typed from the payslip. Every surface labels an unconfirmed award via
+  none for a lump typed from the payslip, and none once the card names no payslip missing hours (C11,
+  `bpState().missing`). Every surface labels an unconfirmed award via
   `_bpIsEstimate`; once confirmed the same flow computes the REAL lump with plain labels — still
   opt-in.
 

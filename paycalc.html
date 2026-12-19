@@ -127,6 +127,7 @@
   <link rel="modulepreload" href="./pay-audience.js">
   <link rel="modulepreload" href="./paycalc-app.js">
   <link rel="modulepreload" href="./paycalc-backpay-accrual.js">
+  <link rel="modulepreload" href="./paycalc-backpay-ledger.js">
   <link rel="modulepreload" href="./paycalc-backpay-state.js">
   <link rel="modulepreload" href="./paycalc-backpay.js">
   <link rel="modulepreload" href="./paycalc-breakdown.js">
@@ -1069,14 +1070,41 @@
       </div>
     </div>
     <div class="card-body collapsible-body" id="backPayBody">
-      <!-- The STORY leads the card (v18.39): one plain-English strip — which award, paid from which
-           payslip, backdated to which 1 April, and this member's rough £ — written live by
-           calcBackPay (bpStoryHtml). The old generic explainer paragraph folded into it; the
-           controls below are the mechanics, not the message. -->
+      <!-- RELEASE 2 (the Pay Calculator evolution plan, sketches S3–S4): the card in the premium card's four parts —
+           when and for what, how much, make it closer, and when your payslip arrives — built from the same
+           components. -->
+      <!-- 1 · When, and for what: the STORY leads the card (v18.39) — which award, the payslip that pays it, the
+           1 April it is backdated to, and that that payslip is NOT one of the backdated months — written live by
+           calcBackPay (bpStoryHtml). The figure is part 2's alone. -->
       <div class="bp-award-scope note-box" id="bpAwardScope"></div>
 
       <div class="backpay-estimate-note" id="bpEstimateNote" style="display:none">ℹ️ This pay award has been accepted but isn’t confirmed on a payslip yet — treat the figures below as an estimate until it appears there.</div>
 
+      <!-- 2 · How much: the lump in play — worked out from your hours ("roughly", with how many payslips have hours
+           entered), or the figure typed from the payslip. -->
+      <div class="hpp-result" id="backPayTotal" style="display:none">
+        <div class="hpp-label" id="backPayTotalLabel">💷 Lump sum on one payslip</div>
+        <div class="bp-amount-line"><div class="hpp-amount" id="backPayTotalAmt" data-row="bp-total" aria-live="polite">£–</div><span class="bp-amount-q" id="backPayTotalQ" hidden>roughly</span></div>
+        <div class="hpp-basis" id="backPayTotalBasis"></div>
+      </div>
+      <!-- Period selector — appears once total is calculated -->
+      <div class="field field--gap" id="backPayPeriodWrap" style="display:none">
+        <label for="backPayPeriod">Which payslip carries this lump sum?</label>
+        <select id="backPayPeriod">
+          <option value="">— select when the lump sum will land —</option>
+        </select>
+        <div class="field-hint">Pick the payslip the lump sum will land on — that payslip then shows how the lump sum is taxed.</div>
+        <!-- Opt-in state-holder — the VISIBLE control lives in the paid-in-period banner
+             (#bpBannerTick) which proxies this tick. Kept in the DOM (hidden) so calcBackPay /
+             _saveBpState / restoreBpState keep reading it on every period (v17.30). -->
+        <div class="toggle-row" id="bpIncludeRow" style="display:none">
+          <input type="checkbox" id="bpIncludeTick">
+          <label for="bpIncludeTick">Add this lump sum to this payslip’s take-home estimate</label>
+        </div>
+      </div>
+
+      <!-- 3 · Make it closer: where the figure comes from (today's two modes, today's default), and the estimate's
+           own rows — April's says how many of its days count (C9). -->
       <!-- Amount source (v17.86): compute the lump from your hours, OR enter the actual figure from
            your payslip (the default for a prior, already-paid year). -->
       <div class="field" id="bpModeRow" hidden>
@@ -1088,16 +1116,6 @@
                disabled state and falls a restored manual selection back to compute. -->
           <label class="bp-mode-opt"><input type="radio" name="bpMode" id="bpModeManual" value="manual"> <span class="bp-mode-text">Enter the amount from your payslip <span class="bp-mode-why" id="bpModeManualWhy" hidden>Available once the payslip carrying the lump sum arrives — from its cut-off date (the ✂️ on your calendar — the last day the payslip counts), before payday</span></span></label>
         </div>
-      </div>
-
-      <!-- Manual entry (shown in "enter the amount" mode) -->
-      <div class="field" id="bpManualWrap" hidden>
-        <label for="bpManualAmt">Back-pay lump sum <span class="note">from your payslip</span></label>
-        <div class="pfx">
-          <span class="pfx-sym">£</span>
-          <input type="text" id="bpManualAmt" aria-label="Back-pay lump sum from your payslip" placeholder="e.g. 500.00" inputmode="decimal" autocomplete="off" enterkeyhint="done">
-        </div>
-        <div class="field-hint">The total back-pay figure printed on the payslip that carried it.</div>
       </div>
 
       <!-- Compute inputs (shown in "work it out from my hours" mode) -->
@@ -1149,35 +1167,34 @@
            inverted RATE pair is said by the story and the notice (calcBackPay's 'rate-order'). -->
       <div class="field-hint" id="bpOrderWarn" style="display:none" role="status">The new London Allowance should be higher than the old one — check the two boxes aren’t swapped. Until then, the London Allowance part is left out of the lump sum.</div>
       </div><!-- /bpComputeFields -->
-      <!-- Total shown first — it's the headline figure (the lump sum on one payslip) -->
-      <div class="hpp-result" id="backPayTotal" style="display:none">
-        <div class="hpp-label" id="backPayTotalLabel">💷 Lump sum on one payslip</div>
-        <div class="hpp-amount" id="backPayTotalAmt" data-row="bp-total" aria-live="polite">£–</div>
-        <div class="hpp-basis" id="backPayTotalBasis"></div>
-      </div>
-      <!-- Period selector — appears once total is calculated -->
-      <div class="field field--gap" id="backPayPeriodWrap" style="display:none">
-        <label for="backPayPeriod">Which payslip carries this lump sum?</label>
-        <select id="backPayPeriod">
-          <option value="">— select when the lump sum will land —</option>
-        </select>
-        <div class="field-hint">Pick the payslip the lump sum will land on — that payslip then shows how the lump sum is taxed.</div>
-        <!-- Opt-in state-holder — the VISIBLE control lives in the paid-in-period banner
-             (#bpBannerTick) which proxies this tick. Kept in the DOM (hidden) so calcBackPay /
-             _saveBpState / restoreBpState keep reading it on every period (v17.30). -->
-        <div class="toggle-row" id="bpIncludeRow" style="display:none">
-          <input type="checkbox" id="bpIncludeTick">
-          <label for="bpIncludeTick">Add this lump sum to this payslip’s take-home estimate</label>
-        </div>
-      </div>
-      <!-- Empty in the markup: every path that shows this notice writes its own words (calcBackPay), so a
-           default here is dead text. Its sentence on matching the payslip's lines is the card's ? tips now. -->
-      <div class="backpay-notice note-box note-box--gold" id="backPayNotice" hidden></div>
       <!-- Per-period breakdown — collapsible, secondary to the total -->
       <button type="button" class="bd-btn" id="bpBreakdownBtn" style="display:none" aria-expanded="false" aria-controls="backPayRows">
         Breakdown by payslip <span class="bd-arrow disclosure-arrow" aria-hidden="true">▾</span>
       </button>
       <div class="bd-body" id="backPayRows"></div>
+
+      <!-- 4 · When your payslip arrives: the "enter the amount" mode's box (bpManualAmt — its blob, switch and
+           default unchanged), then the estimate kept beside it (paycalc-backpay-ledger.js). The payslip may split
+           the lump over several lines, so the hint asks for them added together, in the help's own words: the
+           payslip's exact line names wait for owner's call 10. -->
+      <div class="field" id="bpManualWrap" hidden>
+        <label for="bpManualAmt">Your payslip’s figure</label>
+        <div class="pfx">
+          <span class="pfx-sym">£</span>
+          <input type="text" id="bpManualAmt" aria-describedby="bpManualHint" placeholder="e.g. 500.00" inputmode="decimal" autocomplete="off" enterkeyhint="done">
+        </div>
+        <div class="field-hint" id="bpManualHint">Add together every back-pay line on the payslip that carried it. It may be split across basic pay, overtime, RDW and London Allowance.</div>
+        <div class="hpp-ledger bp-ledger" id="bpLedger" hidden>
+          <div class="sum-row"><span class="lbl">Estimate</span><span class="val" id="bpLedgerEst">—</span></div>
+          <div class="sum-row"><span class="lbl">Your payslip</span><span class="val" id="bpLedgerPayslip">—</span></div>
+          <div class="sum-row hpp-ledger-diff"><span class="lbl">Difference</span><span class="val" id="bpLedgerDiff">—</span></div>
+          <div class="field-hint" id="bpLedgerHint"></div>
+        </div>
+      </div>
+
+      <!-- Empty in the markup: every path that shows this notice writes its own words (calcBackPay), so a
+           default here is dead text. Its sentence on matching the payslip's lines is the card's ? tips now. -->
+      <div class="backpay-notice note-box note-box--gold" id="backPayNotice" hidden></div>
     </div>
   </div>
 

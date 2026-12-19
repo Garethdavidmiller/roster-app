@@ -326,6 +326,7 @@ const APP_FILES = [
     'pay-audience.js',
     'paycalc-app.js',
     'paycalc-backpay-accrual.js',
+    'paycalc-backpay-ledger.js',
     'paycalc-backpay-state.js',
     'paycalc-backpay.js',
     'paycalc-boot.js',

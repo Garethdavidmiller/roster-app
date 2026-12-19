@@ -156,7 +156,7 @@ beside it with the difference in words.
   notice each list the PAID payslips still missing hours (`fdList` in `paycalc-format.js` — capped at
   4 + "and N more", pure and tested; a future payslip is never "missing").
 - **Pre-employment payslips are EXCLUDED:** the HPP window (`_hoursEstimate`) and the back-pay
-  `_basicOnly` list both skip a period ENTIRELY before a mid-year joiner's start via
+  `missing` list (`accrueAwardWindow`) both skip a period ENTIRELY before a mid-year joiner's start via
   `getProRateFactor(p) === 0` (0 only for a fully pre-start period; 1 for `noProRate` secondment
   returns and for members with no `startDate`). The £ is unchanged; only the count and the list.
   Locked by the joiner e2e in `e2e/paycalc-notices.spec.js`. HPP's all-paid-entered state says "You're up to

@@ -37,8 +37,10 @@ import { paySet, payDel } from './paycalc-store.js';
  * The back-pay banner's words. `included` is the opt-in tick's own state, and it decides between the two
  * sentences — never the availability, which is only whether there is anything to offer.
  *
- * The note says how to sharpen a lump WORKED OUT from hours, so it is empty for one the member typed from the
- * payslip (`fromPayslip`): hours change nothing there.
+ * The note says how to make a lump WORKED OUT from hours closer, so it is empty for one the member typed from the
+ * payslip (`fromPayslip`): hours change nothing there. And it shows only while the back-pay card NAMES payslips
+ * counted at the basic-rate arrears only (`missing`, evolution plan C11): with every payslip's hours in, "fill in
+ * your hours" asked for something already done.
  *
  * A confirmed award's lump "will land" only until its payslip arrives: from the payslip's cut-off it may be
  * in the member's hand (`inHand`, paycalc-periods.js → payslipMayBeInHand), and the lump IS on it.
@@ -49,10 +51,11 @@ import { paySet, payDel } from './paycalc-store.js';
  * @param {boolean} s.isEstimate  the award is not yet confirmed
  * @param {string} s.aprilYear    the tax year the award backdates to, e.g. "2026"
  * @param {boolean} [s.fromPayslip]  the lump was typed from the payslip rather than worked out
+ * @param {number} [s.missing]    how many payslips the card names as having no hours saved
  * @param {boolean} [s.inHand]    this payslip may already be in the member's hand (from its cut-off)
  * @returns {{ text: string, note: string }}
  */
-export function backPayBannerCopy({ thisPeriod, amount, isEstimate, aprilYear, fromPayslip = false, inHand = false }) {
+export function backPayBannerCopy({ thisPeriod, amount, isEstimate, aprilYear, fromPayslip = false, inHand = false, missing = 0 }) {
     return {
         text: thisPeriod > 0
             ? `✓ Includes ${estimated('back pay lump sum', isEstimate)} of ${fmt(thisPeriod)}`
@@ -62,7 +65,7 @@ export function backPayBannerCopy({ thisPeriod, amount, isEstimate, aprilYear, f
             : isEstimate
                 ? `ℹ️ Estimated back pay lump sum of ${fmt(amount)} could land on this payslip — not added to this estimate`
                 : `ℹ️ Your back pay lump sum of ${fmt(amount)} ${inHand ? 'is on' : 'will land on'} this payslip — not added to this estimate`,
-        note: fromPayslip ? '' : `For the best estimate, fill in your hours on each payslip back to 1 April ${aprilYear}.`,
+        note: fromPayslip || !(missing > 0) ? '' : `For the best estimate, fill in your hours on each payslip back to 1 April ${aprilYear}.`,
     };
 }
 

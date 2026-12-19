@@ -138,6 +138,8 @@ export const HELP_CONTENT = {
         // R3-10: the CES rate before the 2025/26 award is not on record (`AWARD_RATES`, pre: null), so
         // that box stays blank and editable for a confirmed award (invariant 1).
         { icon: '🔒', html: 'For a <strong>confirmed</strong> award the old and new rates come from the record and are locked, and the lump lands on the right payslip automatically. A rate the app has no record of — the CES rate before the 2025/26 award — is left blank for you to type from an old payslip. Once the payslip it lands on <strong>arrives</strong> — from its cut-off date (the ✂️ on your calendar — the last day the payslip counts), before payday — you can instead enter the exact amount printed on it, including for the current year’s award. A future award that’s agreed but not yet on payslips shows an estimate you can adjust.' },
+        // Evolution plan C9: April's row is small, and members read that as wrong.
+        { icon: '📅', html: 'April’s payslip is mostly March’s shifts, so this estimate counts <strong>only its days from 1 April</strong> — its row in <strong>Breakdown by payslip</strong> says how many. The payslip the award is paid on already pays the new rate, so it is not one of the backdated months.' },
         { icon: '⚙️', html: 'Your Settings hourly rate updates by itself once an award is confirmed — there’s nothing to apply by hand.' },
       ]},
       { heading: 'On your payslip', items: [
@@ -149,7 +151,7 @@ export const HELP_CONTENT = {
         { icon: '🧾', html: 'Tax and National Insurance come off the lump like any pay, so you receive less than the figure shown here. On most tax codes payroll works your tax out over the whole year so far, so the lump only reaches a higher tax rate if your pay for the year does; on a week 1 or month 1 code (W1, M1 or X) it is taxed with that payslip alone. With Year to Date figures entered from the payslip before it, this calculator does the same; without them it works that payslip out on its own and may show more tax on the lump than payroll takes.' },
         // Moved here from the card's notice (18 Nov 2026), whose markup default it was — every path that
         // shows the notice writes its own words, so the one sentence on matching the payslip never showed.
-        { icon: '🧩', html: 'On the payslip itself the back pay may not be one line: it can be spread across several — Basic Pay, Overtime, RDW, the London Allowance and so on — rather than printed as one figure. Added together, those parts should come close to the lump sum worked out here.' },
+        { icon: '🧩', html: 'On the payslip itself the back pay may not be one line: it can be spread across several — Basic Pay, Overtime, RDW, the London Allowance and so on — rather than printed as one figure. Add them together and type the total under <strong>Enter the amount from your payslip</strong>: the estimate stays beside it, with the difference.' },
       ]},
     ],
   },
