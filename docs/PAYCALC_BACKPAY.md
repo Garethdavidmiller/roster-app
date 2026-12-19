@@ -79,7 +79,7 @@ below are in the comments of `prefillBackPay`, `restoreBpState` and `calcBackPay
   the NEW rate; (d) **re-prefill the rate boxes when the award year changes** (`_lastAwardYear`), so one
   year's estimate never lingers under another year's label.
 - **Pure maths:** the per-period arithmetic is `_accrueBackPayPeriod` (pure, unit-tested in
-  `paycalc-periods.test.mjs`) — `calcBackPay` only maps DOM/storage to numbers and renders. Do not
+  `paycalc-backpay.test.mjs`) — `calcBackPay` only maps DOM/storage to numbers and renders. Do not
   re-inline the arithmetic. The empty state renders in the **notice** element; an inverted RATE pair is
   said by the story and the notice ('rate-order'), and an inverted LONDON pair beside a good rate pair
   shows `#bpOrderWarn` (the lump is then priced without its London part) — never both for one fact; the paid-in notice is past-tense once that payslip may be in hand (its cut-off).
@@ -112,7 +112,7 @@ estimate come from?" with second-person option labels ("your hours", "your paysl
 
 **The STORY leads the back-pay card** ("lead with the story, not the controls"). `calcBackPay`
 rewrites the `#bpAwardScope` strip on EVERY exit path via the pure `bpStoryHtml()` (exported,
-unit-tested in `paycalc-periods.test.mjs`; its doc comment lists the states), so the £ can never go
+unit-tested in `paycalc-backpay.test.mjs`; its doc comment lists the states), so the £ can never go
 stale. In compute mode the figure is always "roughly £X" — an hours-derived estimate. **Do not re-add
 a static explainer above the story**: the controls below are the mechanics, not the message.
 

@@ -18,7 +18,7 @@
 
 import { parseSmartFloat } from './number-utils.js';
 import {
-  getTaxYearForOffset, taxYearForPeriod, awardRatesFor, awardFromForYear,
+  getTaxYearForOffset, taxYearForPeriod, awardRatesFor, awardFromForYear, offsetOf, firstPNumOf, lastPNumOf,
 } from './paycalc-calc.js';
 import { getPeriods, currentPeriodNum, periodByNum, todaysPeriodNum, payslipPeriodNum, _setSelectPeriod, buildBackPayPeriodSelect, payslipMayBeInHand } from './paycalc-periods.js';
 import { paidInPeriodNum, _awardBackdateDate, awardWindowFactor, _accrueBackPayPeriod, awardWindow } from './paycalc-backpay-accrual.js';
@@ -103,7 +103,7 @@ function _surfaceCorruptReset(noticeEl, label) {
  * @returns {import('./paycalc-calc.js').TaxYear}
  */
 export function viewedAwardTaxYear() {
-  return getTaxYearForOffset(currentPeriodNum() - 48);
+  return getTaxYearForOffset(offsetOf(currentPeriodNum()));
 }
 
 /** The amount-source mode currently selected in the card ('compute' | 'manual'). */
@@ -115,7 +115,7 @@ function _bpMode() {
 /** Default mode for an award year: the CURRENT award computes an estimate from your hours; a PRIOR
  *  (already-paid) award defaults to entering the actual figure from the payslip (owner: Jul 2026). */
 function _defaultBpMode(/** @type {{label:string}} */ ty) {
-  const currentAward = getTaxYearForOffset(todaysPeriodNum() - 48);
+  const currentAward = getTaxYearForOffset(offsetOf(todaysPeriodNum()));
   return ty.label === currentAward.label ? 'compute' : 'manual';
 }
 
@@ -175,7 +175,7 @@ export function prefillBackPay() {
   const paidSel = /** @type {HTMLSelectElement} */ (document.getElementById('backPayPeriod'));
   if (paidSel) {
     const keep = paidSel.value;
-    buildBackPayPeriodSelect(48 + ty.first, 48 + ty.last); // bounded to THIS award's tax year
+    buildBackPayPeriodSelect(firstPNumOf(ty), lastPNumOf(ty)); // bounded to THIS award's tax year
     if (keep) _setSelectPeriod(paidSel, +keep); // no-op if the kept period isn't in this award's window
   }
 
@@ -359,7 +359,7 @@ export function restoreBpState() {
   const paidSel = document.getElementById('backPayPeriod');
   // Rebuild the paid-in list for THIS award's year before applying the saved selection, or
   // _setSelectPeriod would no-op against the previous year's periods.
-  if (paidSel) buildBackPayPeriodSelect(48 + awardTy.first, 48 + awardTy.last);
+  if (paidSel) buildBackPayPeriodSelect(firstPNumOf(awardTy), lastPNumOf(awardTy));
   if (paidSel && s.paidIn) _setSelectPeriod(paidSel, +s.paidIn);
   // Safety net: a decided award hides the selector, so a missing or invalid saved paid-in falls back
   // to the award payslip — otherwise bpPNum is 0 and the lump silently drops to £0 with no way to fix it.

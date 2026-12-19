@@ -170,7 +170,8 @@ expense refund does not belong in it, and the row and the guide say so.
   payslip of that year can be in hand are `YTD_SRC_EARLY`, never nothing.
 - **The cumulative method engages ONLY on the payslip straight after the source** (`takeHomeInputs`,
   rule 5). **That guard is one line and its regression is quiet on screen** — the chip and the note
-  follow what `computeTax` did — so `e2e/paycalc-ytd.spec.js` probes it by its effect on the £.
+  follow what `computeTax` did — so `paycalc.test.mjs` pins it at `takeHomeInputs`. (`e2e/paycalc-ytd.spec.js`
+  stays green without it: its figures fail the fit check there too — measured 19 Dec 2026.)
 - **The take-home asks for the latest Year to Date figures wherever copying them would change the
   estimate** (owner, 7 Nov 2026; `ytdUpdateFrom` says when it stays quiet).
 - **"Check against your payslip" is NEVER red** (`buildActualCheck`): a mismatch is information, and

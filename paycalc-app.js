@@ -50,7 +50,7 @@ import {
 import {
   updateRosterHint, updateJoinerNotice, toggleRosterDays,
   fillCategoryFromRoster, fillFromRoster, refreshFromCalendarInBackground,
-  clearRosterSuggestedAll, _restoreRosterSuggested, snapKey, HM_PAIRS, recordCalendarFigures,
+  clearRosterSuggestedAll, _restoreRosterSuggested, snapKey, recordCalendarFigures,
 } from './paycalc-roster-hint.js';
 import { restoreHppState } from './paycalc-hpp.js';
 import { onBackPayChange, runCalcBackPay, refreshBackPayCard, syncBackPayForViewedYear } from './paycalc-backpay.js';
@@ -64,7 +64,7 @@ import { recordUsage } from './usage-reporter.js';
 import { recordPageLatency, markPageReady, clearLoginStart } from './perf-reporter.js';
 import { SK, pcPrefix, periodKey, runMigrations, parseSavedPeriod, ytdPayKey, ytdTaxKey, ytdSrcKey } from './paycalc-migrations.js';
 import { initPaycalcLightboxes, initPaycalcAbout } from './paycalc-lightboxes.js';
-import { minutesFieldText } from './paycalc-format.js';
+import { minutesFieldText, HM_PAIRS } from './paycalc-format.js';
 import { paintPayslipHeader, buildTyTabs, stampPaycalcPrintLine, periodFace, drawNowDot } from './paycalc-payslip-header.js';
 import { initYearCard } from './paycalc-year-card.js';
 import { hhmmDec, clampMins, _decHintEl, decPreview, wireIosTap, commitFocusedField, hoursTextToHM, paintHoursWarning } from './paycalc-inputs.js';
@@ -80,7 +80,7 @@ import { wireYtdLine } from './paycalc-result-headline.js';
 import { wireBannerTicks } from './paycalc-money-banner.js';
 import { initPaycalcStickyTotal } from './paycalc-sticky-total.js';
 import { createClearConfirm } from './paycalc-clear-confirm.js';
-import { createSaveLine, saveStatusWords } from './paycalc-save-line.js';
+import { createSaveLine, saveStatusWords, settingsReread } from './paycalc-save-line.js';
 import { unreadLine, unreadPart, paintUnread } from './paycalc-unread.js';
 import { refreshYtdSrc, wireYtdCard } from './paycalc-ytd-card.js';
 import { setDisclosure, toggleHoursExtra, toggleHppNote, toggleBD, toggleActualMore, toggleDisclaimer } from './paycalc-disclosures.js';
@@ -476,12 +476,10 @@ export function init() {
     // 2026). Every settings save writes EVERY setting from this tab's screen (`saveSettings`), so a tab left open
     // since the morning wrote its old tax code and old figures over the new ones at its next keystroke in any
     // setting, and every payslip was priced on them. `again`: no grade question raised mid-visit (`loadSettings`).
-    // NOT while anything is unread: Try again is then the only read (`_loadAgain`, which reads the settings too),
-    // so a payslip nobody has read stays locked until it is pressed. AND NOT WHILE THE "NOT SAVED" LINE IS UP (5
-    // Dec 2026): the read reloads the whole payslip, and a write that failed keeps the typed work on screen only
-    // (`_commit`), so the figures under "⚠ Not saved" were thrown away, line and all, whenever another tab merely
-    // opened the page (it stamps a Year to Date source). The line's own Retry, or the next edit, saves and merges
-    // as `_savePeriod` does. A re-read also reloads the payslip, so nothing more is done for it.
+    // When it does NOT — while anything is unread, or while the "Not saved" line is up — is `settingsReread`
+    // (paycalc-save-line.js). Then Try again (`_loadAgain`, which reads the settings too), the line's own Retry or
+    // the next edit reads or saves and merges as `_savePeriod` does. A re-read also reloads the payslip, so
+    // nothing more is done for it.
     //
     // THE PAYSLIP ON SCREEN: bring this form up to its figures now, where nothing this tab changed is in the way.
     // Only a prompt — `_savePeriod` checks storage itself, as a tab can miss the event.
@@ -490,7 +488,7 @@ export function init() {
       const pNum = currentPeriodNum(), p = periodByNum(pNum);
       const ty = p ? taxYearForPeriod(p) : null;
       const watched = [...Object.values(SK), ...(ty ? [ytdPayKey(ty), ytdTaxKey(ty), ytdSrcKey(ty)] : [])];
-      if ((e.key === null || watched.includes(e.key)) && !unreadNow() && !_line.text) {
+      if (settingsReread({ key: e.key, watched, unread: !!unreadNow(), lineText: _line.text })) {
         if (loadSettings({ again: true })) for (const repaint of Object.values(_sheets)) repaint();
         onPeriodChange();
         return;
@@ -883,7 +881,7 @@ export function init() {
 
     // The Year to Date card's figure boxes and its "From which payslip?" select: the source each
     // typing stamps or moves, and the pick that keeps or un-anchors it (paycalc-ytd-card.js).
-    wireYtdCard({ saveSettings, calculate, locked: () => !!unreadNow() });
+    wireYtdCard({ saveSettings, calculate, locked: () => !!unreadNow(), unread: () => _becomeUnread('ytd') });
 
     // The two money banners' opt-in ticks and "view … card" links, and the HPP card's link to the
     // back-pay card (paycalc-money-banner.js → wireBannerTicks).

@@ -101,7 +101,7 @@ export function awardWindowFactor(p, backdatedFrom, periodDays = PERIOD_CONFIG.P
 // ── ONE PERIOD'S ARREARS ──────────────────────────────────────────────────────
 
 /**
- * PURE per-period back-pay arithmetic (unit-tested in paycalc-periods.test.mjs; calcBackPay maps DOM/storage
+ * PURE per-period back-pay arithmetic (unit-tested in paycalc-backpay.test.mjs; calcBackPay maps DOM/storage
  * to these numbers). Mirrors calculate()'s capping: Saturday hours cap at contracted, bank-holiday at the
  * remaining normal hours.
  * PRECONDITION: rateDiff/londonDiff are ≥ 0 (calcBackPay zeroes an invalid pair).

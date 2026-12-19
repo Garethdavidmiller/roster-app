@@ -12,9 +12,9 @@
  *  - THE FROM-ZERO STATE. With nothing entered but paid periods waiting, a slim variant renders —
  *    the count, the missing list, the button, no totals — rather than hiding the button from exactly
  *    the member the bulk fill helps most.
- *  - THE POST-FILL ORDER: re-fetch the ON-SCREEN period's recorded changes (the fill loop leaves
- *    the suggestion module's map on the last period it visited), hand the receipt to the
- *    coordinator (which reloads the visible form if it was one of the filled ones, then
+ *  - THE POST-FILL ORDER: reset the suggestion module (so a fetch the loop abandoned on its timeout
+ *    writes nothing) and re-fetch the ON-SCREEN period's recorded changes, which the reset forgot;
+ *    hand the receipt to the coordinator (which reloads the visible form if it was one of the filled ones, then
  *    recalculates — re-rendering this block WITH the receipt), then refresh the hint bar.
  *
  * The RULES all live in paycalc-fill-year.js (pure, tested); this module renders and sequences.
@@ -23,15 +23,14 @@
 import { computeYearSoFar } from './paycalc-year-summary.js';
 import { getPeriods, viewedPeriod, CONFIG } from './paycalc-periods.js';
 import { periodsInTaxYear, hppPaidInTaxYear } from './paycalc-hpp-schedule.js';
-import { resolveHppForPeriod } from './paycalc-hpp-reads.js';
+import { readPayslipHpp } from './paycalc-hpp-reads.js';
 import { getLoggedMember, getProRateFactor, isPeriodPriced } from './paycalc-settings.js';
-import { readSavedPeriod, periodKey, hppEstKey, hppActualKey, hppIncKey } from './paycalc-migrations.js';
+import { readSavedPeriod, periodKey } from './paycalc-migrations.js';
 import { getRosterSuggestion, fetchOverridesForPeriod, resetOverrides } from './paycalc-roster-suggestions.js';
 import { snapKey, updateRosterHint } from './paycalc-roster-hint.js';
 import { fillYearFromCalendar, fillYearReceipt, answerWithin, FETCH_TIMEOUT_MS } from './paycalc-fill-year.js';
 import { fmt, fdList, fdShort } from './paycalc-format.js';
 import { skippedAdvice } from './paycalc-unread.js';
-import { lsGet } from './ls.js';
 import { paySetBothVerified, unreadNow } from './paycalc-store.js';
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 
@@ -72,15 +71,13 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
     _lastArgs = { ty, plan, pgLoan, slPaidOffFromP, bpLump };
     const taxCode = (/** @type {HTMLInputElement} */ (document.getElementById('taxCode'))?.value || '1257L');
     // The HPP landing INSIDE this tax year is the PRIOR year's premium — a year's HPP is paid the January
-    // AFTER it ends — so read the flags for THAT year, not the viewed one (else the tick comes off the wrong
-    // year and the lump never joins these totals). Same single source as the result card's _hppTy, asked from
-    // the other direction.
+    // AFTER it ends — so it is the one the January payslip in THIS window carries, read by the result card's
+    // own reader (`readPayslipHpp`), CHECKED: a refused read is said, never priced as "no premium"
+    // (paycalc-unread.js rule 1).
     const _ysHpp = hppPaidInTaxYear(ty, getPeriods(), CONFIG.TAX_YEARS);
-    const _ysHppTy = _ysHpp ? _ysHpp.taxYear : null;
-    const _ysHppIncluded = !!_ysHppTy && lsGet(hppIncKey(_ysHppTy)) === '1';
-    const _ysHppAmount = _ysHppIncluded
-        ? resolveHppForPeriod(lsGet(hppActualKey(_ysHppTy)), lsGet(hppEstKey(_ysHppTy))).amount : 0;
-    const hppLump = (_ysHppIncluded && _ysHppAmount > 0) ? { amount: _ysHppAmount } : null;
+    const _ysHppRead = _ysHpp ? readPayslipHpp(_ysHpp.payslip) : null;
+    const hppUnread = !!_ysHppRead && !_ysHppRead.ok;
+    const hppLump = (_ysHppRead?.ok && _ysHppRead.included && _ysHppRead.amount > 0) ? { amount: _ysHppRead.amount } : null;
     const y = computeYearSoFar(ty, { taxCode, plan, pgLoan, slPaidOffFromP, bpLump, hppLump });
 
     // While a fill runs, a recalculation still rebuilds this block, so the button keeps saying what it is
@@ -137,6 +134,7 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
             ? `<div class="yearso-proj">If the rest of ${ty.label} looks similar: take-home ≈ <strong>${fmt(y.projectedNet)}</strong> for the year (rough — based on your entered payslips).</div>`
             : '') +
         (y.skipped ? `<div class="yearso-proj pay-skip-warn">⚠️ Couldn’t read ${y.skipped} saved payslip${plural(y.skipped)}, so these totals may be too low.</div>` : '') +
+        (hppUnread ? '<div class="yearso-proj pay-skip-warn">⚠️ Couldn’t read your January payslip’s Holiday Pay Premium, so these figures may leave it out.</div>' : '') +
         // Payslips under a role with no rates are in none of the figures (pay-audience.js) — said, not hidden.
         // The count stands alone: "leave out 4 2026/27 payslips" read as two numbers side by side, and the
         // whole block is about the one tax year on screen already ("This tax year so far").
@@ -227,12 +225,10 @@ async function _runFill(btn) {
                 },
             },
         });
-        // The loop leaves the suggestion module's override map on the LAST period it fetched —
-        // put the ON-SCREEN period's back before anything repaints from it.
+        // The reset bumps the fetch token, so a fetch the loop ABANDONED on its timeout returns
+        // 'cancelled' and writes nothing; it also forgets every payslip's answer — so the ON-SCREEN
+        // payslip's changes are fetched again before anything repaints from them.
         const cur = viewedPeriod();
-        // Invalidate any fetch the loop ABANDONED on its timeout first: resolving late, it would
-        // otherwise overwrite the restored map with a different period's changes (and a later Fill
-        // would write them into this one). The reset bumps the fetch token, so it returns 'cancelled'.
         resetOverrides(cur && member.name ? 'checking' : 'base-only');
         if (cur && member.name) {
             // Bounded like every fetch in the loop: unbounded, a connection that stopped answering left the

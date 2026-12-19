@@ -283,6 +283,22 @@ export function calcBandedTax(taxable, bands, scale = 1) {
 }
 
 /**
+ * The internal payslip number of the anchor payday (13 Feb 2026, `CONFIG.ANCHOR_DATE` in paycalc-periods.js).
+ * A tax year's `first`/`last` and `getTaxYearForOffset` speak in OFFSETS from it; a period's `num` and every
+ * saved key speak in payslip numbers. Cross between the two only through the helpers below, so an offset is
+ * never compared with a payslip number (a missed `48 +` is silent: the comparison is simply always false).
+ */
+export const ANCHOR_PNUM = 48;
+/** A payslip number as an offset from the anchor. @param {number} pNum */
+export const offsetOf = pNum => pNum - ANCHOR_PNUM;
+/** The payslip number at an offset from the anchor. @param {number} offset */
+export const pNumAt = offset => ANCHOR_PNUM + offset;
+/** A tax year's first payslip number. @param {{ first: number }} ty */
+export const firstPNumOf = ty => pNumAt(ty.first);
+/** A tax year's last payslip number. @param {{ last: number }} ty */
+export const lastPNumOf = ty => pNumAt(ty.last);
+
+/**
  * The TAX_YEARS entry containing the offset — or outside the table the NEAREST year, so a missed rollover
  * never prices a payslip two years back.
  * @param {number} offset - Period number relative to P48 anchor.
@@ -294,12 +310,12 @@ export function getTaxYearForOffset(offset) {
 }
 
 /**
- * The TAX_YEARS entry for a period (first entry for null) — the one home of the P48 anchor `- 48`.
+ * The TAX_YEARS entry for a period (first entry for null).
  * @param {{ num: number } | null | undefined} p
  * @returns {typeof TAX_YEARS[number]}
  */
 export function taxYearForPeriod(p) {
-  return p ? getTaxYearForOffset(p.num - 48) : TAX_YEARS[0];
+  return p ? getTaxYearForOffset(offsetOf(p.num)) : TAX_YEARS[0];
 }
 
 /**
@@ -311,7 +327,7 @@ export function taxYearForPeriod(p) {
  * @returns {number}
  */
 export function periodInTaxYear(p, ty) {
-  return (p.num - 48) - ty.first + 1;
+  return offsetOf(p.num) - ty.first + 1;
 }
 
 /**

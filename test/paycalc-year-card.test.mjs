@@ -35,8 +35,8 @@
  *      5 payslips" standing under a year in which nothing was filled — a false statement about the
  *      member's own pay data, in the app's voice.
  *   D. THE POST-FILL ORDER. Three steps whose ORDER is load-bearing and whose effects are otherwise
- *      identical. The fill loop leaves the suggestion module's override map on the LAST period it
- *      visited, so the on-screen period's map must be put back BEFORE anything repaints from it.
+ *      identical. The year card's reset after the loop forgets every payslip's recorded changes, so
+ *      the on-screen period's must be fetched again BEFORE anything repaints from them.
  *      Get it wrong and the hint bar describes a different period's shifts, confidently.
  *
  * ── THE HARNESS ────────────────────────────────────────────────────────────────────────────────
@@ -62,12 +62,12 @@
  *
  * ── WHAT THIS SUITE DELIBERATELY DOES NOT COVER, AND WHY ────────────────────────────────────────
  *
- * THE HPP LUMP JOINING THESE TOTALS needs a paid January payslip, so section E pins the clock to
+ * THE HPP LUMP JOINING THESE TOTALS needs a paid January payslip, so section G pins the clock to
  * February 2027. A year's premium is paid the January AFTER it ends, so the 2026/27 block must read
  * the 2025/26 flags (the v18.84 fix); against today's clock its January payslip (15 Jan 2027) is not
  * yet paid, and the right year and the wrong one looked the same from here. The relation itself is
  * owned by `paycalc-hpp-schedule.test.mjs` and its arrival in the totals by
- * `paycalc-year-summary.test.mjs`; section E is the render reading the right year's flags.
+ * `paycalc-year-summary.test.mjs`; section G is the render reading the right year's flags.
  *
  * ── TEETH ──────────────────────────────────────────────────────────────────────────────────────
  *
@@ -84,8 +84,13 @@ import { mock } from 'node:test';
 // The real `ls.js`, `paycalc-migrations.js` and `computeYearSoFar` all run against this, so a saved
 // payslip in a test is stored and read back through the app's own namespacing.
 const _store = new Map();
+/** Keys whose READ throws, as a refusing storage does — one case refuses the premium's tick. */
+const _refuseRead = new Set();
 global.localStorage = /** @type {any} */ ({
-    getItem: (/** @type {string} */ k) => (_store.has(k) ? _store.get(k) : null),
+    getItem: (/** @type {string} */ k) => {
+        if (_refuseRead.has(k)) throw new Error('SecurityError (test)');
+        return _store.has(k) ? _store.get(k) : null;
+    },
     setItem: (/** @type {string} */ k, /** @type {any} */ v) => _store.set(k, String(v)),
     removeItem: (/** @type {string} */ k) => _store.delete(k),
     key: (/** @type {number} */ i) => [...
@@ -462,10 +467,6 @@ describe('a control that never comes back', () => {
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
-// C. A RECEIPT THAT SPEAKS FOR THE WRONG YEAR
-// ════════════════════════════════════════════════════════════════════════════════════════════════
-
 // ── WHILE THE PAGE IS UNREAD (paycalc-unread.js rule 4) ──────────────────────────────────────────
 // The write gate (paycalc-store.js) refuses every fill write then, so the button is locked as
 // `paintUnread` locks it — and a block REBUILT while unread (a fill's own error path) must not draw a
@@ -491,6 +492,10 @@ describe('a fill while the page is unread', () => {
         assert.doesNotMatch(_block.innerHTML, /this device refused/, 'never blamed on the device');
     });
 });
+
+// ════════════════════════════════════════════════════════════════════════════════════════════════
+// C. A RECEIPT THAT SPEAKS FOR THE WRONG YEAR
+// ════════════════════════════════════════════════════════════════════════════════════════════════
 
 describe('a receipt that speaks for the wrong year', () => {
     test('the receipt shows under the year it was filled for', async () => {
@@ -533,10 +538,9 @@ describe('a receipt that speaks for the wrong year', () => {
 
 describe('the post-fill order', () => {
     test('the ON-SCREEN period\'s overrides are restored BEFORE anything repaints', async () => {
-        // The fill loop leaves the suggestion module's override map on the LAST period it visited.
-        // Every repaint after that — the reloaded form, the hint bar — reads that map. So the last
-        // fetch before the coordinator runs must be the period the member is looking at, and not
-        // whichever one the loop happened to end on.
+        // The reset after the loop forgets every payslip's recorded changes. Every repaint after that —
+        // the reloaded form, the hint bar — reads them. So the last fetch before the coordinator runs
+        // must be the period the member is looking at, and not whichever one the loop happened to end on.
         for (const p of TY_PERIODS.slice(0, 12)) enter(p.num);   // leave exactly one fillable
         const lastFillable = TY_PERIODS[12];
         const onScreen = TY_PERIODS[0];
@@ -689,7 +693,7 @@ describe('the fill keeps to the payslips the page can price', () => {
 });
 
 // ════════════════════════════════════════════════════════════════════════════════════════════════
-// E. THE PREMIUM IN THE YEAR IT IS PAID — THE PRIOR YEAR'S, NEVER THE YEAR ON SCREEN'S
+// G. THE PREMIUM IN THE YEAR IT IS PAID — THE PRIOR YEAR'S, NEVER THE YEAR ON SCREEN'S
 // ════════════════════════════════════════════════════════════════════════════════════════════════
 
 describe('the premium paid in January 2027 is the 2025/26 one', () => {
@@ -715,6 +719,20 @@ describe('the premium paid in January 2027 is the 2025/26 one', () => {
         const none = blockWith({});
         assert.notEqual(blockWith({ prior: true }), none, 'the 2025/26 premium, paid in January 2027, joins the 2026/27 totals');
         assert.equal(blockWith({ viewed: true }), none, 'the 2026/27 premium is paid in January 2028 — never in these totals');
+    });
+
+    // paycalc-3-3: the card read the tick UNCHECKED (`lsGet` answers null on a refused read), so a refused
+    // read dropped a ticked premium from the totals with nothing said, while the result card — which reads
+    // the same payslip CHECKED — still added it. It now asks the result card's own reader.
+    test('a REFUSED read of the premium\'s tick is said, never priced as "no premium"', () => {
+        const ticked = blockWith({ prior: true });
+        assert.doesNotMatch(ticked, /Couldn’t read your January payslip’s Holiday Pay Premium/, 'premise: a read that works says nothing');
+        _refuseRead.add(hppIncKey(TY2526));
+        try {
+            const refused = blockWith({ prior: true });
+            assert.match(refused, /Couldn’t read your January payslip’s Holiday Pay Premium, so these figures may leave it out\./);
+            assert.notEqual(refused, ticked, 'the premium is not in totals the card could not read');
+        } finally { _refuseRead.clear(); }
     });
 });
 

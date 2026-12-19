@@ -121,8 +121,8 @@ function actualSummaryHtml(/** @type {any} */ actual, /** @type {number} */ esti
 /**
  * Paint the headline. **Every target is written on both paths** — that is the contract, not a coincidence of
  * the current code: a target left unwritten on one branch keeps the other branch's value from the previous
- * render. The one exception is `#summary`, which the estimate path leaves to the caller because the ordinary
- * summary rows are built by paycalc-breakdown.js.
+ * render. The exceptions are `#summary` and `#netDisplay`, which the estimate path leaves to the caller
+ * (paycalc-calculate.js writes the figure; the ordinary summary rows are built by paycalc-breakdown.js).
  *
  * @param {object} cfg
  * @param {any} cfg.actual        the device-local payslip record, or null for the estimate path
@@ -177,7 +177,7 @@ export function renderResultHeadline({ actual, net, payday, bpThisPeriod = 0, hp
  * above.
  *
  * THE LABEL IS WRITTEN HERE TOO: calculate() stops before `renderResultHeadline` on this path, so "£–"
- * otherwise sat under the LAST payslip's label ("(inc. back pay)"). It is the plain estimate label, with the
+ * otherwise sat under the LAST payslip's label ("(includes back pay)"). It is the plain estimate label, with the
  * line beneath saying why it is empty.
  * @param {string} line  the refusal, or '' for a payslip that can be priced
  */

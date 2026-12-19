@@ -154,8 +154,9 @@ describe('the card\'s wiring: what a typing or a pick leaves recorded', () => {
     const wired = (/** @type {string|null} */ stored, { kept = true, locked = false } = {}) => {
         els.ytdSrcSelect = el(); els.periodSelect = el('59');
         if (stored != null) _ls.set(ytdSrcKey(TY26), stored);
-        const calls = { saved: 0, priced: 0 };
-        wireYtdCard({ saveSettings: () => { calls.saved++; return kept; }, calculate: () => { calls.priced++; }, locked: () => locked });
+        const calls = { saved: 0, priced: 0, unread: 0 };
+        wireYtdCard({ saveSettings: () => { calls.saved++; return kept; }, calculate: () => { calls.priced++; },
+            locked: () => locked, unread: () => { calls.unread++; } });
         return calls;
     };
     /** Type into the Taxable Pay box the way a member does: focus from outside the card, then input. */
@@ -167,17 +168,32 @@ describe('the card\'s wiring: what a typing or a pick leaves recorded', () => {
         els.ytdPay.value = '19000'; els.ytdTax.value = '1900';   // figures already there: a re-type
         type('21000');
         assert.equal(_ls.get(ytdSrcKey(TY26)), '58');
-        assert.deepEqual(calls, { saved: 1, priced: 1 }, 'the boxes are saved and the payslip re-priced');
+        assert.deepEqual(calls, { saved: 1, priced: 1, unread: 0 }, 'the boxes are saved and the payslip re-priced');
     });
 
-    test('figures typed while the source cannot be read move nothing, and are still priced', (t) => {
+    // paycalc-3-13: the source's read was unchecked here (`lsGet` answers null on a refusal), and the checked
+    // re-read's `false` was dropped — so the page priced on as if the figures had no source, and said nothing.
+    test('figures typed while the source cannot be read move nothing, and the page goes unread', (t) => {
         t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 25, 12) });
         const calls = wired('55');
         els.ytdPay.value = '19000'; els.ytdTax.value = '1900';   // a re-type, which would move it
         _fail.add(ytdSrcKey(TY26));
         type('21000');
         assert.equal(_ls.get(ytdSrcKey(TY26)), '55');
-        assert.deepEqual(calls, { saved: 1, priced: 1 });
+        assert.deepEqual(calls, { saved: 1, priced: 0, unread: 1 }, 'the coordinator\'s unread re-prices — as unread');
+    });
+
+    test('a source read that works, then a re-read that is refused, also goes unread — never priced on', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 25, 12) });
+        const calls = wired(null);                     // no source yet: the stamp's re-read decides
+        const key = ytdSrcKey(TY26);
+        let reads = 0;
+        // Storage refuses the SECOND read of the source only — refreshYtdSrc's checked one.
+        Object.defineProperty(_fail, 'has', { configurable: true, value: (/** @type {string} */ k) => k === key && ++reads === 2 });
+        try { type('21000'); } finally { delete (/** @type {any} */ (_fail)).has; }
+        assert.equal(reads, 2, 'premise: both reads happened');
+        assert.equal(_ls.has(key), false, 'nothing stamped');
+        assert.deepEqual(calls, { saved: 1, priced: 0, unread: 1 });
     });
 
     test('…but typed into EMPTY boxes they come from the source already chosen', (t) => {
@@ -215,7 +231,7 @@ describe('the card\'s wiring: what a typing or a pick leaves recorded', () => {
         assert.equal(_ls.has(ytdSrcKey(TY26)), false, 'no source for figures that were not stored');
         els.ytdSrcSelect.value = '55'; els.ytdSrcSelect.fire('change');
         assert.equal(_ls.has(ytdSrcKey(TY26)), false, 'no pick stored');
-        assert.deepEqual(calls, { saved: 0, priced: 2 });
+        assert.deepEqual(calls, { saved: 0, priced: 2, unread: 0 });
     });
 
     test('figures the save did not keep get no source: one stamped for them would anchor the next ones', (t) => {
@@ -223,7 +239,7 @@ describe('the card\'s wiring: what a typing or a pick leaves recorded', () => {
         const calls = wired(null, { kept: false });
         type('21000');
         assert.equal(_ls.has(ytdSrcKey(TY26)), false);
-        assert.deepEqual(calls, { saved: 1, priced: 1 }, 'the save was tried, and the payslip re-priced');
+        assert.deepEqual(calls, { saved: 1, priced: 1, unread: 0 }, 'the save was tried, and the payslip re-priced');
     });
     test('…nor is an older source moved for them', (t) => {
         t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 25, 12) });

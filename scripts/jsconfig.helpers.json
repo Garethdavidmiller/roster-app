@@ -30,6 +30,7 @@
         "../e2e/al-sheet-fixture.js",
         "../e2e/dev-server.mjs",
         "../test/lib/source-scan.mjs",
+        "../test/lib/roster-rows.mjs",
         "../e2e/signed-in-env.mjs",
         "../e2e/server-identity.mjs",
         "../e2e/signed-in-fixtures.js",

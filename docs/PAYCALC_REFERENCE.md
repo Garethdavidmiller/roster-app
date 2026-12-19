@@ -691,6 +691,5 @@ the member types the take-home printed on the real payslip.
   without them, £207.60 with them), **a code the engine does not recognise is never quoted as
   applied** (`recognised: false`), and where Year to Date figures are in use **a large gap also names
   the payslip they count from** (`used.ytdFrom`).
-- The figure persists in the period blob (`actualNet`, null-when-blank like pension) and is
-  deliberately EXCLUDED from `isDataEmpty`, so a period holding only this figure never counts as
-  "entered" for HPP or the year so far.
+- The figure persists in the period blob (`actualNet`). **"Entered" is `isDataEmpty` everywhere, "Entries
+  saved" too** (owner, 18 Dec 2026): it, or the payslip's own pension, alone is saved, not entered.

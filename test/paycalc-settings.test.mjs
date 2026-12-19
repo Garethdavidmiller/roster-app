@@ -1,7 +1,7 @@
 // @lane unit
 /**
  * Unit tests for the money-critical grade lookups in paycalc-settings.js:
- *   gradeForRole (which pay grade a member's ROLE is — see its own block at the foot of this file),
+ *   gradeForRole (roster-data.js: which pay grade a member's ROLE is — its own block follows gradeToOffer's),
  *   settledRate / settledRateFor (the hourly rate for a tax year, by grade and by a payslip's
  *   grade days) and getPensionDefault (the period's
  *   default pension). These were previously ONLY ever mocked (paycalc-hpp/-year-summary tests
@@ -82,9 +82,10 @@ mock.module('../paycalc-roster-suggestions.js', {
 
 const { SK, periodKey } = await import('../paycalc-migrations.js');
 const {
-    settledRate, settledRateFor, getPensionDefault, isPensionOptedOut, gradeForRole,
+    settledRate, settledRateFor, getPensionDefault, isPensionOptedOut,
     periodDefaultPension, joinerDefaultPension, getProRateFactor, getEffectiveContr, periodRate,
 } = await import('../paycalc-settings.js');
+const { gradeForRole } = await import('../roster-data.js');
 const { gradeToOffer } = await import('../paycalc-grade-setting.js');
 const { awardRatesFor, getPensionForPeriod, GRADES, computeGross, getRateForPeriod, getLondonAllowanceForPeriod } = await import('../paycalc-calc.js');
 // The REAL period grid and the REAL year engine, both running against the REAL settings module
@@ -303,23 +304,6 @@ describe('getPensionDefault — a member who is not in the pension scheme', () =
     });
 });
 
-// ── WHICH PAY GRADE A ROLE IS (v21.78) ───────────────────────────────────────────────────────────
-//
-// `gradeForRole` had no test anywhere in the repo, and it is the function every figure on the page
-// eventually hangs off: `loadSettings` calls it to auto-detect a member's grade, and the grade
-// picks the hourly rate, every premium bucket, the Holiday Pay Premium base and the back-pay
-// accrual. Organised by what a wrong answer COSTS, and the two directions are not remotely equal:
-//
-//   · SOMEBODY ELSE'S RATE is the expensive one and it is SILENT. Map 'CES' to 'cea' and every
-//     supervisor is computed at the CEA rate — the figure is complete, formatted, plausible, and
-//     wrong by the gap asserted below on contracted basic alone, before a single premium hour.
-//     Nothing on screen says so, because nothing knows.
-//   · A REFUSAL the app did not mean costs a CEA or a CES the calculator entirely — loud, and the
-//     member reports it the same day. It is still a bug, which is why the positive cases are here.
-//
-// The third case is the one `.claude/rules/paycalc.md` invariant 13 names: a role with no confirmed
-// rates gets NO figure, not a caption over somebody else's. `null` is what makes that possible, so
-// it is a return value with a job, not an absence.
 // ── THE ROSTER NAMES A DIFFERENT GRADE: ASK, NEVER APPLY (owner, 10 Nov 2026) ────────────────────
 // A saved grade outranks the roster role, so a member moved from CEA to CES kept CEA rates with nothing
 // saying so. The page now asks — and only in the one situation that needs a question.
@@ -359,6 +343,23 @@ describe('gradeToOffer — when the page asks whether to use the roster\'s grade
     });
 });
 
+// ── WHICH PAY GRADE A ROLE IS (v21.78) ───────────────────────────────────────────────────────────
+//
+// `gradeForRole` had no test anywhere in the repo, and it is the function every figure on the page
+// eventually hangs off: `loadSettings` calls it to auto-detect a member's grade, and the grade
+// picks the hourly rate, every premium bucket, the Holiday Pay Premium base and the back-pay
+// accrual. Organised by what a wrong answer COSTS, and the two directions are not remotely equal:
+//
+//   · SOMEBODY ELSE'S RATE is the expensive one and it is SILENT. Map 'CES' to 'cea' and every
+//     supervisor is computed at the CEA rate — the figure is complete, formatted, plausible, and
+//     wrong by the gap asserted below on contracted basic alone, before a single premium hour.
+//     Nothing on screen says so, because nothing knows.
+//   · A REFUSAL the app did not mean costs a CEA or a CES the calculator entirely — loud, and the
+//     member reports it the same day. It is still a bug, which is why the positive cases are here.
+//
+// The third case is the one `.claude/rules/paycalc.md` invariant 13 names: a role with no confirmed
+// rates gets NO figure, not a caption over somebody else's. `null` is what makes that possible, so
+// it is a return value with a job, not an absence.
 describe('gradeForRole — the role → pay-grade map every figure hangs off', () => {
     test('a CES is a CES, and the gap is the reason that matters', () => {
         assert.equal(gradeForRole('CES'), 'ces');

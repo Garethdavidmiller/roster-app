@@ -19,9 +19,6 @@ import { test, describe, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
-const REPO_ROOT_URL = new URL('../', import.meta.url);
-
 // The REAL ls.js over memory storage; `_fail` holds keys whose read storage refuses (`lsGetChecked` → `ok: false`).
 const { store: _ls, refuse: { read: _fail } } = installMemoryStorage();
 /** @type {any[]} */
@@ -165,6 +162,25 @@ describe('computeYearSoFar', () => {
         const basic = mirror({});
         assert.ok(Math.abs(y.taxable - basic.sacGross) < 0.01, `taxable ${y.taxable} is not the basic payslip's ${basic.sacGross}`);
         assert.ok(Math.abs(y.net - basic.net) < 0.01);
+    });
+
+    // ── "ENTERED" IS ONE ANSWER (owner, 18 Dec 2026) ───────────────────────────────────────────────
+    // A payslip holding only the member's own pension said "✓ Entries saved for this payslip" on its status
+    // line while this block listed it under "Not entered yet" and left its pay out — two meanings of one word.
+    // A pension alone is NOT entered, on both surfaces, because both ask `isDataEmpty`. Through what each
+    // surface is handed: the stored record, parsed as paycalc-app.js parses it for the status line.
+    test('a payslip holding only its own pension is not entered — here, or on its status line', async () => {
+        const { saveStatusWords } = await import('../paycalc-save-line.js');
+        const { parseSavedPeriod } = await import('../paycalc-migrations.js');
+        _ls.set('myb_pc_p60', JSON.stringify({ pension: 100 }));                 // its own pension, nothing else
+        _ls.set('myb_pc_p61', JSON.stringify({ otH: 4, otM: 0, pension: 100 })); // hours too
+        const y = computeYearSoFar(TY, OPTS);
+        assert.deepEqual(y.missing, [P60.payday, P62.payday], 'a pension alone is "Not entered yet"');
+        for (const [n, entered] of /** @type {const} */ ([[60, false], [61, true]])) {
+            const { text } = saveStatusWords({ failure: null, saved: parseSavedPeriod(_ls.get(`myb_pc_p${n}`) ?? null), defaultPension: PENSION });
+            assert.equal(text === '✓ Entries saved for this payslip', entered,
+                `P${n}: the status line says "${text}" while the year so far counts it ${entered ? '' : 'not '}entered`);
+        }
     });
 
     // ── AN OPT-OUT SPELL OUTRANKS A FIGURE SAVED BEFORE IT (whole-app review, Oct 2026) ────────
@@ -547,20 +563,7 @@ describe('the year so far is the sum of the take-homes the result card shows, pa
     });
 
     // The pipeline has ONE home. A copy re-inlined in either caller would pass the grid above on the
-    // day it is written and drift from it on the next deduction rule — the state this replaced.
-    test('neither caller prices a payslip by hand', async () => {
-        const { readFileSync } = await import('node:fs');
-        // The result card's pass left paycalc-app.js for paycalc-calculate.js on 1 Dec 2026; the coordinator prices nothing.
-        for (const file of ['paycalc-calculate.js', 'paycalc-year-summary.js']) {
-            const src = readFileSync(new URL(`./${file}`, REPO_ROOT_URL), 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
-            assert.match(src, /\bpricePayslip\(/, `${file} no longer prices through pricePayslip`);
-            for (const step of ['computeTax', 'computeNI', 'computeSL', 'takeHomePay']) {
-                assert.doesNotMatch(src, new RegExp(`\\b${step}\\(`), `${file} calls ${step} itself — price through pricePayslip`);
-            }
-        }
-        const app = readFileSync(new URL('./paycalc-app.js', REPO_ROOT_URL), 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
-        for (const step of ['pricePayslip', 'computeTax', 'computeNI', 'computeSL', 'takeHomePay']) {
-            assert.doesNotMatch(app, new RegExp(`\\b${step}\\(`), `paycalc-app.js calls ${step} — the page is priced by paycalc-calculate.js's one pass`);
-        }
-    });
+    // day it is written and drift from it on the next deduction rule — the state this replaced. That is
+    // held at commit by eslint.config.js ("ONE PRICING PIPELINE": no module but paycalc-calc.js imports a
+    // pricing step, and paycalc-app.js not even `pricePayslip`), which replaced a source scan here.
 });

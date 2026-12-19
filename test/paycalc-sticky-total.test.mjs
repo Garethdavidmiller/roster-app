@@ -154,6 +154,24 @@ describe('the bar shows exactly while the figure is off-screen', () => {
         assert.equal(card.scrolled, 1, 'the touch alone must reach the result');
         assert.equal(blurred, 1, 'and the keyboard goes down, as a native tap would have taken it');
     });
+
+    // FOCUS GOES WITH THE SCROLL (review, 21 Nov 2026): the bar hides once the £ is on screen, so a keyboard
+    // user left focused on it was focused on a control that had gone. Enter and Space both move focus to the
+    // figure, which stays out of the Tab order, and the scroll is the only movement.
+    for (const key of ['Enter', ' ']) {
+        test(`${key === ' ' ? 'Space' : key} on the bar scrolls to the result and moves focus to the £ figure`, () => {
+            initPaycalcStickyTotal();
+            /** @type {any[]} */ const focusedWith = [];
+            net.focus = (/** @type {any} */ opts) => { focusedWith.push(opts); document.activeElement = net; };
+            let prevented = 0;
+            bar.on.keydown({ key, preventDefault() { prevented++; } });
+            assert.equal(card.scrolled, 1, 'the key reaches the result');
+            assert.equal(prevented, 1, 'Space must not also scroll the page');
+            assert.equal(document.activeElement, net, 'focus must follow the scroll, off the bar that hides');
+            assert.equal(net.tabIndex, -1, 'the figure takes focus but stays out of the Tab order');
+            assert.deepEqual(focusedWith, [{ preventScroll: true }], 'the scroll above is the only movement');
+        });
+    }
 });
 
 describe('on a touch device the bar rides ABOVE the soft keyboard (v21.65)', () => {

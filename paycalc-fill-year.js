@@ -83,7 +83,7 @@ export function fillablePeriods({ periods, now, proRateFactor, priced, readSaved
  * Run the fill. Sequential on purpose: each period's recorded changes are fetched, then read, before the
  * next is asked for, so one slow answer never lands while another period is being priced. Each answer is
  * kept under the payslip it is for (`_byPayslip`, paycalc-roster-suggestions.js), so the loop cannot price
- * the payslip on screen from another's changes; but the year card resets the module before the loop
+ * the payslip on screen from another's changes; but the year card resets the module after the loop
  * (`resetOverrides`, which forgets every payslip's answer), so the CALLER must re-fetch the on-screen
  * period afterwards, or its card is left on "haven’t loaded yet".
  *

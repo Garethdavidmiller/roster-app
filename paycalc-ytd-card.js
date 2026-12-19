@@ -105,9 +105,13 @@ export function updateYtdNote(ty, p, src, inUse, taxCode, misfit = false) {
  * card is disabled then, and this is for an event that reaches it past the lock. Nor is a source stamped or
  * moved for figures `saveSettings` did not store: a source recorded for figures nobody kept anchors the next
  * ones.
- * @param {{ saveSettings: () => boolean, calculate: () => void, locked?: () => boolean }} deps
+ *
+ * COULD NOT READ IS NOT "NO SOURCE" (paycalc-unread.js rule 1): where storage refuses the source's read, nothing
+ * is moved or stamped and the page goes unread (`unread`, the coordinator's), as a load that could not read it
+ * does — never priced on as if the figures had no source.
+ * @param {{ saveSettings: () => boolean, calculate: () => void, locked?: () => boolean, unread?: () => void }} deps
  */
-export function wireYtdCard({ saveSettings, calculate, locked = () => false }) {
+export function wireYtdCard({ saveSettings, calculate, locked = () => false, unread = () => {} }) {
   let over = false;
   /** The tax years whose source was picked in the select this visit. @type {Set<string>} */
   const kept = new Set();
@@ -118,7 +122,7 @@ export function wireYtdCard({ saveSettings, calculate, locked = () => false }) {
     const raw = lsGet(ytdSrcKey(ty));   // unread reads null: nothing to move, and refreshYtdSrc reads again, CHECKED
     const moved = over && !kept.has(ty.label) ? ytdSourceAfterRetype(raw, { p, ty }) : null;
     if (moved != null) paySet(ytdSrcKey(ty), String(moved));
-    if (moved != null || !raw || raw === YTD_SRC_EARLY) refreshYtdSrc(ty, { typed: true });
+    if ((moved != null || !raw || raw === YTD_SRC_EARLY) && !refreshYtdSrc(ty, { typed: true })) { unread(); return; }
     calculate();
   };
   for (const id of ['ytdPay', 'ytdTax']) {

@@ -145,12 +145,14 @@ describe('a stale target — the silent way the two get crossed', () => {
         assert.equal(els.stickyAmount.textContent, '£2,900.00');
     });
 
-    test('#summary is the ONE target the estimate path leaves alone, and that is deliberate', () => {
-        // Named rather than left to be noticed: the ordinary summary rows are paycalc-breakdown.js's
-        // and the coordinator writes them. If that ever stops being true this test says so.
+    test('#summary and #netDisplay are the targets the estimate path leaves alone, and that is deliberate', () => {
+        // Named rather than left to be noticed: the coordinator (paycalc-calculate.js) writes the estimate's
+        // figure, and the ordinary summary rows are paycalc-breakdown.js's. If that ever stops being true
+        // this test says so.
         const els = fakeDom();
         renderResultHeadline({ actual: null, net: 2900, payday: PAYDAY });
         assert.equal(els.summary.written.size, 0);
+        assert.equal(els.netDisplay.written.size, 0);
     });
 
     test('a missing element does not throw — the sticky bar is not on every layout', () => {

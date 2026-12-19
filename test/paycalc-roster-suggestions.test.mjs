@@ -271,12 +271,6 @@ describe('getRosterSuggestion — overrides via _setOverridesForTest', () => {
 
 });
 
-// ── Spare weeks: RDW vs contracted Saturday ───────────────────────────────────
-// Confirmed operational rule (Gareth, Jul 2026): in a spare week a worked Saturday is one of the
-// four CONTRACTED days (paid as a rostered Saturday, 1.25×) — UNLESS the roster specifically marks
-// it RDW, in which case it is rest-day-worked. And an RDW written on any spare-week day is picked
-// up as RDW regardless of the SPARE base. These pin those three cases against a real SPARE base.
-
 // ── Shifts that run past midnight, and a rostered Saturday that ran long (test audit, 7 Nov 2026) ──
 //
 // Every case above uses daytime CEA shifts, so the two `+= 24 * 60` wraps — one on the worked shift,
@@ -338,6 +332,11 @@ describe('getRosterSuggestion — overnight shifts and long Saturdays', () => {
   });
 });
 
+// ── Spare weeks: RDW vs contracted Saturday ───────────────────────────────────
+// Confirmed operational rule (Gareth, Jul 2026): in a spare week a worked Saturday is one of the
+// four CONTRACTED days (paid as a rostered Saturday, 1.25×) — UNLESS the roster specifically marks
+// it RDW, in which case it is rest-day-worked. And an RDW written on any spare-week day is picked
+// up as RDW regardless of the SPARE base. These pin those three cases against a real SPARE base.
 describe('getRosterSuggestion — spare weeks (RDW vs contracted Saturday)', () => {
 
   test('RDW override on a SPARE weekday → rdw bucket (SPARE base does not suppress it)', () => {
@@ -545,13 +544,13 @@ describe('getRosterSuggestion — training days', () => {
       ['2026-04-11', { type: 'other', value: 'TRG RDW', _ts: 1, _manual: true }],
     ]));
     let s = getRosterSuggestion(period('2026-04-11'), cReen);
-    assert.deepEqual(s.defaulted8h, { rdw: true, bhOt: false, box: false });
+    assert.deepEqual(s.defaulted8h, { rdw: true, bhOt: false });
     // Actual times → no estimate anywhere.
     _setOverridesForTest(new Map([
       ['2026-04-11', { type: 'other', value: 'TRG RDW 09:00-17:00', _ts: 1, _manual: true }],
     ]));
     s = getRosterSuggestion(period('2026-04-11'), cReen);
-    assert.deepEqual(s.defaulted8h, { rdw: false, bhOt: false, box: false });
+    assert.deepEqual(s.defaulted8h, { rdw: false, bhOt: false });
     // Untimed default routed to a BANK HOLIDAY → the estimate flag must follow it to bhOt
     // (previously the global flag mis-badged the rdw row, or vanished when rdwCount was 0).
     _addBhDateForTest(2026, '2026-04-11');
@@ -560,7 +559,7 @@ describe('getRosterSuggestion — training days', () => {
         ['2026-04-11', { type: 'other', value: 'TRG RDW', _ts: 1, _manual: true }],
       ]));
       s = getRosterSuggestion(period('2026-04-11'), cReen);
-      assert.deepEqual(s.defaulted8h, { rdw: false, bhOt: true, box: false });
+      assert.deepEqual(s.defaulted8h, { rdw: false, bhOt: true });
       assert.equal(s.bhOtH, 8);
     } finally {
       _removeBhDateForTest(2026, '2026-04-11');
@@ -657,13 +656,6 @@ describe('getRosterSuggestion — absence pays as the day underneath (full pay)'
     assert.strictEqual(getRosterSuggestion(period('2026-04-11'), cReen), null);
   });
 
-  test('AL is unchanged — still suppresses the day entirely', () => {
-    _setOverridesForTest(new Map([
-      ['2026-04-06', { type: 'annual_leave', value: 'AL', _ts: 1, _manual: true }],
-    ]));
-    assert.strictEqual(getRosterSuggestion(period('2026-04-06'), cReen), null);
-  });
-
 });
 
 // ── fetchOverridesForPeriod — priority ────────────────────────────────────────
@@ -685,11 +677,13 @@ describe('fetchOverridesForPeriod — override priority', () => {
     assert.equal(s.satH, 9); // 10:00-19:00 = 9h
   });
 
-  test('within same class, newer createdAt wins', async () => {
+  test('within same class, newer createdAt wins — even when the OLDER one arrives last', async () => {
+    // The newer-then-older order; the older-then-newer one is the CONTROL further down
+    // ("between two hand-made changes the newer wins").
     const date = '2026-04-11';
     _mockGetDocs = async () => mockSnap([
-      { date, memberName: 'C. Reen', type: 'shift', value: '08:00-16:00', source: 'manual', createdAt: { toMillis: () => 500  } }, // 8h older
       { date, memberName: 'C. Reen', type: 'shift', value: '10:00-19:00', source: 'manual', createdAt: { toMillis: () => 2000 } }, // 9h newer
+      { date, memberName: 'C. Reen', type: 'shift', value: '08:00-16:00', source: 'manual', createdAt: { toMillis: () => 500  } }, // 8h older
     ]);
     resetOverrides('checking');
     await fetchOverridesForPeriod(period(date), 'C. Reen');
@@ -824,14 +818,11 @@ describe('getRosterSuggestion — each payslip reads its own recorded changes', 
   });
 });
 
-// ── Sunday-on-BH payroll rule ─────────────────────────────────────────────────
-
 // ── ONLY 26 DECEMBER IS BOXING DAY (17 Nov 2026) ──────────────────────────────────────────────────
-// Two date tests decide it: the bank-holiday list drops 26 December (it is priced at 3× on its own),
-// and an Other-family rest day routes to the Boxing Day box only on 26 December. Each is a `month ===
-// 11 && date === 26`, and either `&&` could become `||` with this file green — taking Christmas Day,
-// the substitute bank holiday and any 26th out of the bank holidays (their hours lost), or pricing
-// every December training rest day at 3×. An invented member on fixed pattern 1 (Mon–Fri 12:00-19:00,
+// The bank-holiday list drops 26 December alone (it is priced at 3× on its own) — a `month === 11 &&
+// date === 26` whose `&&` could become `||` with this file green, taking Christmas Day, the substitute
+// bank holiday and any 26th out of the bank holidays (their hours lost). An Other-family rest day is
+// never 3×: on 25/26 December it is priced as the day underneath, and on any other day it is RDW. An invented member on fixed pattern 1 (Mon–Fri 12:00-19:00,
 // weekends at rest), so the base shifts are the pattern's own.
 describe('getRosterSuggestion — only 26 December is Boxing Day', () => {
   const A_PERSON = { name: 'A. Person', currentWeek: 1, rosterType: 'fixed', role: 'CEA' };
@@ -876,6 +867,7 @@ describe('getRosterSuggestion — only 26 December is Boxing Day', () => {
   });
 });
 
+// ── Sunday-on-BH payroll rule ─────────────────────────────────────────────────
 describe('getRosterSuggestion — Sunday-on-BH payroll rule', () => {
 
   test('Sunday-on-BH: Sunday wins (sun bucket at 1.5×, not bh bucket)', () => {

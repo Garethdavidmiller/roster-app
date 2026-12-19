@@ -44,7 +44,7 @@ const SAMPLE = {
     [`${PREFIX}grade`]: 'cea',
     [`${PREFIX}code`]: '1257L',
     [`${PREFIX}sl_paid_off`]: '20',
-    [`${PREFIX}pension_timeline`]: '[{"at":53,"inScheme":false}]',
+    [`${PREFIX}pension_timeline`]: '[{"from":53,"out":true}]',
     [`${PREFIX}hpp_est_2026_27`]: '1843.01',
     [`${PREFIX}bp_state_2026_27`]: '{"inc":true}',
     [`${PREFIX}ytd_pay_2026_27`]: '21758.94',
@@ -236,7 +236,7 @@ describe('the semantic preflight — what is damaged, named before it is written
         // A mixed kind, and the fixture now carries both. The timeline is a JSON array whose
         // mis-reading is a money bug (v21.78); the amount is `151.86`, which is not JSON at all.
         const blob = JSON.parse(makeBlob());
-        blob.data[`${PREFIX}pension_timeline`] = '[{"at":53,';
+        blob.data[`${PREFIX}pension_timeline`] = '[{"from":53,';
         const res = validateBackup(JSON.stringify(blob), { currentSlug: SLUG });
         assert.equal(res.ok, true);
         assert.deepEqual(res.damaged.map(d => d.label), ['your pension history']);
@@ -483,14 +483,12 @@ describe('the identity rule (option A — refuse a different member)', () => {
         const res = validateBackup(makeBlob(), { currentSlug: '' });
         assert.equal(res.ok, false);
         assert.match(res.error, /can’t tell whose pay data/);
-    });
-
-    test("a foreign backup is refused even against an empty slug — the check can't be bypassed", () => {
+        // …whoever the backup belongs to: the empty slug is refused before the file is looked at.
         const other = JSON.stringify({
             ...JSON.parse(makeBlob()), member: 'S. Silva', slug: 'ssilva',
             data: { 'myb_pc_ssilva_p16': '{}' },
         });
-        assert.equal(validateBackup(other, { currentSlug: '' }).ok, false);
+        assert.match(validateBackup(other, { currentSlug: '' }).error, /can’t tell whose pay data/);
     });
 
     test('a pathological member name never reaches the card', () => {
@@ -786,8 +784,8 @@ describe('applyRestore', () => {
     });
 
     test('a prototype-named key does not survive a replace', () => {
-        // `Object.hasOwn`, not `k in entries` — `in` walks the prototype chain, so `constructor`
-        // would report as present and escape the surplus sweep.
+        // An own-property check (`Object.prototype.hasOwnProperty.call`), not `k in entries` — `in` walks
+        // the prototype chain, so `constructor` would report as present and escape the surplus sweep.
         const st = fakeStore({ 'constructor': 'sneaky' });
         const r = applyRestore({ ...st, existing: ['constructor'], entries: { 'p1': 'a' } });
         assert.equal(r.ok, true);
