@@ -855,8 +855,9 @@ describe('ytdUpdateFrom — when the take-home asks for the latest Year to Date 
 });
 
 // ── THE YEAR TO DATE CARD'S OWN NOTE AND CHIP, AND THE SOURCE IT RECORDS ON LOAD ────────────────
-// Moved out of the coordinator. The figures sharpen only the payslip straight after their source,
-// which is calculate()'s rule too; these pin what the card SAYS about it, on the real grid.
+// Moved out of the coordinator. The figures are used only on the payslip straight after their source,
+// which is calculate()'s rule too; these pin what the card SAYS about it, on the real grid — its two jobs, "For your
+// tax" and "For the premium", since Release 3 (C5), and "sharpen" retired from every word.
 describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says and records', () => {
     const TY = /** @type {any} */ (PC_CONFIG.TAX_YEARS.find((/** @type {any} */ t) => t.label === '2026/27'));
     const byNum = (/** @type {number} */ n) => /** @type {any} */ (getPeriods().find((/** @type {any} */ p) => p.num === n));
@@ -874,35 +875,41 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
     });
 
     test('where computeTax used the figures — note and chip agree they are in use', () => {
-        assert.deepEqual(status({ inUse: true }), { noteLive: true, chip: '✓ in use', chipLive: true,
-            note: `<span aria-hidden="true">✓</span> Your Year to Date figures are from ${from} — they sharpen <strong>this payslip’s</strong> tax estimate.` });
+        assert.deepEqual(status({ inUse: true }), { noteLive: true, chip: '✓ in use', chipTone: 'good', chipLive: true,
+            note: '<span aria-hidden="true">✓</span> Used on this payslip. Copy them again from each new payslip.',
+            premium: 'not-used', premiumNote: '', premiumLive: false });
     });
 
     test('on any other payslip they are not, and the note offers the payslip before it once that is paid', () => {
         const later = status({ p: dec18 });
-        assert.deepEqual([later.chip, later.chipLive, later.noteLive], ['not in use', false, false]);
-        assert.equal(later.note, `Your Year to Date figures are from ${from}, so they only sharpen your <strong>20 Nov payslip</strong>. This payslip’s tax is worked out from this payslip alone.`,
+        assert.deepEqual([later.chip, later.chipTone, later.chipLive, later.noteLive], ['not in use', 'warn', false, false]);
+        assert.equal(later.note, `Your Year to Date figures are from ${from}, so they’re used only on your <strong>20 Nov payslip</strong>. This payslip’s tax is worked out from this payslip alone.`,
             'on 7 Nov the 20 Nov payslip has not been paid, so there is nothing newer to copy');
-        assert.equal(status({ p: dec18, now: NOV21 }).note, `Your Year to Date figures are from ${from}, so they only sharpen your <strong>20 Nov payslip</strong>. This payslip’s tax `
-            + `is worked out from this payslip alone. To sharpen this one, copy the figures from your <strong>20 Nov payslip</strong> (P${payslipPeriodNum(nov20)}).`);
+        assert.equal(status({ p: dec18, now: NOV21 }).note, `Your Year to Date figures are from ${from}, so they’re used only on your <strong>20 Nov payslip</strong>. This payslip’s tax `
+            + `is worked out from this payslip alone. To use them on this one, copy the figures from your <strong>20 Nov payslip</strong> (P${payslipPeriodNum(nov20)}).`);
     });
 
-    // ── FROM THE YEAR'S LAST PAYSLIP THEY SHARPEN NONE (4 Dec 2026) ──────────────────
+    // ── FROM THE YEAR'S LAST PAYSLIP NO PAYSLIP USES THEM FOR TAX (4 Dec 2026) ──────────────────
     // The January premium notice sends members to copy the 13 March 2026 payslip's Year to Date figures. The note
-    // then said they "only sharpen your 10 Apr payslip" — 2026/27's first, where Year to Date starts again.
-    test('figures from the year\'s last payslip are said to change no payslip\'s tax, and what they are still for', () => {
+    // then said they "only sharpen your 10 Apr payslip" — 2026/27's first, where Year to Date starts again. What they
+    // are still for is "For the premium"'s to say (Release 3), and the chip is the premium's: never orange (C5).
+    test('figures from the year\'s last payslip are said to change no payslip\'s tax, and the chip is the premium\'s', () => {
         const LAST_YEAR = /** @type {any} */ (PC_CONFIG.TAX_YEARS.find((/** @type {any} */ t) => t.label === '2025/26'));
         const mar13 = byNum(48 + LAST_YEAR.last), feb13 = byNum(48 + LAST_YEAR.last - 1);   // `last` is an offset from internal 48
         assert.equal(mar13.payday.getMonth(), 2, 'premise: the year’s last payslip is paid in March');
         const fromMar = `your <strong>${mar13.payday.getDate()} Mar payslip</strong> (P${payslipPeriodNum(mar13)})`;
-        const said = ytdAnchorStatus({ p: feb13, ty: LAST_YEAR, src: mar13.num, hasFigures: true, inUse: false, now: NOV7 });
-        assert.equal(said.note, `Your Year to Date figures are from ${fromMar}, the last payslip of 2025/26. Year to Date starts again in April, `
-            + 'so they change no payslip’s tax — the Holiday Pay Premium card can still use your <strong>Taxable Pay</strong> for its rough estimate.');
+        const said = ytdAnchorStatus({ p: feb13, ty: LAST_YEAR, src: mar13.num, hasFigures: true, inUse: false, now: NOV7, premiumSource: 'hours' });
+        assert.equal(said.note, `Your Year to Date figures are from ${fromMar}, the last payslip of 2025/26, so no later payslip uses them `
+            + 'for tax — Year to Date starts again in April.');
         assert.doesNotMatch(said.note, /Apr payslip/, 'never April’s payslip, which is the next tax year’s');
-        assert.equal(said.chip, 'not in use');
-        // One before the last still names the payslip it sharpens, which is in the same year.
+        assert.deepEqual([said.chip, said.chipTone], ['', ''], 'the premium does not read them: nothing to say, and nothing wrong');
+        for (const p of [feb13, mar13]) {
+            const rough = ytdAnchorStatus({ p, ty: LAST_YEAR, src: mar13.num, hasFigures: true, now: NOV7, premiumSource: 'ytd' });
+            assert.deepEqual([rough.chip, rough.chipTone, rough.chipLive], ['✓ for the premium', 'good', true], `the premium reads them (P${p.num})`);
+        }
+        // One before the last still names the payslip it is used on, which is in the same year.
         assert.match(ytdAnchorStatus({ p: byNum(48 + LAST_YEAR.last - 3), ty: LAST_YEAR, src: feb13.num, hasFigures: true, now: NOV7 }).note,
-            /so they only sharpen your <strong>\d+ Mar payslip<\/strong>/);
+            /so they’re used only on your <strong>\d+ Mar payslip<\/strong>/);
     });
 
     // ── NEVER AN OLDER PAYSLIP THAN THE SOURCE (17 Nov 2026) ──────────────────────────────────────
@@ -910,9 +917,43 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
     // held. The note told a member with 23 Oct figures, looking back at 23 Oct, to update them from
     // 25 Sep — and following it put stale totals in, which the next payslip then found misfitting.
     test('on the source payslip or an earlier one, nothing older is offered to update from', () => {
-        const plain = `Your Year to Date figures are from ${from}, so they only sharpen your <strong>20 Nov payslip</strong>. This payslip’s tax is worked out from this payslip alone.`;
-        for (const p of [oct23, byNum(56), byNum(55)]) {
+        const plain = `Your Year to Date figures are from ${from}, so they’re used only on your <strong>20 Nov payslip</strong>. This payslip’s tax is worked out from this payslip alone.`;
+        for (const p of [byNum(56), byNum(55)]) {
             assert.equal(status({ p, now: NOV21 }).note, plain, `viewing ${p.payday.toDateString()} with figures from 23 Oct`);
+        }
+        assert.equal(status({ p: oct23, now: NOV21 }).note, 'Copied from this payslip — used on your <strong>20 Nov payslip</strong>, the next one.');
+    });
+
+    // ── THE PAYSLIP THEY CAME FROM POINTS ON (owner's call 12, 19 Dec 2026) ──────────────────────────────
+    // Its chip read an orange "not in use", which members read as "it didn't work" (C5). They were never for it.
+    test('on the source payslip the chip is a sunken "→ your <payday> payslip", never the orange', () => {
+        const s = status({ p: oct23 });
+        assert.deepEqual([s.chip, s.chipTone, s.chipLive, s.noteLive], ['→ your 20 Nov payslip', 'plain', false, false]);
+        for (const p of [byNum(56), dec18]) assert.equal(status({ p }).chipTone, 'warn', `elsewhere they could not be used (P${p.num})`);
+    });
+
+    // ── FOR THE PREMIUM: FROM THE SAVED SOURCE, ON EVERY PAYSLIP OF THE YEAR (Release 3, C5) ──────────────
+    test('"For the premium" follows the year\'s saved source, never the boxes or the payslip on screen', () => {
+        for (const p of [oct23, nov20, dec18]) {
+            for (const inUse of [false, true]) {
+                const rough = status({ p, inUse, premiumSource: 'ytd' });
+                assert.deepEqual([rough.premium, rough.premiumLive], ['used', true], `P${p.num}`);
+                assert.equal(rough.premiumNote, '<span aria-hidden="true">✓</span> Used by your 2026/27 rough estimate of the Holiday Pay Premium, which reads the <strong>Taxable Pay</strong> above.');
+                assert.equal(status({ p, inUse, premiumSource: 'hours' }).premium, 'not-used', `P${p.num}`);
+            }
+        }
+        assert.equal(status({ premiumSource: 'hours' }).premiumNote, 'Not used: your 2026/27 Holiday Pay Premium is worked out from your payslips in the calculator.');
+        assert.equal(status({ premiumSource: 'exact' }).premiumNote, 'Not used: your 2026/27 Holiday Pay Premium is the figure you typed in.');
+        const empty = status({ hasFigures: false, premiumSource: 'ytd' });
+        assert.deepEqual([empty.premium, empty.premiumLive], ['used', false], 'set to the rough estimate, with nothing yet to read');
+        assert.match(empty.premiumNote, /is set to the rough estimate, which reads the <strong>Taxable Pay<\/strong> above — copy it from your payslip\./);
+        for (const premiumSource of [null, 'unknown']) assert.equal(status({ premiumSource }).premiumNote, '', 'not known: nothing said');
+    });
+
+    test('no rendered word says "sharpen" (Release 3)', () => {
+        for (const o of [{ inUse: true }, {}, { p: dec18, now: NOV21 }, { p: oct23 }, { misfit: true }, { taxCode: '1257L M1' }]) {
+            const s = status({ ...o, premiumSource: 'ytd' });
+            assert.doesNotMatch(s.note + s.premiumNote + s.chip, /sharpen/i, JSON.stringify(o));
         }
     });
 
@@ -953,14 +994,14 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
     // and called figures "in use" in three states where the standard method ran.
     test('empty boxes: nothing to report — no chip, and no note claiming the figures sharpen anything', () => {
         // It read "✓ … they sharpen this payslip's tax estimate" over two empty boxes.
-        assert.deepEqual(status({ hasFigures: false }), { noteLive: false, chip: '', chipLive: false, note: '' });
+        assert.deepEqual(status({ hasFigures: false }), { noteLive: false, chip: '', chipTone: '', chipLive: false, note: '', premium: 'not-used', premiumNote: '', premiumLive: false });
     });
 
     test('one figure of the pair on the payslip after the source: not in use, and the note says what is missing', () => {
         const half = status();
         assert.deepEqual([half.chip, half.chipLive, half.noteLive], ['not in use', false, false]);
         assert.equal(half.note, `Your Year to Date figures are from ${from} — fill in both <strong>Taxable Pay</strong> and `
-            + '<strong>Tax Paid</strong> to sharpen this payslip’s tax estimate.');
+            + '<strong>Tax Paid</strong> to use them on this payslip’s tax.');
     });
 
     test('a week 1 / month 1 code: not in use, and the note says the code is why', () => {
@@ -985,7 +1026,7 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
                 const at = `${taxCode} pay=${ytdPay} tax=${ytdTax}`;
                 assert.equal(s.chipLive, usingCumulative, at);
                 assert.equal(s.noteLive, usingCumulative, at);
-                assert.equal(/they sharpen/.test(s.note), usingCumulative, at);
+                assert.equal(/Used on this payslip/.test(s.note), usingCumulative, at);
                 assert.equal(/don’t fit your tax code/.test(s.note), !!ytdMisfit, at);
                 assert.equal(s.chip, hasFigures ? (usingCumulative ? '✓ in use' : 'not in use') : '', at);
             }
@@ -1007,7 +1048,7 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
     // "THE STANDARD METHOD" WAS NEVER EXPLAINED (18 Nov 2026): three of these notes ended on a term a
     // member had no way to know. Each now says what happens instead.
     test('no note names "the standard method" — each says what happens to this payslip\'s tax', () => {
-        for (const o of [{ p: dec18 }, { p: dec18, now: NOV21 }, { misfit: true }, { taxCode: '1257L M1' }, { p: oct23, now: NOV21 }]) {
+        for (const o of [{ p: dec18 }, { p: dec18, now: NOV21 }, { misfit: true }, { taxCode: '1257L M1' }, { p: byNum(56), now: NOV21 }]) {
             const note = status(o).note;
             assert.doesNotMatch(note, /standard method/, JSON.stringify(o));
             assert.match(note, /worked out from this payslip alone|works out each payslip on its own/, JSON.stringify(o));
@@ -1015,8 +1056,8 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
     });
 
     test('no source on record: no note and no chip — the card already asks for one three times', () => {
-        assert.deepEqual(status({ src: 0 }), { noteLive: false, chip: '', chipLive: false, note: '' });
-        assert.deepEqual(status({ src: 999 }), { noteLive: false, chip: '', chipLive: false, note: '' }, 'a source the grid does not hold');
+        assert.deepEqual(status({ src: 0 }), { noteLive: false, chip: '', chipTone: '', chipLive: false, note: '', premium: 'not-used', premiumNote: '', premiumLive: false });
+        assert.deepEqual(status({ src: 999 }), { noteLive: false, chip: '', chipTone: '', chipLive: false, note: '', premium: 'not-used', premiumNote: '', premiumLive: false }, 'a source the grid does not hold');
     });
 
     test('the first payslip of the year says Year to Date starts again, and the chip stays quiet', () => {

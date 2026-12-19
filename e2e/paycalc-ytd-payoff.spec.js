@@ -97,6 +97,10 @@ test('Year to Date (C4): on an ordinary payslip the line says "about the same", 
     await payPageReady(page);
     await expect(page.locator('#ytdPay'), 'premise: the boxes are full').toHaveValue('21000');
     await expect(line(page)).toHaveCount(0);
+    // C5, call 12: the chip there points on to the payslip that uses them — sunken, never the orange "not in use".
+    await expect(page.locator('#ytdStatusChip')).toHaveText('→ your 20 Nov payslip');
+    await expect(page.locator('#ytdStatusChip')).toHaveClass(/ytd-status-chip--plain/);
+    await expect(page.locator('#ytdUptoNote')).toHaveText('Copied from this payslip — used on your 20 Nov payslip, the next one.');
     expect(errors).toHaveLength(0);
 });
 
@@ -128,5 +132,37 @@ test('Year to Date (C4): figures asking for more tax than the payslip pays leave
     await open(page, '2026-04-05T09:00:00Z', '2026-04-10', { ...Y2526, ...ytd('2026/27', '49', '25142.72', '348.00') });
     await expect(page.locator('#summary [data-row="sum-tax"]'), 'premise: pay-limited').toContainText('ask for more tax than this payslip pays');
     await expect(line(page)).toHaveCount(0);
+    expect(errors).toHaveLength(0);
+});
+
+// ── C5: FOR THE PREMIUM — FROM THE SAVED SOURCE, ON EVERY PAYSLIP OF THE YEAR ─────────────────────────
+// The route the January notice sends members down: the 13 Mar 2026 payslip's Taxable Pay, the year's last, for the
+// premium's rough estimate. The chip read "not in use" there. £43,000 / £6,084.20 is the same-£ guard's rough case.
+const MAR13 = { ...Y2526, ...ytd('2025/26', '49', '43000', '6084.20') };
+
+test('Year to Date (C5): with the rough estimate chosen, the year’s last payslip says "✓ for the premium", and so does every payslip of the year', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await open(page, '2026-03-20T09:00:00Z', '2026-03-13', { ...MAR13, hpp_mode_2025_26: JSON.stringify({ mode: 'ytd', exact: '' }) });
+    await expect(page.locator('#ytdStatusChip')).toHaveText('✓ for the premium');
+    await expect(page.locator('#ytdStatusChip')).toHaveClass(/ytd-status-chip--live/);
+    await expect(page.locator('#ytdPremiumNote')).toHaveText('✓ Used by your 2025/26 rough estimate of the Holiday Pay Premium, which reads the Taxable Pay above.');
+    await expect(page.locator('#ytdUptoNote')).toContainText('the last payslip of 2025/26, so no later payslip uses them for tax');
+    await page.goto('/paycalc.html?payday=2025-11-21');
+    await payPageReady(page);
+    await expect(page.locator('#ytdPremiumNote'), 'the rough route reads the pair whichever payslip is on screen').toContainText('Used by your 2025/26 rough estimate');
+    await expect(page.locator('#ytdStatusChip')).toHaveText('✓ for the premium');
+    expect(errors).toHaveLength(0);
+});
+
+// The same figures with the premium on its default source (the hours): the premium does not read them, so the shut
+// card says nothing at all — never orange — and "For the premium" says what it comes from. The box contents are the
+// same as above, so a status worked out from them would say "used" here.
+test('Year to Date (C5): 13 Mar with the hours source — the chip is quiet and "For the premium" says not used', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await open(page, '2026-03-20T09:00:00Z', '2026-03-13', MAR13);
+    await expect(page.locator('#ytdPay'), 'premise: the boxes are full').toHaveValue('43000');
+    await expect(page.locator('#ytdStatusChip')).toHaveText('');
+    await expect(page.locator('#ytdPremiumNote')).toHaveText('Not used: your 2025/26 Holiday Pay Premium is worked out from your payslips in the calculator.');
+    await expect(page.locator('#ytdPremiumNote')).not.toHaveClass(/ytd-premium-note--used/);
     expect(errors).toHaveLength(0);
 });

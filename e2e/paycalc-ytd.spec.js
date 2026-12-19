@@ -1,6 +1,6 @@
 /**
  * paycalc-ytd.spec.js — the Pay Calculator (paycalc.html): the payslip check and the Year to Date
- * figures — which payslip they sharpen, and when they are not used.
+ * figures — which payslip they are used on, and when they are not used.
  *
  * Split by feature out of paycalc.spec.js on 25 Nov 2026, test for test and unchanged; what more than
  * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows chosen by shape.
@@ -211,7 +211,7 @@ test('paycalc: the comparison sets the payslip\'s Taxable Pay against the pay af
 // On the anchored payslip it must (they are feeding the estimate); on any other payslip it must
 // not (they are being ignored). The second half is vacuous without the first, which is why the
 // anchored payslip is exercised in the same test rather than assumed.
-test('paycalc: Year to Date figures sharpen ONLY the payslip after their source', async ({ page }) => {
+test('paycalc: Year to Date figures are used ONLY on the payslip after their source', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(new Date('2027-01-10T09:00:00Z'));
     await seedSession(page);
@@ -254,7 +254,7 @@ test('paycalc: Year to Date figures sharpen ONLY the payslip after their source'
     // THE ANCHORED PAYSLIP — source + 1. The figures are in use, and removing them moves the £.
     await page.locator('#periodSelect').selectOption(String(SRC + 1));
     await expect(page.locator('#ytdStatusChip')).toHaveText('✓ in use');
-    await expect(page.locator('#ytdUptoNote')).toContainText("sharpen this payslip’s tax estimate");
+    await expect(page.locator('#ytdUptoNote')).toContainText('Used on this payslip');
     const anchored = await netWithAndWithoutFigures();
     expect(anchored.withFigures,
         'on source + 1 the entered totals must actually change the estimate — without this the '
@@ -529,11 +529,12 @@ test('paycalc: Year to Date figures from an older payslip are asked for again', 
     await page.dispatchEvent('#ytdTax', 'input');
     await expect(page.locator('#ytdSrcSelect')).toHaveValue('57');
     await expect(page.locator('#ytdStatusChip')).toHaveText('✓ in use');
-    await expect(page.locator('#ytdUptoNote')).toContainText('from your 23 Oct payslip');
+    await expect(page.locator('#ytdUptoNote')).toContainText('Used on this payslip');
     await expect(page.locator('#netYtdNudge')).toBeHidden();
     await page.locator('#periodSelect').selectOption('57');
     await expect(page.locator('#netPeriod')).toContainText('23 Oct');
-    await expect(page.locator('#ytdStatusChip'), 'the 23 Oct payslip no longer counts its own pay twice').toHaveText('not in use');
+    // The payslip they came from points on to the one that uses them (owner's call 12), never "in use" on itself.
+    await expect(page.locator('#ytdStatusChip'), 'the 23 Oct payslip no longer counts its own pay twice').toHaveText('→ your 20 Nov payslip');
     expect(errors).toHaveLength(0);
 });
 

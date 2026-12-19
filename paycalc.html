@@ -897,10 +897,11 @@
     <div class="card-header card-header-toggle" id="payslipCardToggle">
       <div>
         <h2><span aria-hidden="true">📊</span> Year&nbsp;to&nbsp;Date Figures</h2>
-        <!-- The year, then the status chip (v18.40 — review item 6): whether the entered figures sharpen the VIEWED
-             payslip's tax estimate (cumulative engages only on the payslip after the source) —
-             visible even while the card is collapsed. Written by _updateYtdNote. -->
-        <div class="sp-hintline"><span class="card-year-chip" id="ytdYearChip"></span><span class="card-year-chip ytd-status-chip" id="ytdStatusChip"></span><span class="hint">Optional — your payslip’s running totals since April; copying two of them sharpens the tax on the payslip after it</span></div>
+        <!-- The year, then the status chip (v18.40 — review item 6): whether the entered figures are used on the VIEWED
+             payslip's tax estimate (cumulative engages only on the payslip after the source), what the payslip they
+             came from passes them to, or that the premium uses them (Release 3) — visible even while the card is
+             collapsed. Written by updateYtdNote (paycalc-ytd-card.js). -->
+        <div class="sp-hintline"><span class="card-year-chip" id="ytdYearChip"></span><span class="card-year-chip ytd-status-chip" id="ytdStatusChip"></span><span class="hint">Your payslip’s running totals since April — they let the estimate work out tax the way payroll does</span></div>
       </div>
       <div class="card-header-actions">
         <button type="button" class="btn-card-tips" data-card="accuracy" aria-label="Help: Year to Date Figures">?</button>
@@ -909,7 +910,9 @@
     </div>
     <div class="card-body collapsible-body" id="payslipCardBody">
 
-      <p class="ytd-upto-note note-box" id="ytdUptoNote"></p>
+      <!-- Two jobs, each with its own status (Release 3, C5): the pair FOR YOUR TAX, on the payslip after the one it
+           came from, and FOR THE PREMIUM, whose rough estimate reads the year's Taxable Pay. -->
+      <div class="sec-hd first">For your tax</div>
 
       <div class="field">
         <div class="field-pair">
@@ -928,7 +931,7 @@
             </div>
           </div>
         </div>
-        <div class="field-hint">Both are in the <strong>Year to Date</strong> box at the bottom left of your payslip. They sharpen the tax on the payslip <strong>after</strong> the one you copy them from, not on that one. Check the tax code in Your Settings is the one at the top of the same payslip: with the wrong code, these figures make the estimate less accurate, not more.</div>
+        <div class="field-hint">Both are in the <strong>Year to Date</strong> box at the bottom left of your payslip. They change the tax on the payslip <strong>after</strong> the one you copy them from, not on that one. Check the tax code in Your Settings is the one at the top of the same payslip: with the wrong code, these figures make the estimate less accurate, not more.</div>
       </div>
 
       <!-- Source payslip anchor (v17.98): records WHICH payslip the two totals were copied from,
@@ -936,6 +939,13 @@
       <div class="field" id="ytdSrcField">
         <label for="ytdSrcSelect">From which payslip? <span class="note">the one you copied them from</span></label>
         <select id="ytdSrcSelect"></select>
+      </div>
+
+      <p class="ytd-upto-note note-box" id="ytdUptoNote"></p>
+
+      <div class="ytd-premium-part" id="ytdPremiumPart" hidden>
+        <div class="sec-hd">For the premium</div>
+        <p class="ytd-premium-note" id="ytdPremiumNote"></p>
       </div>
 
       <!-- January-only HPP pointer (v18.49 moved the old always-on paragraph into the ? help;

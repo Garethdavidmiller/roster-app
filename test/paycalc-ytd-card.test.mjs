@@ -80,10 +80,33 @@ describe('the note and the chip carry ytdAnchorStatus, and are rewritten on ever
         assert.match(els.ytdUptoNote.innerHTML, /\S/, 'a note is written');
         assert.equal(els.ytdUptoNote.classList.contains('ytd-upto-note--live'), true);
         assert.equal(els.ytdStatusChip.classList.contains('ytd-status-chip--live'), true);
-        // The next run, on a payslip they cannot sharpen: the same targets, the other words.
+        // The next run, on a payslip they are not used on: the same targets, the other words.
         updateYtdNote(TY26, P(61), 58, false, '1257L');
         assert.equal(els.ytdStatusChip.classList.contains('ytd-status-chip--live'), false, 'never left holding "in use"');
         assert.equal(els.ytdUptoNote.classList.contains('ytd-upto-note--live'), false);
+    });
+    // Release 3 (C5): the payslip they came from points on, in the sunken tone; "For the premium" from the SAVED source.
+    test('the source payslip\'s chip is the plain tone, and the next run takes it off again', () => {
+        els.ytdPay.value = '21000'; els.ytdTax.value = '2100';
+        updateYtdNote(TY26, P(58), 58, false, '1257L');
+        assert.equal(els.ytdStatusChip.textContent, '→ your 18 Dec payslip');
+        assert.equal(els.ytdStatusChip.classList.contains('ytd-status-chip--plain'), true);
+        assert.equal(els.ytdStatusChip.classList.contains('ytd-status-chip--live'), false);
+        updateYtdNote(TY26, P(61), 58, false, '1257L');
+        assert.equal(els.ytdStatusChip.classList.contains('ytd-status-chip--plain'), false, 'never left holding the plain tone');
+    });
+    test('"For the premium" is shown from the source handed in, and hidden with none', () => {
+        els.ytdPremiumPart = el(); els.ytdPremiumNote = el();
+        els.ytdPay.value = '21000'; els.ytdTax.value = '2100';
+        updateYtdNote(TY26, P(61), 58, false, '1257L', false, 'ytd');
+        assert.equal(els.ytdPremiumPart.hidden, false);
+        assert.match(els.ytdPremiumNote.innerHTML, /Used by your 2026\/27 rough estimate/);
+        assert.equal(els.ytdPremiumNote.classList.contains('ytd-premium-note--used'), true);
+        updateYtdNote(TY26, P(61), 58, false, '1257L', false, 'hours');
+        assert.match(els.ytdPremiumNote.innerHTML, /^Not used:/);
+        assert.equal(els.ytdPremiumNote.classList.contains('ytd-premium-note--used'), false);
+        updateYtdNote(TY26, P(61), 58, false, '1257L');
+        assert.equal(els.ytdPremiumPart.hidden, true, 'no source handed in (no estimate on screen): the part is hidden');
     });
     test('no figures: nothing to report, so the chip is emptied rather than left as it was', () => {
         els.ytdStatusChip.textContent = '✓ in use';
