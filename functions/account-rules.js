@@ -85,14 +85,20 @@ function claimsForTier(name, { adminSet, managerSet, designerSet }) {
  *  population.
  *  · **A FUTURE timestamp counts as recent**: clock skew must not make a member vanish.
  * Windows are inclusive at the boundary (as shouldRecordResetRequest).
- * @param {Array<{ email?: string, disabled?: boolean, metadata?: { lastSignInTime?: string|null } }>} users
+ *
+ * **`active7` / `active30` — EXACT ACTIVE PEOPLE (19 Dec 2026).** Firebase Auth also keeps `lastRefreshTime`, "the
+ * time at which the user was last active (ID token refreshed)". The app refreshes its token on every open after
+ * an hour away (the installed app's session renewal needs one: AUTH_AND_SESSIONS.md 2), so the later of the two
+ * times is when the ACCOUNT was last in use — one account however many devices, read from a record Firebase
+ * already keeps: nothing new is stored. An open computer tab refreshes hourly, so it counts as active while open.
+ * @param {Array<{ email?: string, disabled?: boolean, metadata?: { lastSignInTime?: string|null, lastRefreshTime?: string|null } }>} users
  * @param {number} nowMs
  * @param {Set<string>} allowedEmails  lowercase emails of the CURRENT roster, admins already removed
- * @returns {{ total: number, last7: number, last30: number, neverSignedIn: number }}
+ * @returns {{ total: number, last7: number, last30: number, neverSignedIn: number, active7: number, active30: number }}
  */
 function summariseSignIns(users, nowMs, allowedEmails) {
     const DAY = 24 * 60 * 60 * 1000;
-    const out = { total: 0, last7: 0, last30: 0, neverSignedIn: 0 };
+    const out = { total: 0, last7: 0, last30: 0, neverSignedIn: 0, active7: 0, active30: 0 };
     // An empty/absent allowlist counts NOTHING rather than everything: this is a reporting figure, and
     // a zero that is visibly wrong is safer than a plausible number built from an unknown population.
     for (const u of Array.isArray(users) ? users : []) {
@@ -106,6 +112,36 @@ function summariseSignIns(users, nowMs, allowedEmails) {
         const age = nowMs - ms;                                // negative (future clock) → counts as recent
         if (age <= 30 * DAY) out.last30++;
         if (age <= 7  * DAY) out.last7++;
+        // Last in use: the later of the sign-in and the last token refresh (a refresh older than the sign-in
+        // cannot be, but a missing or unreadable one must not hide a sign-in).
+        const rawRefresh = u.metadata && u.metadata.lastRefreshTime;
+        const refreshMs = rawRefresh ? Date.parse(rawRefresh) : NaN;
+        const activeAge = nowMs - (Number.isFinite(refreshMs) ? Math.max(ms, refreshMs) : ms);
+        if (activeAge <= 30 * DAY) out.active30++;
+        if (activeAge <= 7  * DAY) out.active7++;
+    }
+    return out;
+}
+
+/**
+ * How many devices will receive a notification: one `pushSubscriptions` record each. Pure, and an aggregate
+ * only — two integers out, no endpoint, key or owner. `apple` is the share served by Apple's push service,
+ * which on an iPhone or iPad means the Home Screen app (iOS gives a web page push only when installed); a Mac's
+ * Safari is the rest of it. A record whose `owner` is an admin's account is left out, as the admin's own opens
+ * are everywhere else on the Usage card. A record with no readable endpoint is not a device that can be sent to.
+ * @param {Array<{ endpoint?: unknown, owner?: unknown }>} subs
+ * @param {Set<string>} adminUids
+ * @returns {{ notifDevices: number, notifApple: number }}
+ */
+function summarisePushDevices(subs, adminUids) {
+    const out = { notifDevices: 0, notifApple: 0 };
+    for (const s of Array.isArray(subs) ? subs : []) {
+        if (!s || typeof s.endpoint !== 'string') continue;
+        if (typeof s.owner === 'string' && adminUids && adminUids.has(s.owner)) continue;
+        let host;
+        try { host = new URL(s.endpoint).hostname; } catch { continue; }
+        out.notifDevices++;
+        if (host === 'push.apple.com' || host.endsWith('.push.apple.com')) out.notifApple++;
     }
     return out;
 }
@@ -208,6 +244,7 @@ module.exports = {
     resolveRosterAuthConfig,
     claimsForTier,
     summariseSignIns,
+    summarisePushDevices,
     computeOrphanLabels,
     summariseAccountGaps,
 };

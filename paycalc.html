@@ -913,8 +913,10 @@
            paragraphs at the result's foot they showed on EVERY payslip and diluted the real
            notices; inside the breakdown they inform exactly when someone is reconciling. Static
            siblings of #bdRows so the innerHTML rebuild never touches them. -->
+      <!-- Hidden when no pension is taken (paycalc-calculate.js), as the breakdown drops its Taxable Pay row then:
+           "£0.00 … will be lower" was false for a member outside the scheme (accuracy audit, 19 Dec 2026). -->
       <div class="payslip-note" id="payslipNote">
-        ℹ️ Your pension (£<span id="pensionRef">–</span> a payslip) is deducted before tax — so the <strong>Taxable Pay</strong> on your payslip (your pay before tax) will be lower than the total above. This is normal.
+        ℹ️ Your pension (£<span id="pensionRef">–</span> on this payslip) is taken off before tax, so the <strong>Taxable Pay</strong> on your payslip (your pay before tax) is lower than Total pay. This is normal.
       </div>
       <div id="absenceCaveat" class="payslip-note">
         ⚠️ Less accurate on payslips with absence, back pay, or payroll corrections — those may not match your payslip line for line.
@@ -1078,7 +1080,7 @@
         </div>
       </div>
 
-      <p class="card-explainer hpp-explainer">The premium is 7.69% of the year’s overtime and rest-day pay — 4 weeks’ leave out of 52. <button type="button" class="disclaimer-toggle" id="hppBackPayLink">Expecting a pay rise? Calculate back pay →</button></p>
+      <p class="card-explainer hpp-explainer">The premium is 7.69% of the year’s pay above basic — overtime, Rest Day Working, Sunday, Bank Holiday Overtime and Boxing Day pay, and the extra on rostered Saturdays and bank holidays — 4 weeks’ leave out of 52. <button type="button" class="disclaimer-toggle" id="hppBackPayLink">Expecting a pay rise? Calculate back pay →</button></p>
       <button type="button" class="hpp-toggle-btn" id="hppToggleBtn" aria-expanded="false" aria-controls="hppNoteBody"><span id="hppToggleBtnLabel">How is this calculated? </span><span class="hpp-toggle-arrow disclosure-arrow" aria-hidden="true">▾</span></button>
       <div class="hpp-note-body" id="hppNoteBody">
         <div class="card-note" id="hppNote"></div>

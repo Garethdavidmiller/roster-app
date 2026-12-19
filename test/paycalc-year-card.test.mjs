@@ -269,7 +269,7 @@ describe('the control that fixes the emptiness', () => {
         enter(TY_PERIODS[0].num);
         render();
         assert.match(_block.innerHTML, /1 of 13 paid payslips entered/);
-        assert.match(_block.innerHTML, /Taxable pay/);
+        assert.match(_block.innerHTML, /Taxable Pay/);
         assert.match(_block.innerHTML, /National Insurance/);
         assert.match(_block.innerHTML, /If the rest of 2025\/26 looks similar/);
         assert.match(_block.innerHTML, /rough/, 'the projection must stay labelled rough');

@@ -1551,7 +1551,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `write-gate.js` — `SIGNED_OUT_CODE` · `signedOutLine` · `UNCONFIRMED_CODE` · `UNCONFIRMED_LINE` · `hasUnconfirmedWrite` · `_resetUnconfirmedWrites` · `trackBackgroundWrite` · `backgroundWritesInFlight` · `runGatedWrite` · `isUnknownOutcome` · `unconfirmedWriteLine`
 - `functions/account-lifecycle.js` — `passwordWriteRefused` · `unwrittenResetAnswer` · `elevatedClaimsLost` · `ELEVATED_CLAIMS` · `disabledLeaverUids` · `sweepAgainstPreview`
 - `functions/account-reads.js` — `buildAccountReadEndpoints` · `listAllUsers`
-- `functions/account-rules.js` — `parseSetupActionFlags` · `resolveRosterAuthConfig` · `claimsForTier` · `summariseSignIns` · `computeOrphanLabels` · `summariseAccountGaps`
+- `functions/account-rules.js` — `parseSetupActionFlags` · `resolveRosterAuthConfig` · `claimsForTier` · `summariseSignIns` · `summarisePushDevices` · `computeOrphanLabels` · `summariseAccountGaps`
 - `functions/admin-recipients.js` — `enabledAdminUids` · `isMembersOwnAccount`
 - `functions/auth-endpoints.js` — `buildAuthEndpoints`
 - `functions/caught.js` — `fieldsOf`

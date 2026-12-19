@@ -2177,7 +2177,8 @@ describe('getSignInStats — the exact sign-in count', () => {
         const { eps } = build({ existingUsers: users });
         const out = await call(eps.getSignInStats, getReq());
         assert.equal(out.code, 200);
-        assert.deepEqual(out.body, { total: members.length, last7: 1, last30: 2, neverSignedIn: members.length - 3 });
+        assert.deepEqual(out.body, { total: members.length, last7: 1, last30: 2, neverSignedIn: members.length - 3,
+            active7: 1, active30: 2, notifDevices: 0, notifApple: 0 });
         const body = JSON.stringify(out.body);
         for (const u of users) {
             assert.ok(!body.includes(u.email) && !body.includes(u.displayName) && !body.includes(u.uid),
@@ -2222,6 +2223,37 @@ describe('getSignInStats — the exact sign-in count', () => {
         assert.equal(pages.length, Math.ceil(members.length / 2), 'one listUsers call per page');
         assert.equal(pages[0].pageToken, undefined, 'the first page is asked for without a token');
         assert.ok(pages.slice(1).every((p) => typeof p.pageToken === 'string'), 'every later page carries the token it was handed');
+    });
+
+    test('it counts the devices notifications reach, leaving out the admin\u2019s, and names none of them', async () => {
+        const users = [...members.map((n) => account(n, ago(1))), ...rosterCfg.admin.map((n) => account(n, ago(0)))];
+        const adminUid = uidFor(rosterCfg.admin[0]);
+        const seed = { pushSubscriptions: {
+            s1: { endpoint: 'https://web.push.apple.com/QWERTY', owner: uidFor(members[0]) },
+            s2: { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', owner: uidFor(members[1]) },
+            s3: { endpoint: 'https://fcm.googleapis.com/fcm/send/def' },             // no owner yet: still a device
+            s4: { endpoint: 'https://web.push.apple.com/ADMIN', owner: adminUid },  // the admin's own phone
+            s5: { endpoint: 'not a url', owner: uidFor(members[2]) },                // nothing can be sent there
+        } };
+        const { eps } = build({ existingUsers: users, seed });
+        const out = await call(eps.getSignInStats, getReq());
+        assert.equal(out.body.notifDevices, 3);
+        assert.equal(out.body.notifApple, 1);
+        const body = JSON.stringify(out.body);
+        assert.ok(!/push\.apple|fcm|QWERTY|ADMIN/.test(body), 'no endpoint leaves the function');
+    });
+
+    test('a failed read of the notification records leaves the sign-in figures standing', async () => {
+        const { eps, db } = build({ existingUsers: members.map((n) => account(n, ago(1))) });
+        const real = db.collection.bind(db);
+        db.collection = (name) => name === 'pushSubscriptions'
+            ? { select: () => ({ get: async () => { throw Object.assign(new Error('unavailable'), { code: 14 }); } }) }
+            : real(name);
+        const out = await call(eps.getSignInStats, getReq());
+        assert.equal(out.code, 200);
+        assert.equal(out.body.total, members.length);
+        assert.equal(out.body.active7, members.length);
+        assert.equal('notifDevices' in out.body, false, 'absent, never a plausible zero');
     });
 
     test('it changes NOTHING while it counts', async () => {

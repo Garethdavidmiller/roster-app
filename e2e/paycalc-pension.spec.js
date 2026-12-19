@@ -28,12 +28,18 @@ test('paycalc: the pension opt-out holds across payslips and reloads', async ({ 
     await expect(amt).toBeVisible();
     const schemeFigure = await amt.inputValue();
     expect(schemeFigure, 'a member in the scheme starts on a real contribution').not.toBe('0.00');
+    // The breakdown's pension note says Taxable Pay is lower than Total pay, which is only true with a
+    // pension (accuracy audit, 19 Dec 2026). Its `hidden` property, not visibility: the breakdown it
+    // sits in may be folded, which would pass a visibility check whatever the note did.
+    const note = page.locator('#payslipNote');
+    await expect(note).toHaveJSProperty('hidden', false);
 
     await page.locator('#pensionOptOutCheck').check();
     await expect(amt).toHaveValue('0.00');
     // Disabled, not merely zeroed: an editable field showing a figure that cannot be changed invites
     // the member to "correct" it and wonder why it will not stick.
     await expect(amt).toBeDisabled();
+    await expect(note, 'no pension: the note would say "£0.00 … lower", which is false').toHaveJSProperty('hidden', true);
 
     // The v21.64 bug reappeared exactly here — a payslip with nothing saved against it, which
     // silently took the default. It must still hold for payslips AT OR AFTER the one she named
@@ -58,6 +64,7 @@ test('paycalc: the pension opt-out holds across payslips and reloads', async ({ 
     await page.locator('#pensionOptOutCheck').uncheck();
     await expect(page.locator('#pensionAmt')).toHaveValue(schemeFigure);
     await expect(page.locator('#pensionAmt')).toBeEnabled();
+    await expect(note, 'back in the scheme, the note returns').toHaveJSProperty('hidden', false);
 
     // ...AND STILL IN THE SCHEME AFTER A RELOAD. The member-level pension default (SK.pension) is RETIRED
     // (paycalc-migrations.js): nothing writes it, so an opt-out cannot leave a stale zero there. Pinned as
