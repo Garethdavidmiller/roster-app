@@ -355,7 +355,9 @@ export function updateRosterHint() {
     // Only the categories a Replace may actually clear count as work to do — the same set the
     // clear itself is scoped to, so the button can never promise a removal that will not happen.
     const clearable = _loaded && [...CLEARABLE_CATS].some(cat => _entered(cat) && _zeroInCalendar(cat));
-    const hasEntries = ['sat', 'sun', 'bh', 'bhOt', 'ot', 'rdw', 'box'].some(_entered);
+    // "Replace" promises to replace the MEMBER'S figures, so it asks what is theirs — never the gold boxes
+    // the background refresh only shows (`_hasMembersOwn`). `clearable` above keeps reading the boxes.
+    const hasEntries = _hasMembersOwn(p.num, ['sat', 'sun', 'bh', 'bhOt', 'ot', 'rdw', 'box']);
     const nothing = _loaded && !fillable && !clearable;
     // …and BUSY while a tap's own fetch is in flight (paycalc-3-13): a refresh meanwhile — every
     // keystroke in an hours box asks for one — re-enabled the button, and the in-flight guard then
@@ -512,6 +514,27 @@ function _hasEntry(cat) {
   const h = /** @type {HTMLInputElement} */ (document.getElementById(cat + 'H'))?.value.trim() ?? '';
   const m = /** @type {HTMLInputElement} */ (document.getElementById(cat + 'M'))?.value.trim() ?? '';
   return h !== '' || m !== '';
+}
+
+/**
+ * Does any of these categories hold a figure of the MEMBER'S — typed (a box that is not gold), or saved? The gold
+ * boxes are the calendar's display-only suggestion (`refreshFromCalendarInBackground`), so the boxes alone cannot
+ * say: a payslip with nothing saved read "Replace with calendar values" over its own suggestion (D1, the Pay plan
+ * of 19 Dec 2026). Storage is read ONLY when no box holds a typed figure — a keystroke drops its pair's gold
+ * first, so typing never reads it, and the read before a save stays the save's own. A saved period that cannot
+ * be read counts as entered: something may be there, and the save line already says anything typed replaces it.
+ * @param {number} pNum @param {string[]} cats @returns {boolean}
+ */
+function _hasMembersOwn(pNum, cats) {
+  const typed = cats.some(cat => [cat + 'H', cat + 'M'].some(id => {
+    const el = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
+    return !!el && el.value.trim() !== '' && !el.classList.contains('roster-suggested');
+  }));
+  if (typed) return true;
+  const saved = readSavedPeriod(pNum);
+  if (saved.error) return true;
+  const d = saved.data;
+  return !!d && cats.some(cat => (Number(d[cat + 'H']) || 0) > 0 || (Number(d[cat + 'M']) || 0) > 0);
 }
 
 /**

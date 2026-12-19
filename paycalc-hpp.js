@@ -365,6 +365,13 @@ function _renderHppManual(ty, mode, { ytdRead = true } = {}) {
     : 'Enter your Holiday Pay Premium figure above';
 }
 
+/** Name a figure by its ROLE (`data-row`; paycalc-breakdown.js's header says what reads it). A stand-in element
+ *  with no attributes (a unit test's) is left alone. @param {Element|null} el @param {string} key */
+function _markRow(el, key) { if (typeof el?.setAttribute === 'function') el.setAttribute('data-row', key); }
+
+/** Each amount source's figure's role key, before its year (`data-row`). */
+const _MODE_ROW = /** @type {Record<string, string>} */ ({ hppModeHoursAmt: 'hpp-mode-hours', hppModeYtdAmt: 'hpp-mode-ytd', hppModeExactAmt: 'hpp-mode-exact' });
+
 /**
  * Print each amount-source's CURRENT figure beside its radio, so choosing a mode is informed — and a
  * big gap between "from my payslips" and "from Year to Date" itself signals incomplete hours.
@@ -372,9 +379,10 @@ function _renderHppManual(ty, mode, { ytdRead = true } = {}) {
  * @param {TaxYear} ty @param {{ hpp: number, pCount: number }} hoursRes
  */
 function _updateModeAmounts(ty, hoursRes) {
+  // Each figure's `data-row` names its ROLE and its year, never its words (paycalc-breakdown.js's header).
   const set = /** @param {string} id @param {string} txt */ (id, txt) => {
     const el = document.getElementById(id);
-    if (el) el.textContent = txt;
+    if (el) { el.textContent = txt; _markRow(el, `${_MODE_ROW[id]}-${ty.label}`); }
   };
   set('hppModeHoursAmt', (hoursRes.pCount > 0 && hoursRes.hpp > 0) ? `≈ ${fmt(hoursRes.hpp)}` : '');
   const _ytd = _ytdRoughHpp(ty);
@@ -409,6 +417,10 @@ export function calcHPP({ hold = false, ytdRead = true } = {}) {
   if (_labelEl) _labelEl.textContent = _hppLabelText(ty, _mode);
   const _noteEl = document.getElementById('hppNote');
   if (_noteEl) _noteEl.innerHTML = _hppNoteHtml(ty);
+
+  // The viewed year's premium figure, by its ROLE and year (`data-row`; paycalc-breakdown.js's header). Its
+  // text is written below on every path.
+  _markRow(document.getElementById('hppAmount'), `hpp-est-${ty.label}`);
 
   // The hours estimate is computed in EVERY mode (it feeds the per-radio figures); persistence stays
   // strictly per-mode below — only the ACTIVE mode's figure is written to hppEstKey.
