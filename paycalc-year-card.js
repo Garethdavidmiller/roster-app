@@ -114,16 +114,17 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
         return;
     }
     el.hidden = false;
-    const row = /** @param {string} lbl @param {number} val */ (lbl, val) =>
-        `<div class="yearso-row"><span class="lbl">${lbl}</span><span class="val">≈ ${fmt(val)}</span></div>`;
+    // `data-row` is each total's ROLE, never its words (paycalc-breakdown.js's header says what reads it).
+    const row = /** @param {string} lbl @param {number} val @param {string} key */ (lbl, val, key) =>
+        `<div class="yearso-row" data-row="${key}"><span class="lbl">${lbl}</span><span class="val">≈ ${fmt(val)}</span></div>`;
     el.innerHTML =
         `<div class="yearso-head">This tax year so far <span class="yearso-count">${y.entered} of ${y.paid} paid payslip${y.paid !== 1 ? 's' : ''} entered</span></div>` +
         // Said because the Year to Date card beside it asks for "Taxable Pay" and "Tax Paid": these are
         // this calculator's own sums, and copying them there would feed the estimate back to itself.
         `<div class="yearso-proj">Added up from what you’ve entered here — not the figures printed on your payslip.</div>` +
-        row('Taxable pay', y.taxable) + row('Tax', y.tax) + row('National Insurance', y.ni) +
-        (y.sl > 0 ? row('Student Loan', y.sl) : '') +
-        row('Take-home', y.net) +
+        row('Taxable pay', y.taxable, 'yso-taxable') + row('Tax', y.tax, 'yso-tax') + row('National Insurance', y.ni, 'yso-ni') +
+        (y.sl > 0 ? row('Student Loan', y.sl, 'yso-sl') : '') +
+        row('Take-home', y.net, 'yso-net') +
         // Paid-but-empty payslips are NAMED (v18.42 — review item 2) so "N of M" is actionable.
         (y.missing.length ? `<div class="yearso-proj">Not entered yet: ${fdList(y.missing)}.</div>` : '') +
         fillControl +
@@ -131,7 +132,7 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
         // like the entered payslips (premiums vary period to period). With every payslip of the year
         // entered there is no "rest", and it only repeated the take-home above it (paycalc-2-20).
         (y.entered < y.employed
-            ? `<div class="yearso-proj">If the rest of ${ty.label} looks similar: take-home ≈ <strong>${fmt(y.projectedNet)}</strong> for the year (rough — based on your entered payslips).</div>`
+            ? `<div class="yearso-proj" data-row="yso-projected">If the rest of ${ty.label} looks similar: take-home ≈ <strong>${fmt(y.projectedNet)}</strong> for the year (rough — based on your entered payslips).</div>`
             : '') +
         (y.skipped ? `<div class="yearso-proj pay-skip-warn">⚠️ Couldn’t read ${y.skipped} saved payslip${plural(y.skipped)}, so these totals may be too low.</div>` : '') +
         (hppUnread ? '<div class="yearso-proj pay-skip-warn">⚠️ Couldn’t read your January payslip’s Holiday Pay Premium, so these figures may leave it out.</div>' : '') +

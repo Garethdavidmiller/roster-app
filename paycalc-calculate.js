@@ -256,6 +256,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
       _bpThisPeriod, _bpIsEstimate, _hppForPeriod, _hppIsEstimate,
       paidOffDay: _slPaidOffP ? fdShort(_slPaidOffP.payday) : '',
       ytdFrom: _srcP ? fdShort(_srcP.payday) : '',
+      gross, grossWithBp,   // the Total pay the summary shows, for the ledger's penny note
     });
     if (bd !== _lastBdBodyHtml) {
       // #bdRows, not #bdBody: the pension and absence notes are static siblings in the panel and

@@ -81,6 +81,11 @@ function _priorSourcePrompt(priorTy, source) {
   return `Your saved choice of where the ${year} figure comes from couldn’t be read — open any ${year} payslip and choose an option in this card.`;
 }
 
+/** Name last year's premium figure by its ROLE and year (`data-row`; paycalc-breakdown.js's header says what
+ *  reads it). Its own function so the block's branches stay countable; a stand-in element with no attributes
+ *  (a unit test's) is left alone. @param {HTMLElement|null} el @param {TaxYear} ty */
+function _markYearRow(el, ty) { if (typeof el?.setAttribute === 'function') el.setAttribute('data-row', `hpp-est-${ty.label}`); }
+
 /**
  * Update the prior-year HPP section of the HPP card.
  * @param {TaxYear} ty - Current tax year object from CONFIG.TAX_YEARS.
@@ -172,6 +177,7 @@ export function updatePriorHpp(ty, { hold = false } = {}) {
 
   const amtLabel = document.getElementById('priorHppAmtLabel');
   const amtEl    = document.getElementById('priorHppAmt');
+  _markYearRow(amtEl, priorTy);
   const basisEl  = document.getElementById('priorHppBasis');
 
   if (hasActual) {

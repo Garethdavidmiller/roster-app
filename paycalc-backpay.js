@@ -33,6 +33,7 @@ import { numVal } from './paycalc-inputs.js';
 import { readBpFields, bpFieldWrites, resolveAuthoritativeRates, allRatesOnRecord, resolvePaidInPeriod, blobFitsGrade, newerSaveAction } from './paycalc-backpay-state.js';
 
 import { setStatus } from './status-text.js';
+import { formatISO } from './date-format.js';
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 
 /** The notice's tax line once a payslip is chosen, in each tense (both of the card's paths write it). */
@@ -747,7 +748,8 @@ export function calcBackPay() {
         const bpRow    = Math.round(backPay * 100) / 100;
         grandTotal    += bpRow;
         pCount++;
-        rows += `<div class="bp-row">
+        // `data-row` is the row's ROLE, keyed by its payday, never its words (paycalc-breakdown.js's header).
+        rows += `<div class="bp-row" data-row="bp-row-${formatISO(p.payday)}">
           <span class="bp-lbl">${fdShort(p.payday)} · P${payslipPeriodNum(p)}</span>
           <span class="bp-val">${fmt(bpRow)}</span>
         </div>`;
