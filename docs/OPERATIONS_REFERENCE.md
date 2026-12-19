@@ -207,8 +207,8 @@ admin claim for Huddle file writes. **The live `firestore.rules` is the authorit
 
 **The route.** On a notification tap the service worker's `notificationclick` **re-bases the payload's
 route onto its OWN scope** (`registration.scope`) and opens it with `focusedClient.navigate()` or
-`clients.openWindow()` — `https://myb-roster.web.app/#huddle` on a Hosting install,
-`https://garethdavidmiller.github.io/roster-app/#huddle` on the mirror. The Cloud Function sets one
+`clients.openWindow()` — `https://myb-roster.web.app/#huddle` on a Hosting install (an install from the
+closed mirror lands on its own scope, where `mirror-gate.js` sends it on). The Cloud Function sets one
 `STAFF_SITE_URL` (the canonical origin), so only the payload's trailing page and hash are used. **Never
 fall back to the bare origin** — that caused the 16 Jun 2026 notification 404. On load, or on
 `hashchange` if the page is open, `calendar-huddle-viewer.js` runs `_triggerAutoOpen(huddle)`. The
@@ -358,18 +358,8 @@ Body:
 
 The code table the model is given is `SHIFT_VOCABULARY` in `functions/roster-prompt.js` — the ONE copy
 both prompts interpolate, held to `normaliseShift` in both directions by `roster-prompt-parity.test.mjs`.
-One line each (the reasoning is `.claude/rules/roster-import.md`):
-
-- **RDW cells:** the AI returns `"RDW HH:MM-HH:MM"` — **never strip RDW from the return value**.
-- **`AL`, `A/L`, `A.L.`** → `"AL"`. **`SP` / `SPARE`** → `"SPARE"`. **`OFF`** (CES and bilingual rosters) → `"RD"`.
-- **Absence:** `SC` (sick on a day the person WAS booked to work), `HA` (hospital appointment), `OD` (paid absence / long-term sick marking), `ML` (maternity leave) and `CL` (compassionate leave) → `"SICK"`, which the app calls Absent. **`SN` is NOT `SC`**: sickness on a day the person was NOT booked to work, so the day stays the rest day it was → `"RD"` (owner, Sep 2026).
-- **`NA` / `N/A` and `NS`** (not available) → **a rest day, on every day, Sundays included** (owner, 6 Nov 2026). Weeks imported between 24 Sep and 6 Nov 2026 hold their NA days as Absent; they change only when that week's roster is uploaded again.
-- **The Other family** (OTHER_DAYS.md): `TRG`/`TRAINING`/`TRAIN` → `"TRG"`; `INDUCTION`/`IND` → `"IND"`; `ASSESSMENT(S)`/`ASSESS` → `"ASSESS"`; `TEAM DAY`/`TEAM` → `"TEAM"`; `UNION COURSE`/`UNION` → `"UNION"`; `MTG`/`MEETING` → `"MEET"`; an RDW marker either side becomes `"FLAVOUR RDW"`. Saved as `type: 'other'` with the value verbatim. **A meeting is always a meeting** and keeps printed times in either order (`"10:00-14:00 MTG"` → `"MEET 10:00-14:00"`); a meeting cell it cannot read goes to review. Any other Other cell WITH times goes to review, in either order (`"06:00-14:00 TRG"` as much as `"TRG 06:00-14:00"`). **A training or meeting day on a Sunday is never recorded** (GUARDED); one printed WITH times is rest-day working at those times.
-- **Cell layout is decided by CONTENT, never by line POSITION.** A duty/diagram code (`"CEA 16"`, `"D24"`) is ignored *wherever it appears*; a status code (`AL`, `SPARE`, an absence code) is the cell's value *wherever it appears*, second line included. A line-position rule once silently discarded annual leave. Pinned by `roster-prompt-parity.test.mjs`; never reintroduce one.
-- **A blank cell means different things on different days.** A blank Sunday is `RD`, never a copy of Monday. **Mon–Sat is the opposite**: the rosters state an unworked weekday explicitly, so a blank is a cell nobody read and becomes an UNREADABLE review row. Expect a handful where a member works only part of the week on a SECOND roster — defaulting them to RD would overwrite the other import. Explicit `RD`s from the roster office make those rows go away. When a row's Monday to Saturday were all unread, its Sunday is a question too.
-- **A worked Sunday carries no RDW marker and is never suspicious for lacking one** — Sunday is uncontracted, so its work is inherently overtime.
-- **A code not in the table is never read as a rest day** — it reaches the admin as an UNREADABLE row with the raw text.
-- **Leave, an absence or an Other day on a Sunday is never recorded; a SPARE or an Other day on 25 or 26 December is never recorded (any year); and an absence on a base REST day is recorded only when the admin answers that it was a swapped working day** — all arrive as GUARDED rows, never silently. **Leave on a base rest day is recorded, and counts** (owner, 30 Nov 2026: `replacedType: 'shift'`), and a later upload printing a rest day there removes it; a record an earlier upload wrote is no evidence of what the day was (`importReplacedType`). Full-pay absence applies only to rostered days. Mirrors CLAUDE.md "Sundays are non-contracted".
+What each code becomes, and every rule about blank cells, Sundays and GUARDED rows, with its reason:
+`.claude/rules/roster-import.md`.
 
 ### Review pipeline
 
@@ -716,40 +706,12 @@ on the previous release; Hosting is unaffected.
 check the lockfile diff is patch or minor releases only, run `npm run test:functions`, bump the version
 (CI counts `functions/package-lock.json` as served) and merge. The deploy re-runs on the merge.
 
-## The Pages mirror — behind the Hosting gate
+## Merging to `main` — what gates a release
 
-**Why.** About half the staff open the app on the GitHub Pages mirror (installed users roughly level between the two addresses — owner, 27 Nov 2026; most of them, at the time of the incident below), and until 10 November 2026 GitHub built it
-straight from `main` with no test: on 24 Oct 2026 v24.94 failed the Hosting gate while the mirror shipped
-it, and most staff ran a refused release for about three hours. Since 10 November 2026 the mirror is
-published by `deploy-mirror.yml`, only after a passing Hosting run. Still open: `main` requires no checks
-before a merge (`ARCHITECTURE.md` → EXC-008; step 1 below).
+**`main` requires no checks before a merge** (`ARCHITECTURE.md` → EXC-008): each deploy runs its own gate
+before it releases anything, but a merge can skip what only the pull request's CI checks.
 
-**Closing — 17 December 2026 (owner, 16 Dec 2026: "close 17 Dec").** The mirror is usable through the whole of
-Thursday 17 December; from local midnight starting Friday 18 December EVERY device there — phones, tablets and the
-installed app, not only computers — is sent to `moved.html` (`mirror-gate.js` → `CLOSES`). On the 16th and 17th the
-Calendar's closing notice opens on every load there ("closes tomorrow", then "closes today"), with a link to the main
-address and the steps to move their pay data. Until it closes, everything on this page still holds; after it, the
-mirror's deploy still runs and serves `moved.html` and the Pay Calculator's one way through.
-
-**A computer cannot open the app there (v28.81, owner, 11 Dec 2026).** Every page and guide loads `mirror-gate.js`
-first in its head; at the mirror, in a browser (not the installed app) with a fine pointer, it replaces the page with
-`moved.html` — “We’ve moved”, in the new design, with a button to the SAME page at `myb-roster.web.app` and three steps
-to update a bookmark. It replaced the gold “this is the app’s older address, which will close” line a computer saw
-there since v27.03 (`mirror-move.js`, deleted). **A phone or tablet kept the app**, installed or not, until the closing above;
-from 18 December they are sent there too, and shown a phone's steps instead of the bookmark's. **The one way through:** a browser holding Pay Calculator figures at the mirror is told so on
-`moved.html` and offered `paycalc.html?keep=pay` there, to save a backup (💾 Move Your Pay Data) — storage belongs to
-an address, so those figures would otherwise be stranded. At the main address `moved.html` sends anyone straight back
-to the page they asked for. The rules: `mirror-gate.js`'s header; tested by `mirror-gate.test.mjs` and
-`e2e/mirror-gate.spec.js`.
-
-**How it works.** `deploy-mirror.yml` publishes only the commit a SUCCESSFUL "Deploy Firebase Hosting"
-run released — a push to this repository's `main` or a run started here by hand (a fork's look-alike run
-is refused), with the commit on `main`. It checks every precached file is in the site, deploys, proves
-the live mirror serves that version, and reports a failure on the shared `deploy-failure` issue. It reads
-the Pages setting first and stands down if Pages builds from the branch again (Undoing it, below). The
-hourly currency check knows the gated mirror trails Hosting.
-
-**The owner's settings — none can be made from the repository.** Steps 2 and 3 were made on 10 November
+**The owner's GitHub settings — none can be made from the repository.** Steps 2 and 3 were made on 10 November
 2026; step 1 is still open.
 
 1. **Require the checks on `main` — still open.** GitHub → the repo → Settings → Rules → Rulesets → New
@@ -768,24 +730,50 @@ hourly currency check knows the gated mirror trails Hosting.
    "Approval for running fork pull request workflows from contributors" → **Require approval for all
    external contributors**.
 3. **Switch the Pages source — made 10 Nov 2026.** Settings → Pages → Build and deployment → Source:
-   **GitHub Actions**.
+   **GitHub Actions** (the mirror, below).
 
-**Publishing by hand.** Actions → "Deploy GitHub Pages mirror" → Run workflow, from `main`. A manual run
-or re-run publishes the newest commit Hosting released — never main's tip. **After any change here,
-check it:** open `https://garethdavidmiller.github.io/roster-app/` in a private window — past the splash,
-no red console errors (CLAUDE.md → "Deployment health check").
+**What it means for a release.** The deploy's gate jobs are `check`, the five `smoke` shards, `csp`,
+`signed-in` (Android Chrome) and `safari` (the iPhone's engine); the slowest is a `smoke` shard, about 7
+minutes. When the pull request's own run passed the first four on the identical tree, they stand aside and
+the deploy waits for `safari` alone (3m 57s on the first release to run it, v26.31 on 18 November 2026, whose
+whole deploy took 6m 29s). `safari` never stands aside. The deploy's `tested` job says which way it went. A
+docs- or tests-only push releases nothing; a failed gate leaves the previous release live, and the
+`deploy-failure` issue says so.
 
-**What it means for a release.** The mirror updates after the Hosting deploy finishes. The deploy's gate
-jobs are `check`, the five `smoke` shards, `csp`, `signed-in` (Android Chrome) and `safari` (the iPhone's
-engine); the slowest is a `smoke` shard, about 7 minutes. When the pull request's own run passed the
-first four on the identical tree, they stand aside and the deploy waits for `safari` alone (3m 57s on
-the first release to run it, v26.31 on 18 November 2026, whose whole deploy took 6m 29s). `safari` never stands aside. The deploy's
-`tested` job says which way it went. The mirror's own publish then takes under a minute. A docs- or
-tests-only push republishes neither origin; a failed gate leaves BOTH on the previous release, and the
-issue says so.
+## The Pages mirror — closed, and what it still serves
 
-**Undoing it.** Set the Pages source back to "Deploy from a branch" (`main`, `/ (root)`); the workflow
-stands down. The root `.nojekyll` file is what the branch build needs, so it stays either way.
+**Closed after Thursday 17 December 2026** (owner, 16 Dec 2026: "close 17 Dec"). Since local midnight starting
+Friday 18 December, `mirror-gate.js`, first in the head of every app page and guide, sends every device at
+`https://garethdavidmiller.github.io/roster-app/` — phones, tablets, computers and the installed app — to
+`moved.html` (“We’ve moved”), whose button opens the same page at `myb-roster.web.app`, with the steps for that
+device. At the main address `moved.html` sends anyone straight back to the page they asked for. The rules:
+`mirror-gate.js`'s header; tested by `mirror-gate.test.mjs`, `e2e/mirror-gate.spec.js` and `npm run test:live`.
+
+**What it still serves:**
+
+- **The Pay Calculator's one way through.** A browser holding Pay Calculator figures at the mirror is told so
+  on `moved.html` and offered `paycalc.html?keep=pay` there, to save a backup (💾 Move Your Pay Data):
+  storage belongs to an address, so those figures would otherwise be stranded.
+- **Every committed file, `docs/` included.** The New link page's pack PDFs come from here (`PACK_BASE`,
+  `newlink-config.js`), because Firebase Hosting serves nothing under `docs/`.
+
+**How it is published.** `deploy-mirror.yml` publishes only the commit a SUCCESSFUL "Deploy Firebase Hosting"
+run released (a fork's look-alike run is refused), proves the live mirror serves that version, and reports a
+failure on the shared `deploy-failure` issue. It stands down if Pages is switched back to building from the
+branch, which is what the root `.nojekyll` is for. By hand: Actions → "Deploy GitHub Pages mirror" → Run
+workflow, from `main`; it publishes the newest commit Hosting released, never main's tip.
+
+**Turning Pages off — the owner's, no deadline.** In one change, in this order:
+
+1. **Move the New link PDFs into a served folder** and change `PACK_BASE`, or every pack link breaks.
+2. **Turn off Pages** (Settings → Pages) and delete `.github/workflows/deploy-mirror.yml` and `.nojekyll` in
+   the same change (the workflow fails, by design, when it cannot read the Pages setting).
+3. **Remove the address** from the API-key referrer allowlist (`garethdavidmiller.github.io/*`), from
+   `ADMIN_FUNCTION_ORIGINS` (`functions/index.js`) and from the CSP's `connect-src` in `firebase.json`
+   (`npm run generate:copies` writes every page's copy).
+
+**Silent if forgotten:** Pay Calculator figures still at the mirror go with it, so the Move Your Pay Data
+way through should have had its use first.
 
 ## Adding an Other Staff login
 
@@ -810,7 +798,7 @@ why if reached another way (owner, 24 Nov 2026).
 5. Tell them with `.claude/skills/new-starter/welcome-email-other-staff.html` (the new-starter skill →
    Step 7).
 
-Leaving: remove the row (Removing a staff member, below — the managers' exception applies).
+Leaving: remove the row (`/leaver` — the managers' exception applies).
 
 **What the server sees:** a plain member (`{ name, member }`, no new claim), so the rules need nothing
 new but the one list above (their email may be on any domain) — they read the roster and write only what any member writes for themselves. The grade narrows the
@@ -819,59 +807,10 @@ PAGES on the client (`auth-policy.js`, `otherStaff`), the UX layer, not the boun
 
 ## Removing a staff member
 
-Five steps, numbered 1 to 6 (4 is no longer used), and **the order matters** — step 2 changes what the roster parser can read, and steps 5 and 6
-read only what step 3 has DEPLOYED. **This is the long form and the only home of the reasoning**; the
-`/leaver` skill is the executable checklist, numbered as here.
-
-**1. Upload the final roster PDF that still contains them.** `hidden: true` removes them from the
-`cea`/`ces`/`dispatcher` name list the parser matches against (`generate-roster-members.mjs` keeps
-`!m.hidden && !m.managerOnly`). A PDF covering their last days uploaded after that reports them under
-`missingMembers` — the same advisory as a genuine absence — so the week imports, looks complete, and
-quietly has nobody on their line.
-
-**2. Set `hidden: true`** on their `teamMembers` entry in `roster-member-data.js`. There is no end-date
-field, so until this lands their base roster keeps producing shifts in the Calendar and Team Week View.
-Do it promptly once step 1 is done. **Add no comment saying when or why they went**: the file is
-world-readable, comments included (`public-data-classification.test.mjs` fails on a date or history there).
-
-- **An Other Staff login (`otherStaff`): remove the ROW** — it is hidden already and holds no role list.
-- **A manager or clerk (`managerOnly`): remove the ROW**, and take them out of `CONFIG.MANAGER_NAMES` in
-  the same commit (2b). Management rows are hidden already, so hiding changes nothing and step 5 would
-  never disable them. A row moved off a line keeps that line, which `roster-data.test.mjs` reads ("A
-  member changes grade", below).
-
-**2b. If they held a role, take them out of it.** `CONFIG.ADMIN_NAMES`, `CONFIG.MANAGER_NAMES` and
-`CONFIG.LINKS_DESIGNERS` are **not filtered by `hidden`**: `resolveRosterAuthConfig` unions every
-role-holder into `processMembers` (so a sweep can never disable the admin), so a role-holder left on a
-list is immune to step 5 **and invisible to step 6's audit**, which compares against that same active
-set. Check the three lists by hand.
-
-**3. Regenerate in the same commit, ship it, and wait for the Functions deploy.**
-`npm run generate:roster-members` with step 2 (`generated-copies.test.mjs` fails if they drift); bump and
-push. **Wait for Deploy Firebase Functions to finish green before step 5**: Set up accounts and the audit
-read `functions/roster-members.json` as last DEPLOYED. Pressed early, both still see the leaver — "No
-leaver accounts to disable", "Everyone on the roster has a login, and no leaver still has one" — and the
-login goes on working. The leaver gone from the pages proves nothing: Hosting and Functions deploy in
-parallel, in no fixed order.
-
-**4. No longer a step.** It withdrew a leaver from open Overtime weeks; the Overtime page was archived
-on 4 December 2026 (`docs/archive/OVERTIME_AVAILABILITY.md`). The later steps keep their numbers.
-
-**5. Operations → Staff Login Accounts: tick "Disable accounts for anyone no longer on the roster
-(leavers)", press Set up accounts, read the dry-run preview, then press Confirm.** Nothing is disabled
-until Confirm. Until this runs the account works, on the surname default too (`ARCHITECTURE.md` →
-EXC-005). **It also stops their notifications:** the confirmed sweep deletes the push records the
-disabled account owns (`releasePushForOwner`, `functions/push.js`), which otherwise go on receiving every
-staff broadcast. (The pay reminder is targeted from the roster and never reached a leaver.) A record
-older than owner-stamping cannot be attributed and goes when the push service retires it.
-
-**6. Check it actually took.** The Staff Login Accounts card runs a read-only audit
-(`getAccountSetupGaps`) of the server-owned roster against Firebase Auth. Done properly it reads
-*"Everyone on the roster has a login, and no leaver still has one."* A leaver still enabled is named ("1
-leaver can still sign in"), and **Needs attention** at the top of the page carries *Leavers still active*
-until it is fixed. This step exists because **every failure before it is silent**. It checks logins only,
-so 2b's lists are checked where that step says. **"Couldn't check"** (the connection,
-an account list the server could not see, an unreadable answer) is not a pass — retry it.
+**Use `/leaver`** (`.claude/skills/leaver/SKILL.md`): the ordered steps, numbered 1 to 6 (4 retired), with
+the reason for each — it is their only home. The order matters: **step 1, uploading their final roster PDF,
+comes before `hidden: true`** (it drops them from the parser's name lists, so a later import reports them as
+`missingMembers`, which reads exactly like an absence), and steps 5 and 6 read only what step 3 has DEPLOYED.
 
 **What the Set up accounts result lines mean:**
 
@@ -887,12 +826,6 @@ an account list the server could not see, an unreadable answer) is not a pass �
   `stamp-failed` — nothing was done or no claims stamped for that name. Run Set up accounts again.
 - A confirmed leaver run also switches off notifications that leavers disabled on an earlier run had
   saved again, and counts them.
-
-### What this does NOT do
-
-**Their data stays, deliberately.** Overrides are keyed by name, so past shifts, leave and absences
-remain an accurate record. Their `staffContact` work email also stays; removing it is a separate
-decision.
 
 ## A member changes grade
 
@@ -921,8 +854,7 @@ together; decide how that lump splits, with the payslip in hand, before dating i
 
 **So release it between two uploads**: after the last week under the old grade is uploaded and before
 the first week under the new one. Upload a week out of that order and their row is skipped on one roster
-and reported missing on the other — and a missing member reads exactly like an absence (step 1 of
-"Removing a staff member", above).
+and reported missing on the other — and a missing member reads exactly like an absence (`/leaver`, step 1).
 
 **Into management.** Give the row `role: 'Management'`, `hidden: true` and `managerOnly: true`, move it
 into the Management block, add the name to `CONFIG.MANAGER_NAMES`, and run
@@ -1144,20 +1076,13 @@ against their leave.
 
 ## The staff PIN (retired)
 
-**Retired 23 Nov 2026 (owner)**; the three releases have shipped (DECISIONS.md → "The staff PIN retired";
-what the server release removed and the owner's manual steps, done 26 Nov 2026: `archive/OPERATIONS_REFERENCE.md`).
-The Calendar and Trains open only to somebody signed in under their own name.
-
-**Somebody who used the PIN and has no login:** on the roster, they already have an account (check
-Operations → Staff Login Accounts; a new starter follows `/new-starter`); not on the roster but needs to
-read it, an Other Staff login ("Adding an Other Staff login", above); forgotten password, "Can't get in?"
-on the sign-in card.
-
-**Still the owner's choice:** turning off Anonymous sign-in (Authentication → Sign-in method → Anonymous;
-nothing signs in anonymously and the rules refuse it; check in a private window afterwards that the Calendar
-still loads — KNOWN_LIMITATIONS.md → "The member claim"). **Keep** `roles/iam.serviceAccountTokenCreator` on
-the runtime service account: `getDocumentUrl` needs it. `calendar-viewer-parity.test.mjs` keeps every piece
-of the PIN from coming back. **Never write the PIN's value anywhere** — not in a doc, a commit, a ticket or a test.
+**Retired 23 Nov 2026 (owner)**; the three releases have shipped and the owner's manual steps were done on 26 Nov
+2026 (DECISIONS.md → "The staff PIN retired"; the steps: `git show 7823f9953:docs/archive/OPERATIONS_REFERENCE.md`).
+The Calendar and Trains open only to somebody signed in under their own name; somebody with no roster gets an Other
+Staff login ("Adding an Other Staff login", above). **Keep** `roles/iam.serviceAccountTokenCreator` on the runtime
+service account: `getDocumentUrl` needs it. Turning off Anonymous sign-in, the one optional step left: KNOWN_LIMITATIONS.md
+→ "The member claim". `calendar-viewer-parity.test.mjs` keeps every piece of the PIN from coming back. **Never write the
+PIN's value anywhere** — not in a doc, a commit, a ticket or a test.
 
 ---
 
@@ -1247,7 +1172,7 @@ Reminders ran themselves before the 13 December 2026 change:
 
 ## The new link page
 
-`newlink.html` shows colleagues the new CEA link — **Balanced V6**, chosen by the vote (8 Dec 2026) — with the other two
+`newlink.html` shows colleagues the new CEA link — **Balanced V6**, chosen by the vote (DECISIONS.md → "The vote's result") — with the other two
 shortlisted proposals beside it as the record. The link **starts in
 January 2027, not with the timetable** (owner, 2 Nov 2026; the day not yet set, owner, 8 Nov 2026). **Open**
 since v25.60 to everyone on the normal CEA contract and the managers (owner, 9 Nov 2026), and to the names
@@ -1256,7 +1181,7 @@ in `CONFIG.NEWLINK_PREVIEW` (`roster-data.js`).
 **Every setting is one line in `newlink-config.js`** — `CHOSEN`, `START_DAY` and `START_DAY_CONFIRMED` (`STARTS` follows them), `TIMETABLE_STARTS`, `CONTACT`,
 `CONTACT_ROLE`, `AUDIENCE` and `PACK_BASE` — each an owner decision recorded beside its line.
 
-**`CHOSEN` names the design chosen** — 'Balanced V6' (the vote, 8 Dec 2026; v28.43), spelt as the page shows
+**`CHOSEN` names the design chosen** — 'Balanced V6', spelt as the page shows
 it. Both pages read it through `chosenProposal`: the status card says which design and when the link starts,
 and the Links Selector shows it alone. A name off the shortlist throws, and `newlink-config.test.mjs` fails on
 it first. The page's pre-vote state ("Have your say", a closing date, a phase switch) was retired on 18 Dec
@@ -1332,12 +1257,10 @@ instead.
 ### Who can open the Links Selector
 
 The Links Selector (`links-selector.html`) is **open** to the New CEA Link page's audience since v27.28 (owner, 28 Nov
-2026): `LINKS_SELECTOR_OPEN: true` in `CONFIG` (`roster-data.js`), so the page and its 🗓️ drawer pill admit exactly whom
-New CEA Link admits (`selectorRoles`, `auth-policy.js`). To put it back to the admin alone, set it `false`, bump and
-release, and in the same commit move the `nav-gates.test.mjs` assertion on the switch and the "who it admits" tests in
-`e2e/links-selector.spec.js`. Whoever the page refuses is told why by who they are, not by the switch
-(`refusalWords`). Nothing server-side moves either way: the page reads no Firestore of its own. When the new link's start day is agreed, set `newlink-config.js` → `START_DAY` and
-`START_DAY_CONFIRMED`, and `docs/links-26/tooling/link.mjs` → `LINK_STARTS` (the pages' "date not final" follows the flag); when the link is brought into the roster (above), the page stays a preview of
+2026): the page and its 🗓️ drawer pill admit exactly whom New CEA Link admits, through `PAGE_POLICIES.selector.role`
+in `auth-policy.js`. There is no switch (the one in `CONFIG` was retired on 19 Dec 2026): narrowing it is a change to
+that role, with the "who it admits" tests in `nav-gates.test.mjs` and `e2e/links-selector.spec.js`. Whoever the page
+refuses is told why by who they are (`refusalWords`). Nothing server-side moves either way: the page reads no Firestore of its own. When the new link's start day is agreed: `MAINTENANCE_CALENDAR.md`'s start-day row. When the link is brought into the roster (above), the page stays a preview of
 the PROPOSALS, so retire it or point it at the chosen design then.
 
 ### Keep only the shortlist (Link Designer)

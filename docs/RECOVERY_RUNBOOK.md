@@ -41,9 +41,8 @@ of a single record — *not* a full database restore. Reach for a full restore l
 | Firestore collections | **Do not keep a list here — read the `match /<collection>/…` blocks at the top level of `firestore.rules`** (`grep -n '^    match /' firestore.rules`): every one is a collection to scope, and a backup scoped from a hand-kept list silently omits whole features. What a scope gets wrong: `overtimeWindows` has NO rule since Overtime was archived (4 December 2026), so that list misses it, yet it holds the beta's answers until the purge empties it, about mid-March 2027 — and it is a TREE (`participants`/`submissions`/`revisions` subcollections; an export that takes the parent alone restores an empty week); losing `alUploads` makes the next annual-leave upload behave like the first, with no memory of leave an earlier Save brought in and the app has since cancelled; losing `errorLogNotice` costs nothing (the next check starts afresh). What each collection holds: `DATA_MODEL.md` |
 | Storage paths | `huddles/…`, `circulars/…`, `newsletters/…` |
 | Cloud Functions (europe-west2) | **Do not keep a second list here.** `functions-surface.test.mjs` pins the whole deploy surface in CI and is the only copy that cannot fall behind — read it. A rollback scoped from a hand-kept list misses whatever the list forgot. Of Overtime, archived on 4 December 2026, only the retention purge `purgeExpiredOvertimeWindows` is still deployed, until about mid-March 2027 |
-| Live site (primary) | `https://myb-roster.web.app` (Firebase Hosting) |
-| Live site (mirror) | `https://garethdavidmiller.github.io/roster-app/` (GitHub Pages, published by `deploy-mirror.yml` after each passing Hosting run) |
-| Deploy mechanism | GitHub Actions via Workload Identity Federation → `github-deploy@myb-roster.iam.gserviceaccount.com`. Workflows: `deploy-functions.yml`, `deploy-hosting.yml`, `deploy-rules.yml`, and `deploy-mirror.yml` (the Pages mirror, since its source was switched to GitHub Actions on 10 November 2026) |
+| Live site | `https://myb-roster.web.app` (Firebase Hosting). The GitHub Pages mirror closed after 17 Dec 2026 and opens the app on no device (OPERATIONS_REFERENCE.md → "The Pages mirror — closed") |
+| Deploy mechanism | GitHub Actions via Workload Identity Federation → `github-deploy@myb-roster.iam.gserviceaccount.com`. Workflows: `deploy-functions.yml`, `deploy-hosting.yml`, `deploy-rules.yml`; `deploy-mirror.yml` still publishes the closed mirror |
 | Source of truth for a rollback | this git repo — `main` is what deploys |
 | **IAM prerequisite for `getDocumentUrl`** (first needed by the retired staff PIN's `unlockCalendarViewer`, deleted in its server release — KEEP it) | The Cloud Run runtime service account — currently `532910998075-compute@developer.gserviceaccount.com` — must hold **`roles/iam.serviceAccountTokenCreator` on itself**, and `iamcredentials.googleapis.com` must be enabled. Under Application Default Credentials the Admin SDK cannot sign locally (`getSignedUrl`); it calls the IAM Credentials API. **Gen-2 does not grant this by default and nothing in the repo can enforce it** — its absence caused the 10 Aug 2026 outage, in which every correct PIN returned 500 while every wrong one returned a healthy 401. Re-apply it if the runtime service account changes, if the function is given its own service account, or if the project is rebuilt (the command is §5b below). |
 
@@ -318,7 +317,7 @@ Each document is a Firestore doc (`circulars/{date}` etc.) **plus** a Storage fi
    git push origin main        # triggers deploy-functions.yml
    ```
    Watch the Actions run to green. **If `main` carries the status-check ruleset**
-   (OPERATIONS_REFERENCE.md → "The Pages mirror", step 1 — not yet set on 10 November 2026), a
+   (OPERATIONS_REFERENCE.md → "Merging to main", step 1 — still open), a
    direct push is refused unless you are on its bypass list: push the revert to a branch and merge
    it as a pull request once CI passes. The same applies to every `git push origin main` below.
 2. **Emergency local redeploy** (if Actions itself is the problem), only from a checkout of today's
@@ -357,7 +356,7 @@ older believes a `name` any anonymous session can give itself.
    allowlist** (GCP Console → APIs & Services → Credentials) — a missing domain makes every
    Firebase Auth call fail, and nothing on screen names the cause: a typed sign-in says only
    "Couldn’t sign you in. Try again — if it keeps happening, ask the admin." It must include `myb-roster.web.app/*`,
-   `myb-roster.firebaseapp.com/*`, and `garethdavidmiller.github.io/*`.
+   `myb-roster.firebaseapp.com/*`, and, until Pages is turned off, `garethdavidmiller.github.io/*`.
 
 ### G. A Hosting deploy broke the live site (blank page, CSP error, 404)
 
@@ -366,35 +365,20 @@ look fine **even when the live site is completely broken**. Always verify in a *
 private window** (no cache, no SW): does `https://myb-roster.web.app` load *past* the splash
 to the calendar, with no red console errors?
 
-1. **Revert the commit** and let `deploy-hosting.yml` redeploy — **the only route that reaches BOTH
-   origins.** `deploy-mirror.yml` publishes the Pages mirror after each passing Hosting run; a Console
-   rollback runs neither. (From 18 Dec 2026 the mirror opens the app on no device — `mirror-gate.js`
-   sends every one to `moved.html` — so only `web.app` matters for staff.)
+1. **Revert the commit** and let `deploy-hosting.yml` redeploy (the closed Pages mirror follows it through
+   `deploy-mirror.yml`; a Console rollback runs neither).
 2. **Hosting rollback (fastest, `myb-roster.web.app` ONLY):** **Console → Hosting → release history →
    Rollback** to the previous release — a stopgap while the revert deploys, never the whole fix.
    (There is **no `firebase hosting:rollback` CLI command** — the Console button is the rollback
    path. The nearest CLI equivalent is `firebase hosting:clone` from a known-good preview channel,
-   which only helps if one exists.) Verify BOTH live URLs afterwards.
+   which only helps if one exists.) Verify the live URL afterwards.
 3. After recovery, re-check the deployment health list in `CLAUDE.md` (the live-URL checks),
    especially if the change touched `firebase.json` (CSP/headers) or the Firebase SDK version.
 
-### H. GitHub-mirror failover — the live site is broken by Hosting infra, not app code
+### H. (retired) GitHub-mirror failover
 
-> **Usable only until 17 Dec 2026.** From the 18th `mirror-gate.js` sends every device at the mirror
-> to `moved.html`, so it is no failover: wait for Hosting, or roll back (playbook G).
-
-The mirror at `https://garethdavidmiller.github.io/roster-app/` is served by **GitHub Pages**,
-completely independent of Firebase Hosting's infrastructure. Since 10 November 2026 it publishes
-what a passing Hosting run released, through `deploy-mirror.yml`.
-
-- **It helps when the problem is Firebase *Hosting infrastructure*** (a bad hosting config,
-  a Hosting outage) — direct staff to the mirror URL (note the `/roster-app/` path; the bare
-  origin 404s). While Hosting is down no new release reaches the mirror either, because it
-  publishes only after a successful Hosting run, so it keeps serving the last good one.
-- **It does *not* help for an app-code bug** — the mirror serves the same code, so it has the
-  same bug. For code bugs, fix/roll back the code (playbook G).
-- New installs from the mirror rely on `garethdavidmiller.github.io/*` being in the API-key
-  referrer allowlist (it is — keep it there).
+Retired when the mirror closed (17 Dec 2026): it opens the app on no device, so it is no failover. The
+letters after it keep their names.
 
 ### I. Firebase / Google Cloud is having an outage
 
@@ -403,8 +387,10 @@ what a passing Hosting run released, through `deploy-mirror.yml`.
 1. **Confirm it's them, not you:** check `https://status.firebase.google.com` and
    `https://status.cloud.google.com`.
 2. **What still works:** the app is offline-first. Installed PWAs keep showing **cached**
-   roster data; Firestore writes fail into the app's silent fallbacks (no data loss, they
-   just don't persist until service returns). Reads of already-cached months keep working.
+   roster data, and reads of already-cached months keep working. A write made meanwhile is not
+   promised: the SDK may queue it on that device until service returns, but a closed tab, a second
+   tab (KNOWN_LIMITATIONS.md → "A second tab keeps no Firestore copy") or a save the app refuses
+   offline loses it — so re-check the day's changes afterwards (step 4).
 3. **What to tell staff:** "The roster app can't load new changes right now due to a Google
    service issue — your existing schedule still shows. Try again shortly." Nothing to fix on
    our side; do not redeploy or change rules chasing an outage.
@@ -580,8 +566,7 @@ after step 1 means the condition was mistyped; re-run step 1 with the line exact
 | Bad Rules deploy | Console → Rules → Rollback to the previous version (seconds) — never past v24.23 | Firebase Console |
 | Members denied everywhere after a claims change | Set up accounts (read its ❌ Failed and 🔁 Reset lines + audit), then wait ≤1h or bump `CLAIM_EPOCH` — not a rules rollback | Operations |
 | The admin lost the admin claim | Playbook J — the console cannot set a claim; another admin's Set up accounts, or a one-off Admin SDK script | local + Operations |
-| Broken live site | Revert the commit (reaches both origins); Console → Hosting → Rollback fixes `web.app` only | git + Firebase Console |
-| Hosting infra down | Until 17 Dec 2026, the `/roster-app/` GitHub mirror (playbook H); from the 18th, wait — status pages | — |
+| Broken live site | Revert the commit; Console → Hosting → Rollback is the stopgap | git + Firebase Console |
 | Everything failing at once | Check status pages; wait; don't redeploy | status.firebase.google.com |
 | Auth silently failing | Check API-key referrer allowlist | GCP → Credentials |
 | Genuine data loss | PITR snapshot export → read → re-enter by hand | gcloud |
@@ -592,8 +577,7 @@ after step 1 means the condition was mistyped; re-run step 1 with the line exact
 
 - `CLAUDE.md` — project identity, deployment health checks, API-key referrer allowlist.
 - `DATA_MODEL.md` — every collection's fields, which is what a hand-restored record must match.
-- `OPERATIONS_REFERENCE.md` — Huddle/roster ingest flow and Security Rules detail (the retired staff
-  PIN's last manual steps are in `archive/OPERATIONS_REFERENCE.md`).
+- `OPERATIONS_REFERENCE.md` — Huddle/roster ingest flow and Security Rules detail.
 - `AUTH_AND_SESSIONS.md` — the claim model and the sign-in design; `SECURITY_RELEASE_PLAN.md` — the
   security work still to do.
 - `KNOWN_LIMITATIONS.md` — "The installed PWA masks live-site breakage" (why you must verify
@@ -601,18 +585,10 @@ after step 1 means the condition was mistyped; re-run step 1 with the line exact
 
 ---
 
-## The staff PIN (retired)
+## Tightening a read rule — the order is the whole safety story
 
-**Retired 23 Nov 2026; all three releases have shipped** (DECISIONS.md → "The staff PIN retired"; the release
-record: `archive/RECOVERY_RUNBOOK.md`). The PIN opens nothing, at the endpoint or anywhere else. KEEP the
-token-creator grant. If members lose the roster after a rules deploy, that is playbook F: revert the rules
-push. **Do not restore the function to "fix" anything**: re-adding the export would bring a shared code back
-for whoever finds the URL. What staff are told: OPERATIONS_REFERENCE.md → "The staff PIN (retired)".
-
-### Tightening a read rule — the order is the whole safety story
-
-**The PIN's own rollout closed** (rules step 4 on 26 Aug 2026, verified in production on 27 Aug), and
-the PIN itself is now retired (above). Its narrative — the brakes, the 10 Aug failure, the go/no-go
+**The staff PIN's own rollout closed** (rules step 4 on 26 Aug 2026, verified in production on 27 Aug), and
+the PIN itself is retired (OPERATIONS_REFERENCE.md → "The staff PIN (retired)"). Its narrative — the brakes, the 10 Aug failure, the go/no-go
 readings — is in git (`git show 28b217d0:docs/ROADMAP_HISTORY.md` → "The Calendar PIN rollout"). **What stays here is the playbook it proved, for any change that TIGHTENS a read
 rule**; the step numbers are cited elsewhere, so they are kept.
 

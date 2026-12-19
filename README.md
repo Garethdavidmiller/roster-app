@@ -51,7 +51,7 @@ What each project covers: `typecheck-scope.test.mjs`; the `{any}` left in each f
 
 The repository is public and holds no credentials. Deploys authenticate through Workload Identity
 Federation rather than a stored key; the Firebase API key is referrer-restricted; the retired
-staff PIN's secret was destroyed on 26 November 2026 (`docs/archive/OPERATIONS_REFERENCE.md` → "The staff PIN
+staff PIN's secret was destroyed on 26 November 2026 (OPERATIONS_REFERENCE.md → "The staff PIN
 (retired)"). Keeping its digits out of the repository — and
 out of the record of its retirement — is a rule, not a guard.
 
@@ -175,11 +175,10 @@ Shift", "Absent", "Year to Date").
   its `safari` job. Behind a proxy, run
   `npx firebase setup:emulators:firestore` once first (the script's header says why).
 - **`npm run test:live`** — the deployment health check in `CLAUDE.md`, run against the real site:
-  both origins, the root and two sub-pages, asserting served, splash down, something usable and no
-  console errors. Opt-in, and it gates nothing: the network and whatever is deployed right now are not
+  the root and two sub-pages of the main address, asserting served, splash down, something usable and
+  no console errors, and that the closed Pages mirror sends a phone and a computer to "We've moved". Opt-in, and it gates nothing: the network and whatever is deployed right now are not
   properties of the branch under test. Run it after every deploying merge, once both Deploy Firebase
-  Hosting and the Pages mirror's deploy that follows it have finished, and in a review. The mirror
-  publishes only what that Hosting run released, a minute or two after it.
+  Hosting and the Pages mirror's deploy that follows it have finished, and in a review.
   **It prints its mode per page.** `DIRECT` is the full check;
   `RELAYED` means the browser could not complete TLS to the open internet, so each request was fetched
   with curl and fulfilled into the page — real bytes, real headers, real parsing, but the API-key

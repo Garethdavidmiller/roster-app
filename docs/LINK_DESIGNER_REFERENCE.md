@@ -6,8 +6,9 @@ the layout notes. It is not kept current while the page is switched off. **What 
 is live and loads with the code:** the ten invariants and the owner's decisions in
 `.claude/rules/link-designer.md`, and each rule's reason in the module header beside the code.
 
-**When the Link Designer is switched back on, bring the reference back here** (`git mv` it from the archive)
-and check each section you rely on against the code before believing it.
+**When the Link Designer is switched back on, bring the reference back here** (`git mv` it from the archive,
+keeping this file's Paused section, which is the current one) and check each section you rely on against the
+code before believing it.
 
 ## Paused (owner, 27 Nov 2026)
 
@@ -21,7 +22,7 @@ rarely goes back in cleanly, and left in with its tests running, every change to
 |---|---|
 | Every menu | No 📐 Link Designer pill, for anyone, the admin included: `navGatesFor` (`auth-policy.js`) gives `isLinksDesigner` only while `linkDesignerEnabled()` is true |
 | `link-designer.html` | A calm "paused" note, to everyone, signed in or out, with the drawer so a visitor can leave. No sign-in is offered and nothing is read. `links.html` redirects there, so an old bookmark lands on the same note |
-| Devices | The workspace is not downloaded. `link-designer-boot.js` decides first and, paused, loads only the card (`startPaused`); the workspace's 41 modules are reached only by a dynamic import the service worker's warm-up does not follow while the switch is off (`pausedBy` in `scripts/app-pages.mjs`; `pausedModules` in `scripts/generate-copies.mjs`) |
+| Devices | The workspace is not downloaded. `link-designer-boot.js` decides first and, paused, loads only the card (`startPaused`); the workspace's modules are reached only by a dynamic import the service worker's warm-up does not follow while the switch is off (`pausedBy` in `scripts/app-pages.mjs`; `pausedModules` in `scripts/generate-copies.mjs`) |
 | Data | Untouched. Every saved design, target set and bin entry stays in Firestore; the rules still admit a designer, so nothing is lost while it waits |
 | Tests | All of them still run. The suite switches it back ON in the shared `roster-data.js` route (`e2e/fixtures.js`); the signed-in lane, which serves the real file, uses the `__E2E.linkDesignerEnabled` seam. The workspace's specs (`link-designer*.spec.js`) run only nightly, in the `-paused` projects (`paused-nightly.yml`). The paused page — what staff reach — runs on every pull request and Hosting deploy: `e2e/paused-link-designer.spec.js` (`pauseLinkDesigner`) and `test/link-designer-paused.test.mjs`, through the page's boot module. `nav-gates.test.mjs` checks the menu against the page rules with the switch both ways |
 

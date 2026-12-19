@@ -105,14 +105,14 @@ in the pack (`docs/links-26/`). The New CEA Link page (`newlink.html`, renamed f
 evenly until the vote, and since leads with the chosen one, to everyone on the normal CEA contract and the managers —
 **open since v25.60** (owner, 9 Nov 2026). The **Links Selector** (`links-selector.html`, v27.18) draws the new link as
 the Calendar's months from a chosen start line — the
-admin's beta, then open to the same audience since v27.28 (`CONFIG.LINKS_SELECTOR_OPEN`). The Link Designer is paused (v27.13).
+admin's beta, then open to the same audience since v27.28 (`PAGE_POLICIES.selector`, `auth-policy.js`). The Link Designer is paused (v27.13).
 
 **What remains is decisions, not code:**
 
 - **The Links Selector's start day**, set with the link's (`STARTS`, provisionally 17 January 2027). The selector and
   New CEA Link lead to each other since v27.30, and a two-week Calendar notice (28 Nov – 11 Dec 2026) said what it is
   (App Notices keeps it); **no permanent way to it from the Calendar's own screen** (owner, 28 Nov 2026).
-- **The choice — made: Balanced V6** (7 Dec 2026; `CHOSEN` in `newlink-config.js`). What it switched is
+- **The choice — made: Balanced V6** (`CHOSEN` in `newlink-config.js`). When, and what it switched:
   `DECISIONS.md` → The vote's result. **Still to do: put it on the roster** — the start day, who starts on
   which week, then the 26-week rotation in `roster-cycle-data.js` and each normal-contract CEA's
   `rosterChanges` — live before the first roster upload for the week the link starts.
@@ -310,52 +310,21 @@ recorded so the page grows toward a plan rather than by accretion.
   hand edit (README beside the tooling).
 
 **Open questions for the owner.**
-- Its place in the drawer — second after Calendar was the suggestion. Today it sits after Pay and
-  before Settings.
+- Its place in the drawer — second after Calendar was the suggestion. Today it sits after the work
+  pages (Pay, Operations, the Link Designer) and before New CEA Link and the Links Selector.
 - Are train lengths and planned platforms fine to publish? They make Next out and the crowding
   list useful, and they are internal planning detail rather than a passenger fact.
 - What "5 (3)" means in the simplifier's coaches column.
 
 ## NEXT — likely, but a trigger is required
 
-### Address migration campaign
-**Status:** Blocked on an owner decision (turning Pages off) — the campaign itself is overtaken: the app stopped opening at the mirror on 18 Dec 2026 (`mirror-gate.js`, owner, 16 Dec 2026) · **Owner:** Gareth
+### Turning GitHub Pages off
+**Status:** Blocked on an owner decision · **Owner:** Gareth
 
-Staff do not generally know the app has two addresses (`myb-roster.web.app` and the
-`garethdavidmiller.github.io/roster-app/` mirror), so moving them across needs a real campaign, not a
-notice. (One notice has gone out all the same: `install-app-2026` asks phone users on the mirror to
-install from `myb-roster.web.app` and to move their Pay data first. The campaign is still the
-rest.)
-
-**Why it is worth doing.** It is the one change with two payoffs: fewer bytes on every cold load
-(the mirror's gzip cost 21% more bytes than brotli, measured 5 Sep 2026), and headers and redirects reaching the staff who
-today get neither — about half of them, since installed users are roughly level between the two addresses (owner, 27 Nov 2026). The cost is
-operational, not technical: telling colleagues, and reinstalling from the canonical URL.
-
-**Why AFTER the password plan, concretely.** The forced set-password overlay fires at the next sign-in
-or open (since 26 Nov 2026, when the installed app stopped signing anyone out). A new address is a NEW ORIGIN,
-so `localStorage` — and therefore the session — does not come with it: everyone who moves is signed out and
-must sign in again there. Migrate first and a member meets an unfamiliar URL, a forced sign-in, and a
-mandatory password overlay in one go; that is the moment someone concludes the app is broken. Doing the
-password work first means the only new thing about the new address is the address.
-
-**Three things the campaign has to handle — all consequences of "new origin", none obvious:**
-1. **Signed out on arrival.** The session is per-origin. Expect the campaign to be, in practice, "sign in
-   again at the new address", so the copy should say so rather than let it be a surprise.
-2. **Pay calculator figures do not follow.** Same cause (`localStorage` is per-origin), and the reason the
-   "💾 Move Your Pay Data" card exists. The campaign must carry this; it is the only genuinely
-   unrecoverable loss, because everything else lives in Firestore and follows the account.
-3. **Notifications double up during the transition.** A push subscription is tied to the service-worker
-   registration, so it is per-origin too — and `fanOutPush` sends to EVERY doc in `pushSubscriptions` with
-   no per-member dedup (verified in `functions/push.js`). A member subscribed on both addresses therefore
-   gets two notifications per Huddle until the old subscription is removed. Decide whether the campaign
-   tells people to turn notifications off on the old install, or whether the duplicates are accepted for
-   the transition window.
-
-**And the hard part: an installed PWA will not move itself.** It keeps launching from its own
-service-worker cache at its own origin, so migrating means delete-and-reinstall from the new address —
-which is exactly the instruction people get wrong. (The per-address counters that measured the move were
-retired with the mirror, 18 Dec 2026.)
+The address campaign is over: the app has opened on no device at the mirror since 18 Dec 2026
+(`mirror-gate.js`). What is left is turning Pages off, which ends the last header-less copy and its
+residual gaps (`KNOWN_LIMITATIONS.md` → "GitHub Pages mirror — CSP via"). The steps, and the two things that
+break if forgotten (the New link PDFs, Pay figures not yet moved): OPERATIONS_REFERENCE.md → "The Pages mirror — closed".
 
 ### Link Designer generator — Recommended settings, with the five objectives behind Advanced
 
@@ -714,7 +683,6 @@ both would need the governance gate answered before that changed.
 | App Speed card — the **Usable** milestone | The first figure that describes what a member actually waits for. The two older milestones cannot: "First appears" is the splash painting, and "Code loaded" fires while the Calendar can still be blank. Watch this one, not those | Operations → App Speed |
 | App Speed card, calendar tail | Load time on staff phones — an input to the build-step question, deliberately not a trigger (`DECISIONS.md` → "No build step"); `LATENCY.md` → Phase 3 holds the reading that would justify acting | This file → Build tooling |
 | App Speed card — **Own roster** (`rosterSnapshot`) | Whether a returning member's open now SHOWS a roster well inside a second. The own-roster copy (`CALENDAR_DATA.md` 17) is the identity round trip's answer, and this milestone measures it directly; the decision record is `DECISIONS.md` → "The own-roster copy" | Operations → App Speed |
-| Per-address counters | How far the move had got before the mirror closed (18 Dec 2026) | Operations → Usage |
 
 ---
 
@@ -729,7 +697,7 @@ both would need the governance gate answered before that changed.
 | Current status of every security/auth track, and the design of the work not yet built | `SECURITY_RELEASE_PLAN.md` — **the single source** |
 | The sign-in, password and read-closure design as built | `AUTH_AND_SESSIONS.md` → "Why it is this way" |
 | The new CEA link, from January 2027 | this file → NOW; what is settled: `DECISIONS.md` → The new CEA link; the pack: `docs/links-26/` |
-| The annual leave uploader, phase by phase | this file → NOW (Phase 3); what is settled: `DECISIONS.md` → The annual leave uploader |
+| The annual leave uploader, phase by phase | this file → NEXT (Phase 3); what is settled: `DECISIONS.md` → The annual leave uploader |
 | Active constraints and accepted limitations | `KNOWN_LIMITATIONS.md` |
 | Backup, rollback and disaster recovery | `RECOVERY_RUNBOOK.md` |
 | Implementation specs (schema, functions, auth) | `docs/DATA_MODEL.md` (schema), `CLAUDE.md`, `.claude/rules/*`, and each module's header (`FILE_INDEX.md` routes to it) |

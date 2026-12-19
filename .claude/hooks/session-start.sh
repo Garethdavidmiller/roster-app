@@ -1,5 +1,5 @@
 #!/bin/bash
-# SessionStart hook — Claude Code on the web only.
+# SessionStart hook. The pre-commit hook is installed on every checkout (below); the npm installs run on the web only.
 # The remote container starts from a bare clone with no node_modules, which blocks
 # ESLint, typecheck, the Playwright e2e/visual suites (and ad-hoc page screenshots),
 # the Firebase rules/hosting emulators, and the functions tests. Installing here makes

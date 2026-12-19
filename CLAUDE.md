@@ -13,7 +13,7 @@
 | Firebase project region | `europe-west2` (London) |
 | Documentation milestone | `29.70` — the 0.10 checkpoint these docs are written against, and **deliberately NOT the current version**, which only `APP_VERSION` in `roster-data.js` states. The stamp in every stamped doc (this file, OPERATIONS_REFERENCE, KNOWN_LIMITATIONS, ROADMAP) is held to the latest milestone by `sw-asset-check.test.mjs` and `githooks/pre-commit`, so a bump crossing a 0.10 line fails until each is reviewed and re-stamped. |
 | Hosted URL | Deployed to Firebase Hosting via GitHub Actions on push to `main` |
-| Staff-facing URL | `https://myb-roster.web.app` — canonical, the **primary install + notification target**. The GitHub Pages mirror `https://garethdavidmiller.github.io/roster-app/` (**note the `/roster-app/` path**; the bare origin 404s) **closed after Thursday 17 December 2026**: since the 18th every device there is sent to `moved.html` (`mirror-gate.js`; owner, 16 Dec 2026). It serves **no redirects and no HTTP headers**, so weigh any change that relies on Firebase Hosting against the mirror, not the canonical URL — which is why every page carries a `<meta>` CSP. ARCHITECTURE.md EXC-006; the API key note below. |
+| Staff-facing URL | `https://myb-roster.web.app` — canonical, the **primary install + notification target**. The GitHub Pages mirror `https://garethdavidmiller.github.io/roster-app/` (**note the `/roster-app/` path**) **closed after 17 December 2026**: every device there is sent to `moved.html` (`mirror-gate.js`), but Pages still publishes every committed file (the Pay Calculator's `?keep=pay` way through, the New link PDFs) with **no redirects and no HTTP headers** — which is why every page carries a `<meta>` CSP. ARCHITECTURE.md EXC-006. |
 | Cloud Function URLs | Base `https://europe-west2-myb-roster.cloudfunctions.net/` + the endpoint name. Each endpoint's header holds its rules; the two that are easy to get wrong are marked: |
 | | `ingestHuddle` (Power Automate, server to server, bearer `HUDDLE_SECRET`) · `parseRosterPDF` (`.claude/rules/roster-import.md`) · `setupRosterAuth` (accounts and claim tiers from `functions/roster-members.json`) · `rotateDocumentLinks` (admin, EXC-007) · `getSignInStats` (admin READ, four integers, no identity) · `getAccountSetupGaps` (admin READ; it returns NAMES, so it stays apart from `getSignInStats`) |
 | | `resetMemberPassword` — admin break-glass to the surname default, and `requestPasswordReset` — the only public unauthenticated endpoint, which records a request and resets nothing. **Both push through `sendTargetedPush`, never `fanOutPush`, and never carry a password** (a push renders on a lock screen); a reset for a lost or stolen phone sends no notice and deletes its push records. `.claude/rules/notifications.md` |
@@ -34,15 +34,14 @@ guarantee**, so any change where the new client DEPENDS on new rules (a new over
 analytics counter id, a new collection) ships **backend-first, in its own push**: rules that ACCEPT the
 field first, the client that WRITES it only after the rules deploy is confirmed — in one push every
 such write permission-denies for minutes, and it has happened. Loosening the other way is always safe.
-**The Pages mirror** is published by `deploy-mirror.yml`, only from a commit a passing Hosting run
-released. The root **`.nojekyll`** marker is the way back to a branch-built mirror — do not delete it
-(OPERATIONS_REFERENCE.md → "The Pages mirror").
+**The closed Pages mirror** is still published by `deploy-mirror.yml`, after a passing Hosting run; it,
+`.nojekyll` and the address go only when Pages is turned off (OPERATIONS_REFERENCE.md → "The Pages mirror").
 
 **⚠️ Firebase API key referrer restriction — add every domain the app is served from.** The web API
 key is restricted to HTTP referrers (GCP Console → APIs & Services → Credentials). If a domain is
 missing, **every Firebase Auth call fails** — sign-ins, Firestore writes, push subscriptions — and
 nothing on screen names the cause. The allowlist must include `myb-roster.firebaseapp.com/*`,
-`myb-roster.web.app/*` and `garethdavidmiller.github.io/*` (until GitHub Pages is retired). A new
+`myb-roster.web.app/*` and `garethdavidmiller.github.io/*` (until GitHub Pages is turned off). A new
 domain means updating the allowlist **and `ADMIN_FUNCTION_ORIGINS` in `functions/index.js`** in the same
 change — KNOWN_LIMITATIONS.md task #1.
 
@@ -57,7 +56,7 @@ change — KNOWN_LIMITATIONS.md task #1.
 **Verify the LIVE URLs in a fresh browser / private window (no cache, no SW):**
 
 - [ ] `https://myb-roster.web.app` — loads *past* the splash to the calendar
-- [ ] `https://garethdavidmiller.github.io/roster-app/` — answers, not `404` (**note the `/roster-app/` path**): `moved.html` on a computer, and on every device from 18 Dec 2026
+- [ ] `https://garethdavidmiller.github.io/roster-app/` — answers with “We’ve moved” (`moved.html`), not `404` (**note the `/roster-app/` path**)
 - [ ] A sub-page deep-link works (`/admin.html`, `/paycalc.html`) — not just the root
 - [ ] DevTools → Console on each shows **no red errors** (CSP / failed module / `404` / `api-key-not-valid` / referrer-blocked)
 
@@ -409,22 +408,11 @@ Decisions already taken, so not re-argued: **`DECISIONS.md`**.
 
 ### Staff-facing wording conventions
 
-Applies to **all user-visible copy** (cards, hints, tips, lightboxes, error banners, notifications) —
-not to code identifiers, data values, or comments. The reason behind each: `.claude/rules/staff-copy.md`.
-
-- **App / account matters → "the admin"; work / operational matters → "your manager".** A password,
-  a saved work email, a broken page is the admin's; leave, absence, shift changes and rota queries are
-  the manager's. Ask: *is this a broken-app problem or a work problem?* Only the owner and the admin can
-  read a `staffContact` work email, so "only you and the admin can see this email" is the right phrasing.
-- **"Change a Shift"** — never "override" (that word stays in code and data).
-- **"Absent" / "record an absence"** — never "sick"/"sickness" in UI copy (the reason is never stored — GDPR).
-- **"Year to Date"** — never bare "YTD"; the two payslip figures are exactly **"Taxable Pay"** and **"Tax Paid"** (`.claude/rules/paycalc.md` → payslip line names).
-- **"Fill from calendar" / "From your calendar" / "Replace with calendar values"** — not "roster".
-- **"account recovery"** is what a saved work email is FOR (owner decision). Today's copy: "Self-service recovery isn't available yet. For now, ask the admin if you forget your password." Never "coming soon"; and never say a password reset is flatly unavailable — the admin can reset one today ("To reset a password today, contact the admin").
-- **App name "Marylebone Roster"** everywhere (bug reports: "Marylebone Roster — <Page>"). **Never "MYB" for the APP or one of its tools** — not "MYB Roster", not "MYB Pay Calculator". As the app name it survives only in the iOS home-screen title meta and the manifest's `short_name`, by decision. **MYB as the STATION CODE is correct and stays.** `app-name-parity.test.mjs`.
-- **Documents:** "Daily Huddle" (proper noun), "Weekly Retail Circular", "Marylebone Newsletter".
-- **Never name an internal document in staff-facing copy** — describe the reader's own position instead.
-- **Tone:** calm and factual — no exclamation marks, no marketing voice.
+Every user-visible word follows **`.claude/rules/staff-copy.md`** (the rules and their reasons; it loads with the
+pages' words). At a glance: app/account → **"the admin"**, work → **"your manager"** · **"Change a Shift"** ·
+**"Absent"** · **"Year to Date"**, **"Taxable Pay"**, **"Tax Paid"** · **"Fill from calendar"** · **"account
+recovery"** · **"Marylebone Roster"** (MYB only as the station code) · "Daily Huddle", "Weekly Retail Circular",
+"Marylebone Newsletter" · calm, no exclamation marks.
 
 **Plain English that TEACHES — write for the colleague who has never heard the term** (owner, 3 Sep
 2026). At 22:00 on a late turn there is nobody to ask, so every surface works for somebody who does not

@@ -34,7 +34,7 @@ keeping if an unrun check looks different from a passed one.
 ## Before you start
 
 - [ ] Do it on the **live site**, in a **fresh Incognito tab**, at `https://myb-roster.web.app`
-      (the old github.io address shows only "We've moved" from 18 Dec 2026).
+      (the old github.io address shows only "We've moved").
       CLAUDE.md's "Deployment health check" says why: an installed app launches from its own cache
       **even when the live site is completely broken**, so "my phone works" is never evidence.
 - [ ] Confirm the deployed version matches `main` (About panel → Version).

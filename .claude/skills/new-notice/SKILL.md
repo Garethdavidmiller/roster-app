@@ -55,7 +55,7 @@ there is none to inherit. `.notice-actions` is omitted entirely on a notice with
 **No per-notice CSS.** All visual needs are met by the shared classes above (defined in `shared-overlays.css`).
 
 **A photo** is a `<figure class="notice-photo">` first in `.notice-main`: the app's own file (CSP; `images/notices/`,
-licence in `CREDITS.md`), the WHOLE photo uncropped, under 80 KB, with `width`/`height`/`alt` and a `--photo-focus` style
+licence in `CREDITS.md`), one whole picture the card never crops further (any crop is made in the file and noted in CREDITS), under 80 KB, with `width`/`height`/`alt` and a `--photo-focus` style
 for the band the card keeps (CSS shows 5:2, 2:1 or 8:5 by screen height). The `<img>` sits in a
 `<button class="notice-photo-open">` with a visually-hidden "Show the whole photo: " and the drawn ⤢ mark — copy the
 markup of a live one — and a tap shows it whole over the notice (`notice-photo-viewer.js`; nothing to wire). Its card
@@ -385,7 +385,8 @@ rhythm of the notices beside it. Three habits:
    but KEEP its `FOLLOWED_ENDS` entry in `calendar-notices.js` while any live notice still follows it:
    that entry is what lets a device that never answered it stop waiting (block 12 of the test)
 3. If its id is in `READ_AGAIN_IDS` (notice-archive.js), take it off — and a photo it alone used out of
-   `images/notices/`, with its `CREDITS.md` section
+   `images/notices/`, with its `CREDITS.md` section and its `IMAGE_ASSETS` line in `service-worker.js`
+   (`sw-asset-check` fails on the ghost entry)
 4. Remove the row from the "Current notices" table above
 5. Bump the version (HTML and JS files are being modified)
 

@@ -43,7 +43,7 @@ changed once.
 | **Offline-first shell** | `.claude/rules/pwa.md` | The service worker's caching and update lifecycle, the manifest, Firestore's local cache |
 | **Sign-in mechanics** | `.claude/rules/sessions.md` | Session re-establishment, write isolation and the claim tiers — the code side of `AUTH_AND_SESSIONS.md`'s invariants |
 | **Roster PDF import** | `.claude/rules/roster-import.md` | The parse, the review states, and every defence against a week written onto the wrong days — the day-drift layers and why they are not three witnesses, the geometry gate, what a blank cell means |
-| **Operations & ingest** | `OPERATIONS_REFERENCE.md` | Huddle ingest, roster upload, account conventions; the retired staff PIN's last steps are in `archive/OPERATIONS_REFERENCE.md` |
+| **Operations & ingest** | `OPERATIONS_REFERENCE.md` | Huddle ingest, roster upload, account conventions |
 | **Disaster recovery** | `RECOVERY_RUNBOOK.md` | Backups, rollback, incident playbooks, standing GCP prerequisites |
 | **Running the app (the owner)** | `OWNER_GUIDE.md` | The plain-English routine: after a release, when a colleague reports a problem, the weekly, monthly and dated jobs, the owner-only tasks, and where each answer lives |
 | **The depot AL workbook** | `AL_WORKBOOK.md` | The roster clerks' annual-leave quota spreadsheet — what its sheets are, how a person's figure is built, and where it and the app legitimately disagree. Not an app subject: an EXTERNAL source the owner reconciles against |
@@ -77,19 +77,19 @@ leaves a stub under each cited heading when it moves:
 | `LATENCY.md` | **CLOSED 19 Sep 2026 — one confirming read left (the December App Speed card); the readings are in the archive.** The wall is the `accounts:lookup` round trip. The fast path built against it rarely fired, and was retired on 26 Sep 2026 and replaced by the own-roster copy (`CALENDAR_DATA.md` 17); Phase 2 closed on its own rule; Phase 3 measured and declined; Phase 4's trigger unfired. The App Speed card that carried its instruments was trimmed on 25 Oct 2026 | A stub: the verdict and the headings code cites; the readings, the decision rules and THE CLOSING READ are `archive/LATENCY.md` |
 | `SATIN_ONLY_PLAN.md` | **Live — Part 3 waits** (Part 2 done 15 Dec 2026, v29.47; a three-week settling window) | From Satin by default to Satin only: legacy preserved first (tag `legacy-design-final`, archive branch, restore guide), then removed page by page; every owner decision taken |
 | `BRASS_PLAN.md` | **Gated on owner answers** | The Part 2 payslip questions decide the design; nothing ships before them |
-| `DECISIONS.md` | Historical | **The closed decisions.** Features declined, and choices recorded so they are not re-argued — each in a few lines; the full arguments are `archive/DECISIONS.md` |
+| `DECISIONS.md` | Historical | **The closed decisions.** Features declined, and choices recorded so they are not re-argued — each in a few lines; the full arguments as of 1 Dec 2026 are in git (`git show 7823f9953:docs/archive/DECISIONS.md`) |
 | `A11Y_BASELINE.md` | Live baseline | The axe triage the gate is measured against |
 | `ANDROID_RELEASE_CHECKLIST.md` | Release pass | The Android checks no test here can run — run by hand: a Chrome tab, the installed app, Samsung Internet, the largest text |
 | `IPHONE_RELEASE_CHECKLIST.md` | Release pass | The iOS checks no test here can run — run by hand, on four real devices |
 
-**`docs/archive/` is settled history, kept for the record and never the authority** (its `README.md`): closed
-decisions told in full, finished plans and their readings, resolved limitations, and the reference of a
-paused feature. It is not kept current, stamped or capped. A live document says what is true now and points
-there for the story; a cited heading that moves leaves a one-line stub, so every pointer still lands. If a
+**`docs/archive/` holds only what a live reader still needs, and is never the authority** (its `README.md`
+names each file and its reader): a paused or archived feature's reference, and a closed plan's readings. A
+finished story is DELETED, not archived: git keeps it, and a live document names the commit when it cites
+one (`git show <sha>:path`). A cited heading that goes leaves a one-line stub, so every pointer still lands. If a
 plan genuinely dies, move each decision in it that still binds to `DECISIONS.md` or the area rule file it
-binds, then archive or delete it, naming the last commit that held it: `ROADMAP_HISTORY.md` (25 Nov 2026,
-`git show 28b217d0:docs/ROADMAP_HISTORY.md`), `LINKS_DEC2026_PLAN.md` and `AL_UPLOADER_PLAN.md` (26 Nov 2026,
-`git show 16386f9b:docs/<name>`) went that way.
+binds, then delete it, naming the last commit that held it. Deleted that way: `ROADMAP_HISTORY.md` (25 Nov 2026,
+`git show 28b217d0:docs/ROADMAP_HISTORY.md`), `LINKS_DEC2026_PLAN.md` and `AL_UPLOADER_PLAN.md` (gone 26 Nov 2026,
+`git show 16386f9b:docs/<name>`).
 
 ---
 
@@ -140,9 +140,9 @@ is true right now.
 | ID | Exception | Where | Closes when |
 |---|---|---|---|
 | **EXC-005** | **The surname default is still a valid password.** Members who have set their own have a real secret; everyone else can still sign in with their surname, and an admin reset returns an account to it. | `auth-identity.js` (`credentialCandidatesFor`) | Track C5 — gated on ≥90% migrated **and** on Track E. Irreversible |
-| **EXC-006** | **Two origins serve the app.** `myb-roster.web.app` is canonical and is the notification target; the GitHub Pages mirror served about HALF of them until 17 Dec 2026 — from the 18th `mirror-gate.js` sends every device there to `moved.html`: installed users are roughly level between the two (owner, 27 Nov 2026; it was the majority in Sep 2026 — a gradual changeover, not a rump). It serves **no redirects and no HTTP headers**, so anything relying on either misses everybody on the mirror: the `<meta>` CSP exists for that reason, as did the `guide.html`/`fip.html` redirect stubs until 18 Dec 2026 (now 301s alone). The per-address counters that measured the changeover were retired with it. | `firebase.json` · Pages settings | The mirror is retired — Pages still to be turned off (KNOWN_LIMITATIONS → "Turning Pages off") |
+| **EXC-006** | **A second origin still publishes the app.** `myb-roster.web.app` is canonical and the notification target. The GitHub Pages mirror CLOSED after 17 Dec 2026: since the 18th `mirror-gate.js` sends every device there to `moved.html`, but Pages still publishes every committed file — the Pay Calculator's `?keep=pay` way through and the New link PDFs among them. It serves **no redirects and no HTTP headers**, which is why every page carries a `<meta>` CSP. | `firebase.json` · Pages settings | Pages is turned off (OPERATIONS_REFERENCE.md → "The Pages mirror — closed") |
 | **EXC-007** | **Document bearer URLs already in circulation stay live.** The Huddle, Circular and Newsletter are behind a sign-in in the app, and their Firestore reads are closed; but each file is stored with a permanent tokenised Storage URL that bypasses rules, so anyone who obtained one before (browser history, a forwarded link, Microsoft's Office viewer cache) can still open that file. New readers cannot discover a URL; old holders keep theirs. | `storage.rules` header · AUTH_AND_SESSIONS.md → "The document files (E6)" | **The existing objects are rotated.** The Office viewer STAYS — the owner refused both routes that would have removed it (AUTH_AND_SESSIONS.md → "The document files (E6)", DECIDED 19 Sep 2026), so the closure condition is that the URL handed to that viewer is short-lived, not that `.docx` delivery is replaced. The short-lived URL is built on both sides: `getDocumentUrl`, which the nav drawer, `calendar-doc-viewer.js` and `calendar-huddle-viewer.js` all call, falling back to the stored URL only if the server refuses. **Rotation is done; one thing keeps this row open.** The owner RAN the rotation on 27 Nov 2026 (Operations → Document links, `rotateDocumentLinks`, built 12 Nov 2026), so every link handed out before it no longer opens its file — the step that also reached any object orphaned by a partial prune. What stays open is the stored permanent link, kept as the FALLBACK when a short-lived one cannot be fetched (owner, 7 Oct 2026 — DECISIONS.md), so a reader offline or meeting a 503 is still handed a link that does not expire |
-| **EXC-008** | **`main` requires no checks before a merge.** A pull request can merge with its CI red, or before its CI has finished. Each deploy runs its own tests before it releases anything, and since 10 November 2026 the Pages mirror is published only after a passing Hosting run (`deploy-mirror.yml`). What a merge can still skip is what only the pull request's CI checks, the version bump and the WebKit lane among them; a missed bump leaves every device on its cached files. | GitHub → Settings → Rules | The owner requires the core CI checks on `main` (OPERATIONS_REFERENCE.md → "The Pages mirror", step 1) |
+| **EXC-008** | **`main` requires no checks before a merge.** A pull request can merge with its CI red, or before its CI has finished. Each deploy runs its own tests before it releases anything. What a merge can still skip is what only the pull request's CI checks, the version bump and the WebKit lane among them; a missed bump leaves every device on its cached files. | GitHub → Settings → Rules | The owner requires the core CI checks on `main` (OPERATIONS_REFERENCE.md → "Merging to main", step 1) |
 
 ---
 

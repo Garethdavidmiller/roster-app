@@ -18,8 +18,8 @@
  * **`docs/archive/` is deliberately NOT capped** (1 Dec 2026). It is settled history, kept for the record and
  * never the authority (its README): a record of the past only grows, and nobody keeps it short or current. A
  * cap there would push the next story back into a live document, which is the growth this test exists to stop.
- * What a cap protects is the LIVE set a reader must keep true, so moving a story into the archive is how a
- * live cap comes down.
+ * What a cap protects is the LIVE set a reader must keep true, so taking a finished story out (since 19 Dec
+ * 2026 by deleting it, not archiving it: git keeps it) is how a live cap comes down.
  *
  * ── WHY IT EXISTS ───────────────────────────────────────────────────────────────────────────────
  *
@@ -87,17 +87,17 @@ const CAPS = {
     'README.md':                             18_300,   // 12 Dec 2026: "a stand-in must behave like what it stands in for" in "The test lanes"
     'docs/A11Y_BASELINE.md':                 16_000,
     'docs/AL_WORKBOOK.md':                   83_500,   // 12 Dec 2026: §12 gains a row per copy of the workbook
-    'docs/ANDROID_RELEASE_CHECKLIST.md':     11_000,
-    'docs/ARCHITECTURE.md':                  20_000,
+    'docs/ANDROID_RELEASE_CHECKLIST.md':     10_500,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
+    'docs/ARCHITECTURE.md':                  19_500,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/AUTH_AND_SESSIONS.md':             62_000,
     'docs/BRASS_PLAN.md':                    14_000,
     'docs/CALENDAR_DATA.md':                 16_600,   // 17 Dec 2026: invariants 3, 4, 11, 16, 17, 20 restated by the Calendar check (access gate on the leave read, no-answer keeps the own copy, months stamped as answered)
     'docs/DATA_MODEL.md':                    59_000,   // 30 Nov 2026: the alAllowances collection and alUploads.allowances
-    'docs/DECISIONS.md':                    37_300,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/. 17 Dec 2026: the access gate, not a cache wipe, protects the next person on a device. 18 Dec 2026: the roster-data.js split reversed (owner)
-    'docs/FILE_INDEX.md':                   224_250,   // 2 Dec 2026: the ONE catalogue (AI_MAP.md + exports merged; was 124,500 + 89,000). 11 Dec 2026: 2 new modules (print-notice.js, warm-connections.js) with their tests and export lines. 17 Dec 2026: doc-viewer-common.js and two new Calendar suites; then trains-service-day.js, the Trains page's one departure decision. 18 Dec 2026: unsaved-work.js and two new suites; then html-utils, number-utils and email-utils, out of roster-data.js, and module-namespace-parity; then the two complexity-cap scripts; then overlay-fade.js, the drawer's fade out made the shared one; then paused-link-designer.spec.js and link-designer-paused.test.mjs, the paused page's per-PR tests; then push-notices.test.mjs, the notification rules' own suite; then flaky-reporter.mjs and click-once.js's rows (#2169, 19 Dec 2026)
+    'docs/DECISIONS.md':                    39_000,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/. 17 Dec 2026: the access gate, not a cache wipe, protects the next person on a device. 18 Dec 2026: the roster-data.js split reversed (owner) 19 Dec 2026: three decisions moved in from KNOWN_LIMITATIONS.md (whole-app docs check).
+    'docs/FILE_INDEX.md':                   225_400,   // 2 Dec 2026: the ONE catalogue (AI_MAP.md + exports merged; was 124,500 + 89,000). 11 Dec 2026: 2 new modules (print-notice.js, warm-connections.js) with their tests and export lines. 17 Dec 2026: doc-viewer-common.js and two new Calendar suites; then trains-service-day.js, the Trains page's one departure decision. 18 Dec 2026: unsaved-work.js and two new suites; then html-utils, number-utils and email-utils, out of roster-data.js, and module-namespace-parity; then the two complexity-cap scripts; then overlay-fade.js, the drawer's fade out made the shared one; then paused-link-designer.spec.js and link-designer-paused.test.mjs, the paused page's per-PR tests; then push-notices.test.mjs, the notification rules' own suite 19 Dec 2026: rows for test/lib/ and two e2e helpers that had none (whole-app docs check).; then flaky-reporter.mjs and click-once.js's rows (#2169, 19 Dec 2026)
     'docs/GUIDE_SOURCES.md':                144_000,   // guides check 16 Dec 2026: 14 new sourced register rows, and many re-read rows' findings
     'docs/IPHONE_RELEASE_CHECKLIST.md':      12_000,
-    'docs/KNOWN_LIMITATIONS.md':             84_300,   // 15 Dec 2026: lowered, the Link Designer's specs fixed (v29.33) and their entry gone
+    'docs/KNOWN_LIMITATIONS.md':             84_000,   // 15 Dec 2026: lowered, the Link Designer's specs fixed (v29.33) and their entry gone. 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/LATENCY.md':                       3_000,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/
     'docs/links-26/30-days-off/README.md':     23_000,
     'docs/links-26/HISTORY.md':               685_000,
@@ -106,16 +106,16 @@ const CAPS = {
     'docs/links-bilingual/README.md':          4_000,
     'docs/links-bilingual/RULES.md':           6_000,
     'docs/LINK_DESIGNER_REFERENCE.md':              4_000,   // 1 Dec 2026: a stub while the Link Designer is paused; the reference is docs/archive/
-    'docs/MAINTENANCE_CALENDAR.md':          22_000,
-    'docs/OPERATIONS_REFERENCE.md':         101_000,   // 30 Nov 2026: the leave sheet's newer-record, carried-answer and stale-Undo rules
+    'docs/MAINTENANCE_CALENDAR.md':          19_000,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
+    'docs/OPERATIONS_REFERENCE.md':          94_000,   // 30 Nov 2026: the leave sheet's newer-record, carried-answer and stale-Undo rules. 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/OTHER_DAYS.md':                    11_000,
-    'docs/OWNER_GUIDE.md':                    8_000,
+    'docs/OWNER_GUIDE.md':                    7_000,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/PAYCALC_BACKPAY.md':               16_000,   // 29 Nov 2026: split out of PAYCALC_REFERENCE.md, so the next award has room
     'docs/PAYCALC_REFERENCE.md':             57_000,   // 29 Nov 2026: lowered, back pay moved to PAYCALC_BACKPAY.md
-    'docs/RECOVERY_RUNBOOK.md':              44_000,
-    'docs/ROADMAP.md':                       57_000,
+    'docs/RECOVERY_RUNBOOK.md':              41_500,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
+    'docs/ROADMAP.md':                       53_500,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/SATIN_ONLY_PLAN.md':              21_500,   // 12 Dec 2026: + how the code is laid out for removal (where each page's Satin is, when it goes). 11 Dec 2026: new — from Satin by default to Satin only, three passes; + why legacy is not kept switched off, and the settling window (owner's question); + a fourth and fifth pass
-    'docs/SECURITY_RELEASE_PLAN.md':         34_000,
+    'docs/SECURITY_RELEASE_PLAN.md':         32_500,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/timetable-dec26/tooling/README.md': 10_000,
     'docs/VALIDATION_REGISTER.md':           16_000,
 };

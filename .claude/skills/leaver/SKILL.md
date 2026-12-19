@@ -8,10 +8,9 @@ description: Full ordered checklist for offboarding a staff member who is leavin
 **Every individual step here is obvious; the sequence is not**, and two of them do damage in the
 wrong order. Work down the list in order.
 
-This is the executable list. **The reasoning lives in `docs/OPERATIONS_REFERENCE.md` →
-"Removing a staff member"**, under the same step numbers — read it before deviating, and edit it
-rather than this file when something changes (renumber both together). A second copy of an argument
-is how one of the two goes quietly wrong.
+**This is the ONE home of the procedure and its reasoning** (19 Dec 2026); `OPERATIONS_REFERENCE.md` →
+"Removing a staff member" only points here, and keeps what the Set up accounts result lines mean. A
+second copy of an argument is how one of the two goes quietly wrong.
 
 Ask for the **leaving date** first, and do not run steps 2–5 before it: a member disabled early
 cannot open their own roster on their last week.
@@ -51,12 +50,14 @@ cannot open their own roster on their last week.
       leaver gone from the app's pages is not the sign: Hosting deploys separately.
 
 - **4 · No longer a step** — it went with the Overtime page, archived on 4 December 2026. The steps
-      keep their numbers, matching `OPERATIONS_REFERENCE.md`.
+      keep their numbers.
 
 - [ ] **5 · Disable the login.** Operations → Staff Login Accounts → tick *"Disable accounts for
       anyone no longer on the roster (leavers)"* → **Set up accounts** → read the dry-run preview → **Confirm**. Until this runs
       their account still works, their surname default is still a valid password for it, and their
-      phone still receives the staff notifications — the confirm also removes their push records.
+      phone still receives the staff notifications — the confirm also removes the push records the
+      account owns (`releasePushForOwner`, `functions/push.js`); one older than owner-stamping cannot be
+      attributed and goes when the push service retires it.
 
 - [ ] **6 · Verify — do not skip this.** The block above that button should read **"Everyone on the
       roster has a login, and no leaver still has one."** If the leaver is still enabled it names
@@ -70,7 +71,8 @@ cannot open their own roster on their last week.
 
 Their overrides, absences and AL **stay** (history has to keep resolving), their pay data was only
 ever in `localStorage` on their own device, their `staffContact` work email stays unless they ask,
-and the account is **disabled, never deleted**. Full reasoning: OPERATIONS_REFERENCE, same section.
+and the account is **disabled, never deleted**. Overrides are keyed by name, so past shifts, leave and
+absences remain an accurate record.
 
 ## Returning staff
 

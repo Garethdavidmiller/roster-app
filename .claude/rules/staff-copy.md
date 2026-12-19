@@ -17,8 +17,8 @@ paths:
 # Staff-facing words that teach — the owner's standard
 
 It binds every surface a colleague reads, so it loads with the files that carry those words.
-CLAUDE.md keeps the summary ("Plain English that TEACHES") and the wording conventions as one line
-each; their reasons are the last section of this file.
+CLAUDE.md keeps a summary ("Plain English that TEACHES") and the canonical terms on one line; this file
+is the ONE home of the wording conventions and their reasons (the last section).
 
 **Plain English that TEACHES — write for the colleague who has never heard the term** (owner, 3 Sep 2026).
 Many colleagues do not know what HPP is, how back pay works, or how to use a FIP card or coupon. The

@@ -1243,7 +1243,9 @@ test('the CLAUDE.md architecture table states decisions, not retrospectives', ()
 // rows, the workflow detail, the test lanes and the wording conventions' reasons left for the headers,
 // README.md, OPERATIONS_REFERENCE.md, `roster-data.md` and `staff-copy.md` that already held or now
 // hold them, taking the file from 66,491 characters to ~42,400. The floor came down with it.
-const CLAUDE_MD_CAP = 43_000;
+// **LOWERED 43,000 -> 42,000 on 19 Dec 2026**: the wording conventions became one line pointing at
+// `staff-copy.md`, their one home, and the closed Pages mirror's lines were shortened (~41,200).
+const CLAUDE_MD_CAP = 42_000;
 test('CLAUDE.md stays affordable — it is loaded into every session', () => {
     const chars = CLAUDE.length;
     assert.ok(chars > 30_000, 'CLAUDE.md was not read — this test is checking nothing');
@@ -1601,8 +1603,8 @@ test('every X.md → "Heading" pointer names words that file still holds — liv
         const name = f.slice(f.lastIndexOf('/') + 1);
         byName.set(name, [...(byName.get(name) ?? []), f]);
     }
-    assert.ok([...byName.keys()].includes('DECISIONS.md') && (byName.get('DECISIONS.md') ?? []).length === 2,
-        'the live DECISIONS.md and its archive are not both found — the scan is wrong');
+    assert.ok([...byName.keys()].includes('LATENCY.md') && (byName.get('LATENCY.md') ?? []).length === 2,
+        'the live LATENCY.md and its archive are not both found — the scan is wrong');
     /** @type {Map<string, string>} */ const contents = new Map();
     const holds = (/** @type {string} */ f) => {
         if (!contents.has(f)) contents.set(f, pointerText(read(f)));

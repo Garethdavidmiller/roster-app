@@ -57,7 +57,7 @@ stale export line. A task that needs a file nobody would guess gets a line in th
 | The Calendar's menu — built for the saved session, and rebuilt in place for whoever signs in | `calendar-drawer.js` |
 | The notification prompt strip (never on the GitHub Pages mirror) and silent renewal on the Calendar | `calendar-notif-prompt.js` |
 | The install strip on the Calendar, and the route the install notice asks of it | `install-prompt.js` |
-| The Pages mirror sending a computer, and from 18 Dec 2026 every device, to “We’ve moved” instead of the app — the gate, the page, its look / the main address, the closing moment and the closing notice's words | `mirror-gate.js` · `moved.html` · `mirror-moved.css` / `mirror-move-words.js` — tested by `mirror-gate.test.mjs` and `e2e/mirror-gate.spec.js` |
+| The Pages mirror sending a computer, and from 18 Dec 2026 every device, to “We’ve moved” instead of the app — the gate, the page, its look / the main address and the closing moment | `mirror-gate.js` · `moved.html` · `mirror-moved.css` / `mirror-move-words.js` — tested by `mirror-gate.test.mjs` and `e2e/mirror-gate.spec.js` |
 | Daily Huddle viewer — the `#huddle` hash, the subscription, the two render paths, the per-table scroll boxes (wrapTables) | `calendar-huddle-viewer.js` |
 | Which Huddle cells are physically in column 1 (`firstColumnMask`), for the sticky job column | `huddle-table-grid.js` |
 | Circular/Newsletter in-app viewer (#circular/#newsletter notification deep link) | `calendar-doc-viewer.js` |
@@ -79,7 +79,7 @@ stale export line. A task that needs a file nobody would guess gets a line in th
 | Document links card (ops page) — a new key for every stored Huddle, Circular and Newsletter file, so every old copy of a link stops working | `operations-doc-links.js` (the card) · `functions/documents.js` (`rotateDocumentLinks`, the endpoint) · `functions/doc-link-rotation.js` (the rules) |
 | Annual Leave sheet card (ops page) — the clerks' workbook against the app, day by day, and a Save per confirmed person | `operations-al-sheet.js` (the card) · `operations-al-save.js` (answers, confirmations, receipt, Undo) · `al-leave-file.js` (the file and its seal) · `al-leave-compare.js` (each day, by the app's rules) · `al-leave-plan.js` (what a Save writes) · `al-leave-log.js` (its upload log and Undo) · `al-leave-save.js` (Save, log and Undo against Firestore) · `al-leave-words.js` (every sentence) · the file from `scripts/make-leave-file.mjs` · decisions `docs/DECISIONS.md` → The annual leave uploader |
 | Link Designer design workspace — the rotation design grid (`ROTATING_LINES` lines), paint mode, hourly coverage heat map, design checks, the generator (Build a link) | `link-designer-app.js` + `link-designer.html` + `link-designer.css`; the grid `link-designer-grid.js`, the paint bar `link-designer-brush-bar.js`, the window editor `link-designer-window-editor.js`, the Build press `link-designer-build-button.js`, the paused page `link-designer-paused.js`, About and orientation `link-designer-orientation.js`, the actions' words `link-designer-action-words.js`, the print masthead `link-designer-print-masthead.js`, the status lines `link-designer-save-row.js`, the working state `link-designer-working-state.js` |
-| Links Selector — the new link (the chosen design alone) and a start week as the Calendar's months, with its swipe; Year and With mine, never the opening view (open to New CEA Link's audience, `CONFIG.LINKS_SELECTOR_OPEN`; the two pages lead to each other); its refusal is `role-card.js` | the rules `links-selector-core.js` (`tableRows`, `rosterDayOn`); the month and the side-by-side table `links-selector-render.js` (the Calendar's own cells, Team Week View's); the `?` panel and first-visit orientation `links-selector-tips.js`; the page `links-selector-app.js` + `links-selector.html` + `links-selector.css` (with `index.css`); the swipe is `calendar-swipe.js`'s `months` option |
+| Links Selector — the new link (the chosen design alone) and a start week as the Calendar's months, with its swipe; Year and With mine, never the opening view (open to New CEA Link's audience, `PAGE_POLICIES.selector` in auth-policy.js; the two pages lead to each other); its refusal is `role-card.js` | the rules `links-selector-core.js` (`tableRows`, `rosterDayOn`); the month and the side-by-side table `links-selector-render.js` (the Calendar's own cells, Team Week View's); the `?` panel and first-visit orientation `links-selector-tips.js`; the page `links-selector-app.js` + `links-selector.html` + `links-selector.css` (with `index.css`); the swipe is `calendar-swipe.js`'s `months` option |
 | Link-design maths — shift classification, custom-time validation, coverage counting (per-type + hour-by-hour), the rest between two duties, design quality checks | `link-designer-design.js` (pure — no DOM/Firebase, imports nothing; tested by `link-designer-design.test.mjs`) |
 | The link generator — the two constructions, the contract gate, the minimum-rest repair | `link-designer-generate.js` (pure; imports its constants from `link-designer-design.js`; tested by `link-designer-design.test.mjs` and `link-designer-contract.test.mjs`) |
 | Annual Leave Booking section | `admin-al.js` |
@@ -87,7 +87,7 @@ stale export line. A task that needs a file nobody would guess gets a line in th
 | CHRISTMAS LEAVE — who is shown on leave on 25/26 December, never counted, and the Boxing Day day in lieu | `christmas-leave.js` (pure; `christmas-leave.test.mjs`) · the whole allowance `entitlementFor` in `al-entitlement.js` |
 | WHICH YEAR'S ALLOWANCE a day of annual leave comes out of — a January day may be moved to the year before | `leave-year.js` (pure, no imports; `leave-year.test.mjs`) · Admin panel `admin-leave-year.js` · its save `admin-leave-year-save.js` |
 | WHICH YEAR the Admin AL figures describe, when four surfaces each imply one | `admin-al-year.js` (pure — no DOM/Firebase; tested by `admin-al-year.test.mjs`) |
-| The recorded-DATES list on Admin, and which year of it is shown | `admin-booked-periods.js` (imports only `leave-year.js`; tested by `admin-booked-periods.test.mjs`) |
+| The recorded-DATES list on Admin, and which year of it is shown | `admin-booked-periods.js` (tested by `admin-booked-periods.test.mjs`) |
 | Sick Days Recording section | `admin-sick.js` |
 | Huddle upload (admin-only, operations page) | `huddle.js` → `initHuddleUpload` |
 | Push notifications card (all staff, settings page) — its wiring / its words | `notif-card.js` → `initNotificationsCard` / `notif-card-core.js` |
@@ -174,11 +174,11 @@ The CSS every app page shares (the guides load none of it): the `:root` tokens �
 
 ```
 roster-app/
-├── index.html              ← main PWA app (HTML + CSS only)
+├── index.html              ← main PWA app (HTML only)
 ├── admin.html              ← staff self-service portal: AL booking, absence, override list
 ├── operations.html         ← admin-only Operations page: the Needs-attention strip, the document upload cards and links, the Roster upload, the Annual Leave sheet, reset requests, account status, Staff Login Accounts, Error Log, Usage and App Speed
 ├── settings.html          ← the Settings STATUS page: Your account, This device, Your data — cards open by their state; what each state means is settings-status.js
-├── paycalc.html            ← pay calculator (HTML + CSS only)
+├── paycalc.html            ← pay calculator (HTML only)
 ├── calendar-app.js         ← coordinator for index.html: event wiring, the Prev/Next/Today buttons, the access hooks, notification wiring. See also calendar-loading.spec.js, calendar-redraw.test.mjs.
 ├── calendar-state.js       ← display month/year state for index.html (getters/setters + persistViewedMonth). See also calendar-state.test.mjs.
 ├── calendar-swipe.js       ← Pointer Events swipe carousel for index.html: initSwipeHandler, isSwipeCooldown, and a press letting go of a finger not yet swiping (`abandonPendingGesture`). Tested by calendar-swipe.test.mjs; see also calendar-swipe-redraw.spec.js.
@@ -208,7 +208,7 @@ roster-app/
 ├── huddle-table-grid.js ← which Huddle cells are really in COLUMN 1, walking the grid as the browser does. Pure. Tested by huddle-table-grid.test.mjs. See also pages.spec.js.
 ├── calendar-doc-viewer.js  ← the Circular/Newsletter in-app viewer (`#circular` / `#newsletter`), separate from the Huddle viewer. See also calendar-doc-viewer.test.mjs.
 ├── doc-viewer-common.js    ← the two document viewers' shared parts: the saved-copy pill, the carried tap, the tap's history step.
-├── nav-panel.js            ← the shared nav drawer's COORDINATOR: open/close, its one history entry, the delegated click, the Tab trap, sign-out, the reset; wires the five below. See also nav-panel.test.mjs, coordinator-ratchet.test.mjs.
+├── nav-panel.js            ← the shared nav drawer's COORDINATOR: open/close, its one history entry, the delegated click, the Tab trap, sign-out, the reset; wires the modules below and drawer-drag.js. See also nav-panel.test.mjs, coordinator-ratchet.test.mjs.
 ├── nav-panel-markup.js     ← the drawer's HTML, drawn from what nav-destinations.js lists. See also nav-panel.test.mjs, firestore-contract-parity.test.mjs.
 ├── nav-drawer-lightboxes.js ← the drawer's info panel and App Notices, and the one lifecycle they share (never createLightbox). See also nav-panel.test.mjs.
 ├── nav-latest-doc.js       ← the drawer's Circular and Newsletter rows: open the latest issue in one tap. See also nav-panel.test.mjs.
@@ -491,10 +491,10 @@ roster-app/
 ├── newlink-app.js          ← coordinator for newlink.html: the gate (`requirePage('newlink')`), session wiring and the two choices; decides nothing
 ├── newlink-boot.js         ← 2-line bootstrap for newlink.html (CSP blocks inline module scripts)
 ├── newlink-config.js       ← the new link page's SETTINGS, one decision a line, including `PACK_BASE` — the pack PDFs are served live from the Pages mirror's docs/links-26/
-├── newlink-data.js         ← GENERATED by docs/links-26/tooling/newlink-data.mjs — the figures and pack list the new link page shows. Pinned by newlink-data.test.mjs
+├── newlink-data.js         ← the figures and pack list the new link page shows: frozen at the vote (8 Dec 2026), generated by docs/links-26/tooling/newlink-data.mjs; pinned by digest in newlink-data.test.mjs
 ├── newlink-render.js       ← the new link page's HTML as strings, ordering the proposals A to Z itself. Pure; escapes everything
 ├── newlink-tips.js         ← CARD_TIPS for newlink.html's `?` panels. Pure data. See also tips-content.test.mjs
-├── links-selector.html     ← the Links Selector: the new link and a start line, drawn month by month as the Calendar draws a month, with its swipe. Open to New CEA Link's audience (`CONFIG.LINKS_SELECTOR_OPEN`). Loads index.css (`alsoCss`)
+├── links-selector.html     ← the Links Selector: the new link and a start line, drawn month by month as the Calendar draws a month, with its swipe. Open to New CEA Link's audience (`PAGE_POLICIES.selector`, auth-policy.js). Loads index.css (`alsoCss`)
 ├── links-selector.css      ← the page's own sheet on top of the Calendar's: the views' layout, its Satin dress on screen and paper, and its High Contrast marks
 ├── links-selector-app.js   ← coordinator for links-selector.html: the gate (`requirePage('selector')`), the week picker, the views, months, swipe and day panel; decides nothing
 ├── links-selector-boot.js  ← 2-line bootstrap for links-selector.html (CSP blocks inline module scripts)
@@ -572,7 +572,7 @@ roster-app/
 ├── guide-print.js          ← the shared ⤓ PDF button on every guide page, through print-guard.js
 ├── guide-back.js           ← the guides' back-arrow retarget; `from` must be one of the app's own pages
 ├── icon-v2-*.png           ← the app icon, 6 sizes (120–512) · icon-v2-badge.png (monochrome badge, 96px); the old icon-*.png stay served, never redrawn
-├── images/notices/         ← photos shown in a one-time notice, served from the app's own origin (the CSP's img-src) and not precached (the SW keeps one cache-first on first use) · `CREDITS.md` names each one's source, author and licence. A changed photo takes a NEW file name
+├── images/notices/         ← photos shown in a one-time notice, served from the app's own origin (the CSP's img-src) and precached (`IMAGE_ASSETS`, service-worker.js), so a notice opened first offline still shows it · `CREDITS.md` names each one's source, author and licence. A changed photo takes a NEW file name
 ├── fonts/
 │   ├── inter-latin.woff2   ← self-hosted Inter variable font (latin, wght 100–900)
 │   └── noto-emoji/          ← Noto Color Emoji in ten subsets + OFL.txt, used only on Windows (windows-emoji.js)
@@ -582,7 +582,7 @@ roster-app/
 │   ├── links-26/ ← the new CEA link, **26 lines**, from January 2027: `RULES.md`, `30-days-off/` (the shortlist's designs), `proposals/`, `presentations/` and `tooling/`; README.md is the current state, HISTORY.md the record. The New link page serves its pack PDFs live from here on the Pages mirror (`PACK_BASE`, newlink-config.js)
 │   ├── links-bilingual/ ← a shorter bilingual link: the 6-line options sheet (PDF), `RULES.md`, and `tooling/` (`options.json` the rosters; `check.mjs` checks them, `search.mjs` finds them, `sheet.mjs` builds the PDF). A discussion draft; served publicly by the Pages mirror, so it never names a colleague
 │   ├── timetable-dec26/ ← `tooling/` builds `trains-data.js` (the Trains page) from Chiltern's public December 2026 timetable PDFs, which are never committed; its README has the inputs and the method
-│   ├── archive/ ← SETTLED HISTORY, never the authority: closed decisions told in full, finished plans and readings, resolved limitations, the paused Link Designer reference. Not kept current, stamped or capped; one file per live document it came from; its README says the rules
+│   ├── archive/ ← never the authority: only files a live reader still needs (Overtime's and the paused Link Designer's references, LATENCY's readings, the coordinator-ratchet history, the legacy design). Not kept current, stamped or capped; finished stories are deleted (git keeps them); its README names each file's reader
 │   ├── DECISIONS.md ← what has already been DECIDED, and why, so it is not re-argued. A closed decision whose trigger fires MOVES back to ROADMAP.md
 │   ├── ARCHITECTURE.md ← the INDEX: which document is authoritative for each subject, the `EXC-*` table of current production exceptions, and the four status words
 │   ├── MAINTENANCE_CALENDAR.md ← work with a DEADLINE whether or not anyone plans it, each with a warning point
@@ -628,6 +628,8 @@ roster-app/
 ├── robots.txt              ← staff-only and deliberately ALLOWS crawling (the control is `noindex`). **Do not change it to Disallow** — its comments say why
 ├── .nojekyll               ← empty marker that makes a branch-built GitHub Pages site skip Jekyll; see CLAUDE.md → Workflows
 ├── test/                   ← the Node unit suites (`npm test` and its lanes; `README.md` → "The test lanes"). Run from the repo root: `node [flags] scripts/run-tests.mjs test/<file>`. Each file addresses the repo through `REPO_ROOT_URL`, never its own folder. A file's LANE is its own `// @lane` line (scripts/test-lanes.mjs) — never restated in a row here
+│   ├── lib/source-scan.mjs ← the shared loop of the "never in the source" parity tests: read every served module, apply the test's own stripper and patterns, check its exemptions are still used. A helper, not a suite
+│   ├── lib/roster-rows.mjs ← the roster rows the Pay Calculator's tests sign in as, chosen by shape (a grade, a change of grade), never by name. Shared with e2e/paycalc-helpers.js
 │   ├── e2e-firebase-stub.test.mjs ← the browser suites' Firebase stub answers as the SDK does where the app branches (an empty collection is `empty`)
 │   ├── nav-gates.test.mjs      ← the pills drawn against the pages `requirePage` admits, for every roster name and nobody
 │   ├── notice-archive.test.mjs ← the archive's rules and what the App Notices panel reads back
@@ -906,7 +908,7 @@ roster-app/
 │   ├── trains-questions-generated.test.mjs ← Find a train asked thousands of questions built from parts (seeded, fixed seeds): each read as its parts mean or said unread, unchanged by case, spaces or a trailing "?", the same time for the same words, and kept through a station chip
 │   ├── trains-stations.test.mjs ← the Trains page from a station, and its words
 │   ├── trains-routes.test.mjs ← which route a train runs and which lines call at a station — the new design's route colours
-│   ├── newlink-data.test.mjs ← the new link page says what the pack says (the generator in `--check` mode)
+│   ├── newlink-data.test.mjs ← the new link page says what the pack says (the frozen record's digest, and the shape)
 │   ├── newlink-config.test.mjs ← the new link page's settings: the chosen design, the start, and the gate held to its audience
 │   ├── newlink-render.test.mjs ← every surface the new link page can show: evenly, the chosen one named, not your roster, taught in place
 │   ├── newlink-boundary.test.mjs ← a proposal never reaches a roster surface, by the real import graph — the Links Selector's modules included
@@ -1043,6 +1045,8 @@ roster-app/
 │   ├── helpers.js          ← shared spec helpers, the session seeders among them
 │   ├── satin-space.js      ← where a Satin screen has paper with nothing on it: every box padded past the guide or unbalanced, and every empty band over 30px. Used by satin-pages.spec.js and experiments/livery/states.spec.mjs
 │   ├── satin-residue.js    ← what on a Satin screen is still drawn today's way: a grey-bordered box, a stripe down one side, today's cream, gold-wash and flat greys, today's amber ink. Used by satin-pages.spec.js and experiments/livery/states.spec.mjs
+│   ├── satin-type.js       ← the type census run inside a page (size, weight, case and face of every visible word; each section's heading gap). Used by satin-pages.spec.js → "the type audit"
+│   ├── pdf-sheets.js       ← what the print suites read off a `page.pdf()`: sheet count, page box, the text drawn. Shared by print.spec.js and print-visual.spec.js
 │   ├── notice-flags.js     ← every one-time notice the seeders mark done, in ONE list (calendar-notices.test.mjs checks it against the notices)
 │   └── fixtures.js         ← hermetic Firebase: serves test-fixtures/e2e-firebase-stub.js for the SDK, plus the suite's routes and CONFIG overrides
 ├── playwright.config.mjs   ← Playwright config: the chromium and mobile-chrome smoke projects; its `testIgnore` is written by `npm run generate:copies` from the opt-in configs

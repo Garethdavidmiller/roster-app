@@ -5,13 +5,13 @@
 **Every entry here is CLOSED.** The roadmap answers *what should we build next*; this file answers *what
 did we already decide*, so a choice that was tried, measured or refused is not paid for twice. Each entry
 is the decision, who took it and when, and what would reopen it. **The full argument behind each — the
-measurements, the options weighed, the incidents — is `archive/DECISIONS.md`**, under the same heading or
-bold title (the record as it stood on 1 Dec 2026; read it before re-arguing one).
+measurements, the options weighed, the incidents — is in git: `git show 7823f9953:docs/archive/DECISIONS.md`**,
+under the same heading or bold title (the record as it stood on 1 Dec 2026; read it before re-arguing one).
 
 **A closed decision may still carry a TRIGGER.** "Declined" does not mean "never": the decision stands
 until that evidence arrives, and arguing it again without the evidence is re-work. **If something here
 reopens, MOVE it back to `ROADMAP.md` rather than copying it.** A new entry goes at the end, rule first,
-in a few lines; its story goes to the archive.
+in a few lines; its story stays in git (the commit that made it).
 
 ---
 
@@ -191,7 +191,7 @@ trigger: the assets are cached and the cost is once per version.
 
 `CLAUDE.md` → *Version bumping* states each rule with its reason; the incident behind each (v22.29 shipped
 twice, the missing v23.22, the 0.10 slip, the two-runs trap, stacked branches, two Playwright runs) is
-`archive/DECISIONS.md` under this heading. **Who uses which phone is an OWNER FACT** (8 Sep 2026): never
+that record (above) under this heading. **Who uses which phone is an OWNER FACT** (8 Sep 2026): never
 inferred from a screenshot, a bug report or one device.
 
 ## The dropdowns that stay native (8 Sep 2026, v23.33 — completed and enforced v23.38)
@@ -351,8 +351,8 @@ UX rather than a boundary, and it need not be one. **Not chosen:** a `viewer` cl
 The shared PIN was a barrier, not authentication; everyone signs in by name, and an Other Staff login gives the
 PIN's old view. **Three releases — client, server, cleanup — never one push** (RECOVERY_RUNBOOK.md →
 "Tightening a read rule — the order"); all three shipped, the last on 27 Nov 2026. **Not chosen:** keeping the
-PIN on Trains alone, or removing everything in one release. The release-by-release record:
-`archive/DECISIONS.md`; the manual steps: OPERATIONS_REFERENCE.md → "The staff PIN (retired)".
+PIN on Trains alone, or removing everything in one release. The release-by-release record is
+in git (above); the manual steps: OPERATIONS_REFERENCE.md → "The staff PIN (retired)".
 
 ## What ROADMAP_HISTORY.md held that still binds (25 Nov 2026)
 
@@ -397,7 +397,7 @@ target. **The staffed window** is `DEFAULT_WINDOW` (`link-designer-window.js`); 
 Sunday**, so the later Sunday movements are a neutral fact, never a finding. **The staffing requirement** comes
 from the December 2026 staffing, not denser lines, which is why the generator refuses a table that misses the
 contract either way. **Re-measuring a timetable file** has two traps (a `+` in a time; Excel serial fractions).
-**Not built: an automatic optimiser.** The full record: `archive/DECISIONS.md`.
+**Not built: an automatic optimiser.** The full record is in git (above).
 
 ## The annual leave uploader: a session makes the file, the app checks, adds and removes (owner, 14 Nov 2026; removal 29 Nov 2026)
 
@@ -445,7 +445,7 @@ reads the token's `auth_time`, never a client timer.
 The New CEA Link page shows proposals as WEEK NUMBERS so one is never read as a roster
 (`newlink-boundary.test.mjs`); the Links Selector shows dates on purpose, made unmistakable — its own name and
 colour, "A proposal, not your roster" on every month and day panel, and nothing recorded drawn ("Leave out").
-Audience: one switch, `CONFIG.LINKS_SELECTOR_OPEN`. Built from the Calendar's cell builders and swipe, never
+Audience: New CEA Link's, through `PAGE_POLICIES.selector` (`auth-policy.js`); the switch it had, `CONFIG.LINKS_SELECTOR_OPEN`, was retired on 19 Dec 2026. Built from the Calendar's cell builders and swipe, never
 `buildCalendarContainer` (`links-selector-render.js`); the rotation is `links-selector-core.js`. The two pages
 lead to each other; the other views (Year, Compare all, Compare with mine) open only from a tab or an address,
 never remembered; "Your roster today" reads the base roster only, no Firestore.
@@ -482,3 +482,16 @@ phone lent to a colleague is the only shared case, and a wipe would cost every r
 offline first paint. **Reopen:** a shared login or profile, or a second reader of that cache that does not go
 through the gate. With it, the fallback that read a device with NO whole-month record as holding every month
 was retired (data audit O2): such a device now draws "Couldn't check" offline until its first whole read.
+
+## Three choices once filed as limitations (moved from KNOWN_LIMITATIONS.md, 19 Dec 2026)
+
+- **Two card-collapse systems — owner decision.** The Pay Calculator's cards animate open (`.collapsible-body`, a
+  `max-height` reveal); the other pages' shared `.card-collapsible-body` is instant. Converging either way costs
+  something (the reveal eases wrongly on short cards; an instant Pay loses a nicety on the page used most). **Left
+  as-is until somebody decides; never converged in a silent sweep.**
+- **Team View summary chips — declined.** A strip of per-week counts ("Working 10 · AL 2 · RDW 1"): the grid is for
+  individual planning and already reads at a glance. **Reopen:** a specific operational use from the owner.
+- **Shift DURATION in the day panel — declined.** "9 hours" under `07:00–16:00`: the app has no paid-hours model
+  (breaks are not in the data), so the only figure is the clock difference, which a member would read as paid.
+  It is not hard (`admin-shift-rules.js` computes lengths), which is why it is written down. **Reopen:** a real
+  paid-duration rule in the data.
