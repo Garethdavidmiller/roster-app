@@ -560,7 +560,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay .hpp-mode-opt:has(input:focus-visible), body.satinpay .bp-mode-opt:has(input:focus-visible) { outline: var(--focus-outline); outline-offset: -3px; }
     body.satinpay #payTransferCard .sec-hd:not(.first) { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-light); }
     body.satinpay #payTransferCard .pt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    body.satinpay #payTransferCard .pt-actions > .btn-action { flex: 1 1 140px; width: auto; margin: 0; white-space: nowrap; }   /* "Download backup" on one line beside "Copy as text" (each sized to its words); a 320px phone stacks them */
+    body.satinpay #payTransferCard .pt-actions > .btn-action { flex: 1 1 auto; width: auto; margin: 0; }   /* each from its words' one-line width, so "Download backup" keeps one line beside "Copy as text"; where both cannot (320px, larger text) they stack */
     body.satinpay #payTransferCard .pt-paste-label { display: block; margin: 12px 0 4px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
     body.satinpay #payTransferCard .pt-inventory { margin: 4px 0 8px; }
     body.satinpay #noticeYtdContent strong { color: var(--primary-blue); }
