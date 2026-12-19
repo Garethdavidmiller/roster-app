@@ -132,7 +132,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
 
     // The back-pay lump, its paid-in payslip and the opt-in tick; whether it JOINS is takeHomeInputs' rule.
     const { amount: _bpAmount, pNum: _bpPNum, isEstimate: _bpIsEstimate, included: _bpIncluded,
-            fromPayslip: _bpFromPayslip } = bpState();
+            fromPayslip: _bpFromPayslip, missing: _bpMissing } = bpState();
 
     // The HPP card FIRST: it stores the premiums read below (via updatePriorHpp), or the January banner
     // paints from nothing. calcHPP takes no back-pay input (invariant 5), nor anything calculate() works out.
@@ -289,7 +289,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
       rootId: 'bpActiveBanner', textId: 'bpBannerText', tickId: 'bpBannerTick', noteId: 'bpBannerNote',
       available: _bpAvailableHere, included: _bpIncluded,
       copy: backPayBannerCopy({
-        thisPeriod: _bpThisPeriod, amount: _bpAmount, isEstimate: _bpIsEstimate, fromPayslip: _bpFromPayslip,
+        thisPeriod: _bpThisPeriod, amount: _bpAmount, isEstimate: _bpIsEstimate, fromPayslip: _bpFromPayslip, missing: _bpMissing,
         aprilYear: _bpAvailableHere ? viewedAwardTaxYear().label.slice(0, 4) : '',
         inHand: payslipMayBeInHand(_curP),
       }),

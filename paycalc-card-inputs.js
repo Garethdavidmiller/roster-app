@@ -21,6 +21,7 @@ import { HPP_BLOCKS, setHppFillReceipt, toggleHppNext } from './paycalc-hpp-card
 import { commitHppActual } from './paycalc-hpp-confirm.js';
 import { runFillForYear } from './paycalc-year-card.js';
 import { applyBpMode, runCalcBackPay, applyBpRisePct } from './paycalc-backpay.js';
+import { wireBpYtdLink } from './paycalc-backpay-ledger.js';
 import { toggleBpBreakdown } from './paycalc-disclosures.js';
 
 /** The back-pay card's inputs, its breakdown, its paid-in payslip and its opt-in tick. */
@@ -41,6 +42,7 @@ export function wireBackPayInputs() {
     /** @type {HTMLElement} */ (document.getElementById('bpBreakdownBtn')).addEventListener('click', toggleBpBreakdown);
     /** @type {HTMLElement} */ (document.getElementById('backPayPeriod')).addEventListener('change', runCalcBackPay);
     /** @type {HTMLElement} */ (document.getElementById('bpIncludeTick')).addEventListener('change', runCalcBackPay);
+    wireBpYtdLink();   // the tax sentence's "Year to Date ›", on the payslip that carries the lump
 }
 
 /** The Holiday Pay Premium card: each block's amount source, typed figure and fill, the "one after" toggle, and the

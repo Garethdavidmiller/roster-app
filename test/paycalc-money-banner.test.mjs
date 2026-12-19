@@ -124,16 +124,23 @@ describe('dropping the hedge — an unconfirmed figure reading as settled', () =
 });
 
 describe('the notes, which differ on purpose', () => {
-    test('back pay always explains how to improve a lump worked out from hours', () => {
-        assert.match(BP().note, /back to 1 April 2026\.$/);
-        assert.match(BP({ thisPeriod: 1240 }).note, /back to 1 April 2026\.$/);
-        assert.match(BP({ fromPayslip: false }).note, /fill in your hours/);
+    test('back pay explains how to make a lump worked out from hours closer, while the card names payslips missing hours', () => {
+        assert.match(BP({ missing: 2 }).note, /back to 1 April 2026\.$/);
+        assert.match(BP({ missing: 1, thisPeriod: 1240 }).note, /back to 1 April 2026\.$/);
+        assert.match(BP({ missing: 3, fromPayslip: false }).note, /fill in your hours/);
+    });
+
+    test('…and asks for nothing once every payslip\'s hours are in (C11)', () => {
+        // Evolution plan C11: "fill in your hours back to 1 April" beside a card that names no missing payslip
+        // asked the member to do what they had already done.
+        assert.equal(BP().note, '');
+        assert.equal(BP({ missing: 0, thisPeriod: 1240 }).note, '');
     });
 
     test('…and says nothing of hours for a lump typed from the payslip, which hours cannot change', () => {
         // Whole-app check, 10 Nov 2026: the payslip's own figure has nothing left to sharpen.
-        assert.equal(BP({ fromPayslip: true }).note, '');
-        assert.equal(BP({ fromPayslip: true, thisPeriod: 1240 }).note, '');
+        assert.equal(BP({ fromPayslip: true, missing: 2 }).note, '');
+        assert.equal(BP({ fromPayslip: true, missing: 2, thisPeriod: 1240 }).note, '');
     });
 
     test('HPP prompts only where there is something to do', () => {

@@ -46,7 +46,8 @@ test('paycalc: the back-pay lump scales the first period of the award window', a
     // The card computes whether or not it is open (v16.00) — the banner and take-home depend on it —
     // so the assertion does not need to expand anything. The hero £ is what the member reads.
     await expect(page.locator('#backPayTotalAmt')).toHaveText('£476.18');
-    await expect(page.locator('#backPayTotalBasis')).toHaveText('5 payslips backdated at the rates on record');
+    await expect(page.locator('#backPayTotalBasis'))
+        .toHaveText('From your payslips · 0 of 5 entered · missing payslips counted at basic-rate arrears · 🔒 rates on record');
     // Compute mode, or the figure above came from a typed one and proves nothing.
     await expect(page.locator('#bpModeCompute')).toBeChecked();
     expect(errors, 'Uncaught JS exceptions on the back-pay card').toHaveLength(0);
@@ -78,14 +79,14 @@ test('paycalc: a back-pay old rate typed above the new one shows no lump, and sa
     const newRate = AWARD_RATES.ces['2025/26'].rate;
     await page.locator('#oldRate').fill((newRate + 1).toFixed(2));
     await expect(page.locator('#backPayTotal'), 'no lump is offered from the London Allowance alone').toBeHidden();
-    await expect(page.locator('#bpAwardScope')).not.toContainText('Yours is roughly');
+    await expect(page.locator('#bpAwardScope')).not.toContainText('£');
     await expect(page.locator('#bpAwardScope')).toContainText('Check the two hourly rates below to work yours out.');
     await expect(page.locator('#backPayNotice')).toContainText('the new rate must be higher than the old one');
 
     // Corrected, the whole lump is priced: well over the London part alone.
     await page.locator('#oldRate').fill((newRate - 0.72).toFixed(2));
     await expect(page.locator('#backPayTotal')).toBeVisible();
-    await expect(page.locator('#bpAwardScope')).toContainText('Yours is roughly');
+    await expect(page.locator('#backPayTotalQ'), 'a worked-out lump is said to be rough').toHaveText('roughly');
     expect(poundsOf(await page.locator('#backPayTotalAmt').textContent()), 'the rate part is in the lump').toBeGreaterThan(100);
     expect(errors, 'Uncaught JS exceptions on the back-pay card').toHaveLength(0);
 });
