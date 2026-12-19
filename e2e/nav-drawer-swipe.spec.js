@@ -211,6 +211,16 @@ test('drawer: closed by Escape mid-drag and reopened by key, the first click on 
     await expect(page.locator('#navMenuBtn')).toHaveAttribute('aria-expanded', 'true');
     await expect.poll(() => page.locator('#navPanel').evaluate(el => el.getBoundingClientRect().left)).toBeGreaterThanOrEqual(-1);
     const href = await pill.getAttribute('href');
+    // The mouse stays where the old drag left it, so the press must wait for the drawer to be still, fully in and the
+    // pill under the pointer. On WebKit the slide could still be running when it landed — logged at a left edge of -69
+    // and -243 px after a check that had passed — so the press met the dim and closed the drawer (a CI failure,
+    // 19 Dec 2026: 1 in 20 runs locally before this wait).
+    const at = { x: p.x + p.width - 20 - 3 * 8, y };
+    await expect.poll(() => page.evaluate(({ x, y: py }) => {
+        const panel = /** @type {HTMLElement} */ (document.getElementById('navPanel'));
+        if (panel.getAnimations().some(a => a.playState === 'running') || panel.getBoundingClientRect().left < -1) return null;
+        return document.elementFromPoint(x, py)?.closest('a.nav-panel-pill')?.getAttribute('href') ?? null;
+    }, at), { message: 'the drawer is still, and the pill is under the pointer' }).toBe(href);
     await page.mouse.down();
     await page.mouse.up();
     await expect.poll(() => page.url(), { message: 'the old drag was not still held, swallowing this click' }).toContain(String(href).replace(/^\.\//, ''));
