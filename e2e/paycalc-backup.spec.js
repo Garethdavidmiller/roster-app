@@ -729,6 +729,10 @@ test('paycalc: a browser that will not save says so where it used to promise "Sa
     await expect(header.locator('.hours-save-blocked')).toBeVisible();
     await expect(header).toContainText("This browser isn’t letting the app save, so figures you enter here will be lost when you close the page.");
     await expect(header.locator('.hours-save-ok'), 'the promise it cannot keep is gone').toBeHidden();
+    // …and the save line offers no act that cannot work: the calendar's figures shown here are not "to save" (review of
+    // Release 6, call 1).
+    await expect(page.locator('#hoursCard input.roster-suggested').first(), 'premise: the calendar’s figures are shown').toBeVisible();
+    await expect(page.locator('#saveStatus')).toHaveText('No entries saved for this payslip');
     // Nothing is saved here, so this is an "empty calculator" — but a restore needs the same
     // writes, so it is not pointed at one.
     await expect(page.locator('#setupBanner')).toBeVisible();

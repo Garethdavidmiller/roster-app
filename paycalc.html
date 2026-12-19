@@ -133,6 +133,7 @@
   <link rel="modulepreload" href="./paycalc-breakdown.js">
   <link rel="modulepreload" href="./paycalc-calc.js">
   <link rel="modulepreload" href="./paycalc-calculate.js">
+  <link rel="modulepreload" href="./paycalc-calendar-figures.js">
   <link rel="modulepreload" href="./paycalc-card-inputs.js">
   <link rel="modulepreload" href="./paycalc-clear-confirm.js">
   <link rel="modulepreload" href="./paycalc-disclosures.js">
@@ -501,7 +502,7 @@
         <!-- The promise is only made where it is kept (the iPhone audit, 7 Nov 2026): a browser that
              will not save gets the warning instead — `body.storage-blocked`, set from ls.js's
              `lsAvailable()` by paycalc-app.js, and swapped in paycalc.css. -->
-        <span class="hint"><span class="hours-save-ok">Saved automatically as you type · type 7.5 to auto-convert to 7h 30m</span><span class="hours-save-blocked"><span aria-hidden="true">⚠️</span> This browser isn’t letting the app save, so figures you enter here will be lost when you close the page.</span></span>
+        <span class="hint"><span class="hours-contracted">Your contracted hours are already in your basic pay — enter only the hours and days paid at a different rate, or on top of them.</span> <span class="hours-save-ok">Saved automatically as you type · type 7.5 to auto-convert to 7h 30m</span><span class="hours-save-blocked"><span aria-hidden="true">⚠️</span> This browser isn’t letting the app save, so figures you enter here will be lost when you close the page.</span></span>
         <!-- The "↓ Estimated take-home" peek button that lived here was removed at v16.78:
              the take-home figure appeared THREE times on mobile (this line, the result card
              directly below, and the #stickyTotal bar). The sticky bar shows the same live
@@ -513,7 +514,7 @@
     </div>
     <div class="card-body">
 
-      <div class="boxing-banner" id="boxingBanner">🎁 Boxing Day (26 Dec) is on this payslip — 3× rate applies</div>
+      <div class="boxing-banner" id="boxingBanner">🎁 Boxing Day is on this payslip — hours worked on 26 December pay 3×</div>
 
       <!-- ROSTER SUGGESTION CARD: shown when the logged-in member has special shifts this period -->
       <div class="roster-card" id="rosterHintBar" style="display:none">
@@ -692,7 +693,7 @@
         <div class="h-info">
           <div class="h-title"><span aria-hidden="true">🎁</span> Boxing Day Working</div>
           <span class="rate-badge badge-box" id="badge-box">3×</span>
-          <div class="h-sub">Hours worked on 26 December — the highest pay rate of the year. <span class="h-payslip">Shows as “Bank Holiday Overtime&nbsp;3.0” on your payslip.</span></div>
+          <div class="h-sub">Hours worked on 26 December, whichever day of the week it falls on — the highest pay rate of the year. <span class="h-payslip">Shows as “Bank Holiday Overtime&nbsp;3.0” on your payslip.</span></div>
         </div>
         <div>
           <div class="hhmm-wrap">

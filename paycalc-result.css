@@ -336,7 +336,7 @@
   body.satinpay .sum-row.sum-ytd-payoff strong { color: var(--primary-blue); font-weight: 700; }
   /* The Year to Date card's two jobs (C5): "For your tax" leads the well; its status follows it; "For the premium" is
      one sentence, the good-news green where the premium reads a Taxable Pay that is there. */
-  body.satinpay #payslipCardBody > .sec-hd.first { margin: 0 0 8px; }
+  body.satinpay #payslipCardBody > .sec-hd.first { margin: 0 0 8px; }   /* 12–14px under the card's description on every width, the type audit's one gap (a 2px top read 16 on a phone) */
   body.satinpay .ytd-premium-part > .sec-hd { margin-top: 4px; }
   body.satinpay .ytd-premium-line { margin: 0 0 12px; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; text-wrap: pretty; }
   body.satinpay .ytd-premium-note--used { color: var(--success-text); font-weight: 600; }

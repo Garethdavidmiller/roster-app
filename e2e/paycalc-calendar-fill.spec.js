@@ -130,6 +130,175 @@ test('paycalc: a calendar figure that moves box is taken out of the old one — 
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
+// ── WHAT THE £ IS MADE OF: CALENDAR FIGURES NOT SAVED (owner's call 1, 19 Dec 2026; the Pay plan, Release 6) ────
+// Viewing a payslip saves nothing (invariant 11), so the calendar's figures are counted in the £ and kept nowhere until
+// the member acts. Gold stays "came from your calendar"; a dashed edge (`.roster-unsaved`), the save line's count and
+// the calendar row's "Suggested, not saved" are ONE derivation (paycalc-calendar-figures.js), re-run at the end of every
+// calculate(). Every path that changes a box or storage is driven here through the real page.
+/** G. Miller on 15 Jul 2026 with an RDW on 9 Jul whose hours a reload can change (sessionStorage `rdwTimes`; `noRdw`
+ *  leaves it out) and a record on the rest-day Saturday 18 Jul whose type a reload can move (`satType`).
+ *  @param {import('@playwright/test').Page} page @param {Record<string, any>} [saved] this payslip's stored entries
+ *  @param {{ flowing?: boolean }} [opts] `flowing`: a clock that moves, for Clear's two taps (paycalc-clear-confirm.js) */
+async function openJuly(page, saved, { flowing = false } = {}) {
+    await page.setViewportSize({ width: 390, height: 900 });
+    if (flowing) await page.clock.install({ time: new Date('2026-07-15T09:00:00Z') });
+    else await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));
+    await seedSession(page);
+    await seedMember(page);
+    await page.addInitScript(() => {
+        const w = /** @type {any} */ (window);
+        const times = sessionStorage.getItem('rdwTimes') || '08:00-16:00';
+        const satType = sessionStorage.getItem('satType');
+        w.__E2E = { ...(w.__E2E || {}), docs: [
+            ...(sessionStorage.getItem('noRdw') ? [] : [{ id: 'o1', memberName: 'G. Miller', date: '2026-07-09', type: 'rdw', value: times, source: 'manual' }]),
+            ...(satType ? [{ id: 'o2', memberName: 'G. Miller', date: '2026-07-18', type: satType, value: '08:00-16:00', source: 'manual' }] : [])] };
+    });
+    if (saved) {
+        await page.addInitScript((data) => {
+            if (sessionStorage.getItem('seeded')) return;   // once: a reload reads what the page saved since
+            sessionStorage.setItem('seeded', '1');
+            localStorage.setItem('myb_pc_ns_migrated', '1');
+            localStorage.setItem(`myb_pc_gmiller_p${data.p}`, JSON.stringify(data.d));
+        }, { p: await julyPNum(page), d: saved });
+    }
+    await page.goto('/paycalc.html');
+    await calendarLoaded(page);
+}
+/** The 15 Jul 2026 payslip's number, from the page's own period grid. @param {import('@playwright/test').Page} page */
+async function julyPNum(page) {
+    await page.goto('/paycalc.html');
+    // @ts-expect-error -- this runs IN THE PAGE, where './' is the site root
+    return page.evaluate(async () => (await import('./paycalc-periods.js')).currentPeriodNum());
+}
+const calendarLoaded = (/** @type {import('@playwright/test').Page} */ page) =>
+    expect(page.locator('#rosterStateBadge')).toContainText('Includes recorded changes', { timeout: 10000 });
+/** The figures the page shows as the calendar's and not saved: dashed boxes, by row. @param {import('@playwright/test').Page} page */
+const unsavedRows = (page) => page.evaluate(() => [...new Set([...document.querySelectorAll('#hoursCard input.roster-unsaved')]
+    .map(el => el.id.replace(/[HM]$/, '')))].sort());
+const goldRows = (/** @type {import('@playwright/test').Page} */ page) => page.evaluate(() => [...new Set([...document.querySelectorAll('#hoursCard input.roster-suggested')]
+    .filter(el => /** @type {HTMLInputElement} */ (el).value !== '').map(el => el.id.replace(/[HM]$/, '')))].sort());
+/** The save line's count, as it says it. @param {number} n */
+const countSaid = (n) => new RegExp(`^${n} figures? from your calendar (is|are) counted but not saved — Fill from calendar, or type, to save (it|them)$`);
+
+test('paycalc: on view every calendar figure is gold and dashed, counted on the save line, and "Suggested, not saved"', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await openJuly(page);
+    const gold = await goldRows(page);
+    expect(gold, 'premise: the RDW, at least, is the calendar’s and shown').toContain('rdw');
+    await expect.poll(() => unsavedRows(page), 'every figure the calendar put there is not saved, and dashed').toEqual(gold);
+    await expect(page.locator('#saveStatus')).toHaveText(countSaid(gold.length));
+    await expect(page.locator('#rosterRows .roster-row--unsaved')).toHaveCount(gold.length);
+    await expect(page.locator('#rosterRows [data-cat="rdw"]')).toContainText('Suggested, not saved');
+    expect(await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_p' + /** @type {HTMLSelectElement} */ (document.getElementById('periodSelect')).value)),
+        'premise: viewing saved nothing').toBeNull();
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+test('paycalc: Fill — saved and gold says nothing unsaved, and the receipt\'s £ are the result card\'s before and after', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await openJuly(page, { rdwH: 4, rdwM: 0 });   // 4h typed earlier; the calendar says 8
+    await expect(page.locator('#rdwH')).toHaveValue('4');
+    await expect(page.locator('#fillFromRosterBtn')).toHaveText('Replace with calendar values');
+    const before = await page.locator('#netDisplay').textContent();
+    await page.locator('#fillFromRosterBtn').click();
+    await expect(page.locator('#rdwH')).toHaveValue('8');
+    const after = await page.locator('#netDisplay').textContent();
+    expect(after, 'premise: the fill moved the take-home').not.toBe(before);
+    await expect(page.locator('#rosterHintText')).toContainText(`· Take-home ${before} → ${after}`);
+    // Every figure stays gold — it came from the calendar — and none is dashed, counted or "not saved".
+    expect((await goldRows(page)).length, 'premise: the filled figures are gold').toBeGreaterThan(0);
+    expect(await unsavedRows(page)).toEqual([]);
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(page.locator('#rosterRows .roster-row--unsaved')).toHaveCount(0);
+    await expect(page.locator('#rosterRows [data-cat="rdw"]')).toHaveClass(/roster-row--matched/);
+    // A second fill of figures already counted moves nothing, and says so.
+    await page.locator('#fillFromRosterBtn').click();
+    await expect(page.locator('#rosterHintText')).toContainText(`· Take-home ${after}, unchanged`);
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+test('paycalc: typing anything saves the calendar\'s figures with it, and nothing is left dashed', async ({ page }) => {
+    await openJuly(page);
+    expect((await unsavedRows(page)).length, 'premise: figures shown, not saved').toBeGreaterThan(0);
+    await page.locator('#otH').fill('1');
+    await expect.poll(() => unsavedRows(page)).toEqual([]);
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(page.locator('#rdwH'), 'the RDW is still the calendar’s, saved').toHaveClass(/roster-suggested/);
+});
+
+test('paycalc: reload — a saved figure is not dashed; one the calendar has since changed is, until its row is selected', async ({ page }) => {
+    await openJuly(page);
+    await page.locator('#fillFromRosterBtn').click();
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await page.reload();
+    await calendarLoaded(page);
+    await expect(page.locator('#rdwH')).toHaveClass(/roster-suggested/);
+    expect(await unsavedRows(page), 'saved and gold, after a reload, is nothing unsaved').toEqual([]);
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+
+    await page.evaluate(() => sessionStorage.setItem('rdwTimes', '06:00-22:00'));
+    await page.reload();
+    await calendarLoaded(page);
+    await expect(page.locator('#rdwH')).toHaveValue('16');
+    await expect.poll(() => unsavedRows(page)).toEqual(['rdw']);
+    await expect(page.locator('#rdwH')).toHaveClass(/roster-unsaved/);
+    await expect(page.locator('#rdwM'), 'only the box that differs from storage is dashed').not.toHaveClass(/roster-unsaved/);
+    await expect(page.locator('#saveStatus')).toHaveText(
+        '✓ Entries saved, except 1 figure from your calendar — select its row under “From your calendar” to save it');
+    const row = page.locator('#rosterRows [data-cat="rdw"]');
+    await expect(row).toHaveClass(/roster-row--unsaved/);
+    await row.click();
+    await expect.poll(() => unsavedRows(page)).toEqual([]);
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(page.locator('#rosterRows [data-cat="rdw"]')).toHaveClass(/roster-row--matched/);
+});
+
+test('paycalc: Clear all entries — a box the clear emptied is never counted', async ({ page }) => {
+    await openJuly(page, undefined, { flowing: true });
+    expect((await unsavedRows(page)).length, 'premise: figures shown, not saved').toBeGreaterThan(0);
+    await page.locator('#clearBtn').click();
+    await expect(page.locator('#clearBtn')).toHaveText(/Select again to confirm/);
+    await page.clock.runFor(1000);   // a second tap, not the arming tap's own gesture
+    await page.locator('#clearBtn').click();
+    await expect(page.locator('#rdwH')).toHaveValue('');
+    expect(await unsavedRows(page)).toEqual([]);
+    await expect(page.locator('#saveStatus')).toHaveText('No entries saved for this payslip');
+});
+
+test('paycalc: another tab saving the same figures takes the dashes away here', async ({ page }) => {
+    await openJuly(page);
+    expect((await unsavedRows(page)).length, 'premise: figures shown, not saved').toBeGreaterThan(0);
+    // The other tab filled the payslip: the same figures this screen shows, now stored, then its `storage` event.
+    await page.evaluate(() => {
+        const ids = [...document.querySelectorAll('#hoursCard input.roster-suggested')].map(el => /** @type {HTMLInputElement} */ (el));
+        const data = Object.fromEntries(ids.filter(el => el.value !== '').map(el => [el.id, Number(el.value)]));
+        const key = 'myb_pc_gmiller_p' + /** @type {HTMLSelectElement} */ (document.getElementById('periodSelect')).value;
+        localStorage.setItem(key, JSON.stringify(data));
+        window.dispatchEvent(new StorageEvent('storage', { key }));
+    });
+    await expect.poll(() => unsavedRows(page)).toEqual([]);
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+});
+
+test('paycalc: the stale-RDW clear — the emptied RDW box is not counted, the Saturday that took its hours is', async ({ page }) => {
+    await page.addInitScript(() => {
+        if (!sessionStorage.getItem('satType')) sessionStorage.setItem('satType', 'rdw');
+        sessionStorage.setItem('noRdw', '1');   // the Saturday's RDW is the only one, so the box it leaves is empty
+    });
+    await openJuly(page);
+    await page.locator('#fillFromRosterBtn').click();
+    await expect(page.locator('#rdwH'), 'premise: the Saturday recorded as RDW, filled and saved').not.toHaveValue('');
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await page.evaluate(() => sessionStorage.setItem('satType', 'shift'));   // the same day, now a moved working day
+    await page.reload();
+    await calendarLoaded(page);
+    await expect(page.locator('#rdwH'), 'premise: the calendar no longer gives the RDW, so its box is emptied').toHaveValue('');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('myb_pc_gmiller_p'
+        + /** @type {HTMLSelectElement} */ (document.getElementById('periodSelect')).value) ?? '{}').rdwH), 'premise: storage still holds it').toBe(8);
+    await expect.poll(() => unsavedRows(page), 'the emptied RDW box is not a figure to keep; the Saturday is').toEqual(['sat']);
+    await expect(page.locator('#saveStatus')).toHaveText(/^✓ Entries saved, except 1 figure from your calendar/);
+});
+
 // ── Fill this tax year from Calendar (v22.06) ─────────────────────────────────────────────────
 // The rules are unit-tested (paycalc-fill-year.test.mjs); only a browser can prove the WIRING —
 // that the button the "Not entered yet" line offers runs the real engine against the real
@@ -592,27 +761,37 @@ test('paycalc: no word in a calendar row runs under its → or ✓, at any phone
 
 // PAY7 — `.roster-row:hover` (0,2,0) outranked the "matches"/"differs" tints (0,1,0), so pointing at a
 // row that carried a verdict turned it the plain grey of a row with none.
-test('paycalc: pointing at a calendar row keeps its "matches" tint', async ({ page }, info) => {
+test('paycalc: pointing at a calendar row keeps its "matches" tint — and the "suggested, not saved" one', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'hover is a fine pointer’s');
     await openReturning(page);
-    const row = page.locator('.roster-row--matched').first();
-    await expect(row, 'the July payslip’s weekend shifts match the calendar').toBeVisible();
-    const paint = () => row.evaluate(el => {
-        const probe = document.createElement('div');
-        probe.style.background = 'var(--bg-faint)';
-        document.body.appendChild(probe);
-        const grey = getComputedStyle(probe).backgroundColor;
-        probe.remove();
-        return { bg: getComputedStyle(el).backgroundColor, grey };
-    });
-    const rest = (await paint()).bg;
-    await row.hover();
-    await expect.poll(async () => (await paint()).bg, { message: 'the hover lands' }).not.toBe(rest);
-    // The row eases its background, so read the colour it SETTLES on: mid-ease, every value differs
-    // from both ends, and the grey would pass for a tint.
-    await row.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished.catch(() => null))));
-    const hovered = await paint();
-    expect(hovered.bg, 'a verdict row keeps its own tint under the pointer, not the plain grey').not.toBe(hovered.grey);
+    /** @param {import('@playwright/test').Locator} row */
+    const keepsItsTint = async (row) => {
+        const paint = () => row.evaluate(el => {
+            const probe = document.createElement('div');
+            probe.style.background = 'var(--bg-faint)';
+            document.body.appendChild(probe);
+            const grey = getComputedStyle(probe).backgroundColor;
+            probe.remove();
+            return { bg: getComputedStyle(el).backgroundColor, grey };
+        });
+        const rest = (await paint()).bg;
+        await row.hover();
+        await expect.poll(async () => (await paint()).bg, { message: 'the hover lands' }).not.toBe(rest);
+        // The row eases its background, so read the colour it SETTLES on: mid-ease, every value differs
+        // from both ends, and the grey would pass for a tint.
+        await row.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished.catch(() => null))));
+        const hovered = await paint();
+        expect(hovered.bg, 'a verdict row keeps its own tint under the pointer, not the plain grey').not.toBe(hovered.grey);
+        await page.mouse.move(0, 0);
+    };
+    // On view the calendar's figures are shown and not saved (owner's call 1): the fourth tile.
+    const unsaved = page.locator('.roster-row--unsaved').first();
+    await expect(unsaved, 'the July payslip’s weekend shifts are shown, not saved').toBeVisible();
+    await keepsItsTint(unsaved);
+    await page.locator('#fillFromRosterBtn').click();
+    const matched = page.locator('.roster-row--matched').first();
+    await expect(matched, 'filled, they match the calendar').toBeVisible();
+    await keepsItsTint(matched);
 });
 
 // FILL SAYS "FILL" AGAIN ONCE EVERY BOX IS EMPTIED (review of v29.74, 19 Dec 2026). "Replace with calendar values"

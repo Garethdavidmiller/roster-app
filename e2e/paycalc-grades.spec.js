@@ -135,6 +135,16 @@ async function openAsPromotedManager(/** @type {import('@playwright/test').Page}
     await page.goto(path);
 }
 
+// Review of Release 6: on a payslip with no estimate the calendar's figures still show, gold and not saved — but nothing
+// counted them, so the save line says they are on the payslip, never "counted".
+test('paycalc: on a payslip with no figure, the calendar figures not saved are "on this payslip", never "counted"', async ({ page }) => {
+    await openAsPromotedManager(page, '/paycalc.html?payday=2026-12-18');
+    await expect(page.locator('#netDisplay')).toHaveText('£–');
+    await expect.poll(() => page.locator('#hoursCard input.roster-unsaved').count(), { message: 'premise: calendar figures shown, not saved' })
+        .toBeGreaterThan(0);
+    await expect(page.locator('#saveStatus')).toHaveText(/^\d+ figures? from your calendar (is|are) on this payslip but not saved — /);
+});
+
 test('paycalc: a CES promoted into management keeps the CES payslips — and a payslip under the new role has no figure', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await openAsPromotedManager(page, '/paycalc.html?payday=2026-11-20');

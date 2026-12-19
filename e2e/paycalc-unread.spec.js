@@ -21,6 +21,11 @@ const KEY = 'myb_pc_gmiller_p57';
 const URL = '/paycalc.html?payday=2026-10-23';
 const DAY = new Date('2026-10-22T09:00:00Z');
 const SAVED = { satH: 3, satM: 0, actualNet: 1750 };
+/** "Saved" as the line says it since the calendar's figures not saved are counted beside the member's own (owner's
+ *  call 1; the Pay plan, Release 6): what these tests ask is that the payslip's entries are SAVED, or that nothing is —
+ *  never which of the calendar's figures shown beside them are (e2e/paycalc-calendar-fill.spec.js asks that). */
+const ENTRIES_SAVED = /^✓ Entries saved\b/;
+const NOTHING_SAVED = /^\d+ figures? from your calendar (is|are) counted but not saved\b/;
 const UNREAD = "⚠ We couldn’t load this payslip — try again";
 const HPP_UNREAD = "⚠ We couldn’t load this payslip’s Holiday Pay Premium — try again";
 /** The Year to Date figures' own words — never "this payslip", whose entries loaded (5 Dec 2026). */
@@ -109,7 +114,7 @@ test('paycalc: a payslip whose saved entries could not be read says so, shows no
     await expect(page.locator('#satH')).toHaveValue('3');
     await expect(page.locator('#actualNetInput')).toHaveValue('1750');
     await expect(page.locator('#sunH'), 'the dispatched 5 is gone: the calendar’s suggestion, as on any load').not.toHaveValue('5');
-    await expect(status).toHaveText('✓ Entries saved for this payslip');
+    await expect(status).toHaveText(ENTRIES_SAVED);
     await expect(retry).toBeHidden();
     await expect(page.locator('#netDisplay')).toHaveText(/^£\d/);
     await expect(page.locator('#unpricedPayslipNote')).toBeHidden();
@@ -123,7 +128,7 @@ test('paycalc: a payslip whose saved entries could not be read says so, shows no
 
 test('paycalc: a new payslip with nothing saved still shows the calendar, an estimate and "No entries saved"', async ({ page }) => {
     await openOctober(page, {}, []);
-    await expect(page.locator('#saveStatus')).toHaveText('No entries saved for this payslip');
+    await expect(page.locator('#saveStatus')).toHaveText(NOTHING_SAVED);
     await expect(page.locator('#saveRetryBtn')).toBeHidden();
     await expect(page.locator('#netDisplay')).toHaveText(/^£\d/);
     await expect(page.locator('#unpricedPayslipNote')).toBeHidden();
@@ -138,7 +143,7 @@ test('paycalc: an unread payslip with nothing saved becomes "No entries saved" o
     await expect(page.locator('#saveStatus')).toHaveText(UNREAD);
     await expect(page.locator('#netDisplay')).toHaveText('£–');
     await page.locator('#saveRetryBtn').click();
-    await expect(page.locator('#saveStatus')).toHaveText('No entries saved for this payslip');
+    await expect(page.locator('#saveStatus')).toHaveText(NOTHING_SAVED);
     await expect(page.locator('#netDisplay')).toHaveText(/^£\d/);
     expect(await storedRaw(page), 'viewing saved nothing').toBeNull();
 });
@@ -163,7 +168,7 @@ test('paycalc: Year to Date figures that could not be read withhold the estimate
     await expect(page.locator('#ytdPay')).toHaveValue('21000');
     await expect(page.locator('#ytdPay')).toBeEnabled();
     await expect(page.locator('#netDisplay')).toHaveText(/^£\d/);
-    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(page.locator('#saveStatus')).toHaveText(ENTRIES_SAVED);
 });
 
 test('paycalc: a Settings save whose read of the pension opt-out fails leaves the opt-out as it was, and says "Not saved"', async ({ page }) => {
@@ -203,24 +208,52 @@ test('paycalc: Save in Settings over a payslip whose read fails says its pension
 
 test('paycalc: a status read that fails after a save that read back says what was saved, never "No entries saved"', async ({ page }) => {
     await openOctober(page, { [KEY]: JSON.stringify(SAVED) }, []);
-    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
-    await page.evaluate((k) => {   // the save's read, its read-back and the calendar snapshot's work; the status line's (the 4th) fails
+    await expect(page.locator('#saveStatus')).toHaveText(ENTRIES_SAVED);
+    // The save's read, its read-back and the calendar snapshot's work; every read the STATUS LINE makes during the edit
+    // fails. Since Release 6 the line is painted twice an edit — after the save, and again at the end of calculate(),
+    // which re-reads — so failing only the first left the second to paint over it and this test stood guard over
+    // nothing (review of Release 6). Its reads are told by the function on the stack (`_paintSaveStatus`).
+    await page.evaluate((k) => {
         const get = Storage.prototype.getItem;
-        let n = 0;
         Storage.prototype.getItem = function (key) {
-            if (key === k && ++n === 4) { Storage.prototype.getItem = get; throw new DOMException('busy', 'UnknownError'); }
+            if (key === k && /_paintSaveStatus/.test(new Error().stack ?? '')) throw new DOMException('busy', 'UnknownError');
             return get.call(this, key);
         };
+        /** @type {any} */ (window).__getItem = get;
     }, KEY);
     await page.locator('#sunH').fill('2');
     await expect.poll(async () => JSON.parse(await storedRaw(page) ?? 'null')?.sunH).toBe(2);
     await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await page.evaluate(() => { Storage.prototype.getItem = /** @type {any} */ (window).__getItem; });
+});
+
+// …AND A REFUSED READ OF THE CALENDAR FIGURES' OWN CLAIMS NOTHING (review of Release 6). The derivation behind the dashed
+// edge and the save line's count reads the payslip too; refused, it read as "nothing saved", and every gold box —
+// each one saved by the Fill — was counted: "✓ Entries saved, except 3 figures…" over a payslip holding them all.
+test('paycalc: a refused read of the calendar figures counts nothing as unsaved, and paints no new edge', async ({ page }) => {
+    await openOctober(page, { [KEY]: JSON.stringify(SAVED) }, []);
+    await expect(page.locator('#rosterStateBadge')).toContainText('Includes recorded changes', { timeout: 10000 });
+    await page.locator('#fillFromRosterBtn').click();   // every calendar figure gold AND saved
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    expect(await page.locator('#hoursCard input.roster-suggested').count(), 'premise: gold figures on screen').toBeGreaterThan(0);
+    await page.evaluate((k) => {   // every read the derivation makes fails from here
+        const get = Storage.prototype.getItem;
+        Storage.prototype.getItem = function (key) {
+            if (key === k && /markUnsavedCalendarFigures|unsavedCalendarCats/.test(new Error().stack ?? '')) throw new DOMException('busy', 'UnknownError');
+            return get.call(this, key);
+        };
+    }, KEY);
+    await page.locator('#otH').fill('1');
+    await expect.poll(async () => JSON.parse(await storedRaw(page) ?? 'null')?.otH).toBe(1);
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(page.locator('#hoursCard input.roster-unsaved')).toHaveCount(0);
+    await expect(page.locator('#rosterRows .roster-row--unsaved')).toHaveCount(0);
 });
 
 test('paycalc: switching to a payslip whose read fails is the same: said, no estimate, nothing written, and Try again', async ({ page }) => {
     const sept = 'myb_pc_gmiller_p56';
     await openOctober(page, { [KEY]: JSON.stringify(SAVED), [sept]: JSON.stringify({ satH: 4, satM: 0 }) }, []);
-    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(page.locator('#saveStatus')).toHaveText(ENTRIES_SAVED);
     await page.evaluate((k) => {   // the next read of September's payslip fails
         const get = Storage.prototype.getItem;
         Storage.prototype.getItem = function (key) {
@@ -271,7 +304,7 @@ test('paycalc: settings that could not be read say so, price nothing, and no Set
     await expect(page.locator('#taxCode')).toHaveValue('1100L');
     await expect(page.locator('#pensionOptOutCheck')).toBeChecked();
     await expect(page.locator('#gradeSelectTrigger'), 'the grade’s picker repaints, not the default').toContainText('CEA');
-    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(page.locator('#saveStatus')).toHaveText(ENTRIES_SAVED);
     await expect(page.locator('#netDisplay')).toHaveText(/^£\d/);
     expect(await page.locator('#settingsBody').evaluate((el) => /** @type {HTMLElement} */ (el).inert)).toBe(false);
     expect(await held(page, [CODE, GRADE, GRADE_FROM, TIMELINE]), 'and loading them wrote nothing').toEqual(before);
@@ -291,7 +324,7 @@ for (const [what, fail] of /** @type {const} */ ([['a grade', GRADE_FROM], ['an 
         await expect(page.locator('#saveStatus')).toHaveText(SETTINGS_UNREAD);
         await expect(page.locator('#netDisplay')).toHaveText('£–');
         await page.locator('#saveRetryBtn').click();
-        await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+        await expect(page.locator('#saveStatus')).toHaveText(ENTRIES_SAVED);
         await expect(page.locator('#gradeSelectTrigger')).toContainText('CES');
         expect(await held(page, [GRADE, GRADE_FROM, TIMELINE])).toEqual(['ces', '50', JSON.stringify([{ from: 55, out: true }])]);
     });
@@ -329,7 +362,7 @@ test('paycalc: a damaged saved payslip still says to enter its hours again', asy
 test('paycalc: a tax year\'s confirmed flag that could not be read marks no other year confirmed', async ({ page }) => {
     const y26 = 'myb_pc_gmiller_setup_2026_27';
     await openOctober(page, { [KEY]: JSON.stringify(SAVED), myb_pc_gmiller_setup: '1', [y26]: '1' }, [y26]);
-    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(page.locator('#saveStatus')).toHaveText(ENTRIES_SAVED);
     expect(await held(page, ['myb_pc_gmiller_setup_2025_26', 'myb_pc_gmiller_setup_years_migrated'])).toEqual([null, null]);
 });
 
@@ -381,7 +414,7 @@ test('paycalc: settings unread behind an unread payslip lock the Settings card t
     expect(await held(page, [CODE])).toEqual(['1100L']);
     await page.locator('#saveRetryBtn').click();
     await expect(page.locator('#taxCode')).toHaveValue('1100L');
-    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(page.locator('#saveStatus')).toHaveText(ENTRIES_SAVED);
     await expect(page.locator('#settingsSaveFeedback'), 'the line goes once a read has worked').toHaveText('');
 });
 
@@ -410,7 +443,7 @@ test('paycalc: while a payslip is unread, the premium card\'s own figures are de
     await expect(page.locator('#hppModeExact')).toBeChecked();
     expect(await held(page, [est, prior]), 'both premiums are kept while unread').toEqual(['250.00', '300.00']);
     await page.locator('#saveRetryBtn').click();
-    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(page.locator('#saveStatus')).toHaveText(ENTRIES_SAVED);
     await expect.poll(() => held(page, [est, prior]), 'and once read, the same writers do what they are for').toEqual([null, null]);
 });
 
@@ -448,7 +481,7 @@ test('paycalc: while a payslip is unread the premium and back-pay cards and the 
     expect(await page.locator('#hppCardBody').evaluate((el) => getComputedStyle(el).opacity), 'locked at full contrast, never faded').toBe('1');
 
     await page.locator('#saveRetryBtn').click();
-    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(page.locator('#saveStatus')).toHaveText(ENTRIES_SAVED);
     expect(await moneyLocks(page)).toEqual({ hpp: false, bp: false, hppTick: false, bpTick: false });
     await page.locator('#hppModeExact').check();   // and the card writes again — for the LEAD block's year, 2025/26
     await expect.poll(async () => JSON.parse((await held(page, ['myb_pc_gmiller_hpp_mode_2025_26']))[0] ?? 'null')?.mode).toBe('exact');
@@ -466,7 +499,7 @@ test('paycalc: the year\'s "Fill these from your calendar" is disabled while a p
     await expect(page.locator('#saveStatus')).toHaveText(UNREAD);
     await expect(fill).toBeDisabled();
     await page.locator('#saveRetryBtn').click();
-    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(page.locator('#saveStatus')).toHaveText(ENTRIES_SAVED);
     await expect(fill).toBeEnabled();
 });
 
@@ -580,7 +613,7 @@ test('paycalc: Year to Date figures half read stamp no payslip for them', async 
     // Try again reads the pair, and the stamp is judged by THIS load's reads — never refused by the
     // unread state Try again is there to end (ytdSourceToStamp says what a stamp left for later files).
     await page.locator('#saveRetryBtn').click();
-    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(page.locator('#saveStatus')).toHaveText(ENTRIES_SAVED);
     await expect.poll(async () => (await held(page, [src]))[0], 'Try again stamps the payslip the pair came from').not.toBeNull();
 });
 
@@ -649,7 +682,7 @@ test('paycalc: the grade prompt\'s answers are locked while a payslip is unread,
     await expect(page.locator('#gradePromptUse')).toBeDisabled();
     await expect(page.locator('#gradePromptKeep')).toBeDisabled();
     await page.locator('#saveRetryBtn').click();
-    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(page.locator('#saveStatus')).toHaveText(ENTRIES_SAVED);
     await expect(page.locator('#gradePromptUse')).toBeEnabled();
     await expect(page.locator('#gradePromptKeep')).toBeEnabled();
     await page.locator('#gradePromptUse').click();

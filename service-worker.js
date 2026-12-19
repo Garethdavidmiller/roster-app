@@ -6,7 +6,7 @@
 //   Anything under docs/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '29.92';
+const APP_VERSION = '29.93';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -332,6 +332,7 @@ const APP_FILES = [
     'paycalc-breakdown.js',
     'paycalc-calc.js',
     'paycalc-calculate.js',
+    'paycalc-calendar-figures.js',
     'paycalc-card-inputs.js',
     'paycalc-clear-confirm.js',
     'paycalc-disclosures.js',
