@@ -1,7 +1,6 @@
 ---
 paths:
   - "functions/push.js"
-  - "functions/roster-parse-helpers.js"
   - "functions/push-notices.js"
   - "functions/push-guards.js"
   - "functions/reset-request-rules.js"
@@ -22,7 +21,7 @@ paths:
   - "test/notif.test.mjs"
   - "test/sw-notification-tap.test.mjs"
   - "test/sw-asset-check.test.mjs"
-  - "test/roster-parse-helpers.test.mjs"
+  - "test/push-notices.test.mjs"
   - "test/error-log-*.test.mjs"
 ---
 
@@ -217,12 +216,11 @@ hope — but write to fit; a clipped deadline is worse than none.
 ## How long a notice may wait (TTL)
 
 A push service holds a notice for a phone that is off, and web-push's default is FOUR WEEKS — long
-enough for "Pay cut-off today" to arrive days late. Every send passes a TTL from `PUSH_TTL_BY_TAG`
-(`functions/push.js`, via `pushSendOptions`): documents 36–72 h, pay 12 h, the reset
-queue 6 h, password-reset 7 days, the Error Log notice 24 h,
-anything unlisted one day — each value's reason is its comment there. **A new
-notification feature adds its tag there**, or it gets a day; `push-transport.test.mjs` fails on a
-feature with no TTL.
+enough for "Pay cut-off today" to arrive days late. Every send passes its feature's TTL —
+`ttlSeconds` on its row of `NOTIFICATION_FEATURES` (`functions/push-notices.js`), read by tag through
+`pushSendOptions` (`functions/push.js`): documents 36–72 h, pay 12 h, the reset queue 6 h,
+password-reset 7 days, the Error Log notice 24 h, an unknown tag one day — each value's reason is its
+comment there. **A row without one cannot load**: the module refuses it, so every suite and the deploy fail.
 
 ## Icon, badge, tag
 
@@ -272,15 +270,16 @@ round.
 
 ## The builder (single source of truth)
 
-All payloads go through `buildPushPayload({ feature, body, baseUrl, headline?, url? })` (top of this
-file), backed by the `NOTIFICATION_FEATURES` map (emoji + tag + default headline + default path).
+All payloads go through `buildPushPayload({ feature, body, baseUrl, headline?, url? })`
+(`functions/push-notices.js`), backed by the `NOTIFICATION_FEATURES` map (emoji + tag + default headline + default path).
 Hand-writing a `{ title, body, tag, url }` literal is **not allowed** — that is how the design
 drifted. The builder guarantees the leading emoji, the tag, and the scope-relative URL.
 
 ## Adding a new notification type — checklist
 
 1. Add a row to the feature table above and an entry to `NOTIFICATION_FEATURES` (emoji = the in-app
-   icon for that feature; a stable `tag`; default headline; default path).
+   icon for that feature; a stable `tag` of its own; `ttlSeconds` — how long its words stay true;
+   default headline; default path).
 2. Choose the sub-type (document vs event) and write the title/body to that grammar.
 3. If it deep-links to a new page/hash, add it to `SAFE_NOTIFICATION_PAGES` in the SW, and to the
    deep-link list above.
@@ -288,12 +287,11 @@ drifted. The builder guarantees the leading emoji, the tag, and the scope-relati
    **`fanOutPush`** if every member should see it, **`sendTargetedPush`** if it names or concerns one
    person, or applies only to some members (the pay reminder: CEA and CES). Ask "would I be happy for
    all 50 staff to read this?" — if not, it is targeted.
-5. Add its tag to `PUSH_TTL_BY_TAG` (above).
-6. Confirm against the length budgets and the no-exclamation tone rule. `sw-asset-check.test.mjs`
+5. Confirm against the length budgets and the no-exclamation tone rule. `sw-asset-check.test.mjs`
    checks the deep link's page is allowlisted, for both `hashPath` features and `url:`-at-call-time
    ones — but only when the url is written as a `${STAFF_SITE_URL}/…` template literal. Add it to the
    push-copy table (Voice & tone, above).
-7. Add it to what the member is told they will get — the Settings card's list and its ? tips (held
+6. Add it to what the member is told they will get — the Settings card's list and its ? tips (held
    together by tips-content.test.mjs), the Calendar strip and the Staff Guide line if it goes to
    everyone; an admin-only kind is shown only to the admin.
 

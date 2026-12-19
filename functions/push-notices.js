@@ -4,8 +4,7 @@
  * functions/push-notices.js — the push notification DESIGN LANGUAGE: the table of notifying features and
  * the one builder every Web Push payload goes through (`.claude/rules/notifications.md`).
  *
- * Pure: no Firebase, no secrets. Tested in roster-parse-helpers.test.mjs and by every handler test that
- * sends a push.
+ * Pure: no Firebase, no secrets. Tested in push-notices.test.mjs and by every handler test that sends a push.
  */
 
 // ── Push notification design language ─────────────────────────────────────────
@@ -14,9 +13,14 @@
 
 /**
  * One notifying feature. A document arrival carries its own headline and deep link; an event's
- * come from the caller.
- * @typedef {{ emoji: string, tag: string, defaultHeadline?: string, hashPath?: string }} NotificationFeature
+ * come from the caller. `ttlSeconds` — how long a push service may hold the notice for a phone that is
+ * off (functions/push.js `pushSendOptions`): web-push's default is FOUR WEEKS, so a phone switched off over
+ * a deadline would show "cut-off today" days later. Each feature says how long its words stay true, HERE,
+ * beside the words (docs-notifs proposal A, 18 Dec 2026): it was a second table keyed by tag in push.js, and
+ * a feature added here without a row there got a day, caught only by a test. Now one without it cannot load.
+ * @typedef {{ emoji: string, tag: string, ttlSeconds: number, defaultHeadline?: string, hashPath?: string }} NotificationFeature
  */
+const HOUR = 3600;
 
 /** The name of a notifying feature — a key of the table below. @typedef {keyof typeof NOTIFICATION_FEATURES} NotificationFeatureKey */
 
@@ -24,23 +28,35 @@ const NOTIFICATION_FEATURES = {
     // Document arrivals — title "<emoji> Latest <Doc>", in the document's FULL name, as the Operations
     // card and the nav drawer spell it (owner, 26 Nov 2026). "Latest", never a day-relative word: the
     // Huddle is the next-day plan sent the evening before.
-    huddle:     { emoji: '📋',  tag: 'huddle',       defaultHeadline: 'Latest Daily Huddle',            hashPath: '/#huddle' },
-    circular:   { emoji: '📰',  tag: 'circular',     defaultHeadline: 'Latest Weekly Retail Circular',  hashPath: '/#circular' },
-    newsletter: { emoji: '🗞️', tag: 'newsletter',   defaultHeadline: 'Latest Marylebone Newsletter',   hashPath: '/#newsletter' },
-    // Event reminder — title "<emoji> <Event> — <urgency>"; caller passes headline + url.
-    pay:        { emoji: '💷',  tag: 'pay-reminder' },
+    // TTL: the Huddle is the next day's plan, sent the evening before; the weekly documents are still the
+    // latest for days.
+    huddle:     { emoji: '📋',  tag: 'huddle',       ttlSeconds: 36 * HOUR, defaultHeadline: 'Latest Daily Huddle',            hashPath: '/#huddle' },
+    circular:   { emoji: '📰',  tag: 'circular',     ttlSeconds: 72 * HOUR, defaultHeadline: 'Latest Weekly Retail Circular',  hashPath: '/#circular' },
+    newsletter: { emoji: '🗞️', tag: 'newsletter',   ttlSeconds: 72 * HOUR, defaultHeadline: 'Latest Marylebone Newsletter',   hashPath: '/#newsletter' },
+    // Event reminder — title "<emoji> <Event> — <urgency>"; caller passes headline + url. "Pay cut-off today"
+    // must not outlive the day.
+    pay:        { emoji: '💷',  tag: 'pay-reminder', ttlSeconds: 12 * HOUR },
     // Admin-only. The ONE stable tag is load-bearing: a second request REPLACES the first in the
     // Notification Centre, so the headline carries the queue DEPTH ("2 waiting").
-    resetRequest: { emoji: '🙋', tag: 'reset-request' },
+    // TTL: "N waiting" is a queue depth that is stale within hours.
+    resetRequest: { emoji: '🙋', tag: 'reset-request', ttlSeconds: 6 * HOUR },
     // Targeted-only — to the ONE member whose password was just reset, on their OWN devices: it names
     // a person and says their credential changed. A DEFAULT HEADLINE, unlike the other events, because
     // it only ever says one thing, so its wording lives here with the emoji, tag and budgets.
-    passwordReset: { emoji: '🔑', tag: 'password-reset', defaultHeadline: 'Password reset — set a new one', hashPath: '/settings.html' },
+    // TTL: it tells the member something lasting about their account.
+    passwordReset: { emoji: '🔑', tag: 'password-reset', ttlSeconds: 7 * 24 * HOUR, defaultHeadline: 'Password reset — set a new one', hashPath: '/settings.html' },
     // Admin-only — the Error Log is the admin's to read. One stable tag, so the newest notice REPLACES
     // the last: its headline counts what reached the log since. The words are
     // functions/error-log-notice.js's; the sender is functions/error-log-notify.js.
-    errorLog:   { emoji: '🐛', tag: 'error-log' },
+    // TTL: "N new" is still worth reading tomorrow, and the next notice counts what came after.
+    errorLog:   { emoji: '🐛', tag: 'error-log', ttlSeconds: 24 * HOUR },
 };
+// A feature without a TTL, or with a tag another feature has, is refused as this module LOADS — so it fails every
+// suite and the deploy, never a send. One tag per feature is what lets the transport read a payload's TTL by its tag.
+for (const [name, f] of Object.entries(NOTIFICATION_FEATURES)) {
+    if (!(Number.isFinite(f.ttlSeconds) && f.ttlSeconds > 0)) throw new Error(`Notification feature ${name} has no ttlSeconds`);
+    if (Object.values(NOTIFICATION_FEATURES).filter(g => g.tag === f.tag).length !== 1) throw new Error(`Notification feature ${name} shares its tag "${f.tag}"`);
+}
 
 /**
  * The `passwordReset` notice's body, beside its fixed headline, so push-copy's table can hold it to

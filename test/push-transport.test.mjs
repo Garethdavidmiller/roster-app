@@ -349,13 +349,9 @@ test('both senders pass a finite TTL — never web-push\'s four-week default', a
     assert.ok(sent.slice(3).every(s => s.options.TTL === 24 * 3600), 'an unknown tag gets a day');
 });
 
-test('every notification feature has its own TTL', () => {
-    const { NOTIFICATION_FEATURES } = require('./functions/push-notices.js');
-    const { PUSH_TTL_BY_TAG } = build([]).mod;
-    for (const [name, f] of Object.entries(NOTIFICATION_FEATURES)) {
-        assert.ok(Number.isFinite(PUSH_TTL_BY_TAG[f.tag]), `${name} (tag ${f.tag}) has no TTL — it would fall back to a day`);
-    }
-});
+// "every notification feature has its own TTL" was retired on 18 Dec 2026 (docs-notifs proposal A): a feature's TTL is a
+// field of its own row in push-notices.js, and a row without one makes the module refuse to load — so every suite here
+// and the deploy fail before any send could fall back to a day. The table of TTLs is DERIVED from those rows.
 
 // Whole-app review, H4 — the leaver sweep's last step. Deletes exactly the records the account owns:
 // one more would cost somebody else their notifications, one fewer keeps broadcasting to a leaver.

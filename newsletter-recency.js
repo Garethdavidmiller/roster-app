@@ -26,14 +26,15 @@
  * member opens first and the home of the documents, and a read on every page would land inside the windows
  * where the browser tests count reads exactly. The drawer re-reads this
  * answer every time it opens (nav-panel.js; its document row is nav-latest-doc.js), and an Operations upload
- * from this device counts as an answer at once (`noteNewsletterUploaded`).
+ * from this device counts as an answer at once. The check and the upload's rule are doc-dates.js's (`checkLatest`,
+ * `noteUploaded`), one for every kind of document; this module keeps the date and the six-week rule.
  *
  * A device that has never asked shows NO button — offering an issue nobody has dated is the fault this exists
  * to stop, and the next Calendar load fixes it. A failed read changes nothing. Where storage is refused (iOS
  * private browsing) the answer is held in memory for the page instead.
  *
- * Pure apart from `ls.js`: no DOM, no Firebase. The read is handed in (`fetchLatest`), so the rule, the
- * memory and the check are unit-tested in Node (newsletter-recency.test.mjs).
+ * Pure apart from `ls.js`: no DOM, no Firebase. The rule and the memory are unit-tested in Node
+ * (newsletter-recency.test.mjs).
  */
 import { lsGet, lsSet } from './ls.js';
 
@@ -120,41 +121,4 @@ export const DOC_DATES_CHANGED = 'myb-doc-dates-changed';
 export function announceDocDates() {
     if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function' || typeof CustomEvent !== 'function') return;
     window.dispatchEvent(new CustomEvent(DOC_DATES_CHANGED));
-}
-
-/**
- * This device has just uploaded an issue (Operations). The latest is now at least this one, so it is kept
- * unless the device already knows a later one: an older issue filed for the record must not stand in for a
- * newer one. The card hands over the newest date it knows — the upload's own, or the newer issue its receipt
- * has just read (doc-upload.js).
- * @param {string} issueDate  'YYYY-MM-DD'
- */
-export function noteNewsletterUploaded(issueDate) {
-    const uploaded = _dayNumber(issueDate);
-    if (uploaded === null) return;
-    const known = _dayNumber(_known());
-    if (known !== null && known >= uploaded) return;
-    recordLatestNewsletter(issueDate);
-}
-
-/**
- * Ask the server for the latest issue's date and keep it. Waits for `ready` (the page's session),
- * asks nothing while `canRead()` says the documents are shut, and never rejects: a refused or failed
- * read leaves this device's answer as it was.
- * @param {{ ready: Promise<any>, canRead: () => boolean, fetchLatest: () => Promise<any> }} deps
- *   fetchLatest — the latest Newsletter's data, or null when none has been uploaded
- *   (firebase-client.js `getLatestNewsletter`, the same read the ☰ button opens).
- * @returns {Promise<void>}
- */
-export async function checkLatestNewsletter({ ready, canRead, fetchLatest }) {
-    try {
-        await ready;
-        if (!canRead()) return;
-        const latest = await fetchLatest();
-        recordLatestNewsletter(latest?.date ?? null);
-    } catch (err) {
-        // Kept as it was: a read that could not answer says nothing about the newsletter. Offline this is
-        // the normal path (latestIn refuses an empty cache), so it is a warning for a developer, not an error.
-        console.warn('[newsletter] could not check the latest issue; the ☰ menu keeps what this device knew', /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? err);
-    }
 }

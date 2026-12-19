@@ -883,6 +883,7 @@ roster-app/
 │   ├── account-lifecycle.test.mjs ← functions/account-lifecycle.js's pure rules at their edges
 │   ├── documents-endpoints.test.mjs ← the document domain's handlers executed: no double push, no silent non-push
 │   ├── push-transport.test.mjs ← the two push senders: **too wide is a leak, miscounted is a lie**
+│   ├── push-notices.test.mjs ← every push PAYLOAD (`buildPushPayload`) and the push guards
 │   ├── error-log-notify.test.mjs ← the Error Log notification's sender executed: the admin's devices only, once an hour
 │   ├── index-endpoints.test.mjs ← the composition root's handler executed: `parseRosterPDF`'s admin guard, its request and its answer
 │   ├── page-visibility-parity.test.mjs ← **`hidden` must actually hide** (an author `display:` out-specifies it)
@@ -1110,8 +1111,8 @@ roster-app/
     ├── reset-request-rules.js     ← the reset-request queue's RULES: the throttle, the one-push-per-burst window, the notice's words. Pure. Tested by roster-parse-helpers.test.mjs and auth-endpoints.test.mjs
     ├── admin-recipients.js        ← WHO a notice for the admin may reach — one rule for every admin notice. See also auth-endpoints.test.mjs, documents-endpoints.test.mjs.
     ├── push.js                    ← the web-push TRANSPORT: `fanOutPush` and `sendTargetedPush` (**fails closed, never falls back to everyone**); never what a payload says. See also push-transport.test.mjs.
-    ├── push-guards.js             ← the push TRANSPORT guards: only to a real push service, and delete only a dead subscription. Pure. Tested by roster-parse-helpers.test.mjs and push-transport.test.mjs
-    ├── push-notices.js            ← the push DESIGN LANGUAGE and `buildPushPayload`, the one builder (`.claude/rules/notifications.md`). Pure
+    ├── push-guards.js             ← the push TRANSPORT guards: only to a real push service, and delete only a dead subscription. Pure. Tested by push-notices.test.mjs and push-transport.test.mjs
+    ├── push-notices.js            ← the push DESIGN LANGUAGE and `buildPushPayload`, the one builder (`.claude/rules/notifications.md`). Pure. Tested by push-notices.test.mjs
     ├── roster-parse-helpers.js   ← pure roster-parse helpers, and the one server copy of the name → account derivation (`nameToEmail`, `nameToPassword`)
     ├── roster-geometry.js        ← what the roster PDF's OWN GRID says about where each cell is — the import's only witness that is not the model. Tested by roster-geometry.test.mjs
     ├── roster-sunday-repair.js   ← layer 1 of the day-drift defence: the Sunday-anchored repair. Tested by roster-parse-helpers.test.mjs + index-endpoints.test.mjs
@@ -1245,7 +1246,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `date-format.js` — `DAY_NAMES` · `DAY_NAMES_FULL` · `MONTH_ABB` · `MONTH_NAMES` · `NO_DATE` · `formatDayMonth` · `formatDayMonthYear` · `formatWeekdayDate` · `printedStamp` · `londonClock` · `formatClock` · `londonDate` · `formatISO` · `parseISODate` · `isSunday` · `isSameDay`
 - `date-picker.js` — `monthCells` · `openDatePicker` · `initDatePickers`
 - `display-mode.js` — `isStandalone` · `isIOS`
-- `doc-dates.js` — `DOC_DATE_KEYS` · `recordDocDate` · `noteCircularUploaded` · `noteHuddleUploaded` · `HUDDLE_NEXT_DAY_FROM_HOUR` · `HUDDLE_FLOW_UPLOADER` · `huddleForDate` · `docDate` · `HUDDLE_FORM_KEY` · `recordHuddleForm` · `huddleOpensAsFile` · `docDateLabel` · `checkLatestCircular`
+- `doc-dates.js` — `DOC_DATE_KEYS` · `recordDocDate` · `noteUploaded` · `HUDDLE_NEXT_DAY_FROM_HOUR` · `HUDDLE_FLOW_UPLOADER` · `huddleForDate` · `huddleReplaceQuestion` · `docDate` · `HUDDLE_FORM_KEY` · `recordHuddleForm` · `huddleOpensAsFile` · `docDateLabel` · `checkLatest`
 - `doc-retention.js` — `pruneOldDocs`
 - `doc-upload.js` — `MAX_UPLOAD_MB` · `docUploadInFlight` · `isPdfFile` · `isDocxFile` · `initDocUploadCard`
 - `doc-viewer-common.js` — `SAVED_COPY_WORDS` · `savedCopyNote` · `takeCarriedTap` · `carryTapAcrossUnload` · `consumeHashEntry`
@@ -1258,7 +1259,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `festive.js` — `FESTIVE_FROM` · `FESTIVE_UNTIL` · `londonDayKey` · `isFestive` · `markFestive`
 - `fetch-timeout.js` — `FETCH_TIMEOUT_CODE` · `FETCH_ABORTED_CODE` · `DEFAULT_FETCH_TIMEOUT_MS` · `fetchWithTimeout` · `fetchBytesWhileArriving` · `isFetchTimeout` · `isFetchAborted` · `serverRefusal`
 - `fip-guide.js` — none
-- `firebase-client.js` — `db` · `collection` · `query` · `where` · `orderBy` · `limit` · `getDocs` · `getDocsFromCache` · `getDoc` · `getDocFromCache` · `onSnapshot` · `addDoc` · `setDoc` · `deleteDoc` · `doc` · `serverTimestamp` · `writeBatch` · `runTransaction` · `deleteField` · `COLLECTIONS` · `isSafeStorageUrl` · `resolveDocumentOpenUrl` · `auth` · `authBootstrap` · `authReady` · `currentUserAfterBoot` · `signInWithEmailAndPassword` · `signOut` · `onAuthStateChanged` · `withClaimRetry` · `writeWithClaimRetry` · `whenOwnWritesSent` · `whenOwnWritesSentFor` · `normaliseSurname` · `nameToEmail` · `uploadHuddle` · `uploadCircular` · `uploadNewsletter` · `getLatestCircular` · `getLatestNewsletter` · `getLatestHuddle` · `subscribeToLatestHuddle` · `currentAuthUid` · `savePushSubscription` · `deletePushSubscription` · `getStaffContact` · `saveStaffContact` · `deleteStaffContact` · `getAllStaffContacts` · `getPasswordStatus` · `probeResetAtMs` · `savePasswordSetAt` · `getAllPasswordStatus` · `reauthenticateWithPassword` · `changeOwnPassword` · `resetMemberPassword` · `getAccountSetupGaps` · `requestPasswordReset` · `fetchSignedDocumentUrl` · `getSignInStats` · `getResetRequests` · `clearResetRequest` · `logClientError` · `getClientErrors` · `resolveClientError` · `recordPageView` · `recordActiveAccount` · `recordPerfSample` · `getPerfStats` · `getUsageStats`
+- `firebase-client.js` — `db` · `collection` · `query` · `where` · `orderBy` · `limit` · `getDocs` · `getDocsFromCache` · `getDoc` · `getDocFromCache` · `onSnapshot` · `addDoc` · `setDoc` · `deleteDoc` · `doc` · `serverTimestamp` · `writeBatch` · `runTransaction` · `deleteField` · `COLLECTIONS` · `isSafeStorageUrl` · `resolveDocumentOpenUrl` · `auth` · `authBootstrap` · `authReady` · `currentUserAfterBoot` · `signInWithEmailAndPassword` · `signOut` · `onAuthStateChanged` · `withClaimRetry` · `writeWithClaimRetry` · `whenOwnWritesSent` · `whenOwnWritesSentFor` · `normaliseSurname` · `nameToEmail` · `uploadHuddle` · `uploadCircular` · `uploadNewsletter` · `getLatestCircular` · `getLatestNewsletter` · `getLatestHuddle` · `getHuddleFiledOn` · `subscribeToLatestHuddle` · `currentAuthUid` · `savePushSubscription` · `deletePushSubscription` · `getStaffContact` · `saveStaffContact` · `deleteStaffContact` · `getAllStaffContacts` · `getPasswordStatus` · `probeResetAtMs` · `savePasswordSetAt` · `getAllPasswordStatus` · `reauthenticateWithPassword` · `changeOwnPassword` · `resetMemberPassword` · `getAccountSetupGaps` · `requestPasswordReset` · `fetchSignedDocumentUrl` · `getSignInStats` · `getResetRequests` · `clearResetRequest` · `logClientError` · `getClientErrors` · `resolveClientError` · `recordPageView` · `recordActiveAccount` · `recordPerfSample` · `getPerfStats` · `getUsageStats`
 - `function-url.js` — `FUNCTIONS_BASE` · `functionUrl`
 - `glossary.js` — `GLOSSARY_GROUPS` · `GLOSSARY` · `glossaryLabel` · `GLOSSARY_TITLE` · `mentionsGlossaryTerm`
 - `guide-back.js` — none
@@ -1346,7 +1347,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `newlink-data.js` — `COLUMNS` · `GAINS` · `COSTS` · `DIFFERS` · `DIFFER_RULE` · `PERSONAS` · `NOTES` · `PACK`
 - `newlink-render.js` — `SELECTOR_URL` · `selectorHref` · `designName` · `aToZ` · `FOR_ALL_THREE` · `startsWords` · `linkStarted` · `weeksHint` · `renderStatus` · `renderList` · `renderCommon` · `renderDiffers` · `ifYou` · `renderFigures` · `figuresKey` · `renderPersonas` · `renderPersonaChips` · `dutyKind` · `renderWeeks` · `renderAllWeeks` · `renderWeeksKey` · `renderWeeksTabs` · `fileRow` · `renderPack` · `glanceFile` · `personaStatus` · `weeksStatus` · `weeksTitle`
 - `newlink-tips.js` — `CARD_TIPS`
-- `newsletter-recency.js` — `NEWSLETTER_RECENT_DAYS` · `NEWSLETTER_LATEST_KEY` · `isRecentIssue` · `latestNewsletterDate` · `newsletterInMenu` · `recordLatestNewsletter` · `DOC_DATES_CHANGED` · `announceDocDates` · `noteNewsletterUploaded` · `checkLatestNewsletter`
+- `newsletter-recency.js` — `NEWSLETTER_RECENT_DAYS` · `NEWSLETTER_LATEST_KEY` · `isRecentIssue` · `latestNewsletterDate` · `newsletterInMenu` · `recordLatestNewsletter` · `DOC_DATES_CHANGED` · `announceDocDates`
 - `notice-archive.js` — `noticeDateInFull` · `isNoticeExpired` · `archiveNotice` · `reviseArchivedNotice` · `readArchivedNotices` · `READ_AGAIN_IDS` · `noticeReadsAgain` · `READ_AGAIN_PARAM` · `readAgainHref`
 - `notice-photo-viewer.js` — `initNoticePhotoViewer`
 - `notif-card-core.js` — `homeScreenLabel` · `punctuateKinds` · `STILL_ASKING_LINE` · `ENABLE_FAILED_LINE` · `MIRROR_OFF_LINE` · `notifCardWords`
@@ -1527,7 +1528,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/pay-reminder.js` — `PAY_REMINDER_GRADES` · `sendPayReminder`
 - `functions/push-guards.js` — `shouldDeleteSubscription` · `isAllowedPushEndpoint`
 - `functions/push-notices.js` — `NOTIFICATION_FEATURES` · `PASSWORD_RESET_BODY` · `buildPushPayload`
-- `functions/push.js` — `getWebPush` · `setupWebPush` · `sendTargetedPush` · `fanOutPush` · `releasePushForOwner` · `pushSendOptions` · `PUSH_TTL_BY_TAG`
+- `functions/push.js` — `getWebPush` · `setupWebPush` · `sendTargetedPush` · `fanOutPush` · `releasePushForOwner` · `pushSendOptions`
 - `functions/region.js` — `REGION`
 - `functions/request-helpers.js` — `jsonBodyOf` · `readJsonBody` · `headerText` · `bearerToken` · `requireAdmin` · `readRawBody`
 - `functions/reset-request-rules.js` — `shouldRecordResetRequest` · `shouldNotifyAdmin` · `buildResetRequestNotice`

@@ -8,8 +8,7 @@
 import { uploadCircular, uploadNewsletter, getLatestCircular, getLatestNewsletter } from './firebase-client.js';
 import { initDocUploadCard } from './doc-upload.js';
 import { NEWSLETTER_CARD } from './operations-tips.js';
-import { noteNewsletterUploaded } from './newsletter-recency.js';
-import { noteCircularUploaded } from './doc-dates.js';
+import { noteUploaded } from './doc-dates.js';
 
 /**
  * Wire both cards.
@@ -22,7 +21,7 @@ export function initDocumentUploadCards({ currentUser, afterUpload = () => {} })
         fileLabelId: 'circularFileName', uploadBtnId: 'circularUploadBtn',
         feedbackId: 'circularFeedback', uploadFn: uploadCircular, currentUser,
         successMsg: date => `Circular uploaded for ${date} — staff can open it from ☰ → Weekly Retail Circular`,
-        btnLabel: 'Upload Circular', logPrefix: 'Circular', onUploaded: iso => { noteCircularUploaded(iso); afterUpload('circular'); },   // this device's ☰ date at once
+        btnLabel: 'Upload Circular', logPrefix: 'Circular', onUploaded: iso => { noteUploaded('circular', iso); afterUpload('circular'); },   // this device's ☰ date at once
         whereToCheck: '☰ → Weekly Retail Circular',
         noun: 'Circular', newest: getLatestCircular,   // a newer one filed hides this one — its receipt says so
     });
@@ -32,7 +31,7 @@ export function initDocumentUploadCards({ currentUser, afterUpload = () => {} })
         feedbackId: 'newsletterFeedback', uploadFn: uploadNewsletter, currentUser,
         // The date arrives in words ("6 November 2026"): formatted again here, it read "uploaded for —".
         successMsg: (date, iso) => `Newsletter uploaded for ${date} — ${NEWSLETTER_CARD.told(iso)}`,
-        btnLabel: 'Upload Newsletter', logPrefix: 'Newsletter', onUploaded: iso => { noteNewsletterUploaded(iso); afterUpload('newsletter'); },   // this device's ☰ button at once
+        btnLabel: 'Upload Newsletter', logPrefix: 'Newsletter', onUploaded: iso => { noteUploaded('newsletter', iso); afterUpload('newsletter'); },   // this device's ☰ button at once
         whereToCheck: NEWSLETTER_CARD.whereToCheck,   // where a sign-out mid-upload is told to look
         noun: 'Newsletter', newest: getLatestNewsletter,
     });

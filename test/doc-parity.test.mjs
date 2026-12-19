@@ -41,6 +41,30 @@ import { diskOf } from '../scripts/generate-file-index.mjs';
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
+
+/**
+ * The repository's files, as paths from its root — whatever directory the test was started from (docs-notifs-5: run
+ * from `test/`, `git ls-files` answered paths from there and the cwd-relative reads aborted the file at load).
+ * Git's index, with the untracked-but-not-ignored files too when `untracked`. In a copy with no git index (an unpacked
+ * ZIP of the repository — external review of v26.87), the files on disk outside what git never tracks: laxer only
+ * there, as an untracked file then counts. CI always has the index, so the strict reading still gates every change.
+ * Only files that exist: the index can still list one deleted in the working tree.
+ * @param {{ untracked?: boolean }} [o] @returns {string[]}
+ */
+function repoFiles({ untracked = false } = {}) {
+    const { execFileSync } = createRequire(REPO_ROOT_URL)('node:child_process');
+    const cwd = fileURLToPath(REPO_ROOT_URL);
+    /** @type {string[]} */ let files;
+    try {
+        files = execFileSync('git', ['ls-files', ...(untracked ? ['--cached', '--others', '--exclude-standard'] : [])],
+            { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean);
+    } catch {
+        const never = /^(?:node_modules|\.git|\.claude\/worktrees|test-results|playwright-report|functions\/node_modules)(?:\/|$)/;
+        files = /** @type {string[]} */ (readdirSync(cwd, { recursive: true }))
+            .map(f => String(f).replaceAll('\\', '/')).filter(f => !never.test(f));
+    }
+    return files.filter(f => existsSync(new URL(f, REPO_ROOT_URL)));
+}
 const CLAUDE = read('./CLAUDE.md');
 const FILE_INDEX = read('./docs/FILE_INDEX.md');
 // THE ROUTING CORPUS. The one-line-per-file catalogue moved to `docs/FILE_INDEX.md` on 11 Sep 2026
@@ -483,7 +507,7 @@ const LIVE_DOCS = ['./CLAUDE.md', './docs/ROADMAP.md', './docs/KNOWN_LIMITATIONS
     // EVERY `.claude/rules/*.md`, READ FROM THE FOLDER (24 Nov 2026). The list was written out by hand, and
     // grew by whoever remembered — "a list that grew by whoever remembered" is the line above. Read from the
     // folder, a new rule file (operations.md, that day) is under this guard the moment it exists.
-    ...readdirSync('./.claude/rules').filter(f => f.endsWith('.md')).sort().map(f => `./.claude/rules/${f}`)];
+    ...readdirSync(new URL('./.claude/rules/', REPO_ROOT_URL)).filter(f => f.endsWith('.md')).sort().map(f => `./.claude/rules/${f}`)];
 
 // ── CONTRACT 1c: the export lines ARE the code's exports — generated, never hand-kept ──────────
 //
@@ -1512,7 +1536,7 @@ test('the roster-parse example obeys the week contract it illustrates', () => {
     const require = createRequire(REPO_ROOT_URL);
     const { buildWeekDates } = require('./functions/roster-parse-helpers.js');
 
-    const doc = readFileSync('./docs/OPERATIONS_REFERENCE.md', 'utf8');
+    const doc = read('./docs/OPERATIONS_REFERENCE.md');
     const block = doc.match(/```json\n(\{[\s\S]*?"weekEnding"[\s\S]*?)\n```/);
     assert.ok(block, 'the parseRosterPDF response example has moved or lost its json fence');
     const example = JSON.parse(block[1]);
@@ -1533,21 +1557,12 @@ test('the roster-parse example obeys the week contract it illustrates', () => {
 // notification rules missed the two `notif-card` modules; five roster-import globs named root files that
 // live in `functions/`. Every glob must match at least one tracked file.
 test('every .claude/rules file names a paths: list, and every glob in it matches a file in the tree', () => {
-    const { execFileSync } = createRequire(REPO_ROOT_URL)('node:child_process');
-    // The tracked files; in a copy with no git index (an unpacked ZIP of the repository — external review of
-    // v26.87), the files on disk outside what git never tracks. Laxer only there: a glob can then be matched by an
-    // untracked file. CI always has the index, so the strict reading still gates every change.
-    /** @type {string[]} */ let tracked;
-    try { tracked = execFileSync('git', ['ls-files'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean); }
-    catch {
-        const never = /^(?:node_modules|\.git|\.claude\/worktrees|test-results|playwright-report|functions\/node_modules)(?:\/|$)/;
-        tracked = /** @type {string[]} */ (readdirSync('.', { recursive: true }))
-            .map(f => String(f).replaceAll('\\', '/')).filter(f => !never.test(f));
-    }
+    // The tracked files (`repoFiles` says what a copy with no git index reads instead).
+    const tracked = repoFiles();
     const path = createRequire(REPO_ROOT_URL)('node:path');
     const dead = [];
-    for (const f of readdirSync('./.claude/rules').filter(n => n.endsWith('.md'))) {
-        const front = /^---\n([\s\S]*?)\n---/.exec(readFileSync(`./.claude/rules/${f}`, 'utf8'))?.[1] ?? '';
+    for (const f of readdirSync(new URL('./.claude/rules/', REPO_ROOT_URL)).filter(n => n.endsWith('.md'))) {
+        const front = /^---\n([\s\S]*?)\n---/.exec(read(`./.claude/rules/${f}`))?.[1] ?? '';
         const globs = [...front.matchAll(/^\s*-\s*"([^"]+)"/gm)].map(m => m[1]);
         assert.ok(globs.length > 0, `${f} has no paths: globs, so it never loads`);
         for (const g of globs) if (!tracked.some(t => path.matchesGlob(t, g))) dead.push(`${f}: "${g}"`);
@@ -1597,15 +1612,7 @@ function pointersIn(/** @type {string} */ text) {
 }
 
 test('every X.md → "Heading" pointer names words that file still holds — live or archived', () => {
-    const { execFileSync } = createRequire(REPO_ROOT_URL)('node:child_process');
-    /** @type {string[]} */ let tracked;
-    try { tracked = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean); }
-    catch {
-        const never = /^(?:node_modules|\.git|\.claude\/worktrees|test-results|playwright-report|functions\/node_modules)(?:\/|$)/;
-        tracked = /** @type {string[]} */ (readdirSync('.', { recursive: true }))
-            .map(f => String(f).replaceAll('\\', '/')).filter(f => !never.test(f));
-    }
-    tracked = tracked.filter(f => existsSync(new URL(f, REPO_ROOT_URL)));
+    const tracked = repoFiles({ untracked: true });
     /** @type {Map<string, string[]>} every markdown file, by the name a pointer uses */
     const byName = new Map();
     for (const f of tracked.filter(t => t.endsWith('.md'))) {
@@ -1712,15 +1719,7 @@ function namedFilesMissing(doc, text, tracked) {
 }
 
 test('every file a routed document names in backticks exists', () => {
-    const { execFileSync } = createRequire(REPO_ROOT_URL)('node:child_process');
-    /** @type {string[]} */ let tracked;
-    try { tracked = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean); }
-    catch {
-        const never = /^(?:node_modules|\.git|\.claude\/worktrees|test-results|playwright-report|functions\/node_modules)(?:\/|$)/;
-        tracked = /** @type {string[]} */ (readdirSync('.', { recursive: true }))
-            .map(f => String(f).replaceAll('\\', '/')).filter(f => !never.test(f));
-    }
-    tracked = tracked.filter(f => existsSync(new URL(f, REPO_ROOT_URL)));
+    const tracked = repoFiles({ untracked: true });
     const routed = tracked.filter(f => f.endsWith('.md') && !f.endsWith('.local.md')
         && (!f.includes('/') || /^docs\/[^/]+$/.test(f) || (f.startsWith('.claude/') && !f.startsWith('.claude/worktrees/'))));
     assert.ok(routed.length > 30 && routed.includes('CLAUDE.md') && routed.includes('.claude/rules/pwa.md'), `only ${routed.length} routed documents found — the scan is wrong`);

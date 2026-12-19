@@ -356,6 +356,7 @@ export const uploadNewsletter        = _docs.uploadNewsletter;
 export const getLatestCircular       = _docs.getLatestCircular;
 export const getLatestNewsletter     = _docs.getLatestNewsletter;
 export const getLatestHuddle         = _docs.getLatestHuddle;
+export const getHuddleFiledOn        = _docs.getHuddleFiledOn;
 export const subscribeToLatestHuddle = _docs.subscribeToLatestHuddle;
 
 // ---- Push Notification Subscriptions ----

@@ -447,7 +447,7 @@ uploadedBy   Member name string
 Read: a bound member identity (`isMember()` — AUTH_AND_SESSIONS.md invariant 19) or `admin` (matches the Huddle model). Write: admin only (Storage rules also enforce PDF-or-DOCX, ≤20 MB).
 Written by: `uploadCircular(date, file, uploadedBy)` in `firebase-client.js`, called from `operations-doc-uploads.js` (the card's settings for `doc-upload.js`).
 Read by: `getLatestCircular()` in `firebase-client.js`, called from **`nav-panel.js`** (☰ → Weekly Retail Circular — opens **directly** in a new tab, one tap: a PDF by its URL, a Word doc via the Office Online viewer; the URL is a short-lived one from `getDocumentUrl` when the server grants it, else the stored `storageUrl`) and from **`calendar-doc-viewer.js`** (the `#circular` in-app viewer used by **notification taps only**, which have no user gesture to open the file directly).
-Also read once per Calendar load, for the latest issue's `date` only (`checkLatestCircular`, `doc-dates.js`; kept as `myb_circular_latest`).
+Also read once per Calendar load, for the latest issue's `date` only (`checkLatest`, `doc-dates.js`; kept as `myb_circular_latest`).
 Auto-prunes: documents older than 6 months are deleted (Firestore doc + Storage file) fire-and-forget on every upload via `pruneOldDocs()` in `doc-retention.js`.
 
 **newsletters** — the same fields, rules and retention as **circulars**, under `newsletters/`
@@ -463,7 +463,7 @@ uploadedBy   Member name string
 ```
 Written by: `uploadNewsletter(date, file, uploadedBy)` in `firebase-client.js`, called from `operations-doc-uploads.js`.
 Read by: `getLatestNewsletter()` in `firebase-client.js`, called from **`nav-panel.js`** (☰ → Marylebone Newsletter, opened as the Circular is) and from **`calendar-doc-viewer.js`** (the `#newsletter` in-app viewer, **notification taps only**).
-Also read once per Calendar load, for the latest issue's `date` only (`checkLatestNewsletter`, `newsletter-recency.js`): the ☰ button shows while it is under six weeks old, and the date is kept on the device (localStorage `myb_newsletter_latest`, `''` once the server has said there is none) for every page's drawer to read.
+Also read once per Calendar load, for the latest issue's `date` only (`checkLatest`, `doc-dates.js`; the date and the six-week rule are `newsletter-recency.js`'s): the ☰ button shows while it is under six weeks old, and the date is kept on the device (localStorage `myb_newsletter_latest`, `''` once the server has said there is none) for every page's drawer to read.
 
 **linkDesigns**
 ```

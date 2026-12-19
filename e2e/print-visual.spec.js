@@ -30,9 +30,10 @@
  * First page rather than the whole sheet, also deliberate. Every defect the print review found
  * lived on page one (a heading over nothing, US Letter composition, a stray website link, the
  * landscape rule). A full-document baseline drifts on any content change anywhere, and this repo
- * already records what happens to a baseline that drifts often: it stops being read. Page count is
- * asserted separately below, which catches the one page-N regression that mattered — a 24-page
- * guide printing 8 — without pixel-locking 24 sheets to do it.
+ * already records what happens to a baseline that drifts often: it stops being read. The page-N
+ * regressions are caught by COUNTING sheets, not picturing them: the month's one sheet below, and
+ * print.spec.js for the rest — the one that mattered, a 24-page guide printing 8, among them — without
+ * pixel-locking 24 sheets to do it.
  *
  * ── THE RASTERISER IS OPTIONAL, AND ITS ABSENCE IS LOUD ─────────────────────────────────────────
  *
@@ -50,6 +51,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { prep, settle } from './visual-harness.js';
+import { sheetCount, mediaBox } from './pdf-sheets.js';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -61,10 +63,10 @@ const RASTERISER = (() => {
 })();
 
 /**
- * Page 1 of the PDF this page would print, as a PNG buffer at 1:1 CSS resolution.
- * @param {import('@playwright/test').Page} page
+ * Page 1 of a printed PDF, as a PNG buffer at 1:1 CSS resolution.
+ * @param {Buffer} pdf
  */
-function rasterisePageOne(/** @type {Buffer} */ pdf) {
+function rasterisePageOne(pdf) {
     const dir = mkdtempSync(join(tmpdir(), 'print-visual-'));
     const src = join(dir, 'sheet.pdf');
     writeFileSync(src, pdf);
@@ -76,14 +78,6 @@ function rasterisePageOne(/** @type {Buffer} */ pdf) {
     return readFileSync(join(dir, out));
 }
 
-/** How many sheets this document is. A regex, not a parser — `print.spec.js` makes the same call
- *  about its MediaBox, and for the same reason: one fact does not justify a PDF library. */
-function pageCount(/** @type {Buffer} */ pdf) {
-    const s = pdf.toString('latin1');
-    const counts = [...s.matchAll(/\/Count\s+(\d+)/g)].map(m => +m[1]);
-    if (counts.length) return Math.max(...counts);
-    return (s.match(/\/Type\s*\/Page[^s]/g) || []).length;
-}
 
 test.describe('the first printed sheet @print', () => {
     test.skip(({ browserName }) => browserName !== 'chromium', 'page.pdf() is Chromium-only');
@@ -97,7 +91,7 @@ test.describe('the first printed sheet @print', () => {
         // A month is one sheet. If this ever becomes two, the grid has outgrown the page and the
         // second sheet holds a fragment nobody designed — worth failing over even though the
         // baseline below only sees page one.
-        expect(pageCount(pdf), 'a printed month must fit one sheet').toBe(1);
+        expect(sheetCount(pdf), 'a printed month must fit one sheet').toBe(1);
 
         test.skip(!RASTERISER, 'pdftoppm (poppler) is not installed — the printed SHEET was not '
             + 'compared against its baseline on this run. Only the page count above was checked. '
@@ -121,9 +115,8 @@ test.describe('the first printed sheet @print', () => {
         // The v23.20 rule, in the one place that can see it: the landscape `@page` is injected by
         // the MODE, so it must hold for a print reached by any route, not just the button. A
         // seven-column grid of shift times on portrait paper is the defect this replaced.
-        const m = /MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/.exec(pdf.toString('latin1'));
-        expect(m, 'no MediaBox in the generated PDF').toBeTruthy();
-        expect(Math.round(+m[1]), 'Team View prints landscape').toBeGreaterThan(Math.round(+m[2]));
+        const box = mediaBox(pdf);
+        expect(box.w, 'Team View prints landscape').toBeGreaterThan(box.h);
 
         test.skip(!RASTERISER, 'pdftoppm (poppler) is not installed — the printed SHEET was not '
             + 'compared against its baseline on this run. Only the landscape page box above was '

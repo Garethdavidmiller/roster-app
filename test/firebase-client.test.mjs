@@ -530,6 +530,41 @@ describe('the short-lived document URL', () => {
     });
 });
 
+// ── WHICH document is "the latest" (docs-notifs-1, 18 Dec 2026) ───────────────────────────────────
+// What every member's ☰ menu, the Calendar's viewers and Operations' rows open is `orderBy('date', 'desc'), limit(1)`
+// — and nothing held it: the fakes discarded orderBy, so the client flipped to 'asc' (the OLDEST document still kept)
+// passed every test. The fake SDK now applies it, and these read through the REAL firebase-client.js. The older
+// document is stored LAST, so an answer in storage order is the wrong one too.
+describe('the latest Huddle, Circular and Newsletter is the one with the newest date', () => {
+    const URL_OF = (/** @type {string} */ id) => `https://firebasestorage.googleapis.com/v0/b/x/o/${id}.pdf`;
+    /** Three of a kind, the newest in the middle and the oldest stored last. @param {string} col */
+    const seed = (col) => {
+        for (const date of ['2026-12-10', '2026-12-17', '2026-11-30']) {
+            state.docs.set(`${col}/${date}`, { date, storageUrl: URL_OF(date), fileType: 'pdf' });
+        }
+    };
+
+    for (const [col, read] of /** @type {const} */ ([
+        ['huddles', 'getLatestHuddle'], ['circulars', 'getLatestCircular'], ['newsletters', 'getLatestNewsletter'],
+    ])) {
+        test(`${read} answers the newest-dated ${col.slice(0, -1)}, whatever order they were stored in`, async () => {
+            seed(col);
+            const latest = await fc[read]();
+            assert.equal(latest?.date, '2026-12-17', 'not the oldest, and not whichever was stored first');
+            assert.deepEqual(state.reads.at(-1), { col, wheres: [], limit: 1 }, 'one row asked for, of the whole collection');
+        });
+    }
+
+    test('the Calendar\'s live Huddle listener is told the newest-dated Huddle too', async () => {
+        seed('huddles');
+        /** @type {any[]} */ const heard = [];
+        const stop = fc.subscribeToLatestHuddle((/** @type {any} */ data, /** @type {boolean} */ fromCache) => heard.push([data?.date, fromCache]), () => {});
+        await new Promise((r) => setImmediate(r));
+        stop();
+        assert.deepEqual(heard, [['2026-12-17', false]]);
+    });
+});
+
 // ── the fire-and-forget writers ───────────────────────────────────────────────────────────────
 
 describe('fire-and-forget writers never throw into the page', () => {

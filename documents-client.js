@@ -113,6 +113,7 @@ export async function assertFileSignature(file, expectedType) {
  *   getLatestCircular: () => Promise<any>,
  *   getLatestNewsletter: () => Promise<any>,
  *   getLatestHuddle: () => Promise<any>,
+ *   getHuddleFiledOn: (date:string) => Promise<any>,
  *   subscribeToLatestHuddle: (onData:Function, onError:Function) => Function,
  * }}
  */
@@ -409,10 +410,20 @@ export function buildDocumentClient({
          *  rejects when only an empty cache answered (`latestIn`) */
         getLatestNewsletter: () => latestIn(collections.newsletters),
 
-        /** @returns {Promise<any>} the latest Huddle, read ONCE — for Operations' upload receipt, which
-         *  asks whether a newer one hides the one just filed (doc-upload.js). The Calendar keeps its live
-         *  listener below; this does not replace it. Null, or a rejection, as `latestIn`. */
+        /** @returns {Promise<any>} the latest Huddle, read ONCE — for Operations' upload receipt (does a newer one
+         *  hide the one just filed? doc-upload.js) and its status row (operations-status-chips.js), and the ☰ menu's
+         *  one-tap file open (nav-panel.js). The Calendar keeps its live listener below; this does not replace it.
+         *  Null, or a rejection, as `latestIn`. */
         getLatestHuddle: () => latestIn(collections.huddles),
+
+        /** @param {string} date 'YYYY-MM-DD' @returns {Promise<any>} the Huddle filed under `date` when it holds a file,
+         *  else null — read before a hand upload replaces it, so the admin is asked first (huddle.js). Rejects as
+         *  `getDoc` does: offline, for a record this device does not hold. */
+        getHuddleFiledOn: async (date) => {
+            const snap = await getDoc(doc(db, collections.huddles, date));
+            const data = snap.exists() ? snap.data() : null;
+            return data?.storageUrl ? data : null;
+        },
 
         /**
          * Subscribe to real-time updates for the latest Huddle document: fires immediately with cached data

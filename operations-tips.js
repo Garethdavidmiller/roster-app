@@ -41,8 +41,8 @@ export const CARD_TIPS = {
             { icon: '📅', html: 'Set the date to the day the Huddle is <strong>for</strong> — tomorrow’s, for one sent the evening before.' },
             { icon: '📄', html: '<strong>PDF</strong> — opens in the browser. <strong>Word (.docx)</strong> — shown inside the app; one too large to convert, or uploaded while the converter could not be reached, opens in Microsoft’s Word viewer instead.' },
             // functions/documents.js: a hand upload notifies on CREATE only, and only when its date is the latest.
-            { icon: '🔄', html: 'Uploading a new file for the same date replaces the previous one, and does not notify staff again. The first upload for a date notifies staff only if it is the newest; an older date is filed quietly.' },
-            { icon: '🤖', html: 'The Huddle email uploads automatically each day — use this card if you need to upload it manually.' },
+            { icon: '🔄', html: 'Uploading a new file for the same date replaces the previous one, and does not notify staff again. When a Huddle is already there, the card asks before replacing it. The first upload for a date notifies staff only if it is the newest; an older date is filed quietly.' },
+            { icon: '🤖', html: 'The Huddle email uploads automatically each day, under the date it arrives — so one that arrives after midday is the next day’s plan, filed under today. Use this card if you need to upload it manually.' },
         ]}],
     },
     'weekly-circular': {

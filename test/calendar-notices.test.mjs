@@ -1162,6 +1162,12 @@ describe('9 · every notice key is pre-dismissed by the browser suites\' session
         assert.ok(FLAGS_LIST, 'CALENDAR_NOTICE_FLAGS is not where this test reads it');
         const missing = KEYS.filter(k => !new RegExp(`['"]${k}['"]`).test(FLAGS_LIST));
         assert.deepEqual(missing, [], `CALENDAR_NOTICE_FLAGS (e2e/notice-flags.js) must list ${missing.join(', ')}, or the notice opens over every journey in its window`);
+        // …and only those: a retired notice's key left in the list is set by every seeder for nothing, and reads as a
+        // notice the suites still guard against (five were left behind — docs-notifs-9, 18 Dec 2026).
+        const listed = [...FLAGS_LIST.matchAll(/['"](myb_notice_[a-z0-9_]+_done)['"]/g)].map(m => m[1]);
+        const stale = listed.filter(k => !KEYS.includes(k));
+        assert.deepEqual(stale, [], `CALENDAR_NOTICE_FLAGS lists ${stale.join(', ')}, which no notice in calendar-notices.js reads — take each out`);
+        assert.equal(new Set(listed).size, listed.length, 'a key is listed twice');
         assert.match(FLAGS_SRC, /export const NOTICE_FLAGS = Object\.freeze\(\[\.\.\.CALENDAR_NOTICE_FLAGS,/, 'NOTICE_FLAGS must carry every Calendar key');
     });
     test('every seeder in e2e/helpers.js writes the whole list, and suppressCalendarNotices the Calendar\'s', () => {

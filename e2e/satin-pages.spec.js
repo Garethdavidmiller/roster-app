@@ -2902,7 +2902,7 @@ test('satin pages: a folded Operations row keeps its description and says where 
 });
 
 // An upload on the page is heard at once: the Daily Huddle's row moves to the day just filed (huddle.js → doc-dates.js
-// noteHuddleUploaded → operations-status-chips.js), as the Circular's and the Newsletter's already did for the ☰ menu.
+// noteUploaded → operations-status-chips.js), as the Circular's and the Newsletter's already did for the ☰ menu.
 test('satin pages: uploading a Daily Huddle moves its row to the day just filed', async ({ page }, info) => {
     onPhone(info);
     await page.setViewportSize({ width: 375, height: 812 });

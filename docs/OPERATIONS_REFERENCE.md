@@ -461,7 +461,10 @@ Newsletter button follows its latest issue".
    uploadedBy }`, delete the previous file at the old `storagePath` only after that commit, and start the
    6-month prune without waiting for it.
 
-A re-upload for the same date replaces both, the old file going after the new document commits.
+A re-upload for the same date replaces both, the old file going after the new document commits. The
+**Huddle's** card asks first when a Huddle is already filed for the chosen date — the flow files the
+evening's Huddle, the next day's plan, under the day it ARRIVED, which is the date the card offers
+(`huddleReplaceQuestion`, `doc-dates.js`); Cancel sends nothing.
 Documents from before `storagePath` existed are found through `legacyDocPath`
 (`{collection}/{date}.{fileType}`, using the OLD document's own `fileType`, so a PDF↔DOCX swap still
 finds the previous file).

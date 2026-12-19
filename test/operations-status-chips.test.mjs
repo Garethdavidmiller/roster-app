@@ -16,8 +16,8 @@ globalThis.localStorage = /** @type {any} */ ({
     removeItem: (/** @type {string} */ k) => { store.delete(k); },
 });
 const { docChip, accountsChip, initStatusChips, circularWeekStart, DOC_CHIP_IDS, ACCOUNTS_CHIP_ID } = await import('../operations-status-chips.js');
-const { recordDocDate, noteHuddleUploaded, noteCircularUploaded, docDate } = await import('../doc-dates.js');
-const { recordLatestNewsletter, noteNewsletterUploaded } = await import('../newsletter-recency.js');
+const { recordDocDate, noteUploaded, docDate } = await import('../doc-dates.js');
+const { recordLatestNewsletter } = await import('../newsletter-recency.js');
 
 const NOW = new Date(Date.UTC(2026, 11, 10, 9, 0));   // Thu 10 Dec 2026, 09:00
 
@@ -129,10 +129,10 @@ test('an upload on this page is heard at once, even where the read failed', asyn
         });
         await chips.settled;
     } finally { console.warn = warn; }
-    noteHuddleUploaded('2026-12-10');
+    noteUploaded('huddle', '2026-12-10');
     chips.uploaded('huddle');
     assert.equal(els[DOC_CHIP_IDS.huddle].textContent, 'for Thu 10 Dec');
-    noteNewsletterUploaded('2026-12-08');
+    noteUploaded('newsletter', '2026-12-08');
     chips.uploaded('newsletter');
     assert.equal(els[DOC_CHIP_IDS.newsletter].textContent, 'Tue 8 Dec');
     chips.accounts({ setUp: 0, leavers: 0 });
@@ -144,9 +144,9 @@ test('an upload on this page is heard at once, even where the read failed', asyn
 
 test('a hand upload of an older Huddle does not replace a later one the device knows', () => {
     recordDocDate('huddle', '2026-12-11');
-    noteHuddleUploaded('2026-12-09');
+    noteUploaded('huddle', '2026-12-09');
     assert.equal(docDate('huddle'), '2026-12-11');
-    noteHuddleUploaded('2026-12-12');
+    noteUploaded('huddle', '2026-12-12');
     assert.equal(docDate('huddle'), '2026-12-12');
 });
 
@@ -224,7 +224,7 @@ test('a read sent before this page\'s upload, landing after it, cannot step the 
         fetchLatest: { huddle: async () => null, circular: () => new Promise(r => { land.push(r); }), newsletter: async () => null } });
     for (let i = 0; i < 10; i++) await Promise.resolve();
     assert.equal(land.length, 1, 'premise: the load\'s read is out');
-    noteCircularUploaded('2026-12-18');   // what the card records on its own upload (doc-upload.js)
+    noteUploaded('circular', '2026-12-18');   // what the card records on its own upload (doc-upload.js)
     chips.uploaded('circular');
     assert.equal(els[DOC_CHIP_IDS.circular].textContent, 'Fri 18 Dec');
     land[0]({ date: '2026-12-11', storageUrl: 'x' });   // last week's, read before the upload committed

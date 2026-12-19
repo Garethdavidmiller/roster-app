@@ -21,6 +21,7 @@
         "../e2e/satin-residue.js",
         "../e2e/satin-type.js",
         "../e2e/notice-flags.js",
+        "../e2e/pdf-sheets.js",
         "../e2e/paycalc-helpers.js",
         "../e2e/admin-helpers.js",
         "../e2e/visual-harness.js",

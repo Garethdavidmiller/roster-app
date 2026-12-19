@@ -66,7 +66,7 @@ function applyWhere(c, data) {
  * `queries` records what was actually ASKED, so a test can assert on the clause as well as on what
  * it swept.
  */
-function makeFs(docs, { onBeforeDelete } = {}) {
+function makeFs(docs, { onBeforeDelete, log } = {}) {
     const store = new Map(Object.entries(docs));
     const snapOf = (id) => ({ id, exists: () => store.has(id), data: () => store.get(id) });
     const deleted = [];
@@ -88,7 +88,7 @@ function makeFs(docs, { onBeforeDelete } = {}) {
         },
         runTransaction: async (_db, fn) => fn({
             get: async (ref) => snapOf(ref.id),
-            delete: (ref) => { deleted.push(ref.id); store.delete(ref.id); },
+            delete: (ref) => { deleted.push(ref.id); log?.push(`firestore ${ref.id}`); store.delete(ref.id); },
         }),
     };
     if (onBeforeDelete) {
@@ -98,9 +98,10 @@ function makeFs(docs, { onBeforeDelete } = {}) {
     return { fs, store, deleted, queries };
 }
 
-function makeStorage() {
+/** @param {string[]} [log] one log shared with makeFs's, so the ORDER across the two systems can be asserted */
+function makeStorage(log) {
     const removed = [];
-    return { removed, refFn: (_s, path) => ({ path }), deleteObject: async (r) => { removed.push(r.path); } };
+    return { removed, refFn: (_s, path) => ({ path }), deleteObject: async (r) => { removed.push(r.path); log?.push(`storage ${r.path}`); } };
 }
 
 const oldDoc  = (id) => ({ date: id, storagePath: `${COLL}/${id}-old.pdf`, fileType: 'pdf', uploadedAt: ts(`${id}T09:00:00Z`) });
@@ -261,14 +262,19 @@ describe('and it still actually sweeps', () => {
             '2025-02-01': oldDoc('2025-02-01'),
             [TODAY]: { date: TODAY, storagePath: 'x', uploadedAt: ts('2026-08-27T10:00:00Z') },
         };
-        const { fs, deleted } = makeFs(docs);
-        const st = makeStorage();
+        /** @type {string[]} */ const log = [];
+        const { fs, deleted } = makeFs(docs, { log });
+        const st = makeStorage(log);
         await pruneOldDocs(COLL, TODAY, {}, st.refFn, st.deleteObject, fs);
 
         assert.deepEqual(deleted.sort(), ['2025-01-01', '2025-02-01']);
-        assert.deepEqual(st.removed.sort(),
-            [`${COLL}/2025-01-01-old.pdf`, `${COLL}/2025-02-01-old.pdf`],
-            'Firestore first, then Storage — the ordering that leaves an orphan rather than a 404');
+        assert.deepEqual(st.removed.sort(), [`${COLL}/2025-01-01-old.pdf`, `${COLL}/2025-02-01-old.pdf`]);
+        // Firestore first, then Storage, for each document — the ordering that leaves an orphan rather than a 404.
+        // Read off ONE log across both systems (docs-notifs-18): two sorted lists could not see the order they claimed.
+        for (const id of ['2025-01-01', '2025-02-01']) {
+            const record = log.indexOf(`firestore ${id}`), file = log.indexOf(`storage ${COLL}/${id}-old.pdf`);
+            assert.ok(record >= 0 && file > record, `${id}: its file went before its record — a live document pointing at nothing (${log.join(' → ')})`);
+        }
     });
 
     test('the just-uploaded document is never swept, however old its date', async () => {

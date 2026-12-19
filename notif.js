@@ -59,9 +59,10 @@ export { isIOS, isStandalone as isStandalonePWA };
 
 /**
  * True on the GitHub Pages mirror (`garethdavidmiller.github.io/roster-app/`) rather than the main address.
- * Matched on the host alone: nothing else the app is served from ends in `github.io`. Many staff still open
- * the app there (CLAUDE.md → Project identity); what it changes is only where an INSTALL comes from — never
- * the mirror, which would pin a member to the address the app is moving off. One copy, as `isStandalonePWA`.
+ * Matched on the host alone: nothing else the app is served from ends in `github.io`. The mirror closed at the
+ * end of 17 Dec 2026 (mirror-move-words.js); it still serves `paycalc.html?keep=pay`, so this still decides —
+ * never an install or a subscription there, which would pin a member to the address the app has moved off. One
+ * copy, as `isStandalonePWA`.
  * @returns {boolean}
  */
 export function onPagesMirror() {
@@ -301,7 +302,7 @@ function _announce(state) {
 async function _enableNotifications(beforeSubscribe) {
     if (!notifSupported()) return 'unsupported';
     // NEVER TURNED ON AT THE PAGES MIRROR (owner, 26 Nov 2026). A subscription made there belongs to the
-    // mirror's origin, which will close, and a member who also turns them on at the main address gets every
+    // mirror's origin, which has closed, and a member who also turns them on at the main address gets every
     // broadcast twice (`fanOutPush` sends to both records). Refused HERE, at the one function every turn-on
     // goes through, so no caller can reopen it. 'off-default' — off, nothing changed — which every caller
     // reads as needing no failure message. Before the permission request, so the browser is never asked (nor

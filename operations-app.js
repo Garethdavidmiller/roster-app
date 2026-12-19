@@ -122,7 +122,7 @@ export function init() {
     // Each folded section's state on its row (operations-status-chips.js).
     const chips = initStatusChips({ ready: sessionReady,
         fetchLatest: { huddle: getLatestHuddle, circular: getLatestCircular, newsletter: getLatestNewsletter } });
-    initHuddleUpload({ currentUser, afterUpload: () => chips.uploaded('huddle') });
+    initHuddleUpload({ currentUser, afterUpload: () => chips.uploaded('huddle'), askToConfirm: confirmDialog });
     initDocumentUploadCards({ currentUser, afterUpload: kind => chips.uploaded(kind) });
     initDocLinksCard({ auth, askToConfirm: confirmDialog });
     initAlSheetCard();

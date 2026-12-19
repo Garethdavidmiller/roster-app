@@ -45,16 +45,23 @@ export function noticeDateInFull(dateStr) {
 }
 
 /**
- * Returns true if a notice's posting date is older than the given number of days.
- * Use to silently dismiss stale notices on a new device:
+ * Returns true once `days` whole CALENDAR days have begun since a notice's posting date — from the local
+ * midnight that starts day `days` after it. Use to silently dismiss stale notices on a new device:
  *   if (isNoticeExpired(NOTICE_DATE))     { lsSet(DONE_KEY, '1'); return; }  // 28-day (default)
  *   if (isNoticeExpired(NOTICE_DATE, 90)) { lsSet(DONE_KEY, '1'); return; }  // 90-day (long)
+ * `isNoticeExpired(day, 1)` is "its last day is `day`": offered all that day, gone at the next midnight.
+ * COUNTED IN DAYS, NOT MILLISECONDS (docs-notifs-20, 18 Dec 2026): it was 86,400,000 ms a day from local
+ * midnight, and the day the clocks change is 23 or 25 hours long — a last day of 25 Oct 2026 ended at 23:00,
+ * one of 28 Mar 2027 at 01:00 the next morning. Day numbers come from each date's own figures, in UTC, so
+ * no clock change moves them (as newsletter-recency.js `_dayNumber`).
  * @param {string} dateStr - "D Mon YYYY", e.g. "22 Jun 2026"
  * @param {number} [days=28] - expiry window: 28 for short-range, 90 for long-range
  */
 export function isNoticeExpired(dateStr, days = 28) {
     const posted = _parseNoticeDate(dateStr);
-    return !isNaN(posted) && (Date.now() - posted) > days * 86_400_000;
+    if (isNaN(posted)) return false;
+    const dayNumber = (/** @type {Date} */ d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000;
+    return dayNumber(new Date()) - dayNumber(new Date(posted)) >= days;
 }
 
 /**

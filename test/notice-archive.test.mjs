@@ -181,6 +181,27 @@ describe('isNoticeExpired', () => {
             assert.equal(isNoticeExpired('31 Oct 2026', 1), true, 'gone a second after it');
         } finally { mock.timers.reset(); }
     });
+    // …AND ON THE DAY THE CLOCKS CHANGE (docs-notifs-20). That day is 25 hours long in October and 23 in March, so a
+    // last day counted as 24 hours from its midnight ended at 23:00 on 25 Oct 2026 and at 01:00 after 28 Mar 2027.
+    test('a last day on the day the clocks change is still the whole of that day, in London', () => {
+        const realTZ = process.env.TZ;
+        process.env.TZ = 'Europe/London';
+        try {
+            for (const [day, lastMinute, nextMinute] of /** @type {Array<[string, Date, Date]>} */ ([
+                ['25 Oct 2026', new Date(2026, 9, 25, 23, 30), new Date(2026, 9, 26, 0, 0, 1)],   // the clocks go back
+                ['28 Mar 2027', new Date(2027, 2, 28, 23, 30), new Date(2027, 2, 29, 0, 30)],     // the clocks go forward
+            ])) {
+                mock.timers.enable({ apis: ['Date'], now: lastMinute });
+                try {
+                    assert.equal(isNoticeExpired(day, 1), false, `${day}: gone before its last day ended`);
+                    mock.timers.setTime(nextMinute.getTime());
+                    assert.equal(isNoticeExpired(day, 1), true, `${day}: still offered the next day`);
+                } finally { mock.timers.reset(); }
+            }
+        } finally {
+            if (realTZ === undefined) delete process.env.TZ; else process.env.TZ = realTZ;
+        }
+    });
 });
 
 // ── archiveNotice ─────────────────────────────────────────────────────────────

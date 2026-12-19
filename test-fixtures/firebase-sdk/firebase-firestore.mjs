@@ -162,22 +162,56 @@ export async function getDoc(ref) {
     }
     return snap(ref.path, ref.id);
 }
+/** A stored value as a query orders it: a Timestamp by its millis, anything else as it is. @param {any} v */
+const sortKey = (v) => (v && typeof v.toMillis === 'function' ? v.toMillis() : v);
+
+/**
+ * A query's answer from rows of [id, data]: its `where`s (only `==`), then EVERY `orderBy` in turn, each in its own
+ * direction, then its `limit` — the order Firestore applies them. Pure and exported, so a harness with a store of its
+ * own (documents-client.test.mjs) answers a query by the same rules as this fake, never by a second copy of them.
+ *
+ * orderBy is APPLIED, not recorded and ignored (docs-notifs-1, 18 Dec 2026): "the latest" Huddle, Circular and
+ * Newsletter IS `orderBy('date', 'desc'), limit(1)`, and while this fake answered in insertion order a client flipped
+ * to 'asc' — every member's ☰ menu opening the OLDEST document still kept — passed every test. Ties keep the
+ * insertion order (a stable sort), so a query with no orderBy answers exactly as it did before.
+ * @param {Array<[string, DocData]>} rows @param {Constraint[]} constraints
+ * @returns {Array<[string, DocData]>}
+ */
+export function applyQuery(rows, constraints = []) {
+    const wheres = constraints.filter((c) => c.kind === 'where');
+    // Only what this fake genuinely implements. Any other operator used to MATCH EVERYTHING, so the
+    // first test of a range query would have passed for the wrong reason (external review, 25 Sep).
+    for (const w of wheres) if (w.opStr !== '==') throw new Error(`fake query: where('${w.field}', '${w.opStr}') is not implemented`);
+    const orders = constraints.filter((c) => c.kind === 'orderBy');
+    for (const o of orders) if (o.dir !== 'asc' && o.dir !== 'desc') throw new Error(`fake query: orderBy('${o.field}', '${o.dir}') is not a direction`);
+    const cap = constraints.filter((c) => c.kind === 'limit').map((c) => c.n).pop();
+    let out = rows.filter(([, data]) => wheres.every((w) => data[w.field] === w.value));
+    if (orders.length) {
+        out = [...out].sort((a, b) => {
+            for (const { field, dir } of orders) {
+                const x = sortKey(a[1][field]); const y = sortKey(b[1][field]);
+                if (x === y) continue;
+                return (x < y ? -1 : 1) * (dir === 'desc' ? -1 : 1);
+            }
+            return 0;
+        });
+    }
+    // limit() is APPLIED, not ignored: a caller that asks for one row too few must get one row too
+    // few, or a "fetch cap + 1 to detect overflow" rule is untestable.
+    return cap === undefined ? out : out.slice(0, cap);
+}
+
 /** @param {Query} q */
 export async function getDocs(q) {
     const col = q.col;
-    const wheres = (q.constraints || []).filter((c) => c.kind === 'where');
-    // Only what this fake genuinely implements. Any other operator used to MATCH EVERYTHING, so the
-    // first test of a range query would have passed for the wrong reason (external review, 25 Sep).
-    for (const w of wheres) if (w.opStr !== '==') throw new Error(`fake getDocs: where('${w.field}', '${w.opStr}') is not implemented`);
-    const cap = (q.constraints || []).filter((c) => c.kind === 'limit').map((c) => c.n).pop();
+    const constraints = q.constraints || [];
+    const wheres = constraints.filter((c) => c.kind === 'where');
+    const cap = constraints.filter((c) => c.kind === 'limit').map((c) => c.n).pop();
     state.reads.push({ col, wheres: wheres.map((w) => ({ field: w.field, value: w.value })), limit: cap ?? null });
-    let docs = [...state.docs.keys()]
-        .filter((p) => p.startsWith(`${col}/`))
-        .map((p) => snap(p, p.slice(col.length + 1)))
-        .filter((s) => wheres.every((w) => /** @type {DocData} */ (s.data())[w.field] === w.value));   // every key listed holds a document
-    // limit() is APPLIED, not ignored: a caller that asks for one row too few must get one row too
-    // few, or a "fetch cap + 1 to detect overflow" rule is untestable.
-    if (cap !== undefined) docs = docs.slice(0, cap);
+    const rows = /** @type {Array<[string, DocData]>} */ ([...state.docs.entries()]
+        .filter(([p]) => p.startsWith(`${col}/`))
+        .map(([p, data]) => [p.slice(col.length + 1), data]));
+    const docs = applyQuery(rows, constraints).map(([id]) => snap(`${col}/${id}`, id));
     // An offline query RESOLVES from the cache, empty included — it never rejects for want of a server.
     return { docs, size: docs.length, empty: docs.length === 0, metadata: { fromCache: state.fromCache } };
 }
@@ -193,7 +227,20 @@ export async function getDocFromServer(ref) {
     if (state.fromCache) throw Object.assign(new Error('Failed to get document from server.'), { code: 'unavailable' });
     return snap(ref.path, ref.id);
 }
-export function onSnapshot() { return () => {}; }
+/**
+ * A QUERY's listener answers once, with what `getDocs` would (the Huddle's latest-document listener,
+ * documents-client.js `subscribeToLatestHuddle`); any other listener is never called. Answered on a later
+ * microtask, as the SDK's first snapshot is, never inside the call that attached it.
+ * @param {any} target @param {...any} rest  `(options?, onNext, onError?)`
+ */
+export function onSnapshot(target, ...rest) {
+    const [onNext, onError] = rest.filter((a) => typeof a === 'function');
+    let live = true;
+    if (target && target.kind === 'query' && onNext) {
+        getDocs(target).then((s) => { if (live) onNext(s); }, (e) => { if (live) onError?.(e); });
+    }
+    return () => { live = false; };
+}
 export function writeBatch() {
     /** @type {Array<() => Promise<void>>} */
     const pending = [];

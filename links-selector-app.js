@@ -37,7 +37,8 @@ import { sessionReady, reconcileExpiredIdentity } from './session.js';
 import { signOutAndLeave, onReturnToPage } from './page-session.js';
 import { startPage } from './page-start.js';
 import { navGatesFor, rolesFor, selectorRoles } from './auth-policy.js';
-import { createLightbox, openNoticeIfClear, whenHistorySettled } from './overlay.js';
+import { createLightbox, openNoticeIfClear, whenHistorySettled, confirmDialog } from './overlay.js';
+import { printOrExplain, explainNoPrint } from './print-guard.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
 import { registerServiceWorker } from './sw-register.js';
@@ -601,7 +602,9 @@ function runSelector(member, tips) {
         isTeamViewMode: () => false, isFirstRun: () => false,
         jumpToCurrentWeek: () => {},
         goToToday: () => { ({ year, month } = openingMonth()); render(); announce(); },
-        print: () => { stampPrint(); window.print(); },
+        // Through the print guard, as the Calendar's `p` is: in a home-screen app on iPhone or iPad `window.print()` does
+        // nothing, so the key explains and offers Safari (docs-notifs-10).
+        print: () => printOrExplain({ print: () => { stampPrint(); window.print(); }, explain: () => explainNoPrint(confirmDialog) }),
     });
     initCalendarKeyboard({ navigateToPaycalc: () => false, openDayDetail });
     // THE CALENDAR'S MONTH PICKER (owner, 28 Nov 2026: "The month doesn't have the drop down selector"), opened by the
