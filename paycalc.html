@@ -170,6 +170,7 @@
   <link rel="modulepreload" href="./paycalc-transfer-card.js">
   <link rel="modulepreload" href="./paycalc-transfer.js">
   <link rel="modulepreload" href="./paycalc-unread.js">
+  <link rel="modulepreload" href="./paycalc-welcome.js">
   <link rel="modulepreload" href="./paycalc-year-card.js">
   <link rel="modulepreload" href="./paycalc-year-summary.js">
   <link rel="modulepreload" href="./paycalc-ytd-card.js">
@@ -265,10 +266,19 @@
   <!-- SETUP BANNER: shown when current tax year's settings haven't been confirmed yet -->
   <div class="setup-banner hidden" id="setupBanner">
     <h2 id="setupBannerTitle"><span aria-hidden="true">👋</span> Estimate your <span class="lbl-keep">take-home</span><span id="setupBannerYear"></span></h2>
+    <!-- THE WELCOME NAMES ITS DEFAULTS (evolution plan, Release 8). The list is the settings this payslip is
+         priced on, read from the Settings card's own controls and repainted on every price — paycalc-welcome.js
+         says why, and what it never claims. The button IS Save settings, and comes after the line saying the
+         tax code is printed on your payslip: never confirm blind (review note 10c). -->
+    <p id="setupBannerLead">What should reach your bank: your pay, less pension, tax, National Insurance and any student loan. <span id="setupLeadList">Estimates start from these settings:</span><span id="setupLeadUnread" hidden>Your settings couldn’t be loaded just now, so there is nothing to check yet — select <strong>Try again</strong> beside “We couldn’t load your settings”.</span></p>
+    <dl class="setup-defaults" id="setupDefaults"></dl>
+    <div class="setup-confirm" id="setupConfirmRow">
+      <button type="button" class="btn-action btn-primary" id="setupConfirmBtn">Mine match — save them</button>
+    </div>
     <!-- "⚙️ Your Settings" is a LINK (desktop audit, 7 Nov 2026): on a desktop the card is ~1,450px
          below this banner, so the words open it and bring it up — paycalc-settings.js →
          wireSettingsCard. "Select", not "tap": a mouse and a keyboard read this too. -->
-    <p id="setupBannerBody">We’ve filled in the usual defaults — <strong>check your grade and tax code</strong> in <a href="#settingsCard" class="setup-settings-link"><span aria-hidden="true">⚙️</span> Your Settings</a>, then select <strong>Save settings</strong>. You can add your hours with <strong>Fill from calendar</strong>.</p>
+    <p id="setupBannerBody">Not right? Change them in <a href="#settingsCard" class="setup-settings-link"><span aria-hidden="true">⚙️</span> Your Settings</a>, then select <strong>Save settings</strong>. Your tax code and student loan apply to every payslip, your pension is kept per payslip, and your grade follows the roster by date unless you choose one — you’ll be asked to check them again when a new tax year starts.</p>
     <!-- AN EMPTY CALCULATOR MAY BE A MOVED ONE (the iPhone audit, 7 Nov 2026). Figures live in the
          browser that saved them: on an iPhone, Safari and the Home Screen app keep separate copies,
          and Safari clears its own after about a week without a visit. So this line shows only while
@@ -277,6 +287,9 @@
          link opens the card rather than jumping to its closed header (paycalc-transfer-card.js). -->
     <p id="setupRestore" hidden>Used the Pay Calculator before? Restore your figures from <a href="#payTransferCard" class="setup-restore-link"><span aria-hidden="true">💾</span> Move Your Pay Data</a>.</p>
   </div>
+  <!-- What "Mine match — save them" did. Outside the welcome, which a save hides: focus lands here then, not on
+       the page (paycalc-welcome.js → confirmFromWelcome). The app's one receipt; empty, it takes no room. -->
+  <p class="settings-save-feedback setup-save-feedback" id="setupSaveFeedback" role="status" tabindex="-1"></p>
 
   <!-- THE ROSTER NAMES A DIFFERENT GRADE (owner, 10 Nov 2026). A saved grade outranks the roster
        role, so a member moved between CEA and CES kept the old rates silently. One line asks; the

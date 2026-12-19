@@ -1,6 +1,6 @@
 # Marylebone Roster — Product Roadmap
 
-*Last updated: December 2026 — v29.90 · Updated every 0.10 version*
+*Last updated: December 2026 — v30.00 · Updated every 0.10 version*
 
 **What should we build next, why, and what has to be true before we do it?** That is the only
 question this file answers. Everything that has already been built, removed, tried and reverted, or
@@ -435,7 +435,10 @@ do), Rangers & Rovers (valid at Marylebone vs valid elsewhere), Admin (base rost
 **Candidate next subjects**, for the owner to order: a FIP coupon (what one is, how you get one,
 where it works and where it does not — the guide has the depth; the missing thing may be the
 "start here" ladder above it); HPP (one sentence at the point where hours are entered, since the
-premium is built from them); back pay (what "backdated to 1 April" means on the payslip it lands on).
+premium is built from them); back pay (what "backdated to 1 April" means on the payslip it lands on). **HPP and
+back pay have since been rebuilt to teach in place** (the Pay Calculator's evolution plan, v29.77 and v29.79: each card
+says what the money is, where its figure comes from and which payslip carries it): a report from a colleague now
+decides whether either needs more, so the FIP coupon is the open candidate.
 
 ### Annual Leave uploader — Phase 3, corrections
 **Status:** Conditional — Phases 0–2 built (v26.11 and v26.13): the card checks, and adds the leave the app is missing for each person the admin confirms, with undo, a receipt and a log · **Owner:** Gareth · **Trigger:** the owner has used the Save and decides · **Decisions:** `DECISIONS.md` → The annual leave uploader

@@ -6,7 +6,7 @@
 // Cache-Control: no-cache (firebase.json), and the service worker's cache name embeds APP_VERSION.
 
 /** Single source of truth for the app version. Update this on every commit that touches app behaviour. */
-export const APP_VERSION = '29.99';
+export const APP_VERSION = '30.00';
 
 // ── CONFIGURATION ──
 

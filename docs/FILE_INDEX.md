@@ -403,6 +403,7 @@ roster-app/
 ├── paycalc-money-banner.js ← the two opt-in money banners and their ticks and links; "Includes" only when the sum is in the figure. Tested by paycalc-money-banner.test.mjs. See also paycalc-backpay.spec.js.
 ├── paycalc-lightboxes.js   ← lightbox and About initialisation for paycalc.html. See also paycalc-layout.spec.js.
 ├── paycalc-lumps-coming.js ← the result card's "Coming up" rows, and the lump the Year to Date line names. Tested by paycalc-lumps-coming.test.mjs
+├── paycalc-welcome.js      ← the first-visit welcome's list of the settings the estimate starts from, and its "Mine match — save them". Tested by paycalc-welcome.test.mjs. See also paycalc-welcome.spec.js.
 ├── paycalc-periods.js      ← period arithmetic and the period select, and the Year to Date source rules. See also paycalc-periods.test.mjs.
 ├── paycalc-settings.js     ← each payslip's rate, contracted hours, the pension controls and settings persistence. See also paycalc-settings.test.mjs.
 ├── paycalc-grade-setting.js ← the member's grade setting on this device, whether a payslip can be priced, and what the page says about it. See also paycalc-grade-setting.test.mjs, paycalc-grade-wiring.test.mjs, paycalc-grades.spec.js.
@@ -805,6 +806,7 @@ roster-app/
 │   ├── paycalc-check-evidence.test.mjs ← the pension proven only to the penny; empty and non-numeric prove nothing
 │   ├── paycalc-ytd-in-place.test.mjs ← the per-year writer: an empty pair only, the Year to Date card's bytes, the last payslip's stamp
 │   ├── paycalc-lumps-coming.test.mjs ← every gate of the "Coming up" rows
+│   ├── paycalc-welcome.test.mjs ← the welcome's four lines, never a figure it does not have, and the button's receipt and focus
 │   ├── paycalc-disclosures.test.mjs ← every disclosure's `aria-expanded` and arrow in step with its panel
 │   ├── paycalc-payslip-header.test.mjs ← Prev / Next at the ends, the rate notice on today's payslip only, the print line
 │   ├── pay-audience.test.mjs ← who the Pay Calculator admits, by the role at the time, and who is sent the pay reminder
@@ -1004,6 +1006,7 @@ roster-app/
 │   ├── paycalc-check.spec.js ← the payslip check under the take-home tile, the bar's words, the verdict spoken only on `change` (Release 7)
 │   ├── paycalc-ytd-in-place.spec.js ← last year's Taxable Pay typed in the premium card: the same storage as the Year to Date card (Release 5)
 │   ├── paycalc-lumps-coming.spec.js ← the "Coming up" rows and the cross-links (Release 4)
+│   ├── paycalc-welcome.spec.js ← the welcome names the settings, follows them, and saves what Save settings saves (Release 8)
 │   ├── paycalc-notices.spec.js ← the Pay notices and the Holiday Pay Premium, a joiner's included
 │   ├── paycalc-backup.spec.js ← backup and restore, the share sheet, a browser that will not save
 │   ├── paycalc-pension.spec.js ← the pension opt-out
@@ -1455,12 +1458,13 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-roster-hint.js` — `_confBadge` · `snapKey` · `recordCalendarFigures` · `_restoreRosterSuggested` · `updateRosterHint` · `updateJoinerNotice` · `toggleRosterDays` · `clearRosterSuggestedAll` · `_applyRosterSuggestion` · `fillCategoryFromRoster` · `refreshFromCalendarInBackground` · `fillFromRoster`
 - `paycalc-roster-suggestions.js` — `_setOverridesForTest` · `_addBhDateForTest` · `_removeBhDateForTest` · `resetOverrides` · `getOverridesFetchState` · `fetchOverridesForPeriod` · `getRosterSuggestion`
 - `paycalc-save-line.js` — `saveStatusWords` · `settingsReread` · `createSaveLine`
-- `paycalc-settings.js` — `getLoggedMember` · `isPeriodPriced` · `unpricedLineFor` · `getEffectiveContr` · `getProRateFactor` · `isPensionOptedOut` · `applyPensionOptOutUI` · `buildPensionFromSelect` · `joinerDefaultPension` · `periodDefaultPension` · `wirePensionControls` · `getPensionDefault` · `settledRate` · `settledRateFor` · `awardGrade` · `periodRate` · `settingsSummary` · `updateRateForPeriod` · `updateYtdForTaxYear` · `settingsKey` · `saveSettings` · `confirmSettings` · `paintSettingsHint` · `paintSettingsForYear` · `wireSettingsCard` · `settingsRead` · `loadSettings`
+- `paycalc-settings.js` — `getLoggedMember` · `isPeriodPriced` · `unpricedLineFor` · `getEffectiveContr` · `getProRateFactor` · `isPensionOptedOut` · `applyPensionOptOutUI` · `buildPensionFromSelect` · `joinerDefaultPension` · `periodDefaultPension` · `wirePensionControls` · `getPensionDefault` · `settledRate` · `settledRateFor` · `awardGrade` · `periodRate` · `settingsSummary` · `updateRateForPeriod` · `updateYtdForTaxYear` · `settingsKey` · `saveSettings` · `confirmSettings` · `paintSettingsHint` · `paintSettingsForYear` · `paintWelcomeFor` · `wireSettingsCard` · `settingsRead` · `loadSettings`
 - `paycalc-sticky-total.js` — `stickyBarShows` · `scrollToClearBar` · `initPaycalcStickyTotal`
 - `paycalc-store.js` — `setUnread` · `unreadNow` · `paySet` · `payDel` · `paySetVerified` · `payDelVerified` · `paySetBothVerified`
 - `paycalc-transfer-card.js` — `initTransferCard`
 - `paycalc-transfer.js` — `BACKUP_FORMAT` · `BACKUP_VERSION` · `KEY_RE` · `selectBackupKeys` · `collectBackupEntries` · `unreadableBackupLine` · `summarise` · `buildBackup` · `validateBackup` · `rekeyEntries` · `restoredLine` · `backupFilename` · `applyRestore`
 - `paycalc-unread.js` — `UNREAD_LINE` · `SETTINGS_UNREAD_LINE` · `HPP_UNREAD_LINE` · `unreadPart` · `unreadLine` · `unreadNote` · `notSavedWhileUnread` · `skippedAdvice` · `UNREAD_INERT` · `UNREAD_DISABLED` · `paintUnread`
+- `paycalc-welcome.js` — `WELCOME_GLOSS` · `welcomeDefaults` · `readWelcomeSettings` · `paintWelcomeDefaults` · `confirmFromWelcome` · `clearWelcomeWarning` · `clearWelcomeLine`
 - `paycalc-year-card.js` — `initYearCard` · `renderYearCard` · `runFillForYear`
 - `paycalc-year-summary.js` — `computeYearSoFar`
 - `paycalc-ytd-card.js` — `ytdHasFigures` · `refreshYtdSrc` · `updateYtdNote` · `wireYtdCard`

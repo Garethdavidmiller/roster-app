@@ -45,8 +45,9 @@ import {
   getEffectiveContr, getLoggedMember, getPensionDefault,
   applyPensionOptOutUI, wirePensionControls, periodDefaultPension,
   updateRateForPeriod, updateYtdForTaxYear, paintSettingsForYear, paintSettingsHint,
-  saveSettings, confirmSettings, loadSettings, settingsRead, wireSettingsCard,
+  saveSettings, confirmSettings, loadSettings, settingsRead, wireSettingsCard, paintWelcomeFor,
 } from './paycalc-settings.js';
+import { confirmFromWelcome } from './paycalc-welcome.js';
 import {
   updateRosterHint, updateJoinerNotice, toggleRosterDays,
   fillCategoryFromRoster, fillFromRoster, refreshFromCalendarInBackground,
@@ -666,10 +667,11 @@ export function init() {
     // Each hours box's "needs a number" line first (paycalc-inputs.js → `paintHoursWarning`): before EVERY price, so a
     // payslip loaded, cleared or filled over an unreadable box takes its line down with it. LAST, the calendar figures
     // not saved (owner's call 1; paycalc-calendar-figures.js): every path that changes a box or storage ends here, so
-    // their dashed edge and the save line's count are re-derived from both, once, after everything else has run.
+    // their dashed edge and the save line's count are re-derived from both, once, after everything else has run —
+    // and the welcome's list, which names what Settings shows (paycalc-welcome.js).
     const calculate = () => { for (const { hId } of HM_PAIRS) paintHoursWarning(hId); _priced = _priceAndPaint();
       const pNum = currentPeriodNum(); _unsavedShown = markUnsavedCalendarFigures(pNum);
-      _paintSaveStatus(/** @type {HTMLElement} */ (document.getElementById('saveStatus')), pNum); };
+      _paintSaveStatus(/** @type {HTMLElement} */ (document.getElementById('saveStatus')), pNum); paintWelcomeFor(viewedPeriod()); };
 
     // ── PEER STEPPER ──────────────────────────────────────────────────────────────
     /** @param {number} delta */
@@ -782,6 +784,9 @@ export function init() {
 
     // Save settings
     wireIosTap(/** @type {HTMLElement} */ (document.getElementById('saveSettingsBtn')), () => confirmSettings(calculate, { unread: unreadNow() }), { releaseFocus: true });
+    // The welcome's "Mine match — save them" IS Save settings (paycalc-welcome.js), with its own receipt and focus.
+    wireIosTap(/** @type {HTMLElement} */ (document.getElementById('setupConfirmBtn')), () => confirmFromWelcome(
+      () => confirmSettings(calculate, { unread: unreadNow() }), taxYearForPeriod(viewedPeriod())?.label ?? ''), { releaseFocus: true });
 
     /** @type {HTMLElement} */ (document.getElementById('hoursShowMore')).addEventListener('click', toggleHoursExtra);
 

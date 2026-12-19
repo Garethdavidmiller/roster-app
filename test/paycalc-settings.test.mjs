@@ -1279,8 +1279,10 @@ describe('paintSettingsForYear — the hint, the setup banner and the "New tax y
                 toggle: (/** @type {string} */ c, /** @type {boolean} */ on) => (on ? cls.add(c) : cls.delete(c)),
             },
             setAttribute() {}, querySelector: () => null, contains: () => false,
-            ownerDocument: { createElement: () => ({ setAttribute() {}, textContent: '' }), createTextNode: (/** @type {string} */ t) => ({ textContent: t }) },
+            ownerDocument: { createElement: () => ({ setAttribute() {}, textContent: '', dataset: {}, append() {} }), createTextNode: (/** @type {string} */ t) => ({ textContent: t }) },
             appendChild(/** @type {any} */ n) { this.textContent += n.textContent; },
+            // The welcome's list is painted over the Settings controls (paycalc-welcome.js; its own suite reads the real markup).
+            options: [], replaceChildren() {},
         };
     };
     /** @type {any} */ let S, TYS, P;
