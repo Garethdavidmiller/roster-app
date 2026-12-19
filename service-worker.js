@@ -371,6 +371,7 @@ const APP_FILES = [
     'paycalc-year-card.js',
     'paycalc-year-summary.js',
     'paycalc-ytd-card.js',
+    'paycalc-ytd-in-place.js',
     'paycalc-ytd-payoff.js',
     'pdf-viewer-core.js',
     'pdf-viewer.js',

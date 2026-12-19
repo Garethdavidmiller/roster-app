@@ -274,6 +274,8 @@
   body.satinpay #hppCardBody .hpp-receipt { margin: 10px 0 0; border-radius: 10px; padding: 10px 12px; background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--text-dark); }
   body.satinpay #hppCardBody .hpp-receipt:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
   body.satinpay .hpp-ytd-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-blue); font-weight: 600; }
+  /* The rough source's line takes focus once its box has kept a figure (call 8), so its ring is the receipt's. */
+  body.satinpay #hppCardBody .hpp-ytd-needs:focus-visible { outline: var(--focus-outline); outline-offset: 4px; border-radius: var(--radius-xs); }
   /* 4 · When your payslip arrives: the box, then the estimate, the payslip and the difference, stacked so they
      reflow at 375px and at 2× text; the difference's figure is navy 700, its sentence a hint under the rows. */
   body.satinpay .hpp-arrives { margin: 18px 0 0; }

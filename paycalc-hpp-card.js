@@ -7,7 +7,8 @@
  * Owns: the two blocks' element ids (HPP_BLOCKS), their painting (renderHppLead, renderHppNext), the card's
  *   year chip and its "How is this calculated?" note, and the fill's receipt on this card (setHppFillReceipt).
  * Does NOT own: any figure — each block paints the `HppFigure` that paycalc-hpp.js → hppFigureFor worked out and
- *   that calcHPP hands in — nor any write (the one writer is keepYearFigure), nor part 4, the payslip's own
+ *   that calcHPP hands in — nor any write (the one writer is keepYearFigure; the rough source's box writes the year's
+ *   Year to Date pair through paycalc-ytd-in-place.js), nor part 4, the payslip's own
  *   figure beside the estimate (paycalc-hpp-confirm.js), nor the fill itself (paycalc-year-card.js →
  *   runFillForYear, wired by paycalc-card-inputs.js).
  *
@@ -38,13 +39,15 @@ export const HPP_BLOCKS = /** @type {const} */ ({
     tile: 'hppTile', label: 'hppLabel', amount: 'hppAmount', basis: 'hppBasis',
     hoursWrap: 'hppHoursWrap', fillBtn: 'hppFillBtn', fillLabel: 'hppFillLabel', receipt: 'hppFillReceipt',
     ytdWrap: 'hppYtdWrap', ytdNeeds: 'hppYtdNeeds', exactWrap: 'hppExactWrap', exactInput: 'hppExactAmt',
-    exactLabel: 'hppExactLabel', exactHint: 'hppExactHint' },
+    exactLabel: 'hppExactLabel', exactHint: 'hppExactHint',
+    ytdField: 'hppYtdField', ytdInput: 'hppYtdPayIn', ytdLabel: 'hppYtdPayLabel', ytdWarn: 'hppYtdPayWarn' },
   next: { radioName: 'hppNextMode', hours: 'hppNextModeHours', ytd: 'hppNextModeYtd', exact: 'hppNextModeExact',
     hoursAmt: 'hppNextModeHoursAmt', ytdAmt: 'hppNextModeYtdAmt', exactAmt: 'hppNextModeExactAmt', modeName: 'hppNextModeName',
     tile: 'hppNextTile', label: 'hppNextLabel', amount: 'hppNextAmount', basis: 'hppNextBasis',
     hoursWrap: 'hppNextHoursWrap', fillBtn: 'hppNextFillBtn', fillLabel: 'hppNextFillLabel', receipt: 'hppNextFillReceipt',
     ytdWrap: 'hppNextYtdWrap', ytdNeeds: 'hppNextYtdNeeds', exactWrap: 'hppNextExactWrap', exactInput: 'hppNextExactAmt',
-    exactLabel: 'hppNextExactLabel', exactHint: 'hppNextExactHint' },
+    exactLabel: 'hppNextExactLabel', exactHint: 'hppNextExactHint',
+    ytdField: 'hppNextYtdField', ytdInput: 'hppNextYtdPayIn', ytdLabel: 'hppNextYtdPayLabel', ytdWarn: 'hppNextYtdPayWarn' },
 });
 
 /** What the fill under a block's source list did last, by tax year, each with a serial — shown until the block's
@@ -66,6 +69,8 @@ const _markRow = (el, key) => { if (typeof el?.setAttribute === 'function') el.s
 const _text = (id, text) => { const el = $(id); if (el) el.textContent = text; };
 /** @param {string} id @param {boolean} hidden */
 const _hide = (id, hidden) => { const el = $(id); if (el) el.hidden = hidden; };
+/** A box's own warning line: written only when it changes, so a recalculation never re-announces it. @param {string} id @param {string} text */
+const _say = (id, text) => { const el = $(id); if (el && el.textContent !== text) { el.textContent = text; el.classList.toggle('show', !!text); } };
 
 /** "for your work from April 2025 to March 2026" — the year a premium is FOR, in words (C1). @param {TaxYear} ty */
 export const hppWorkSpan = ty => `April ${ty.hppPaidJan - 2} to March ${ty.hppPaidJan - 1}`;
@@ -127,7 +132,7 @@ function _noneBasis(r) {
 function _ytdRefusal(r) {
   const y = r.ty.label, t = r.ytd;
   if (r.ytdUnread) return `No estimate until your ${y} Year to Date figures have loaded.`;   // a named year (C10), never "this tax year's"
-  if (t.taxable <= 0) return `No Taxable Pay for ${y} yet — see below for the payslip it comes from.`;
+  if (t.taxable <= 0) return t.empty && _lastInHand(r.ty) ? `No Taxable Pay for ${y} yet — type it below.` : `No Taxable Pay for ${y} yet — see below for the payslip it comes from.`;
   if (t.early) return `Your ${y} Year to Date figures were entered before your first ${y} payslip, so they can’t be used for this. In the Year to Date Figures card on a ${y} payslip, choose which payslip they came from, or copy in the figures from your latest payslip.`;
   if (t.count === 0) return `No ${y} payslips have been paid yet, so there’s nothing to estimate from — try again once the year is under way.`;
   if (t.unpriced) return `Your Year to Date pay includes your ${fdLong(t.unpriced.payday)} payslip, which this calculator can’t estimate for your grade then, so it can’t work out the premium from it — enter the figure yourself instead.`;
@@ -260,21 +265,53 @@ function _paintHoursAct(block, r) {
  *  year, so the box it opens is the one the rough route reads (wired by paycalc-money-banner.js → wireBannerTicks). */
 const YTD_LINK = ' <button type="button" class="bp-ytd-link" data-hpp-ytd="here">Year to Date ›</button>';
 
-/** The rough source's need: the Taxable Pay from the year's LAST payslip, whose Year to Date box covers the whole
- *  year — with a link to it when it is not the payslip on screen. @param {HppBlock} block @param {HppFigure} r @param {HppCtx} ctx */
+/** The year's last payslip, when it may be in the member's hand: its Year to Date box covers the whole year.
+ *  @param {TaxYear} ty @returns {Period|null} */
+function _lastInHand(ty) {
+  const last = /** @type {Period|undefined} */ (periodsInTaxYear(ty, getPeriods()).pop());
+  return last && payslipMayBeInHand(last) ? last : null;
+}
+
+/** The rough source's act. The year's Taxable Pay is read from the Year to Date box on the year's LAST payslip, which
+ *  covers the whole year: with that payslip in hand and the year's pair EMPTY, it is typed in place (call 8,
+ *  paycalc-ytd-in-place.js); with figures in the pair, what is there is shown, with "From which payslip?" linked; and
+ *  otherwise the payslip to copy it from is named, with a link to it when it is not the payslip on screen.
+ *  @param {HppBlock} block @param {HppFigure} r @param {HppCtx} ctx */
 function _paintYtdNeeds(block, r, ctx) {
-  const el = $(HPP_BLOCKS[block].ytdNeeds);
+  const ids = HPP_BLOCKS[block];
+  const el = $(ids.ytdNeeds);
   if (!el) return;
-  const last = /** @type {Period|undefined} */ (periodsInTaxYear(r.ty, getPeriods()).pop());
+  const last = _lastInHand(r.ty);
   const y = r.ty.label;
   const onScreen = ctx.viewedTy?.label === y ? YTD_LINK : '';
-  if (!last || !payslipMayBeInHand(last)) {
+  const typeHere = !!last && !r.ytdUnread && r.ytd.empty;
+  _hide(ids.ytdField, !typeHere);
+  if (!typeHere) _say(ids.ytdWarn, '');
+  if (!last) {
     el.innerHTML = `Uses the <strong>Taxable Pay</strong> in your ${y} Year to Date figures — copy it from your latest ${y} payslip into <strong>Year to Date Figures</strong>. A rough figure: the part above the basic pay and London Allowance you’d expect after pension, × ${HPP_PERCENT}.${onScreen}`;
     return;
   }
+  if (typeHere) {
+    _text(ids.ytdLabel, `Taxable Pay — Year to Date, on your ${fdLong(last.payday)} payslip`);
+    el.innerHTML = `It’s in the <strong>Year to Date</strong> box at the bottom left of that payslip, the last of ${y}, so it covers the whole year. It’s saved as that payslip’s Year to Date figures. A rough figure: the part above the basic pay and London Allowance you’d expect after pension, × ${HPP_PERCENT}.${onScreen}`;
+    return;
+  }
+  if (!r.ytdUnread && r.ytd.taxable > 0) { el.innerHTML = _ytdHaveHtml(r, ctx, last); return; }
   const here = ctx.viewedP?.num === last.num;
   const link = here ? YTD_LINK : ` <a class="hpp-ytd-link" href="./paycalc.html?payday=${formatISO(last.payday)}#payslipCard">Open your ${fdLong(last.payday)} payslip</a>`;
   el.innerHTML = `Needs the <strong>Taxable Pay</strong> from your <strong>${fdLong(last.payday)}</strong> payslip — its Year to Date box covers the whole of ${y}. ${here ? 'Copy it into <strong>Year to Date Figures</strong> above.' : 'Copy it into <strong>Year to Date Figures</strong> on that payslip.'} A rough figure: the part above the basic pay and London Allowance you’d expect after pension, × ${HPP_PERCENT}.${link}`;
+}
+
+/** What the year's pair already holds — never a box over it (call 8: a pair with anything in it is the member's) —
+ *  and "From which payslip?", the anchoring picker in the Year to Date card: opened in place on a payslip of the
+ *  year, or on the payslip the figures come from otherwise. @param {HppFigure} r @param {HppCtx} ctx @param {Period} last */
+function _ytdHaveHtml(r, ctx, last) {
+  const y = r.ty.label, from = r.ytd.early ? null : r.ytd.upTo;
+  const src = from ? `, from your <strong>${fdLong(from.payday)}</strong> payslip` : ', not yet tied to a payslip';
+  const link = ctx.viewedTy?.label === y
+    ? ' <button type="button" class="bp-ytd-link" data-hpp-ytd="src">From which payslip? ›</button>'
+    : ` <a class="bp-ytd-link" href="./paycalc.html?payday=${formatISO((from ?? last).payday)}#payslipCard">From which payslip? ›</a>`;
+  return `Reads your ${y} Year to Date Taxable Pay, <strong>${fmt(r.ytd.taxable)}</strong>${src}.${link}`;
 }
 
 /** Part 3 for a block: the radios' figures, then the chosen source's act in the wrap under the list.

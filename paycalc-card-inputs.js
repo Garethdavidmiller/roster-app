@@ -6,7 +6,7 @@
  *
  * Owns: the listeners. A back-pay rate, amount source, manual amount, paid-in payslip or tick re-prices the
  * lump (`runCalcBackPay`); an old rate or "Pay rise %" re-derives the new rate first (`applyBpRisePct`). An
- * HPP amount source, typed figure or fill acts on its BLOCK's tax year (`hppBlockYear`), then re-prices; the
+ * HPP amount source, typed figure, fill or rough-source Taxable Pay acts on its BLOCK's tax year (`hppBlockYear`), then re-prices; the
  * lead year's confirmed premium commits on `change` (leaving the field), NEVER on `input`.
  * Does NOT own: what any of them does — the back-pay card's state and pricing (paycalc-backpay.js), the
  * premium's figures, blocks and storage (paycalc-hpp.js, paycalc-hpp-card.js, paycalc-hpp-confirm.js) — nor the cards' collapse, the page's
@@ -23,6 +23,12 @@ import { runFillForYear } from './paycalc-year-card.js';
 import { applyBpMode, runCalcBackPay, applyBpRisePct } from './paycalc-backpay.js';
 import { wireBpYtdLink } from './paycalc-backpay-ledger.js';
 import { toggleBpBreakdown } from './paycalc-disclosures.js';
+import { commitYtdPayInPlace } from './paycalc-ytd-in-place.js';
+import { setStatus } from './status-text.js';
+import { updateYtdForTaxYear } from './paycalc-settings.js';
+import { refreshYtdSrc } from './paycalc-ytd-card.js';
+import { viewedPeriod } from './paycalc-periods.js';
+import { taxYearForPeriod } from './paycalc-calc.js';
 
 /** The back-pay card's inputs, its breakdown, its paid-in payslip and its opt-in tick. */
 export function wireBackPayInputs() {
@@ -59,6 +65,7 @@ export function wireHppInputs({ calculate }) {
         document.getElementById(ids.exactInput)?.addEventListener('input', () => { save(); calculate(); });
         const fill = /** @type {HTMLButtonElement|null} */ (document.getElementById(ids.fillBtn));
         fill?.addEventListener('click', () => _fillBlock(block, fill, calculate));
+        document.getElementById(ids.ytdInput)?.addEventListener('change', () => _commitYtdInPlace(block, calculate));
     }
     document.getElementById('hppNextToggle')?.addEventListener('click', toggleHppNext);
 
@@ -90,4 +97,39 @@ function _fillBlock(block, button, calculate) {
     runFillForYear({ ty, button, onReceipt: land,
         onError: (lines) => { land(lines); calculate(); toReceipt(); },
         afterRefresh: toReceipt });
+}
+
+/** What the rough source's box says when its figure was not saved. */
+const YTD_IN_PLACE_WARN = /** @type {const} */ ({
+    invalid: '⚠ Type the Taxable Pay in pounds, for example 28,512.40.',
+    'not-kept': '⚠ Not saved — this device didn’t keep it. Try again.',
+    unread: '⚠ Not saved — your Year to Date figures couldn’t be read. Try again.',
+});
+
+/**
+ * The rough source's box (owner's call 8): its block year's Taxable Pay, into that year's EMPTY Year to Date pair
+ * only, stamped to the year's last payslip (paycalc-ytd-in-place.js). It commits on `change` — leaving the box, or
+ * Enter — NEVER on `input`: after one keystroke the pair is no longer empty, so the rest of the figure would be
+ * refused. Once written, the box gives way to what the pair holds, and focus follows to that line when it was in
+ * the box (or nowhere), so a screen reader hears what was kept.
+ * @param {'lead'|'next'} block @param {() => void} calculate
+ */
+function _commitYtdInPlace(block, calculate) {
+    const ids = HPP_BLOCKS[block], ty = hppBlockYear(block);
+    const box = /** @type {HTMLInputElement|null} */ (document.getElementById(ids.ytdInput));
+    const warn = document.getElementById(ids.ytdWarn);
+    if (!ty || !box) return;
+    const res = box.value.trim() === '' ? null : commitYtdPayInPlace(ty, box.value);
+    const line = res && res !== 'written' && res !== 'not-empty' ? YTD_IN_PLACE_WARN[res] : '';
+    if (warn) { setStatus(warn, line); warn.classList.toggle('show', !!line); }
+    if (res === 'invalid') box.setAttribute('aria-invalid', 'true'); else box.removeAttribute('aria-invalid');
+    if (res === 'not-empty') calculate();   // filled meanwhile (another tab): the wrap then shows what is there
+    if (res !== 'written') return;
+    const focusFree = [box, document.body, null].includes(/** @type {HTMLElement|null} */ (document.activeElement));
+    box.value = '';
+    // THE YEAR ON SCREEN: its Year to Date card's boxes and picker are loaded only as a payslip opens, so they are
+    // brought up to the pair just written — left blank, the next Settings save would write that blank over it.
+    if (taxYearForPeriod(viewedPeriod())?.label === ty.label && updateYtdForTaxYear(ty)) refreshYtdSrc(ty);
+    calculate();   // the year's figure, its tile and this block's wrap read the pair just written
+    if (focusFree) document.getElementById(ids.ytdNeeds)?.focus();
 }

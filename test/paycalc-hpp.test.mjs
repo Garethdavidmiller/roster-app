@@ -174,7 +174,7 @@ const { hppFromYtdTaxable, knownYtdLumps, calcHPP, restoreHppState, saveHppState
 const { commitHppActual, hppDifference } = await import('../paycalc-hpp-confirm.js');
 const { HPP_BLOCKS } = await import('../paycalc-hpp-card.js');
 const { setUnread } = await import('../paycalc-store.js');
-const { periodKey, hppEstKey, hppActualKey, hppIncKey, hppModeKey, ytdPayKey, ytdSrcKey } = await import('../paycalc-migrations.js');
+const { periodKey, hppEstKey, hppActualKey, hppIncKey, hppModeKey, ytdPayKey, ytdTaxKey, ytdSrcKey } = await import('../paycalc-migrations.js');
 const { getPeriods, CONFIG: PERIOD_CONFIG } = _realPeriods;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -792,15 +792,32 @@ describe('one figure per tax year, from storage, and one year per block (Release
         assert.equal(premiumStillToEstimate(TY25), 'open', 'the January notice still has something to ask');
     });
 
-    test('a rough estimate with no Taxable Pay yet: none, and the wrap names the payslip to copy it from', (t) => {
+    test('a rough estimate with an EMPTY Year to Date pair: none, and the year\'s Taxable Pay is asked for in place (call 8)', (t) => {
         saveHours(45, { sunH: 10, sunM: 0 });
         _ls.set(hppModeKey(TY25), JSON.stringify({ mode: 'ytd', exact: '' }));
         paintAt(t, NOV17, 58);
         assert.equal(_els.hppAmount.textContent, 'Not estimated yet');
         assert.equal(_els.hppYtdWrap.hidden, false);
+        assert.equal(_els.hppYtdField.hidden, false, 'the box shows for an empty pair');
+        assert.equal(_els.hppYtdPayLabel.textContent, 'Taxable Pay — Year to Date, on your 13 March 2026 payslip');
+        assert.match(_els.hppYtdNeeds.textContent, /^It’s in the Year to Date box at the bottom left of that payslip, the last of 2025\/26, so it covers the whole year\./);
+        assert.equal(_ls.get(hppEstKey(TY25)), undefined);
+    });
+
+    test('a pair with anything in it is never asked for again: Tax Paid alone names the payslip; Taxable Pay is shown with "From which payslip?"', (t) => {
+        saveHours(45, { sunH: 10, sunM: 0 });
+        _ls.set(hppModeKey(TY25), JSON.stringify({ mode: 'ytd', exact: '' }));
+        _ls.set(ytdTaxKey(TY25), '3100.00');
+        paintAt(t, NOV17, 58);
+        assert.equal(_els.hppYtdField.hidden, true, 'no box over a pair holding Tax Paid');
         assert.match(_els.hppYtdNeeds.textContent, /^Needs the Taxable Pay from your 13 March 2026 payslip — its Year to Date box covers the whole of 2025\/26\./);
         assert.match(_els.hppYtdNeeds.innerHTML, /href="\.\/paycalc\.html\?payday=2026-03-13#payslipCard"/);
-        assert.equal(_ls.get(hppEstKey(TY25)), undefined);
+        t.mock.timers.reset();
+        _ls.set(ytdPayKey(TY25), '28512.40'); _ls.set(ytdSrcKey(TY25), String(P(48).num));   // copied from 13 Feb
+        paintAt(t, NOV17, 58);
+        assert.equal(_els.hppYtdField.hidden, true, 'no box over a pair holding Taxable Pay');
+        assert.match(_els.hppYtdNeeds.textContent, /^Reads your 2025\/26 Year to Date Taxable Pay, £28,512\.40, from your 13 February 2026 payslip\. From which payslip\? ›$/);
+        assert.match(_els.hppYtdNeeds.innerHTML, /<a class="bp-ytd-link" href="\.\/paycalc\.html\?payday=2026-02-13#payslipCard">From which payslip\? ›<\/a>/);
     });
 
     test('the rough route reads the YEAR\'S OWN Taxable Pay — never the box on screen, which is the viewed year\'s', (t) => {
