@@ -2671,7 +2671,22 @@ test('satin pages: the Link Designer\'s stuck bar keeps to two rows and its figu
     // Nothing is lost: the live region still holds every word, and the generator shows the same report in full.
     const full = await status.textContent();
     await expect(page.locator('#genStatus')).toHaveText(full ?? '');
-    expect(await status.evaluate(s => s.scrollHeight > s.clientHeight), 'the bar draws two lines of a long report').toBe(true);
+    // Two lines DRAWN of a report LONGER than two: measured against an unclamped copy at the same width, not as
+    // scrollHeight > clientHeight — WebKit's own line-clamp (Playwright 1.66's build, 19 Dec 2026) stops laying out
+    // the lines it hides, so the overflow that measure relied on is no longer there to see.
+    const clip = await status.evaluate(s => {
+        const cs = getComputedStyle(s);
+        const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2;
+        const copy = /** @type {HTMLElement} */ (s.cloneNode(true));
+        copy.removeAttribute('id');
+        copy.style.cssText = `display:block;-webkit-line-clamp:none;line-clamp:none;overflow:visible;position:absolute;visibility:hidden;width:${s.clientWidth}px`;
+        s.parentElement?.appendChild(copy);
+        const unclamped = copy.getBoundingClientRect().height;
+        copy.remove();
+        return { drawn: s.getBoundingClientRect().height, unclamped, lh };
+    });
+    expect(clip.drawn, 'the bar draws two lines of the report').toBeLessThanOrEqual(clip.lh * 2.5);
+    expect(clip.unclamped, 'the report it clips is longer than two lines').toBeGreaterThan(clip.drawn + clip.lh / 2);
 });
 
 // EVERY POP-UP, NOT ONLY THE ONES A TEST REACHES (owner, 9 Dec 2026: "do an audit of any page, screen, state or button
