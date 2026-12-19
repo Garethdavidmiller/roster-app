@@ -7,12 +7,11 @@
 The page was paused from 1 November 2026 and archived on 4 December 2026 (v28.16). Everything below is the
 design as it stood, kept so the feature can come back.
 
-**What is still running.** One scheduled Cloud Function, `purgeExpiredOvertimeWindows`
-(`functions/overtime-purge.js`, moved verbatim from the endpoints file), so the answers the beta stored still
-delete themselves 91 days after their week's Saturday ([Retention](#retention)). The last should go by about
-mid-March 2027; then the purge, its export in `functions/index.js` and its test go too
-(`docs/MAINTENANCE_CALENDAR.md`). No Firestore rule matches `overtimeWindows` any more, so no client can read
-or write it, the admin and managers included.
+**Nothing is still running.** The scheduled retention purge, `purgeExpiredOvertimeWindows`, outlived the page
+in `functions/overtime-purge.js` until v29.75 (owner, 19 Dec 2026), when it was removed before the last weeks had
+expired. Whatever the beta stored is deleted by a temporary admin button on Operations (`docs/MAINTENANCE_CALENDAR.md`);
+[Retention](#retention) is the design as it ran. Until that button has run, a TEMPORARY rule lets the admin alone read and delete
+`overtimeWindows`; no one can write it.
 
 **The last commit that held it all is `974c517c`** (v28.14). The archive itself is ONE commit on `main` (v28.16,
 squash-merged), and the way back is its reverse — it restores the files, the wiring, the tests and the generated
@@ -23,10 +22,9 @@ copies together, and takes the redirect stub at `overtime.html` back out:
 Where later work has moved the code around it, that conflicts: settle each conflict towards the restored
 feature. Then, in the same change:
 
-- **Delete the purge's interim home.** The revert brings the purge back inside `functions/overtime.js` and
-  `purgeArmedAt` inside `functions/overtime-core.js`, so remove `functions/overtime-purge.js` and its two lines
-  in `functions/index.js`, or the function is defined twice. Move its tests in `test/index-endpoints.test.mjs`
-  ("WHAT AN ARMED RUN DOES") back beside the endpoint suite, or keep them pointing at the restored module.
+- **The purge comes back with it**, inside `functions/overtime.js` (`purgeArmedAt` in
+  `functions/overtime-core.js`). Its wiring tests lived in `test/index-endpoints.test.mjs` until v29.75:
+  `git show <the v29.75 commit>^:test/index-endpoints.test.mjs` ("the retention purge as index.js wires it").
 - **Run the generators**: `npm run generate:copies`, `generate:file-index` and `generate:roster-members`.
 - **Then the whole suite**, the rules emulator (`npm run test:rules`) and the e2e spec, which runs in the
   `chromium-paused` project while the page is switched off (`playwright.config.mjs`), before anything is
@@ -707,8 +705,7 @@ names its home.
    from the data, so they retire THEMSELVES the moment item 1 widens the audience. Nothing here is
    left to do by hand at launch.
 4. ~~**Arm the retention purge**~~ — **nothing to do.** It arms itself on 1 Dec 2026; see
-   *Retention* above. Evidence row `VAL-OT-001` is settled by reading one of the ten dry runs that
-   precede it, which is optional rather than a gate.
+   *Retention* above. (Its evidence row, `VAL-OT-001`, left the register with the purge at v29.75.)
 5. **Re-check the reviewer workspace at scale** — the By-day view renders every participant under
    every date; at ~50 staff that is ~350 rows under the ALL lens. Decide between defaulting the day
    lens to the week's first date and collapsible day sections. (The empty-section invariant stands

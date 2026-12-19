@@ -12,30 +12,24 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { DEVICE_KEYS } from '../paycalc-migrations.js';
-import { MAIN_ADDRESS, MIRROR_CLOSES } from '../mirror-move-words.js';
+import { MAIN_ADDRESS } from '../mirror-move-words.js';
 
 const SOURCE = readFileSync(new URL('../mirror-gate.js', import.meta.url), 'utf8');
 const MIRROR = 'garethdavidmiller.github.io';
-/** A moment before the mirror closes (09:00 on Thursday 17 December 2026, its last day) and the first one after. */
-const BEFORE = new Date(2026, 11, 17, 9, 0).getTime();
-const CLOSED = MIRROR_CLOSES.getTime();
 
 /**
- * Run mirror-gate.js on a fake page.
- * THE CLOCK IS THE CALLER'S (`now`, before the closing by default), so every case holds on any real date: CI runs every
- * day, before and after 18 December 2026. The script's `Date` is a subclass whose `now()` answers it.
+ * Run mirror-gate.js on a fake page. The gate reads no clock (its date test went at v29.75), so no case pins one.
  * @param {{ host?: string, path: string, search?: string, hash?: string, coarse?: boolean, standalone?: boolean,
- *           keys?: string[], storageThrows?: boolean, noMatchMedia?: boolean, now?: number }} o
+ *           keys?: string[], storageThrows?: boolean, noMatchMedia?: boolean }} o
  * @returns {{ replaced: string | null, go: string | null, payShown: boolean, deskShown: boolean, phoneShown: boolean }}
  */
 function run({ host = MIRROR, path, search = '', hash = '', coarse = false, standalone = false, keys = [],
-    storageThrows = false, noMatchMedia = false, now = BEFORE }) {
+    storageThrows = false, noMatchMedia = false }) {
     /** @type {string | null} */ let replaced = null;
     /** @type {string | null} */ let go = null;
     const pay = { hidden: true };
     const desk = { hidden: false };   // the markup's default: the computer's steps
     const phone = { hidden: true };
-    class FakeDate extends Date { static now() { return now; } }
     const location = { hostname: host, pathname: path, search, hash, replace: (/** @type {string} */ u) => { replaced = u; } };
     const storage = storageThrows
         ? { get length() { throw new Error('SecurityError'); }, key: () => { throw new Error('SecurityError'); } }
@@ -52,16 +46,12 @@ function run({ host = MIRROR, path, search = '', hash = '', coarse = false, stan
         getElementById: (/** @type {string} */ id) => id === 'mmGo' ? { setAttribute: (/** @type {string} */ _a, /** @type {string} */ v) => { go = v; } }
             : id === 'mmPay' ? pay : id === 'mmDesk' ? desk : id === 'mmPhone' ? phone : null,
     };
-    vm.runInNewContext(SOURCE, { window: win, document, URLSearchParams, Date: FakeDate });
+    vm.runInNewContext(SOURCE, { window: win, document, URLSearchParams });
     return { replaced, go, payShown: !pay.hidden, deskShown: !desk.hidden, phoneShown: !phone.hidden };
 }
 
-test('its copies are the originals: the main address, the closing moment and the device-only Pay keys', () => {
+test('its copies are the originals: the main address and the device-only Pay keys', () => {
     assert.match(SOURCE, new RegExp(`var MAIN = '${MAIN_ADDRESS.href.replace(/[./]/g, '\\$&')}';`));
-    const closes = /var CLOSES = new Date\((\d+), (\d+), (\d+)\)\.getTime\(\);/.exec(SOURCE);
-    assert.ok(closes, 'mirror-gate.js declares CLOSES as a local date');
-    assert.equal(new Date(+closes[1], +closes[2], +closes[3]).getTime(), MIRROR_CLOSES.getTime(), 'mirror-move-words.js → MIRROR_CLOSES');
-    assert.equal(MIRROR_CLOSES.getTime(), new Date(2026, 11, 18).getTime(), 'local midnight starting Friday 18 December 2026 (owner: "close 17 Dec")');
     const copy = SOURCE.match(/var DEVICE_KEYS = \[([^\]]*)\]/);
     assert.ok(copy, 'mirror-gate.js declares DEVICE_KEYS');
     const listed = [...copy[1].matchAll(/'([^']+)'/g)].map(m => m[1]).sort();
@@ -81,34 +71,25 @@ test('its standalone read is display-mode.js\'s: the media query, then iOS\'s ow
     assert.match(SOURCE, /matchMedia\('\(display-mode: standalone\)'\)\.matches\)\s*\|\| \/\*\* @type \{\{ standalone\?: boolean \}\} \*\/ \(\/\*\* @type \{unknown\} \*\/ \(window\.navigator\)\)\.standalone === true/);
 });
 
-test('BEFORE the closing, a phone, a tablet, the installed app and the main address keep the app', () => {
-    assert.equal(run({ path: '/roster-app/settings.html', coarse: true }).replaced, null, 'a phone or tablet');
-    assert.equal(run({ path: '/roster-app/settings.html', standalone: true }).replaced, null, 'the home-screen app');
-    assert.equal(run({ host: 'myb-roster.web.app', path: '/settings.html' }).replaced, null, 'the main address');
-    assert.equal(run({ host: 'localhost', path: '/settings.html' }).replaced, null);
-    assert.equal(run({ path: '/roster-app/settings.html', noMatchMedia: true }).replaced, null, 'pointer unknown: kept as a phone');
-    assert.equal(run({ path: '/roster-app/', coarse: true, now: CLOSED - 1 }).replaced, null, 'the last millisecond of Thursday 17 December');
+test('every device at the mirror is sent to moved.html, whatever its clock reads — never the main address', () => {
+    assert.equal(run({ path: '/roster-app/settings.html', coarse: true }).replaced, './moved.html?p=settings.html', 'a phone or tablet');
+    assert.equal(run({ path: '/roster-app/', standalone: true, coarse: true }).replaced, './moved.html?p=', 'the home-screen app');
+    assert.equal(run({ path: '/roster-app/index.html', standalone: true }).replaced, './moved.html?p=', 'the installed app on a computer');
+    assert.equal(run({ path: '/roster-app/settings.html', noMatchMedia: true }).replaced, './moved.html?p=settings.html', 'pointer unknown');
+    assert.equal(run({ path: '/roster-app/settings.html' }).replaced, './moved.html?p=settings.html', 'a computer');
+    assert.equal(run({ host: 'myb-roster.web.app', path: '/settings.html', coarse: true }).replaced, null, 'the main address');
+    assert.equal(run({ host: 'localhost', path: '/settings.html', coarse: true }).replaced, null);
+    // A device whose clock is wrong (before the closing) is sent too: the gate asks the address, never the date.
+    assert.doesNotMatch(SOURCE.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''), /\bDate\b/, 'mirror-gate.js reads no clock');
 });
 
-test('FROM the closing (local midnight starting Friday 18 December 2026) every device at the mirror is sent to moved.html — never the main address', () => {
-    for (const now of [CLOSED, CLOSED + 86_400_000, new Date(2027, 5, 1).getTime()]) {
-        assert.equal(run({ path: '/roster-app/settings.html', coarse: true, now }).replaced, './moved.html?p=settings.html', 'a phone or tablet');
-        assert.equal(run({ path: '/roster-app/', standalone: true, coarse: true, now }).replaced, './moved.html?p=', 'the home-screen app');
-        assert.equal(run({ path: '/roster-app/index.html', standalone: true, now }).replaced, './moved.html?p=', 'the installed app on a computer');
-        assert.equal(run({ path: '/roster-app/settings.html', noMatchMedia: true, now }).replaced, './moved.html?p=settings.html', 'pointer unknown');
-        assert.equal(run({ path: '/roster-app/settings.html', now }).replaced, './moved.html?p=settings.html', 'a computer, as before');
-        assert.equal(run({ host: 'myb-roster.web.app', path: '/settings.html', coarse: true, now }).replaced, null, 'the main address');
-        assert.equal(run({ host: 'localhost', path: '/settings.html', coarse: true, now }).replaced, null);
-    }
-});
-
-test('after the closing a phone holding Pay figures still has the one way through, and moved.html offers it', () => {
+test('a phone holding Pay figures still has the one way through, and moved.html offers it', () => {
     const figures = ['myb_pc_hours_2026-12-11'];
-    assert.equal(run({ path: '/roster-app/paycalc.html', search: '?keep=pay', keys: figures, coarse: true, now: CLOSED }).replaced, null);
-    assert.equal(run({ path: '/roster-app/paycalc.html', search: '?keep=pay', keys: figures, standalone: true, coarse: true, now: CLOSED }).replaced, null, 'the installed app');
-    assert.notEqual(run({ path: '/roster-app/paycalc.html', search: '?keep=pay', coarse: true, now: CLOSED }).replaced, null, 'not without figures');
-    const moved = run({ path: '/roster-app/moved.html', search: '?p=paycalc.html', keys: figures, coarse: true, now: CLOSED });
-    assert.equal(moved.replaced, null, 'a phone stays on moved.html once the mirror has closed');
+    assert.equal(run({ path: '/roster-app/paycalc.html', search: '?keep=pay', keys: figures, coarse: true }).replaced, null);
+    assert.equal(run({ path: '/roster-app/paycalc.html', search: '?keep=pay', keys: figures, standalone: true, coarse: true }).replaced, null, 'the installed app');
+    assert.notEqual(run({ path: '/roster-app/paycalc.html', search: '?keep=pay', coarse: true }).replaced, null, 'not without figures');
+    const moved = run({ path: '/roster-app/moved.html', search: '?p=paycalc.html', keys: figures, coarse: true });
+    assert.equal(moved.replaced, null, 'a phone stays on moved.html');
     assert.equal(moved.payShown, true);
     assert.equal(moved.go, 'https://myb-roster.web.app/paycalc.html');
 });
@@ -118,7 +99,7 @@ test('moved.html shows a computer the bookmark steps, and a phone, a tablet or t
     assert.deepEqual([deskSees.deskShown, deskSees.phoneShown], [true, false], 'a computer');
     for (const [what, o] of /** @type {const} */ ([['a phone', { coarse: true }], ['the installed app', { standalone: true, coarse: true }],
         ['the installed app on a computer', { standalone: true }], ['pointer unknown', { noMatchMedia: true }]])) {
-        const r = run({ path: '/roster-app/moved.html', now: CLOSED, ...o });
+        const r = run({ path: '/roster-app/moved.html', ...o });
         assert.equal(r.replaced, null, `${what}: stays`);
         assert.deepEqual([r.deskShown, r.phoneShown], [false, true], what);
     }
@@ -166,8 +147,8 @@ test('only a plain file name is carried: nothing in the address steers the butto
 
 test('moved.html sends anyone it is not for back to the page they asked for, at the address they are on', () => {
     assert.equal(run({ host: 'myb-roster.web.app', path: '/moved.html', search: '?p=settings.html&h=x' }).replaced, './settings.html#x');
-    assert.equal(run({ path: '/roster-app/moved.html', search: '?p=paycalc.html&q=a%3D1', coarse: true }).replaced, './paycalc.html?a=1', 'a phone before the closing');
-    assert.equal(run({ path: '/roster-app/moved.html', standalone: true }).replaced, './');
+    assert.equal(run({ host: 'localhost', path: '/moved.html', search: '?p=paycalc.html&q=a%3D1', coarse: true }).replaced, './paycalc.html?a=1');
+    assert.equal(run({ host: 'myb-roster.web.app', path: '/moved.html', standalone: true }).replaced, './', 'the installed app at the main address');
 });
 
 test('every page the app serves loads the gate in its head, before any stylesheet or module', async () => {

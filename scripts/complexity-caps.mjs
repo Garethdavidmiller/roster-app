@@ -61,7 +61,7 @@ export const CAPS = {
     'link-designer-import.js':           36,
     'links-selector-render.js':          39,
     'login-overlay.js':                  40,
-    'mirror-gate.js':                    36,
+    'mirror-gate.js':                    34,
     'nav-panel.js':                      38,
     'operations-account-setup.js':       38,
     'operations-al-sheet.js':            36,

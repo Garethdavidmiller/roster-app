@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * mirror-gate.js — CLASSIC (non-module) script: at the GitHub Pages mirror the app does not open — on a COMPUTER since
- * 11 December 2026, and on EVERY device from local midnight starting Friday 18 December 2026 (`CLOSES`). The page is
+ * mirror-gate.js — CLASSIC (non-module) script: at the GitHub Pages mirror the app does not open — on a computer since
+ * 11 December 2026, and on EVERY device since Friday 18 December 2026. The page is
  * replaced by `moved.html`, a page in the new design (Satin) saying the app has moved, linking to the same page at
  * myb-roster.web.app, with the steps for the device it is on (owner, 11 Dec 2026: "Can we block access to the github
  * pages version of the app on desktop with a highly designed satin message saying that the site has moved and to update
@@ -15,15 +15,14 @@
  *
  * ── WHO IS SENT AWAY ───────────────────────────────────────────────────────────────────────────────────────────
  *
- * Until `CLOSES`, a computer only: the mirror's address, not the home-screen app, and a FINE primary pointer — the
- * same test the retired line used. A phone or a tablet at the mirror opens the app until then: about half of staff
- * still used it there, many installed, and their move is the Calendar's closing notice's to ask for (16–17 December).
- * An iPad with a keyboard keeps a coarse primary pointer, so it counts as a tablet.
+ * Every device at the mirror: computers, phones, tablets and the installed app. Until 18 December a phone or a tablet
+ * there still opened the app (a computer only was sent away, from 11 December); that date test went at v29.75, once no
+ * clock could still read before it that mattered. The installed app reaches `moved.html` from its own cache — the
+ * service worker precaches it, and a navigation is matched with its query ignored — so it shows offline too.
  *
- * From `CLOSES` (mirror-move-words.js → MIRROR_CLOSES, copied below and held equal by mirror-gate.test.mjs), every
- * device at the mirror: phones, tablets and the installed app too. The installed app reaches `moved.html` from its
- * own cache — the service worker precaches it, and a navigation is matched with its query ignored — so it shows offline
- * too. The page shows a computer the bookmark steps and anything else the phone steps (`fill`, below).
+ * The page shows a computer the bookmark steps and anything else the phone steps (`fill`, below). A computer is the
+ * mirror's address in a browser tab, not the home-screen app, with a FINE primary pointer. An iPad with a keyboard
+ * keeps a coarse primary pointer, so it counts as a tablet.
  *
  * ── WHY A PAGE OF ITS OWN, NOT THE MESSAGE DRAWN HERE ──────────────────────────────────────────────────────────
  *
@@ -55,9 +54,6 @@
     // Where the app lives now — mirror-move-words.js → MAIN_ADDRESS (a classic script cannot import it; the test holds
     // the two equal).
     var MAIN = 'https://myb-roster.web.app/';
-    // mirror-move-words.js → MIRROR_CLOSES: local midnight starting Friday 18 December 2026, from which no device here
-    // opens the app.
-    var CLOSES = new Date(2026, 11, 18).getTime();
     // paycalc-migrations.js → DEVICE_KEYS: the device's own flags, which are not a member's figures.
     var DEVICE_KEYS = ['myb_pc_cea_migrated', 'myb_pc_pension_v882_migrated', 'myb_pc_ytd_notice_2_shown',
         'myb_pc_hpp_notice_2526_shown', 'myb_pc_ns_migrated', 'myb_pc_ns_claim', 'myb_pc_pay_welcome_shown',
@@ -68,14 +64,14 @@
     var onMoved = file === 'moved.html';
 
     var standalone = false;
-    var coarse = true;   // unknown: treat as a phone — it keeps the app until CLOSES, and is shown the phone steps after
+    var coarse = true;   // unknown: treat as a phone, and show it the phone steps
     try {
         standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
             || /** @type {{ standalone?: boolean }} */ (/** @type {unknown} */ (window.navigator)).standalone === true;
         if (window.matchMedia) coarse = window.matchMedia('(pointer: coarse)').matches;
     } catch (_e) { /* keep the defaults */ }
     var computer = !standalone && !coarse;
-    var due = /github\.io$/i.test(loc.hostname) && (Date.now() >= CLOSES || computer);
+    var due = /github\.io$/i.test(loc.hostname);
 
     var payHere = false;
     try {
@@ -99,8 +95,8 @@
         return;
     }
 
-    // THE MOVED PAGE. Not due (the main address; before CLOSES, a phone or the installed app): this page is not for
-    // them — back to the page they asked for, at this address.
+    // THE MOVED PAGE. Not due (the main address, or anywhere but the mirror): this page is not for them — back to the
+    // page they asked for, at this address.
     var params;
     try { params = new URLSearchParams(loc.search); } catch (_e) { params = null; }
     var page = plainPage(String((params && params.get('p')) || '').toLowerCase());

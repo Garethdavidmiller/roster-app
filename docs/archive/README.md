@@ -8,8 +8,8 @@ DATA_MODEL and MAINTENANCE_CALENDAR were deleted; their last text is `git show 7
 
 A file stays here only while something live still reads it:
 
-- **`OVERTIME_AVAILABILITY.md`** — the archived Overtime page's design and the way back; cited by the
-  purge (`functions/overtime-purge.js`), `firestore.rules` and `overtime.html`.
+- **`OVERTIME_AVAILABILITY.md`** — the archived Overtime page's design and the way back; cited by
+  `firestore.rules`, `overtime.html` and the deletion in `MAINTENANCE_CALENDAR.md`.
 - **`LINK_DESIGNER_REFERENCE.md`** — the paused Link Designer's full reference; `.claude/rules/link-designer.md`
   sends an editor to it, and `docs/LINK_DESIGNER_REFERENCE.md` says how it comes back.
 - **`LATENCY.md`** — the readings and the decision rule behind `docs/LATENCY.md`, which still has one reading to take.

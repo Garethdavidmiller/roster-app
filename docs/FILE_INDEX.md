@@ -57,7 +57,7 @@ stale export line. A task that needs a file nobody would guess gets a line in th
 | The Calendar's menu — built for the saved session, and rebuilt in place for whoever signs in | `calendar-drawer.js` |
 | The notification prompt strip (never on the GitHub Pages mirror) and silent renewal on the Calendar | `calendar-notif-prompt.js` |
 | The install strip on the Calendar, and the route the install notice asks of it | `install-prompt.js` |
-| The Pages mirror sending a computer, and from 18 Dec 2026 every device, to “We’ve moved” instead of the app — the gate, the page, its look / the main address and the closing moment | `mirror-gate.js` · `moved.html` · `mirror-moved.css` / `mirror-move-words.js` — tested by `mirror-gate.test.mjs` and `e2e/mirror-gate.spec.js` |
+| The Pages mirror sending every device to “We’ve moved” instead of the app — the gate, the page, its look / the main address | `mirror-gate.js` · `moved.html` · `mirror-moved.css` / `mirror-move-words.js` — tested by `mirror-gate.test.mjs` and `e2e/mirror-gate.spec.js` |
 | Daily Huddle viewer — the `#huddle` hash, the subscription, the two render paths, the per-table scroll boxes (wrapTables) | `calendar-huddle-viewer.js` |
 | Which Huddle cells are physically in column 1 (`firstColumnMask`), for the sticky job column | `huddle-table-grid.js` |
 | Circular/Newsletter in-app viewer (#circular/#newsletter notification deep link) | `calendar-doc-viewer.js` |
@@ -225,8 +225,8 @@ roster-app/
 ├── guide-index.js          ← GENERATED cross-guide search index — do NOT hand-edit; `npm run generate:guide-index` with any guide-content change. Pinned by guide-index-parity.test.mjs
 ├── nav-guide-search.js     ← the drawer's guide search box, lazy-loaded with the index on first focus
 ├── install-prompt.js ← the one-off "add to home screen" strip on the Calendar, plus `installRoute`; never shown with the notification prompt. Its header. See also install-route.test.mjs.
-├── mirror-move-words.js ← the main address (`MAIN_ADDRESS`) and when the mirror closes (`MIRROR_CLOSES`, 18 Dec 2026), each held equal to mirror-gate.js's copy by mirror-gate.test.mjs; no imports
-├── mirror-gate.js ← CLASSIC script: at the GitHub Pages mirror a computer, and from 18 Dec 2026 every device, is sent to moved.html, which it then fills. Tested by mirror-gate.test.mjs
+├── mirror-move-words.js ← the main address (`MAIN_ADDRESS`), held equal to mirror-gate.js's copy by mirror-gate.test.mjs; no imports
+├── mirror-gate.js ← CLASSIC script: at the GitHub Pages mirror every device is sent to moved.html, which it then fills. Tested by mirror-gate.test.mjs
 ├── calendar-notif-prompt.js ← the Calendar's one-off notification prompt and the silent subscription renewal; for a member signed in by name only. Its header. Tested by calendar-notif-prompt.test.mjs
 ├── calendar-doc-access.js ← whether this Calendar may read the DOCUMENTS (Huddle, Circular, Newsletter): the gate their viewers and drawer links consult, read from `calendar-access-state.js`. Its header. Tested by calendar-doc-access.test.mjs
 ├── calendar-access-state.js ← whether Calendar access is HELD right now — the one copy, with one write, read by both the roster gate and the document gate. Its header. Tested by calendar-access-state.test.mjs
@@ -1135,7 +1135,6 @@ roster-app/
     ├── doc-url-core.js            ← who may be handed a document URL, for which document and for how long — a door that MIRRORS firestore.rules, taking a KIND, never a path. Design: AUTH_AND_SESSIONS.md → "The document files (E6)"
     ├── doc-link-rotation.js       ← a new key for the permanent link of every stored document file, so old copies stop opening it (ARCHITECTURE.md EXC-007). Its header. See also doc-link-rotation.test.mjs.
     ├── london-clock.js            ← an ISO date and the instant it names in London. **Requires nothing**. Tested by london-clock.test.mjs
-    ├── overtime-purge.js          ← the one part of the archived Overtime Availability page still deployed (archived 4 December 2026): the retention purge of `overtimeWindows`, removed once the last stored week has gone, about mid-March 2027. Tested by index-endpoints.test.mjs
     ├── roster-members.json       ← generated from roster-data.js — do NOT hand-edit; `npm run generate:roster-members`. The server-owned name and role lists. CI-locked by sw-asset-check.test.mjs
     └── package.json
 ```
@@ -1337,7 +1336,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `login-overlay.js` — `runNamedSignIn` · `isAboutLinkAllowed` · `resetRequestFailureLine` · `signInDeps` · `dismissLoginOverlay` · `initLoginOverlay`
 - `ls.js` — `lsGet` · `lsSet` · `lsDel` · `lsSetVerified` · `lsMove` · `lsDelVerified` · `lsGetChecked` · `lsSetBothVerified` · `lsAvailable` · `lsKeys` · `lsKeysChecked` · `requestPersistentStorage`
 - `mirror-gate.js` — none
-- `mirror-move-words.js` — `MAIN_ADDRESS` · `MIRROR_CLOSES`
+- `mirror-move-words.js` — `MAIN_ADDRESS`
 - `nav-bell.js` — `wireNavBell`
 - `nav-destinations.js` — `NAV_PAGES` · `pageName` · `NAV_INFORMATION` · `NAV_GUIDES` · `SECTION_MODS` · `PILL_GATES` · `visiblePills`
 - `nav-drawer-lightboxes.js` — `FOCUS_DELAY_MS` · `createDrawerLightboxes`
@@ -1527,10 +1526,9 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/error-log-notify.js` — `notifyAdminOfErrorLog`
 - `functions/huddle-ingest.js` — `buildIngestHuddle`
 - `functions/huddle-retention.js` — `pruneOldHuddles` · `sweepHuddleOrphans` · `huddleCutoffISO` · `HUDDLE_ORPHAN_MIN_AGE_MS`
-- `functions/index.js` — `parseRosterPDF` · and every endpoint `buildDocumentEndpoints`, `buildAuthEndpoints`, `buildOvertimePurge` returns
+- `functions/index.js` — `parseRosterPDF` · and every endpoint `buildDocumentEndpoints`, `buildAuthEndpoints` returns
 - `functions/london-clock.js` — `londonOffsetMinutes` · `londonTimestamp` · `londonIsoDate` · `isValidIsoDate` · `isoDayOfWeek` · `addDays`
 - `functions/member-identity.js` — `memberNameFromClaims` · `mustReclaim` · `claimedByAnotherMember` · `unlinkOtherProviders`
-- `functions/overtime-purge.js` — `buildOvertimePurge` · `purgeArmedAt` · `PURGE_ARMS_AT`
 - `functions/pay-reminder.js` — `PAY_REMINDER_GRADES` · `sendPayReminder`
 - `functions/push-guards.js` — `shouldDeleteSubscription` · `isAllowedPushEndpoint`
 - `functions/push-notices.js` — `NOTIFICATION_FEATURES` · `PASSWORD_RESET_BODY` · `buildPushPayload`

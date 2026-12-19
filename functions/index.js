@@ -8,7 +8,7 @@
  * roster-prompt-parity.test.mjs reads the PDF-path prompt from roster-prompt.js, and this file only to prove
  * it holds no second copy. Contract: .claude/rules/roster-import.md.
  *
- * Every other endpoint comes from a domain builder (documents.js, auth-endpoints.js, overtime-purge.js) given the
+ * Every other endpoint comes from a domain builder (documents.js, auth-endpoints.js) given the
  * shared infrastructure here, so no domain owns a second copy of a guarded literal.
  *
  * Secrets (Secret Manager): HUDDLE_SECRET, ANTHROPIC_API_KEY, VAPID_PRIVATE_KEY. Deploy: push to main; GitHub
@@ -41,7 +41,6 @@ const { requireAdmin, headerText, readRawBody: readCappedBody } = require('./req
 const { londonIsoDate }          = require('./london-clock');
 const { buildDocumentEndpoints } = require('./documents');
 const { buildAuthEndpoints }     = require('./auth-endpoints');
-const { buildOvertimePurge, purgeArmedAt } = require('./overtime-purge');   // all that is left of Overtime
 const { fieldsOf } = require('./caught');
 const { REGION } = require('./region');
 const rosterMembers = require('./roster-members.json');
@@ -526,10 +525,4 @@ Object.assign(exports, buildAuthEndpoints({
     VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, STAFF_SITE_URL, ADMIN_FUNCTION_ORIGINS,
 }));
 
-
-// ── Overtime Availability: ARCHIVED (owner, 4 Dec 2026) ── Only the retention purge is left
-// (./overtime-purge.js, which says why and until when), so the beta's stored answers still delete themselves
-// 91 days after their week. It ARMED ITSELF on 1 December 2026 (`purgeArmedAt`), asked on every run: a warm
-// instance outlives the date. The page, endpoints and creator: docs/archive/OVERTIME_AVAILABILITY.md.
-Object.assign(exports, buildOvertimePurge({ purgeArmed: purgeArmedAt }));
 
