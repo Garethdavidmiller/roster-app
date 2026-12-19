@@ -171,6 +171,7 @@
   <link rel="modulepreload" href="./paycalc-year-card.js">
   <link rel="modulepreload" href="./paycalc-year-summary.js">
   <link rel="modulepreload" href="./paycalc-ytd-card.js">
+  <link rel="modulepreload" href="./paycalc-ytd-in-place.js">
   <link rel="modulepreload" href="./paycalc-ytd-payoff.js">
   <link rel="modulepreload" href="./perf-reporter.js">
   <link rel="modulepreload" href="./perf-stats.js">
@@ -1005,7 +1006,18 @@
         <div class="field-hint">Fills what your calendar records: rostered Saturdays, Sundays, bank holidays, Boxing Day, Rest Day Working, and overtime where a shift change shows the longer hours. Add any other overtime yourself.</div>
       </div>
       <div class="yearso-receipt hpp-receipt" id="hppFillReceipt" role="status" tabindex="-1" hidden></div>
-      <div class="field-hint hpp-act" id="hppYtdWrap" hidden><span id="hppYtdNeeds"></span></div>
+      <div class="hpp-act" id="hppYtdWrap" hidden>
+        <!-- An EMPTY Year to Date pair only: the year's Taxable Pay typed in place, stamped to its last payslip (call 8, paycalc-ytd-in-place.js). -->
+        <div class="field hpp-ytd-field" id="hppYtdField" hidden>
+          <label for="hppYtdPayIn" id="hppYtdPayLabel">Taxable Pay — Year to Date</label>
+          <div class="pfx">
+            <span class="pfx-sym">£</span>
+            <input type="text" id="hppYtdPayIn" placeholder="e.g. 28,000.00" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-describedby="hppYtdNeeds hppYtdPayWarn">
+          </div>
+          <div class="val-warn" id="hppYtdPayWarn" role="status"></div>
+        </div>
+        <div class="field-hint hpp-ytd-needs" id="hppYtdNeeds" tabindex="-1"></div>
+      </div>
       <div class="field hpp-act" id="hppExactWrap" hidden>
         <label for="hppExactAmt" id="hppExactLabel">Holiday Pay Premium figure</label>
         <div class="pfx">
@@ -1063,7 +1075,18 @@
         <div class="field-hint">Fills what your calendar records: rostered Saturdays, Sundays, bank holidays, Boxing Day, Rest Day Working, and overtime where a shift change shows the longer hours. Add any other overtime yourself.</div>
       </div>
       <div class="yearso-receipt hpp-receipt" id="hppNextFillReceipt" role="status" tabindex="-1" hidden></div>
-      <div class="field-hint hpp-act" id="hppNextYtdWrap" hidden><span id="hppNextYtdNeeds"></span></div>
+      <div class="hpp-act" id="hppNextYtdWrap" hidden>
+        <!-- An EMPTY Year to Date pair only: the year's Taxable Pay typed in place, stamped to its last payslip (call 8, paycalc-ytd-in-place.js). -->
+        <div class="field hpp-ytd-field" id="hppNextYtdField" hidden>
+          <label for="hppNextYtdPayIn" id="hppNextYtdPayLabel">Taxable Pay — Year to Date</label>
+          <div class="pfx">
+            <span class="pfx-sym">£</span>
+            <input type="text" id="hppNextYtdPayIn" placeholder="e.g. 28,000.00" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-describedby="hppNextYtdNeeds hppNextYtdPayWarn">
+          </div>
+          <div class="val-warn" id="hppNextYtdPayWarn" role="status"></div>
+        </div>
+        <div class="field-hint hpp-ytd-needs" id="hppNextYtdNeeds" tabindex="-1"></div>
+      </div>
       <div class="field hpp-act" id="hppNextExactWrap" hidden>
         <label for="hppNextExactAmt" id="hppNextExactLabel">Holiday Pay Premium figure</label>
         <div class="pfx">

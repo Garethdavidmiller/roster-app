@@ -160,6 +160,8 @@ const CARDS = /** @type {const} */ ({
     hpp: ['hppCard', 'hppCardBody', 'hppCardToggle', 'hppWhen'],
     bp: ['backPayCard', 'backPayBody', 'backPayCardToggle', 'bpAwardScope'],
     ytd: ['payslipCard', 'payslipCardBody', 'payslipCardToggle', 'ytdPay'],
+    // "From which payslip?" (call 8): the picker's trigger, which select-sheet.js puts in the select's place.
+    ytdSrc: ['payslipCard', 'payslipCardBody', 'payslipCardToggle', 'ytdSrcSelectTrigger'],
 });
 /** Open a card, scroll to it and move focus into it. @param {keyof typeof CARDS} which */
 const goTo = (which) => {
@@ -168,7 +170,8 @@ const goTo = (which) => {
 };
 
 /** The cross-links the evolution plan's §2 adds, delegated where the page rewrites them on every calculation:
- *  the "Coming up" rows, the premium card's "Year to Date ›" and the Year to Date card's "Holiday Pay Premium ›". */
+ *  the "Coming up" rows, the premium card's "Year to Date ›" and "From which payslip? ›", and the Year to Date
+ *  card's "Holiday Pay Premium ›". */
 function wireCrossLinks() {
     document.getElementById('lumpsComing')?.addEventListener('click', (e) => {
         const row = e.target instanceof Element ? e.target.closest('button[data-card]') : null;
@@ -176,7 +179,9 @@ function wireCrossLinks() {
         if (kind === 'hpp' || kind === 'bp') goTo(kind);
     });
     document.getElementById('hppCard')?.addEventListener('click', (e) => {
-        if (e.target instanceof Element && e.target.closest('[data-hpp-ytd="here"]')) goTo('ytd');
+        const to = e.target instanceof Element ? e.target.closest('[data-hpp-ytd]')?.getAttribute('data-hpp-ytd') : null;
+        if (to === 'here') goTo('ytd');
+        else if (to === 'src') goTo('ytdSrc');
     });
     document.getElementById('ytdPremiumLink')?.addEventListener('click', toOwnYearsPremium);
 }

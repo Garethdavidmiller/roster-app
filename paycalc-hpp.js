@@ -35,6 +35,7 @@ import { resolveAuthoritativeRates } from './paycalc-backpay-state.js';
 import { resolveHppForPeriod, savedPeriodPension, readHppState, _hoursEstimate, premiumStillToEstimate, estimateToStore } from './paycalc-hpp-reads.js';
 import { HPP_BLOCKS, renderHppLead, renderHppNext } from './paycalc-hpp-card.js';
 import { renderHppConfirm } from './paycalc-hpp-confirm.js';
+import { ytdPairFor } from './paycalc-ytd-in-place.js';
 /** @typedef {import('./paycalc-hpp-card.js').HppBlock} HppBlock */
 /** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
 /** @typedef {import('./paycalc-periods.js').Period} Period */
@@ -214,7 +215,7 @@ function _awardLumpInYear(ty, grade) {
  *  false is a figure nobody could read, which is never stored over the one on record. hpp is 0 when the source
  *  can't estimate (no Taxable Pay, figures typed before the year's first payslip, no covered payslip, or one
  *  under a role with no rates — the card says which). @param {TaxYear} ty
- *  @returns {{ read: boolean, taxable: number, nonPremium: number, count: number, extra: number, hpp: number,
+ *  @returns {{ read: boolean, empty: boolean, taxable: number, nonPremium: number, count: number, extra: number, hpp: number,
  *              below: boolean, upTo: any, unpricedAward: any, unrecordedPremium: any, unpriced: any, early: boolean }} */
 function _ytdRoughHpp(ty) {
   const pay = lsGetChecked(ytdPayKey(ty)), src = lsGetChecked(ytdSrcKey(ty));
@@ -222,6 +223,8 @@ function _ytdRoughHpp(ty) {
   const { nonPremium, count, upTo, unpricedAward, unrecordedPremium, unpriced, early, priorRead } = _expectedNonPremiumYtd(ty, src.value);
   return {
     read: pay.ok && src.ok && priorRead,
+    // Nothing in either box, both read: the only pair the premium card may type into (call 8, paycalc-ytd-in-place.js).
+    empty: ytdPairFor(ty).empty,
     taxable, nonPremium, count, upTo, unpricedAward, unrecordedPremium, unpriced, early,
     extra: Math.max(0, taxable - nonPremium),
     // "Lower than the expected basic" is a refusal, so it needs to BE lower: a figure that matches

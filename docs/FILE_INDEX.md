@@ -391,6 +391,7 @@ roster-app/
 ├── paycalc-result-headline.js ← which figure is the pay result's headline and what it is called. **An actual is never called an estimate.** Tested by paycalc-result-headline.test.mjs
 ├── paycalc-ytd-card.js     ← the Year to Date card on the page; owns no rule. Tested by paycalc-ytd-card.test.mjs
 ├── paycalc-ytd-payoff.js   ← what the Year to Date figures changed, under Income Tax. Tested by paycalc-ytd-payoff.test.mjs
+├── paycalc-ytd-in-place.js ← a year's Taxable Pay typed in the premium card, into an EMPTY Year to Date pair only (call 8). Tested by paycalc-ytd-in-place.test.mjs
 ├── paycalc-disclosures.js  ← the Pay page's button-and-panel disclosures. Tested by paycalc-disclosures.test.mjs
 ├── paycalc-payslip-header.js ← how the page names the payslip on screen; labels only. Tested by paycalc-payslip-header.test.mjs
 ├── paycalc-clear-confirm.js ← the two-tap "Clear all entries": the arm, the countdown and which tap confirms. Tested by paycalc-clear-confirm.test.mjs. See also paycalc-entries.spec.js.
@@ -798,6 +799,7 @@ roster-app/
 │   ├── paycalc-result-headline.test.mjs ← never calling an estimate an actual
 │   ├── paycalc-ytd-card.test.mjs ← the Year to Date card's note, chip and source anchor (--experimental-test-module-mocks)
 │   ├── paycalc-ytd-payoff.test.mjs ← its words, and `taxStandalone`
+│   ├── paycalc-ytd-in-place.test.mjs ← the per-year writer: an empty pair only, the Year to Date card's bytes, the last payslip's stamp
 │   ├── paycalc-lumps-coming.test.mjs ← every gate of the "Coming up" rows
 │   ├── paycalc-disclosures.test.mjs ← every disclosure's `aria-expanded` and arrow in step with its panel
 │   ├── paycalc-payslip-header.test.mjs ← Prev / Next at the ends, the rate notice on today's payslip only, the print line
@@ -993,6 +995,7 @@ roster-app/
 │   ├── paycalc-unread.spec.js ← a payslip that could not be read, and Try again
 │   ├── paycalc-ytd.spec.js ← the payslip check and the Year to Date figures
 │   ├── paycalc-ytd-payoff.spec.js ← Year to Date's two jobs (Release 3)
+│   ├── paycalc-ytd-in-place.spec.js ← last year's Taxable Pay typed in the premium card: the same storage as the Year to Date card (Release 5)
 │   ├── paycalc-lumps-coming.spec.js ← the "Coming up" rows and the cross-links (Release 4)
 │   ├── paycalc-notices.spec.js ← the Pay notices and the Holiday Pay Premium, a joiner's included
 │   ├── paycalc-backup.spec.js ← backup and restore, the share sheet, a browser that will not save
@@ -1452,6 +1455,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-year-card.js` — `initYearCard` · `renderYearCard` · `runFillForYear`
 - `paycalc-year-summary.js` — `computeYearSoFar`
 - `paycalc-ytd-card.js` — `ytdHasFigures` · `refreshYtdSrc` · `updateYtdNote` · `wireYtdCard`
+- `paycalc-ytd-in-place.js` — `ytdPairFor` · `writeYtdPayFor` · `commitYtdPayInPlace`
 - `paycalc-ytd-payoff.js` — `ytdPayoff`
 - `pdf-viewer-core.js` — `ZOOM_STEPS` · `MAX_DEVICE_PIXEL_RATIO` · `MAX_CANVAS_PIXELS` · `MAX_FIT_WIDTH` · `zoomAfter` · `zoomLabel` · `pageLayout` · `canOpenOutside` · `isPlainClick` · `classifyFailure` · `FAILURE_TEXT` · `failureAction` · `libraryCanRun` · `unsupportedText` · `PAGE_FAILURE_TEXT` · `pageLabel` · `pagesLabel`
 - `pdf-viewer.js` — `initPdfViewer`
