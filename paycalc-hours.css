@@ -188,7 +188,8 @@
       position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
       font-size: var(--type-button); font-weight: 600; color: var(--text-mid); pointer-events: none;
     }
-    .pfx input:not([type="checkbox"]):not([type="radio"]) { padding-left: 26px; width: 100%; }
+    /* 26px at the normal size; at larger text the £ (placed, not in the flow) grows, so the figure moves along with it. */
+    .pfx input:not([type="checkbox"]):not([type="radio"]) { padding-left: max(26px, calc(12px + 0.85em)); width: 100%; }
     /* The pre-rise strip under the rate: a STATUS line about the payslip on screen, an info note
        (shared.css .note-box) like .bp-award-scope / .ytd-upto-note — not another grey hint. */
     .rate-step-note { margin-top: 8px; }
@@ -265,10 +266,10 @@
       font-size: var(--type-small); font-weight: 700; color: var(--text-dark); margin-bottom: 6px;
     }
     .yearso-row {
-      display: flex; justify-content: space-between; padding: 3px 0;
+      display: flex; justify-content: space-between; gap: 8px; padding: 3px 0;
       font-size: var(--type-small); color: var(--text-mid);
     }
-    .yearso-row .val { font-weight: 700; color: var(--primary-blue); font-variant-numeric: tabular-nums; }
+    .yearso-row .val { font-weight: 700; color: var(--primary-blue); font-variant-numeric: tabular-nums; white-space: nowrap; }   /* "≈ £1,176.52" whole at larger text; the name wraps */
     .yearso-proj {
       font-size: var(--type-small); color: var(--text-mid); line-height: 1.5;
       border-top: 1px solid var(--border-light); padding-top: 8px; margin-top: 6px;
@@ -282,7 +283,7 @@
     .check-actual .pfx { max-width: 240px; margin-top: 6px; }
     /* The field convention — the token border and focus ring every other input wears. */
     .check-actual input:not([type="checkbox"]):not([type="radio"]) {
-      width: 100%; font-size: var(--type-medium); padding: 8px 10px 8px 26px;
+      width: 100%; font-size: var(--type-medium); padding: 8px 10px 8px max(26px, calc(12px + 0.85em));   /* `.pfx input`'s £ room */
       border: var(--field-border); border-radius: var(--radius-field);
       background-color: var(--field-bg);
       transition: border-color var(--dur-base), box-shadow var(--dur-base), background-color var(--dur-base);
@@ -505,8 +506,12 @@
     /* Each HPP amount source shows its CURRENT £ on the right, so the choice is informed: "≈" marks
        the two estimates, the member's own figure shows plain, and an empty span (nothing to offer)
        costs no space. */
-    .hpp-mode-text { flex: 1 1 auto; }
+    /* At larger text the figure would squeeze the words to a word a line (Release 10): the row WRAPS, the words keep
+       8em, and the figure drops under them, still on the right. At the normal size every row is one line, as before. */
+    .hpp-mode-opt { flex-wrap: wrap; }
+    .hpp-mode-text { flex: 1 1 8em; min-width: 0; }
     .hpp-mode-amt {
+      margin-left: auto;
       font-size: var(--type-label); font-weight: 700; color: var(--primary-blue);
       font-variant-numeric: tabular-nums; white-space: nowrap;
     }

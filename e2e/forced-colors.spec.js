@@ -41,6 +41,7 @@
 import { test, expect, withInventedMember } from './fixtures.js';
 import { seedSession, seedCalendarMember, stubPerfReads, stubUsageReads, openRosterReview } from './helpers.js';
 import { CONFIG } from '../roster-data.js';
+import { openInvented, savedPayslips } from './paycalc-helpers.js';
 import zlib from 'node:zlib';
 
 /** Decode a small 8-bit PNG to its raw pixels. */
@@ -792,5 +793,68 @@ test.describe('Windows High Contrast — the Calendar', () => {
         await stillPage(page);
         const leaveEdge = await drawnBy(page, leave, 'body.satinal #alLightboxContent { border-style: none !important; }');
         expect(leaveEdge, `the leave sheet has ${leaveEdge} px of edge under forced colours`).toBeGreaterThan(200);
+    });
+});
+
+// PAY'S STATES UNDER A FORCED-COLOURS THEME (evolution plan, Release 10). Satin draws Pay's tiles and chips as a tint in an
+// inset shadow, and the theme drops both: the take-home, each lump's tile, the check's verdict, Year to Date's well and
+// chips and the welcome's list were loose words. And the three kinds of hours box — typed, the calendar's and kept (gold),
+// the calendar's and not yet saved (gold, dashed) — were two: gold is a colour, and the theme has none. paycalc-fields.css
+// → "EVERY TILE AND CHIP KEEPS ITS EDGE" gives each tile a 1px edge in the reader's text colour, and the kept calendar
+// figure a double edge beside the dash. Counted as the Calendar's are (`drawnBy`): the same patch with the edge's style
+// changed, and the pixels that moved.
+test.describe('Windows High Contrast — Pay\'s states keep their edges', () => {
+    test.skip(({ browserName }) => browserName !== 'chromium',
+        'forced-colors emulation is Chromium-only');
+
+    test('the three kinds of hours box, the calendar row not saved, and every tile and chip', async ({ page }) => {
+        // 19 Dec 2026, a first visit (the welcome's list): the 18 Dec payslip in hand (the check), its calendar figures shown
+        // and not saved; 2025/26 saved for a premium estimate, 2026/27 to July for back pay.
+        await openInvented(page, { name: 'H. Contrastexample', clock: '2026-12-19T09:00:00Z', payday: '2026-12-18',
+            size: { width: 1366, height: 900 }, setup: false, seed: { ...savedPayslips(37, 49), ...savedPayslips(50, 54) } });
+        await page.emulateMedia({ forcedColors: 'active' });
+        expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
+            'the emulation did not take — this test would pass by not testing').toBe(true);
+        const box = (/** @type {string} */ id) => page.locator(`#${id}`);
+        await expect(box('satH'), 'premise: the calendar\'s Saturday, not saved').toHaveClass(/roster-suggested.*roster-unsaved|roster-unsaved.*roster-suggested/);
+        await expect(box('otH'), 'premise: Overtime is a plain box').not.toHaveClass(/roster-suggested/);
+        const asPlain = 'body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]) { border-style: solid !important; border-width: 2px !important; }';
+        await stillPage(page);
+        const plain = await drawnBy(page, box('otH'), asPlain);
+        expect(plain, 'premise: a typed box already wears the plain edge — the rule changes nothing there').toBeLessThan(10);
+        const dashed = await drawnBy(page, box('satH'), asPlain);
+        expect(dashed, `the calendar's figure not saved differs from a typed one by ${dashed} px — its dash is gone`).toBeGreaterThan(20);
+        const row = await drawnBy(page, page.locator('.roster-row--unsaved').first(), 'body.satinpay .roster-row--unsaved { border-style: none !important; }');
+        expect(row, `the calendar row not saved has ${row} px of edge`).toBeGreaterThan(200);
+
+        // Typing anything into the payslip keeps the calendar's figures with it (paycalc.md, "Viewing a payslip never saves
+        // it"): the Saturday is now the calendar's AND kept — a third edge, neither the typed one nor the dash.
+        await box('otH').fill('1');
+        await box('otH').blur();
+        await expect(box('satH')).not.toHaveClass(/roster-unsaved/);
+        await expect(box('satH')).toHaveClass(/roster-suggested/);
+        await stillPage(page);
+        const kept = await drawnBy(page, box('satH'), asPlain);
+        expect(kept, `the calendar's figure, kept, differs from a typed one by ${kept} px — gold was all that told them apart`).toBeGreaterThan(20);
+
+        // Every tile and chip: its edge, taken off by a style rule, moves pixels.
+        await box('actualNetInput').fill('2800');
+        await box('actualNetInput').blur();
+        for (const t of ['#hppCardToggle', '#backPayCardToggle', '#payslipCardToggle']) await page.locator(t).click();
+        await box('ytdPay').fill('20000');
+        await box('ytdTax').fill('2500');
+        await box('ytdTax').blur();
+        for (const [what, sel] of /** @type {Array<[string, string]>} */ ([
+            ['the take-home tile', '.result-net'], ['the check\'s verdict', '#actualVerdict .check-actual-line'],
+            ['the welcome\'s list', '#setupDefaults'], ['the premium\'s tile', '#hppCardBody > .hpp-result'],
+            ['the back pay\'s tile', '#backPayTotal'], ['Year to Date\'s status chip', '#ytdStatusChip'],
+            ['Year to Date\'s well', '#payslipCardBody > .field:has(.field-pair)'],
+        ])) {
+            const loc = page.locator(sel).first();
+            await expect(loc, `premise: ${what} is on screen`).toBeVisible();
+            await stillPage(page);
+            const edge = await drawnBy(page, loc, `${sel} { border-style: none !important; }`);
+            expect(edge, `${what} has ${edge} px of edge under forced colours — loose words on the page`).toBeGreaterThan(40);
+        }
     });
 });

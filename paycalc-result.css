@@ -194,6 +194,11 @@
       font-size: var(--type-label); gap: 8px;
     }
     .bd-row:last-child { border-bottom: none; }
+    /* The PAPER's list of rows left empty (Release 10, notEnteredRow; its print rule ends paycalc-fields.css): not drawn on screen. */
+    @media screen {
+      .bd-row.bd-not-entered { display: none; }
+      .bd-row:has(+ .bd-not-entered:last-child) { border-bottom: none; }
+    }
     .bd-row .b-lbl { color: var(--text-light); flex: 1; }
     /* A breakdown line that is a note, not a figure (a loan not deducted, tax from Year to Date figures). */
     .bd-row .b-lbl.bd-note-lbl { font-style: italic; color: var(--text-light); }
@@ -319,8 +324,9 @@
   body.satinpay #bpManualWrap { margin-top: 18px; }
   body.satinpay #bpManualWrap > .field-hint { margin-top: 6px; }
   body.satinpay #backPayNotice { margin-top: 16px; }
-  /* Inline in the sentence, its 44px reach made by padding a negative margin gives back, so the line keeps its rhythm. */
-  body.satinpay .bp-ytd-link { display: inline-block; margin: -12px -4px; padding: 12px 4px; border: 0; background: none; color: var(--primary-blue); font: inherit; font-weight: 600; line-height: inherit; text-decoration: none; white-space: nowrap; cursor: pointer; }
+  /* Inline in the sentence, its 44px reach made by padding a negative margin gives back. One piece (inline-block) that
+     wraps inside only when the line is too short: at 2× text on a 320px phone it ran 6px off the screen (Release 10). */
+  body.satinpay .bp-ytd-link { display: inline-block; max-width: 100%; margin: -12px -4px; padding: 12px 4px; border: 0; background: none; color: var(--primary-blue); font: inherit; font-weight: 600; line-height: inherit; text-decoration: none; cursor: pointer; }
   body.satinpay .bp-ytd-link:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
   @media (hover: hover) and (pointer: fine) {
     body.satinpay .bp-ytd-link:hover { color: var(--text-dark); }

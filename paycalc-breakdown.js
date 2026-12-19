@@ -13,7 +13,7 @@
  * new row gets a new key, and that spec's header says how its record is re-made.
  */
 
-import { fmt, fmtRate, decimalToHM, estimated } from './paycalc-format.js';
+import { fmt, fmtRate, decimalToHM, estimated, HOURS_LABELS } from './paycalc-format.js';
 import { readTaxCode } from './paycalc-calc.js';
 
 /** A tax code fit to quote on the page — letters and digits, which every real PAYE code is, and the slash,
@@ -299,6 +299,42 @@ export function buildBreakdownRows(d) {
     const note = breakdownRoundingNote(shown, { gross, grossWithBp, bp: _bpThisPeriod, hpp: _hppForPeriod });
     if (note) bd += `<div class="bd-row bd-round-note" data-row="bd-note-round"><span class="b-lbl bd-note-lbl">${note}</span><span class="b-val"></span></div>`;
     return bd;
+}
+
+/**
+ * WHAT THIS PAYSLIP WAS GIVEN NOTHING FOR, named for the paper record (evolution plan, Release 10; review 1 note 11d).
+ * The ledger omits a pay line whose hours or amount are zero (buildBreakdownRows, above), which is right on screen and
+ * a gap on paper: a printed estimate kept beside the payslip could not say whether Overtime was left out or never
+ * worked. So one line names every Hours row this payslip OFFERS that holds nothing, by the Hours card's own titles
+ * (HOURS_LABELS), in the card's order. A bank holiday's two rows and Boxing Day are named only where the payslip has
+ * one — a row the page does not show was never left out. Display only: it reads the figures calculate() already
+ * priced and moves no £. Pure.
+ * @param {{ satHrs: number, sHrs: number, bhHrs: number, bhOtHrs: number, oHrs: number, rHrs: number, bHrs: number,
+ *   peer: number, otherAdj: number, hasBh: boolean, hasBox: boolean }} d  the entered figures (not the capped ones)
+ * @returns {string[]} the names, in the Hours card's order; empty when every offered row holds a figure
+ */
+export function notEnteredNames({ satHrs, sHrs, bhHrs, bhOtHrs, oHrs, rHrs, bHrs, peer, otherAdj, hasBh, hasBox }) {
+    /** @type {Array<[string, number, boolean]>} */
+    const rows = [
+        [HOURS_LABELS.sat, satHrs, true], [HOURS_LABELS.sun, sHrs, true],
+        [HOURS_LABELS.bh, bhHrs, hasBh], [HOURS_LABELS.bhOt, bhOtHrs, hasBh],
+        [HOURS_LABELS.ot, oHrs, true], [HOURS_LABELS.rdw, rHrs, true], [HOURS_LABELS.box, bHrs, hasBox],
+        ['Peer Training', peer, true], ['Other payslip adjustment', otherAdj, true],
+    ];
+    return rows.filter(([, figure, offered]) => offered && !figure).map(([name]) => name);
+}
+
+/**
+ * The ledger's "Not entered: …" row — PRINT ONLY (`.bd-not-entered`, hidden on screen by paycalc-result.css and drawn
+ * on paper by paycalc-fields.css), the last row of #bdRows, so on paper it sits over the Total pay its rows would have
+ * joined. On screen the Hours card shows every box itself. Its key is a note's (`bd-note-*`): it carries words, no £.
+ * @param {string[]} names  notEnteredNames' answer
+ * @returns {string} the row, or '' when nothing offered was left empty
+ */
+export function notEnteredRow(names) {
+    if (!names.length) return '';
+    const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+    return `<div class="bd-row bd-not-entered" data-row="bd-note-not-entered"><span class="b-lbl bd-note-lbl">Not entered: ${list}.</span><span class="b-val"></span></div>`;
 }
 
 /**

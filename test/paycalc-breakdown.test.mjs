@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { sheetFiles } from '../scripts/app-pages.mjs';
 import { fmtHrsMins, buildSummaryRows, buildLoanLines, buildBreakdownRows, buildActualCheck, buildProvChips, buildActualComparison,
-    buildBreakBar, taxCodeNotRecognised, ytdMisfitNote, breakdownRoundingNote } from '../paycalc-breakdown.js';
+    buildBreakBar, taxCodeNotRecognised, ytdMisfitNote, breakdownRoundingNote, notEnteredNames, notEnteredRow } from '../paycalc-breakdown.js';
 import { getThresholds, computeGross, RATE_125, RATE_150, RATE_300 } from '../paycalc-calc.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -799,5 +799,46 @@ describe('the ledger says why its rows can differ from Total pay by a penny', ()
         assert.equal(breakdownRoundingNote([3008.6, 286.1, 500], { gross: 3294.7, grossWithBp: 3794.7, bp: 500, hpp: 0 }), '');
         assert.notEqual(breakdownRoundingNote([3008.6, 286.1, 500], { gross: 3294.7, grossWithBp: 3794.7, bp: 0, hpp: 0 }), '',
             'premise: against Regular pay alone, the same rows would not add up');
+    });
+});
+
+// ── "NOT ENTERED: …" — THE PAPER'S RECORD OF THE ROWS LEFT EMPTY (evolution plan, Release 10; review 1, 11d) ──
+// The ledger omits a £0 line; on paper that hides whether a row was left out or never worked, so one print-only line
+// names them. Which rows, in which order and when, is this pure function's; that calculate() builds it and paper shows
+// it is e2e/paycalc-print.spec.js's.
+describe('notEnteredNames / notEnteredRow', () => {
+    const NONE = { satHrs: 0, sHrs: 0, bhHrs: 0, bhOtHrs: 0, oHrs: 0, rHrs: 0, bHrs: 0, peer: 0, otherAdj: 0, hasBh: false, hasBox: false };
+
+    test('names every offered row that holds nothing, by the Hours card\'s titles, in its order', () => {
+        assert.deepEqual(notEnteredNames(NONE), ['Rostered Saturday', 'Sunday Working', 'Overtime', 'Rest Day Working',
+            'Peer Training', 'Other payslip adjustment']);
+        assert.deepEqual(notEnteredNames({ ...NONE, satHrs: 8, oHrs: 2.5, otherAdj: -12.5 }),
+            ['Sunday Working', 'Rest Day Working', 'Peer Training'], 'a deduction is a figure entered');
+    });
+
+    test('a bank holiday\'s two rows and Boxing Day are named only on a payslip that offers them', () => {
+        assert.deepEqual(notEnteredNames({ ...NONE, hasBh: true, hasBox: true }).slice(2, 4), ['Bank Holiday Rostered', 'Bank Holiday Overtime']);
+        assert.ok(notEnteredNames({ ...NONE, hasBox: true }).includes('Boxing Day Working'));
+        assert.ok(!notEnteredNames(NONE).some(n => /Bank Holiday|Boxing/.test(n)), 'a row the page does not show was never left out');
+    });
+
+    test('every row filled: no line at all', () => {
+        assert.deepEqual(notEnteredNames({ satHrs: 1, sHrs: 1, bhHrs: 1, bhOtHrs: 1, oHrs: 1, rHrs: 1, bHrs: 1, peer: 1, otherAdj: 1, hasBh: true, hasBox: true }), []);
+        assert.equal(notEnteredRow([]), '');
+    });
+
+    test('the row: a note\'s key (no £, so the same-£ guard skips it), print-only class, "A, B and C." wording', () => {
+        const row = notEnteredRow(['Overtime', 'Peer Training', 'Other payslip adjustment']);
+        assert.match(row, /class="bd-row bd-not-entered" data-row="bd-note-not-entered"/);
+        assert.match(row, />Not entered: Overtime, Peer Training and Other payslip adjustment\.</);
+        assert.doesNotMatch(row, /£/);
+        assert.match(notEnteredRow(['Peer Training']), />Not entered: Peer Training\.</);
+    });
+
+    test('the screen never draws it; paper does', () => {
+        const result = readFileSync(new URL('paycalc-result.css', REPO_ROOT_URL), 'utf8');
+        assert.match(result, /@media screen \{\s*\.bd-row\.bd-not-entered \{ display: none; \}/);
+        const paper = readFileSync(new URL('paycalc-fields.css', REPO_ROOT_URL), 'utf8');
+        assert.match(paper, /body\.satinpay #bdRows \.bd-row\.bd-not-entered \{ display: block !important;/);
     });
 });

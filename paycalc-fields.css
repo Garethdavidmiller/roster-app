@@ -565,7 +565,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay #payTransferCard .pt-inventory { margin: 4px 0 8px; }
     body.satinpay #noticeYtdContent strong { color: var(--primary-blue); }
     body.satinpay .lightbox-privacy { border-top-color: var(--border-light); color: var(--text-mid); font-size: var(--type-small); text-align: left; }
-    body.satinpay .content-card .card-header h2 > span[aria-hidden="true"] { --k: var(--primary-blue); display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; margin: -6px 8px -6px 0; border-radius: 10px; font-size: var(--type-body); vertical-align: middle; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
+    body.satinpay .content-card .card-header h2 > span[aria-hidden="true"] { --k: var(--primary-blue); display: inline-grid; place-items: center; flex: none; width: max(28px, 1.75em); height: max(28px, 1.75em); margin: -6px 8px -6px 0; border-radius: 10px; font-size: var(--type-body); vertical-align: middle; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
     body.satinpay #payslipCard:has(.ytd-status-chip:not(:empty):not(.ytd-status-chip--live):not(.ytd-status-chip--plain)) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     body.satinpay #payslipCard:has(.ytd-status-chip--live) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     body.satinpay .content-card .card-header h2:has(> span[aria-hidden="true"]) { display: flex; align-items: center; column-gap: 0; }
@@ -633,6 +633,14 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
         body.satinpay .roster-row--unsaved { border: 2px dashed ButtonText; }
         body.satinpay #prevBtn, body.satinpay #nextBtn { border: 2px solid ButtonText; }
         body.satinpay #prevBtn:disabled, body.satinpay #nextBtn:disabled, body.satinpay .fill-roster-btn:disabled { border-color: GrayText; }
+        /* EVERY TILE AND CHIP KEEPS ITS EDGE (Release 10): Satin's tint and inset shadow are both dropped by the theme, which
+           left the take-home, the lumps' tiles, the verdict, Year to Date's well and chips and the welcome's list loose words. */
+        body.satinpay :is(.result-net, .hpp-result, #backPayTotal, .check-actual-line.check-ok, .check-actual-line.check-near, .card-year-chip:not(:empty), .ytd-status-chip:not(:empty), .ytd-upto-note:not(:empty), .setup-defaults, .prov-chip, .period-badge, .roster-state-badge, .bp-active-banner, .hpp-active-banner, .hpp-receipt, .hpp-mode-toggle, .bp-mode-toggle) { border: 1px solid CanvasText; }
+        body.satinpay :is(#hppCardBody, #hppNextBody) .hpp-result, body.satinpay #payslipCardBody > :is(.field:has(.field-pair), #ytdSrcField) { border: 1px solid CanvasText; }
+        body.satinpay #payslipCardBody > .field:has(.field-pair) { border-bottom: 0; }
+        body.satinpay #payslipCardBody > #ytdSrcField { border-top: 0; }
+        /* The calendar's figure KEPT (gold) looked like a typed one: a double edge, as the one not saved takes the dash. */
+        body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]).roster-suggested:not(.roster-unsaved):not(:focus-visible) { border-style: double; border-width: 3px; }
     }
 }
 
@@ -704,6 +712,9 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
         background: color-mix(in oklab, var(--pr-green) 9%, white) !important; padding: 5px 6px !important; font-size: 11pt !important;
     }
     body.satinpay .summary .sum-row.sum-net :is(.lbl, .val) { font-weight: 700 !important; color: var(--pr-green-ink) !important; }
+    /* "Not entered: …" (Release 10): the rows offered that hold nothing, a quiet line closing the earnings (never on screen). */
+    body.satinpay #bdRows .bd-row.bd-not-entered { display: block !important; font-size: 8.5pt !important; line-height: 1.35; padding: 4px 0 !important; }
+    body.satinpay #bdRows .bd-row.bd-not-entered .b-lbl { font-style: normal; color: var(--pr-quiet) !important; } body.satinpay #bdRows .bd-row.bd-not-entered .b-val { display: none !important; }
     /* What the Year to Date figures changed (Release 3): a sentence about the Income Tax row, so it prints under it at the notes' size. */
     body.satinpay .summary .sum-row.sum-ytd-payoff { display: block !important; font-size: 8.5pt !important; }
     body.satinpay .summary .sum-row:has(+ .sum-ytd-payoff) { border-bottom: 0 !important; }   /* no hairline between it and Income Tax */
