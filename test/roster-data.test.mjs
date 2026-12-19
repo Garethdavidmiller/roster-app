@@ -14,10 +14,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { getBankHolidays, isBankHoliday, isChristmasDay, isEasterSunday, getPaydaysAndCutoffs, isPayday, isCutoffDate, isWorkedShift, projectAnnualLeaveOverage, validateRosterPatterns, isChristmasRD, isEarlyShift, isNightShift, getShiftKind, getShiftClass, getShiftBadge, shiftBadgeParts, getWeekNumberForDate, getRosterForMember, resolveMemberRoster, getBaseShift, teamMembers, hasTeamGradeLine, computeEaster, avatarInitials, avatarHue, getSpecialDayBadges, CONFIG, fixedRoster, FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS, weeklyRoster, bilingualRoster, cesRoster, dispatcherRoster, getMembersForGrade, signInMembers, isOtherStaff } from '../roster-data.js';
-import { isValidEmail, isChilternWorkEmail, workEmailLocalPart, workEmailFrom, emailMayBeAnyDomain, contactEmailProblem, CONTACT_EMAIL_MAX } from '../email-utils.js';
-import { parseSmartFloat, parseSmartFloatOrNull } from '../number-utils.js';
-import { escapeHtml } from '../html-utils.js';
-import { isSameDay, isSunday, parseISODate, formatISO } from '../date-format.js';
+import { formatISO } from '../date-format.js';
 // The grade on a day lives beside the data it reads, in a module of its own (roster-data.js is at its size cap).
 import { roleOn, rolesInRange } from '../roster-roles.js';
 // The contract allowance left roster-data.js for a module of its own (Nov 2026 — its header says why).
@@ -28,145 +25,6 @@ import { entitlementFor } from '../al-entitlement.js';
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
-describe('isChilternWorkEmail', () => {
-    test('accepts a valid Chiltern work email (any case on the domain)', () => {
-        assert.equal(isChilternWorkEmail('john.smith@chilternrailways.co.uk'), true);
-        assert.equal(isChilternWorkEmail('  John.Smith@ChilternRailways.CO.UK  '), true);
-    });
-    test('rejects a valid email on the wrong domain', () => {
-        assert.equal(isChilternWorkEmail('john.smith@gmail.com'), false);
-        assert.equal(isChilternWorkEmail('john@arriva.co.uk'), false);
-    });
-    test('rejects look-alike and subdomain spoofs', () => {
-        assert.equal(isChilternWorkEmail('x@evil-chilternrailways.co.uk'), false);
-        assert.equal(isChilternWorkEmail('x@sub.chilternrailways.co.uk'), false);
-        assert.equal(isChilternWorkEmail('x@chilternrailways.co.uk.evil.com'), false);
-    });
-    test('rejects non-emails and non-strings', () => {
-        assert.equal(isChilternWorkEmail('notanemail'), false);
-        assert.equal(isChilternWorkEmail(''), false);
-        assert.equal(isChilternWorkEmail(/** @type {any} */ (null)), false);
-    });
-    test('uses CONFIG.WORK_EMAIL_DOMAIN as the single source', () => {
-        assert.equal(CONFIG.WORK_EMAIL_DOMAIN, 'chilternrailways.co.uk');
-        assert.equal(isChilternWorkEmail('a@' + CONFIG.WORK_EMAIL_DOMAIN), true);
-    });
-});
-
-// The Settings field shows `@chilternrailways.co.uk` beside itself, so it holds the LOCAL
-// PART. Organised by what each wrong answer costs, because the two directions are not
-// remotely symmetrical:
-//
-//   SILENTLY CHANGING AN ADDRESS is the dangerous one. Strip any `@…` rather than only our
-//   own, and `g.miller@gmail.com` becomes `g.miller`, which the save path then completes
-//   into a Chiltern address the member never gave — stored, validated, and pointing at
-//   somebody else's mailbox for the account recovery this field exists to enable. Nothing
-//   errors; the card says "✓ Saved".
-//
-//   SHOWING THE DOMAIN TWICE is the reported defect (v22.39 external review) — visible the
-//   moment a member with a saved address opens the card, and it costs them a retype.
-// AN OTHER STAFF LOGIN'S EMAIL MAY BE ON ANY DOMAIN (owner, 12 Dec 2026) — and only theirs. The record's name decides,
-// never who is typing, so the admin saving on their behalf gets the same answer (Operations → Account status).
-describe('emailMayBeAnyDomain / contactEmailProblem', () => {
-    const OTHER = teamMembers.find(isOtherStaff)?.name;
-    const ROSTERED = teamMembers.find(m => !isOtherStaff(m) && !m.hidden)?.name;
-    test('the fixture has both kinds of member', () => { assert.ok(OTHER); assert.ok(ROSTERED); });
-    test('only an Other Staff row may hold another domain', () => {
-        assert.equal(emailMayBeAnyDomain(OTHER), true);
-        assert.equal(emailMayBeAnyDomain(ROSTERED), false);
-        for (const nobody of [null, undefined, '', 'Not A. Member']) assert.equal(emailMayBeAnyDomain(nobody), false);
-    });
-    test('an Other Staff record takes any valid address, and still refuses a non-address', () => {
-        for (const ok of ['someone@gmail.com', ' someone@agency.example.co.uk ', 'someone@chilternrailways.co.uk', "o'brien@example.ie", 'a.b-c+d@mail.example.org']) {
-            assert.equal(contactEmailProblem(ok, OTHER), null, ok);
-        }
-        for (const bad of ['someone', 'someone@gmail', 'some one@gmail.com']) assert.equal(contactEmailProblem(bad, OTHER), 'invalid', bad);
-        assert.equal(contactEmailProblem('', OTHER), 'empty');
-        assert.equal(contactEmailProblem('   ', OTHER), 'empty');
-    });
-    // THE OUTSIDE REVIEW'S THREE (12 Dec 2026): each passed the old `[^\s@]+@[^\s@]+\.…` and the first two still would
-    // have been saved by the rule, while the third passed here and was refused by it as a "sign out" error.
-    test('a doubled dot, a trailing comma and an address over the cap are refused, each for what it is', () => {
-        assert.equal(contactEmailProblem('test@domain..com', OTHER), 'invalid');
-        assert.equal(contactEmailProblem('test@example.co.uk,', OTHER), 'invalid');
-        const long = 'a'.repeat(CONTACT_EMAIL_MAX) + '@example.co.uk';
-        assert.equal(contactEmailProblem(long, OTHER), 'too-long');
-        assert.equal(contactEmailProblem('a'.repeat(CONTACT_EMAIL_MAX - 15) + '@example.co.uk', OTHER), null, 'at the cap is fine');
-        for (const bad of ['.a@x.com', 'a.@x.com', 'a..b@x.com', 'someone@mail..example.com', 'a@-x.com', 'a@x-.com', 'a@x.c', 'a@x.c0m', 'a(b)@x.com', 'a,b@x.com', 'a;b@x.com', '<a@x.com>']) {
-            assert.equal(contactEmailProblem(bad, OTHER), 'invalid', bad);
-        }
-    });
-    test('everyone else is still held to Chiltern\'s domain', () => {
-        assert.equal(contactEmailProblem('someone@gmail.com', ROSTERED), 'not-chiltern');
-        assert.equal(contactEmailProblem('someone@chilternrailways.co.uk', ROSTERED), null);
-        assert.equal(contactEmailProblem('someone@gmail.com', null), 'not-chiltern');
-        assert.equal(contactEmailProblem('some..one@chilternrailways.co.uk', ROSTERED), 'invalid', 'the shape is asked first');
-    });
-});
-
-describe('workEmailLocalPart / workEmailFrom', () => {
-    describe('never silently changes an address', () => {
-        test('a foreign domain survives the strip, so the validator can refuse it', () => {
-            assert.equal(workEmailLocalPart('g.miller@gmail.com'), 'g.miller@gmail.com');
-            assert.equal(workEmailFrom('g.miller@gmail.com'),      'g.miller@gmail.com');
-            assert.equal(isChilternWorkEmail(workEmailFrom('g.miller@gmail.com')), false);
-        });
-        test('a look-alike domain is not treated as ours', () => {
-            assert.equal(workEmailLocalPart('x@evil-chilternrailways.co.uk'), 'x@evil-chilternrailways.co.uk');
-            assert.equal(workEmailLocalPart('x@sub.chilternrailways.co.uk'),  'x@sub.chilternrailways.co.uk');
-        });
-        test('an address whose @ was deleted is left as it is, for the validator to refuse', () => {
-            // edit-sequence tests, 25 Nov 2026: completing it gave a.haredchilternrailways.co.uk@chilternrailways.co.uk
-            assert.equal(workEmailFrom('a.haredchilternrailways.co.uk'), 'a.haredchilternrailways.co.uk');
-            assert.equal(workEmailFrom('A.Hared ChilternRailways.CO.UK'), 'A.Hared ChilternRailways.CO.UK');
-            assert.equal(workEmailFrom('a.hared'), 'a.hared@chilternrailways.co.uk', 'a local part is still completed');
-        });
-        test('an empty field saves nothing rather than a bare domain', () => {
-            assert.equal(workEmailFrom(''),     '');
-            assert.equal(workEmailFrom('   '),  '');
-            assert.equal(workEmailFrom(/** @type {any} */ (null)), '');
-        });
-    });
-
-    describe('never shows the domain twice', () => {
-        test('a saved full address loads as the local part', () => {
-            assert.equal(workEmailLocalPart('g.miller@chilternrailways.co.uk'), 'g.miller');
-        });
-        test('autofill in any case is stripped', () => {
-            assert.equal(workEmailLocalPart('G.Miller@ChilternRailways.CO.UK'), 'G.Miller');
-            assert.equal(workEmailLocalPart('  g.miller@CHILTERNRAILWAYS.CO.UK  '), 'g.miller');
-        });
-        test('a local part is left alone', () => {
-            assert.equal(workEmailLocalPart('g.miller'), 'g.miller');
-            assert.equal(workEmailLocalPart(''), '');
-            assert.equal(workEmailLocalPart(/** @type {any} */ (undefined)), '');
-        });
-    });
-
-    describe('the round trip', () => {
-        test('full → local → full is the same address', () => {
-            for (const e of ['g.miller@chilternrailways.co.uk', 's.silva@chilternrailways.co.uk']) {
-                assert.equal(workEmailFrom(workEmailLocalPart(e)), e);
-            }
-        });
-        test('local → full → local is the same local part', () => {
-            for (const l of ['g.miller', 'm.robson', "o'brien.x"]) {
-                assert.equal(workEmailLocalPart(workEmailFrom(l)), l);
-            }
-        });
-        test('completing a local part produces an address the validator accepts', () => {
-            assert.equal(isChilternWorkEmail(workEmailFrom('g.miller')), true);
-        });
-        test('workEmailFrom is idempotent, so calling it on an autofilled value is safe', () => {
-            const once = workEmailFrom('g.miller');
-            assert.equal(workEmailFrom(once), once);
-        });
-        test('both read the domain from CONFIG rather than a literal', () => {
-            assert.equal(workEmailFrom('a'), 'a@' + CONFIG.WORK_EMAIL_DOMAIN);
-            assert.equal(workEmailLocalPart('a@' + CONFIG.WORK_EMAIL_DOMAIN), 'a');
-        });
-    });
-});
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -610,9 +468,6 @@ describe('a pattern in force is never edited in place', () => {
     });
 });
 
-// ---------------------------------------------------------------------------
-// Annual Leave entitlement — edge cases
-// ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
 // isChristmasRD
@@ -867,21 +722,6 @@ test('getShiftBadge: early worked shift shows early badge', () => {
     assert.ok(badge.includes('☀️') && badge.includes('Early'), `Expected early badge in "${badge}"`);
 });
 
-// ---------------------------------------------------------------------------
-// isSameDay
-// ---------------------------------------------------------------------------
-
-test('isSameDay: same date returns true', () => {
-    assert.ok(isSameDay(d(2026, 6, 15), d(2026, 6, 15)));
-});
-
-test('isSameDay: different dates return false', () => {
-    assert.equal(isSameDay(d(2026, 6, 15), d(2026, 6, 16)), false);
-});
-
-test('isSameDay: same day different times return true', () => {
-    assert.ok(isSameDay(new Date(2026, 5, 15, 0, 0), new Date(2026, 5, 15, 23, 59)));
-});
 
 // ---------------------------------------------------------------------------
 // getRosterForMember
@@ -894,13 +734,6 @@ test('getRosterForMember: main roster member returns weeklyRoster', () => {
     assert.ok(roster, 'getRosterForMember returned falsy');
     assert.ok(roster.data, 'Roster has no data property');
     assert.equal(roster.type, 'main', 'Roster type should be main');
-});
-
-test('getRosterForMember: fixed roster member returns fixedRoster', () => {
-    const member = teamMembers.find(m => m.rosterType === 'fixed');
-    assert.ok(member, 'No fixed roster member found in teamMembers');
-    const roster = getRosterForMember(member);
-    assert.ok(roster, 'getRosterForMember returned falsy');
 });
 
 // ---------------------------------------------------------------------------
@@ -1011,9 +844,9 @@ test('resolveMemberRoster: applies the change on the from date (inclusive)', () 
 // The expensive direction is resolving to the EARLIER move: the member is then drawn, paid and
 // rostered off a link they left, on every page, for every date after the second move — and
 // nothing errors, because the earlier entry is a real roster the app renders perfectly.
-// Every member in `teamMembers` carries at most ONE entry today, so the precedence rule this
-// block pins is exercised by no real data at all: inverting the comparison in
-// `resolveMemberRoster` left the whole suite green before these cases existed.
+// Inverting the comparison in `resolveMemberRoster` left the whole suite green before these cases
+// existed, because when they were written no member carried two entries; the live roster cannot be
+// relied on to (two members do today), so the rule is pinned on fixtures.
 
 test('resolveMemberRoster: with TWO changes past, the LATER one wins', () => {
     const member = {
@@ -1275,46 +1108,6 @@ test('computeEaster: 2024 Easter Sunday is 31 March', () => {
 });
 
 // ---------------------------------------------------------------------------
-// escapeHtml
-// ---------------------------------------------------------------------------
-
-test('escapeHtml: null returns empty string', () => {
-    assert.equal(escapeHtml(null), '');
-});
-
-test('escapeHtml: undefined returns empty string', () => {
-    assert.equal(escapeHtml(undefined), '');
-});
-
-test('escapeHtml: plain string with no special chars is unchanged', () => {
-    assert.equal(escapeHtml('Hello world'), 'Hello world');
-});
-
-test('escapeHtml: escapes < and >', () => {
-    assert.equal(escapeHtml('<b>bold</b>'), '&lt;b&gt;bold&lt;/b&gt;');
-});
-
-test('escapeHtml: escapes &', () => {
-    assert.equal(escapeHtml('fish & chips'), 'fish &amp; chips');
-});
-
-test('escapeHtml: escapes double-quotes', () => {
-    assert.equal(escapeHtml('"quoted"'), '&quot;quoted&quot;');
-});
-
-test('escapeHtml: escapes all four special chars together', () => {
-    assert.equal(escapeHtml('<a href="x">&</a>'), '&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;');
-});
-
-test('escapeHtml: number is coerced to string', () => {
-    assert.equal(escapeHtml(42), '42');
-});
-
-// ---------------------------------------------------------------------------
-// parseSmartFloat
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
 // getMembersForGrade — pinned against LIVE data
 // ---------------------------------------------------------------------------
 
@@ -1372,93 +1165,6 @@ for (const list of /** @type {const} */ (['ADMIN_NAMES', 'LINKS_DESIGNERS'])) {
     });
 }
 
-test('parseSmartFloat: empty/null/undefined returns 0', () => {
-    assert.equal(parseSmartFloat(''), 0);
-    assert.equal(parseSmartFloat(null), 0);
-    assert.equal(parseSmartFloat(undefined), 0);
-});
-
-test('parseSmartFloat: plain numeric string parses', () => {
-    assert.equal(parseSmartFloat('20.74'), 20.74);
-    assert.equal(parseSmartFloat('  21.81 '), 21.81);
-});
-
-test('parseSmartFloat: unparseable string returns 0', () => {
-    assert.equal(parseSmartFloat('abc'), 0);
-});
-
-test('parseSmartFloat: strips thousands separators and £ sign (payslip figures pasted verbatim)', () => {
-    assert.equal(parseSmartFloat('23,456.78'), 23456.78);
-    assert.equal(parseSmartFloat('£1,234.56'), 1234.56);
-    assert.equal(parseSmartFloat('1,000'), 1000);
-});
-
-// A decimal-comma keypad (whole-app review, Oct 2026): stripping every comma read "21758,94" in the
-// Year to Date box as £2,175,894. A comma before one or two FINAL digits cannot be a thousands
-// separator — a thousands group is three digits — so it is the decimal point.
-test('parseSmartFloat: a decimal COMMA is the point, and a thousands comma is unchanged', () => {
-    assert.equal(parseSmartFloat('21758,94'), 21758.94);
-    assert.equal(parseSmartFloat('2534,85'), 2534.85);
-    assert.equal(parseSmartFloat('7,5'), 7.5);
-    assert.equal(parseSmartFloat('-5,50'), -5.5);
-    assert.equal(parseSmartFloat('1.234,56'), 1234.56, 'dots before a decimal comma are thousands');
-    assert.equal(parseSmartFloat('21,758'), 21758, 'three digits after a comma is a thousands group');
-    assert.equal(parseSmartFloat('£21,758.94'), 21758.94);
-    assert.equal(parseSmartFloatOrNull('21758,94'), 21758.94);
-});
-
-// …and so is a comma with NO digit before it, or more than two after (whole-app review, 10 Nov 2026).
-// The rule above demanded a digit in front, so ",5" — the comma twin of ".5", typed for half an hour
-// — was stripped to 5 and priced as five hours; "7,5833" read as 75,833. A comma is a thousands
-// separator only where it sits like one: a leading group of one to three digits that does not start
-// with 0, then exactly three digits.
-test('parseSmartFloat: a decimal comma with no digit before it, or more than two after, is still the point', () => {
-    assert.equal(parseSmartFloat(',5'), 0.5, 'the comma twin of ".5"');
-    assert.equal(parseSmartFloat(',25'), 0.25);
-    assert.equal(parseSmartFloat('-,5'), -0.5);
-    assert.equal(parseSmartFloat('7,5833'), 7.5833);
-    assert.equal(parseSmartFloat('0,125'), 0.125, 'no thousands group starts with 0');
-    assert.equal(parseSmartFloat('1.234,567'), 1234.567, 'a dot in front makes the comma the point');
-    assert.equal(parseSmartFloatOrNull(',5'), 0.5);
-    assert.equal(parseSmartFloatOrNull('7,5833'), 7.5833);
-});
-
-test('parseSmartFloat: a comma placed like a thousands separator still is one', () => {
-    assert.equal(parseSmartFloat('1,234'), 1234);
-    assert.equal(parseSmartFloat('12,345'), 12345);
-    assert.equal(parseSmartFloat('123,456'), 123456);
-    assert.equal(parseSmartFloat('-1,234'), -1234);
-    assert.equal(parseSmartFloat('12,345,678'), 12345678);
-    assert.equal(parseSmartFloatOrNull('£1,500'), 1500);
-});
-
-// A space INSIDE a number (15 Nov 2026): parseFloat stops at the first one. A phone keyboard that adds
-// a space after a full stop turned a Year to Date "3105.40" into "3105. 40", read as £3,105, and a
-// space between thousands, "3 105.40", read as £3 — in the Tax Paid box, that asked one payslip for
-// nearly the whole year's tax. Figures invented.
-test('parseSmartFloat: a space anywhere inside a number is ignored', () => {
-    assert.equal(parseSmartFloat('3105. 40'), 3105.40, 'a space after the point');
-    assert.equal(parseSmartFloat('3 105.40'), 3105.40, 'a space between thousands');
-    assert.equal(parseSmartFloat('3 105.40'), 3105.40, 'a no-break space, as a paste brings it');
-    assert.equal(parseSmartFloat('3 105.40'), 3105.40, 'a narrow no-break space');
-    assert.equal(parseSmartFloat('3 105,40'), 3105.40, 'a thin space, with a decimal comma');
-    assert.equal(parseSmartFloat('£ 1,234.56'), 1234.56);
-    assert.equal(parseSmartFloat('- 50'), -50, 'a sign and its number, apart');
-    assert.equal(parseSmartFloatOrNull('3105. 40'), 3105.40);
-    assert.equal(parseSmartFloatOrNull('3 105.40'), 3105.40);
-    assert.equal(parseSmartFloatOrNull('   '), null, 'spaces alone are still nothing');
-    assert.equal(parseSmartFloat('   '), 0);
-});
-
-test('parseSmartFloat: iOS smart minus is normalised so parseFloat succeeds', () => {
-    // U+2212 MINUS SIGN — raw parseFloat('−5') returns NaN; the strip fixes it.
-    assert.equal(parseSmartFloat('−5'), -5);
-});
-
-test('parseSmartFloat: curly quote is stripped before parse', () => {
-    // A trailing curly quote must not break an otherwise-valid number.
-    assert.equal(parseSmartFloat('20.74’'), 20.74);
-});
 
 // ---------------------------------------------------------------------------
 // avatarInitials
@@ -1590,9 +1296,8 @@ test('getSpecialDayBadges: returns objects with icon and title fields', () => {
 // was sliced out of the source text by a regex and run through `new Function` — a copy, which broke
 // whenever the function moved.
 //
-// It deliberately does NOT compare the labels: the panel's are sentence case because they are
-// joined into the hover tooltip's sentence, admin's are title case because they are a badge
-// `title`. Nor the ORDER, which each surface chooses. The ICON is the shared fact.
+// It compares the icon AND the label (one marker, one name — both sentence case since v23.77), but
+// not the ORDER, which each surface chooses.
 const _notRead = () => { throw new Error('dayMarkers read the calendar\'s member or override state'); };
 mock.module('../calendar-member.js', { namedExports: { getCurrentMember: _notRead } });
 mock.module('../calendar-overrides.js', { namedExports: { rosterOverridesCache: new Map(), monthKey: _notRead } });
@@ -1654,150 +1359,15 @@ describe('dayMarkers ↔ getSpecialDayBadges — one icon per day, three surface
     });
 });
 
-// ---------------------------------------------------------------------------
-// parseISODate
-// ---------------------------------------------------------------------------
-
-test('parseISODate: parses YYYY-MM-DD to the correct local calendar day at noon', () => {
-    const d = parseISODate('2026-03-18');
-    assert.equal(d.getFullYear(), 2026);
-    assert.equal(d.getMonth(), 2);      // March (0-indexed)
-    assert.equal(d.getDate(), 18);
-    assert.equal(d.getHours(), 12);     // noon anchor — the DST/BST off-by-one guard
-});
-
-test('parseISODate: round-trips with formatISO', () => {
-    for (const iso of ['2026-01-01', '2026-03-29', '2026-10-25', '2026-12-31']) {
-        assert.equal(formatISO(parseISODate(iso)), iso, `round-trip failed for ${iso}`);
-    }
-});
-
-// isSunday
-// ---------------------------------------------------------------------------
-
-test('isSunday: returns true for a known Sunday', () => {
-    assert.equal(isSunday('2026-06-14'), true);  // June 14 2026 is Sunday
-});
-
-test('isSunday: returns true for another Sunday', () => {
-    assert.equal(isSunday('2026-06-21'), true);  // June 21 2026 is Sunday
-});
-
-test('isSunday: returns false for Monday', () => {
-    assert.equal(isSunday('2026-06-15'), false);  // June 15 2026 is Monday
-});
-
-test('isSunday: returns false for Saturday', () => {
-    assert.equal(isSunday('2026-06-20'), false);  // June 20 2026 is Saturday
-});
-
-test('isSunday: returns false for a mid-week day', () => {
-    assert.equal(isSunday('2026-06-17'), false);  // June 17 2026 is Wednesday
-});
 
 // ---------------------------------------------------------------------------
 // teamMembers roster integrity
 // ---------------------------------------------------------------------------
-
-const ROSTER_CYCLE_LENGTHS = {
-    main:       CONFIG.MAIN_ROSTER_WEEKS,
-    bilingual:  CONFIG.BILINGUAL_ROSTER_WEEKS,
-    // Fixed rosters don't rotate, but `currentWeek` selects which fixed pattern a member sits
-    // on, so the valid range is the number of defined fixed patterns (derive it so adding a
-    // pattern auto-updates the bound).
-    fixed:      Object.keys(fixedRoster).length,
-    ces:        CONFIG.CES_ROSTER_WEEKS,
-    dispatcher: CONFIG.DISPATCHER_ROSTER_WEEKS,
-};
-const VALID_ROSTER_TYPES = new Set(Object.keys(ROSTER_CYCLE_LENGTHS));
-const VALID_ROLES        = new Set(['CEA', 'CES', 'Dispatcher', 'Management', 'Other Staff']);
-
-test('every teamMember has a valid rosterType', () => {
-    const bad = teamMembers.filter(m => !VALID_ROSTER_TYPES.has(m.rosterType));
-    assert.deepEqual(
-        bad.map(m => m.name), [],
-        `Members with invalid rosterType:\n  ${bad.map(m => `${m.name}: '${m.rosterType}'`).join('\n  ')}`
-    );
-});
-
-test('every teamMember has a valid role', () => {
-    const bad = teamMembers.filter(m => !VALID_ROLES.has(m.role));
-    assert.deepEqual(
-        bad.map(m => m.name), [],
-        `Members with invalid role:\n  ${bad.map(m => `${m.name}: '${m.role}'`).join('\n  ')}`
-    );
-});
-
-test('every teamMember.currentWeek is in range for their rosterType', () => {
-    const bad = teamMembers.filter(m => {
-        const len = ROSTER_CYCLE_LENGTHS[m.rosterType];
-        return len === undefined || m.currentWeek < 1 || m.currentWeek > len;
-    });
-    assert.deepEqual(
-        bad.map(m => m.name), [],
-        `Members whose currentWeek is out of range:\n  ${bad.map(m =>
-            `${m.name}: week ${m.currentWeek}, rosterType ${m.rosterType} (max ${ROSTER_CYCLE_LENGTHS[m.rosterType]})`
-        ).join('\n  ')}`
-    );
-});
-
-test('every teamMember.startDate is a Date instance when present', () => {
-    const bad = teamMembers.filter(m => m.startDate !== undefined && !(m.startDate instanceof Date));
-    assert.deepEqual(
-        bad.map(m => m.name), [],
-        `Members with non-Date startDate:\n  ${bad.map(m => `${m.name}: ${m.startDate}`).join('\n  ')}`
-    );
-});
-
-/**
- * The members whose `rosterChanges` are not strictly ascending by `from`. A function, so the check
- * can be run on a made-up roster as well as the real one (test audit, 7 Nov 2026): no member carries
- * two changes today, so on the real roster it compares nothing, and a check that could never fail
- * passed. The fixture test below is what makes "roster-data.test.mjs fails an unsorted array" true.
- * @param {any[]} members @returns {string[]}
- */
-function unsortedRosterChanges(members) {
-    const bad = [];
-    for (const m of members) {
-        if (!m.rosterChanges || m.rosterChanges.length < 2) continue;
-        for (let i = 1; i < m.rosterChanges.length; i++) {
-            if (m.rosterChanges[i].from <= m.rosterChanges[i - 1].from) {
-                bad.push(`${m.name}: entry ${i} is not after entry ${i - 1}`);
-                break;
-            }
-        }
-    }
-    return bad;
-}
-
-test('every teamMember.rosterChanges is sorted ascending by from date', () => {
-    const bad = unsortedRosterChanges(teamMembers);
-    assert.deepEqual(bad, [], `rosterChanges not sorted ascending:\n  ${bad.join('\n  ')}`);
-});
-
-test('the sort check fails an unsorted array — it is not vacuous (test audit, 7 Nov 2026)', () => {
-    const on = (/** @type {number} */ month) => ({ from: new Date(2026, month, 1), rosterType: 'fixed', currentWeek: 2 });
-    assert.deepEqual(unsortedRosterChanges([{ name: 'X', rosterChanges: [on(5), on(6), on(8)] }]), []);
-    assert.deepEqual(unsortedRosterChanges([{ name: 'X', rosterChanges: [on(6), on(5)] }]), ['X: entry 1 is not after entry 0']);
-    assert.deepEqual(unsortedRosterChanges([{ name: 'X', rosterChanges: [on(5), on(5)] }]), ['X: entry 1 is not after entry 0'],
-        'two changes on the same day leave which one applies to the order they were typed in');
-});
-
-test('every rosterChanges entry has a valid rosterType and currentWeek', () => {
-    const bad = [];
-    for (const m of teamMembers) {
-        if (!m.rosterChanges) continue;
-        for (const change of m.rosterChanges) {
-            const len = ROSTER_CYCLE_LENGTHS[change.rosterType];
-            if (!VALID_ROSTER_TYPES.has(change.rosterType)) {
-                bad.push(`${m.name}: rosterChanges entry has invalid rosterType '${change.rosterType}'`);
-            } else if (change.currentWeek < 1 || change.currentWeek > len) {
-                bad.push(`${m.name}: rosterChanges entry currentWeek ${change.currentWeek} out of range for ${change.rosterType} (max ${len})`);
-            }
-        }
-    }
-    assert.deepEqual(bad, [], `Invalid rosterChanges entries:\n  ${bad.join('\n  ')}`);
-});
+// The SHAPE of every row — rosterType, role, currentWeek in range, startDate, rosterChanges sorted and
+// valid — is `validateTeamMembers` (calendar-member.js), which the Calendar runs at start-up and
+// calendar-member.test.mjs asserts is `[]` on the live roster, with a fixture for each rule. Its
+// copies here retired (whole-app review, Dec 2026): two lists of one rule are how they come to differ.
+// What follows is what no shape check can see.
 
 // ── NO TWO PEOPLE ON ONE LINE (whole-app review, 10 Nov 2026) ────────────────────────────────────
 //
@@ -1805,7 +1375,7 @@ test('every rosterChanges entry has a valid rosterType and currentWeek', () => {
 // same day means one carries the wrong anchor and is drawn somebody else's turns. B. Khalil's row sat
 // like that for five months: given anchor 5 because 5 DISPLAYED week 4 on 1 Jul (the reference-anchored
 // mistake .claude/rules/roster-data.md warns about), it shared G. Rotaru's line while the real vacancy,
-// anchor 4, stayed empty. The range checks above cannot see it — 5 is in range.
+// anchor 4, stayed empty. `validateTeamMembers`'s range check cannot see it — 5 is in range.
 //
 // One kind of sharing is legitimate, a SUCCESSION: a leaver's row is kept (hidden) so their past still
 // resolves, and somebody later takes the line. So, on every day: at most one current row per line, and
@@ -2222,31 +1792,6 @@ test('B. Khalil: pre-start RD, then CES rotation from 9 Jun and across 1 Jul', (
 });
 
 
-// ── parseSmartFloatOrNull — the null-preserving signed-field parser (v16.69) ──
-
-describe('parseSmartFloatOrNull', () => {
-    test('parses valid values incl. smart-punctuation and pasted payslip formats', () => {
-        assert.equal(parseSmartFloatOrNull('147.36'), 147.36);
-        assert.equal(parseSmartFloatOrNull('£23,456.78'), 23456.78);
-        assert.equal(parseSmartFloatOrNull('−5'), -5);      // U+2212 minus
-        assert.equal(parseSmartFloatOrNull('0'), 0);        // a REAL zero stays zero
-    });
-    test('empty / missing → null (not provided), never 0', () => {
-        assert.equal(parseSmartFloatOrNull(''), null);
-        assert.equal(parseSmartFloatOrNull('   '), null);
-        assert.equal(parseSmartFloatOrNull(null), null);
-        assert.equal(parseSmartFloatOrNull(undefined), null);
-    });
-    test('non-empty garbage → null — the £0-YTD tax-collapse guard (v16.69 review fix)', () => {
-        // parseSmartFloat floors these to 0; for the Year-to-Date fields that asserted "£0 taxable
-        // pay to date" and flipped computeTax into cumulative mode → Income Tax £0.00.
-        assert.equal(parseSmartFloatOrNull('.'), null);
-        assert.equal(parseSmartFloatOrNull('-'), null);
-        assert.equal(parseSmartFloatOrNull('abc'), null);
-        assert.equal(parseSmartFloatOrNull('£'), null);
-    });
-});
-
 // ── A JOINER'S RECORD IS COMPLETE, OR IT INVENTS A LEAVE BALANCE (3 Sep 2026) ───────────────────
 //
 // Adding a member is a hand-edit to `teamMembers` followed by a checklist, and the field most easily
@@ -2472,7 +2017,7 @@ describe("a member's first day is theirs", () => {
 // ── SPARE IS STANDBY, NOT WORK ─────────────────────────────────────────────────────────────────
 //
 // `isWorkedShift` is one expression naming five values, and it is the single source CLAUDE.md's
-// "isWorkedDay: false for RD, OFF, SPARE, AL, SICK" line describes. Two consumers read it and both
+// "isWorkedShift: false for RD, OFF, SPARE, AL, SICK" line describes. Two consumers read it and both
 // fail quietly when a value falls out of the set:
 //
 //   THE BOXING DAY DAY IN LIEU is the expensive one (christmas-leave.js → boxingDayLieuDays). Working

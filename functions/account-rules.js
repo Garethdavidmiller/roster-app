@@ -10,7 +10,7 @@
  */
 
 const { nameToEmail } = require('./roster-parse-helpers');
-const { claimedByAnotherMember } = require('./member-identity');
+const { claimedByAnotherMember, mustReclaim } = require('./member-identity');
 const { jsonBodyOf } = require('./request-helpers');
 
 // ── setupRosterAuth — pure decision helpers (B4) ───────────────────────────────
@@ -185,9 +185,10 @@ function summariseAccountGaps(users, { processMembers, adminSet, managerSet, des
         const user = byEmail.get(email);
         if (!user)         { setUp.push({ name, why: 'no-account' }); continue; }
         if (claimedByAnotherMember(user)) { setUp.push({ name, why: 'other-member' }); continue; }
-        const actual = user.customClaims || {};   // no claim at all is `mustReclaim`'s test, asked in the button's order
-        if (!Object.keys(actual).length) { setUp.push({ name, why: 'unstamped' }); continue; }
+        // The button's own test, asked in the button's order: the audit names what it will take back.
+        if (mustReclaim(user)) { setUp.push({ name, why: 'unstamped' }); continue; }
         if (user.disabled) { setUp.push({ name, why: 'disabled' });   continue; }
+        const actual = user.customClaims || {};
         const expected = claimsForTier(name, { adminSet, managerSet, designerSet });
         for (const key of MANAGED_CLAIMS) {
             // `undefined` vs absent must compare equal — setCustomUserClaims stores neither.

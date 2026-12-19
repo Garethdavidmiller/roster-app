@@ -1314,13 +1314,15 @@ describe('what may not be recorded on a Sunday', () => {
         // `other` is refused unless it is Spare, leave and absence are refused — so what holds for all of them is
         // the outcome: none is ever SAVED as itself on a Sunday. Read from the list, so a fifth type is tried the
         // day it is added (this replaced a test that searched admin-week-collect.js's source for each type).
-        it('no type the list forbids on a Sunday is ever saved as that type, by the single-row save', () => {
+        it('no type the list forbids on a Sunday is ever saved as that type, nor vanishes, by the single-row save', () => {
             assert.ok(SUNDAY_FORBIDDEN_TYPES.length >= 4, 'premise: the forbidden list is read');
             for (const type of SUNDAY_FORBIDDEN_TYPES) {
                 const row = makeRow({ date: SUNDAY, type, start: '09:00', end: '17:00', flavour: 'TRG' });
-                const { toSave } = save([row]);
+                const { toSave, errors } = save([row]);
                 const asItself = toSave.filter((/** @type {any} */ w) => w.type === type);
                 assert.deepEqual(asItself, [], `a Sunday ${type} was saved as ${type}`);
+                assert.ok(errors.length > 0 || toSave.length > 0,
+                    `${type} was neither refused nor rewritten on a Sunday — the row vanished silently`);
             }
         });
 
@@ -1424,23 +1426,6 @@ describe('what may not be recorded on a Sunday', () => {
             assert.deepEqual(spare.errors, []);
             assert.equal(spare.toSave[0].type, 'spare_shift');
             assert.equal(spare.toSave[0].value, 'SPARE');
-        });
-
-        it('every type SUNDAY_FORBIDDEN_TYPES names is answered here, and none is written as itself', () => {
-            // The declaration is the list; this is what the write path does with each member of it.
-            // A fifth forbidden type added to the declaration and not to this handler fails here with
-            // the value it would have written, rather than being written.
-            for (const t of SUNDAY_FORBIDDEN_TYPES) {
-                const row = t === 'other'
-                    ? makeRow({ date: SUNDAY, type: t, flavour: 'TRG' })
-                    : makeRow({ date: SUNDAY, type: t, start: '07:00', end: '15:00' });
-                const { toSave, errors } = save([row]);
-                const written = toSave.map((/** @type {any} */ e) => e.type);
-                assert.ok(!written.includes(t),
-                    `${t} was written to a Sunday as itself — it is in SUNDAY_FORBIDDEN_TYPES`);
-                assert.ok(errors.length > 0 || written.length > 0,
-                    `${t} was neither refused nor rewritten on a Sunday — the row vanished silently`);
-            }
         });
 
         it('a deactivated row is deleted, and a prefilled untouched row is left alone', () => {

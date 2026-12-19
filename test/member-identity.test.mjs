@@ -3,8 +3,8 @@
 //
 // functions/member-identity.js and `isMember()` in firestore.rules are two copies of one rule; the
 // rules copy is run against every roster name in firestore.rules.test.mjs. This runs the SERVER copy
-// against the same names, so a member cannot be recognised by the rules and refused by Overtime, or
-// the reverse. Pure: needs no install.
+// against the same names, so a member cannot be recognised by the rules and refused a document link
+// (`getDocumentUrl`, doc-url-core.js), or the reverse. Pure: needs no install.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

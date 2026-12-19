@@ -1,0 +1,122 @@
+// @lane hygiene
+/**
+ * number-utils.test.mjs — a typed number: smart minus, £, thousands or decimal commas, spaces
+ * (number-utils.js). Moved out of roster-data.test.mjs (whole-app review, Dec 2026) so a module's
+ * tests are found under its name.
+ */
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseSmartFloat, parseSmartFloatOrNull } from '../number-utils.js';
+
+test('parseSmartFloat: empty/null/undefined returns 0', () => {
+    assert.equal(parseSmartFloat(''), 0);
+    assert.equal(parseSmartFloat(null), 0);
+    assert.equal(parseSmartFloat(undefined), 0);
+});
+
+test('parseSmartFloat: plain numeric string parses', () => {
+    assert.equal(parseSmartFloat('20.74'), 20.74);
+    assert.equal(parseSmartFloat('  21.81 '), 21.81);
+});
+
+test('parseSmartFloat: unparseable string returns 0', () => {
+    assert.equal(parseSmartFloat('abc'), 0);
+});
+
+test('parseSmartFloat: strips thousands separators and £ sign (payslip figures pasted verbatim)', () => {
+    assert.equal(parseSmartFloat('23,456.78'), 23456.78);
+    assert.equal(parseSmartFloat('£1,234.56'), 1234.56);
+    assert.equal(parseSmartFloat('1,000'), 1000);
+});
+
+// A decimal-comma keypad (whole-app review, Oct 2026): stripping every comma read "21758,94" in the
+// Year to Date box as £2,175,894. A comma before one or two FINAL digits cannot be a thousands
+// separator — a thousands group is three digits — so it is the decimal point.
+test('parseSmartFloat: a decimal COMMA is the point, and a thousands comma is unchanged', () => {
+    assert.equal(parseSmartFloat('21758,94'), 21758.94);
+    assert.equal(parseSmartFloat('2534,85'), 2534.85);
+    assert.equal(parseSmartFloat('7,5'), 7.5);
+    assert.equal(parseSmartFloat('-5,50'), -5.5);
+    assert.equal(parseSmartFloat('1.234,56'), 1234.56, 'dots before a decimal comma are thousands');
+    assert.equal(parseSmartFloat('21,758'), 21758, 'three digits after a comma is a thousands group');
+    assert.equal(parseSmartFloat('£21,758.94'), 21758.94);
+    assert.equal(parseSmartFloatOrNull('21758,94'), 21758.94);
+});
+
+// …and so is a comma with NO digit before it, or more than two after (whole-app review, 10 Nov 2026).
+// The rule above demanded a digit in front, so ",5" — the comma twin of ".5", typed for half an hour
+// — was stripped to 5 and priced as five hours; "7,5833" read as 75,833. A comma is a thousands
+// separator only where it sits like one: a leading group of one to three digits that does not start
+// with 0, then exactly three digits.
+test('parseSmartFloat: a decimal comma with no digit before it, or more than two after, is still the point', () => {
+    assert.equal(parseSmartFloat(',5'), 0.5, 'the comma twin of ".5"');
+    assert.equal(parseSmartFloat(',25'), 0.25);
+    assert.equal(parseSmartFloat('-,5'), -0.5);
+    assert.equal(parseSmartFloat('7,5833'), 7.5833);
+    assert.equal(parseSmartFloat('0,125'), 0.125, 'no thousands group starts with 0');
+    assert.equal(parseSmartFloat('1.234,567'), 1234.567, 'a dot in front makes the comma the point');
+    assert.equal(parseSmartFloatOrNull(',5'), 0.5);
+    assert.equal(parseSmartFloatOrNull('7,5833'), 7.5833);
+});
+
+test('parseSmartFloat: a comma placed like a thousands separator still is one', () => {
+    assert.equal(parseSmartFloat('1,234'), 1234);
+    assert.equal(parseSmartFloat('12,345'), 12345);
+    assert.equal(parseSmartFloat('123,456'), 123456);
+    assert.equal(parseSmartFloat('-1,234'), -1234);
+    assert.equal(parseSmartFloat('12,345,678'), 12345678);
+    assert.equal(parseSmartFloatOrNull('£1,500'), 1500);
+});
+
+// A space INSIDE a number (15 Nov 2026): parseFloat stops at the first one. A phone keyboard that adds
+// a space after a full stop turned a Year to Date "3105.40" into "3105. 40", read as £3,105, and a
+// space between thousands, "3 105.40", read as £3 — in the Tax Paid box, that asked one payslip for
+// nearly the whole year's tax. Figures invented.
+test('parseSmartFloat: a space anywhere inside a number is ignored', () => {
+    assert.equal(parseSmartFloat('3105. 40'), 3105.40, 'a space after the point');
+    assert.equal(parseSmartFloat('3 105.40'), 3105.40, 'a space between thousands');
+    assert.equal(parseSmartFloat('3 105.40'), 3105.40, 'a no-break space, as a paste brings it');
+    assert.equal(parseSmartFloat('3 105.40'), 3105.40, 'a narrow no-break space');
+    assert.equal(parseSmartFloat('3 105,40'), 3105.40, 'a thin space, with a decimal comma');
+    assert.equal(parseSmartFloat('£ 1,234.56'), 1234.56);
+    assert.equal(parseSmartFloat('- 50'), -50, 'a sign and its number, apart');
+    assert.equal(parseSmartFloatOrNull('3105. 40'), 3105.40);
+    assert.equal(parseSmartFloatOrNull('3 105.40'), 3105.40);
+    assert.equal(parseSmartFloatOrNull('   '), null, 'spaces alone are still nothing');
+    assert.equal(parseSmartFloat('   '), 0);
+});
+
+test('parseSmartFloat: iOS smart minus is normalised so parseFloat succeeds', () => {
+    // U+2212 MINUS SIGN — raw parseFloat('−5') returns NaN; the strip fixes it.
+    assert.equal(parseSmartFloat('−5'), -5);
+});
+
+test('parseSmartFloat: curly quote is stripped before parse', () => {
+    // A trailing curly quote must not break an otherwise-valid number.
+    assert.equal(parseSmartFloat('20.74’'), 20.74);
+});
+
+// ── parseSmartFloatOrNull — the null-preserving signed-field parser (v16.69) ──
+
+describe('parseSmartFloatOrNull', () => {
+    test('parses valid values incl. smart-punctuation and pasted payslip formats', () => {
+        assert.equal(parseSmartFloatOrNull('147.36'), 147.36);
+        assert.equal(parseSmartFloatOrNull('£23,456.78'), 23456.78);
+        assert.equal(parseSmartFloatOrNull('−5'), -5);      // U+2212 minus
+        assert.equal(parseSmartFloatOrNull('0'), 0);        // a REAL zero stays zero
+    });
+    test('empty / missing → null (not provided), never 0', () => {
+        assert.equal(parseSmartFloatOrNull(''), null);
+        assert.equal(parseSmartFloatOrNull('   '), null);
+        assert.equal(parseSmartFloatOrNull(null), null);
+        assert.equal(parseSmartFloatOrNull(undefined), null);
+    });
+    test('non-empty garbage → null — the £0-YTD tax-collapse guard (v16.69 review fix)', () => {
+        // parseSmartFloat floors these to 0; for the Year-to-Date fields that asserted "£0 taxable
+        // pay to date" and flipped computeTax into cumulative mode → Income Tax £0.00.
+        assert.equal(parseSmartFloatOrNull('.'), null);
+        assert.equal(parseSmartFloatOrNull('-'), null);
+        assert.equal(parseSmartFloatOrNull('abc'), null);
+        assert.equal(parseSmartFloatOrNull('£'), null);
+    });
+});

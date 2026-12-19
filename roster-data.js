@@ -763,8 +763,6 @@ if (typeof location !== 'undefined' &&
     validateRosterPatterns();
 }
 
-// Real payslip actuals live OUT of the repository (gitignored test-fixtures/payslip-actuals.local.js; see the
-// .example.js) — the Pages mirror serves the repo root. Do not re-add real pay figures to any served file.
 /**
  * The non-hidden teamMembers for a login grade list — shared by every login overlay.
  * @param {string} grade - 'CEA' | 'CES' | 'Dispatcher' | 'Management' | 'Other Staff'

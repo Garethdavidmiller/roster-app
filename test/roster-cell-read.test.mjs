@@ -95,7 +95,7 @@ describe('renderCellTable — the day is stamped on every cell', () => {
 // ── A CELL IS DATA, AND THE PDF IS NOT OURS ───────────────────────────────────────────────────
 //
 // The cell table is the one place a roster PDF's own text becomes part of a PROMPT. The table's
-// shape is what carries the day assignment — one line per member, `Day="value"` per cell — so a
+// shape is what carries the day assignment — one JSON object per member, each cell keyed by its day — so a
 // value able to emit a newline or an unescaped quote could forge a row or a day and put a shift
 // somewhere nobody rostered it. That is the whole guarantee of phase 2, undone by a string.
 //

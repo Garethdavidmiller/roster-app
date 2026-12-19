@@ -22,7 +22,7 @@
 import { teamMembers } from './roster-data.js';
 import { escapeHtml } from './html-utils.js';
 import { isSunday } from './date-format.js';
-import { isChristmasOrBoxingDay, parseOtherValue } from './override-utils.js';
+import { isChristmasOrBoxingDay, parseOtherValue, isTimeRange } from './override-utils.js';
 import { resolveDayShift } from './christmas-leave.js';
 import { replacedTypeOnWrite } from './al-swapped-days.js';
 import { collectWeekRows, REST_DAY_WAITING, USE_A_LEAVE_DAY } from './admin-week-collect.js';
@@ -41,7 +41,7 @@ import { drawnDays } from './admin-week-row-state.js';
  * @param {{ shift: string, rdwTime?: string }} resolved what `resolveDayShift` answers @returns {string}
  */
 export function shownValue({ shift, rdwTime = '' }) {
-    const time = /^\d{1,2}:\d{2}-\d{1,2}:\d{2}$/.test(rdwTime) ? rdwTime : '';
+    const time = isTimeRange(rdwTime) ? rdwTime : '';
     if (shift === 'RDW') return time ? `RDW ${time}` : 'RDW';
     const other = parseOtherValue(shift);
     if (!other || other.time) return shift;

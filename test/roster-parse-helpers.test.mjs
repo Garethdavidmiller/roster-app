@@ -13,7 +13,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'module';
-import { isCutoffDate, teamMembers, getBaseShift } from '../roster-data.js';
+import { isCutoffDate, teamMembers, getBaseShift, CONFIG } from '../roster-data.js';
 // Pure, like roster-data.js: the breaker the "consistently shifted read" block hands its rows to.
 import { assessRosterAlignment } from '../roster-alignment.js';
 
@@ -1521,21 +1521,20 @@ describe('nameToPassword', () => {
 // isPayCutoffDay() uses UTC arithmetic (Cloud Run timezone-safe);
 // isCutoffDate() derives from getPaydaysAndCutoffs() via a Set lookup.
 
-describe('isPayCutoffDay agrees with isCutoffDate over full 2026 calendar year', () => {
-    test('all dates Jan–Dec 2026 agree', () => {
+describe('isPayCutoffDay agrees with isCutoffDate over every year the app navigates', () => {
+    test(`every date ${CONFIG.MIN_YEAR}–${CONFIG.MAX_YEAR} agrees`, () => {
         const mismatches = [];
-        for (let month = 0; month < 12; month++) {
-            const daysInMonth = new Date(2026, month + 1, 0).getDate();
-            for (let day = 1; day <= daysInMonth; day++) {
-                const d = new Date(2026, month, day);
+        for (let year = CONFIG.MIN_YEAR; year <= CONFIG.MAX_YEAR; year++) {
+            for (let d = new Date(year, 0, 1); d.getFullYear() === year; d = new Date(year, d.getMonth(), d.getDate() + 1)) {
                 const fromHelper = isPayCutoffDay(d);
                 const fromRoster = isCutoffDate(d);
                 if (fromHelper !== fromRoster) {
-                    const iso = `${2026}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                    const iso = `${year}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
                     mismatches.push(`${iso}: isPayCutoffDay=${fromHelper} isCutoffDate=${fromRoster}`);
                 }
             }
         }
+        assert.ok(CONFIG.MAX_YEAR > CONFIG.MIN_YEAR, 'premise: the year range is read');
         assert.deepEqual(mismatches, [], `Implementations disagree on ${mismatches.length} date(s):\n${mismatches.join('\n')}`);
     });
 });
@@ -2869,18 +2868,6 @@ describe('summariseAccountGaps', () => {
         test('a DISABLED account with no claim is `unstamped` too: the take-back comes first, as it does in Set up accounts', () => {
             const users = allGood().map(u => u.displayName === 'B. Toth' ? { ...u, disabled: true, customClaims: {} } : u);
             assert.deepEqual(summariseAccountGaps(users, CFG).setUp, [{ name: 'B. Toth', why: 'unstamped' }]);
-        });
-
-        test('`unstamped` is exactly mustReclaim\'s test — the audit names what the button will take back', () => {
-            // Two copies of one predicate, because member-identity.js requires this file and a require
-            // back would be a cycle. Pinned to each other instead.
-            const { mustReclaim } = require('./functions/member-identity.js');
-            for (const customClaims of [undefined, null, {}, { name: 'B. Toth' }, { admin: true }, { stamped: true },
-                { name: 'B. Toth', member: 'B. Toth' }]) {
-                const users = allGood().map(u => u.displayName === 'B. Toth' ? { ...u, customClaims } : u);
-                const why = summariseAccountGaps(users, CFG).setUp.find(g => g.name === 'B. Toth')?.why;
-                assert.equal(why === 'unstamped', mustReclaim({ customClaims }), `${JSON.stringify(customClaims)} read as ${why}`);
-            }
         });
 
         // TWO THAT SET UP ACCOUNTS REFUSES (review D3, Nov 2026). Both came back as `claims` — "wrong

@@ -717,8 +717,18 @@ describe('geometryCoverage — counted over the rows that reach the review', () 
     test('a witness that never ran is unavailable, NOT complete', () => {
         // THE TRAP. `unmatched` is empty on every early return — no grid, no pdfjs, a wait timeout —
         // so filtering by it would find nothing unmatched and report a check that never happened.
-        for (const why of ['no grid', 'pdfjs absent', 'wait-timeout']) {
-            const c = geometryCoverage(stats({ ran: false }), ['G. Miller', 'C. Reen']);
+        // Each early return's REAL stats, from `applyGeometryWitness` itself.
+        const entries = () => [{ memberName: 'G. Miller', shifts: {} }, { memberName: 'C. Reen', shifts: {} }];
+        for (const [why, geometry] of /** @type {[string, any][]} */ ([
+            ['no grid', null],
+            ['pdfjs absent', { available: false, reason: 'pdfjs-unavailable', rows: [] }],
+            ['wait-timeout', { available: false, reason: 'wait-timeout', rows: [], pagesRead: 0, pagesRejected: 0 }],
+            ['no rows', { available: true, rows: [], pagesRead: 1, pagesRejected: 0 }],
+        ])) {
+            const witnessed = applyGeometryWitness(entries(), geometry, DATES);
+            assert.equal(witnessed.ran, false, `${why}: premise — the witness did not run`);
+            assert.deepEqual(witnessed.unmatched, [], `${why}: premise — and so nothing is unmatched`);
+            const c = geometryCoverage(witnessed, ['G. Miller', 'C. Reen']);
             assert.equal(c.status, 'unavailable', why);
             assert.equal(c.checked, 0, why);
             assert.equal(c.total, 2, `${why}: the denominator still names what was NOT checked`);

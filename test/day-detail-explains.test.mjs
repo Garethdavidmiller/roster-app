@@ -192,6 +192,15 @@ describe('every shift a CELL can wear, the panel says in full words', () => {
             `the panel called an unrecognised value "${words}". The cell wears ❓ Unknown for it, ` +
             'so the panel must not name a shift kind it cannot know.');
     });
+
+    test('an EMPTY value is the rest day its badge says, for every kind of member', () => {
+        // `shiftBadgeParts('')` is 🏠 Rest, and the kind ladder read the same value as a LATE —
+        // "Late shift " (a permanentShift member's "Early shift") beside a Rest badge (review, Dec 2026).
+        assert.equal(shiftBadgeParts('').word, 'Rest', 'precondition: the badge calls an empty value Rest');
+        for (const member of [MEMBER, { ...MEMBER, permanentShift: 'early' }]) {
+            assert.equal(shiftWords('', member, false), 'Rest day');
+        }
+    });
 });
 
 // A KIND WHOSE NAME DOES NOT SAY WHAT IT IS GETS ONE SENTENCE (28 Nov 2026). "Spare day", "Rest Day

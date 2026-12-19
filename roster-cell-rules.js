@@ -13,9 +13,9 @@
  *
  * Two consumers and a cycle. `operations-roster-upload.js`'s state machine needs these, and so does the
  * in-place entry control, so an entered value passes exactly the guards a parsed one does. They cannot live
- * in `override-utils.js`, because they need `isSunday` and `roster-data.js` already imports override-utils (a
- * cycle `import-graph.test.mjs` refuses), nor in the entry control, because the state machine would then
- * import the widget. A module that imports both and is imported by neither resolves it — and these are RULES
+ * in `override-utils.js`, because they need `isChristmasRD` from `roster-data.js`, which already imports
+ * override-utils (a cycle `import-graph.test.mjs` refuses), nor in the entry control, because the state
+ * machine would then import the widget. A module that imports both and is imported by neither resolves it — and these are RULES
  * about meaning, not coordination.
  *
  * ── THE GUARDS ARE NOT OPTIONAL, AND THE REASON IS IN THEM ─────────────────────────────────────
@@ -27,7 +27,7 @@
 
 import { isChristmasRD } from './roster-data.js';
 import { isSunday, parseISODate } from './date-format.js';
-import { sundaySafeValue, isOtherValue } from './override-utils.js';
+import { sundaySafeValue, isOtherValue, isTimeRange } from './override-utils.js';
 
 // ── THE TWO REVIEW-ONLY ENCODINGS, DEFINED ONCE ──────────────────────────────────────────────────
 // This module is the one roster-alignment.js and roster-review-states.js can both import without a cycle;
@@ -47,21 +47,15 @@ export const UNKNOWN_PREFIX   = 'UNKNOWN|';
 export const isUnknownEncoded = /** @param {unknown} v */ v => typeof v === 'string' && v.startsWith(UNKNOWN_PREFIX);
 export const stripUnknown     = /** @param {any} v */ v => v.slice(UNKNOWN_PREFIX.length);
 
-// ── TWO SMALL READINGS EVERY IMPORT MODULE MAKES, WRITTEN ONCE ──────────────────────────────────
+// ── THREE SMALL READINGS EVERY IMPORT MODULE MAKES, WRITTEN ONCE ────────────────────────────────
 // Each was written three to five times across the import, in two spellings of the time test, which is
-// how one of them comes to disagree with the rest (ops audit, 16 Dec 2026).
+// how one of them comes to disagree with the rest (ops audit, 16 Dec 2026). The two time tests live in
+// override-utils.js, beside the display ladder that asks them too, and are re-exported here.
+export { isTimeRange, findTimeRange } from './override-utils.js';
 
 /** A bilingual roster's `OFF` is a rest day like `RD`; everything else is itself. The form every
  *  comparison of a rest day uses. @param {string} v @returns {string} */
 export const normRest = v => (v === 'OFF' ? 'RD' : v);
-
-/** A worked time range, `HH:MM-HH:MM` — a one-digit hour accepted, as a hand-made record may hold one. */
-const TIME_RANGE_RE = /^\d{1,2}:\d{2}-\d{1,2}:\d{2}$/;
-/** Is this value exactly a worked time range? @param {unknown} v @returns {boolean} */
-export const isTimeRange = v => typeof v === 'string' && TIME_RANGE_RE.test(v);
-/** The first worked time range written anywhere in a reading ("RDW 14:30-22:00 or Absent"), or null.
- *  @param {unknown} v @returns {string|null} */
-export const findTimeRange = v => String(v).match(/\d{1,2}:\d{2}-\d{1,2}:\d{2}/)?.[0] ?? null;
 
 /**
  * Normalise one parsed cell value into the pair the review table compares and saves — for a parsed cell and

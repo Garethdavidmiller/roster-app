@@ -475,9 +475,18 @@ export function computePeriodDeleteIds(allOverrides, { type, memberName, start, 
     return [...leaveIds, ...correctionIds];
 }
 
-/** A worked-shift "HH:MM-HH:MM" range (the DISPLAY form — 1-or-2-digit hours, no anchoring;
- *  matches the renderer's historical inline regex, deliberately looser than roster-data's TIME_RE). */
-const SHIFT_RANGE_RE = /^\d{1,2}:\d{2}-\d{1,2}:\d{2}$/;
+/** A worked time range, `HH:MM-HH:MM` — a one-digit hour accepted, as a hand-made record may hold one
+ *  (deliberately looser than roster-data's `SHIFT_TIME_REGEX`). The ONE spelling of the test: the roster
+ *  import (`roster-cell-rules.js`, which re-exports both) and Change a Shift ask these, never a regex of
+ *  their own — copies are how one comes to disagree with the rest. */
+const TIME_RANGE = String.raw`\d{1,2}:\d{2}-\d{1,2}:\d{2}`;
+const TIME_RANGE_RE = new RegExp(`^${TIME_RANGE}$`);
+const TIME_RANGE_ANYWHERE = new RegExp(TIME_RANGE);
+/** Is this value exactly a worked time range? @param {unknown} v @returns {boolean} */
+export const isTimeRange = v => typeof v === 'string' && TIME_RANGE_RE.test(v);
+/** The first worked time range written anywhere in a reading ("RDW 14:30-22:00 or Absent"), or null.
+ *  @param {unknown} v @returns {string|null} */
+export const findTimeRange = v => String(v).match(TIME_RANGE_ANYWHERE)?.[0] ?? null;
 // Worked override types whose TIMED value on a Sunday must display as RDW — see resolveEffectiveShift.
 const SUNDAY_RDW_DISPLAY_TYPES = new Set(['shift']);
 
@@ -508,7 +517,7 @@ export function resolveEffectiveShift(override, baseShift, sunday, christmasDay)
     }
     // A worked Sunday is ALWAYS Rest Day Working. A legacy `shift` doc on a Sunday must still DISPLAY
     // as 💼 RDW, matching the pay engine (any worked Sunday pays 1.5×); a non-time value falls through.
-    if (sunday && SUNDAY_RDW_DISPLAY_TYPES.has(override.type) && SHIFT_RANGE_RE.test(override.value || '')) {
+    if (sunday && SUNDAY_RDW_DISPLAY_TYPES.has(override.type) && isTimeRange(override.value)) {
         return { shift: 'RDW', rdwTime: override.value, derivedRdw: true };
     }
     const parsedOther = override.type === 'other' ? parseOtherValue(override.value) : null;
@@ -518,7 +527,7 @@ export function resolveEffectiveShift(override, baseShift, sunday, christmasDay)
         // only). `hideBaseTime` flavours (Meetings, Union) skip the base-time fallback: attend-an-event days.
         const showsBaseTime = !OTHER_FLAVOURS[parsedOther.flavour]?.hideBaseTime;
         const rdwTime = parsedOther.time ?? (derivedRdw ? 'RDW'
-            : (showsBaseTime && SHIFT_RANGE_RE.test(baseShift) ? baseShift : ''));
+            : (showsBaseTime && isTimeRange(baseShift) ? baseShift : ''));
         return { shift: override.value, rdwTime, derivedRdw };
     }
     return { shift: override.value, rdwTime: '', derivedRdw: false };

@@ -1,0 +1,150 @@
+// @lane hygiene
+/**
+ * email-utils.test.mjs — what a work email may be: its shape, the Chiltern domain, the Other Staff
+ * exception, and the Settings field's local-part round trip (email-utils.js). Moved out of
+ * roster-data.test.mjs (whole-app review, Dec 2026) so a module's tests are found under its name.
+ */
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { teamMembers, isOtherStaff, CONFIG } from '../roster-data.js';
+import { isChilternWorkEmail, workEmailLocalPart, workEmailFrom, emailMayBeAnyDomain, contactEmailProblem, CONTACT_EMAIL_MAX } from '../email-utils.js';
+
+describe('isChilternWorkEmail', () => {
+    test('accepts a valid Chiltern work email (any case on the domain)', () => {
+        assert.equal(isChilternWorkEmail('john.smith@chilternrailways.co.uk'), true);
+        assert.equal(isChilternWorkEmail('  John.Smith@ChilternRailways.CO.UK  '), true);
+    });
+    test('rejects a valid email on the wrong domain', () => {
+        assert.equal(isChilternWorkEmail('john.smith@gmail.com'), false);
+        assert.equal(isChilternWorkEmail('john@arriva.co.uk'), false);
+    });
+    test('rejects look-alike and subdomain spoofs', () => {
+        assert.equal(isChilternWorkEmail('x@evil-chilternrailways.co.uk'), false);
+        assert.equal(isChilternWorkEmail('x@sub.chilternrailways.co.uk'), false);
+        assert.equal(isChilternWorkEmail('x@chilternrailways.co.uk.evil.com'), false);
+    });
+    test('rejects non-emails and non-strings', () => {
+        assert.equal(isChilternWorkEmail('notanemail'), false);
+        assert.equal(isChilternWorkEmail(''), false);
+        assert.equal(isChilternWorkEmail(/** @type {any} */ (null)), false);
+    });
+    test('uses CONFIG.WORK_EMAIL_DOMAIN as the single source', () => {
+        assert.equal(CONFIG.WORK_EMAIL_DOMAIN, 'chilternrailways.co.uk');
+        assert.equal(isChilternWorkEmail('a@' + CONFIG.WORK_EMAIL_DOMAIN), true);
+    });
+});
+
+// The Settings field shows `@chilternrailways.co.uk` beside itself, so it holds the LOCAL
+// PART. Organised by what each wrong answer costs, because the two directions are not
+// remotely symmetrical:
+//
+//   SILENTLY CHANGING AN ADDRESS is the dangerous one. Strip any `@…` rather than only our
+//   own, and `g.miller@gmail.com` becomes `g.miller`, which the save path then completes
+//   into a Chiltern address the member never gave — stored, validated, and pointing at
+//   somebody else's mailbox for the account recovery this field exists to enable. Nothing
+//   errors; the card says "✓ Saved".
+//
+//   SHOWING THE DOMAIN TWICE is the reported defect (v22.39 external review) — visible the
+//   moment a member with a saved address opens the card, and it costs them a retype.
+// AN OTHER STAFF LOGIN'S EMAIL MAY BE ON ANY DOMAIN (owner, 12 Dec 2026) — and only theirs. The record's name decides,
+// never who is typing, so the admin saving on their behalf gets the same answer (Operations → Account status).
+describe('emailMayBeAnyDomain / contactEmailProblem', () => {
+    const OTHER = teamMembers.find(isOtherStaff)?.name;
+    const ROSTERED = teamMembers.find(m => !isOtherStaff(m) && !m.hidden)?.name;
+    test('the fixture has both kinds of member', () => { assert.ok(OTHER); assert.ok(ROSTERED); });
+    test('only an Other Staff row may hold another domain', () => {
+        assert.equal(emailMayBeAnyDomain(OTHER), true);
+        assert.equal(emailMayBeAnyDomain(ROSTERED), false);
+        for (const nobody of [null, undefined, '', 'Not A. Member']) assert.equal(emailMayBeAnyDomain(nobody), false);
+    });
+    test('an Other Staff record takes any valid address, and still refuses a non-address', () => {
+        for (const ok of ['someone@gmail.com', ' someone@agency.example.co.uk ', 'someone@chilternrailways.co.uk', "o'brien@example.ie", 'a.b-c+d@mail.example.org']) {
+            assert.equal(contactEmailProblem(ok, OTHER), null, ok);
+        }
+        for (const bad of ['someone', 'someone@gmail', 'some one@gmail.com']) assert.equal(contactEmailProblem(bad, OTHER), 'invalid', bad);
+        assert.equal(contactEmailProblem('', OTHER), 'empty');
+        assert.equal(contactEmailProblem('   ', OTHER), 'empty');
+    });
+    // THE OUTSIDE REVIEW'S THREE (12 Dec 2026): each passed the old `[^\s@]+@[^\s@]+\.…` and the first two still would
+    // have been saved by the rule, while the third passed here and was refused by it as a "sign out" error.
+    test('a doubled dot, a trailing comma and an address over the cap are refused, each for what it is', () => {
+        assert.equal(contactEmailProblem('test@domain..com', OTHER), 'invalid');
+        assert.equal(contactEmailProblem('test@example.co.uk,', OTHER), 'invalid');
+        const long = 'a'.repeat(CONTACT_EMAIL_MAX) + '@example.co.uk';
+        assert.equal(contactEmailProblem(long, OTHER), 'too-long');
+        assert.equal(contactEmailProblem('a'.repeat(CONTACT_EMAIL_MAX - 15) + '@example.co.uk', OTHER), null, 'at the cap is fine');
+        for (const bad of ['.a@x.com', 'a.@x.com', 'a..b@x.com', 'someone@mail..example.com', 'a@-x.com', 'a@x-.com', 'a@x.c', 'a@x.c0m', 'a(b)@x.com', 'a,b@x.com', 'a;b@x.com', '<a@x.com>']) {
+            assert.equal(contactEmailProblem(bad, OTHER), 'invalid', bad);
+        }
+    });
+    test('everyone else is still held to Chiltern\'s domain', () => {
+        assert.equal(contactEmailProblem('someone@gmail.com', ROSTERED), 'not-chiltern');
+        assert.equal(contactEmailProblem('someone@chilternrailways.co.uk', ROSTERED), null);
+        assert.equal(contactEmailProblem('someone@gmail.com', null), 'not-chiltern');
+        assert.equal(contactEmailProblem('some..one@chilternrailways.co.uk', ROSTERED), 'invalid', 'the shape is asked first');
+    });
+});
+
+describe('workEmailLocalPart / workEmailFrom', () => {
+    describe('never silently changes an address', () => {
+        test('a foreign domain survives the strip, so the validator can refuse it', () => {
+            assert.equal(workEmailLocalPart('g.miller@gmail.com'), 'g.miller@gmail.com');
+            assert.equal(workEmailFrom('g.miller@gmail.com'),      'g.miller@gmail.com');
+            assert.equal(isChilternWorkEmail(workEmailFrom('g.miller@gmail.com')), false);
+        });
+        test('a look-alike domain is not treated as ours', () => {
+            assert.equal(workEmailLocalPart('x@evil-chilternrailways.co.uk'), 'x@evil-chilternrailways.co.uk');
+            assert.equal(workEmailLocalPart('x@sub.chilternrailways.co.uk'),  'x@sub.chilternrailways.co.uk');
+        });
+        test('an address whose @ was deleted is left as it is, for the validator to refuse', () => {
+            // edit-sequence tests, 25 Nov 2026: completing it gave a.haredchilternrailways.co.uk@chilternrailways.co.uk
+            assert.equal(workEmailFrom('a.haredchilternrailways.co.uk'), 'a.haredchilternrailways.co.uk');
+            assert.equal(workEmailFrom('A.Hared ChilternRailways.CO.UK'), 'A.Hared ChilternRailways.CO.UK');
+            assert.equal(workEmailFrom('a.hared'), 'a.hared@chilternrailways.co.uk', 'a local part is still completed');
+        });
+        test('an empty field saves nothing rather than a bare domain', () => {
+            assert.equal(workEmailFrom(''),     '');
+            assert.equal(workEmailFrom('   '),  '');
+            assert.equal(workEmailFrom(/** @type {any} */ (null)), '');
+        });
+    });
+
+    describe('never shows the domain twice', () => {
+        test('a saved full address loads as the local part', () => {
+            assert.equal(workEmailLocalPart('g.miller@chilternrailways.co.uk'), 'g.miller');
+        });
+        test('autofill in any case is stripped', () => {
+            assert.equal(workEmailLocalPart('G.Miller@ChilternRailways.CO.UK'), 'G.Miller');
+            assert.equal(workEmailLocalPart('  g.miller@CHILTERNRAILWAYS.CO.UK  '), 'g.miller');
+        });
+        test('a local part is left alone', () => {
+            assert.equal(workEmailLocalPart('g.miller'), 'g.miller');
+            assert.equal(workEmailLocalPart(''), '');
+            assert.equal(workEmailLocalPart(/** @type {any} */ (undefined)), '');
+        });
+    });
+
+    describe('the round trip', () => {
+        test('full → local → full is the same address', () => {
+            for (const e of ['g.miller@chilternrailways.co.uk', 's.silva@chilternrailways.co.uk']) {
+                assert.equal(workEmailFrom(workEmailLocalPart(e)), e);
+            }
+        });
+        test('local → full → local is the same local part', () => {
+            for (const l of ['g.miller', 'm.robson', "o'brien.x"]) {
+                assert.equal(workEmailLocalPart(workEmailFrom(l)), l);
+            }
+        });
+        test('completing a local part produces an address the validator accepts', () => {
+            assert.equal(isChilternWorkEmail(workEmailFrom('g.miller')), true);
+        });
+        test('workEmailFrom is idempotent, so calling it on an autofilled value is safe', () => {
+            const once = workEmailFrom('g.miller');
+            assert.equal(workEmailFrom(once), once);
+        });
+        test('both read the domain from CONFIG rather than a literal', () => {
+            assert.equal(workEmailFrom('a'), 'a@' + CONFIG.WORK_EMAIL_DOMAIN);
+            assert.equal(workEmailLocalPart('a@' + CONFIG.WORK_EMAIL_DOMAIN), 'a');
+        });
+    });
+});

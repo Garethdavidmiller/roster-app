@@ -27,7 +27,8 @@ import { parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
  * @returns {string}
  */
 export function shiftWords(shift, member, derivedRdw, alwaysTime = false) {
-    if (shift === 'RD' || shift === 'OFF') return 'Rest day';
+    // An empty value is a rest day, as `shiftBadgeParts` (the badge beside these words) reads it.
+    if (!shift || shift === 'RD' || shift === 'OFF') return 'Rest day';
     if (shift === 'SPARE') return 'Spare day';
     if (shift === 'AL')    return 'Annual Leave';
     if (shift === 'SICK')  return 'Absent';
