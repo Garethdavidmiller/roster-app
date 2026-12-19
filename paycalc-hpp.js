@@ -368,6 +368,8 @@ export function restoreHppState(ty, block = 'lead') {
  * already includes the award. While something on screen is unread nothing is stored (the write gate refuses) and
  * `hold` locks the confirm box, whose read may be the failed one; `ytdRead` false is the viewed year's Year to Date
  * pair unread. @param {{ hold?: boolean, ytdRead?: boolean }} [o]
+ * @returns {{ leadTy: TaxYear|null, lead: HppFigure|null }} the lead year and its figure, as the card shows them — what
+ *   the result card's "Coming up" row reads (paycalc-lumps-coming.js), so the row and the card cannot disagree
  */
 export function calcHPP({ hold = false, ytdRead = true } = {}) {
   const viewedP = getPeriods().find(/** @param {Period} x */ x => x.num === currentPeriodNum());
@@ -389,7 +391,9 @@ export function calcHPP({ hold = false, ytdRead = true } = {}) {
   const ctx = { viewedTy, viewedP, hold };
   restoreHppState(leadTy, 'lead');
   restoreHppState(nextTy, 'next');
-  renderHppLead(leadTy, leadTy ? figure(leadTy) : null, ctx);
-  renderHppConfirm(leadTy, leadTy ? figure(leadTy) : null, { hold });
+  const lead = leadTy ? figure(leadTy) : null;
+  renderHppLead(leadTy, lead, ctx);
+  renderHppConfirm(leadTy, lead, { hold });
   renderHppNext(nextTy, nextTy ? figure(nextTy) : null, ctx);
+  return { leadTy, lead };
 }

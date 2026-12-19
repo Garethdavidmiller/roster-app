@@ -331,7 +331,7 @@
      one sentence, the good-news green where the premium reads a Taxable Pay that is there. */
   body.satinpay #payslipCardBody > .sec-hd.first { margin: 0 0 8px; }
   body.satinpay .ytd-premium-part > .sec-hd { margin-top: 4px; }
-  body.satinpay .ytd-premium-note { margin: 0 0 12px; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; text-wrap: pretty; }
+  body.satinpay .ytd-premium-line { margin: 0 0 12px; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; text-wrap: pretty; }
   body.satinpay .ytd-premium-note--used { color: var(--success-text); font-weight: 600; }
   body.satinpay .ytd-premium-part[hidden] { display: none; }
 }
