@@ -368,7 +368,13 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
     // taps to a list with nothing to hide.
     const whole = allTrains || !changed.length;
     const shown = whole ? trains : changed;
-    const CHIP = /** @type {Record<string, string>} */ ({ earlier: 'moved', later: 'moved', terminus: 'rerouted', passes: 'gone', calls: 'new' });
+    // ONE LANGUAGE FOR WHAT CHANGED (polish pass 2, 19 Dec 2026): every change is a chip in its status (Satin §3.4) —
+    // green a train this station gains, red one it loses, orange one MOVED: its time here, where it ends or starts, or
+    // when it gets there. The column drew three looks: those chips, a navy-edged chip for a new end (navy is an act or
+    // a choice, never a meaning) and plain grey words for "Same time, gets there 3 min later" — a change, listed and
+    // counted as one, that read as the trains that stayed the same. Plain quiet words are now only what is not a change
+    // worth finding: "No change", and a time that may be leaf fall.
+    const CHIP = /** @type {Record<string, string>} */ ({ earlier: 'moved', later: 'moved', terminus: 'moved', rerouted: 'moved', passes: 'gone', calls: 'new' });
     // Coming back on a leaf-fall line, a December time LATER by no more than the leaf-fall minutes may be the
     // season rather than the timetable, as the note above the list says. Such rows (nine of Aylesbury's 42
     // coming back, measured) read as quiet text that says why, and the tally counts them, so the chips left
@@ -382,7 +388,7 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
         // A train whose end moves is styled as a route change; one that stops or starts calling here
         // as a train lost or gained, because to this station that is what it is.
         const quiet = mayBeLeaf(s);
-        const chip = quiet ? 'same' : CHIP[s.kind] ?? s.kind;
+        const chip = quiet ? 'same' : s.kind === 'same' && s.farShift ? 'moved' : CHIP[s.kind] ?? s.kind;
         const end = (/** @type {string|undefined} */ to) => {
             const words = endWords(to, view.crs, stations, leaving);
             return words ? `<span class="tr-days">${esc(words)}</span>` : '';

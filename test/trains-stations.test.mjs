@@ -1409,6 +1409,21 @@ describe('the whole-app fix (Nov 2026): the overview\'s words by date, and the s
             `<strong>Chiltern’s further changes are not on this page.</strong> Until 13&nbsp;June, check ${link}.`);
     });
 
+    // ONE LANGUAGE in Train by train's "What changed" (polish pass 2, 19 Dec 2026): every change a chip in its status —
+    // a new end and a later arrival are trains MOVED — and plain quiet words only for what is not a change worth finding.
+    test('Train by train: a new end and a changed arrival are moved chips; plain words only for no change', () => {
+        const view = stationView(TIMETABLES.now.SX.dep, TIMETABLES.dec.SX.dep, 'AYS', 'dep');
+        const html = renderStation(view, { stations: STATIONS, dir: 'dep', showTrains: true, allTrains: true, started: true });
+        const chips = [...html.matchAll(/<span class="tr-chip tr-chip--([a-z]+)">([^<]*)<\/span>/g)].map(m => [m[1], m[2]]);
+        const of = (/** @type {RegExp} */ words) => chips.filter(([, w]) => words.test(w));
+        assert.ok(of(/^Now goes on to |^Now ends here$/).length >= 2, 'premise: Aylesbury has trains whose end moved');
+        assert.ok(of(/^Same time, gets there /).length >= 2, 'premise: and trains that leave on time and get there later');
+        for (const [kind, words] of [...of(/^Now goes on to |^Now ends here$/), ...of(/^Same time, gets there /)]) assert.equal(kind, 'moved', words);
+        assert.deepEqual([...new Set(chips.filter(([k]) => k === 'same').map(([, w]) => w))], ['No change']);
+        assert.deepEqual([...new Set(chips.map(([k]) => k))].sort(), ['gone', 'moved', 'new', 'same'].filter(k => chips.some(([c]) => c === k)).sort());
+        assert.doesNotMatch(html, /tr-chip--rerouted|tr-row--rerouted/);
+    });
+
     test('a station card with no labels given names the columns from the change date, never a typed one', () => {
         const html = renderStation(stationView(TIMETABLES.now.SX.dep, TIMETABLES.dec.SX.dep, 'HWY', 'dep'), { stations: STATIONS, dir: 'dep', showTrains: false });
         assert.match(html, new RegExp(`<th scope="col">Now</th><th scope="col">From ${dateWords(CHANGE_DATE, 0, { short: true })}</th>`));
