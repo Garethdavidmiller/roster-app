@@ -355,6 +355,9 @@ async function _disableNotifications() {
     return Notification.permission === 'denied' ? 'denied' : 'off-default';
 }
 
+/** How much longer sign-out waits, past `releaseDevicePush`'s time box, for the browser to NAME its subscription. */
+const SUB_LOOKUP_GRACE_MS = 1000;
+
 /**
  * On SIGN-OUT, while still signed in: delete this device's `pushSubscriptions` record. Its `owner` is the
  * signed-in uid, and TARGETED notices (a reset request naming a colleague, "the admin reset your password")
@@ -383,9 +386,10 @@ export async function releaseDevicePush(timeoutMs = 1500) {
     /** @type {PushSubscription|null} */
     let sub = null;
     let released = false;
+    // The lookup on its own: local to the browser, no network, so it may be waited on past the time box (below).
+    const found = (async () => (await swReady()).pushManager.getSubscription())();
     const work = (async () => {
-        const reg = await swReady();
-        sub = await reg.pushManager.getSubscription();
+        sub = await found;
         if (!sub) { released = true; return; }
         try {
             await deletePushSubscription(sub.endpoint);
@@ -400,6 +404,16 @@ export async function releaseDevicePush(timeoutMs = 1500) {
     let timer;
     await Promise.race([work, new Promise(r => { timer = setTimeout(r, timeoutMs); })]);
     clearTimeout(timer);
+    // THE TIME BOX EXPIRED BEFORE THE BROWSER NAMED THE SUBSCRIPTION (a service worker slow to wake): nothing is in
+    // hand to drop, and the page is about to leave, taking the still-running lookup with it. So wait for the lookup
+    // alone, a little longer — it needs no network — and drop what it names, below. (`work` awaits `found` first,
+    // so `sub` is set by the time this wait ends.)
+    if (!sub && !released) {
+        /** @type {ReturnType<typeof setTimeout>|undefined} */
+        let t1;
+        await Promise.race([found.catch(() => null), new Promise(r => { t1 = setTimeout(r, SUB_LOOKUP_GRACE_MS); })]);
+        clearTimeout(t1);
+    }
     // THE TIME BOX EXPIRED WITH A SUBSCRIPTION IN HAND AND ITS RECORD NOT CONFIRMED GONE. Walking away would
     // leave the record owned by the person signing out AND the browser subscribed — on a slow network the
     // departing member's targeted notices would keep arriving on a device they had left. A delete still in

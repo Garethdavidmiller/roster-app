@@ -57,16 +57,18 @@ export async function readAllowanceRows(scope) {
  * Load the stored figures for `scope` into al-allowance-figures.js, waiting at most `waitMs` (header).
  * Resolves 'loaded', 'failed' or 'slow'; never rejects.
  * @param {{ name?: string, years?: number[] }} scope
- * @param {{ waitMs?: number, onLate?: (state: 'loaded'|'failed') => void }} [opts] `onLate`: the read settled
- *   after the wait, landing or failing — called whether or not a figure changed, so a surface that said its
- *   figure was still being checked can say how that ended
+ * @param {{ waitMs?: number, onLate?: (state: 'loaded'|'failed') => void, superseded?: () => boolean }} [opts]
+ *   `onLate`: the read settled after the wait, landing or failing — called whether or not a figure changed, so a
+ *   surface that said its figure was still being checked can say how that ended. `superseded`: asked as the read
+ *   lands — true when a read of the same scope started LATER has already landed, whose rows then stand: reads
+ *   settle out of order, and the older answer must not replace the newer (al-allowance-state.js keeps the order)
  * @returns {Promise<'loaded'|'failed'|'slow'>}
  */
-export function loadAllowanceFigures(scope, { waitMs = 3000, onLate } = {}) {
+export function loadAllowanceFigures(scope, { waitMs = 3000, onLate, superseded } = {}) {
     if (!scope.name && !scope.years?.length) return Promise.resolve('failed');
     let waited = false;
     const read = readAllowanceRows(scope).then(rows => {
-        setAllowanceFigures(rows, scope.name ? { names: [scope.name] } : { years: scope.years });
+        if (!superseded?.()) setAllowanceFigures(rows, scope.name ? { names: [scope.name] } : { years: scope.years });
         if (waited) onLate?.('loaded');
         return /** @type {'loaded'} */ ('loaded');
     }, (/** @type {any} */ err) => {

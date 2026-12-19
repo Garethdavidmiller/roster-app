@@ -108,6 +108,8 @@ export function createAllowanceKnowledge({ load = loadAllowanceFigures } = {}) {
         return load(scope, {
             ...(waitMs === undefined ? {} : { waitMs }),
             onLate: (how) => { settle(key, how, seq); onLate?.(how); },
+            // A read started later has landed already: its rows are the newer answer (`settle` records `landedSeq`).
+            superseded: () => entry(key).landedSeq > seq,
         }).then(how => { if (how !== 'slow') settle(key, how, seq); return how; });
     }
 

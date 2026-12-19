@@ -542,12 +542,24 @@ describe('releaseDevicePush', () => {
         assert.equal(_deleteCalls, 1, 'the owner delete was started');
         assert.equal(sub._unsubscribed, true, 'an unconfirmed delete must not leave the record reachable');
     });
+    test('a subscription the browser names only after the time box is still dropped before sign-out goes on (follow-up, 19 Dec 2026)', async () => {
+        // A slow service worker (a phone waking it, an update installing): the time box expired before
+        // `getSubscription` answered, so there was nothing in hand to drop and sign-out walked on — leaving the
+        // record owned by the person leaving AND the browser subscribed, once the page had navigated away.
+        const { sub } = setupEnv({ permission: 'granted', hasSub: true });
+        const registration = await /** @type {any} */ (globalThis.navigator).serviceWorker.ready;
+        Object.defineProperty(/** @type {any} */ (globalThis.navigator).serviceWorker, 'ready',
+            { get: () => new Promise(r => setTimeout(() => r(registration), 100)) });
+        _deleteHangs = true;
+        await releaseDevicePush(50);
+        assert.equal(sub._unsubscribed, true, 'the subscription named after the time box was left reachable');
+    });
     test('no subscription → nothing to delete, and it still resolves', async () => {
         setupEnv({ permission: 'granted', hasSub: false });
         await releaseDevicePush();
         assert.equal(_deleteCalls, 0);
     });
-    test('it never holds sign-out hostage — a hung service worker is abandoned at the time box', async (t) => {
+    test('it never holds sign-out hostage — a hung service worker is abandoned at the time box and its short grace', async (t) => {
         // On mock timers, with the time box ticked by hand (test audit, 7 Nov 2026). The hung worker
         // leaves `swReady`'s own 8s bound waiting — correctly, since it is still the worker's answer
         // being awaited — and on the real clock that held this file open for eight seconds after its
@@ -562,7 +574,11 @@ describe('releaseDevicePush', () => {
         assert.equal(settled, false, 'guard: still inside the time box');
         t.mock.timers.tick(50);
         for (let i = 0; i < 6; i++) await Promise.resolve();
-        assert.equal(settled, true, 'sign-out waited past its time box on a service worker that will never answer');
+        // Past the time box, the lookup alone is given a further second (notif.js → SUB_LOOKUP_GRACE_MS): bounded too.
+        assert.equal(settled, false, 'guard: inside the lookup\'s grace');
+        t.mock.timers.tick(1000);
+        for (let i = 0; i < 6; i++) await Promise.resolve();
+        assert.equal(settled, true, 'sign-out waited past its time box and grace on a service worker that will never answer');
         await p;
     });
 });
