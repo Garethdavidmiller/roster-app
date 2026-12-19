@@ -80,7 +80,7 @@ mock.module('../paycalc-roster-suggestions.js', {
 const {
     CONFIG: PC_CONFIG, getPeriods, payslipPeriodNum,
     hasBoxingDay, hasBankHoliday,
-    _setSelectPeriod, prevPeriod, nextPeriod, taxYearTabTarget, jumpToTaxYear,
+    _setSelectPeriod, prevPeriod, nextPeriod, taxYearTabTarget, jumpToTaxYear, todaysVisiblePeriodNum,
     computeEarliestVisiblePNum, setEarliestVisiblePeriod, getEarliestVisiblePNum,
     visiblePeriods, isTaxYearVisible, ytdAutoSource, ytdSourceOffered, payslipMayBeInHand,
     periodLinkMissNote, ytdUpdateFrom, ytdAnchorStatus, ytdSourceToStamp, appendPayslipOptions, ytdSourceAfterRetype,
@@ -621,6 +621,37 @@ describe('taxYearTabTarget — a tax-year tab keeps your place', () => {
         assert.equal(land(paidOn(2025, 4, 11), Y2526, Y2627, 0, firstOf2627 + 2), firstOf2627 + 2);
         assert.equal(land(paidOn(2026, 4, 10), Y2627, Y2526, 0, firstOf2627), null, 'a year wholly before them');
         assert.equal(land(paidOn(2026, 1, 16), undefined, Y2627, 0), firstOf2627, 'a payslip in no year: the first');
+    });
+
+    test('EARLY APRIL: from the new year before its first payday, last year\'s tab opens its LAST payslip, the one just paid', () => {
+        // 3 Apr 2026: today's payslip is 10 Apr 2026, the first of 2026/27, not yet paid.
+        const firstOf2627 = paidOn(2026, 4, 10);
+        assert.equal(land(firstOf2627, Y2627, Y2526, firstOf2627), paidOn(2026, 3, 13), 'not 11 Apr 2025, a year stale');
+        assert.equal(land(paidOn(2026, 5, 8), Y2627, Y2526, firstOf2627), paidOn(2026, 3, 13), 'from any payslip of the new year');
+        // …and only then: once 10 Apr is paid (today 8 May), the place rule is back — the first to the first.
+        assert.equal(land(firstOf2627, Y2627, Y2526, paidOn(2026, 5, 8)), paidOn(2025, 4, 11));
+        // From last year to this one it is the current-year rule, today's payslip.
+        assert.equal(land(paidOn(2026, 3, 13), Y2526, Y2627, firstOf2627), firstOf2627);
+    });
+
+    test('ONE today: the tab and the 📍 read the same live payslip, which moves when a payday passes', () => {
+        const before = todaysVisiblePeriodNum(new Date(2026, 11, 17, 12)), after = todaysVisiblePeriodNum(new Date(2026, 11, 19, 12));
+        assert.equal(before, paidOn(2026, 12, 18));
+        assert.equal(after, paidOn(2027, 1, 15), 'past the 18 Dec payday, today\'s payslip is the next');
+        assert.equal(todaysVisiblePeriodNum(new Date(2027, 5, 1)), getPeriods()[getPeriods().length - 1].num, 'past the grid: its last');
+    });
+
+    test('WIRED: the member\'s first viewable payslip reaches the rule — a 2026/27 starter\'s 2025/26 tab moves nothing', () => {
+        // The floor is always a tax year's first payslip (computeEarliestVisiblePNum): this is the shape it reaches.
+        setEarliestVisiblePeriod({ startDate: new Date(2026, 3, 20) });
+        try {
+            const sel = makeFakeSel(paidOn(2027, 1, 15));
+            global.document = { getElementById: () => sel };
+            let calls = 0;
+            jumpToTaxYear(0, () => calls++);
+            assert.equal(calls, 0, 'a year wholly before them: nothing to open');
+            assert.equal(sel.options.some(o => o.selected), false);
+        } finally { setEarliestVisiblePeriod(null); }
     });
 
     test('WIRED: the tab moves the selector and recalculates once; the year on screen does neither', () => {

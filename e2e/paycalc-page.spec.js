@@ -394,9 +394,10 @@ const R9_DAY = new Date('2026-12-19T09:00:00Z');
 const onScreen = (page) => page.evaluate(() => [
     document.querySelector('#periodSelectTrigger .fieldpick-face')?.textContent?.trim(),
     document.querySelector('.ty-tab.active')?.textContent?.trim()]);
-/** @param {import('@playwright/test').Page} page @param {Record<string, string>} [seed] the member's keys, unprefixed */
-async function openOn19Dec(page, payday = '', seed = {}) {
-    await page.clock.setFixedTime(R9_DAY);
+/** @param {import('@playwright/test').Page} page @param {Record<string, string>} [seed] the member's keys, unprefixed
+ *  @param {Date} [day] the clock, 19 Dec 2026 unless a test needs another */
+async function openOn19Dec(page, payday = '', seed = {}, day = R9_DAY) {
+    await page.clock.setFixedTime(day);
     await seedSession(page);
     await page.addInitScript((s) => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
@@ -431,6 +432,35 @@ test('paycalc: a tax-year tab keeps your place — the same payslip of the other
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     await page.locator('#tyTab0').click();
     expect(await onScreen(page), 'the first to the first').toEqual(['Paid 11 Apr 2025', '2025/26']);
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+test('paycalc: a page left open past a payday — the current year\'s tab and 📍 "Back to this pay period" mean the same payslip', async ({ page }) => {
+    // Review of Release 9: the tab read today live while the 📍 kept the payslip the page opened on, so after the
+    // 18 Dec payday the tab went to 15 Jan and the 📍 still showed, and went to 18 Dec. ONE live source now.
+    const errors = collectFatalErrors(page);
+    await openOn19Dec(page, '', {}, new Date('2026-12-17T09:00:00Z'));
+    expect(await onScreen(page)).toEqual(['Paid 18 Dec 2026', '2026/27']);
+    await page.clock.setFixedTime(R9_DAY);                      // 18 Dec is paid while the page stays open
+    await page.locator('#tyTab0').click();
+    await page.locator('#tyTab1').click();
+    expect(await onScreen(page), 'the current year: today\'s payslip, now 15 Jan').toEqual(['Paid 15 Jan 2027', '2026/27']);
+    await expect(page.locator('#todayPeriodBtn'), 'and the page agrees it is today\'s: no 📍 back to it').toBeHidden();
+    await page.locator('#prevBtn').click();
+    await expect(page.locator('#todayPeriodBtn')).toBeVisible();
+    await page.locator('#todayPeriodBtn').click();
+    expect(await onScreen(page), '📍 goes where the tab went').toEqual(['Paid 15 Jan 2027', '2026/27']);
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+test('paycalc: in early April, before the new year\'s first payday, last year\'s tab opens the payslip just paid', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await openOn19Dec(page, '', {}, new Date('2026-04-03T09:00:00Z'));
+    expect(await onScreen(page)).toEqual(['Paid 10 Apr 2026', '2026/27']);
+    await page.locator('#tyTab0').click();
+    expect(await onScreen(page), 'its last, the one just paid — not 11 Apr 2025').toEqual(['Paid 13 Mar 2026', '2025/26']);
+    await page.locator('#tyTab1').click();
+    expect(await onScreen(page), 'and back: today\'s').toEqual(['Paid 10 Apr 2026', '2026/27']);
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
@@ -480,6 +510,7 @@ test('paycalc: "Which payslip?" names the payslip title as the thing to choose �
     const label = page.locator('.period-pick-label');
     await expect(label).toHaveText('Which payslip?');
     await expect(label, 'a label for the picker\'s button, so a tap on it opens the picker').toHaveAttribute('for', 'periodSelectTrigger');
+    await expect(label, 'read once, in the button\'s own name — not twice').toHaveAttribute('aria-hidden', 'true');
     const trigger = page.locator('#periodSelectTrigger');
     await expect(trigger).toHaveAccessibleName('Which payslip? Paid 15 Jan 2027, P44');
     const [l, t] = await Promise.all([label.boundingBox(), trigger.boundingBox()]);

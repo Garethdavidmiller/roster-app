@@ -373,9 +373,8 @@ export function periodPaidInMonth(periods, year, month, now = new Date()) {
  * Populate the period selector, navigate to the appropriate default period, and
  * return the current-earning period number (used by the coordinator as the ● anchor).
  *
- * @returns {number} The current earning period number (first upcoming payday).
- *   Caller must invoke `onPeriodChange()` immediately after assigning the return value
- *   so that `_defaultPeriodNum` is set before the first period-change handler runs.
+ * @returns {number} The current earning period number (first upcoming payday) — `todaysVisiblePeriodNum`
+ *   at the moment the page opened; the page reads that function live after this.
  */
 export function buildPeriodSelect() {
   const sel     = document.getElementById('periodSelect');
@@ -385,8 +384,7 @@ export function buildPeriodSelect() {
   // The current earning period (first future payday) — also the default selection. Asked of the VISIBLE
   // periods, not `todaysPeriodNum`: for a member whose first visible tax year is after today's (a starter
   // added ahead of their start), today's period is not in the list, and the first of theirs is the default.
-  const upcoming     = periods.find((/** @type {Period} */ p) => p.payday > today);
-  const _currentPNum = upcoming ? upcoming.num : periods[periods.length - 1].num;
+  const _currentPNum = todaysVisiblePeriodNum(today);
   let defPNum        = _currentPNum;
 
   // URL params let the roster calendar pre-select a specific period.
@@ -418,7 +416,7 @@ export function buildPeriodSelect() {
 
   _setSelectPeriod(sel, defPNum);
   buildBackPayPeriodSelect();
-  return _currentPNum; // coordinator stores this as _defaultPeriodNum
+  return _currentPNum;
 }
 
 // ── WHICH PAYSLIP A YEAR TO DATE PAIR CAME FROM ─────────────────────────────────────────────────
@@ -691,6 +689,8 @@ export function updateTyTabs() {
  *     member's first viewable payslip (`floor`) takes the first they can view. Every year held today has 13
  *     payslips; a 14-payslip year is what the clamp is for.
  *  4. The year already on screen moves nothing: the tab is where you are.
+ *  5. EARLY APRIL: from the current year while its FIRST payslip is still to be paid, the year before opens on its
+ *     LAST payslip — the one just paid — not on its first, a year stale (owner-facing call, review of Release 9).
  * Pure, so the rule is tested without a page (paycalc-periods.test.mjs); `jumpToTaxYear` wires it.
  * @param {{ periods: Period[], fromNum: number, fromTy: { first: number, last: number }|undefined,
  *           toTy: { first: number, last: number }, todayNum: number, floor?: number }} a
@@ -702,9 +702,26 @@ export function taxYearTabTarget({ periods, fromNum, fromTy, toTy, todayNum, flo
   if (!viewable.length) return null;
   if (target.some(p => p.num === fromNum)) return fromNum;                          // 4
   if (viewable.some(p => p.num === todayNum)) return todayNum;                     // 1
-  const place = fromTy ? periodsInTaxYear(fromTy, periods).findIndex(p => p.num === fromNum) : -1;
+  const fromYear = fromTy ? periodsInTaxYear(fromTy, periods) : [];
+  if (fromTy && fromYear[0]?.num === todayNum && toTy.last + 1 === fromTy.first) return viewable[viewable.length - 1].num;   // 5
+  const place = fromYear.findIndex(p => p.num === fromNum);
   const landed = target[Math.min(Math.max(place, 0), target.length - 1)];         // 2, 3: the year's last
   return landed.num >= floor ? landed.num : viewable[0].num;                       // 3: the first viewable
+}
+
+/**
+ * TODAY'S PAYSLIP, AS THE PAGE MEANS IT — the first VISIBLE payslip still to be paid, else the last visible — read
+ * LIVE, every time. ONE source for the page's opening payslip (`buildPeriodSelect`), the ● / 📍 "Back to this pay
+ * period" and the current-year tab, so a page left open past a payday cannot send the tab to one payslip and the 📍
+ * to another (review of Release 9: open on 17 Dec, the tab went to 15 Jan while 📍 still meant 18 Dec). Visible, not
+ * `todaysPeriodNum`: for a starter added ahead of their start, today's payslip is not in their list.
+ * @param {Date} [now]
+ * @returns {number}
+ */
+export function todaysVisiblePeriodNum(now = new Date()) {
+  const periods = visiblePeriods();
+  const upcoming = periods.find((/** @type {Period} */ p) => p.payday > now);
+  return upcoming ? upcoming.num : periods[periods.length - 1].num;
 }
 
 /**
@@ -717,7 +734,7 @@ export function jumpToTaxYear(tyIndex, onPeriodChange) {
   if (!toTy) return;
   const fromNum = currentPeriodNum();
   const fromTy = CONFIG.TAX_YEARS.find(ty => offsetOf(fromNum) >= ty.first && offsetOf(fromNum) <= ty.last);
-  const num = taxYearTabTarget({ periods: getPeriods(), fromNum, fromTy, toTy, todayNum: todaysPeriodNum(), floor: getEarliestVisiblePNum() });
+  const num = taxYearTabTarget({ periods: getPeriods(), fromNum, fromTy, toTy, todayNum: todaysVisiblePeriodNum(), floor: getEarliestVisiblePNum() });
   if (num == null || num === fromNum) return;
   _setSelectPeriod(document.getElementById('periodSelect'), num);
   onPeriodChange();

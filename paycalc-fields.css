@@ -446,7 +446,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay .yearso-act { position: relative; display: inline-block; max-width: 100%; margin: 0 -4px; padding: 1px 4px; border: 0; border-radius: 7px; background: none; color: var(--primary-blue); font: inherit; font-weight: 600; line-height: inherit; text-align: left; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
     body.satinpay .yearso-act::before { content: ''; position: absolute; inset: -13px -6px; }
     body.satinpay .yearso-act:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
-    body.satinpay .yearso-act:disabled { color: var(--text-mid); text-decoration: none; cursor: default; }
+    body.satinpay .yearso-act:disabled { color: var(--text-mid); text-decoration-style: dotted; cursor: default; }   /* still words that act, waiting */
     body.satinpay .guide-footer-link { margin: 0; padding: 0 16px; border-top: 1px solid var(--border-light); background: none; text-align: left; }
     body.satinpay .guide-footer-link a { display: flex; align-items: center; gap: 8px; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; text-decoration: none; opacity: 1; }
     body.satinpay .guide-footer-link a > span[aria-hidden="true"]:last-child { margin-left: auto; }

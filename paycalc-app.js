@@ -38,7 +38,7 @@ import {
   updateBhRows, buildPeriodSelect,
   updateTyTabs, prevPeriod, nextPeriod,
   setEarliestVisiblePeriod, visiblePeriods,
-  _setSelectPeriod, appendPayslipOptions, payslipsShownTo,
+  _setSelectPeriod, appendPayslipOptions, payslipsShownTo, todaysVisiblePeriodNum,
 } from './paycalc-periods.js';
 import { payCalculatorPrices } from './pay-audience.js';
 import {
@@ -191,10 +191,6 @@ export function init() {
     // the lump into that period's gross before tax/NI, and re-prices whenever it changes.
     onBackPayChange(() => calculate());
 
-    // The default period num selected on page load (first upcoming payday), for the ● today button.
-    /** @type {number | null} */
-    let _defaultPeriodNum = null;
-
     let _adjNegative = false; // tracks intended sign of otherAdj independently of value
     // True once an hours field is typed in after a background override-fetch began, so the late fetch
     // does not overwrite the edit (onPeriodChange).
@@ -262,7 +258,7 @@ export function init() {
       const ty = taxYearForPeriod(p);
       // How the page names this payslip: Prev / Next, ●, the meta row, the Boxing Day rows, the cards' chips,
       // the pension box's label and the rate-unconfirmed notices (paycalc-payslip-header.js — no storage).
-      paintPayslipHeader({ p, pNum, ty, defaultPeriodNum: _defaultPeriodNum });
+      paintPayslipHeader({ p, pNum, ty, defaultPeriodNum: todaysVisiblePeriodNum() });   // read live: a page open past a payday moves with it
 
       updateTyTabs();
 
@@ -708,8 +704,7 @@ export function init() {
     if (_slPaidOffSel) appendPayslipOptions(_slPaidOffSel, visiblePeriods());
 
     loadSettings();
-    // _defaultPeriodNum BEFORE onPeriodChange(), whose ● button check is `pNum === _defaultPeriodNum`.
-    _defaultPeriodNum = buildPeriodSelect();
+    buildPeriodSelect();
     onPeriodChange();
     // THE PAGE IS USABLE FROM HERE — the App Speed card's "usable" milestone.
     markPageReady();
@@ -722,7 +717,7 @@ export function init() {
     wireIosTap(/** @type {HTMLElement} */ (document.getElementById('prevBtn')), () => prevPeriod(onPeriodChange), { releaseFocus: true });
     wireIosTap(/** @type {HTMLElement} */ (document.getElementById('nextBtn')), () => nextPeriod(onPeriodChange), { releaseFocus: true });
     wireIosTap(/** @type {HTMLElement} */ (document.getElementById('todayPeriodBtn')), () => {
-      _setSelectPeriod(document.getElementById('periodSelect'), _defaultPeriodNum);
+      _setSelectPeriod(document.getElementById('periodSelect'), todaysVisiblePeriodNum());   // the tabs' own today (paycalc-periods.js)
       onPeriodChange();
     }, { releaseFocus: true });
 
