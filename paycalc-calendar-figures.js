@@ -121,5 +121,5 @@ export function fillReceiptWords({ written, cleared, loaded, before, after }) {
   const was = _pounds(before), now = _pounds(after);
   if (!was || !now) return did;
   // Non-breaking inside the £ phrase, so a narrow line wraps before "Take-home", never between its two figures.
-  return `${did} · Take-home\u00a0${was === now ? `${now}, unchanged` : `${was}\u00a0→\u00a0${now}`}`;
+  return `${did} · Take\u2011home\u00a0${was === now ? `${now}, unchanged` : `${was}\u00a0→\u00a0${now}`}`;
 }

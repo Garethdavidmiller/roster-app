@@ -8,7 +8,7 @@
 // that USES them (autoDecimalHours, onHhMm) stays in the coordinator, because it closes over
 // calculate()/autosave()/period state.
 
-import { parseSmartFloat, parseSmartFloatOrNull } from './number-utils.js';
+import { parseSmartFloat, parseSmartFloatOrNull, moneyTextReads } from './number-utils.js';
 import { clampMinute, decimalToHM } from './paycalc-format.js';
 import { taxCodeNotRecognised } from './paycalc-breakdown.js';
 import { setStatus } from './status-text.js';
@@ -18,6 +18,11 @@ export function numVal(id) {
     // iOS keyboards can insert smart hyphens/minus and curly quotes; parseSmartFloat
     // strips them so parseFloat doesn't silently return NaN on otherwise-valid input.
     return parseSmartFloat(/** @type {HTMLInputElement} */ (document.getElementById(id))?.value ?? '');
+}
+
+/** A percentage box ("3.6" or "3.6%"): its one trailing % is the box's own unit, never junk. @param {string} id */
+export function pctVal(id) {
+    return parseSmartFloat(String(/** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value ?? '').replace(/%\s*$/, ''));
 }
 
 /** @param {string} id */
@@ -231,6 +236,52 @@ export function paintHoursWarning(hId) {
   if (show === warn.classList.contains('show')) return;
   if (show) setStatus(warn, HOURS_UNREADABLE);
   else warn.textContent = '';
+  warn.classList.toggle('show', show);
+}
+
+/**
+ * Every box a member types MONEY into (polish pass 1, 19 Dec 2026). Each is read whole or not at all
+ * (number-utils.js → `parseSmartFloat`), so "12abc" or "1e6" prices and stores nothing, and the box says why under it
+ * (`paintMoneyWarning`). Not here: the premium card's two Taxable Pay boxes, which say their own on commit
+ * (paycalc-card-inputs.js → 'invalid'), and the Pay rise % box (`pctVal`). paycalc-money-boxes.test.mjs holds this
+ * list to every money box in paycalc.html.
+ */
+export const MONEY_BOXES = Object.freeze(['pensionAmt', 'otherAdj', 'actualNetInput', 'actualGrossInput', 'actualPensionInput',
+  'actualTaxInput', 'actualNiInput', 'ytdPay', 'ytdTax', 'hppExactAmt', 'hppNextExactAmt', 'priorHppActualInput',
+  'oldRate', 'newRateInput', 'oldLondon', 'newLondon', 'bpManualAmt']);
+
+/** What an unreadable money box says under it, in the hours boxes' style. */
+export const MONEY_UNREADABLE = '⚠ Type an amount in pounds and pence, for example 1,234.56';
+
+/**
+ * A money box's own warning while its text cannot be read (`moneyTextReads`): `paintHoursWarning`'s recipe — a
+ * `.val-warn` status region built on first need, named by the box's `aria-describedby`, the box `aria-invalid` —
+ * under the box's £ (or under a row of two boxes, so the row is not split). Shown as it is typed: no figure
+ * passes through an unreadable shape on its way. Writes only on a change, so a screen reader hears it once.
+ * @param {string} id the money box's id
+ * @returns {void}
+ */
+export function paintMoneyWarning(id) {
+  const input = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
+  if (!input) return;
+  const show = !moneyTextReads(input.value);
+  const wid = `${id}Unreadable`;
+  let warn = document.getElementById(wid);
+  if (!warn) {
+    if (!show) return;
+    warn = document.createElement('div');
+    warn.id = wid;
+    warn.className = 'val-warn';
+    warn.setAttribute('role', 'status');
+    // Under its £ box; where the £ box is one of a ROW of two (back pay's Old → New), under the row, never between them.
+    const pfx = input.closest('.pfx'), pair = pfx?.parentElement?.closest('.field-pair');
+    (pair && pair === pfx?.parentElement ? pair : pfx ?? input).after(warn);
+    const named = (input.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+    input.setAttribute('aria-describedby', [...named, wid].join(' '));
+  }
+  if (show === warn.classList.contains('show')) return;
+  if (show) { setStatus(warn, MONEY_UNREADABLE); input.setAttribute('aria-invalid', 'true'); }
+  else { warn.textContent = ''; input.removeAttribute('aria-invalid'); }
   warn.classList.toggle('show', show);
 }
 

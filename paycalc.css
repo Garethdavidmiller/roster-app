@@ -193,8 +193,8 @@
        drawn 13–16px tall they fail the tap-target ratchet (e2e/pages.spec.js). It grows vertically and only
        a little sideways, never reaching a neighbour, and the layout does not move. Coarse pointers only. */
     @media (pointer: coarse) {
-      .clear-btn, .save-retry, .roster-days-toggle, .disclaimer-toggle, .actuals-import-link, .roster-view-link, .guide-footer-link a { position: relative; }
-      .clear-btn::after, .save-retry::after, .roster-days-toggle::after, .disclaimer-toggle::after, .actuals-import-link::after, .roster-view-link::after, .guide-footer-link a::after {
+      .clear-btn, .save-retry, .disclaimer-toggle, .actuals-import-link, .roster-view-link, .guide-footer-link a { position: relative; }
+      .clear-btn::after, .save-retry::after, .disclaimer-toggle::after, .actuals-import-link::after, .roster-view-link::after, .guide-footer-link a::after {
         content: ''; position: absolute; inset: -10px -6px;
       }
       .roster-view-link::after { inset: -4px -6px -10px; }   /* 4px up: 2px clear of Clear's region (375/800px) */

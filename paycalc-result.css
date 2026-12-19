@@ -289,7 +289,7 @@
   /* 4 · When your payslip arrives: the box, then the estimate, the payslip and the difference, stacked so they
      reflow at 375px and at 2× text; the difference's figure is navy 700, its sentence a hint under the rows. */
   body.satinpay .hpp-arrives { margin: 18px 0 0; }
-  body.satinpay .hpp-arrives .section-subhead { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; border: 0; padding: 0; margin: 0 0 6px; }
+  body.satinpay .hpp-arrives .section-subhead { color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; border: 0; padding: 0; margin: 0 0 6px; }
   body.satinpay .hpp-arrives > .field-hint { margin: 0; }
   body.satinpay .hpp-ledger { margin: 10px 0 0; }
   body.satinpay .hpp-ledger .sum-row { display: flex; align-items: baseline; gap: 12px; font-size: var(--type-body); }
@@ -321,13 +321,13 @@
   /* April's note sits UNDER its date, never beside the £ (S4), and the row's figure stays level with the date. */
   body.satinpay .bp-row { align-items: baseline; }
   body.satinpay .bp-row-note { display: block; margin-top: 2px; color: var(--text-light); font-size: var(--type-small); line-height: 1.4; }
-  body.satinpay #bpManualWrap { margin-top: 18px; }
+  body.satinpay #bpManualWrap { margin-top: 0; }   /* 14px under the source list, as the premium card's own box (polish pass 1) */
   body.satinpay #bpManualWrap > .field-hint { margin-top: 6px; }
   body.satinpay #backPayNotice { margin-top: 16px; }
-  /* Inline in the sentence, its 44px reach made by padding a negative margin gives back. One piece (inline-block) that
-     wraps inside only when the line is too short: at 2× text on a 320px phone it ran 6px off the screen (Release 10). */
-  body.satinpay .bp-ytd-link { display: inline-block; max-width: 100%; margin: -12px -4px; padding: 12px 4px; border: 0; background: none; color: var(--primary-blue); font: inherit; font-weight: 600; line-height: inherit; text-decoration: none; cursor: pointer; }
-  body.satinpay .bp-ytd-link:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+  /* Inline in the sentence, its 44px reach an invisible ::before (§7.1), so its focus ring hugs the words. One piece
+     (inline-block) that wraps inside only when the line is too short: at 2× text on a 320px phone it ran 6px off (Release 10). */
+  body.satinpay .bp-ytd-link { position: relative; display: inline-block; max-width: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--primary-blue); font: inherit; font-weight: 600; line-height: inherit; text-decoration: none; cursor: pointer; }
+  body.satinpay .bp-ytd-link:focus-visible { outline: var(--focus-outline); outline-offset: 2px; } body.satinpay .bp-ytd-link::before { content: ''; position: absolute; inset: -12px -4px; }
   @media (hover: hover) and (pointer: fine) {
     body.satinpay .bp-ytd-link:hover { color: var(--text-dark); }
   }

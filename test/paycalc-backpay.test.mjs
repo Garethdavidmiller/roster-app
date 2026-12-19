@@ -538,7 +538,10 @@ describe('manual mode returns what the member typed, and nothing else', () => {
         const out = calcBackPay();
         assert.equal(out.bpAmount, 0);
         assert.equal(out.bpPNum, 0);
-        assert.match(els.backPayNotice.textContent, /Enter the back-pay lump sum/);
+        // Said once (polish pass 2, L3): the story asks for the figure, and the notice under the box stays empty.
+        assert.match(els.bpAwardScope.innerHTML, /Enter your figure from that payslip below\./);
+        assert.equal(els.backPayNotice.hidden, true, 'the notice said the story\'s instruction again');
+        assert.equal(els.backPayNotice.textContent, '');
     });
 
     test('a typed figure with no payslip to put it on is reported as landing nowhere', () => {
@@ -744,7 +747,9 @@ describe('a grade change never prices one grade\'s figure in another\'s box', ()
             assert.equal(out.state, 'needs-rate');
             assert.doesNotMatch(els.bpAwardScope.innerHTML, /£/, 'the story carries no figure');
             assert.match(els.bpAwardScope.innerHTML, /Fill in both hourly rates below to work yours out/);
-            assert.match(els.backPayNotice.textContent, /London Allowance part alone would leave out most of it/);
+            // The notice says why there is no figure, never the story's instruction again (polish pass 2, L3).
+            assert.match(els.backPayNotice.textContent, /^ℹ️ No figure yet: the London Allowance part alone would leave out most of your lump sum\.$/);
+            assert.doesNotMatch(els.backPayNotice.textContent, /Fill in|hourly rates/);
 
             els.oldRate.value = '21.09';                      // …and the box can be completed by hand
             const typed = calcBackPay();
@@ -772,6 +777,7 @@ describe('a grade change never prices one grade\'s figure in another\'s box', ()
             assert.doesNotMatch(els.bpAwardScope.innerHTML, /£/, 'the story carries no figure');
             assert.match(els.bpAwardScope.innerHTML, /Check the two hourly rates below to work yours out/);
             assert.match(els.backPayNotice.textContent, /the new rate must be higher than the old one/);
+            assert.doesNotMatch(els.backPayNotice.textContent, /Check the two/, 'the story\'s instruction, said again');
 
             els.oldRate.value = '21.09';                      // corrected: the whole lump is priced again
             assert.ok(calcBackPay().bpAmount > 100, 'a corrected pair prices the whole lump');

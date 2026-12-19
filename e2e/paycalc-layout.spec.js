@@ -241,7 +241,7 @@ test('paycalc: at large text an open card is never cut short — Save settings s
     });
     expect(inside, 'Save settings sits inside its open card').toBe(true);
 
-    // The Boxing Day banner (a 60px cap) wraps to a second line at this size: 88px of it.
+    // The Boxing Day banner wraps to a second line at this size: none of it is hidden (it has no cap once shown).
     await page.clock.setFixedTime(new Date('2026-12-20T09:00:00Z'));
     await page.goto('/paycalc.html?payday=2027-01-08');
     await expect(page.locator('.boxing-banner.visible')).toBeVisible();

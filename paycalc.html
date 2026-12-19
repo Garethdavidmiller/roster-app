@@ -421,7 +421,7 @@
       </div>
 
       <div class="field">
-        <label for="studentLoan">Student Loan <span class="note">only if deducted through payroll</span></label>
+        <label for="studentLoan">Student loan <span class="note">only if deducted through payroll</span></label>
         <select id="studentLoan">
           <option value="none">None (or paid by direct debit)</option>
           <option value="plan1">Plan 1</option>
@@ -533,7 +533,7 @@
     </div>
     <div class="card-body">
 
-      <div class="boxing-banner" id="boxingBanner">🎁 Boxing Day is on this payslip — hours worked on 26 December pay 3×</div>
+      <div class="boxing-banner" id="boxingBanner">🎁 <strong>Boxing Day is on this payslip</strong> — hours worked on 26 December pay 3×</div>
 
       <!-- ROSTER SUGGESTION CARD: shown when the logged-in member has special shifts this period -->
       <div class="roster-card" id="rosterHintBar" style="display:none">
@@ -1068,7 +1068,7 @@
             <span class="pfx-sym">£</span>
             <input type="text" id="priorHppActualInput" placeholder="e.g. 1,500.00" inputmode="decimal" autocomplete="off" enterkeyhint="done">
           </div>
-          <div class="field-hint" id="priorHppActualHint">Find the <strong>Holiday Pay Premium</strong> line on your January payslip and type it here.</div>
+          <div class="field-hint" id="priorHppActualHint">Find the <strong>Holiday Pay Premium</strong> line on that payslip and type it here.</div>
         </div>
         <div class="hpp-ledger" id="hppLedger" hidden>
           <div class="sum-row" id="hppLedgerEstRow"><span class="lbl" id="hppLedgerEstLbl">Estimate from your payslips</span><span class="val" id="hppLedgerEst">—</span></div>
@@ -1078,7 +1078,7 @@
         </div>
       </div>
 
-      <p class="card-explainer hpp-explainer">Paid as a lump each January: 7.69% of a year’s overtime and rest-day pay, for the annual leave that paid only your basic rate. <button type="button" class="disclaimer-toggle" id="hppBackPayLink">Expecting a pay rise? Calculate back pay →</button></p>
+      <p class="card-explainer hpp-explainer">The premium is 7.69% of the year’s overtime and rest-day pay — 4 weeks’ leave out of 52. <button type="button" class="disclaimer-toggle" id="hppBackPayLink">Expecting a pay rise? Calculate back pay →</button></p>
       <button type="button" class="hpp-toggle-btn" id="hppToggleBtn" aria-expanded="false" aria-controls="hppNoteBody"><span id="hppToggleBtnLabel">How is this calculated? </span><span class="hpp-toggle-arrow disclosure-arrow" aria-hidden="true">▾</span></button>
       <div class="hpp-note-body" id="hppNoteBody">
         <div class="card-note" id="hppNote"></div>
@@ -1156,7 +1156,7 @@
       <!-- 2 · How much: the lump in play — worked out from your hours ("roughly", with how many payslips have hours
            entered), or the figure typed from the payslip. -->
       <div class="hpp-result" id="backPayTotal" style="display:none">
-        <div class="hpp-label" id="backPayTotalLabel">💷 Lump sum on one payslip</div>
+        <div class="hpp-label" id="backPayTotalLabel">Lump sum on one payslip</div>
         <div class="bp-amount-line"><div class="hpp-amount" id="backPayTotalAmt" data-row="bp-total" aria-live="polite">£–</div><span class="bp-amount-q" id="backPayTotalQ" hidden>roughly</span></div>
         <div class="hpp-basis" id="backPayTotalBasis"></div>
       </div>

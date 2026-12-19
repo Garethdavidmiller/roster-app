@@ -14,18 +14,38 @@
  */
 export function parseSmartFloat(v) {
     if (!v) return 0;
-    return parseFloat(_cleanNumericString(v)) || 0;
+    const s = _cleanNumericString(v);
+    return _WHOLE_NUMBER.test(s) ? parseFloat(s) || 0 : 0;
 }
 
 /**
- * Numeric cleaning: smart hyphens → '-', quotes normalised; £, thousands commas and EVERY space stripped —
+ * A figure READ WHOLE, or not at all (polish pass 1, 19 Dec 2026): parseFloat stops at the first character it cannot
+ * use, so "12abc" read as £12 and "1e6" as £1,000,000 in the money boxes — the Year to Date pair and the premium card's
+ * Taxable Pay among them — while the box went on showing the text. After the cleaning below, the whole string must be
+ * a plain signed decimal; anything else is unreadable (0 here, null from `parseSmartFloatOrNull`). Every figure that
+ * read before reads exactly as before: the cleaning already removed £, spaces, thousands commas and the quotes.
+ */
+const _WHOLE_NUMBER = /^[-+]?(\d+\.?\d*|\.\d+)$/;
+
+/**
+ * Can a money box's text be READ at all? Blank, a figure `parseSmartFloat` reads whole, and the shapes one passes
+ * through as it is typed ("-", ".", "12.") — so nothing flashes a warning on the way to a figure. PURE. The money
+ * boxes' twin of the hours boxes' `hoursTextReads` (paycalc-inputs.js): a box that is not read says so under it.
+ * @param {string|null|undefined} v @returns {boolean}
+ */
+export function moneyTextReads(v) {
+    return /^[-+]?\d*\.?\d*$/.test(_cleanNumericString(v ?? ''));
+}
+
+/**
+ * Numeric cleaning: smart hyphens → '-', quotes dropped (a keyboard's stray ’ after a figure); £, thousands commas and EVERY space stripped —
  * parseFloat stops at the first comma or space ("3 105.40" would read as £3). `\s` covers pasted
  * no-break/thin spaces. @param {string|null|undefined} v
  */
 function _cleanNumericString(v) {
     const s = String(v)
         .replace(/[‐-―−−]/g, '-')
-        .replace(/[‘’]/g, "'")
+        .replace(/[‘’'"“”]/g, '')
         .replace(/£/g, '')
         .replace(/\s+/g, '');
     // ONE comma with digits after it is a thousands separator only where it sits like one ("1,234",
@@ -47,6 +67,6 @@ function _cleanNumericString(v) {
  */
 export function parseSmartFloatOrNull(v) {
     if (v === null || v === undefined || String(v).trim() === '') return null;
-    const n = parseFloat(_cleanNumericString(v));
-    return Number.isFinite(n) ? n : null;
+    const s = _cleanNumericString(v);
+    return _WHOLE_NUMBER.test(s) ? parseFloat(s) : null;
 }

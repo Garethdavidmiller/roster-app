@@ -131,7 +131,7 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
         // Said because the Year to Date card beside it asks for "Taxable Pay" and "Tax Paid": these are
         // this calculator's own sums, and copying them there would feed the estimate back to itself.
         `<div class="yearso-proj">Added up from what you’ve entered here — not the figures printed on your payslip.</div>` +
-        row('Taxable pay', y.taxable, 'yso-taxable') + row('Tax', y.tax, 'yso-tax') + row('National Insurance', y.ni, 'yso-ni') +
+        row('Taxable pay', y.taxable, 'yso-taxable') + row('Income Tax', y.tax, 'yso-tax') + row('National Insurance', y.ni, 'yso-ni') +
         (y.sl > 0 ? row('Student Loan', y.sl, 'yso-sl') : '') +
         row('Take-home', y.net, 'yso-net') +
         // Paid-but-empty payslips are NAMED (v18.42 — review item 2) so "N of M" is actionable.

@@ -1,0 +1,178 @@
+// @ts-check
+/**
+ * paycalc-money-boxes.spec.js — every money box reads its whole text or nothing, through the real page (polish pass 1,
+ * 19 Dec 2026). parseFloat stopped at the first character it could not use, so "21000abc" in the Year to Date pair
+ * priced the payslip cumulatively as £21,000 and "1e6" in the premium card's Taxable Pay box WROTE £1,000,000 to the
+ * year's pair, while each box went on showing the text. Each case types the junk a lenient reader would have priced,
+ * asserts the figure it would have moved did NOT move, and that the box says why under it — the reader's rule is
+ * number-utils.test.mjs's, the list paycalc-money-boxes.test.mjs's.
+ *
+ * The member is invented (test-fixtures/invented-members.mjs); `__E2E.docs` is empty, so the calendar's suggestions
+ * are the base roster's alone. Figures invented.
+ */
+import { test, expect, withInventedMember } from './fixtures.js';
+import { collectFatalErrors, seedSession } from './helpers.js';
+import { openInvented, poundsOf, PT_QUIET, payPageReady } from './paycalc-helpers.js';
+import { memberSlug } from '../paycalc-migrations.js';
+
+/** A saved payslip with some premium hours. @param {number} n */
+const hours = n => JSON.stringify({ satH: n % 3 === 0 ? 7 : 0, satM: 0, sunH: 0, sunM: 0, bhH: 0, bhM: 0, bhOtH: 0, bhOtM: 0,
+    otH: 2, otM: 0, rdwH: n % 2 ? 8 : 0, rdwM: 0, boxH: 0, boxM: 0, peer: 0, slSkip: false, otherAdj: 0, noSpecialHours: false, actualNet: null });
+/** @param {number} from @param {number} to */
+const payslips = (from, to) => Object.fromEntries(Array.from({ length: to - from + 1 }, (_, i) => [`p${from + i}`, hours(from + i)]));
+const SIZE = { width: 1366, height: 768 };
+const WARN = 'Type an amount in pounds and pence, for example 1,234.56';
+
+/** Type `text` into a box and leave it, as a member does. @param {import('@playwright/test').Page} page @param {string} id @param {string} text */
+async function type(page, id, text) {
+    await page.locator(`#${id}`).fill(text);
+    await page.locator(`#${id}`).press('Tab');
+}
+/** The take-home on screen. @param {import('@playwright/test').Page} page */
+const net = async page => poundsOf(await page.locator('#netDisplay').textContent());
+/** Open a card if it is shut. @param {import('@playwright/test').Page} page @param {string} toggle @param {string} body */
+async function openCard(page, toggle, body) {
+    if (!await page.locator(`#${body}`).evaluate(el => el.classList.contains('open'))) await page.locator(`#${toggle} .collapse-chevron`).click();
+    await expect(page.locator(`#${body}`)).toHaveCSS('visibility', 'visible');
+}
+/** The box says why under it, and is marked invalid. @param {import('@playwright/test').Page} page @param {string} id */
+async function saysWhy(page, id) {
+    await expect(page.locator(`#${id}Unreadable`), `${id} says why`).toBeVisible();
+    await expect(page.locator(`#${id}Unreadable`)).toHaveText(`⚠ ${WARN}`);
+    await expect(page.locator(`#${id}`)).toHaveAttribute('aria-invalid', 'true');
+}
+
+test('money boxes: the Year to Date pair — "21000abc" and "2.1e4" are not £21,000; 21,000 is', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    // Figures copied from 23 Oct, used on 20 Nov: with a whole Taxable Pay the pair fits 1257L and is used.
+    const pc = await openInvented(page, { name: 'M. Moneyexample', clock: '2026-12-19T09:00:00Z', payday: '2026-11-20', size: SIZE,
+        seed: { ...payslips(50, 59), ytd_src_2026_27: '57', ytd_tax_2026_27: '2651.80', ytd_pay_2026_27: '' } });
+    await openCard(page, 'payslipCardToggle', 'payslipCardBody');
+    await expect(page.locator('#ytdStatusChip'), 'premise: half a pair is not used').not.toHaveText('✓ in use');
+    for (const junk of ['21000abc', '2.1e4']) {
+        await type(page, 'ytdPay', junk);
+        await saysWhy(page, 'ytdPay');
+        await expect(page.locator('#ytdStatusChip'), `${junk} is not read as £21,000`).not.toHaveText('✓ in use');
+    }
+    await type(page, 'ytdPay', '21,000');
+    await expect(page.locator('#ytdPayUnreadable')).toBeHidden();
+    await expect(page.locator('#ytdPay')).not.toHaveAttribute('aria-invalid', /.*/);
+    await expect(page.locator('#ytdStatusChip'), 'the same figure, typed whole, is used').toHaveText('✓ in use');
+    await type(page, 'ytdTax', '2651.80xyz');
+    await saysWhy(page, 'ytdTax');
+    await expect(page.locator('#ytdStatusChip')).not.toHaveText('✓ in use');
+    expect(await page.evaluate(k => localStorage.getItem(k), `${pc}ytd_pay_2026_27`), 'what was typed is kept, as typed').toBe('21,000');
+    expect(errors).toHaveLength(0);
+});
+
+test('money boxes: the premium card’s Taxable Pay box writes nothing for "1e6"', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const pc = await openInvented(page, { name: 'M. Moneyexample', clock: '2026-12-19T09:00:00Z', payday: '2026-12-18', size: SIZE,
+        seed: payslips(50, 59) });
+    await openCard(page, 'hppCardToggle', 'hppCardBody');
+    await page.locator('#hppModeYtd').check();
+    await type(page, 'hppYtdPayIn', '1e6');
+    await expect(page.locator('#hppYtdPayWarn')).toHaveText('⚠ Type the Taxable Pay in pounds, for example 28,512.40.');
+    await expect(page.locator('#hppYtdPayIn')).toHaveAttribute('aria-invalid', 'true');
+    expect(await page.evaluate(k => localStorage.getItem(k), `${pc}ytd_pay_2025_26`), 'nothing written').toBeNull();
+    await expect(page.locator('#hppAmount')).not.toContainText('£73,906');
+    await type(page, 'hppYtdPayIn', '24,500');
+    expect(await page.evaluate(k => localStorage.getItem(k), `${pc}ytd_pay_2025_26`), 'a whole figure is').toBe('24,500');
+    expect(errors).toHaveLength(0);
+});
+
+test('money boxes: the take-home’s own boxes — the check, the adjustment, the pension and the premium you type', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await openInvented(page, { name: 'M. Moneyexample', clock: '2026-12-19T09:00:00Z', payday: '2026-12-18', size: SIZE, seed: payslips(50, 59) });
+    const blank = await net(page);
+    // The check: a lenient read called "3169abc" a figure and gave a verdict.
+    await type(page, 'actualNetInput', `${Math.round(blank)}abc`);
+    await saysWhy(page, 'actualNetInput');
+    await expect(page.locator('#actualVerdict')).toBeEmpty();
+    await page.locator('#actualMoreBtn').click();
+    for (const id of ['actualGrossInput', 'actualPensionInput', 'actualTaxInput', 'actualNiInput']) {
+        await type(page, id, '151.86e2');
+        await saysWhy(page, id);
+        await type(page, id, '');
+        await expect(page.locator(`#${id}Unreadable`)).toBeHidden();
+    }
+    await type(page, 'actualNetInput', '');
+    // The adjustment would have added £50.
+    await page.locator('#hoursShowMore').click();
+    await type(page, 'otherAdj', '50abc');
+    await saysWhy(page, 'otherAdj');
+    await expect.poll(() => net(page), 'the take-home did not move').toBe(blank);
+    await type(page, 'otherAdj', '');
+    // The pension would have been £100 — a lower deduction, a higher take-home.
+    await openCard(page, 'settingsToggle', 'settingsBody');
+    const pension = await page.locator('#pensionAmt').inputValue();
+    await type(page, 'pensionAmt', '100abc');
+    await saysWhy(page, 'pensionAmt');
+    await expect.poll(() => net(page), 'priced on the payslip’s default pension, not £100').toBe(blank);
+    await type(page, 'pensionAmt', pension);
+    // Your own premium figure, both years' boxes.
+    await openCard(page, 'hppCardToggle', 'hppCardBody');
+    await page.locator('#hppModeExact').check();
+    await type(page, 'hppExactAmt', '580abc');
+    await saysWhy(page, 'hppExactAmt');
+    await expect(page.locator('#hppAmount')).not.toHaveText('£580.00');
+    await page.locator('#hppNextToggle').click();
+    await page.locator('#hppNextModeExact').check();
+    await type(page, 'hppNextExactAmt', '6e2');
+    await saysWhy(page, 'hppNextExactAmt');
+    await expect(page.locator('#hppNextAmount')).not.toHaveText('£600.00');
+    expect(errors).toHaveLength(0);
+});
+
+test('money boxes: the premium off the January payslip keeps the figure already confirmed', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const pc = await openInvented(page, { name: 'M. Moneyexample', clock: '2027-01-20T09:00:00Z', payday: '2027-01-15', size: SIZE,
+        seed: { ...payslips(37, 59), hpp_actual_2025_26: '612.40' } });
+    await openCard(page, 'hppCardToggle', 'hppCardBody');
+    await expect(page.locator('#priorHppActualInput')).toHaveValue('612.40');
+    await type(page, 'priorHppActualInput', '700abc');
+    await saysWhy(page, 'priorHppActualInput');
+    expect(await page.evaluate(k => localStorage.getItem(k), `${pc}hpp_actual_2025_26`), 'neither £700 nor deleted').toBe('612.40');
+    expect(errors).toHaveLength(0);
+});
+
+test('money boxes: back pay — the payslip’s figure, and the rates a CES 2025/26 award needs typed', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await openInvented(page, { name: 'M. Moneyexample', clock: '2026-08-24T09:00:00Z', payday: '2026-08-28', size: SIZE, seed: payslips(50, 54) });
+    await openCard(page, 'backPayCardToggle', 'backPayBody');
+    await page.locator('#bpModeManual').check();
+    await type(page, 'bpManualAmt', '402.75abc');
+    await saysWhy(page, 'bpManualAmt');
+    await expect(page.locator('#backPayTotalAmt')).not.toHaveText('£402.75');
+    await type(page, 'bpManualAmt', '402.75');
+    await expect(page.locator('#backPayTotalAmt')).toHaveText('£402.75');
+    expect(errors).toHaveLength(0);
+});
+
+test('money boxes: back pay’s hourly-rate and London Allowance boxes', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const name = await withInventedMember(page, { name: 'M. Moneyexample', currentWeek: 1, rosterType: 'main', role: 'CES' });
+    const pc = `myb_pc_${memberSlug(name)}_`;
+    await page.setViewportSize(SIZE);
+    await page.clock.setFixedTime(new Date('2025-10-28T09:00:00Z'));
+    await seedSession(page, name);
+    await page.addInitScript(PT_QUIET);
+    await page.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); },
+        Object.fromEntries(Object.entries({ setup: '1', setup_2025_26: '1', code: '1257L', ...payslips(37, 43) }).map(([k, v]) => [`${pc}${k}`, v])));
+    await page.goto('/paycalc.html?payday=2025-10-24');
+    await payPageReady(page);
+    await openCard(page, 'backPayCardToggle', 'backPayBody');
+    await expect(page.locator('#bpAwardScope'), 'premise: the old rate is not on record').toContainText('Fill in both hourly rates');
+    await type(page, 'oldRate', '20.50abc');
+    await saysWhy(page, 'oldRate');
+    await expect(page.locator('#bpAwardScope'), 'still no figure: "20.50abc" is no rate').toContainText('Fill in both hourly rates');
+    for (const id of ['newRateInput', 'oldLondon', 'newLondon']) {
+        if (!await page.locator(`#${id}`).isEditable()) continue;   // locked from the record
+        await type(page, id, '1e3');
+        await saysWhy(page, id);
+    }
+    await type(page, 'oldRate', '20.50');
+    await expect(page.locator('#oldRateUnreadable')).toBeHidden();
+    await expect(page.locator('#backPayTotalAmt'), 'a whole rate works the lump out').toHaveText(/^£\d/);
+    expect(errors).toHaveLength(0);
+});
