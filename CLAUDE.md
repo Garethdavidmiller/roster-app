@@ -104,9 +104,9 @@ strings — do not add either back; freshness is `Cache-Control: no-cache` plus 
 grade, auth/Firestore model change, SW strategy change, new page or module, data model change.
 
 **Same-commit rule:** a commit that adds, removes or renames a JS module — **or changes its exports** —
-runs `npm run generate:file-index` and commits `docs/FILE_INDEX.md` with it (an export line is never
-written by hand). `githooks/pre-commit` enforces it, and also blocks a stale
-doc stamp, runs ESLint on staged JS, and refuses a second Firebase SDK version in `firebase-client.js`.
+runs `npm run generate:copies`, THE one generator (`docs/FILE_INDEX.md`'s rows and export lines are among
+its copies; an export line is never written by hand), and commits what it writes. `githooks/pre-commit`
+enforces it on the commit as staged, and also blocks a stale doc stamp and runs ESLint on staged JS.
 
 ---
 
@@ -197,12 +197,12 @@ regression somewhere the author was not looking.
 | a COLLECTION's fields | `docs/DATA_MODEL.md` + `firestore.rules` + the client writer, together | `npm run test:rules` runs the REAL writers of `overrides`, `analytics`, `clientErrors`, `linkDesigns`, `linkTargetSets` and the three documents, and `al-leave-save.test.mjs` pins `alUploads` and `alAllowances`; `firebase-client.test.mjs` the `hasOnly()` of `staffContact`, `passwordStatus` and `pushSubscriptions` |
 | `firestore.rules` | client and server together — the client copies of ownership rules only drive BUTTONS | `npm run test:rules` **and** `firestore-contract-parity.test.mjs` |
 | `firebase.json` CSP header | every page's `<meta>` CSP, because the Pages mirror serves no headers — run `npm run generate:copies`, which writes them | `generated-copies.test.mjs` · `csp-meta-parity.test.mjs` · `npm run test:csp` |
-| the Mammoth version (`huddle.js`) | the CSP `script-src` in `firebase.json` and every page's `<meta>`, which name that version's folder — `npm run generate:copies` writes them | `generated-copies.test.mjs` · `dependency-pin-parity.test.mjs` |
+| the Mammoth version (`functions/package.json`, its one pin) | `huddle.js`'s CDN URL, the CSP `script-src` and every page's `<meta>` — `npm run generate:copies` writes them; then `node scripts/generate-sri.mjs --apply` | `generated-copies.test.mjs` |
 | any `overlay.js` lifecycle | every lightbox in the app, including the one-time notices | `overlay.test.mjs` · `overlay-history.test.mjs` |
 | adding a PAGE | ONE entry in `scripts/app-pages.mjs`, a `PAGE_POLICIES` entry and a nav pill (whose name the Operations reports read), then `npm run generate:copies`, which writes the SW, stylesheet links, rules analytics id and guide back-arrow lists | `page-contract-parity.test.mjs` names each list the page has not joined |
-| adding a MODULE or changing its exports | `npm run generate:file-index` and `npm run generate:copies`, same commit | `githooks/pre-commit` · `doc-parity.test.mjs` |
-| `CONFIG.ADMIN_NAMES` / `MANAGER_NAMES` / `LINKS_DESIGNERS` / `FIRST_PAYDAY` / `PAYDAY_INTERVAL_DAYS`, or any `teamMembers` row | the SERVER's copy — run `npm run generate:roster-members` in the same commit; an `otherStaff` row also `generate:copies` (the rules' `otherStaffNames()`) | `sw-asset-check.test.mjs` · `generated-copies.test.mjs` |
-| a Firebase SDK bump (`firebase-client.js`) | `FIREBASE_SDK_VERSION` in `service-worker.js` and every page's SDK preloads — run `npm run generate:copies`, which writes both | `generated-copies.test.mjs` |
+| adding a MODULE or changing its exports | `npm run generate:copies`, same commit | `generated-copies.test.mjs` · `githooks/pre-commit` |
+| `CONFIG.ADMIN_NAMES` / `MANAGER_NAMES` / `LINKS_DESIGNERS` / `FIRST_PAYDAY` / `PAYDAY_INTERVAL_DAYS`, or any `teamMembers` row | the SERVER's copy, and the rules' `otherStaffNames()` — run `npm run generate:copies` in the same commit | `generated-copies.test.mjs` · `sw-asset-check.test.mjs` |
+| a Firebase SDK bump (`package.json`'s exact `firebase`, its one pin) | `firebase-client.js`'s URLs, `FIREBASE_SDK_VERSION` and every page's SDK preloads — `npm run generate:copies` writes them | `generated-copies.test.mjs` |
 | the VAPID key | `functions/index.js` **and** `notif.js` — a mismatch is silent AND permanent | `sw-asset-check.test.mjs` |
 
 ---
@@ -454,7 +454,7 @@ contract is `docs/AUTH_AND_SESSIONS.md`; the working notes are `.claude/rules/se
   writing on behalf (AUTH_AND_SESSIONS 4, 19).
 - **Three claim tiers** from `setupRosterAuth`, `linksDesigner` on top. **The `manager` tier is
   load-bearing; do NOT grant managers `admin: true`.** A newly listed manager needs `npm run
-  generate:roster-members` in the same commit, then — once Deploy Firebase Functions has finished — Set
+  generate:copies` in the same commit, then — once Deploy Firebase Functions has finished — Set
   up accounts and a token refresh.
 - **An Other Staff login** admits only pages whose `PAGE_POLICIES` entry says `otherStaff: true`
   (`auth-policy.js`).

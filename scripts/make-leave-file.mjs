@@ -1363,7 +1363,7 @@ export async function main(argv) {
     if (typeof args.csv === 'string') {
         const rows = [['name', 'date', 'kind', 'foundIn', 'countedBySheet', 'leaveYear'],
             ...sealed.days.map((/** @type {any} */ d) => [d.name, d.date, d.kind, d.foundIn, String(d.countedBySheet), d.leaveYear ?? ''])];
-        writeFileSync(args.csv, rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n') + '\n');
+        writeFileSync(args.csv, rows.map(r => r.map((/** @type {unknown} */ v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n') + '\n');
     }
     const kinds = /** @type {Record<string, number>} */ ({});
     for (const d of sealed.days) kinds[`${d.kind}/${d.foundIn}`] = (kinds[`${d.kind}/${d.foundIn}`] ?? 0) + 1;

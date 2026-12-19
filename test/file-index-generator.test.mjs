@@ -1,7 +1,7 @@
 // @ts-check
 // @lane hygiene
 /**
- * file-index-generator.test.mjs — `npm run generate:file-index` adds a row for a module that has none,
+ * file-index-generator.test.mjs — `npm run generate:copies` (its file-index copy) adds a row for a module that has none,
  * removes the row of a script that has gone, rewrites the export region from the code, and touches nothing
  * else. Run:
  * node scripts/run-tests.mjs test/file-index-generator.test.mjs   (part of `npm run test:hygiene`)
@@ -12,12 +12,12 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { planIndex, planFileIndex, headerSummary, diskOf, INDEX } from '../scripts/generate-file-index.mjs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
+import { planIndex, planFileIndex, headerSummary, diskOf } from '../scripts/generate-file-index.mjs';
 import { renderExports, modulePaths, esmExports, EXPORT_LINE, EXPORTS_START, EXPORTS_END } from '../scripts/module-exports.mjs';
-
-const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
 /** A small index in the real one's shape. */
 const INDEX_TEXT = [
@@ -49,12 +49,6 @@ const disk = {
     read: (/** @type {string} */ p) => { if (!(p in HEADERS)) throw new Error(`unexpected read of ${p}`); return HEADERS[/** @type {keyof typeof HEADERS} */ (p)]; },
     exists: (/** @type {string} */ p) => ON_DISK.has(p),
 };
-
-test('the real index needs nothing — every module has its row, and no row names a script that has gone', () => {
-    const current = readFileSync(new URL(`../${INDEX}`, import.meta.url), 'utf8');
-    const { added, removed } = planIndex(current, diskOf(ROOT));
-    assert.deepEqual({ added, removed }, { added: [], removed: [] }, 'run `npm run generate:file-index`');
-});
 
 test('a module with no row gets one, from its header, among the rows it shares a prefix with', () => {
     const { text, added } = planIndex(INDEX_TEXT, disk);
@@ -177,12 +171,8 @@ test('a shared row goes only when every module it names has gone', () => {
 
 // ── The export region (2 Dec 2026, when docs/AI_MAP.md's export lines moved into the index) ──────
 
-test('the real index is current — running the whole generator on it changes nothing', () => {
-    const current = readFileSync(new URL(`../${INDEX}`, import.meta.url), 'utf8');
-    const { text, added, removed, exportsChanged } = planFileIndex(current, diskOf(ROOT));
-    assert.deepEqual({ added, removed, exportsChanged }, { added: [], removed: [], exportsChanged: false }, 'run `npm run generate:file-index`');
-    assert.equal(text, current);
-});
+// That the REAL index is current — a row for every module, none for one gone, every export line — is
+// generated-copies.test.mjs's since 18 Dec 2026 (the index is one of the copies `npm run generate:copies` writes).
 
 test('the export region is rewritten from the code, and nothing outside it is touched', () => {
     const SRC = {
@@ -218,4 +208,22 @@ test('a module that forwards another whole (`export * from`) lists the forward, 
 
 test('an index without the region\'s markers is refused — never given a region in a guessed place', () => {
     assert.throws(() => renderExports('# Index\n```\n```\n', ['ls.js'], () => ''), /markers were not found/);
+});
+
+// THE HOOK'S COPY OF THE COMMIT IS NOT A CHECKOUT (18 Dec 2026). githooks/pre-commit writes the staged files into a
+// scratch folder and runs the generator there. Git run in that folder would answer for whatever repository encloses
+// it, or for none — listing no module, so every row would read as gone. A folder with no `.git` is read as it is.
+test('a folder that is not a checkout is listed as it stands, never through git', (t) => {
+    // Inside a repository of its own, as a TMPDIR under a checkout would be: git there tracks none of these files.
+    const outer = mkdtempSync(join(tmpdir(), 'file-index-disk-'));
+    t.after(() => rmSync(outer, { recursive: true, force: true }));
+    execFileSync('git', ['init', '-q', outer]);
+    const dir = join(outer, 'tree');
+    mkdirSync(join(dir, 'functions'), { recursive: true });
+    for (const f of ['ls.js', 'eslint.config.js', 'a.test.mjs', 'playwright.config.mjs', 'functions/index.js', 'functions/x.test.js']) {
+        writeFileSync(join(dir, f), '');
+    }
+    const disk = diskOf(dir);
+    assert.deepEqual(disk.rootModules, ['ls.js']);
+    assert.deepEqual(disk.functionsModules, ['index.js']);
 });

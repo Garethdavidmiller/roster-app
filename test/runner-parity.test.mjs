@@ -6,8 +6,8 @@
  * ── WHY THIS FILE EXISTS ────────────────────────────────────────────────────────────────────────
  *
  * `playwright.config.mjs` points at `./e2e` and runs EVERYTHING in it except what `testIgnore`
- * names. Six specs are opt-in and have their own config — the CSP proof, the offline proof, the
- * live health check, and the three pixel suites — and each one is kept out of the default run by a
+ * names. Some specs are opt-in and have their own config — the CSP proof, the offline proof, the
+ * live health check, the pixel suites and the signed-in journeys — and each one is kept out of the default run by a
  * entry in that single list — hand-typed until 4 Dec 2026, written by `npm run generate:copies` since.
  *
  * `playwright.webkit.mjs` spreads the base config, so it inherits the same list. **One omission
@@ -99,6 +99,25 @@ describe('no lane can be quietly focused', () => {
             && src.split('\n').some(l => /^\s*forbidOnly\s*:/.test(l) && !/!!process\.env\.CI/.test(l)))
             .map(c => c.file);
         assert.deepEqual(overrides, [], `these configs override the base's forbidOnly: ${overrides.join(', ')}`);
+    });
+});
+
+// ── EVERY LANE BLOCKS THE SERVICE WORKER, BUT THE ONE THAT TESTS IT (whole-app check, 18 Dec 2026) ─────
+// A registered worker `clients.claim()`s the page, and its fetches never reach `page.route` — the Firebase
+// stub's included (playwright.config.mjs says why). The WebKit visual lane alone left it allowed, so its
+// determinism rested on the worker not registering in time. The offline lane allows it on purpose.
+describe('no lane lets the service worker past the routes by accident', () => {
+    const ALLOWED = new Map([['playwright.offline.mjs', 'the offline lane tests the worker itself']]);
+    const sets = (/** @type {string} */ src, /** @type {string} */ value) =>
+        src.split('\n').some(l => new RegExp(`^\\s*serviceWorkers:\\s*'${value}'\\s*,`).test(l));
+
+    test('every config blocks it, or inherits the base\'s block, or is named with why it may not', () => {
+        assert.ok(sets(baseSrc, 'block'), `${BASE} must set \`serviceWorkers: 'block'\``);
+        const open = configs.filter(({ file, src }) => (ALLOWED.has(file) ? !sets(src, 'allow')
+            : !sets(src, 'block') && !(/\.\.\.base\b/.test(src) && !/^\s*serviceWorkers\s*:/m.test(src))))
+            .map(c => c.file);
+        assert.deepEqual(open, [], `these configs let a service worker take over the page: ${open.join(', ')}`);
+        for (const file of ALLOWED.keys()) assert.ok(configs.some(c => c.file === file), `ALLOWED names ${file}, which is gone`);
     });
 });
 

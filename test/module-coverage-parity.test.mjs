@@ -52,7 +52,7 @@ const here = (/** @type {string} */ f) => new URL('./' + f, REPO_ROOT_URL);
 const read = (/** @type {string} */ f) => readFileSync(here(f), 'utf8');
 
 /** Not runtime modules: tooling that ships with the repo but never with the app. */
-const NOT_RUNTIME = new Set(['eslint.config.js', 'generate-sri.mjs']);
+const NOT_RUNTIME = new Set(['eslint.config.js']);
 
 /**
  * Modules no test or spec NAMES, each with the reason that is acceptable.
@@ -84,12 +84,18 @@ const UNNAMED_BY_DESIGN = {
     // error-reporter's wiring, paycalc-sticky-total, calendar-notif-prompt) got suites instead.
     'admin-time-inputs.js':  'driven by e2e/admin-week-grid.spec.js ("admin: a week-grid time box formats as typed, moves on, and flags an impossible time"); its typing rule is clock-input.js, unit-tested by clock-input.test.mjs',
     'admin-week-swipe.js':   'driven by e2e/admin-week-grid.spec.js ("the week label follows the swipe", "the week arrows and the swipe move the same state")',
-    // Added 1 Dec 2026: the swipe hint, moved out of calendar-app.js verbatim; touch-only, so its spec runs on the touch projects.
     // Added 1 Dec 2026: the two money cards' listeners, moved out of paycalc-app.js verbatim; each re-runs a function another suite holds.
     'paycalc-card-inputs.js': 'driven by e2e/paycalc-backpay.spec.js ("the back-pay lump joins take-home ONLY when the tick is on", "a back-pay lump typed from the payslip is not told to fill in hours") and e2e/paycalc-cards.spec.js ("confirming last year\'s premium reprices the January take-home it is ticked into")',
     // Added 1 Dec 2026: a piece of the Link Designer's page, moved out of link-designer-app.js verbatim. (Its twin,
     // link-designer-paused.js, left this list on 18 Dec 2026 for a suite of its own.)
     'link-designer-save-row.js': 'driven by e2e/link-designer.spec.js ("links: after a save with no server stamp, the masthead and the save row show the same new time", "links: \\"Start with a blank grid\\" says what happened on the empty state, and the line goes once a design opens")',
+
+    // ── THE CLOUD FUNCTIONS (whole-app check, 18 Dec 2026) — the auth, reset and roster-parse endpoints live there,
+    // and the sweep read root modules only. A Functions module is NAMED as `functions/<name>` (with or without `.js`).
+    'functions/account-reads.js': 'executed through its importer functions/auth-endpoints.js, which auth-endpoints.test.mjs loads for real (getSignInStats, getAccountSetupGaps)',
+    'functions/admin-recipients.js': 'executed through its importers functions/error-log-notify.js and functions/pay-reminder.js, which error-log-notify.test.mjs and documents-endpoints.test.mjs load for real (firebase-admin stubbed)',
+    'functions/caught.js': 'executed through every Functions module that catches (fieldsOf), each loaded for real by its own suite; one line that reads an unknown caught value',
+    'functions/huddle-retention.js': 'executed through its importer functions/huddle-ingest.js, which documents-endpoints.test.mjs loads for real (firebase-admin stubbed)',
 
     // ── NO GENUINE GAPS REMAIN ──────────────────────────────────────────────────────────────────
     // `paycalc-year-card.js` sat here from v23.69 as the one entry that was debt rather than a
@@ -134,15 +140,26 @@ function testCorpus() {
     ].map(stripComments).join('\n');
 }
 
+/** Every runtime module: the root's, and the Cloud Functions' as `functions/<name>.js`. */
+const runtimeModules = () => [
+    ...readdirSync(here('')).filter(f => f.endsWith('.js') && !f.includes('.test.') && !NOT_RUNTIME.has(f)),
+    ...readdirSync(here('functions/')).filter(f => f.endsWith('.js')).map(f => `functions/${f}`),
+];
+/** Does the corpus name `m`? A Functions module is required without its `.js` (`require('../functions/push')`), so it
+ *  counts with or without it — but never as the start of a longer name. @param {string} corpus @param {string} m */
+const names = (corpus, m) => (m.startsWith('functions/')
+    ? new RegExp(`${m.replace(/\.js$/, '').replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&')}(?:\\.js)?(?![\\w-])`).test(corpus)
+    : corpus.includes(m));
+
 describe('every runtime module is known to the test estate', () => {
     test('a module nothing names is either a boot shim or declared, with a reason', () => {
-        const modules = readdirSync(here(''))
-            .filter(f => f.endsWith('.js') && !f.includes('.test.') && !NOT_RUNTIME.has(f));
+        const modules = runtimeModules();
         assert.ok(modules.length > 100, `only ${modules.length} modules found — this test is checking nothing`);
+        assert.ok(modules.filter(m => m.startsWith('functions/')).length > 20, 'the Functions modules were not read');
 
         const corpus = testCorpus();
 
-        const unnamed = modules.filter(m => !corpus.includes(m));
+        const unnamed = modules.filter(m => !names(corpus, m));
         const undeclared = unnamed.filter(m => !(m in UNNAMED_BY_DESIGN));
 
         assert.deepEqual(undeclared, [],
@@ -157,10 +174,10 @@ describe('every runtime module is known to the test estate', () => {
         // A ratchet needs teeth in BOTH directions. An entry left behind after a module gains a
         // suite makes the list read as longer-standing debt than it is, and a guard whose exemptions
         // nobody prunes stops being read at all.
-        const modules = new Set(readdirSync(here('')).filter(f => f.endsWith('.js')));
+        const modules = new Set(runtimeModules());
         const corpus = testCorpus();
 
-        const stale = Object.keys(UNNAMED_BY_DESIGN).filter(m => !modules.has(m) || corpus.includes(m));
+        const stale = Object.keys(UNNAMED_BY_DESIGN).filter(m => !modules.has(m) || names(corpus, m));
         assert.deepEqual(stale, [],
             'these are listed as unnamed but are now named by a test (or no longer exist). Remove\n' +
             'them from UNNAMED_BY_DESIGN — the list may only shrink:\n  ' + stale.join('\n  '));

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @ts-check
 /**
  * run-tests.mjs — `node --test`, with the ONE failure mode it does not report (v22.19).
  *

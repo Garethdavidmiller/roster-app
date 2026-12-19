@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @ts-check
 /**
  * scripts/test-nodeps.mjs — every suite that runs from a bare checkout, with NOTHING installed.
  * Run: npm run test:nodeps   (or, with no npm at all: node scripts/test-nodeps.mjs)
@@ -29,11 +30,11 @@
  * second list is precisely the drift this repo keeps having to correct — the enumerated CSS
  * classes, the rules-doc globs, the hand-listed `node --check`.
  */
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
 import { fileURLToPath } from 'node:url';
-import { filesInLane } from './test-lanes.mjs';
+import { filesInLane, testFiles } from './test-lanes.mjs';
 
 /** The suites of a lane — those in the functions and rules lanes are the ones with dependencies. */
 const namedIn = (/** @type {string} */ lane) => filesInLane(fileURLToPath(new URL('..', import.meta.url)), lane);
@@ -53,17 +54,14 @@ const namedIn = (/** @type {string} */ lane) => filesInLane(fileURLToPath(new UR
  * already written down is gone with it, so this is one fewer place to drift, not one more.
  */
 const NODEPS_MARKER = '@nodeps-safe';
-const selfSkips = (f) => {
+const selfSkips = (/** @type {string} */ f) => {
     try { return readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').includes(NODEPS_MARKER); }
     catch { return false; }
 };
 const NEEDS_DEPS = new Set(
     [...namedIn('functions'), ...namedIn('rules')].filter(f => !selfSkips(f)));
 
-const all = readdirSync(new URL('../test/', import.meta.url))
-    .filter(f => f.endsWith('.test.mjs'))
-    .map(f => `test/${f}`)
-    .sort();
+const all = testFiles(fileURLToPath(new URL('../', import.meta.url)));
 const runnable = all.filter(f => !NEEDS_DEPS.has(f));
 
 if (!runnable.length) {

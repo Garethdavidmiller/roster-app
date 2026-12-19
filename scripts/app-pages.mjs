@@ -15,11 +15,12 @@
  * ── WHAT IT IS NOT ─────────────────────────────────────────────────────────────────────────────
  *
  * Not a runtime file, and nothing in the app imports it. The app has no build step, so the lists
- * that live IN the app — the service worker's precache, the auth policy, the nav pills, the
- * analytics ids the Firestore rules allow, the Operations report names, the guide back-arrow
- * allowlist — stay written out where they are, because each is the real contract in its own file.
- * What changes is that `page-contract-parity.test.mjs` checks every one of them against THIS list.
- * It is not a security control either: who may open a page is `auth-policy.js` and the rules.
+ * that live IN the app are written out where they are, because each is the real contract in its own
+ * file. Three are WRITTEN from this list by `npm run generate:copies` — the service worker's precache,
+ * the analytics ids the Firestore rules allow, and the guide back-arrow allowlist; the rest — the auth
+ * policy, the nav pills, the Operations report names — are hand-kept, and `page-contract-parity.test.mjs`
+ * checks each against THIS list. It is not a security control either: who may open a page is
+ * `auth-policy.js` and the rules.
  *
  * ── THE SAFEGUARD THAT KEEPS IT HONEST ─────────────────────────────────────────────────────────
  *
@@ -30,9 +31,9 @@
  *
  * ── ADDING A PAGE ──────────────────────────────────────────────────────────────────────────────
  *
- * Add its entry below; then run `node scripts/run-tests.mjs test/page-contract-parity.test.mjs`, which names every
- * app-side list (service worker, auth policy, nav, rules, reports, guide back-arrow) the page has
- * not joined yet.
+ * Add its entry below and run `npm run generate:copies`, which writes it into the generated lists; then
+ * `node scripts/run-tests.mjs test/page-contract-parity.test.mjs` names every hand-kept list (auth policy,
+ * nav pill, report names) the page has not joined yet.
  */
 import { NAV_GUIDES } from '../nav-destinations.js';
 

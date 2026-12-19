@@ -6,8 +6,8 @@
  *
  * The staleness contract is the roster-members.json discipline: guide-index.js is committed, so a
  * guide edit that forgets `npm run generate:guide-index` would ship a box confidently answering
- * from LAST month's guides — same words, stale facts, nothing visibly broken. Contract 1
- * regenerates from the HTML and diffs.
+ * from LAST month's guides — same words, stale facts, nothing visibly broken. That currency is
+ * generated-copies.test.mjs's (the index is one of the copies `npm run generate:copies` writes).
  *
  * The others pin what a reader cannot see from any one file: the evidence vocabulary agreeing
  * with guide-sources.test.mjs, the legend never read as a claim, every result id landing on a
@@ -20,7 +20,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildGuideIndex, extractGuideUnits, GUIDE_PAGES, PROVISIONAL_MARKERS, CLAIM_MARKERS } from '../scripts/guide-index-lib.mjs';
+import { extractGuideUnits, GUIDE_PAGES, PROVISIONAL_MARKERS, CLAIM_MARKERS } from '../scripts/guide-index-lib.mjs';
 import { GUIDE_INDEX } from '../guide-index.js';
 import { searchGuideIndex } from '../guide-search.js';
 import { NAV_GUIDES } from '../nav-destinations.js';
@@ -30,10 +30,8 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const read = (/** @type {string} */ n) => readFileSync(new URL(`./${n}`, REPO_ROOT_URL), 'utf8');
 
-test('contract 1 — the committed index matches a fresh generation from the guide HTML', () => {
-    assert.deepEqual(GUIDE_INDEX, buildGuideIndex(read),
-        'guide-index.js is stale — run `npm run generate:guide-index` in the same commit as the guide change');
-});
+// Contract 1 (the committed index is current) is generated-copies.test.mjs's since 18 Dec 2026, when
+// `npm run generate:copies` began writing guide-index.js; byte for byte, where this compared objects.
 
 test('contract 2 — every drawer guide is in the index, and the index names no page the drawer lacks', () => {
     const navGuides = NAV_GUIDES.map(g => g.url.replace(/^\.\//, ''));   // the drawer's list (nav-destinations.js)

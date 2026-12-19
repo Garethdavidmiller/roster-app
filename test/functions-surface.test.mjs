@@ -25,7 +25,7 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const require = createRequire(REPO_ROOT_URL);
 
-// The sixteen deployed functions. Order-insensitive; names are what `firebase deploy` sees.
+// The deployed functions. Order-insensitive; names are what `firebase deploy` sees.
 const DEPLOY_SURFACE = [
     'ingestHuddle',
     // v24.16 — the short-lived document URL (owner decision, AUTH_AND_SESSIONS.md → "The document files (E6)"). A DEPLOYED function,

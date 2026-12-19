@@ -35,14 +35,13 @@
  *    card's text: a search for the page's most important safety rule opened the Freedom of Severn &
  *    Solent, a product that is not valid on Chiltern. An element with an id is a place of its own.
  *
- *  - PROVISIONAL MARKERS ARE READ, NEVER INFERRED. The draft and conflict lists below are
- *    guide-sources.test.mjs's own per-class marker lists (its `PROVISIONAL`), copied because
- *    importing a test file would run its tests. Contract 3 of guide-index-parity.test.mjs reads
- *    that list out of the file and holds the two equal in BOTH directions: a marker guide-sources
- *    gains and this file lacks leaves a provisional claim unflagged in the drawer. While the check
- *    ran one way only, the FIP guide's conflict callout went unflagged for exactly that reason.
- *    `unconfirmed` has no list there: it is the Rangers guide's Marylebone badge, which
- *    guide-sources polices as a badge, so contract 3 checks that the badge is real. A unit's
+ *  - PROVISIONAL MARKERS ARE READ, NEVER INFERRED. The draft and conflict lists below are THE one
+ *    table: guide-sources.test.mjs imports them as its per-class marker lists (its `PROVISIONAL`), so
+ *    the page rules and the search index cannot name different markers. They were a copy here, held
+ *    equal by a regex over the test's text, until 18 Dec 2026 — and while that check ran one way only,
+ *    the FIP guide's conflict callout went unflagged in the drawer. `unconfirmed` is not in the test's
+ *    table: it is the Rangers guide's Marylebone badge, which guide-sources polices as a badge, so
+ *    contract 3 of guide-index-parity.test.mjs checks that the badge is real. A unit's
  *    evidence is the set of distinct states whose markers appear in its OWN slice — and a
  *    section's evidence excludes markers that live inside its child cards, because a section is
  *    not provisional merely for containing one provisional card.
@@ -60,7 +59,7 @@
 import { tokeniseText } from '../guide-search.js';
 import { GUIDE_PAGES as GUIDE_PAGE_ENTRIES } from './app-pages.mjs';
 
-/** Marker classes that make a provisional claim visible — the same lists as guide-sources.test.mjs (header). */
+/** Marker classes that make a provisional claim visible — THE table guide-sources.test.mjs imports (header). */
 export const PROVISIONAL_MARKERS = {
     draft:       ['rr-card--draft', 'rc-unsourced'],
     conflict:    ['rr-card--conflict', 'rr-unresolved', 'fip-unresolved'],
@@ -138,7 +137,7 @@ function textOf(html) {
         .replace(/&[a-z]+;|&#\d+;/gi, ' ');
 }
 
-/** Title of a card slice: the first name-bearing element this repo's guides actually use. */
+/** Title of a card slice: the first name-bearing element this repo's guides actually use. @param {string} slice */
 function cardTitle(slice) {
     const m = slice.match(/class="(?:rc-name|rr-name|not-fip-name)"[^>]*>([^<]+)</)
         || slice.match(/class="rr-no-name"><span>(?:<span[^>]*>[^<]*<\/span>)?\s*([^<]+)</)

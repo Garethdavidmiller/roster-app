@@ -128,8 +128,8 @@ runs:
         "sign of this. Checking your own phone proves nothing — CLAUDE.md → *\"The installed PWA" \
         "masks live-site breakage\"*." \
         "" \
-        "It also does **not** fix itself: a documentation-only commit will not retry the deploy" \
-        "(\`paths-ignore: '**/*.md'\`), so production can stay stale indefinitely." \
+        "It also does **not** fix itself: a commit that does not touch this target's files will not" \
+        "retry the deploy, so production can stay stale indefinitely." \
         "" \
         "### What to do" \
         "" \

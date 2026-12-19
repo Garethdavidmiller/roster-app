@@ -1,18 +1,17 @@
 import js from '@eslint/js';
 import globals from 'globals';
 import { CEILING, CAPS, SCOPE } from './scripts/complexity-caps.mjs';
+import { classicScripts } from './scripts/classic-scripts.mjs';
 
 // Files that never run in a page: Node (the Cloud Functions, the scripts, this config, the Node-side
 // test fixtures) and the service worker, whose globals are a worker's. They used to inherit the
 // browser's globals with everyone else, so `status`, `name`, `event` or `document` in one of them
-// linted clean and failed only in production, as a ReferenceError — and the worker is not
-// type-checked (whole-app check, 10 November 2026; the Functions are, since 25 November 2026).
-const NOT_A_PAGE = ['functions/**', 'scripts/**', 'test-fixtures/**/*.mjs', 'generate-sri.mjs',
-    'eslint.config.js', 'service-worker.js'];
+// linted clean and failed only in production, as a ReferenceError (whole-app check, 10 November 2026).
+const NOT_A_PAGE = ['functions/**', 'scripts/**', 'test-fixtures/**/*.mjs', 'eslint.config.js', 'service-worker.js'];
 
 // The page scripts loaded by a plain `<script src … defer>` — classic SCRIPTS, where an `import` or
-// `export` is a fatal SyntaxError. lint-scope.test.mjs reads the pages and fails on one not listed.
-const CLASSIC_SCRIPTS = ['guide-back.js', 'guide-chips.js', 'legacy-redirect.js', 'splash-watchdog.js', 'satin-early.js', 'mirror-gate.js'];
+// `export` is a fatal SyntaxError. Read from the pages (scripts/classic-scripts.mjs), so none can be left off.
+const CLASSIC_SCRIPTS = classicScripts();
 
 export default [
     // Global ignores — applies to all subsequent config entries.
@@ -149,7 +148,7 @@ export default [
             destructuredArrayIgnorePattern: '.', varsIgnorePattern: '^_' }] },
     },
     {
-        files: ['scripts/**/*.mjs', 'generate-sri.mjs', 'eslint.config.js'],
+        files: ['scripts/**/*.mjs', 'eslint.config.js'],
         languageOptions: {
             ecmaVersion: 'latest',
             sourceType: 'module',

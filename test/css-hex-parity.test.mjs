@@ -79,8 +79,7 @@ const GUIDE_SHEETS = SHEETS.filter(f => /^guide[-.]|-guide\.css$/.test(f));
 /** Root JS modules — the app's own code, not tooling, tests or vendored copies. */
 const MODULES = readdirSync('.')
     .filter(f => (f.endsWith('.js') || f.endsWith('.mjs')))
-    .filter(f => !f.includes('.test.') && f !== 'purify.es.mjs' && f !== 'eslint.config.js'
-        && f !== 'generate-sri.mjs' && !f.startsWith('playwright.'))
+    .filter(f => !f.includes('.test.') && f !== 'purify.es.mjs' && f !== 'eslint.config.js' && !f.startsWith('playwright.'))
     .sort();
 
 /** The ONE module allowed to write a colour, with the reason it cannot read a token. */

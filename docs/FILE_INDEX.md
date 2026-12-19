@@ -1061,11 +1061,13 @@ roster-app/
 │   ├── bump-version.mjs          ← `npm run bump <version>` — writes `APP_VERSION` in both runtime locations, refusing a number another branch holds; mid-merge, resolves a conflict on the version alone (`version-conflict.mjs`)
 │   ├── version-claims.mjs        ← the rule the bump uses: which numbers other branches hold, and the next free one (pure)
 │   ├── version-conflict.mjs      ← the rule the bump uses mid-merge: resolve a conflict block only where the version or generated lines alone differ (pure)
-│   ├── generate-roster-members.mjs ← `npm run generate:roster-members` — rebuilds functions/roster-members.json
-│   ├── generate-guide-index.mjs    ← `npm run generate:guide-index` — rebuilds guide-index.js from the guide pages
-│   ├── guide-index-lib.mjs         ← how the guide-search index is read out of the guides; shared by generate-guide-index.mjs and guide-index-parity.test.mjs
-│   ├── generate-copies.mjs         ← `npm run generate:copies` — WRITES the facts kept in more than one file from the one place each is edited; its header lists them
-│   ├── generate-file-index.mjs     ← `npm run generate:file-index` — a row in this file for every module that has none (from its header), none for a script that has gone, and the export list rewritten from the code; every other row left as written
+│   ├── generate-copies.mjs         ← `npm run generate:copies`, THE one generator: every fact kept in two files, from where it is edited (its header lists them)
+│   ├── generate-roster-members.mjs / generate-guide-index.mjs ← build functions/roster-members.json and guide-index.js, for it
+│   ├── guide-index-lib.mjs         ← how the guide-search index is read out of the guides; THE provisional-marker table
+│   ├── generate-file-index.mjs     ← builds this file for it: a row per module, the export lines; other rows untouched
+│   ├── ci-shards.mjs               ← THE shard weights of every browser lane, and which workflow runs each project (`laneFor`)
+│   ├── generate-sri.mjs            ← after a Mammoth move: the CDN build's SRI hash (`--apply` patches huddle.js)
+│   ├── classic-scripts.mjs / doc-stamps.mjs ← the classic page scripts, read from the pages; THE stamped documents and their 0.10 check
 │   ├── module-exports.mjs          ← what each module exports, read from its code, and the format of this file's generated export list
 │   ├── update-ratchets.mjs       ← `npm run ratchets:update` — lowers the four ratchet tests' figures in place; never raises one
 │   ├── ratchet-rules.mjs         ← how those ratchets measure a file and round a figure, shared by the tests and that tool
@@ -1094,7 +1096,6 @@ roster-app/
 ├── firebase.json           ← Firebase Hosting config: CSP headers, cache rules, redirects, emulator ports. **Change the CSP header, then `npm run generate:copies`** — it writes every page's `<meta>`
 ├── firestore.rules         ← Firestore security rules (deploy-rules.yml, gated by firestore.rules.test.mjs)
 ├── storage.rules / firestore.indexes.json ← Firebase Storage rules + Firestore composite indexes
-├── generate-sri.mjs        ← dev utility: patches the Mammoth CDN SRI hash in huddle.js
 └── functions/
     ├── index.js                  ← the COMPOSITION ROOT of the Cloud Functions: shared infrastructure, `parseRosterPDF`, and re-exports of the domain endpoints. **The exports ARE the deploy surface** (the deploy runs `--force`, so a dropped export is a deleted function); `functions-surface.test.mjs` pins them
     ├── documents.js               ← the DOCUMENT-AND-NOTIFICATION domain: the Huddle ingest, `getDocumentUrl`, `rotateDocumentLinks`, the create triggers and the schedules; a factory, so index.js keeps the shared literals

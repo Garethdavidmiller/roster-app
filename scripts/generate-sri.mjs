@@ -1,53 +1,54 @@
 #!/usr/bin/env node
+// @ts-check
 /**
- * generate-sri.mjs — Fetch CDN resources and compute SRI hashes.
+ * generate-sri.mjs — fetch the Mammoth CDN build huddle.js loads, and compute its SRI hash.
  *
  * Usage:
- *   node generate-sri.mjs           # print hash and snippet, change nothing
- *   node generate-sri.mjs --apply   # also patch huddle.js in-place
+ *   node scripts/generate-sri.mjs           # print hash and snippet, change nothing
+ *   node scripts/generate-sri.mjs --apply   # also patch huddle.js in-place
  *
- * Run after upgrading the Mammoth CDN version. Commit the updated huddle.js
- * alongside the version bump.
+ * Run after upgrading Mammoth. Commit the updated huddle.js alongside the version bump. It was a ROOT
+ * file until 18 Dec 2026, special-cased in about fifteen lists (the linter's, the type-checker's, the
+ * hosting ignore, the version guard…); in scripts/ every one of those rules already covers it.
  *
  * DOMPurify is self-hosted at ./purify.es.mjs — it is NOT managed here.
  * To upgrade DOMPurify: `npm pack dompurify@<ver>`, extract
  * package/dist/purify.es.mjs over ./purify.es.mjs, put back its first line
- * (`// @ts-nocheck …`), update the version in calendar-huddle-viewer.js and
+ * (the local comment that turns the type-checker off for it), update the version in calendar-huddle-viewer.js and
  * docs/FILE_INDEX.md, then record the new version and sha256 in PURIFY in
  * dependency-pin-parity.test.mjs — which fails until all of them agree.
  *
  * Requires Node 18+ (global fetch, node:crypto).
  *
  * Files patched by --apply:
- *   huddle.js  — the mammoth loader's `.integrity` line. The URL is bumped by hand in huddle.js ONLY
- *                (dependency-pin-parity.test.mjs fails until it matches functions/package.json).
+ *   huddle.js  — the mammoth loader's `.integrity` line.
  *
- * The version is in the Content-Security-Policy as well: `script-src` allows the converter's own
- * versioned folder on jsdelivr, never the whole CDN. After moving the URL in huddle.js, run
- * `npm run generate:copies` BEFORE this script: it writes the version into firebase.json's header,
- * every page's <meta> copy and the URL below (scripts/generate-copies.mjs → mammoth-version).
+ * THE ONE PIN is functions/package.json's `mammoth` (the Cloud Function converts the same documents).
+ * After moving it (and its lockfile), run `npm run generate:copies` BEFORE this script: it writes the
+ * version into huddle.js's URL, firebase.json's CSP header (`script-src` allows the converter's own
+ * versioned folder on jsdelivr, never the whole CDN) and every page's <meta> copy
+ * (scripts/generate-copies.mjs → mammoth-version). This script then hashes the URL huddle.js names.
  */
 
 import { createHash }        from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join }     from 'node:path';
+import { join }              from 'node:path';
 import { fileURLToPath }     from 'node:url';
 
-const ROOT  = dirname(fileURLToPath(import.meta.url));
+const ROOT  = fileURLToPath(new URL('../', import.meta.url));
 const APPLY = process.argv.includes('--apply');
 
-// ── CDN resources to hash ─────────────────────────────────────────────────────
-// The url is GENERATED from huddle.js's by npm run generate:copies — never edit it here.
-const CDN = [
-    {
-        key: 'mammoth',
-        url: 'https://cdn.jsdelivr.net/npm/mammoth@1.13.1/mammoth.browser.min.js',
-        type: 'script',
-        usedIn: 'huddle.js',
-    },
-];
+// ── The CDN resource to hash: the ONE Mammoth URL huddle.js loads ─────────────
+const HUDDLE = readFileSync(join(ROOT, 'huddle.js'), 'utf8');
+const URLS = HUDDLE.match(/https:\/\/cdn\.jsdelivr\.net\/npm\/mammoth@[^'"\s]+/g) || [];
+if (URLS.length !== 1) {
+    console.error(`✗  huddle.js names ${URLS.length} Mammoth CDN URLs, not one — nothing hashed`);
+    process.exit(1);
+}
+const CDN = [{ key: 'mammoth', url: URLS[0], type: 'script', usedIn: 'huddle.js' }];
 
 // ── Fetch + hash ──────────────────────────────────────────────────────────────
+/** @param {string} url */
 async function fetchSRI(url) {
     const res = await fetch(url, { redirect: 'follow' });
     if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
@@ -56,6 +57,7 @@ async function fetchSRI(url) {
     return { hash: `sha384-${hash}`, resolvedUrl: res.url };
 }
 
+/** @type {Record<string, { url: string, hash: string, resolvedUrl: string }>} */
 const results = {};
 for (const item of CDN) {
     process.stdout.write(`Fetching ${item.url} ... `);
@@ -64,7 +66,7 @@ for (const item of CDN) {
         results[item.key] = { ...item, hash, resolvedUrl };
         console.log('✓');
     } catch (e) {
-        console.error(`✗  ${e.message}`);
+        console.error(`✗  ${/** @type {Error} */ (e).message}`);
         process.exit(1);
     }
 }

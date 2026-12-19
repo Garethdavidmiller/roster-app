@@ -1,3 +1,4 @@
+// @ts-check
 // mutation-manifest.mjs — the WIRING lines scripts/mutation-sweep.mjs breaks on purpose, weekly.
 //
 // ── WHAT BELONGS HERE ──────────────────────────────────────────────────────────────────────────

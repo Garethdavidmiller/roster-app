@@ -14,8 +14,8 @@ name: Did the wrong test run win?
 # after a rebase is evaluated over the whole pushed range and scheduled well behind the PR event,
 # so the gap was 228 SECONDS, not the "seconds" e2e.yml's comment assumes.
 #
-# THE POINT OF THIS WORKFLOW IS NOT TO FIX THAT. Fixing it means restructuring the CI graph — nine
-# jobs hang off the `guard` job that exists only to filter push events — and the failure mode of a
+# THE POINT OF THIS WORKFLOW IS NOT TO FIX THAT. Fixing it means restructuring the CI graph — every
+# other job hangs off the `guard` job that exists only to filter push events — and the failure mode of a
 # botched trigger change is a silently SKIPPED suite on a branch somebody is about to merge, which
 # is worse than the thing being fixed. The race costs a stale-base pass, and the deploy workflow's
 # own gate is the net.
@@ -174,7 +174,7 @@ jobs:
             "" \
             "**What this means.** The surviving run tested the branch head, not what merging would produce. If \`main\` moved while the PR was open, the merged combination was never run on a branch. The deploy workflow's own gate on \`main\` is the net, so this is a weaker check rather than no check." \
             "" \
-            "**What it is FOR.** \`docs/DECISIONS.md\` records this race as an OPEN question — the design (one suite per branch) is right, the preference between the two events is a race rather than a rule. How often this fires is the evidence that decides whether restructuring the CI graph earns its risk. Nine jobs depend on the \`guard\` job that exists only to filter push events, and a botched trigger change fails by silently SKIPPING a suite, which is worse than what it fixes." \
+            "**What it is FOR.** \`docs/DECISIONS.md\` records this race as an OPEN question — the design (one suite per branch) is right, the preference between the two events is a race rather than a rule. How often this fires is the evidence that decides whether restructuring the CI graph earns its risk. Every other job depends on the \`guard\` job that exists only to filter push events, and a botched trigger change fails by silently SKIPPING a suite, which is worse than what it fixes." \
             "" \
             "Detected by \`.github/workflows/race-detector.yml\`. Comments accumulate on this one issue on purpose: a run of these is one situation." )
 

@@ -334,8 +334,9 @@ jobs:
           "   not retry it." \
           "2. If that run succeeded, the deploy did not propagate — check the Firebase Hosting" \
           "   release history." \
-          "3. \`UNREADABLE\` means the origin did not answer at all. That is worse than stale," \
-          "   and RECOVERY_RUNBOOK.md → *\"GitHub-mirror failover\"* is the page for it.")
+          "3. \`UNREADABLE\` means the origin did not answer at all. That is worse than stale:" \
+          "   RECOVERY_RUNBOOK.md → playbook G (roll Hosting back), or I for a Google outage. The" \
+          "   mirror is no failover since 18 Dec 2026 — it sends every device to moved.html.")
 
           # Never fails the job: this step only runs when something has already gone wrong, and a
           # failed notification must not bury the real error under a second one.

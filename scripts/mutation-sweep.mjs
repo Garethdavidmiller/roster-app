@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @ts-check
 // mutation-sweep.mjs — every WIRING mutation in the manifest, run through mutate.mjs, in one table.
 //
 // ── WHY THIS EXISTS ────────────────────────────────────────────────────────────────────────────
@@ -100,7 +101,7 @@ function shapeProblems(list) {
         }
         if (typeof m.replace !== 'string') out.push(`${at}: "replace" must be a string ('' deletes)`);
         if ('in' in m && (typeof m.in !== 'string' || !m.in)) out.push(`${at}: "in", when given, must be a non-empty string`);
-        if (!Array.isArray(m.test) || m.test.length === 0 || m.test.some(a => typeof a !== 'string')) {
+        if (!Array.isArray(m.test) || m.test.length === 0 || m.test.some((/** @type {unknown} */ a) => typeof a !== 'string')) {
             out.push(`${at}: "test" must be a non-empty array of strings (a command and its arguments)`);
         } else {
             for (const a of m.test) {

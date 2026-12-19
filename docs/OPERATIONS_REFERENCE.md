@@ -847,7 +847,7 @@ list is immune to step 5 **and invisible to step 6's audit**, which compares aga
 set. Check the three lists by hand.
 
 **3. Regenerate in the same commit, ship it, and wait for the Functions deploy.**
-`npm run generate:roster-members` with step 2 (`sw-asset-check.test.mjs` fails if they drift); bump and
+`npm run generate:roster-members` with step 2 (`generated-copies.test.mjs` fails if they drift); bump and
 push. **Wait for Deploy Firebase Functions to finish green before step 5**: Set up accounts and the audit
 read `functions/roster-members.json` as last DEPLOYED. Pressed early, both still see the leaver — "No
 leaver accounts to disable", "Everyone on the roster has a login, and no leaver still has one" — and the

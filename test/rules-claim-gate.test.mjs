@@ -29,7 +29,10 @@
  *     and a token still carrying it is a stranger's, so a rule that asks only for it is flagged;
  *   · an explicit `false`.
  * A NEGATION counts for nothing: `!isMember()` and `token.admin != true` are true of a stranger.
- * And no rule may be unconditional or `if true`, the same hole without the session.
+ * And EVERY `allow` must require one, whether or not it names a session: a rule that is unconditional,
+ * `if true`, or whose condition never mentions `request.auth` (`resource.data.public == true`,
+ * `request.time < …`) admits a visitor with no session at all — a wider hole than the bare session
+ * (whole-app check, 18 Dec 2026: such a rule passed this file).
  *
  * Text-level, no emulator: both files are read with their comments blanked out, and each condition
  * is split into its `||`/`&&` structure with strings and brackets respected. An exemption is a
@@ -186,21 +189,8 @@ function requiresIdentity(expr, functions, visiting = new Set()) {
 }
 
 /**
- * Does `expr` test for a session — itself, or through any rules function it calls?
- * @param {string} expr
- * @param {Map<string, Array<{ body: string }>>} functions
- * @param {Set<string>} [visiting]
- * @returns {boolean}
- */
-function testsSession(expr, functions, visiting = new Set()) {
-    if (SESSION.test(expr)) return true;
-    return [...expr.matchAll(/\b(\w+)\s*\(/g)].some(([, name]) => !visiting.has(name)
-        && (functions.get(name) ?? []).some(d => testsSession(d.body, functions, new Set([...visiting, name]))));
-}
-
-/**
- * Every rule and function body in `src` that tests for a bare session without requiring a claim, and
- * every unconditional or `if true` rule — as `<file> <match path> <methods>` keys, or `function <name>`.
+ * Every rule that does not require a claim or an identity on every path, and every function body that
+ * tests for a bare session without one — as `<file> <match path> <methods>` keys, or `function <name>`.
  * @param {string} file @param {string} src
  */
 function problems(file, src) {
@@ -209,8 +199,9 @@ function problems(file, src) {
     for (const a of allows) {
         const key = `${file} ${a.path} ${a.methods}`;
         if (a.condition === null || a.condition === 'true') { found.push({ key, line: a.line, why: 'admits everybody' }); continue; }
-        if (testsSession(a.condition, functions) && !requiresIdentity(a.condition, functions)) {
-            found.push({ key, line: a.line, why: 'a bare session, with no claim beside it' });
+        if (!requiresIdentity(a.condition, functions)) {
+            found.push({ key, line: a.line, why: SESSION.test(a.condition) ? 'a bare session, with no claim beside it'
+                : 'no claim or identity at all — it admits a visitor with no session' });
         }
     }
     for (const [name, defs] of functions) {
@@ -275,6 +266,9 @@ describe('guard the guard', () => {
             // The retired staff PIN's claim (its server release, Nov 2026): a leftover session's token
             // still carries it, and it is a stranger's.
             "request.auth != null && request.auth.token.get('calendarViewer', false) == true",
+            // A condition that never names a session admits a visitor with none (whole-app check, 18 Dec 2026).
+            'resource.data.public == true',
+            'request.time < timestamp.date(2027, 1, 1)',
         ];
         for (const c of strangers) assert.ok(flagged(c), `a stranger's session passes: ${c}`);
         assert.ok(flagged('signedIn()', 'function signedIn() { return request.auth != null; }'),

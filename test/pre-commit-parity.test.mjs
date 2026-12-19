@@ -40,7 +40,8 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
+import { DOC_STAMPS } from '../scripts/doc-stamps.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -56,63 +57,34 @@ const code = src
     .filter(l => !/^\s*#/.test(l) && !/^\s*\/\//.test(l))
     .join('\n');
 
-/** The `export DOC_NAME="path"` declarations at the top of the hook. */
-const declared = [...src.matchAll(/^export (DOC_[A-Z_]+)="([^"]+)"$/gm)]
-    .map(([, name, path]) => ({ name, path }));
-
-// STAMPED is a SUBSET of declared, and the two stopped being the same set on 11 Sep 2026.
+// ── THE HOOK RUNS THE REPOSITORY'S OWN CODE OVER THE COMMIT, AS STAGED (18 Dec 2026) ─────────────────
 //
-// Every `DOC_*` used to be a version-stamped document, so "the hook declares it" and "the hook
-// stamps it" were interchangeable and this file used one for the other. Then the one-line-per-file
-// catalogue moved to `docs/FILE_INDEX.md`: the hook must KNOW that path, because the module check
-// greps it, and it must NOT stamp it, because like every other file under docs/ it carries no
-// version. Treating declaration as stamping made the parity tests below demand that CI stamp a
-// document nobody stamps — a real failure, of a rule that had quietly become two rules.
-//
-// So the stamped set is derived from the hook's own stamp check (the `{ file: …, re: … }` rows)
-// rather than from the variable list. A doc the hook references without stamping is now a category
-// that exists, and it is invisible to the three parity assertions, which is correct: they are about
-// version stamps.
-const _stampedPaths = new Set(
-    [...src.matchAll(/\{ file: process\.env\.(DOC_[A-Z_]+)\s*,/g)]
-        .map(m => (declared.find(d => d.name === m[1]) || {}).path)
-        .filter(Boolean));
-const stamped = declared.filter(d => _stampedPaths.has(d.path));
-
-describe('the pre-commit hook can read what it checks', () => {
-    test('it declares its documentation paths in one place', () => {
-        // The point of the single declaration is that the next move is one edit rather than four.
-        assert.ok(declared.length >= 5,
-            `expected the hook to declare its documents as \`export DOC_*="…"\`, found ${declared.length}`);
+// The hook used to carry its own copies: the stamped documents' paths and patterns (which sw-asset-check held
+// too), a module-listing grep, an export-drift reader and a roster-members build, each reading the commit its
+// own way. At v22.47 the documents moved into docs/ and the hook did not follow, in FOUR places at once — the
+// module check refused every commit, and the stamp check went SILENT, skipping every document it could not
+// find. Since 18 Dec 2026 the hook names no document and keeps no list: the generated copies (FILE_INDEX.md and
+// roster-members.json among them) and the stamps are judged by scripts/generate-copies.mjs and
+// scripts/doc-stamps.mjs, imported from the commit as staged. What is left to pin is that wiring.
+describe('the hook judges the commit with the repository\'s own code, read from the commit', () => {
+    test('the commit is written out once, from the index, and the steps read that copy', () => {
+        assert.match(code, /git ls-files -z -- \. [^\n]*\n?[^\n]*\| xargs -0 -r git checkout-index --prefix="\$STAGED_TREE" --/,
+            'the staged tree is no longer written from the index');
+        assert.match(code, /import\(pathToFileURL\(`\$\{root\}scripts\/generate-copies\.mjs`\)\.href\)/,
+            'the generated-copies step no longer imports the generator from the commit as staged');
+        assert.match(code, /import\(pathToFileURL\(`\$\{root\}scripts\/doc-stamps\.mjs`\)\.href\)/,
+            'the stamp step no longer imports the stamped-document table from the commit as staged');
+        assert.match(code, /"\$\{STAGED_TREE\}test\/doc-size-ratchet\.test\.mjs"/, 'the size caps no longer measure the staged tree');
+        // The export-drift step imported its reader from the WORKING TREE (whole-app check, 18 Dec 2026): a parser
+        // changed and staged in part was judged by the unstaged version.
+        assert.doesNotMatch(code, /process\.cwd\(\)/, 'a step reads the working tree');
     });
 
-    for (const { name, path } of declared) {
-        test(`${name} → ${path} exists`, () => {
-            assert.ok(existsSync(join(ROOT, path)),
-                `githooks/pre-commit reads ${path}, which does not exist. Every check that touches `
-                + 'it is now either refusing every commit or silently passing without looking.');
-        });
-    }
-
-    test('the embedded node scripts read the declared paths, not their own copies', () => {
-        // The heredocs are quoted (`<< 'NODEEOF'`), so the shell does not interpolate into them.
-        // They must therefore reach for `process.env.DOC_*`; a literal path inside one is a second
-        // copy of the answer, free to drift from the first exactly as it did at v22.47.
-        for (const doc of ['FILE_INDEX.md', 'OPERATIONS_REFERENCE.md', 'KNOWN_LIMITATIONS.md', 'ROADMAP.md']) {
-            const bare = new RegExp(`(?<!docs/)(?<!DOC_[A-Z_]{0,24})\\b${doc.replace('.', '\\.')}`);
-            assert.ok(!bare.test(code),
-                `githooks/pre-commit names ${doc} without a path. Use the exported DOC_* variable `
-                + '— a hardcoded filename is how the docs/ move broke four checks at once.');
-        }
-    });
-
-    test('a document it cannot find is a FAILURE, never a skip', () => {
-        // This is the whole v22.47 lesson in one assertion. `continue` on a missing file turns a
-        // broken path into a green check, and a check that passes without looking is worse than
-        // one that is absent — an absent check nobody believes in.
-        assert.ok(!/existsSync\(file\)\)\s*continue/.test(code),
-            'the 0.10 stamp check skips documents it cannot find. That is how the docs/ move '
-            + 'disabled four fifths of it in silence — push the missing file into `stale` instead.');
+    test('it names no stamped document and keeps no list of its own', () => {
+        const named = DOC_STAMPS.map(d => d.file).filter(f => code.includes(f));
+        assert.deepEqual(named, [], 'the hook names a stamped document again — a second copy of scripts/doc-stamps.mjs, free to drift');
+        assert.doesNotMatch(code, /^export DOC_/m, 'the DOC_* path variables are back');
+        assert.doesNotMatch(code, /grep -Eq -- "\(\^\|\[\^A-Za-z0-9/, 'a hand-written module-listing grep is back: FILE_INDEX.md is a generated copy');
     });
 });
 
@@ -191,21 +163,6 @@ describe('the hook checks the commit, and says when it could not', () => {
             'the ESLint selection must take .mjs as well as .js (tests, scripts and runner configs)');
         assert.doesNotMatch(code, /grep -v '[^']*functions\//,
             'the ESLint selection filters out functions/ again — the Cloud Functions are linted by npm run lint');
-        assert.match(code, /renamedFrom\.get\(f\)/, 'export drift must compare a renamed module with its OLD path');
-    });
-
-    test('the documents are read AS STAGED, and a module name is matched whole', () => {
-        assert.match(code, /git show ":\$DOC_FILE_INDEX"/);
-        assert.doesNotMatch(code, /grep -q "\$f" "\$DOC_/, 'the module check greps the documents on disk again');
-        // The hook's own pattern, run here: `${2//./\\.}` is bash for "the name, dots escaped".
-        const tpl = /grep -Eq -- "([^"]+)"/.exec(code)?.[1];
-        assert.ok(tpl && tpl.includes('${2//./\\\\.}'), 'could not read the module-name pattern out of the hook');
-        const re = (/** @type {string} */ name) => new RegExp(tpl.replace('${2//./\\\\.}', name.replace(/\./g, '\\.')).replace(/\\\\/g, '\\'), 'm');
-        assert.ok(!re('picker.js').test('- `date-picker.js` — the date picker'), 'picker.js still matches date-picker.js');
-        assert.ok(!re('ls.js').test('tools.js and ls.json'), 'ls.js matches inside another name');
-        for (const line of ['### ls.js', '- `ls.js` — storage', '├── ls.js ← wrappers', 'see ./ls.js.']) {
-            assert.ok(re('ls.js').test(line), `a genuine mention was missed: ${line}`);
-        }
     });
 
     test('the worker is parsed as the classic script it is', () => {
@@ -215,7 +172,9 @@ describe('the hook checks the commit, and says when it could not', () => {
     });
 
     test('a node step that cannot run says so, and none passes by matching no test', () => {
-        const guarded = (code.match(/if \[\[ -n "\$HAVE_NODE" \]\]; then/g) || []).length;
+        // `(&& …)?`: a step that also asks whether the commit touches its files is a node step too, and was the
+        // one that skipped in silence (whole-app check, 18 Dec 2026).
+        const guarded = (code.match(/(?:if|elif) \[\[ -n "\$HAVE_NODE" \]\]( &&[^;\n]*)?; then/g) || []).length;
         const announced = (code.match(/not_checked "/g) || []).length;
         assert.ok(guarded >= 5 && announced === guarded,
             `${guarded} node steps but ${announced} announce that they did not run — a skipped step must say so`);
@@ -254,76 +213,9 @@ describe('the hook refuses a leave file by what it is, not by its name', () => {
     });
 });
 
-describe('the hook and CI check the same documents', () => {
-    // The hook says it "mirrors sw-asset-check.test.mjs exactly", which is the claim that makes it
-    // safe to lean on locally. Nothing was checking the claim, and at v22.47 it stopped being true:
-    // CI's list had been updated to docs/, the hook's had not.
-    const swSrc = readFileSync(join(ROOT, 'test/sw-asset-check.test.mjs'), 'utf8');
-    const ciDocs = [...swSrc.matchAll(/^\s*\{ file: '([^']+\.md)',/gm)].map(m => m[1]);
-
-    test('CI declares a versioned-document list at all', () => {
-        assert.ok(ciDocs.length >= 4,
-            `expected sw-asset-check.test.mjs to list the versioned docs, found ${ciDocs.length}`);
-    });
-
-    test('every document CI version-stamps is one the hook also stamps', () => {
-        const hookDocs = new Set(stamped.map(d => d.path));
-        for (const f of ciDocs) {
-            assert.ok(hookDocs.has(f),
-                `sw-asset-check.test.mjs stamps ${f} but githooks/pre-commit does not. The hook `
-                + 'claims to mirror it; a document in one list and not the other is checked at '
-                + 'merge time and not at commit time, which is the wrong way round for a local gate.');
-        }
-    });
-
-    // ── AND THE SAME PATTERN, NOT MERELY THE SAME FILES (v23.27) ────────────────────────────────
-    //
-    // The two lists agreed on WHICH documents carry a stamp and nothing compared HOW each one is
-    // found. That gap cost a commit: CLAUDE.md's row was renamed from "Current app version" to
-    // "Documentation milestone", `sw-asset-check.test.mjs` was updated in the same change, and the
-    // hook — the one lane neither CI nor a fresh container runs — kept the old pattern and refused
-    // every commit with "no version stamp found". The failure direction is the merciful one here
-    // (a refusal, loudly, at the moment you type `git commit`), but the opposite rename would be
-    // silent: a hook regex matching something CI's does not means the local gate is passing on a
-    // line nobody else reads.
-    test('and looks for the stamp the same WAY', () => {
-        const rx = /\{ file: ([^,]+),\s*re: (\/[^\n]*?\/)[,\s]/g;
-        /** @param {string} text @param {(k:string)=>string} resolve */
-        const patterns = (text, resolve) => {
-            /** @type {Record<string,string>} */ const out = {};
-            for (const m of text.matchAll(rx)) out[resolve(m[1].trim())] = m[2];
-            return out;
-        };
-        const byEnv = Object.fromEntries(stamped.map(d => [`process.env.${d.name}`, d.path]));
-        const hookRes = patterns(src, k => byEnv[k] ?? k);
-        const ciRes = patterns(swSrc, k => k.replace(/^'|'$/g, ''));
-
-        // A LOOP OVER NOTHING ASSERTS NOTHING (test audit, 7 Nov 2026): with `rx` no longer matching
-        // either file, the comparison below ran zero times and passed. Every stamped document on
-        // each side must have had its pattern read before the two are compared.
-        assert.deepEqual(Object.keys(ciRes).sort(), [...ciDocs].sort(),
-            'the pattern was not read for every document sw-asset-check.test.mjs stamps — `rx` has stopped matching its rows');
-        assert.deepEqual(Object.keys(hookRes).sort(), stamped.map(d => d.path).sort(),
-            'the pattern was not read for every document githooks/pre-commit stamps — `rx` has stopped matching its rows');
-
-        for (const [file, re] of Object.entries(ciRes)) {
-            assert.equal(hookRes[file], re,
-                `githooks/pre-commit looks for ${file}'s version stamp with ${hookRes[file]} while `
-                + `sw-asset-check.test.mjs uses ${re}. One of them is reading a line the other is `
-                + 'not — rename the row in both, in the same commit.');
-        }
-    });
-
-    test('and the reverse — the hook stamps nothing CI leaves unchecked', () => {
-        // A document only the hook knows about is checked for whoever installed the hook and for
-        // nobody else, so it looks enforced and is not.
-        for (const { path: f } of stamped) {
-            assert.ok(ciDocs.includes(f),
-                `githooks/pre-commit stamps ${f} but sw-asset-check.test.mjs does not. Add it there `
-                + 'too, or the rule only applies to developers who installed the hook.');
-        }
-    });
-});
+// The hook and CI check the same stamped documents, the same WAY: there is one table, scripts/doc-stamps.mjs,
+// which both import (18 Dec 2026). The four tests that held two copies equal — which documents, the pattern for
+// each, and the reverse — went with the second copy.
 
 describe('and something actually installs it', () => {
     /**

@@ -1,3 +1,4 @@
+// @ts-check
 // shift-clock.mjs — runs a Node process as if it were a later date, still ticking.
 //
 // Loaded with `node --import ./scripts/shift-clock.mjs`, it moves `new Date()`, `Date.now()` and `Date()` (called

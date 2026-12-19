@@ -34,8 +34,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { NAV_GUIDES } from '../nav-destinations.js';
-import { EXPORT_LINE, EXPORTS_START, EXPORTS_END, renderExports, modulePaths } from '../scripts/module-exports.mjs';
-import { diskOf } from '../scripts/generate-file-index.mjs';
+import { EXPORT_LINE, EXPORTS_START, EXPORTS_END } from '../scripts/module-exports.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -110,7 +109,6 @@ test('a file counts as listed only by its WHOLE name — guard the guard', () =>
 /** Files that are deliberately not routed: tooling that no session needs to find. */
 const NOT_ROUTED = new Set([
     'eslint.config.js',      // flat ESLint config; named in the tree under scripts/tooling prose
-    'generate-sri.mjs',      // dev utility, run by hand
     'purify.es.mjs',         // vendored third party
 ]);
 
@@ -165,14 +163,9 @@ test('KNOWN_LIMITATIONS.md headings state what is still true', () => {
         'genuinely still live:\n  ' + offenders.join('\n  '));
 });
 
-test('every root MODULE is listed in CLAUDE.md or FILE_INDEX.md', () => {
-    // There were two catalogues until 2 Dec 2026 and this asked for both; the export list that was the
-    // second one's job is now FILE_INDEX's own generated region, held by contracts 1c and 1d below.
-    const missing = modules.filter(f => !listed(ROUTING, f)).map(f => `${f} — missing from docs/FILE_INDEX.md`);
-    assert.deepEqual(missing, [],
-        'these modules are not routed, so nothing points a reader at them:\n  ' +
-        missing.join('\n  '));
-});
+// Every root MODULE has a row of its own in FILE_INDEX.md: generated-copies.test.mjs since 18 Dec 2026 — the index is
+// one of the copies `npm run generate:copies` writes, and it writes a row for any module without one, so a module
+// with no row is a stale copy. (This test asked only for a MENTION, which is weaker.)
 
 test('every runner config is listed in CLAUDE.md', () => {
     const missing = rootFiles.filter(f => f.startsWith('playwright.') && !listed(ROUTING, f));
@@ -514,23 +507,12 @@ const LIVE_DOCS = ['./CLAUDE.md', './docs/ROADMAP.md', './docs/KNOWN_LIMITATIONS
 // At v21.62 70 exports (8.6% of the surface) had no mention in the export catalogue, because the
 // pre-commit hook checked only REMOVED exports. On 17 Nov 2026 the export lists stopped being prose: a
 // generator writes one line per module from the code (scripts/module-exports.mjs owns the format), so a
-// list can no longer be missing a name, carry a deleted one, or disagree with the module. What is left to
-// check is that somebody RAN it, which is this test — the same shape as guide-index-parity for the search
-// index. Since 2 Dec 2026 the lines are a region of FILE_INDEX.md, written by `npm run generate:file-index`
-// (they were `docs/AI_MAP.md`'s, with a command of their own). It covers the Functions modules too.
-test('FILE_INDEX\'s export lines match the code (npm run generate:file-index)', () => {
-    const disk = diskOf(fileURLToPath(REPO_ROOT_URL));
-    const expected = renderExports(FILE_INDEX, modulePaths(disk), disk.read);
-    const have = FILE_INDEX.split('\n'), want = expected.split('\n');
-    const diff = [];
-    for (let i = 0; i < Math.max(have.length, want.length) && diff.length < 8; i++) {
-        if (have[i] !== want[i]) diff.push(`line ${i + 1}:\n    index: ${(have[i] ?? '(none)').slice(0, 140)}\n    code:  ${(want[i] ?? '(none)').slice(0, 140)}`);
-    }
-    assert.deepEqual(diff, [],
-        'docs/FILE_INDEX.md\'s export lines are stale — run `npm run generate:file-index` and commit the result:\n  '
-        + diff.join('\n  '));
-    // Guard the guard: the lines must exist, or a renderer that silently wrote nothing would pass.
-    assert.ok(have.filter(l => EXPORT_LINE.test(l)).length > 250, 'FILE_INDEX has almost no generated export lines');
+// list can no longer be missing a name, carry a deleted one, or disagree with the module. That somebody RAN
+// it is generated-copies.test.mjs's since 18 Dec 2026 (the index is one of the copies `npm run
+// generate:copies` writes). What stays here is the guard on the guard: a renderer that silently wrote
+// nothing would be "current" too.
+test('FILE_INDEX carries its generated export lines', () => {
+    assert.ok(FILE_INDEX.split('\n').filter(l => EXPORT_LINE.test(l)).length > 250, 'FILE_INDEX has almost no generated export lines');
 });
 
 // ── CONTRACT 1f: the task table sends a reader to files that EXIST ──────────────────────────────

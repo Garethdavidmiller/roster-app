@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @ts-check
 // refresh-visual-baselines.mjs — update ONLY the visual baselines that actually failed, and say which.
 //
 // ── WHY THIS EXISTS ────────────────────────────────────────────────────────────────────────────

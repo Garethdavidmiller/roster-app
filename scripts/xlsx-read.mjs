@@ -113,9 +113,14 @@ export function readZip(buf, { maxEntryBytes = MAX_ENTRY_BYTES, maxTotalBytes = 
 
 const ENTITY = /&(?:#x([0-9a-fA-F]+)|#(\d+)|(amp|lt|gt|quot|apos));/g;
 const NAMED = /** @type {Record<string,string>} */ ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" });
-/** @param {string} s */
-const decode = s => s.replace(ENTITY, (_m, hex, dec, named) =>
-    named ? NAMED[named] : String.fromCodePoint(parseInt(hex ?? dec, hex ? 16 : 10)));
+/** A numeric reference past Unicode (`&#x110000;`) is refused like any other malformed XML, never a bare RangeError.
+ *  @param {string} s */
+const decode = s => s.replace(ENTITY, (_m, hex, dec, named) => {
+    if (named) return NAMED[named];
+    const cp = parseInt(hex ?? dec, hex ? 16 : 10);
+    if (!(cp <= 0x10FFFF)) throw refuse('malformed XML (a character reference out of range)');
+    return String.fromCodePoint(cp);
+});
 /** Excel's own escape for characters XML cannot carry, e.g. `_x000D_` (a carriage return). */
 const unescapeExcel = (/** @type {string} */ s) => s.replace(/_x([0-9A-Fa-f]{4})_/g, (_m, h) => String.fromCharCode(parseInt(h, 16)));
 /** @param {string} qname */

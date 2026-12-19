@@ -39,7 +39,6 @@
       "**/*.md",
       "**/*.test.mjs",
       "test/**",
-      "generate-sri.mjs",
       "**/*.zip",
       "firestore.rules",
       "example-payslips/**",

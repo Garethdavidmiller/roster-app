@@ -79,7 +79,7 @@ function code(/** @type {string} */ src) {
 const SERVED = [
     ...readdirSync(new URL('.', REPO_ROOT_URL)).filter(f => /\.(html|js)$/.test(f)),
     ...readdirSync(new URL('./functions/', REPO_ROOT_URL)).filter(f => f.endsWith('.js')).map(f => `functions/${f}`),
-].filter(f => !f.includes('.test.') && f !== 'purify.es.mjs');
+].filter(f => !f.includes('.test.'));
 
 describe('"MYB" never names the app', () => {
     // THE MANIFEST IS SERVED TOO, and was outside this guard until v22.13 — it filters on

@@ -16,7 +16,7 @@
 - [ ] New collection documented in `docs/DATA_MODEL.md` (fields, access rules, auto-prune if applicable)
 - [ ] A new or changed field: the writer's keys checked against the rule's `hasOnly()` (`npm run test:rules` / `firebase-client.test.mjs`; by hand only where CLAUDE.md → Change impact says so), and the rules that accept it shipped in a push BEFORE the client that writes it (CLAUDE.md → Workflows)
 - [ ] Security rules added/updated in `firestore.rules` and `storage.rules`
-- [ ] Helper functions for new collection exported from `firebase-client.js`, and `npm run generate:file-index` run so `FILE_INDEX.md` lists them
+- [ ] Helper functions for new collection exported from `firebase-client.js`, and `npm run generate:copies` run so `FILE_INDEX.md` lists them
 
 ### Service worker
 - [ ] New JS modules: `npm run generate:copies` run — it writes the worker's `APP_FILES` and every page's modulepreloads (`generated-copies.test.mjs` fails if not)
@@ -31,8 +31,8 @@
 - [ ] New logic has a unit test, or the gap is noted in `KNOWN_LIMITATIONS.md`
 
 ### Documentation
-- [ ] A new module is listed in `docs/FILE_INDEX.md` (`npm run generate:file-index`; the pre-commit hook enforces it); a decision that binds one area is recorded in that area's `.claude/rules/` file, and only one that binds several areas in `CLAUDE.md` (it is size-capped)
-- [ ] `npm run generate:file-index` run if any module's exports changed (doc-parity fails a stale export line)
+- [ ] A new module is listed in `docs/FILE_INDEX.md` (`npm run generate:copies`; generated-copies.test.mjs and the pre-commit hook enforce it); a decision that binds one area is recorded in that area's `.claude/rules/` file, and only one that binds several areas in `CLAUDE.md` (it is size-capped)
+- [ ] `npm run generate:copies` run if any module's exports changed (generated-copies.test.mjs fails a stale export line)
 - [ ] `OPERATIONS_REFERENCE.md` updated if a new admin workflow was added
 - [ ] Every stamped doc current to the latest 0.10 milestone (`sw-asset-check.test.mjs` lists them)
 

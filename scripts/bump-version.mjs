@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @ts-check
 /**
  * bump-version.mjs — update the app version in the 2 RUNTIME locations (v16.81).
  *

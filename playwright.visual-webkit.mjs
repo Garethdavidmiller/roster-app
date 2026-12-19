@@ -1,8 +1,3 @@
-// Listed in `jsconfig.json`'s `exclude`, like every other Playwright config. That list is how they
-// stay out of `tsc`, and it is BY NAME — so a new config is in scope until it is added, which is
-// not obvious and cost a round here: importing `e2e/dev-server.mjs` then failed the typecheck on
-// `process`, in a file this change does not touch (`exclude: ["e2e"]` does not stop a module
-// reached through an import). Add a new runner config to that list when you add one.
 /**
  * playwright.visual-webkit.mjs — a SMALL visual baseline set under Safari's engine.
  * `npm run test:visual:webkit`.
@@ -78,8 +73,9 @@ export default defineConfig({
     reporter: [['list']],
     use: {
         baseURL: DEV.baseURL,
-        // As the smoke and Chromium visual configs: a worker the app registered would take its later requests out of
-        // `page.route`'s reach, and with them the fixture's SDK stub and CONFIG rewrites.
+        // As every lane that loads the app through the route-stubbed fixtures: a registered worker
+        // `clients.claim()`s the page and fetches past the routes, the Firebase stub's among them
+        // (playwright.config.mjs says why). Only the offline lane allows one, on purpose.
         serviceWorkers: 'block',
         ...devices['iPhone 13'],
         // The iPhone 15 Pro–18 Pro geometry (v24.61) — the reasoning is beside IPHONE_PRO_VIEWPORT in

@@ -9,14 +9,15 @@
  * any more. The Cloud Functions have a project of their own (25 Nov 2026), `functions/jsconfig.json`
  * — CommonJS on Node, the same `strict` — and so does the worker (1 Dec 2026),
  * `scripts/jsconfig.sw.json` — the WebWorker lib, the same `strict`. `npm run typecheck`
- * (scripts/typecheck.mjs) runs all three. Both root exclusions stay because the root project is the
+ * (scripts/typecheck.mjs) runs all four (the fourth is below). Both root exclusions stay because the root project is the
  * BROWSER PAGE's (DOM lib, no Node types, no FetchEvent): checking either there would be checking it
  * against the wrong platform.
  *
  * A fourth project (2 Dec 2026), `scripts/jsconfig.helpers.json`, checks the SHARED TEST HELPERS: every
  * `e2e/` module that is not a spec, the `test-fixtures/` modules that run in Node, and the helper module
- * in `test/`. Not the specs and suites themselves (about 400 files) — the code they import, where one mistake breaks dozens
- * of tests at once (`e2e/fixtures.js` and `e2e/helpers.js` are imported by about 60 specs each).
+ * in `test/` — and, since 18 Dec 2026, every script in `scripts/`. Not the specs and suites themselves (about 400
+ * files) — the code they import, where one mistake breaks dozens of tests at once (`e2e/fixtures.js` and
+ * `e2e/helpers.js` are imported by about 60 specs each).
  *
  * ── THE MEASUREMENTS ────────────────────────────────────────────────────────────────────────────
  *
@@ -60,7 +61,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -108,7 +109,7 @@ describe('the type-checker’s scope is a decision, not a drift', () => {
             'service-worker.js',   // checked by its own project, scripts/jsconfig.sw.json (below)
             'purify.es.mjs',       // vendored — not ours to annotate
             'pdfjs',               // vendored PDF.js, minified (pdf-viewer.js loads it by URL) — not ours to annotate
-            'generate-sri.mjs',    // build tooling, not shipped
+            'eslint.config.js',    // Node tooling (it reads the pages from disk): checked by scripts/jsconfig.helpers.json
         ]);
         const unexpected = jsconfig.exclude.filter((/** @type {string} */ e) => {
             if (TOOLING_DIRS.has(e)) return false;
@@ -200,34 +201,39 @@ describe('the type-checker’s scope is a decision, not a drift', () => {
         });
     });
 
-    describe('the shared test helpers are checked, by a project of their own (2 Dec 2026)', () => {
+    describe('the shared test helpers and the scripts are checked, by a project of their own (2 Dec 2026)', () => {
         const helperConfig = JSON.parse(read('./scripts/jsconfig.helpers.json'));
         const opts = helperConfig.compilerOptions || {};
-        const listed = new Set((helperConfig.files || [])
-            .filter((/** @type {string} */ f) => !f.endsWith('.d.ts'))
-            .map((/** @type {string} */ f) => f.replace(/^\.\.\//, '')));
 
         /** Every file under `dir` (recursively), relative to the repository root. @param {string} dir */
         const walk = (dir) => readdirSync(new URL(`./${dir}/`, REPO_ROOT_URL), { withFileTypes: true })
             .flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`]));
 
-        // What a SHARED helper is, by shape: a module in e2e/ that is not a spec, a Node module in
-        // test-fixtures/ (its `.js` files run in the PAGE and are the root project's), a module in test/
-        // that is not a suite. A new one is checked from the day it is written, or named here with a reason.
-        const HELPERS = [
-            ...walk('e2e').filter((f) => /\.m?js$/.test(f) && !f.endsWith('.spec.js') && !f.includes('/visual-baselines/')),
-            ...walk('test-fixtures').filter((f) => f.endsWith('.mjs')),
-            ...walk('test').filter((f) => /\.m?js$/.test(f) && !f.includes('.test.')),
-        ].sort();
+        // THE PROJECT NAMES FOLDERS, NOT FILES (whole-app check, 18 Dec 2026). It was a hand-kept list of 31 files,
+        // which this test held to the tree; and `scripts/`, where every generator and the leave-file builder live,
+        // was outside it, so their `// @ts-check` was decorative and six errors had crept in. Now a new helper or
+        // script is checked from the day it is written. What a SHARED helper is, by shape: a module in e2e/ that is
+        // not a spec, a Node module in test-fixtures/ (its `.js` files run in the PAGE and are the root project's),
+        // a module in test/ that is not a suite, and every script.
+        const INCLUDE = ['firebase-sdk.d.ts', 'test-helper-globals.d.ts', '*.mjs', '../eslint.config.js', '../e2e/**/*.js', '../e2e/**/*.mjs',
+            '../test/**/*.mjs', '../test-fixtures/**/*.mjs'];
         const NOT_CHECKED = new Map([
             // The signed-in lane's global setup provisions accounts with firebase-admin and the Functions'
             // own modules, whose types come from functions/node_modules — a different install, and a
             // different module system. One importer (the lane's config), so it is not a shared helper.
-            ['e2e/signed-in-setup.mjs', 'needs the Functions install'],
+            ['../e2e/signed-in-setup.mjs', 'needs the Functions install'],
+            // It imports the setup above to provision the lane's accounts, which would pull it back in.
+            ['signed-in.mjs', 'imports e2e/signed-in-setup.mjs, which needs the Functions install'],
             // A library kept in the tree unchanged (its header says why): not ours to annotate. Its one entry point is typed by
             // the declaration beside it, linkedom-0.18.15.d.mts, which is what test/fake-dom.mjs is checked against.
-            ['test-fixtures/vendor/linkedom-0.18.15.mjs', 'a vendored library, typed by its .d.mts'],
+            ['../test-fixtures/vendor/linkedom-0.18.15.mjs', 'a vendored library, typed by its .d.mts'],
         ]);
+        const CHECKED = [
+            ...walk('e2e').filter((f) => /\.m?js$/.test(f) && !f.endsWith('.spec.js')),
+            ...walk('test-fixtures').filter((f) => f.endsWith('.mjs')),
+            ...walk('test').filter((f) => f.endsWith('.mjs') && !f.includes('.test.')),
+            ...readdirSync(new URL('./scripts/', REPO_ROOT_URL)).filter((f) => f.endsWith('.mjs')).map((f) => `scripts/${f}`),
+        ].filter((f) => !NOT_CHECKED.has(f.startsWith('scripts/') ? f.slice('scripts/'.length) : `../${f}`)).sort();
 
         test('strict, checking JavaScript, against the page AND Node', () => {
             assert.equal(opts.checkJs, true, 'scripts/jsconfig.helpers.json no longer sets checkJs — it checks nothing');
@@ -241,28 +247,26 @@ describe('the type-checker’s scope is a decision, not a drift', () => {
             assert.deepEqual(off, [], `scripts/jsconfig.helpers.json switches off: ${off.join(', ')}`);
         });
 
-        test('every shared helper is inside it, or named with the reason it is not', () => {
-            assert.ok(HELPERS.length >= 20, `only ${HELPERS.length} helper modules found — the scan is wrong`);
-            const missing = HELPERS.filter((f) => !listed.has(f) && !NOT_CHECKED.has(f));
-            assert.deepEqual(missing, [],
-                'these shared test helpers are not in scripts/jsconfig.helpers.json, so nothing checks them — add '
-                + 'each to its `files`, or name it in NOT_CHECKED above with the reason:\n  ' + missing.join('\n  '));
-            const stale = [...listed].filter((f) => !HELPERS.includes(f));
-            assert.deepEqual(stale, [], `scripts/jsconfig.helpers.json lists what is not a shared helper (gone, or a spec): ${stale.join(', ')}`);
-            const both = [...NOT_CHECKED.keys()].filter((f) => listed.has(f) || !HELPERS.includes(f));
-            assert.deepEqual(both, [], `NOT_CHECKED names a file that is checked, or no longer exists: ${both.join(', ')}`);
+        test('it includes whole folders, and leaves out only the specs, the suites and what is named here', () => {
+            assert.equal(helperConfig.files, undefined, 'scripts/jsconfig.helpers.json lists files again — a list somebody must keep');
+            assert.deepEqual([...helperConfig.include].sort(), [...INCLUDE].sort(), 'scripts/jsconfig.helpers.json includes something else');
+            assert.deepEqual([...helperConfig.exclude].sort(), ['../e2e/**/*.spec.js', '../test/**/*.test.mjs', ...NOT_CHECKED.keys()].sort(),
+                'scripts/jsconfig.helpers.json leaves out something without a reason here — name it in NOT_CHECKED with one');
+            const gone = [...NOT_CHECKED.keys()].filter((f) => !existsSync(new URL(`./scripts/${f}`, REPO_ROOT_URL)));
+            assert.deepEqual(gone, [], `NOT_CHECKED names a file that no longer exists: ${gone.join(', ')}`);
+            assert.ok(CHECKED.length >= 50, `only ${CHECKED.length} checked modules found — the scan is wrong`);
         });
 
         test('each says `// @ts-check`, and none switches the checker off', () => {
             // `@ts-check` is redundant under `checkJs`, and it is what an editor reads: a helper that does
             // not say it is checked in CI and unchecked on the screen of the person editing it.
-            const unmarked = [...listed].filter((f) => !read(`./${f}`).slice(0, 120).includes('@ts-check'));
-            assert.deepEqual(unmarked, [], `these helpers do not declare // @ts-check: ${unmarked.join(', ')}`);
-            const opting = [...listed].filter((f) => /@ts-(nocheck|ignore)\b/.test(read(`./${f}`)));
+            const unmarked = CHECKED.filter((f) => !read(`./${f}`).slice(0, 120).includes('@ts-check'));
+            assert.deepEqual(unmarked, [], `these do not declare // @ts-check: ${unmarked.join(', ')}`);
+            const opting = CHECKED.filter((f) => /@ts-(nocheck|ignore)\b/.test(read(`./${f}`)));
             assert.deepEqual(opting, [], `these switch the checker off for a file or a line: ${opting.join(', ')}`);
             // An expected error is allowed only with its reason beside it (`// @ts-expect-error -- why`): the
             // one there is today is a page-side import the checker resolves from the wrong folder.
-            const unexplained = [...listed].flatMap((f) => read(`./${f}`).split('\n')
+            const unexplained = CHECKED.flatMap((f) => read(`./${f}`).split('\n')
                 .filter((line) => /@ts-expect-error\b/.test(line) && !/@ts-expect-error -- \S/.test(line))
                 .map((line) => `${f}: ${line.trim()}`));
             assert.deepEqual(unexplained, [], `a @ts-expect-error without its reason:\n  ${unexplained.join('\n  ')}`);
@@ -272,6 +276,19 @@ describe('the type-checker’s scope is a decision, not a drift', () => {
             assert.match(read('./scripts/typecheck.mjs'), /config: 'scripts\/jsconfig\.helpers\.json'/,
                 'scripts/typecheck.mjs no longer runs the shared test helpers\' project');
         });
+    });
+
+    test('the root project — the browser page\'s, and the largest — is strict and checks JavaScript', () => {
+        // The other three projects pinned both; this one pinned neither, so `"strict": false` here passed every
+        // test (whole-app check, 18 Dec 2026).
+        const opts = jsconfig.compilerOptions || {};
+        assert.equal(opts.checkJs, true, 'jsconfig.json no longer sets checkJs — it checks nothing');
+        assert.equal(opts.strict, true, 'jsconfig.json is no longer strict');
+        assert.equal(opts.noEmit, true, 'jsconfig.json would EMIT — a type-check must write nothing');
+        const off = ['noImplicitAny', 'strictNullChecks', 'strictFunctionTypes', 'strictBindCallApply',
+            'strictPropertyInitialization', 'noImplicitThis', 'useUnknownInCatchVariables', 'alwaysStrict',
+            'strictBuiltinIteratorReturn'].filter(k => opts[k] === false);
+        assert.deepEqual(off, [], `jsconfig.json switches off: ${off.join(', ')}`);
     });
 
     test('every OTHER root module is inside the checker and says so', () => {
@@ -287,8 +304,10 @@ describe('the type-checker’s scope is a decision, not a drift', () => {
             .filter(f => f.endsWith('.js') && !f.includes('.test.') && !EXEMPT.has(f))
             .filter(f => !read(`./${f}`).slice(0, 120).includes('@ts-check'))
             .sort();
+        // The project's `checkJs` checks them whatever they say; the marker is what an EDITOR reads, and the
+        // check that remains if `checkJs` is ever turned off (pinned above).
         assert.deepEqual(missing, [],
-            'these root modules are inside jsconfig\'s scope but do not declare `// @ts-check`, so '
-            + 'tsc reads them without checking them:\n  ' + missing.join('\n  '));
+            'these root modules are inside jsconfig\'s scope but do not declare `// @ts-check`, so an '
+            + 'editor shows them unchecked:\n  ' + missing.join('\n  '));
     });
 });

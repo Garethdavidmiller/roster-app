@@ -22,7 +22,8 @@
  *     at, and commits nothing. `--commit` is for after you have looked.
  *   · The artifacts are UNTRUSTED downloads: each zip's SHA-256 must equal the digest GitHub recorded for it,
  *     and each is unzipped into a new, empty folder outside the repository.
- *   · The run must be for the commit checked out here (HEAD), or the baselines would belong to other pixels.
+ *   · The run must be for the commit checked out here (HEAD) — or for one HEAD adds only baseline commits to,
+ *     as the second run after a set committed by hand — or the baselines would belong to other pixels.
  *
  * Needs the `gh` CLI, signed in. Uses REST only (`gh api`).
  */
@@ -59,7 +60,15 @@ if (dirty().length) refuse('e2e/visual-baselines/ already has uncommitted change
 
 const head = api(`repos/${REPO}/pulls/${pr}`).head.sha;
 const local = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-if (head !== local) refuse(`PR #${pr} is at ${head.slice(0, 8)}, but this checkout is at ${local.slice(0, 8)}. Check out the PR's commit first.`);
+// HEAD may be the PR's commit plus the baseline commits an earlier run of this asked you to make ("commit them,
+// then run this again"): anything else since it would be other pixels (whole-app check, 18 Dec 2026 — the second
+// run was refused, so the documented two-step path could not work).
+const onlyBaselinesSince = (/** @type {string} */ base) => spawnSync('git', ['merge-base', '--is-ancestor', base, 'HEAD']).status === 0
+    && execFileSync('git', ['diff', '--name-only', base, 'HEAD', '--', '.', ':!e2e/visual-baselines'], { encoding: 'utf8' }).trim() === '';
+if (head !== local && !onlyBaselinesSince(head)) {
+    refuse(`PR #${pr} is at ${head.slice(0, 8)}, but this checkout is at ${local.slice(0, 8)}, with more than baselines between them. `
+        + 'Check out the PR\'s commit first.');
+}
 
 // The run that COMPLETED for this commit (one of each PR's two runs is cancelled by design).
 const runs = api(`repos/${REPO}/actions/runs?head_sha=${head}&per_page=50`).workflow_runs

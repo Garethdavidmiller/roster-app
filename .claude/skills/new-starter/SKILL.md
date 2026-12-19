@@ -31,7 +31,7 @@ once step 2's functions deploy has finished.
 
 ## Step 2 — Regenerate `functions/roster-members.json`, ship it, and wait for the functions deploy (ALWAYS — including Management)
 
-- [ ] Run `npm run generate:roster-members` — regenerates `functions/roster-members.json` from `roster-data.js`. **In the same commit as the `roster-member-data.js` change**; the sync is verified by `sw-asset-check.test.mjs`.
+- [ ] Run `npm run generate:roster-members` — regenerates `functions/roster-members.json` from `roster-data.js`. **In the same commit as the `roster-member-data.js` change**; the sync is verified by `generated-copies.test.mjs` (it is the same command as `npm run generate:copies`).
 - [ ] Bump the version, push, and once it is on `main` **wait for Deploy Firebase Functions to finish green** — step 3 reads what it deploys.
 
 That file carries several things, two of which a new starter depends on, which is why this step is unconditional — Management included, because skipping it for them is the direction that costs an outage:
