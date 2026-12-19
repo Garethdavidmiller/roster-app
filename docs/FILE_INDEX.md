@@ -1080,7 +1080,7 @@ roster-app/
 ├── scripts/
 │   ├── app-pages.mjs             ← THE ONE LIST OF THE APP'S PAGES for the tests and tools; page-contract-parity.test.mjs checks the app's own lists against it
 │   ├── run-tests.mjs             ← every `node --test` script runs through this, because a `describe` that throws while being built **exits 0**
-│   ├── bump-version.mjs          ← `npm run bump <version>` — writes `APP_VERSION` in both runtime locations, refusing a number another branch holds; mid-merge, resolves a conflict on the version alone (`version-conflict.mjs`)
+│   ├── bump-version.mjs          ← `npm run bump next` (or `<version>`) — takes the next number no branch holds and writes `APP_VERSION` in both runtime locations, refusing a number another branch holds; mid-merge, resolves a conflict on the version alone (`version-conflict.mjs`)
 │   ├── version-claims.mjs        ← the rule the bump uses: which numbers other branches hold, and the next free one (pure)
 │   ├── version-conflict.mjs      ← the rule the bump uses mid-merge: resolve a conflict block only where the version or generated lines alone differ (pure)
 │   ├── generate-copies.mjs         ← `npm run generate:copies`, THE one generator: every fact kept in two files, from where it is edited (its header lists them)
