@@ -652,6 +652,24 @@ test('satin pages: Trains at 320px under 1.3× text — Last trains scrolls in i
     expect(m.chipsOut, 'a station chip runs past its card').toEqual([]);
 });
 
+// THE COMMONEST PHONES (polish pass 1, 19 Dec 2026). After the change the heads read "Until 12 Dec" and "What changed", and
+// one line each they need 352px of the table's 322 (360px) and 337 (375px): asked of the CARD, whose padding hid that, the
+// wrap step stood down, and "What changed" and its chips were cut at the card's edge. The table's own box is asked now.
+test('satin pages: Trains after the change — Last trains fits a 360px and a 375px phone at the normal size', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date('2026-12-21T16:50:00Z'));
+    await seedSession(page, 'G. Miller');
+    await page.goto('/trains.html');
+    await page.locator('[data-view="stations"]').click();
+    await page.locator('#trLastChevron').click();
+    await expect(page.locator('#trLast thead')).toContainText('What changed');
+    for (const width of [360, 375]) {
+        await page.setViewportSize({ width, height: 900 });
+        const over = await page.evaluate(() => { const f = /** @type {HTMLElement} */ (document.getElementById('trLast')); return f.scrollWidth - f.clientWidth; });
+        expect(over, `at ${width}px the table fits its card, nothing behind a sideways scroll`).toBeLessThanOrEqual(0);
+    }
+});
+
 test('satin pages: a guide\'s header keeps the app\'s name on a 320px phone under 1.5× text', async ({ page }, info) => {
     onPhone(info);
     await page.setViewportSize({ width: 320, height: 800 });

@@ -795,8 +795,10 @@ size or colour here would win over shared.css at equal specificity (until v24.93
 @container tr-station (max-width: 15em) { .tr-trains .tr-days { overflow-wrap: anywhere; } }
 /* Last trains: the same steps, on its own card (Trains audit, 4 Dec 2026). Its heads and times would not wrap, so on a
    320px phone the table ran 26px past the card, whose edge clips it, and further at larger text: "What chan…". The
-   steps are Satin's, whose heads are wider (the Satin block, `@container tr-last`). */
-#trLastCard { container: tr-last / inline-size; }
+   steps are Satin's, whose heads are wider (the Satin block, `@container tr-last`). The table's own box is asked, not the
+   card (polish pass 1, 19 Dec 2026): the card's 32px of padding hid that a 360–375px phone was short of the 352px the
+   one-line heads need, and "What changed" and its chips were cut at the card's edge. */
+#trLast { container: tr-last / inline-size; }
 @container tr-station (max-width: 12em) { .tr-st-table tbody th { overflow-wrap: anywhere; } }
 /* A station's name is one unit on a line (`.tr-name`; trains-render.js → `wholeNameHtml`) — until the box is too narrow
    for its text to hold the longest, "Haddenham & Thame Parkway", when a name wraps like any words rather than run past
@@ -1034,11 +1036,11 @@ body:not(.auth-ready) #trainsMain { display: none; }
     body.satintrains .tr-pick-lines { display: inline-flex; gap: 3px; margin-inline-start: 8px; vertical-align: 0.05em; }
     body.satintrains .tr-pick-lines > i { width: 8px; height: 8px; border-radius: 50%; background: var(--r); }
     body.satintrains .tr-trains tr[data-route] > td:first-child::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-inline-end: 7px; border-radius: 50%; background: var(--r); vertical-align: 0.1em; }
-    @container tr-last (max-width: 24.5em) {
+    @container tr-last (max-width: 25.5em) {
         body.satintrains .tr-last thead th { white-space: normal; }
         body.satintrains .tr-last th, body.satintrains .tr-last td { padding-right: 6px; }
     }
-    @container tr-last (max-width: 19.5em) {
+    @container tr-last (max-width: 18em) {
         body.satintrains .tr-last tbody th { overflow-wrap: anywhere; }
         body.satintrains .tr-last td { white-space: normal; }
     }
