@@ -26,8 +26,7 @@ keep any durable lesson in the module header or contract that owns it, and any d
 - **Typed colours.** The coloured `rgb()`/`rgba()` literals left in the stylesheets — nearly all a
   navy shadow tint — are a ratchet that may only go down (`RGB_BASELINE` in `css-hex-parity.test.mjs`).
 - **Overtime Availability was archived** (owner, 4 December 2026): `docs/archive/OVERTIME_AVAILABILITY.md`
-  says how to bring it back. Its retention purge went at v29.75; what it stored is deleted by Operations'
-  temporary **Retired data** card (`MAINTENANCE_CALENDAR.md`).
+  says how to bring it back. Its retention purge went at v29.75, and what it stored was deleted on 19 Dec 2026.
 - **The Link Designer is paused** (owner, 27 Nov 2026): `CONFIG.LINK_DESIGNER_ENABLED`, every
   saved design kept, and since v29.68 its workspace is not downloaded while paused. `LINK_DESIGNER_REFERENCE.md` → Paused.
 - **The Links Selector is open to the New CEA Link page's audience** (owner, 28 Nov 2026; `PAGE_POLICIES.selector`, `auth-policy.js`),
@@ -844,11 +843,6 @@ mixed-version incident is seen.
 
 **Its address must stay in the GCP API-key referrer allowlist** until Pages is turned off — dropping it
 silently breaks all Firebase Auth there (task #1 above).
-
-**The retired per-address counters — one console step left.** The Usage card's "Which address staff are on"
-section and its `analytics/origins` counters were retired with the mirror: the app stopped writing and reading
-them at v29.73, and their rule went at v29.75. **Left:** the `analytics/origins` document itself (anonymous counts; nothing prunes it),
-deleted by Operations' temporary **Retired data** card (Check, then **Delete it all**) (v29.78; `MAINTENANCE_CALENDAR.md`). The devices' `myb_origin_*` flags are left to lapse.
 
 ### ⚠️ The installed PWA masks live-site breakage — verify the URLs, not your phone
 

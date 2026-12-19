@@ -7,9 +7,9 @@
  *
  * Covers every top-level collection in firestore.rules — overrides, huddles, circulars,
  * newsletters, linkDesigns, linkTargetSets, staffContact, passwordStatus, resetRequests,
- * clientErrors, errorLogNotice, oneOffPushes, alUploads, alAllowances, pushSubscriptions,
- * overtimeWindows and analytics — and `viewerAttempts`, the retired staff PIN's throttle store, which
- * no rule matches any more. The rules file is the authority, and a new collection there needs its own
+ * clientErrors, errorLogNotice, oneOffPushes, alUploads, alAllowances, pushSubscriptions and
+ * analytics — and two stores no rule matches any more: `viewerAttempts`, the retired staff PIN's
+ * throttle, and `overtimeWindows`, the archived Overtime page's (its data deleted 19 Dec 2026). The rules file is the authority, and a new collection there needs its own
  * describe here.
  *
  * Each collection tests: auth boundaries, field validation, enum/format guards.
@@ -3268,16 +3268,15 @@ describe('analytics', () => {
 
     // The per-address counters (v19.23, analytics/origins) went with the Pages mirror: their rule at v29.75. A
     // device still on v29.72 or before has its write refused, and its reporter takes a refusal as "not counted".
-    test('the retired origins doc: no one writes it, and only the admin deletes it (the temporary button)', async () => {
+    test('the retired origins doc: no one writes or deletes it, the admin included', async () => {
         await assertFails(setDoc(doc(memberDb(), 'analytics', 'origins'), { daily: { '2026-06-25|web': 3 } }));
         await testEnv.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), 'analytics', 'origins'), { daily: { '2026-06-25|web': 3 } }));
-        await assertSucceeds(getDoc(doc(adminDb(), 'analytics', 'origins')));
+        // The admin's one-off delete (v29.78's Retired data card) went once it had run (v29.88): it is refused again.
+        await assertFails(deleteDoc(doc(adminDb(), 'analytics', 'origins')));
         await assertFails(deleteDoc(doc(memberDb(), 'analytics', 'origins')));
         await assertFails(deleteDoc(doc(managerDb('H. Crexample'), 'analytics', 'origins')));
-        // Only `origins`: every live counter stays undeletable, by the admin too.
         await assertFails(deleteDoc(doc(adminDb(), 'analytics', 'activeAccounts')));
         await assertFails(deleteDoc(doc(adminDb(), 'analytics', perfId())));
-        await assertSucceeds(deleteDoc(doc(adminDb(), 'analytics', 'origins')));
     });
 
     test('an unknown analytics doc id is still refused', async () => {
@@ -3546,10 +3545,10 @@ describe('a leftover staff-PIN session — refused everywhere', () => {
 
 // ── overtimeWindows — ARCHIVED with the Overtime page (owner, 4 Dec 2026) ─────────────────────
 //
-// Nobody writes what the beta stored. Until the owner's temporary "Delete retired data" button has run (v29.78,
-// both it and this rule to go once it has run), the ADMIN alone may read and delete it, at every level, because the
-// button walks the tree bottom-up. Each level is tried by name: a rule that "obviously" covers every level is
-// exactly the kind of claim that has turned out wrong here before.
+// No client reads, writes or deletes it, the admin included. What the beta stored was deleted on 19 Dec 2026 by a
+// one-off admin card (v29.78), and the admin's temporary read and delete went with the card (v29.88). Each level is
+// tried by name: a rule that "obviously" covers every level is exactly the kind of claim that has turned out wrong
+// here before.
 describe('overtimeWindows (archived)', () => {
     const WEEK = '2026-09-05';
     const PATHS = [
@@ -3579,9 +3578,9 @@ describe('overtimeWindows (archived)', () => {
         });
     });
 
-    const OTHERS = () => [managerDb('H. Crexample'), namedDb('G. Miller'), viewerDb(), anonDb()];
+    const OTHERS = () => [adminDb(), managerDb('H. Crexample'), namedDb('G. Miller'), viewerDb(), anonDb()];
 
-    test('nobody but the admin reads any level of it — manager, member, PIN or anonymous', async () => {
+    test('nobody reads any level of it — admin, manager, member, PIN or anonymous', async () => {
         await seed();
         for (const db of OTHERS()) {
             for (const [, path] of PATHS) await assertFails(getDoc(doc(db, ...path)));
@@ -3590,9 +3589,9 @@ describe('overtimeWindows (archived)', () => {
         }
     });
 
-    test('nobody writes, the admin included; nobody but the admin deletes', async () => {
+    test('nobody writes or deletes any level of it, the admin included', async () => {
         await seed();
-        for (const db of [adminDb(), ...OTHERS()]) {
+        for (const db of OTHERS()) {
             await assertFails(setDoc(doc(db, 'overtimeWindows', WEEK), { weekEnding: WEEK }));
             await assertFails(setDoc(doc(db, 'overtimeWindows', '2026-12-26'), { weekEnding: '2026-12-26' }));
             await assertFails(setDoc(doc(db, 'overtimeWindows', WEEK, 'submissions', 'G. Miller'), { currentRevision: 9 }));
@@ -3600,19 +3599,6 @@ describe('overtimeWindows (archived)', () => {
         for (const db of OTHERS()) {
             for (const [, path] of PATHS) await assertFails(deleteDoc(doc(db, ...path)));
         }
-    });
-
-    test('the admin can list every level and delete it all, bottom-up (the temporary Delete retired data button)', async () => {
-        await seed();
-        const db = adminDb();
-        await assertSucceeds(getDocs(collection(db, 'overtimeWindows')));
-        await assertSucceeds(getDocs(collection(db, 'overtimeWindows', WEEK, 'participants')));
-        await assertSucceeds(getDocs(collection(db, 'overtimeWindows', WEEK, 'submissions')));
-        await assertSucceeds(getDocs(collection(db, 'overtimeWindows', WEEK, 'submissions', 'G. Miller', 'revisions')));
-        for (const [, path] of [...PATHS].reverse()) await assertSucceeds(deleteDoc(doc(db, ...path)));
-        await testEnv.withSecurityRulesDisabled(async ctx => {
-            for (const [what, path] of PATHS) assert.equal((await getDoc(doc(ctx.firestore(), ...path))).exists(), false, `${what} survived`);
-        });
     });
 });
 

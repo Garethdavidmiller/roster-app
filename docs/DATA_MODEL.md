@@ -385,7 +385,6 @@ the sheet's figure differs; its Undo puts back the figure each log's `allowances
 ```
 Document  analytics/pv_<YYYY-MM>   { month: "YYYY-MM", counts: { <pageId>: <int> } }  — page popularity per month
 Document  analytics/activeAccounts { months: { "YYYY-MM": <int> }, daily: { "YYYY-MM-DD": <int> } } — member-device counts: per month, and each member-device's ONE count on its latest active day
-Document  analytics/origins       { daily: { "<YYYY-MM-DD>|<origin>[|pwa]": <int> } } — RETIRED 18 Dec 2026 (which address each account was on); no longer written or read
 Document  analytics/perf_<YYYY-MM> { month: "YYYY-MM", samples: { "<ver>|<page>|<metric>|<bucket>|<mode>|<conn>": <int> } } — page-load latency. Metrics (`perf-reporter.js` is the list): fcp ("first appears") · domReady ("code loaded") · **ready** ("usable" — the page's own content on screen, from `markPageReady`) · readyUpdate (the wait after a release reload) · rosterSnapshot (the member's own stored roster painted before the sign-in check) · loginTotal (sign-in, page id `login`). **Only time somebody spent waiting**: a load nobody watched records nothing, and `ready` is dropped once the page asked somebody to type. Older months also hold retired metrics: ttfb, the boot phases swBoot/sdkLoad/appBoot, the ladder rungs authBoot/access/rosterCached/rosterLive, readyCached/readyFetched, readyProvisional, swrCount/readyHeavySwr. The `samples` map is exempt from indexing (`firestore.indexes.json`) — every release adds keys, and a full record refuses every later write silently, so the card states how full it is. Admin loads excluded
 ```
 **Page ids and open ids.** `counts` takes one page id per app page and the **document/guide OPEN
@@ -428,7 +427,7 @@ Read: admin only (`request.auth.token.admin == true`).
 Written by: `recordPageView` / `recordActiveAccount` in `analytics-client.js`, called from `usage-reporter.js` (`recordUsage`) on every page. Read by: `getUsageStats` in `analytics-client.js`, which also prunes daily buckets older than `DAILY_RETENTION_DAYS` (usage-stats.js) by the same server-proved clock, never the device's, called from the Usage card in `operations-usage.js`. The aggregation maths is the pure `usage-stats.js`.
 The `perf_<YYYY-MM>` doc: `recordPageLatency(page, identity?)` in `perf-reporter.js` records the metrics above and calls `recordPerfSample` (analytics-client.js), batched into one merged write per open; the key dimensions are non-identifying — no member, no raw ms. The Operations "App speed" card (`getPerfStats` → `initPageSpeedCard`, `operations-speed.js`) reads THIS month + LAST month (what it shows: its own header). The maths is the pure `perf-stats.js`: `THIN_SAMPLE` governs the whole card, a value that is not a whole-number count is refused when read (any signed-in session writes the values), and the three percentages always add to 100. Versions roll up into ranges (`v20.10–v20.19`) for the reason in `perf-stats.js`'s header, and no range crosses v24.98, where the way of timing changed.
 
-**Per-address migration counters (`analytics/origins`) — retired.** They measured the move off the GitHub Pages mirror, and went with it (18 Dec 2026): nothing writes or reads the document now. Its rules branch is held open for one release while devices update; removing it, and the document, is KNOWN_LIMITATIONS.md → "The retired per-address counters".
+**Per-address migration counters (`analytics/origins`) — retired.** They measured the move off the GitHub Pages mirror, and went with it (18 Dec 2026); the document was deleted on 19 Dec 2026, and no client may write or delete it.
 
 **Admin-exclusion (usage + speed):** both `recordUsage` and `recordPageLatency` drop a session whose SIGNED-IN member is in `CONFIG.ADMIN_NAMES`, so the figures reflect real staff. **Only the signed-in member counts or excludes**: the Calendar's selected member is whose roster is on screen, not who is looking, and a selection left on the admin's row once dropped every staff open on a station PC. A load with nobody signed in records the page view and no account. **A release reload records nothing** in the usage counts — the reload the app does itself after an update is not somebody opening a page (about one Calendar open in seven, measured in September 2026). App Speed and the usage counter read the same once-per-load answer (`perf-reporter.loadFollowedRelease`). It is a WRITE-time filter (no identity is stored, so it can't be filtered on read); data from before the filter existed stays polluted. The Operations cards also offer a **This month / Last month** window; active accounts keep their "Last 30 days" rolling figure.
 
@@ -513,22 +512,6 @@ OFFERED — the rules are the protection. Read, overwritten and deleted through 
 which also wires the generator card's Saved sets row; rules covered case-for-case by
 `firestore.rules.test.mjs`. There is no bin behind a set: deleting one is final, which is why the
 confirm names it and is marked destructive.
-
-**overtimeWindows** — stored answers from the Overtime Availability beta, left to expire
-*The Overtime page was archived on 4 December 2026 (`docs/archive/OVERTIME_AVAILABILITY.md`, which
-has the full tree). Nothing writes this collection any more.*
-```
-overtimeWindows/{weekEnding}       one week, doc id = its week-ending Saturday
-  retentionUntil                   Timestamp — 91 days after the Saturday, 00:00 London
-  /participants/{memberName}       who that week asked
-  /submissions/{memberName}        each member's current answer
-    /revisions/{rev}               the answer's history
-```
-Read and write: **no one writes it.** Until the deletion below has run, a TEMPORARY rule lets the admin alone
-read and delete every level of it; no other client can read it. Retention: the scheduled purge that deleted
-each week 91 days after its Saturday was removed at v29.75 (owner, 19 Dec 2026). What is left is deleted by
-Operations' temporary **Retired data** card (Check, then **Delete it all**) (v29.78) — early deletion keeps the promise — and the
-button, the rule and this entry go together once it has run (`MAINTENANCE_CALENDAR.md`).
 
 ### Authentication — what the rules above depend on
 

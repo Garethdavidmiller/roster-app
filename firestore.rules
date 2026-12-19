@@ -17,10 +17,11 @@ rules_version = '2';
 //
 // Whenever a rule changes, re-read the file against its comments, collection by collection, and
 // restamp the line below with the release that carries the change.
-// Last swept 19 Dec 2026 (on v29.75): the blocks v29.75 changed re-read against their comments, DATA_MODEL.md
-// and their client writers — `docUploadOk` (the date IS the id), `analytics` (the retired `origins` branch
-// gone; its document deletable by the admin alone, for now) and `overtimeWindows` (admin read and delete,
-// for now). The whole file was last read block by block on 18 Dec 2026 (v29.71), by the whole-app check.
+// Last swept 19 Dec 2026 (on v29.88): the blocks changed since 18 Dec re-read against their comments,
+// DATA_MODEL.md and their client writers — `docUploadOk` (the date IS the id, v29.75), and the two temporary
+// grants for clearing retired data (`overtimeWindows`, `analytics/origins`) removed again now the owner has
+// run it: both are refused to every client, as before. The whole file was last read block by block on
+// 18 Dec 2026 (v29.71), by the whole-app check.
 // (This file is NOT covered by the 0.10 doc-stamp sweep — update this line by hand when rules change.
 // firestore-contract-parity.test.mjs refuses a sweep line older than any version OR any "D Mon YYYY" date
 // the file cites, so label a change with either and the check can see it. The rules' history is
@@ -1168,15 +1169,9 @@ service cloud.firestore {
     }
 
     // ── overtimeWindows — ARCHIVED with the Overtime page (owner, 4 Dec 2026) ───────────────────
-    // Nobody writes it. Its retention purge was removed at v29.75, and the owner asked for what the beta
-    // stored to be deleted (19 Dec 2026) by a TEMPORARY admin button on Operations ("Delete retired data",
-    // the next release), so until that button and this rule go together the ADMIN alone may read and delete
-    // every level of it — read, because Firestore does not cascade: the button lists each week's
-    // participants, submissions and revisions and deletes them before the week. No one may create or
-    // change a document. docs/archive/OVERTIME_AVAILABILITY.md holds the rule that was here before.
-    match /overtimeWindows/{document=**} {
-      allow read, delete: if request.auth != null && request.auth.token.admin == true;
-    }
+    // No rule, so no client reads or writes it: the default is deny. What the beta stored was deleted by the
+    // owner on 19 Dec 2026, through a one-off admin card on Operations (v29.78, gone again at v29.88).
+    // docs/archive/OVERTIME_AVAILABILITY.md holds the rule that was here while the page ran.
 
     match /analytics/{docId} {
       // Anonymous aggregate usage counters only — NO member identity is ever stored.
@@ -1291,10 +1286,7 @@ service cloud.firestore {
            (resource == null || request.auth.token.admin == true ||
             request.resource.data.samples.keys().hasAll(resource.data.samples.keys())))
         );
-      // TEMPORARY (owner, 19 Dec 2026): the retired per-address counters, `origins`, are the one document the
-      // admin may delete — through Operations' one-off "Delete retired data" button (the next release). The rule
-      // and the button go together once it has run. Every other counter keeps `if false`.
-      allow delete: if request.auth != null && request.auth.token.admin == true && docId == 'origins';
+      allow delete: if false;
     }
 
   }
