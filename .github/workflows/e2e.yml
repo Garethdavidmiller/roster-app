@@ -939,12 +939,12 @@ jobs:
           # change invalidates it correctly.
           cache: npm
 
-      # firebase-tools v15 requires Java 21+ for the Firestore/Storage emulators.
-      - name: Install Java 21 (Firebase emulators)
+      # firebase-tools v16 requires Java 25+ for the Firestore/Storage emulators.
+      - name: Install Java 25 (Firebase emulators)
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '25'
 
       - name: Install dependencies
         run: npm ci
@@ -1053,11 +1053,11 @@ jobs:
           cache: npm
 
       # The Firestore emulator is a Java program.
-      - name: Install Java 21 (Firebase emulators)
+      - name: Install Java 25 (Firebase emulators)
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '25'
 
       - name: Install root dependencies
         run: npm ci
