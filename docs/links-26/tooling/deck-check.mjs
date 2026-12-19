@@ -13,6 +13,7 @@
 //
 // A label it does not know is listed as UNCHECKED, never passed silently: a new row on a slide needs a line in ROWS
 // below before this script can vouch for it. Run it after any change to a rota or to a deck, before the decks go out.
+import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { assess, folderStats, today, sheetRules, h55Worst, endMinutes, startMinutes } from './report-data.mjs';
@@ -23,7 +24,7 @@ import { kindBlocks } from './blocks.mjs';
 import { scoreOrder } from '../../../link-designer-adjacency.js';
 import { SHORTLIST, BASES } from './fresh.mjs';
 
-const DIR = process.env.DECK_DIR ?? new URL('../presentations/', import.meta.url).pathname;   // DECK_DIR: check a copy
+const DIR = process.env.DECK_DIR ?? fileURLToPath(new URL('../presentations/', import.meta.url));   // DECK_DIR: check a copy
 // Only the shortlist's decks were shipped from 3 Oct 2026 (owner): Second Nature's, Second Wind's and Second Sight's were
 // deleted. The shortlist became In Step and Short Run on 30 Oct 2026 (owner: "Only do the shortlist for instep and short run"),
 // and Second Edition's, Even Keel's and Closing Time's decks went the same way; their builders are in git. Even Step joined it
@@ -174,8 +175,8 @@ function marksWrong(xml) {
 const T0 = today(), TA = assess(T0.patterns, 20), TF = figures(T0.patterns, 20, null);
 const stats = folderStats();
 let bad = 0, ok = 0; const unchecked = new Set();
-// AND THE SHORTLIST'S DESIGNS SINCE 8 NOV 2026: the one-page "What it means" sheet reads its figures here, and the three drawn
-// that day have no decks yet (fresh.mjs → DECKS_KEPT), so --print covers every design the decks cover and every shortlisted one
+// AND THE SHORTLIST'S DESIGNS SINCE 8 NOV 2026: the one-page "What it means" sheet reads its figures here, so --print covers
+// every design the decks cover and every shortlisted one (the three's colleague decks were drawn on the evening of 8 Nov 2026)
 if (process.argv.includes('--print')) {   // every figure a deck row can quote, for today and each design the decks or the shortlist cover
   const out = { today: TF };
   for (const name of new Set([...DECKS.map(([, n]) => n), ...SHORTLIST])) { const f = stats.find(s => s.name === name);

@@ -6,21 +6,22 @@
 //   node docs/links-26/tooling/newlink-data.mjs           → writes newlink-data.js at the repository root
 //   node docs/links-26/tooling/newlink-data.mjs --check   → exit 1 if newlink-data.js is not what this would write
 //
-// `--check` is what `newlink-data.test.mjs` runs, so a rota, a figure or a sentence that changes here without the app's copy
-// being rewritten fails the build rather than reaching staff. Run it after what-it-means-sheet.mjs, whenever the pack moves.
+// A RECORD SINCE THE VOTE (Balanced V6, 8 Dec 2026; the whole-app check, Dec 2026). The app's copy is frozen: no test runs
+// this any more, so a pay award or an edit to the live roster cannot fail the app's build through the pack. Its two inputs
+// from the app — today's 20-line link and the CEA rate — are frozen too (frozen-inputs.json), so `--check` still reproduces
+// the committed file by hand. newlink-data.test.mjs pins the frozen data by its digest instead.
 //
 // WHAT IS NOT HERE, ON PURPOSE:
 //   · the grids. The page draws the 26 weeks from link-designer-proposals.js, the copy the Link Designer already builds in and
 //     link-designer-proposals.test.mjs already pins to the proposals' own files — a second copy would be a second thing to drift;
-//   · a recommendation. The page shows the three evenly, A to Z (owner, 2 Nov 2026: "No, three evenly"), and since 5 Nov
-//     2026 the pack names none either (owner: "Remove the marks"), so there is nothing to read;
+//   · the choice. The figures are the three's, A to Z (owner, 2 Nov 2026: "No, three evenly"); the chosen one is
+//     newlink-config.js → CHOSEN, and the page leads with it;
 //   · anything about a person. The page has no member data, no pay estimate of anyone's own, and no votes.
 //
-// EVERY SENTENCE IS ASSERTED, as on the sheets: a design that stops fitting one stops this script. (The "What's changed since
-// Short Run was shown" lines went on 8 Dec 2026, on the owner's word; their claims below stay, holding the sheets.)
+// EVERY SENTENCE IS ASSERTED, as on the sheets: a design that stops fitting one stops this script.
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { GROUPS, TC, C, BV, LC, MG, FIG, RATE, claim, tidyText, isBest, hm, H, Hmax, first, timed, MS, SHORTLIST, grid } from './what-it-means-data.mjs';
+import { GROUPS, TC, C, BV, LC, MG, RATE, claim, tidyText, isBest, hm, H, Hmax, first, SHORTLIST } from './what-it-means-data.mjs';
 import { PROPOSALS, proposalDisplayName } from '../../../link-designer-proposals.js';
 import { DAYS } from '../../../link-designer-design.js';
 // EACH ONE'S EDGE AND ITS COST (12 Nov 2026): the facts the at-a-glance sheet's cards word, by the same rule — the page's
@@ -47,40 +48,9 @@ claim('the built-in proposals are the shortlist, which the page shows A to Z as 
 const codeOf = name => PROPOSALS.find(p => p.name.startsWith(name + ' ')).code;
 const refOf = name => PROPOSALS.find(p => p.name.startsWith(name + ' ')).ref;
 
-// ── WHAT'S CHANGED SINCE SHORT RUN WAS SHOWN — drafts ─────────────────────────────────────────────────────────────────
-// Written for a reader who may not have been there: "since Short Run was shown", never "since you saw it" (the review,
-// 2 Nov 2026). The 26 on the new link are not the room it was shown to. A NEW SHORTLIST SINCE 8 NOV 2026: none of the three on
-// the page is Short Run, so the lines say what changed and why against the Short Run colleagues were shown — the closing weeks
-// first, the reason the three were drawn — and name no other design the page does not show. Short Run's own figures are the
-// pack's (deck-check.mjs's --print, which covers the designs with decks) and its grid the pack's file
-const monSatDuties = p => Object.values(p).flatMap(r => MS.map(d => r[d])).filter(timed);
-const SRp = grid('Short Run'), SRf = FIG['Short Run'];
-claim('Short Run is off the shortlist, and the pack still has its figures', !SHORTLIST.includes('Short Run') && !!SRf);
-// A CLOSING WEEK, as the shortlist sheet reads one: its most common Monday-to-Friday duty works to the 23:55 close. Side by side
-// lapping the rotation; a cover week is neither, so the line says "cover weeks aside"
-const mainDuty = row => { const c = {}; for (const d of MS.slice(0, 5)) if (timed(row[d])) c[row[d]] = (c[row[d]] ?? 0) + 1;
-  return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] ?? ''; };
-const closeRun = p => { const ks = Object.keys(p).sort((a, b) => a - b), n = ks.length, is = k => mainDuty(p[k]).endsWith('-23:55'); let most = 0;
-  for (let i = 0; i < n; i++) { if (!is(ks[i]) || is(ks[(i + n - 1) % n])) continue; let r = 0; while (r < n && is(ks[(i + r) % n])) r++; most = Math.max(most, r); }
-  return ks.every(is) ? n : most; };
-claim('no two closing weeks side by side on any of the three, cover weeks aside; three together on Short Run', C.every(c => closeRun(c.p) === 1) && closeRun(SRp) === 3);
-claim('all three keep today’s leave; on Short Run four weeks off take a day more, and 14 days buy two fewer at best', C.every(c => +c.f.leaveFour === +TC.f.leaveFour && +c.f.leaveBest === +TC.f.leaveBest)
-  && +SRf.leaveFour === +TC.f.leaveFour + 1 && +SRf.leaveBest === +TC.f.leaveBest - 2);
-const oneOf = f => +String(f.oneTurn).split(' of ')[0];
-// THE RUNS WITH THEIR COVER WEEK (the bug check, 9 Nov 2026): "three weeks at most" alone was the figure cover weeks aside,
-// beside a table cell reading "3 (up to 5)" — the line now says both, as the COSTS line below does
-claim('Level Crossing and Middle Ground: 18 of 21 weeks on one shift time, as Short Run; Balanced V6 7, its runs of earlies or of lates three weeks at most, or five if a cover week falls badly',
-  oneOf(LC.f) === 18 && oneOf(MG.f) === 18 && oneOf(SRf) === 18 && oneOf(BV.f) === 7 && +BV.f.block === 3 && +BV.f.blockUpTo === 5 && C.every(c => /^\d+ of 21$/.test(c.f.oneTurn)));
-const keeps1345 = p => MS.slice(0, 5).every(d => Object.values(p).some(r => timed(r[d]) && r[d].endsWith('-13:45')));
-claim('all three keep a 13:45 every weekday; Short Run has no 13:35 or 13:45', C.every(c => keeps1345(c.p)) && monSatDuties(SRp).every(s => !/-13:(35|45)$/.test(s)) && +SRf.shortYear === 0);
-// THE 22:30 OFFICE ON ALL THREE (6 Nov 2026): two Saturday ticket-office lates, 14:30–22:30, where today's finish at 22:00
-const satAt = (p, t) => Object.values(p).filter(r => r.sat === t).length;
-claim('on all three, two Saturday office lates to 22:30; today’s to 22:00', C.every(c => satAt(c.p, '14:30-22:30') === 2) && satAt(TC.p, '14:30-22:00') === 2 && satAt(TC.p, '14:30-22:30') === 0);
-// PLAIN WORDS (owner, 12 Nov 2026: "It should be for dummies"): "not counting cover weeks" where the page said "cover weeks
-// aside", and the leave line says what 14 days' leave buys rather than "30 days off for 14 at best"
 // "WHAT'S CHANGED SINCE SHORT RUN WAS SHOWN" WENT ON 8 Dec 2026 (owner: "the information about short run being removed from
-// the shortlist and what's changed since short run was shown can go now"): a month on, the shortlist is the three, and the
-// lines that compared them with Short Run went with it. The claims above still hold the pack's sheets to their figures.
+// the shortlist and what's changed since short run was shown can go now"), and its claims with it (the whole-app check,
+// Dec 2026): they held only Short Run's figures, which nothing the page prints now quotes.
 
 // ── WHAT ALL THREE GIVE EVERYONE, AND WHAT THEY COST ──────────────────────────────────────────────────────────────────
 const shared = (what, get) => { const v = C.map(c => get(c)); claim(`${what}, the same on all three`, v.every(x => x === v[0])); return v[0]; };
@@ -310,15 +280,17 @@ const lit = (v, pad = '') => {
 };
 const src = `// @ts-check
 /**
- * newlink-data.js — GENERATED by docs/links-26/tooling/newlink-data.mjs. Do not edit by hand.
+ * newlink-data.js — FROZEN AT THE VOTE (Balanced V6, 8 Dec 2026). Do not edit by hand.
+ *
+ * Generated on 8 Dec 2026 (v28.42, commit 4107b7bbd) from the vote's pack by docs/links-26/tooling/newlink-data.mjs, with
+ * today's link and the CEA rate as they stood then (docs/links-26/tooling/frozen-inputs.json). It is a record: nothing in the
+ * app recomputes it, so a pay award or an edit to the live roster leaves it as it is. newlink-data.test.mjs pins its data by
+ * digest; \`node docs/links-26/tooling/newlink-data.mjs --check\` still reproduces it byte for byte.
  *
  * The figures and sentences the New CEA Link page (newlink.html) presents: the three shortlisted proposals against today's
- * link, for six ways of working the roster, and what all three give and cost everyone. The same figures as the pack's
- * one-page sheet, from the same module (what-it-means-data.mjs), and every sentence asserted against them when this was
- * written. newlink-data.test.mjs fails when this file is not what the generator would write now.
- *
- * The 26 weeks themselves are not here: the page draws them from link-designer-proposals.js. Nor is a recommendation: the page shows
- * the three evenly, A to Z.
+ * link, for six ways of working the roster, and what all three give and cost everyone — the same figures as the pack's
+ * one-page sheet. The 26 weeks themselves are not here: the page draws them from link-designer-proposals.js. Nor is the
+ * choice: the three are here A to Z; newlink-config.js → CHOSEN names the chosen one, and the page leads with it.
  *
  * PUBLIC, like every file in this repository: it holds the proposals' published figures and nothing about any person.
  */

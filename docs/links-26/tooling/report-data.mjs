@@ -1,4 +1,4 @@
-// Everything the PDF states, computed by the app's own modules for BOTH the live roster and the proposal.
+// Everything the PDF states, computed by the app's own modules for BOTH today's link (as frozen at the vote) and the proposal.
 import { LINES, COVER_WEEKS, COVER_LINES, DAYS_CEILING, daysAYear, coverSpread } from './link.mjs';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -8,7 +8,8 @@ import { assessFatigue, maxHoursInAny7Days, toSequence } from '../../../link-des
 import { assessHardLimits, MAX_CONSECUTIVE_WORKED_DAYS } from '../../../link-designer-limits.js';
 import { scoreOrder, reorderLines, applyOrder, OBJECTIVES } from '../../../link-designer-adjacency.js';
 import { DEC_2026_DEMAND, demandBucket, peakCars, movementsOutside, DEC_2026_MOVEMENTS } from '../../../link-designer-demand.js';
-import { weeklyRoster } from '../../../roster-cycle-data.js';
+// TODAY'S LINK IS THE ONE VOTED AGAINST, not the live roster's (the whole-app check, Dec 2026): frozen-inputs.json says why
+const FROZEN = JSON.parse(readFileSync(new URL('./frozen-inputs.json', import.meta.url), 'utf8'));
 
 // Early / late for the one-turn and mixing counts. The managers' edition splits at 11:00, as every sheet defines an
 // early (accuracy check, 28 Sep 2026 — at 09:00 a week could count as one shift time AND as mixing early and late);
@@ -514,7 +515,7 @@ export function folderRank(metric, value, lowerIsBetter = true) {
   return { n: vals.length, best, worst, rank: better + 1, ties: vals.filter(v => v === value).length, isBest: value === best };
 }
 
-export function today() { const p = {}; for (let i = 1; i <= 20; i++) p[String(i)] = { ...weeklyRoster[String(i)] }; return { patterns: p, lines: 20 }; }
+export function today() { const p = {}; for (let i = 1; i <= 20; i++) p[String(i)] = { ...FROZEN.today[String(i)] }; return { patterns: p, lines: 20 }; }
 
 export function pickBest(files) {
   const cands = files.map(f => JSON.parse(readFileSync(f, 'utf8'))).sort((a, b) => a.cost - b.cost);

@@ -1,23 +1,19 @@
 // @ts-check
 // @lane hygiene
 /**
- * newlink-data.test.mjs — the new link page says what the pack says.
+ * newlink-data.test.mjs — the new link page says what the pack said at the vote.
  * Run: node scripts/run-tests.mjs test/newlink-data.test.mjs   (part of `npm run test:hygiene`)
  *
- * `newlink-data.js` is GENERATED from the pack's own figures (docs/links-26/tooling/newlink-data.mjs, reading
- * what-it-means-data.mjs — the same module the one-page sheet prints from). The danger with a generated copy is the one
- * every copy has: the source moves and the copy does not. A rota re-searched, a figure re-counted, a sentence corrected
- * in the tooling — and staff read the old one in the app while the PDF in their hand says the new one.
- *
- * So the first test runs the generator in `--check` mode, which recomputes everything — every figure, every asserted
- * sentence — and fails unless the committed file is byte-for-byte what it would write now. It takes ~20s (this said ~10s;
- * measured 22s on 7 Nov 2026 — about half of it `deck-check.mjs --print`, which the generator runs first), because it is
- * the whole computation; that is the price of a check that cannot be fooled by a figure that merely LOOKS plausible.
- * The rest pin the shape the page relies on.
+ * `newlink-data.js` is a RECORD, frozen at the vote (Balanced V6, 8 Dec 2026): generated then from the pack's figures by
+ * docs/links-26/tooling/newlink-data.mjs, and never recomputed by the app. Until the whole-app check (Dec 2026) the first test
+ * re-ran that generator, which read the LIVE weeklyRoster and the LIVE CEA rate — so a pay award, or any edit to today's
+ * 20-line link, failed this suite through a research pack nobody meant to rebuild. Now the first test pins the frozen data by
+ * its digest: nothing the app changes can move it, and any change to the record itself (a figure, a sentence, a pack file)
+ * fails here and names how to make it on purpose. The rest pin the shape the page relies on.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { COLUMNS, GAINS, COSTS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK } from '../newlink-data.js';
@@ -31,20 +27,14 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 // fileURLToPath, never `.pathname`: a checkout whose path holds a space reads as %20 and the generator is not found
 const here = (/** @type {string} */ f) => fileURLToPath(new URL(f, REPO_ROOT_URL));
 
-// The generator reads the colleague decks' pay figures back with `unzip` (what-it-means-data.mjs), as the one-page sheet
-// does. Every CI runner has it; a machine without it SKIPS the comparison and says why, rather than failing on a missing
-// tool or passing as though the comparison had run (the payslip lane's rule: absent is a skip, broken is a failure).
-const NO_UNZIP = spawnSync('unzip', ['-v'], { stdio: 'ignore' }).error
-    ? 'unzip is not installed — the generator reads the colleague decks back with it, so the comparison cannot run here (CI runs it)'
-    : false;
+// The digest of every export, as frozen at the vote. Change it only with the record itself, on purpose: regenerate with
+// `node docs/links-26/tooling/newlink-data.mjs` (its inputs from the app are frozen in frozen-inputs.json beside it).
+const FROZEN_DIGEST = '00b6eeb2a033c3d4907a9f3c2b52ac6ff8a909836c9c4215b74453fa26033b52';
 
-test('newlink-data.js is exactly what the generator writes from the pack today', { skip: NO_UNZIP }, () => {
-    try {
-        execFileSync(process.execPath, [here('./docs/links-26/tooling/newlink-data.mjs'), '--check'], { encoding: 'utf8', stdio: 'pipe' });
-    } catch (e) {
-        const err = /** @type {{ stderr?: string, stdout?: string, message: string }} */ (e);
-        assert.fail(`${(err.stderr || err.stdout || err.message).trim()}\n(A claim that no longer holds stops the generator too — its message names the sentence.)`);
-    }
+test('newlink-data.js is the record frozen at the vote, unchanged', () => {
+    const digest = createHash('sha256').update(JSON.stringify({ COLUMNS, GAINS, COSTS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK })).digest('hex');
+    assert.equal(digest, FROZEN_DIGEST, 'newlink-data.js is a record of what was voted on, and its data have changed. If that '
+        + 'was meant, regenerate it with docs/links-26/tooling/newlink-data.mjs and put the new digest here in the same commit');
 });
 
 test('its columns are today and the built-in proposals, A to Z', () => {
@@ -191,8 +181,8 @@ test('every pack file is a PDF the repository holds, under docs/links-26', () =>
 test('the full pack card names presentations only while the pack lists one (8 Nov 2026)', () => {
     // newlink.html's hint is typed; the list beneath it is generated. Until 8 Nov 2026 the list held each shortlisted design's
     // colleague deck and the hint read "The presentations, the proposal sheets and the rules". The three shortlisted that day
-    // have no decks yet, so the list holds none, and a hint still promising them sends a colleague looking for files that
-    // are not there. So the hint must name presentations exactly when the list has one
+    // had no decks until that evening, so for a few hours the list held none, and a hint still promising them sent a
+    // colleague looking for files that were not there. So the hint must name presentations exactly when the list has one
     const html = readFileSync(here('./newlink.html'), 'utf8');
     const hint = html.match(/id="nlPackToggleHeader"[\s\S]*?<span class="hint">([^<]*)<\/span>/)?.[1];
     assert.ok(hint, 'the full pack card keeps its hint');

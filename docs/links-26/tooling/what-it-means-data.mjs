@@ -39,9 +39,8 @@
 // target set that day: no two closing weeks side by side). The columns are A to Z — Balanced V6, Level Crossing, Middle Ground.
 // All three keep today's leave, so the leave line says so and says what Balanced V6 pays for its breaks; Middle Ground has the
 // shortest lates and the shortest Sundays, Balanced V6 the shortest runs and the most from the 13:35 and 13:45 swaps. Balanced
-// V6's Saturday has two closers, so a closer is read by its longest (Hmax). NONE OF THE THREE HAS PRESENTATIONS YET (fresh.mjs
-// → DECKS_KEPT): the Sunday and swap £ are read back off a shortlisted design's colleague deck only where one exists, so today
-// nothing is read back, and the sheet's notes no longer call the Sunday figure the presentations' own.
+// V6's Saturday has two closers, so a closer is read by its longest (Hmax). The Sunday and swap £ are read back off each
+// shortlisted design's colleague deck, below — the three's decks were drawn on the evening of 8 Nov 2026.
 //
 // Imported, never run: it prints nothing and writes nothing. Its claims run at import, so a design that stops fitting a
 // sentence stops the sheet AND the generator.
@@ -50,7 +49,9 @@ import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { today, folderStats } from './report-data.mjs';
 import { SHORTLIST } from './fresh.mjs';
-import { GRADES, RATE_125, RATE_150 } from '../../../paycalc-calc.js';
+// THE RATE THE PACK WAS PRICED AT, not the Pay Calculator's live one (the whole-app check, Dec 2026): a pay award must not
+// change the record of what was voted on, nor stop its --check. frozen-inputs.json says when it was taken
+const { pay: PRICED } = JSON.parse(readFileSync(new URL('./frozen-inputs.json', import.meta.url), 'utf8'));
 
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], MS = DAYS.slice(1);
 const timed = s => /^\d\d:\d\d-\d\d:\d\d$/.test(s), m = s => +s.slice(0, 2) * 60 + +s.slice(3, 5), mins = s => (m(s.slice(6)) - m(s) + 1440) % 1440;
@@ -80,7 +81,7 @@ const dayHours = (p, day) => Object.values(p).reduce((n, r) => n + (timed(r[day]
 const restLens = p => { const seq = Object.keys(p).sort((a, b) => a - b).flatMap(k => DAYS.map(d => p[k][d])), n = seq.length, out = [];
   for (let i = 0; i < n; i++) if (seq[i] === 'RD' && seq[(i + n - 1) % n] !== 'RD') { let L = 0; while (L < n && seq[(i + L) % n] === 'RD') L++; out.push(L); } return out; };
 const todaysTimes = new Set(Object.values(T0).flatMap(r => DAYS.map(d => r[d]).filter(timed)));
-const RATE = GRADES.cea.rate, Q = RATE_125 - 1, SUN = RATE_150, OT = RATE_125;   // the Saturday premium is the quarter; a Sunday and swap overtime are paid whole
+const RATE = PRICED.rate, Q = PRICED.rate125 - 1, SUN = PRICED.rate150, OT = PRICED.rate125;   // the Saturday premium is the quarter; a Sunday and swap overtime are paid whole
 
 /** Everything one column of the sheet prints, for today or a design. */
 function col(name, p, f) {
