@@ -241,6 +241,7 @@ roster-app/
 ├── overlay-history.js      ← the Android Back stack, `whenHistorySettled` and `followLinkOutOf`; re-exported by overlay.js. Tested by overlay-history.test.mjs
 ├── overlay-focus.js        ← the Tab trap and the guard for focus moves no key reports; re-exported by overlay.js. See also overlay.test.mjs.
 ├── overlay-panel-scroll.js ← a scrolling panel's "more below" fade and its pinned ✕; re-exported by overlay.js. See also overlay.test.mjs.
+├── overlay-fade.js         ← an overlay's fade out, the one copy: `dismissOverlay` and the drawer's two lightboxes finish through it
 ├── sheet-drag.js ← the five phone BOTTOM SHEETS' one handle drag (`wireSheetDrag`); their shape is shared.css's `.lb-sheet`. Tested by sheet-drag.test.mjs. See also picker-sheets.spec.js.
 ├── drawer-drag.js ← the menu drawer's swipe left to close (`wireDrawerDrag`), with the sheets' own close rule on its side; its slide is shared-nav.css's `--drawer-drag`. Tested by drawer-drag.test.mjs and nav-drawer-swipe.spec.js
 ├── card-collapse.js        ← a card's collapsible header and the deep link that opens a collapsed card by name; re-exported by overlay.js
@@ -1371,6 +1372,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `operations-usage.js` — `initUsageCard`
 - `other-day.js` — `isRestShift` · `OTHER_FLAVOURS` · `OTHER_RDW_DEFAULT_MINS` · `isOtherValue` · `parseOtherValue` · `composeOtherValue` · `resolveOtherPay`
 - `overflow-hint.js` — `watchOverflowHint`
+- `overlay-fade.js` — `fadeOutOverlay`
 - `overlay-focus.js` — `trapFocus` · `_zOf` · `_highestOpenLayer` · `_guardFocus`
 - `overlay-history.js` — `_pushOverlayState` · `_isTopOverlay` · `_clearOverlayHistory` · `registerPopInterceptor` · `suppressNextPop` · `whenHistorySettled` · `followLinkOutOf`
 - `overlay-panel-scroll.js` — `watchScrollFade` · `pinCloseButton`
@@ -1393,7 +1395,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-calc.js` — `P_YR` · `RATE_125` · `RATE_150` · `RATE_300` · `TAX_YEARS` · `TAX_BY_YEAR` · `NI_BY_YEAR` · `SL_BY_YEAR` · `SCOTTISH_TAX_BY_YEAR` · `PENSION_STEPS` · `AWARD_RATES` · `GRADES` · `awardRatesFor` · `awardFromForYear` · `isPreAwardPeriod` · `getRateForPeriod` · `HPP_FRACTION` · `HPP_PERCENT` · `takeHomePay` · `calcBandedTax` · `ANCHOR_PNUM` · `offsetOf` · `pNumAt` · `firstPNumOf` · `lastPNumOf` · `getTaxYearForOffset` · `taxYearForPeriod` · `periodInTaxYear` · `getThresholds` · `getLondonAllowanceForPeriod` · `getPensionForPeriod` · `calcProRateFactor` · `proRateDays` · `capHours` · `computeGross` · `payslipGross` · `readTaxCode` · `computeTax` · `computeNI` · `computeSL` · `pricePayslip` · `takeHomeInputs`
 - `paycalc-calculate.js` — `createCalculate`
 - `paycalc-card-inputs.js` — `wireBackPayInputs` · `wireHppInputs`
-- `paycalc-clear-confirm.js` — `CLEAR_CONFIRM_MIN_MS` · `createClearConfirm`
+- `paycalc-clear-confirm.js` — `createClearConfirm`
 - `paycalc-disclosures.js` — `setDisclosure` · `toggleDisclosure` · `toggleHoursExtra` · `toggleHppNote` · `toggleBD` · `toggleBpBreakdown` · `toggleActualMore` · `toggleDisclaimer`
 - `paycalc-fill-year.js` — `FETCH_TIMEOUT_MS` · `answerWithin` · `fillablePeriods` · `fillYearFromCalendar` · `fillYearReceipt`
 - `paycalc-form-data.js` — `emptyPeriodData` · `syncNoSpecialTick` · `pensionToStore` · `readOtherAdj` · `readFormData` · `settingFieldsWrite` · `planSettingWrite` · `writeFormData`

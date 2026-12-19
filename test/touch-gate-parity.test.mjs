@@ -59,9 +59,11 @@ const SINGLE_PROJECT_EXEMPT = [
 
 /** A line that compares the project's name with ONE touch project. Either quote, either order, loose
  *  or strict (test audit, 7 Nov 2026): the name in double quotes walked straight past a pattern that
- *  knew only `'mobile-chrome'`. */
+ *  knew only `'mobile-chrome'`. Any touch project, `mobile-safari-links` and `mobile-chrome-paused` too, and
+ *  a hand-written list asked with `.includes(…project.name)` (whole-app check, Dec 2026): each is in
+ *  TOUCH_PROJECTS, so naming it alone is the same one-engine gate. */
 const NAMES_ONE_TOUCH_PROJECT =
-    /project\.name\s*[!=]==?\s*(['"`])mobile-(chrome|safari)\1|(['"`])mobile-(chrome|safari)\3\s*[!=]==?\s*[\w.]*project\.name/;
+    /project\.name\s*[!=]==?\s*(['"`])mobile-(?:chrome|safari)[\w-]*\1|(['"`])mobile-(?:chrome|safari)[\w-]*\2\s*[!=]==?\s*[\w.]*project\.name|\[[^\]]*['"`]mobile-(?:chrome|safari)[^\]]*\]\.includes\([^)]*project\.name/;
 
 describe('a touch-only test runs on every touch engine', () => {
     test('the pattern sees every spelling of a one-engine gate, and not the shared helper', () => {
@@ -69,7 +71,10 @@ describe('a touch-only test runs on every touch engine', () => {
                             'test.skip(info.project.name !== "mobile-safari", "x")',
                             'if (testInfo.project.name === `mobile-chrome`) {',
                             "test.skip('mobile-chrome' !== info.project.name, 'x')",
-                            "test.skip(info.project.name != 'mobile-safari')"]) {
+                            "test.skip(info.project.name != 'mobile-safari')",
+                            "test.skip(info.project.name !== 'mobile-safari-links')",
+                            "test.skip('mobile-chrome-paused' !== info.project.name)",
+                            "test.skip(!['mobile-chrome', 'mobile-chrome-paused'].includes(info.project.name))"]) {
             assert.ok(NAMES_ONE_TOUCH_PROJECT.test(gate), `not seen: ${gate}`);
         }
         assert.ok(!NAMES_ONE_TOUCH_PROJECT.test("test.skip(!isTouchProject(info), 'needs a real coarse pointer')"));

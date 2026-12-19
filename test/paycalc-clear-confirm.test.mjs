@@ -14,7 +14,8 @@
  */
 import { test, describe, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { createClearConfirm, CLEAR_CONFIRM_MIN_MS } from '../paycalc-clear-confirm.js';
+import { createClearConfirm } from '../paycalc-clear-confirm.js';
+import { TWO_TAP_MIN_MS } from '../two-tap.js';
 
 /** A fake button: its label, its classes and the click listener the module wires. */
 function fakeButton() {
@@ -60,7 +61,7 @@ describe('a delete nobody confirmed', () => {
 
     test('a double tap is ONE gesture: the second tap at once confirms nothing, and it stays armed', () => {
         btn.click();
-        wait(CLEAR_CONFIRM_MIN_MS - 1);
+        wait(TWO_TAP_MIN_MS - 1);
         btn.click();
         assert.equal(cleared, 0, 'a tap straight after arming does not confirm');
         assert.equal(btn.classList.contains('confirming'), true, 'still armed for a real answer');
@@ -120,7 +121,7 @@ describe('a confirm that never takes', () => {
         btn = fakeButton();
         createClearConfirm(/** @type {any} */ (btn), () => { cleared++; labelAtConfirm = btn.textContent; });
         btn.click();
-        wait(CLEAR_CONFIRM_MIN_MS);
+        wait(TWO_TAP_MIN_MS);
         btn.click();
         assert.equal(cleared, 1);
         assert.equal(labelAtConfirm, 'Clear all entries', 'disarmed before the clear runs');

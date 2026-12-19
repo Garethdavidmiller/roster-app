@@ -6,7 +6,7 @@
  * `focusStillWith` and `TWO_TAP_MIN_MS`.
  * Does NOT own: what the action does, or the feedback line it reports on (feedback-line.js).
  * Used by: the Recorded-dates lists (admin-booked-periods.js), Saved Changes (admin-saved-changes.js) and
- * Operations' email Remove (operations-app.js). Tested by two-tap.test.mjs, and through each list.
+ * Operations' email Remove (operations-accounts.js). Tested by two-tap.test.mjs, and through each list.
  *
  * ONE COPY CANNOT DRIFT: Saved Changes deletes the same records the Recorded-dates lists do, and a second
  * copy of this control kept a five-second disarm timer running that could disarm a re-armed ✕ early or put
@@ -15,8 +15,8 @@
  * ── A DOUBLE TAP IS ONE GESTURE, NOT A QUESTION ANSWERED ─────────────
  *
  * The second tap of a double tap met an armed control and deleted at once — and iOS teaches double taps by
- * swallowing a first tap with the keypad up. As the Pay Calculator's Clear (`CLEAR_CONFIRM_MIN_MS`,
- * paycalc-clear-confirm.js), the minimum lives in the one way to arm a control, `twoTap`, so no caller can
+ * swallowing a first tap with the keypad up. As for the Pay Calculator's Clear (paycalc-clear-confirm.js,
+ * which imports it), the minimum lives in the one way to arm a control, `twoTap`, so no caller can
  * arm without it. `armConfirm` is deliberately NOT exported: a caller that armed it directly and tested
  * `confirming` itself would be the copy that forgot.
  */
@@ -55,7 +55,7 @@ function armConfirm(btn, armedText, idleText, armedName) {
 
 /**
  * A confirming tap sooner than this after arming is the SAME gesture — a double tap — never a question read
- * and answered (the Pay Calculator's `CLEAR_CONFIRM_MIN_MS`). On `performance.now()`, not `Date.now()`:
+ * and answered (the Pay Calculator's Clear reads it too). On `performance.now()`, not `Date.now()`:
  * monotonic, so a clock correction cannot shorten or stretch it, and the end-to-end suites pin `Date` with
  * `page.clock.setFixedTime`, under which a `Date` gap never grows and no delete could ever be confirmed.
  */

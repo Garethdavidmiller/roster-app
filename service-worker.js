@@ -309,6 +309,7 @@ const APP_FILES = [
     'operations-usage.js',
     'other-day.js',
     'overflow-hint.js',
+    'overlay-fade.js',
     'overlay-focus.js',
     'overlay-history.js',
     'overlay-panel-scroll.js',

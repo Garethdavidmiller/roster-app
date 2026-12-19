@@ -82,7 +82,7 @@ describe('the three composers', () => {
 });
 
 describe('the provenance stamp', () => {
-    test('one shape for all five printable surfaces', () => {
+    test('one shape for every printable surface', () => {
         const d = new Date(2026, 8, 18, 14, 23);
         assert.equal(printedStamp(d, formatClock(d)), 'Printed Fri 18 September 2026 · 14:23');
     });

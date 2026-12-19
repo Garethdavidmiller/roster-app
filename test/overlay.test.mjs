@@ -4,9 +4,9 @@
  * and unlockBodyScroll.
  * Run with: node scripts/run-tests.mjs test/overlay.test.mjs
  *
- * overlay.js imports four modules and re-exports them — card-collapse.js (so initCardCollapse is tested
- * here through it), overlay-history.js, overlay-focus.js (so trapFocus is too) and overlay-panel-scroll.js
- * — none of which imports anything; otherwise only browser globals. A minimal stub is provided before the
+ * overlay.js imports five modules and re-exports four — card-collapse.js (so initCardCollapse is tested
+ * here through it), overlay-history.js, overlay-focus.js (so trapFocus is too) and overlay-panel-scroll.js;
+ * overlay-fade.js it only uses — none of which imports anything; otherwise only browser globals. A minimal stub is provided before the
  * import so the modules load cleanly in Node.
  */
 
@@ -1126,6 +1126,26 @@ describe('dismissOverlay — an overlay that never faded in goes at once', () =>
         assert.equal(overlay.classList.contains('visible'), false);
         assert.equal(_bodyClasses.has('lb-open'), false);
         assert.equal(landed, 1);
+    });
+});
+
+// ── THE ONE FADE OUT (whole-app check, Dec 2026) ─────────────────────────────────────────────────────
+// `dismissOverlay` and the drawer's two lightboxes (nav-drawer-lightboxes.js) each held a copy of the fade's
+// rules until both finished through overlay-fade.js. Its finisher is what a re-open during the fade calls to
+// complete the close first (createLightbox's `_pendingClose`, the drawer's `finishClosing`): run twice, or
+// run and then reached by the fade's own end, it must finish once.
+describe('fadeOutOverlay — its finisher completes a close once, however it is reached', () => {
+    test('called twice, then the fade ends: one finish, and the overlay gone', async () => {
+        const { fadeOutOverlay } = await import('../overlay-fade.js');
+        const overlay = makeEl({ classes: ['visible', 'open'] });
+        let finished = 0;
+        const finish = fadeOutOverlay(overlay, () => { finished++; });
+        assert.equal(typeof finish, 'function', 'premise: a faded-in overlay waits for its fade');
+        /** @type {() => void} */ (finish)();
+        /** @type {() => void} */ (finish)();
+        overlay._trigger('transitionend');
+        assert.equal(finished, 1, 'one close finished twice — two unlocks for one lock');
+        assert.equal(overlay.classList.contains('visible'), false);
     });
 });
 

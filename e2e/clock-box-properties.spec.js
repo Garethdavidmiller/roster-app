@@ -17,7 +17,7 @@
  * ── THE BOX, AND HOW IT IS RESET ─────────────────────────────────────────────────────────────────
  *
  * The finish box of the first Admin week-grid row that takes a Shift (admin-time-inputs.js wires it
- * to `shapeClockBox` on input and `settleClockBox` on focusout, as every clock box is). The page is
+ * to `noteClockBoxBefore` on beforeinput, `shapeClockBoxInPlace` on input and `readClockBox` on focusout). The page is
  * opened ONCE per block and the box reset between sequences, which is what keeps a block to seconds.
  * Each sequence begins in one of four states:
  *   • empty — everything selected and deleted with a real Backspace;

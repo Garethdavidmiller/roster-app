@@ -579,7 +579,7 @@ describe('link-designer-tips.js — the ? panels describe the page as drawn', ()
         const card = src('link-designer-analysis.js');
         const tip = words(CARD_TIPS, 'link-designer-checks');
         for (const [drawn, said] of [['<strong>Hours a week</strong>', 'Hours a week'], ['Company limits <span', 'Company limits'],
-            ['Fatigue factors <span', 'Fatigue factors'], ['For comparison — today\'s link', 'For comparison — today\'s link']]) {
+            ['Fatigue factors <span', 'Fatigue factors'], ['For comparison — today\'s link', 'For comparison — today’s link']]) {
             assert.ok(card.includes(drawn), `link-designer-analysis.js no longer draws "${said}" — re-read the checks tip`);
             assert.ok(tip.includes(said), `the checks tip does not explain "${said}"`);
         }
@@ -668,8 +668,7 @@ for (const { js, html, noCardHeading } of PAGES) {
         // Visible copy uses ’ and “ ”, and a straight quote had drifted into four of these modules (36
         // apostrophes and 4 double quotes) because nothing looked. Read as the lightbox shows it, tags
         // stripped, so an attribute's own quotes (an href) are not counted.
-        // link-designer-tips.js is left out of both checks below only because another session owns the Link Designer.
-        if (js !== 'link-designer-tips.js') test(`no tip in ${js} shows a straight apostrophe or double quote`, () => {
+        test(`no tip in ${js} shows a straight apostrophe or double quote`, () => {
             const straight = [];
             for (const [key, v] of Object.entries(tips)) {
                 const texts = [v.title, ...v.sections.flatMap((/** @type {any} */ s) => [s.heading ?? '', ...s.items.map((/** @type {any} */ i) => i.html)])];
@@ -684,7 +683,7 @@ for (const { js, html, noCardHeading } of PAGES) {
         // the title; the card's header carries the emoji. And the title is the card's heading, so the
         // panel a reader opens is named as the card they opened it from ("Weekly Roster upload" was not).
         // Team Week View has no card, so no h2 to match: its title is the view's own name, checked with no emoji below.
-        if (js !== 'link-designer-tips.js' && !noCardHeading) test(`every panel title in ${js} is its card's heading, with no emoji`, () => {
+        if (!noCardHeading) test(`every panel title in ${js} is its card's heading, with no emoji`, () => {
             const page = readFileSync(html, 'utf8');
             const wrong = [];
             for (const m of page.matchAll(/class="[^"]*btn-card-tips[^"]*"[^>]*data-card="([^"]+)"/g)) {

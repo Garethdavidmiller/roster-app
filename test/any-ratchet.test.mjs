@@ -140,7 +140,7 @@ const ANY_CEILINGS = {
     'operations-speed.js':                3,
     'overlay-focus.js':                   4,
     'overlay-history.js':                 2,
-    'overlay.js':                         7,
+    'overlay.js':                         6,
     'override-compare.js':                6,
     'override-utils.js':                  2,
     'own-password.js':                    5,

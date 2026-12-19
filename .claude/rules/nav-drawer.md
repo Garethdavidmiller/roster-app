@@ -1,21 +1,13 @@
 ---
 paths:
-  - "nav-panel.js"
-  - "nav-destinations.js"
-  - "test/nav-gates.test.mjs"
-  - "test/nav-panel.test.mjs"
-  - "nav-guide-search.js"
-  - "nav-panel-markup.js"
-  - "nav-drawer-lightboxes.js"
-  - "nav-latest-doc.js"
-  - "nav-bell.js"
-  - "nav-guide-fold.js"
-  - "overlay.js"
-  - "overlay-history.js"
-  - "overlay-focus.js"
-  - "overlay-panel-scroll.js"
-  - "test/overlay*.test.mjs"
+  - "nav-*.js"
+  - "overlay*.js"
+  - "drawer-drag.js"
   - "about-lightbox.js"
+  - "test/nav-*.test.mjs"
+  - "test/overlay*.test.mjs"
+  - "test/drawer-drag.test.mjs"
+  - "e2e/nav-drawer-*.spec.js"
 ---
 
 # The drawer, the page chrome and the overlay layer — area decisions

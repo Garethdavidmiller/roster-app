@@ -61,7 +61,7 @@ const { initGuideSearch } = await import(R + 'nav-guide-search.js');
 test('fold Reference with a query, close and reopen the drawer', () => {
     initNavPanel({ currentPage: 'admin', memberName: 'A. Test', onSignOut() {} });
     const toggle = document.getElementById('navGuidesToggle');
-    toggle.setAttribute('aria-expanded', 'true');      // as _inject renders it
+    toggle.setAttribute('aria-expanded', 'true');      // as injectNavPanel renders it
     const input = document.getElementById('navGuideSearchInput');
     const list = document.getElementById('navGuidesList');
     const panel = document.getElementById('navPanel');

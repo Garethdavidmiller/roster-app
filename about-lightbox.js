@@ -87,8 +87,8 @@ export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName,
         // only the reporter knows, so it is a line for them to fill, with where to find it, above the
         // auto-filled block (an iPad that reports itself as a Mac is caught by its touch points).
         //
-        // FIVE MORE THE ADMIN CANNOT ASK FOR AFTERWARDS (v28.78): which ADDRESS (about half of staff still use
-        // the GitHub Pages mirror, which serves no headers and so fails differently), which DESIGN, whether the
+        // FIVE MORE THE ADMIN CANNOT ASK FOR AFTERWARDS (v28.78): which ADDRESS (the main one, or the closed GitHub
+        // Pages mirror's one way through — it serves no headers, so it fails differently), which DESIGN, whether the
         // phone thought it was ONLINE, the SCREEN in CSS pixels (most layout faults depend on it), and the last
         // error this page caught — the line that matches the email to its Error Log entry (last-error.js).
         // The design is always Satin since the shared layer moved to Satin only (docs/SATIN_ONLY_PLAN.md 2.10):

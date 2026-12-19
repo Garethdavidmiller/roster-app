@@ -161,7 +161,7 @@ describe('visiblePills — the one filter', () => {
     });
 });
 
-test('the Links Selector\'s switch: admin alone now, and once open exactly the New CEA Link page\'s audience', () => {
+test('the Links Selector\'s switch: closed, the admin alone; open, exactly the New CEA Link page\'s audience', () => {
     // The policy is fixed when auth-policy.js loads, so the OPEN state is asked of `selectorRoles` — the function the policy
     // itself is built from — rather than by flipping CONFIG under a module that has already read it.
     assert.deepEqual(PAGE_POLICIES.selector.role, selectorRoles(CONFIG.LINKS_SELECTOR_OPEN === true), 'the policy is not selectorRoles');
