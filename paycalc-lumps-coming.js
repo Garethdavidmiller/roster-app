@@ -13,10 +13,15 @@
  *
  * THE RULES, each one a test in paycalc-lumps-coming.test.mjs:
  *  - BEFORE ONLY (owner, 19 Dec 2026: "Before only, clearly marked"). A row shows on the `COMING_BEFORE` payslips
- *    BEFORE the one that carries its lump, and nowhere else: never on the carrier itself (its green note is that
- *    payslip's surface) and never after it (once paid, nothing). The owner, seeing Release 4's wider windows live, asked
- *    "Why is the holiday back pay amount on months it does not apply to?" — a row on a payslip that does not carry the
- *    money read as part of that payslip. One rule for both rows: carrier − COMING_BEFORE ≤ p ≤ carrier − 1.
+ *    BEFORE the one that carries its lump, and nowhere else: never after it, and never once the carrier's payday has
+ *    passed — "once paid, nothing", so an earlier payslip looked back at shows none either. The owner, seeing Release
+ *    4's wider windows live, asked "Why is the holiday back pay amount on months it does not apply to?" — a row on a
+ *    payslip that does not carry the money read as part of that payslip. One rule for both rows:
+ *    carrier − COMING_BEFORE ≤ p ≤ carrier − 1, and the carrier's payday still to come.
+ *  - THE ONE EXCEPTION, ON THE CARRIER: the premium with NO known figure. Its green note needs a figure, so without
+ *    this the member who most needs the signpost would see nothing on the one payslip that pays it. The row then
+ *    reads "On this payslip · not estimated yet" — never a £ on the carrier (the green note is where a figure goes).
+ *    Back pay has no such case: its row needs a figure, and a figure on the carrier is its green note's.
  *  - CLEARLY NOT PART OF THIS ESTIMATE. The rows stand under one quiet label, "Coming up — not in this estimate", which
  *    names their group for a screen reader too (`comingRowsHtml`); their £ is in the quiet line's ink, never the
  *    result's figure ink.
@@ -54,9 +59,10 @@ export const COMING_BEFORE = 2;
  *  above them (owner, 19 Dec 2026: "clearly marked"). */
 export const COMING_LABEL = 'Coming up — not in this estimate';
 
-/** Whether payslip `p` is in the window before the payslip that carries a lump.
- *  @param {Payslip} p @param {Payslip} carrier @returns {boolean} */
-const _justBefore = (p, carrier) => p.num >= carrier.num - COMING_BEFORE && p.num <= carrier.num - 1;
+/** Whether payslip `p` is in the window before the payslip that carries a lump, while that payday is still to come.
+ *  @param {Payslip} p @param {Payslip} carrier @param {Date} now @returns {boolean} */
+const _justBefore = (p, carrier, now) => carrier.payday > now
+  && p.num >= carrier.num - COMING_BEFORE && p.num <= carrier.num - 1;
 
 /** @typedef {{ num: number, payday: Date }} Payslip */
 /** @typedef {{ label: string, first: number, last: number }} Year */
@@ -91,11 +97,16 @@ export function lumpsComing({ p, now, hpp, bp, greenNote }) {
 function _premiumRow(p, now, hpp, noteShown) {
   if (!hpp || noteShown) return null;
   if (!hpp.visible || hpp.still === 'none') return null;                       // a joiner's year, or one they cannot see
-  if (!hpp.carrier || !_justBefore(p, hpp.carrier)) return null;
+  if (!hpp.carrier) return null;
   const tile = hpp.figure ? hppTileReading(hpp.figure, true) : null;          // the lead block's tile, as painted
   if (tile && !tile.ok) return null;                                           // which figure wins is not known
-  return { kind: 'hpp', icon: '🏖️', title: `Holiday Pay Premium for ${hpp.ty.label}`,
-    line: `${_where(hpp.carrier, now)} · ${_premiumFigure(tile)}` };
+  const title = `Holiday Pay Premium for ${hpp.ty.label}`;
+  // The carrier itself, only with no known figure and its payday still to come: the signpost, never a £.
+  if (p.num === hpp.carrier.num && hpp.carrier.payday > now && !tile?.known) {
+    return { kind: 'hpp', icon: '🏖️', title, line: 'On this payslip · not estimated yet' };
+  }
+  if (!_justBefore(p, hpp.carrier, now)) return null;
+  return { kind: 'hpp', icon: '🏖️', title, line: `${_where(hpp.carrier)} · ${_premiumFigure(tile)}` };
 }
 
 /** The premium's figure in words — the £ the card's tile headlines, with the words the card puts beside it; never
@@ -118,17 +129,14 @@ function _backPayRow(p, now, bp, noteShown) {
   if (!(bp.amount > 0) || !bp.paidIn || bp.paidIn.num !== bp.pNum) return null;
   const first = pNumAt(bp.awardTy.first), last = pNumAt(bp.awardTy.last);
   if (bp.pNum < first || bp.pNum > last) return null;                          // the lump is the award year's own
-  if (p.num < first || !_justBefore(p, bp.paidIn)) return null;               // before April is another award's
+  if (p.num < first || !_justBefore(p, bp.paidIn, now)) return null;               // before April is another award's
   return { kind: 'bp', icon: '📈', title: `Pay Rise Back Pay for ${bp.awardTy.label}`,
-    line: `${_where(bp.paidIn, now)} · ${bp.fromPayslip ? `${fmt(bp.amount)}, from your payslip` : `roughly ${fmt(bp.amount)}`}` };
+    line: `${_where(bp.paidIn)} · ${bp.fromPayslip ? `${fmt(bp.amount)}, from your payslip` : `roughly ${fmt(bp.amount)}`}` };
 }
 
-/** Which payslip carries the lump — always a later one than the payslip on screen; in the past tense once its payday
- *  has passed (an earlier payslip looked back at). @param {Payslip} carrier @param {Date} now */
-function _where(carrier, now) {
-  const on = `your ${fdLong(carrier.payday)} payslip`;
-  return carrier.payday <= now ? `Paid on ${on}` : `On ${on}`;
-}
+/** Which payslip carries the lump — always a later one than the payslip on screen, its payday still to come.
+ *  @param {Payslip} carrier */
+const _where = (carrier) => `On your ${fdLong(carrier.payday)} payslip`;
 
 /**
  * The rows' markup: a group named by its label, "Coming up — not in this estimate" (`COMING_LABEL`), the label first,

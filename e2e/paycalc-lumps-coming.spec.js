@@ -11,7 +11,8 @@
  * 2025/26 is p37–p49, 2026/27 p50–p62 (23 Oct 2026 is p57, 20 Nov p58, 18 Dec p59, 15 Jan 2027 p60).
  *
  * THE WINDOW (owner, 19 Dec 2026: "Before only, clearly marked"): a row shows on the two payslips BEFORE the one that
- * carries its lump, under "Coming up — not in this estimate" — never on that payslip, never after it.
+ * carries its lump, under "Coming up — not in this estimate", while that payday is still to come — never after it,
+ * never once it is paid. The one exception: the premium's own payslip with no known figure, a row with no £.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, seedSession } from './helpers.js';
@@ -96,7 +97,7 @@ test('coming up (C1): on 19 Dec a member with NOTHING stored is told which premi
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
-test('coming up, clearly marked: on 18 Dec the row stands under “Coming up — not in this estimate”, which names its group — and the January payslip and the one after carry none', async ({ page }) => {
+test('coming up, clearly marked: on 18 Dec the row stands under “Coming up — not in this estimate”, which names its group — on the January payslip with no figure it has no £, and the one after carries none', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await open(page, CEA, '2026-12-19T09:00:00Z', {}, '2026-12-18');
     // One payslip before the premium's: the label, then the row, in one group the label names.
@@ -126,12 +127,14 @@ test('coming up, clearly marked: on 18 Dec the row stands under “Coming up —
     expect(ink.line, 'not the take-home figure’s ink').not.toBe(ink.net);
     expect(ink.edge, 'a hairline sets the group apart').toBe('solid');
 
-    // The January payslip itself carries the premium: no row, and no label, even with its green note hidden for want
-    // of a figure — the money is not "coming" there, and on screen it read as part of that payslip.
+    // The January payslip itself carries the premium. With no figure its green note is hidden, so the one exception
+    // signposts it there — under the same label, and never with a £ (a figure on this payslip is the note's).
     await goTo(page, '2027-01-15');
     await expect(page.locator('#hppActiveBanner')).toBeHidden();
-    await expect(premiumRow(page)).toHaveCount(0);
-    await expect(page.locator('#lumpsComing .coming-label')).toHaveCount(0);
+    await expect(group(page).locator('.coming-row')).toHaveCount(1);
+    await expect(premiumRow(page).locator('.coming-title')).toHaveText('Holiday Pay Premium for 2025/26');
+    await expect(premiumRow(page).locator('.coming-line')).toHaveText('On this payslip · not estimated yet');
+    await expect(page.locator('#lumpsComing'), 'never a £ on the carrier').not.toContainText('£');
     // The payslip after it: nothing.
     await goTo(page, '2027-02-12');
     await expect(rows(page)).toHaveCount(0);
@@ -239,6 +242,24 @@ test('cross-links (review of Release 4): on 18 Dec, "For the premium" is 2026/27
     await expect(page.locator('#hppNextToggle'), 'focus lands on 2026/27’s block').toBeFocused();
     await expect(page.locator('#hppNextBody')).toBeVisible();
     await expect(page.locator('#hppNextLabel')).toContainText('2026/27');
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+// "Once paid, nothing" (owner, 19 Dec 2026): the payslip before a lump's, looked back at after its payday, says nothing
+// of it — the premium (from 20 Jan 2027) and back pay (from 1 Sep 2026).
+test('coming up, once paid: the payslip before the lump’s, opened after its payday, has no row', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await open(page, CEA, '2026-09-01T09:00:00Z', payslips(50, 54), '2026-07-31');
+    await expect(page.locator('#backPayTotalAmt'), 'premise: the card still has the lump').toHaveText(/^£\d/);
+    await expect(rows(page).filter({ hasText: 'Pay Rise Back Pay' }), '28 Aug is paid: nothing').toHaveCount(0);
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+test('coming up, once paid: 18 Dec opened after 15 Jan’s payday names no premium', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await open(page, CEA, '2027-01-20T09:00:00Z', payslips(37, 49), '2026-12-18');
+    await expect(page.locator('#netDisplay')).not.toHaveText('£–');
+    await expect(premiumRow(page), '15 Jan is paid: nothing').toHaveCount(0);
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
