@@ -1,6 +1,6 @@
 # Operations Reference — Marylebone Roster
 
-*Last updated: December 2026 — v29.80 · Updated every 0.10 version*
+*Last updated: December 2026 — v29.90 · Updated every 0.10 version*
 
 How the app is run day to day: the steps and facts an operator or an editor needs. Referenced from
 `CLAUDE.md`. What changed at which version is in git, not here.
@@ -1097,7 +1097,7 @@ The Overtime Availability page was archived on 4 December 2026: the page, its en
 are gone, and its design record and the way back are `docs/archive/OVERTIME_AVAILABILITY.md`. Its
 scheduled retention purge was removed too, at v29.75 (owner, 19 Dec 2026), and everything the beta stored in
 `overtimeWindows`, with the retired `analytics/origins` counters, was deleted that day by the owner through a
-one-off admin card on Operations (v29.78). The card and its two temporary rules went at v29.89: no client may
+one-off admin card on Operations (v29.78). The card and its two temporary rules went at v29.90: no client may
 read or write either now.
 
 ---
