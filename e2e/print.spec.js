@@ -967,9 +967,12 @@ test('printing one country prints one country @print', async ({ page, browserNam
     expect(await page.locator('.page-header').isVisible(), 'the banner says which guide it came from').toBe(true);
     expect(await page.locator('#country-fr .btn-print-country').isVisible(),
         'the button must not print on the sheet it produced').toBe(false);
-    await page.emulateMedia({ media: null });
-
+    // Counted BEFORE screen media comes back. Paper's layout is shorter and clamps the page's scroll; back on screen
+    // that clamped position arrives as a scroll, which the guide rightly reads as the reader returning from a finished
+    // print (fip-guide.js → onReaderBack) and puts the whole guide back. Counted after it, the sheet was the book
+    // (CI, 19 Dec 2026; 1 in 40 locally under load).
     expect(await sheets(), 'one country should be one sheet, not the book').toBeLessThan(3);
+    await page.emulateMedia({ media: null });
 
     // AND IT MUST COME BACK. The state is a class plus a body attribute, so a print that is
     // cancelled — or an engine that never fires `afterprint`, which is the one most of this station
