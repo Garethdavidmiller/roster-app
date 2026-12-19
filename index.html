@@ -1076,6 +1076,10 @@
                  empty row that still draws is invisible to every other kind of check. -->
             <div class="day-detail-actions" id="dayDetailActions">
                 <a class="day-detail-leave-btn" id="dayDetailLeaveBtn" href="admin.html#alBookedBox" hidden><span class="sp-tile" aria-hidden="true">🏖️</span>Leave dates</a>
+                <!-- ABSENT DAYS ONLY (owner, 19 Dec 2026): the leave button's twin, to Admin's Recorded Absence dates
+                     list for the year of the day tapped. The same gate — the reader's OWN calendar only, which
+                     matters more here: an absence is nobody else's business. 🪑, never 🤒, and no word of a reason. -->
+                <a class="day-detail-absence-btn" id="dayDetailAbsenceBtn" href="admin.html#sickBookedBox" hidden><span class="sp-tile" aria-hidden="true">🪑</span>Absence dates</a>
                 <button type="button" class="day-detail-pay-btn" id="dayDetailPayBtn" hidden><span class="sp-tile" aria-hidden="true">💷</span>Pay estimate</button>
                 <!-- WHO'S ON WITH ME (owner, 27 Nov 2026) — only on a day worked WITH times
                      (`data-detail-worked-times`, the renderer's call). It opens Team Week View on this

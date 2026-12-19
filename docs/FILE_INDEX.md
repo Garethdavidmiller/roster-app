@@ -1177,7 +1177,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-confirm-bar.js` — `createConfirmBar`
 - `admin-day-change.js` — `shownValue` · `nowShows` · `stagedDayChanges` · `previewChanges` · `stagedCountWords` · `gridPreviewHtml`
 - `admin-day-pills.js` — `restrictDayPills`
-- `admin-deep-link.js` — `NESTED_DEEP_LINKS` · `resolveDeepLink` · `createDeepLinkLanding`
+- `admin-deep-link.js` — `NESTED_DEEP_LINKS` · `resolveDeepLink` · `CARD_SCROLL_IN_FLIGHT_MS` · `createDeepLinkLanding`
 - `admin-feedback.js` — `createFeedback`
 - `admin-leave-year-save.js` — `setLeaveYear`
 - `admin-leave-year.js` — `leftWords` · `leaveYearPanelHtml` · `initLeaveYearPanel`

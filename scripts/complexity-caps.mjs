@@ -43,7 +43,7 @@ export const CAPS = {
     'al-leave-log.js':                   57,
     'al-leave-plan.js':                  44,
     'al-leave-save.js':                  36,
-    'calendar-al-lightbox.js':           88,
+    'calendar-al-lightbox.js':           86,
     'calendar-keyboard.js':              34,
     'calendar-member.js':                39,
     'calendar-renderer.js':              74,

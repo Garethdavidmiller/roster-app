@@ -26,7 +26,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { resolveDeepLink, NESTED_DEEP_LINKS, createDeepLinkLanding } from '../admin-deep-link.js';
+import { resolveDeepLink, NESTED_DEEP_LINKS, createDeepLinkLanding, CARD_SCROLL_IN_FLIGHT_MS } from '../admin-deep-link.js';
 
 /**
  * The smallest document that can answer the two questions this module asks of one: find an element
@@ -98,6 +98,31 @@ describe('opening too little — the link that appears to do nothing', () => {
         assert.equal(plan.scrollTo, doc.getElementById('book-annual-leave'),
             'the box carries `hidden` until an async render un-hides it — scrolling to it now ' +
             'aims at a zero-height element, and the card is on the page from the start');
+    });
+});
+
+// THE CALENDAR'S "Absence dates" (owner, 19 Dec 2026): the same journey as "Leave dates", into the Absence card's
+// Recorded Absence dates list. Without its NESTED_DEEP_LINKS entry the link opened the card and left the list folded.
+describe('the absence list — the leave link\'s twin', () => {
+    const SICK_BODY = { name: 'sickBody' };
+    const SICK_CHEV = { name: 'sickChevron' };
+    const ADMIN_SICK = () => fakeDoc({
+        'record-sick-days': { isCard: true, body: SICK_BODY, chevron: SICK_CHEV },
+        sickBookedBox:      { card: 'record-sick-days' },
+        sickBookedBody:     {},
+        sickBookedChevron:  {},
+    });
+
+    test('opens the Absence card AND the list\'s own fold, lands on the card, then settles on the list', () => {
+        const doc = ADMIN_SICK();
+        const plan = resolveDeepLink('#sickBookedBox', doc);
+        assert.ok(plan, 'the list is on the page; this must resolve');
+        assert.deepEqual(plan.folds, [
+            { body: SICK_BODY, chevron: SICK_CHEV },
+            { body: doc.getElementById('sickBookedBody'), chevron: doc.getElementById('sickBookedChevron') },
+        ], 'two folds: the Absence card, then the Recorded Absence dates list');
+        assert.equal(plan.scrollTo, doc.getElementById('record-sick-days'));
+        assert.equal(plan.settleOn, 'sickBookedBox', 'no second scroll: the list is left below the fold');
     });
 });
 
@@ -258,6 +283,47 @@ describe('landing on the box — the scroll, and the one that has to be cancelle
         landing.settle('alBookedBox');
         f.flush();
         assert.deepEqual(f.log, [], 'the box appearing later yanked the page');
+    });
+
+    // A box that renders a frame or two after the card's smooth scroll was issued (the Absence list, read at once): Chrome
+    // does not cancel a smooth scroll it has accepted but not yet started with a scroll to where the page already is,
+    // and the page stayed where it began. Measured in e2e/calendar-day-detail.spec.js; this pins the choice.
+    test('a box that appears while the card\'s scroll may still be moving is landed on INSTANTLY, and later smoothly', () => {
+        for (const [gap, want] of [[50, 'into:sickBookedBox:start:undefined'], [CARD_SCROLL_IN_FLIGHT_MS + 1, 'into:sickBookedBox:start:smooth']]) {
+            const f = fakeWin(['sickBookedBox']);
+            let t = 0;
+            /** @type {any} */ (f.win).performance = { now: () => t };
+            const landing = createDeepLinkLanding(/** @type {any} */ (f.win));
+            landing.arrive({ scrollTo: /** @type {any} */ (f.els.sickBookedBox), settleOn: 'sickBookedBox' });
+            f.flush();
+            t += Number(gap);
+            landing.settle('sickBookedBox');
+            f.flush();
+            assert.deepEqual(f.log.slice(2), ['win:0,40', want], `${gap}ms after the card's scroll`);
+        }
+    });
+
+    // The two lists render one after the other on every refresh: the LEAVE list, empty for a member with no leave,
+    // must not cancel a landing that waits for the ABSENCE list, which has not drawn yet — nor the other way round.
+    test('a list\'s own drop leaves a landing on the OTHER list waiting', () => {
+        const f = fakeWin(['sickBookedBox']);
+        const landing = createDeepLinkLanding(/** @type {any} */ (f.win));
+        landing.arrive({ scrollTo: /** @type {any} */ (f.els.sickBookedBox), settleOn: 'sickBookedBox' });
+        f.flush();
+        f.log.length = 0;
+        landing.drop('alBookedBox');            // the leave list rendered empty first
+        landing.settle('sickBookedBox');        // …then the absence list drew
+        f.flush();
+        assert.deepEqual(f.log, ['win:0,40', 'into:sickBookedBox:start:smooth'],
+            'the leave list\'s empty render cancelled the landing on the absence list');
+        // …and its OWN drop still gives the wait up.
+        landing.arrive({ scrollTo: /** @type {any} */ (f.els.sickBookedBox), settleOn: 'sickBookedBox' });
+        f.flush();
+        f.log.length = 0;
+        landing.drop('sickBookedBox');
+        landing.settle('sickBookedBox');
+        f.flush();
+        assert.deepEqual(f.log, [], 'a list that stayed hidden kept its landing alive');
     });
 
     test('settle on a box that has since left the DOM is silent, not a throw', () => {

@@ -776,9 +776,10 @@
     body.satinday .ddm-chip { background: var(--surface-sunken); outline: 0; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-weight: 700; line-height: 18px; padding-block: 0; }
     body.satinday .ddm-chip.sp-now { background: color-mix(in oklab, var(--accent-gold) 10%, white); box-shadow: inset 0 0 0 1.5px var(--accent-gold); color: var(--gold-text); }
     body.satinday .day-detail-actions { gap: 8px; }
-    body.satinday .day-detail-pay-btn, body.satinday .day-detail-leave-btn, body.satinday .day-detail-team-btn { --ddb: var(--primary-blue); --ddb-hover: var(--primary-blue-dark); --t: var(--blue-sky); justify-content: flex-start; gap: 10px; padding: 0 12px 0 6px; color: white; font-size: var(--type-body); font-weight: 600; border-radius: var(--radius-button); }
+    body.satinday .day-detail-pay-btn, body.satinday .day-detail-leave-btn, body.satinday .day-detail-absence-btn, body.satinday .day-detail-team-btn { --ddb: var(--primary-blue); --ddb-hover: var(--primary-blue-dark); --t: var(--blue-sky); justify-content: flex-start; gap: 10px; padding: 0 12px 0 6px; color: white; font-size: var(--type-body); font-weight: 600; border-radius: var(--radius-button); }
     body.satinday .day-detail-pay-btn { --t: var(--green); }
     body.satinday .day-detail-leave-btn { --t: var(--al); }
+    body.satinday .day-detail-absence-btn { --t: var(--absence); }
     body.satinday .day-detail-actions .sp-tile, body.satinday .day-detail-team-btn > span[aria-hidden="true"]:first-child { display: grid; place-items: center; flex: none; background: color-mix(in oklab, var(--t) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 46%, white); }
     body.satinday .day-detail-actions > *:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     body.satinday .calendar-day.dd-open-day { outline: var(--focus-outline); outline-offset: 2px; }
@@ -824,7 +825,7 @@
     @media (max-width: 359px) { @container dd-shift (max-width: 8.6em) { body.satinday .dds-time { font-size: 1em !important; } } }
     body.satinday .day-detail-shift:not(:has(.dds-time:not([hidden]))) .dds-words { font-size: 20px; }
     body.satinday .day-detail-actions { margin-top: 2px; }
-    body.satinday .day-detail-pay-btn, body.satinday .day-detail-leave-btn, body.satinday .day-detail-team-btn { min-height: 44px; }
+    body.satinday .day-detail-pay-btn, body.satinday .day-detail-leave-btn, body.satinday .day-detail-absence-btn, body.satinday .day-detail-team-btn { min-height: 44px; }
     body.satinday .day-detail-actions .sp-tile, body.satinday .day-detail-team-btn > span[aria-hidden="true"]:first-child { width: 32px; height: 32px; font-size: var(--type-medium); }
     body.satinday .day-detail-change, body.satinday .day-detail-asrostered, body.satinday .day-detail-markers { border-top: 0; padding-top: 0; }
     body.satinday #dayDetailContent > .day-detail-asrostered:not([hidden]), body.satinday #dayDetailContent > .day-detail-asrostered:not([hidden]) ~ .day-detail-markers { width: auto; }
@@ -844,7 +845,7 @@
     body.satinday #dayDetailClose { z-index: 2; }
     body.satinday #dayDetailClose:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: 50%; }
     body.satinday #dayDetailContent { --sheet-pad-x: 20px; padding-inline: 20px; }
-    body.satinday .day-detail-actions > .day-detail-pay-btn, body.satinday .day-detail-actions > .day-detail-leave-btn, body.satinday .day-detail-actions > .day-detail-team-btn { flex: 1 1 100%; }
+    body.satinday .day-detail-actions > .day-detail-pay-btn, body.satinday .day-detail-actions > .day-detail-leave-btn, body.satinday .day-detail-actions > .day-detail-absence-btn, body.satinday .day-detail-actions > .day-detail-team-btn { flex: 1 1 100%; }
     /* ── was design/satin/index/leave.css ── */
     body.satinal #alLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
     body.satinal #alLightboxContent { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 8px; align-items: center; text-align: left; }
@@ -968,7 +969,7 @@
     body.satinteam .team-table tbody td.tv-today-col::before, body.satinteam .team-table tbody td.tv-today-col::after { forced-color-adjust: none; background: Highlight; }
     body.satinday #dayDetailContent, body.satinal #alLightboxContent, body.satinpage #monthJumpCard { border: 1px solid CanvasText; }
     body.satinday .day-detail-shift { border: 1px solid CanvasText; }
-    body.satinday .day-detail-pay-btn, body.satinday .day-detail-leave-btn, body.satinday .day-detail-team-btn { border: 1px solid ButtonText; }
+    body.satinday .day-detail-pay-btn, body.satinday .day-detail-leave-btn, body.satinday .day-detail-absence-btn, body.satinday .day-detail-team-btn { border: 1px solid ButtonText; }
     body.satinpage .calendar-day.other-month { forced-color-adjust: none; border-color: transparent; }
     body.satinpage .calendar-day.other-month .day-number { color: GrayText; }
 }

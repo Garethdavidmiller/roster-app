@@ -56,6 +56,8 @@
  */
 export const NESTED_DEEP_LINKS = {
     alBookedBox: { body: 'alBookedBody', chevron: 'alBookedChevron' },
+    // The Calendar's "Absence dates" (owner, 19 Dec 2026): the Absence card's own Recorded Absence dates list.
+    sickBookedBox: { body: 'sickBookedBody', chevron: 'sickBookedChevron' },
 };
 
 /**
@@ -92,6 +94,10 @@ export function resolveDeepLink(hash, doc) {
     return { folds, scrollTo: nested ? card : target, settleOn: nested ? target.id : null };
 }
 
+/** How long a smooth scroll may still be moving (or not yet started) after it is issued — longer than a browser's
+ *  own smooth scroll of a page's height. Inside it, the box's scroll jumps rather than glides (`createDeepLinkLanding`). */
+export const CARD_SCROLL_IN_FLIGHT_MS = 1000;
+
 /**
  * The SCROLLING half of a deep-link arrival, and the one-shot state behind it.
  *
@@ -100,7 +106,7 @@ export function resolveDeepLink(hash, doc) {
  *
  * @param {Window} win
  * @returns {{ arrive(resolved: {scrollTo: Element, settleOn: string|null}): void,
- *             settle(boxId: string): void, drop(): void }}
+ *             settle(boxId: string): void, drop(boxId?: string): void }}
  */
 export function createDeepLinkLanding(win) {
     /** The nested target still waiting to be scrolled to, or null. @type {string|null} */
@@ -114,10 +120,22 @@ export function createDeepLinkLanding(win) {
     // `scrollTo({ behavior: 'instant' })` needs a value added to the enum only in 2023 — an engine that does
     // not know it throws a TypeError inside a rAF, where nothing reports it and the second scroll silently
     // stops happening.
-    const scrollTo = (/** @type {Element} */ el) => {
+    //
+    // …AND THAT ABORT IS NOT ENOUGH WHEN THE BOX ARRIVES A FRAME OR TWO AFTER THE CARD SCROLL (19 Dec 2026, found with
+    // the Absence list, whose records render the moment they are read): a smooth scroll Chrome has accepted but not yet
+    // started moving is not cancelled by a scroll to where the page already is, and the two together left the page
+    // where it began, the list 900px below the fold. So the box's scroll is INSTANT while the card's may still be in
+    // flight — an instant scroll to somewhere else cancels any animation, in every engine — and smooth after it, as
+    // before. No `performance` (a test's window) is the old answer, smooth.
+    /** When the last smooth scroll was issued. */
+    let smoothAt = Number.NEGATIVE_INFINITY;
+    const now = () => (typeof win.performance?.now === 'function' ? win.performance.now() : Number.NaN);
+    const scrollTo = (/** @type {Element} */ el, /** @type {boolean} */ settling = false) => {
         win.requestAnimationFrame(() => win.requestAnimationFrame(() => {
             win.scrollTo(win.scrollX, win.scrollY);
+            if (settling && now() - smoothAt < CARD_SCROLL_IN_FLIGHT_MS) { el.scrollIntoView({ block: 'start' }); return; }
             el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            smoothAt = now();
         }));
     };
 
@@ -136,7 +154,7 @@ export function createDeepLinkLanding(win) {
             if (pending !== boxId) return;
             pending = null;
             const el = win.document.getElementById(boxId);
-            if (el) scrollTo(el);
+            if (el) scrollTo(el, true);
         },
 
         /**
@@ -145,7 +163,12 @@ export function createDeepLinkLanding(win) {
          * the first member change. Without it the wait outlived the arrival, and the next booking that showed the box
          * — minutes later, perhaps for somebody else — scrolled the page to it: the yank `settle` exists to prevent
          * (shell audit B4, 16 Dec 2026).
+         *
+         * NAMED, from a list's own render: the AL and Absence lists render one after the other on every refresh, so a
+         * bare drop from the leave list — empty for a member with no leave — cancelled a landing on the ABSENCE list
+         * before that list had drawn. With a box id it drops only a wait for that box; bare (a member change), all.
+         * @param {string} [boxId]
          */
-        drop() { pending = null; },
+        drop(boxId) { if (boxId === undefined || pending === boxId) pending = null; },
     };
 }

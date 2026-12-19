@@ -209,6 +209,17 @@ export async function withLinksDesigners(page, names) {
 }
 
 /**
+ * Give one test its own managers (CONFIG.MANAGER_NAMES), so a manager's view can be tested from an INVENTED member's
+ * seat rather than a real manager's name. Call BEFORE page.goto(); a pattern that stops matching is refused by the route.
+ * @param {import('@playwright/test').Page} page
+ * @param {string[]} names
+ */
+export async function withManagers(page, names) {
+    _setConfigOverride(page, 'MANAGER_NAMES',
+        /MANAGER_NAMES:\s*\[[^\]]*\]/, `MANAGER_NAMES: ${JSON.stringify(names)}`);
+}
+
+/**
  * Show one test the Link Designer as staff see it: PAUSED (CONFIG.LINK_DESIGNER_ENABLED, owner, 27 Nov 2026). The suite
  * switches it ON by default (the roster-data.js route, above), so the real page stays tested; this puts it back as it
  * ships. Call BEFORE page.goto().
