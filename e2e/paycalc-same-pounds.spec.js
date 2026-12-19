@@ -190,6 +190,17 @@ const CASES = [
     { id: 'premium-9-to-15-jan-fortnight', member: 'cea', clock: '2027-01-12T09:00:00Z',
       seed: { ...Y2526, ...Y2627(59), hpp_inc_2025_26: '1' },
       visits: [{ name: 'jan-2027', payday: '2027-01-15' }] },
+    // CALL 11'S LEDGER (the plan's §11 and Appendix B, 0a): a 2025/26 figure STORED by an older visit that differs
+    // from what that year's own payslips and choice give today — once from the hours, once from the rough route —
+    // seen on the January payslip that adds it, the estimate ticked. Recorded first on the code before Release 1, so
+    // the re-record that Release 1 makes shows each January £ before and after, side by side.
+    { id: 'premium-call-11-stale-hours-figure', member: 'cea', clock: '2027-01-12T09:00:00Z',
+      seed: { ...Y2526, ...Y2627(59), hpp_est_2025_26: '300.00', hpp_inc_2025_26: '1' },
+      visits: [{ name: 'jan-2027', payday: '2027-01-15' }] },
+    { id: 'premium-call-11-stale-rough-figure', member: 'cea', clock: '2027-01-12T09:00:00Z',
+      seed: { ...Y2526, ...Y2627(59), hpp_mode_2025_26: JSON.stringify({ mode: 'ytd', exact: '' }), hpp_est_2025_26: '250.00',
+              hpp_inc_2025_26: '1', ...ytd('2025/26', '49', '43000', '6084.20') },
+      visits: [{ name: 'jan-2027', payday: '2027-01-15' }] },
     // Confirmed, seen from the 12 Feb payslip after it.
     { id: 'premium-confirmed-seen-12-feb', member: 'cea', clock: '2027-02-15T09:00:00Z',
       seed: { ...Y2526, ...Y2627(60), hpp_actual_2025_26: '1500.00', hpp_inc_2025_26: '1' },
