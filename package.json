@@ -40,7 +40,7 @@
     "@playwright/test": "1.65.2",
     "@types/node": "26.6.12",
     "eslint": "^10.17.0",
-    "firebase": "13.4.0",
+    "firebase": "13.5.1",
     "firebase-tools": "^15.40.0",
     "globals": "^17.15.0",
     "http-server": "^14.1.1",
