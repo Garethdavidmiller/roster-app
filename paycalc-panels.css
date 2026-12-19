@@ -1,5 +1,5 @@
 /* Marylebone Roster — paycalc-panels.css, part 5 of the 6 files paycalc.css is served as:
-   the decimal hours converter, the collapsible cards, the tax-year tabs, the deduction ticks, the take-home bar, the guide link, the roster suggestion card and the disabled field.
+   the decimal hours converter, the collapsible cards, the tax-year tabs, the deduction ticks, the take-home bar, the guide link, the roster suggestion card, the disabled field and the result card's "Coming up" rows.
    paycalc.css's header names all 6 and says why their order is the cascade. */
 
   /* ── DECIMAL HOURS CONVERTER ── */
@@ -331,3 +331,26 @@
   .hhmm-field input.roster-suggested:not(:focus-visible) {
     background-color: var(--roster-suggested-bg); border-color: var(--accent-gold);
   }
+
+/* ── "COMING UP" — the result card's green-note slot (evolution plan, Release 4; call 6) ─────────────────────────────
+   A row per lump whose green note is hidden: the `.sum-row` recipe as a whole-row button, its title, a quieter line
+   under it (which payslip, and what is known of the figure) and a trailing ›, at a 44px reach. Through the slot's id,
+   so it outranks the ledger's own `.sum-row` rules, which paycalc-fields.css (later in the cascade) sets. The words
+   wrap at the one reading rhythm, 1.4. Empty, the slot takes no room. On paper it is hidden (paycalc-layouts.css):
+   it opens a card, and the cards do not print. */
+@media screen {
+  #lumpsComing:empty { display: none; }
+  #lumpsComing { margin: 8px 0 0; }
+  #lumpsComing .coming-row { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 44px; margin: 0; padding: 10px 0; border: 0; border-top: 1px solid var(--border-light); border-radius: 0; background: none; color: var(--text-dark); font: inherit; font-size: var(--type-body); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #lumpsComing .coming-ico { flex: none; align-self: flex-start; width: 22px; line-height: 1.4; text-align: center; }   /* level with the title */
+  #lumpsComing .coming-row .lbl { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; color: var(--text-dark); line-height: 1.4; text-wrap: pretty; }
+  #lumpsComing .coming-title { font-weight: 600; }
+  #lumpsComing .coming-line { color: var(--text-mid); font-size: var(--type-label); font-variant-numeric: tabular-nums; }
+  #lumpsComing .coming-go { flex: none; color: var(--primary-blue); font-size: var(--type-xl); line-height: 1; }
+  #lumpsComing .coming-row:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-xs); }
+  /* Where a row lands: the card's part 1, focused so a screen reader starts where the eye does (never a Tab stop). */
+  :is(#hppWhen, #bpAwardScope):focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) {
+    #lumpsComing .coming-row:hover .coming-title { color: var(--primary-blue); }
+  }
+}

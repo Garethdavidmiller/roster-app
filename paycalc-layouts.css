@@ -151,7 +151,7 @@
       .no-special-row .h-sub, .no-special-row:not(:has(input:checked)),
       .privacy-note-standalone, .guide-footer-link,
       #rosterHintBar, .joiner-notice, #stickyTotal,
-      .banner-optin, .banner-link, .bp-banner-note,
+      .banner-optin, .banner-link, .bp-banner-note, #lumpsComing,
       #payBreakBar, #payBreakLegend { display: none !important; }
       .app-header {
         background: white !important;

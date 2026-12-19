@@ -150,6 +150,7 @@
   <link rel="modulepreload" href="./paycalc-inputs.js">
   <link rel="modulepreload" href="./paycalc-inventory.js">
   <link rel="modulepreload" href="./paycalc-lightboxes.js">
+  <link rel="modulepreload" href="./paycalc-lumps-coming.js">
   <link rel="modulepreload" href="./paycalc-migrations.js">
   <link rel="modulepreload" href="./paycalc-money-banner.js">
   <link rel="modulepreload" href="./paycalc-payslip-header.js">
@@ -798,9 +799,10 @@
            buildProvChips; EMPTY (and so invisible) on a normal payslip. -->
       <div class="prov-chips" id="provChips"></div>
       <!-- The Year to Date pointer (owner, 7 Nov 2026). calculate() shows it only where the latest
-           figures would sharpen THIS estimate, and writes it on every run; the rule is
-           `ytdUpdateFrom` in paycalc-periods.js. -->
-      <p class="net-ytd" id="netYtdNudge" hidden>For a closer tax figure, copy the Year&nbsp;to&nbsp;Date figures from your <span id="netYtdNudgeDate"></span> payslip. <button type="button" class="net-ytd-btn" id="netYtdNudgeBtn">Add them</button></p>
+           figures would change THIS estimate, and writes it on every run; the rule is
+           `ytdUpdateFrom` in paycalc-periods.js. On a payslip that carries a lump it first names the lump and
+           says why (call 7, paycalc-lumps-coming.js → ytdNudgeLump); when it shows is unchanged. -->
+      <p class="net-ytd" id="netYtdNudge" hidden><span id="netYtdNudgeLump"></span>For a closer tax figure, copy the Year&nbsp;to&nbsp;Date figures from your <span id="netYtdNudgeDate"></span> payslip. <button type="button" class="net-ytd-btn" id="netYtdNudgeBtn">Add them</button></p>
       <div class="net-hint" id="netHint">Your estimate updates automatically as you enter your hours</div>
     </div>
     <div id="payBreakBar" aria-hidden="true"></div>
@@ -818,6 +820,11 @@
       <button type="button" class="banner-link" id="hppBannerViewLink">Open Holiday Pay Premium</button>
       <div class="bp-banner-note" id="hppBannerNote"></div>
     </div>
+    <!-- "Coming up" (evolution plan, Release 4; call 6): in the green-note slot, a row for each lump whose green note
+         is hidden — the premium either side of its January payslip, back pay on its award year's payslips — that
+         opens the lump's card at its first part. Written by calculate() (paycalc-lumps-coming.js); empty, it takes
+         no room. -->
+    <div class="lumps-coming" id="lumpsComing"></div>
     <!-- Hidden by the CLASS, which is what paycalc-payslip-header.js toggles: with an inline display:none as well,
          nothing ever cleared it, and this warning could never show (18 Nov 2026). -->
     <div id="resultRateNotice" class="payslip-note hidden">
@@ -945,7 +952,8 @@
 
       <div class="ytd-premium-part" id="ytdPremiumPart" hidden>
         <div class="sec-hd">For the premium</div>
-        <p class="ytd-premium-note" id="ytdPremiumNote"></p>
+        <!-- The sentence is written by updateYtdNote; the link back to the premium card stays put beside it (§2's cross-links). -->
+        <p class="ytd-premium-line"><span class="ytd-premium-note" id="ytdPremiumNote"></span> <button type="button" class="bp-ytd-link" id="ytdPremiumLink">Holiday Pay Premium ›</button></p>
       </div>
 
       <!-- January-only HPP pointer (v18.49 moved the old always-on paragraph into the ? help;
@@ -976,7 +984,7 @@
            how much, make it closer, and when your payslip arrives — then the year after it behind a disclosure.
            Every figure is that year's own (paycalc-hpp.js → hppFigureFor); every year is named, never "this year's". -->
       <!-- 1 · When, and for what -->
-      <p class="note-box hpp-when" id="hppWhen" hidden></p>
+      <p class="note-box hpp-when" id="hppWhen" tabindex="-1" hidden></p>
       <!-- 2 · How much  and  3 · Make it closer — the lead year (the card's original ids) -->
       <div class="hpp-result" id="hppTile">
         <div class="hpp-label" id="hppLabel">Holiday Pay Premium</div>
@@ -1087,7 +1095,7 @@
       <!-- 1 · When, and for what: the STORY leads the card (v18.39) — which award, the payslip that pays it, the
            1 April it is backdated to, and that that payslip is NOT one of the backdated months — written live by
            calcBackPay (bpStoryHtml). The figure is part 2's alone. -->
-      <div class="bp-award-scope note-box" id="bpAwardScope"></div>
+      <div class="bp-award-scope note-box" id="bpAwardScope" tabindex="-1"></div>
 
       <div class="backpay-estimate-note" id="bpEstimateNote" style="display:none">ℹ️ This pay award has been accepted but isn’t confirmed on a payslip yet — treat the figures below as an estimate until it appears there.</div>
 

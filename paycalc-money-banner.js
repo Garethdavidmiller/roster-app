@@ -4,9 +4,12 @@
  *
  * Owns: what the back-pay and Holiday Pay Premium banners SAY, the three states each can be in, and their
  * controls — the opt-in ticks and the "view … card" links, with the HPP card's link to the back-pay card
- * (`wireBannerTicks`).
- * Does NOT own: the amounts (paycalc-backpay.js / paycalc-hpp.js), or whether the lump is added to the
- * estimate (`takeHomeInputs`, paycalc-calc.js — the rule the ticks below feed).
+ * (`wireBannerTicks`). And the green-note slot's other tenant, the "Coming up" rows (`paintComing`), with every
+ * way between the three cards that the evolution plan's §2 adds: a row to its card, the premium's rough source to
+ * the Year to Date box, and the Year to Date card's "For the premium" back to the premium card.
+ * Does NOT own: the amounts (paycalc-backpay.js / paycalc-hpp.js), whether the lump is added to the
+ * estimate (`takeHomeInputs`, paycalc-calc.js — the rule the ticks below feed), or which rows show and what they
+ * say (paycalc-lumps-coming.js).
  *
  * ── WHY ONE MODULE FOR TWO BANNERS ──────────────────────────────────────────────────────────────
  *
@@ -32,6 +35,7 @@ import { openCard } from './card-collapse.js';
 import { TAX_YEARS } from './paycalc-calc.js';
 import { hppIncKey } from './paycalc-migrations.js';
 import { paySet, payDel } from './paycalc-store.js';
+
 
 /**
  * The back-pay banner's words. `included` is the opt-in tick's own state, and it decides between the two
@@ -136,9 +140,69 @@ export function paintBanner({ rootId, textId, tickId, noteId, available, include
  *  @param {string} cardId @param {string} bodyId @param {string} toggleId */
 const viewCard = (cardId, bodyId, toggleId) => { openCard(cardId, bodyId, toggleId, { smooth: true }); };
 
+/** What the "Coming up" slot last held, so an unchanged calculation leaves its buttons (and a focused one) alone. */
+let _comingShown = /** @type {string|null} */ (null);
+/**
+ * Paint the "Coming up" rows (paycalc-lumps-coming.js → comingRowsHtml) into the green-note slot, or empty it —
+ * written on EVERY calculation, the unread and unpriced ones included, so a row never outlives the payslip it was
+ * worked out for. @param {string} html
+ */
+export function paintComing(html) {
+    const slot = document.getElementById('lumpsComing');
+    if (!slot || html === _comingShown) return;
+    slot.innerHTML = html;
+    _comingShown = html;
+}
+
+/** Where each cross-link lands: the card, and the element focus moves to — a row opens its card at part 1, "When,
+ *  and for what" (`tabindex="-1"` in the page), so a screen reader starts where the eye does. */
+const CARDS = /** @type {const} */ ({
+    hpp: ['hppCard', 'hppCardBody', 'hppCardToggle', 'hppWhen'],
+    bp: ['backPayCard', 'backPayBody', 'backPayCardToggle', 'bpAwardScope'],
+    ytd: ['payslipCard', 'payslipCardBody', 'payslipCardToggle', 'ytdPay'],
+});
+/** Open a card, scroll to it and move focus into it. @param {keyof typeof CARDS} which */
+const goTo = (which) => {
+    const [cardId, bodyId, toggleId, focusId] = CARDS[which];
+    openCard(cardId, bodyId, toggleId, { smooth: true, focusId });
+};
+
+/** The cross-links the evolution plan's §2 adds, delegated where the page rewrites them on every calculation:
+ *  the "Coming up" rows, the premium card's "Year to Date ›" and the Year to Date card's "Holiday Pay Premium ›". */
+function wireCrossLinks() {
+    document.getElementById('lumpsComing')?.addEventListener('click', (e) => {
+        const row = e.target instanceof Element ? e.target.closest('button[data-card]') : null;
+        const kind = row?.getAttribute('data-card');
+        if (kind === 'hpp' || kind === 'bp') goTo(kind);
+    });
+    document.getElementById('hppCard')?.addEventListener('click', (e) => {
+        if (e.target instanceof Element && e.target.closest('[data-hpp-ytd="here"]')) goTo('ytd');
+    });
+    document.getElementById('ytdPremiumLink')?.addEventListener('click', toOwnYearsPremium);
+}
+
+/**
+ * "For the premium" speaks of the payslip's OWN tax year ("your 2026/27 Holiday Pay Premium …"), so its link opens
+ * THAT year's block — never simply the card's lead: from 18 Dec 2026 the card leads with 2025/26, and 2026/27 is "the
+ * one after", which is opened and focused (its toggle names the year). Where the payslip's year is the lead, the card
+ * opens at part 1 as a row's link does. (Review of Release 4.)
+ */
+function toOwnYearsPremium() {
+    // Each element carries the year it is about, stamped where it is painted: the link by updateYtdNote (the
+    // payslip's year), the toggle by renderHppNext (the year after the lead) — so nothing here works a year out.
+    const own = document.getElementById('ytdPremiumLink')?.getAttribute('data-year');
+    const toggle = document.getElementById('hppNextToggle');
+    if (!own || !toggle || toggle.hidden || toggle.getAttribute('data-year') !== own) { goTo('hpp'); return; }
+    openCard('hppCard', 'hppCardBody', 'hppCardToggle');
+    // Through the toggle's own click (paycalc-card-inputs.js → toggleHppNext), as openCard opens a card by its header.
+    if (toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
+    toggle.focus();
+}
+
 /**
  * Wire the two banners' controls, once, at init: each opt-in tick, each "view … card" link, and the HPP
- * card's "Expecting a pay rise? Calculate back pay →" link, which goes the same way as the banner's.
+ * card's "Expecting a pay rise? Calculate back pay →" link, which goes the same way as the banner's — then the
+ * "Coming up" rows and the premium ↔ Year to Date links (`wireCrossLinks`).
  *
  * THE HPP TICK targets the tax year stamped on it at paint (`paintBanner`'s `tickYear`, as `data-year`) — the
  * year whose premium lands on the payslip on screen — so this one listener is always about the right year;
@@ -166,4 +230,5 @@ export function wireBannerTicks({ calculate }) {
     document.getElementById('bpBannerViewLink')?.addEventListener('click', toBackPay);
     document.getElementById('hppBackPayLink')?.addEventListener('click', toBackPay);
     document.getElementById('hppBannerViewLink')?.addEventListener('click', () => viewCard('hppCard', 'hppCardBody', 'hppCardToggle'));
+    wireCrossLinks();
 }

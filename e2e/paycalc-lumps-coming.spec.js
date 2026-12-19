@@ -1,0 +1,239 @@
+// @ts-check
+/**
+ * paycalc-lumps-coming.spec.js — Release 4 of the Pay Calculator evolution plan, in a real browser: the result card's
+ * "Coming up" rows (call 6), the Year to Date line naming a lump (call 7), and the ways between the three cards (§2).
+ * Which rows show and what they say is unit-tested beside the module (paycalc-lumps-coming.test.mjs); what only a page
+ * shows is the WIRING — that calculate() hands the module the card's own figure and the green notes' own state, that
+ * the rows are drawn where the notes are not, and that each link opens its card with focus inside it.
+ *
+ * The members are invented (test-fixtures/invented-members.mjs), served into the real roster file. Each case pins the
+ * clock and empties `__E2E.docs`, so the calendar's suggestions are the base roster's alone. Internal payslip numbers:
+ * 2025/26 is p37–p49, 2026/27 p50–p62.
+ */
+import { test, expect, withInventedMember } from './fixtures.js';
+import { collectFatalErrors, seedSession } from './helpers.js';
+import { PT_QUIET, payPageReady } from './paycalc-helpers.js';
+import { memberSlug } from '../paycalc-migrations.js';
+
+const CEA = { name: 'C. Comingexample', currentWeek: 1, rosterType: 'main', role: 'CEA' };
+const JOINER = { name: 'J. Comingjoiner', currentWeek: 1, rosterType: 'main', role: 'CEA', startDate: new Date(2026, 8, 7) };
+
+/** A saved payslip with some premium hours, in the page's own schema. @param {number} n */
+const hours = n => JSON.stringify({ satH: n % 3 === 0 ? 7 : 0, satM: 0, sunH: n % 4 === 0 ? 8 : 0, sunM: 0, bhH: 0, bhM: 0,
+    bhOtH: 0, bhOtM: 0, otH: 2, otM: 0, rdwH: n % 2 ? 8 : 0, rdwM: 0, boxH: 0, boxM: 0, peer: 0, slSkip: false, otherAdj: 0,
+    noSpecialHours: false, actualNet: null, actualGross: null, actualTax: null, actualNi: null, actualPension: null });
+/** Saved payslips `from`..`to`, keyed as the page keys them. @param {number} from @param {number} to */
+const payslips = (from, to) => Object.fromEntries(Array.from({ length: to - from + 1 }, (_, i) => [`p${from + i}`, hours(from + i)]));
+
+/**
+ * Sign in an invented member at a fixed clock, seed their storage ONCE (later loads see what the page wrote), and
+ * open `payday`'s payslip.
+ * @param {import('@playwright/test').Page} page @param {Record<string, unknown>} fields @param {string} clock
+ * @param {Record<string, string>} seed @param {string} payday
+ */
+async function open(page, fields, clock, seed, payday) {
+    const name = await withInventedMember(page, fields);
+    const pc = `myb_pc_${memberSlug(name)}_`;
+    await page.clock.setFixedTime(new Date(clock));
+    await seedSession(page, name);
+    await page.addInitScript(PT_QUIET);
+    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), docs: [] }; });
+    const all = Object.fromEntries(Object.entries({ setup: '1', setup_2025_26: '1', setup_2026_27: '1', code: '1257L', ...seed })
+        .map(([k, v]) => [`${pc}${k}`, v]));
+    await page.addInitScript((s) => {
+        if (sessionStorage.getItem('__coming_seeded')) return;
+        sessionStorage.setItem('__coming_seeded', '1');
+        for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
+    }, all);
+    await goTo(page, payday);
+    return pc;
+}
+
+/** Open another payslip by its payday. @param {import('@playwright/test').Page} page @param {string} payday */
+async function goTo(page, payday) {
+    await page.goto(`/paycalc.html?payday=${payday}`);
+    await payPageReady(page);
+}
+
+const rows = (/** @type {import('@playwright/test').Page} */ page) => page.locator('#lumpsComing .coming-row');
+/** The premium's row alone (back pay's may stand under it: 18 Dec is within six payslips of 28 Aug's award). */
+const premiumRow = (/** @type {import('@playwright/test').Page} */ page) => rows(page).filter({ hasText: 'Holiday Pay Premium' });
+
+test('coming up (C1): on 19 Dec a member with NOTHING stored is told which premium is next, and the row opens the card at part 1', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const pc = await open(page, CEA, '2026-12-19T09:00:00Z', {}, '2026-12-18');
+    await expect(premiumRow(page)).toHaveCount(1);
+    await expect(rows(page).first(), 'the premium’s row leads').toHaveAttribute('data-card', 'hpp');
+    await expect(premiumRow(page).locator('.coming-title')).toHaveText('Holiday Pay Premium for 2025/26');
+    await expect(premiumRow(page).locator('.coming-line')).toHaveText('On your 15 January 2027 payslip · not estimated yet');
+    await expect(premiumRow(page).locator('.coming-go')).toHaveText('›');
+    await expect(premiumRow(page), 'no estimate, no figure — and never “Includes”').not.toContainText(/Includes|£/);
+    expect(await page.evaluate((prefix) => Object.keys(localStorage).filter(k => k.startsWith(`${prefix}hpp_est`)), pc),
+        'premise: no estimate is stored — invariant 16’s gap, the member the row is for').toEqual([]);
+
+    // The row opens the card, brings it into view and puts focus on its first part.
+    await expect(page.locator('#hppCardBody')).not.toHaveClass(/\bopen\b/);
+    await premiumRow(page).click();
+    await expect(page.locator('#hppCardBody')).toHaveClass(/\bopen\b/);
+    await expect(page.locator('#hppWhen')).toBeFocused();
+    await expect(page.locator('#hppWhen')).toContainText('2025/26’s');
+    await expect(page.locator('#hppCard')).toBeInViewport();
+
+    // The January payslip itself: its green note needs a figure, so with none the row stands in the note's place.
+    await goTo(page, '2027-01-15');
+    await expect(page.locator('#hppActiveBanner')).toBeHidden();
+    await expect(premiumRow(page).locator('.coming-line')).toHaveText('On this payslip · not estimated yet');
+    // From the keyboard: the row is a button in the Tab order, and Enter goes the same way.
+    await expect(page.locator('#hppCardBody')).not.toHaveClass(/\bopen\b/);
+    await premiumRow(page).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#hppWhen')).toBeFocused();
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+test('coming up: the premium row says the card’s figure, steps aside for its green note — and the Year to Date line names the lump (call 7)', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await open(page, CEA, '2026-12-19T09:00:00Z', payslips(37, 49), '2026-12-18');
+    const figure = (await page.locator('#hppAmount').textContent())?.trim() ?? '';
+    expect(figure, 'premise: the year’s payslips give an estimate').toMatch(/^£\d/);
+    await expect(premiumRow(page).locator('.coming-line')).toHaveText(`On your 15 January 2027 payslip · about ${figure}`);
+
+    // 15 Jan carries it, with a figure: the green note shows, and the row does not sit beside it.
+    await goTo(page, '2027-01-15');
+    await expect(page.locator('#hppActiveBanner')).toBeVisible();
+    await expect(page.locator('#hppBannerText')).toContainText(figure);
+    await expect(premiumRow(page), 'never beside its own green note').toHaveCount(0);
+    // Call 7: the line names the lump and says why the figures matter here; when it shows is unchanged.
+    const line = page.locator('#netYtdNudge');
+    await expect(line).toBeVisible();
+    await expect(line).toHaveText('This payslip carries your Holiday Pay Premium. It is taxed as pay on this one payslip, so its tax '
+        + 'depends on your pay for the year so far. For a closer tax figure, copy the Year to Date figures from your 18 Dec payslip. Add them');
+    // The payslip before carries no lump: the line there, where it shows, reads as it always has.
+    await goTo(page, '2026-12-18');
+    await expect(page.locator('#netYtdNudgeLump')).toHaveText('');
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+test('coming up: back pay’s row on the award year’s payslips, its green note on 28 Aug, and nothing on a 2025/26 payslip', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await open(page, CEA, '2026-08-24T09:00:00Z', payslips(50, 54), '2026-08-28');
+    await expect(page.locator('#bpActiveBanner'), 'premise: the lump is worked out and lands here').toBeVisible();
+    await expect(rows(page).filter({ hasText: 'Pay Rise Back Pay' }), 'never beside its own green note').toHaveCount(0);
+    // Call 7, for back pay: 28 Aug is not paid yet, and 31 Jul's figures can be in hand.
+    await expect(page.locator('#netYtdNudge')).toBeVisible();
+    await expect(page.locator('#netYtdNudgeLump')).toHaveText('This payslip carries your Pay Rise Back Pay. It is taxed as pay '
+        + 'on this one payslip, so its tax depends on your pay for the year so far. ');
+
+    // The payslip before: the premium (January is five payslips away) and back pay, the premium's first.
+    await goTo(page, '2026-07-31');
+    await expect(rows(page)).toHaveCount(2);
+    await expect(rows(page).nth(0).locator('.coming-title')).toHaveText('Holiday Pay Premium for 2025/26');
+    await expect(rows(page).nth(1).locator('.coming-title')).toHaveText('Pay Rise Back Pay for 2026/27');
+    const lump = (await page.locator('#backPayTotalAmt').textContent())?.trim() ?? '';
+    expect(lump, 'premise: the card has the lump').toMatch(/^£\d/);
+    await expect(rows(page).nth(1).locator('.coming-line')).toHaveText(`On your 28 August 2026 payslip · roughly ${lump}`);
+    await rows(page).nth(1).click();
+    await expect(page.locator('#backPayBody')).toHaveClass(/\bopen\b/);
+    await expect(page.locator('#bpAwardScope')).toBeFocused();
+    await expect(page.locator('#backPayCard')).toBeInViewport();
+
+    // A 2025/26 payslip is about 2025/26's award, and 15 Jan 2027 is ten payslips away: nothing is coming.
+    await goTo(page, '2026-03-13');
+    await expect(page.locator('#hppActiveBanner')).toBeHidden();
+    await expect(rows(page)).toHaveCount(0);
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+test('coming up: a September 2026 joiner is announced no premium and no back pay on 18 Dec', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await open(page, JOINER, '2026-12-19T09:00:00Z', {}, '2026-12-18');
+    await expect(page.locator('#netDisplay')).not.toHaveText('£–');
+    await expect(rows(page), 'no 2025/26 premium for a joiner, and 2026/27’s January is a year away').toHaveCount(0);
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+test('cross-links (§2): the premium’s rough source opens Year to Date at its Taxable Pay, and “For the premium” opens the premium card', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await open(page, CEA, '2026-12-19T09:00:00Z', payslips(37, 48), '2026-03-13');
+    // "For the premium" in the Year to Date card, and its way back.
+    await page.locator('#payslipCardChevron').click();
+    await expect(page.locator('#ytdPremiumPart')).toBeVisible();
+    await page.locator('#ytdPremiumLink').click();
+    await expect(page.locator('#hppCardBody')).toHaveClass(/\bopen\b/);
+    await expect(page.locator('#hppWhen')).toBeFocused();
+    // The premium's rough source, on the year's last payslip: "Year to Date ›" opens the box it reads.
+    await page.locator('#payslipCardChevron').click();
+    await expect(page.locator('#payslipCardBody')).not.toHaveClass(/\bopen\b/);
+    await page.locator('#hppModeYtd').check();
+    const toYtd = page.locator('#hppYtdNeeds [data-hpp-ytd="here"]');
+    await expect(toYtd).toHaveText('Year to Date ›');
+    await toYtd.click();
+    await expect(page.locator('#payslipCardBody')).toHaveClass(/\bopen\b/);
+    await expect(page.locator('#ytdPay')).toBeFocused();
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+test('cross-links (review of Release 4): on 18 Dec, "For the premium" is 2026/27’s — its link opens 2026/27’s block, not the lead', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await open(page, CEA, '2026-12-19T09:00:00Z', {}, '2026-12-18');
+    await page.locator('#payslipCardChevron').click();
+    await expect(page.locator('#ytdPremiumNote'), 'premise: the sentence is about the payslip’s own year').toContainText('your 2026/27 Holiday Pay Premium');
+    await expect(page.locator('#hppWhen'), 'premise: the card leads with 2025/26').toContainText('2025/26’s', { useInnerText: false });
+    await expect(page.locator('#hppNextBody')).toBeHidden();
+    await page.locator('#ytdPremiumLink').click();
+    await expect(page.locator('#hppCardBody')).toHaveClass(/\bopen\b/);
+    await expect(page.locator('#hppNextToggle')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#hppNextToggle')).toContainText('2026/27’s premium (January 2028)');
+    await expect(page.locator('#hppNextToggle'), 'focus lands on 2026/27’s block').toBeFocused();
+    await expect(page.locator('#hppNextBody')).toBeVisible();
+    await expect(page.locator('#hppNextLabel')).toContainText('2026/27');
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+// The rows are emptied at the start of every calculation and painted once at its end (paycalc-calculate.js), so a
+// run that stops early — a payslip that could not be read, or the premium's own read refused — leaves none behind.
+test('coming up: moving to a payslip that could not be read takes the rows down with the estimate', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const pc = await open(page, CEA, '2026-12-19T09:00:00Z', payslips(57, 57), '2026-12-18');
+    await expect(rows(page), 'premise: the premium and back pay are coming').toHaveCount(2);
+    await page.evaluate((k) => {   // every read of 20 Nov's payslip fails until the test lets it
+        const w = /** @type {any} */ (window);
+        const get = Storage.prototype.getItem;
+        w.__failing = true;
+        Storage.prototype.getItem = function (key) {
+            if (key === k && w.__failing) throw new DOMException('busy', 'UnknownError');
+            return get.call(this, key);
+        };
+    }, `${pc}p57`);
+    await page.locator('#periodSelect').selectOption('57');
+    await expect(page.locator('#saveStatus')).toHaveText('⚠ We couldn’t load this payslip — try again');
+    await expect(page.locator('#netDisplay')).toHaveText('£–');
+    await expect(rows(page), 'no row outlives the figures it came from').toHaveCount(0);
+    await page.evaluate(() => { /** @type {any} */ (window).__failing = false; });
+    await page.locator('#saveRetryBtn').click();
+    await expect(rows(page), 'read again, they come back').toHaveCount(2);
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+test('coming up: a premium read refused while re-pricing the January payslip takes the rows down too', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const pc = await open(page, CEA, '2026-12-19T09:00:00Z', {}, '2027-01-15');
+    await expect(rows(page), 'premise: nothing estimated, so the premium’s row stands in its green note’s place').toHaveCount(2);
+    await page.evaluate((k) => {   // every read of the premium's tick fails until the test lets it
+        const w = /** @type {any} */ (window);
+        const get = Storage.prototype.getItem;
+        w.__failing = true;
+        Storage.prototype.getItem = function (key) {
+            if (key === k && w.__failing) throw new DOMException('busy', 'UnknownError');
+            return get.call(this, key);
+        };
+    }, `${pc}hpp_inc_2025_26`);
+    await page.locator('#otH').fill('2');
+    await expect(page.locator('#saveStatus')).toHaveText('⚠ We couldn’t load this payslip’s Holiday Pay Premium — try again');
+    await expect(page.locator('#netDisplay')).toHaveText('£–');
+    await expect(rows(page)).toHaveCount(0);
+    await page.evaluate(() => { /** @type {any} */ (window).__failing = false; });
+    await page.locator('#saveRetryBtn').click();
+    await expect(rows(page)).toHaveCount(2);
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});

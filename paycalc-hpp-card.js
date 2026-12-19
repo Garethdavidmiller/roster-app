@@ -186,18 +186,30 @@ function _warnings(r, isLead) {
  *  @param {HppFigure} r */
 const _incomplete = r => r.partial && !r.hasActual && !r.damaged && r.stored > 0 && fmt(r.stored) !== fmt(r.amount);
 
+/** @typedef {{ ok: boolean, known: boolean, amount: number, source: HppFigure['source'], incomplete: boolean,
+ *  damaged: boolean }} HppTileReading */
+/**
+ * What a block's tile HEADLINES for its year — the ONE reading of a figure, which the tile paints and the result card's
+ * "Coming up" row repeats (paycalc-lumps-coming.js; Release 4's review), so the row can never show a £ the card does
+ * not: `amount` is the tile's own figure, an incomplete one included, and `incomplete` / `damaged` say the words the
+ * card puts beside it. @param {HppFigure} r @param {boolean} isLead @returns {HppTileReading}
+ */
+export function hppTileReading(r, isLead) {
+  return { ok: r.ok, known: r.source !== 'none', amount: r.amount, source: r.source,
+    incomplete: isLead && _incomplete(r), damaged: r.damaged };
+}
+
 /** Part 2: the tile — green with the figure, or sunken with "Not estimated yet" (or an incomplete figure) and why.
  *  @param {HppBlock} block @param {HppFigure} r */
 function _paintTile(block, r) {
   const ids = HPP_BLOCKS[block], y = r.ty.label;
-  const known = r.source !== 'none';
-  const incomplete = block === 'lead' && _incomplete(r);
+  const { known, incomplete, amount } = hppTileReading(r, block === 'lead');
   $(ids.tile)?.classList.toggle('hpp-result--none', !known || incomplete);
   _text(ids.label, incomplete ? `${y} premium · from the payslips that could be read`
     : r.source === 'confirmed' ? `${y} premium · confirmed` : r.source === 'exact' ? `${y} premium · your figure` : `${y} premium`);
   const amountEl = $(ids.amount);
   _markRow(amountEl, `hpp-est-${y}`);
-  if (amountEl) amountEl.textContent = known ? fmt(r.amount) : 'Not estimated yet';
+  if (amountEl) amountEl.textContent = known ? fmt(amount) : 'Not estimated yet';
   const basisEl = $(ids.basis);
   if (basisEl) basisEl.innerHTML = (known ? _knownBasis(r) : _noneBasis(r)) + _warnings(r, block === 'lead');
 }
@@ -243,6 +255,11 @@ function _paintHoursAct(block, r) {
   rEl.innerHTML = receipt ? receipt.lines.map(l => `<div>${l}</div>`).join('') : '';
 }
 
+/** The way from the rough source to the Year to Date card's "For the premium" part (the plan's §2 cross-links): a
+ *  button that opens the card on screen with the cursor in its Taxable Pay box — only where that card is the block's
+ *  year, so the box it opens is the one the rough route reads (wired by paycalc-money-banner.js → wireBannerTicks). */
+const YTD_LINK = ' <button type="button" class="bp-ytd-link" data-hpp-ytd="here">Year to Date ›</button>';
+
 /** The rough source's need: the Taxable Pay from the year's LAST payslip, whose Year to Date box covers the whole
  *  year — with a link to it when it is not the payslip on screen. @param {HppBlock} block @param {HppFigure} r @param {HppCtx} ctx */
 function _paintYtdNeeds(block, r, ctx) {
@@ -250,12 +267,13 @@ function _paintYtdNeeds(block, r, ctx) {
   if (!el) return;
   const last = /** @type {Period|undefined} */ (periodsInTaxYear(r.ty, getPeriods()).pop());
   const y = r.ty.label;
+  const onScreen = ctx.viewedTy?.label === y ? YTD_LINK : '';
   if (!last || !payslipMayBeInHand(last)) {
-    el.innerHTML = `Uses the <strong>Taxable Pay</strong> in your ${y} Year to Date figures — copy it from your latest ${y} payslip into <strong>Year to Date Figures</strong>. A rough figure: the part above the basic pay and London Allowance you’d expect after pension, × ${HPP_PERCENT}.`;
+    el.innerHTML = `Uses the <strong>Taxable Pay</strong> in your ${y} Year to Date figures — copy it from your latest ${y} payslip into <strong>Year to Date Figures</strong>. A rough figure: the part above the basic pay and London Allowance you’d expect after pension, × ${HPP_PERCENT}.${onScreen}`;
     return;
   }
   const here = ctx.viewedP?.num === last.num;
-  const link = here ? '' : ` <a class="hpp-ytd-link" href="./paycalc.html?payday=${formatISO(last.payday)}#payslipCard">Open your ${fdLong(last.payday)} payslip</a>`;
+  const link = here ? YTD_LINK : ` <a class="hpp-ytd-link" href="./paycalc.html?payday=${formatISO(last.payday)}#payslipCard">Open your ${fdLong(last.payday)} payslip</a>`;
   el.innerHTML = `Needs the <strong>Taxable Pay</strong> from your <strong>${fdLong(last.payday)}</strong> payslip — its Year to Date box covers the whole of ${y}. ${here ? 'Copy it into <strong>Year to Date Figures</strong> above.' : 'Copy it into <strong>Year to Date Figures</strong> on that payslip.'} A rough figure: the part above the basic pay and London Allowance you’d expect after pension, × ${HPP_PERCENT}.${link}`;
 }
 
@@ -304,7 +322,7 @@ export function renderHppNext(ty, r, ctx) {
     _hide('hppNextBody', true);
     return;
   }
-  if (toggle) toggle.hidden = false;
+  if (toggle) { toggle.hidden = false; toggle.dataset.year = ty.label; }   // the year "For the premium"'s link looks for
   _text('hppNextToggleLabel', `${ty.label}’s premium (January ${ty.hppPaidJan})`);
   _hide('hppNextBody', toggle?.getAttribute('aria-expanded') !== 'true');
   _paintTile('next', r);
