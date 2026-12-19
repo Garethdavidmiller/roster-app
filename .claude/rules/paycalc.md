@@ -225,7 +225,7 @@ exact payslip line name first and quote it.
 | Boxing Day | `Bank Holiday Overtime 3.0` | 3.0× |
 | Holiday Pay Premium (annual January lump) | `Holiday Pay Premium` | 7.69% (4/52) of variable pay |
 | Peer training | shows as **extra basic pay** (no distinct line) | basic |
-| The payslip comparison's pay row ("Compare more payslip lines") | `Taxable Pay` — this payslip's, after the pension, set against the summary's "Pay after pension deduction" | — |
+| The payslip comparison's pay row ("Compare more payslip lines") | `Taxable Pay` — this payslip's, after the pension, set against the summary's "Taxable Pay" row — the same figure | — |
 
 **Year to Date:** always spell it out as "Year to Date" (never bare "YTD") and call the two figures
 exactly `Taxable Pay` / `Tax Paid` — NOT "Gross Pay" (the Year to Date figure is taxable pay,

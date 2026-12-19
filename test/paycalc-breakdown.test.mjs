@@ -65,8 +65,9 @@ test('buildSummaryRows: plain period → Total pay, tax, NI, take-home; no Regul
     assert.deepEqual(netRow(html), { label: 'Estimated take-home pay', val: '£1,550.00' });
     assert.ok(!html.includes('Regular pay'), 'no Regular pay row without bp/hpp');
     assert.ok(!html.includes('Pension contribution'), 'no pension row when pension = 0');
-    // …and no "Pay after pension deduction" either: with nothing taken it would repeat Total pay (pay audit G5).
-    assert.ok(!html.includes('Pay after pension deduction'), 'no pay-after-pension row when pension = 0');
+    // …and no "Taxable Pay" row either: with nothing taken it would repeat Total pay (pay audit G5).
+    assert.ok(!html.includes('data-row="sum-after-pension"'), 'no pay-after-pension row when pension = 0');
+    assert.ok(!html.includes('Taxable Pay'), 'no Taxable Pay row when pension = 0');
 });
 
 test('buildSummaryRows: an over-collected year says a refund may be due — never a bare £0 tax', () => {
@@ -90,7 +91,29 @@ test('buildSummaryRows: an over-collected year says a refund may be due — neve
 test('buildSummaryRows: pension present adds the deduction + pay-after-pension rows', () => {
     const html = buildSummaryRows({ ...SUM_BASE, pension: 147.36, sacGross: 1852.64 });
     assert.ok(html.includes('Pension contribution</span><span class="val">−£147.36</span>'));
-    assert.ok(html.includes('Pay after pension deduction</span><span class="val">£1,852.64</span>'));
+    assert.ok(html.includes('data-row="sum-after-pension"><span class="lbl">Taxable Pay</span><span class="val">£1,852.64</span>'));
+});
+
+// Owner's call 5 (19 Dec 2026): the pay after the pension is the payslip's own TAXABLE PAY — the same figure the
+// payslip and the Year to Date card call by that name — so the result card says so. The row KEY stays
+// `sum-after-pension` (the same-£ guard records rows by key, not words). The old name must not come back on the
+// result card, the guide or any of the page's served files a member reads.
+test('the pay after the pension is called "Taxable Pay" — the old "Pay after pension deduction" never returns', () => {
+    for (const sum of [{ pension: 147.36, sacGross: 1852.64 },
+        { pension: 151.86, sacGross: 3657.01, _bpThisPeriod: 500, _hppForPeriod: 120, grossWithBp: 4428.87 },
+        { pension: 151.86, sacGross: 3657.01, usingCumulative: true, tax: 0, taxRefund: 42.5 }]) {
+        const html = buildSummaryRows({ ...SUM_BASE, ...sum });
+        assert.match(html, /data-row="sum-after-pension"><span class="lbl">Taxable Pay<\/span>/);
+        assert.doesNotMatch(html, /after pension deduction/i);
+    }
+    for (const file of ['paycalc.html', 'paycalc-guide.html', 'paycalc-breakdown.js', 'paycalc-help.js',
+        'paycalc-result-headline.js', 'guide-index.js']) {
+        const text = readFileSync(new URL(file, REPO_ROOT_URL), 'utf8');
+        assert.doesNotMatch(text, /after pension deduction/i, `${file} still says "after pension deduction"`);
+    }
+    assert.match(readFileSync(new URL('paycalc-guide.html', REPO_ROOT_URL), 'utf8'),
+        /<tr><td><strong>Taxable Pay<\/strong><\/td><td>Your pay after the pension contribution/,
+        'the guide\'s "Understanding the result" table names the row as the card does');
 });
 
 test('buildSummaryRows: back pay + HPP → Regular pay + both extra rows + grossWithBp Total + take-home suffix', () => {

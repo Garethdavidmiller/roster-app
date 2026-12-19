@@ -78,6 +78,11 @@ export function fmtHrsMins(h) {
  * about the Income Tax row's figure, not a figure of the take-home, so the same-£ guard (whose record a wording
  * release never edits) neither gains nor loses a key by it — its £ are held by paycalc-ytd-payoff.test.mjs and
  * e2e/paycalc-ytd-payoff.spec.js instead.
+ * THE PAY AFTER THE PENSION IS "Taxable Pay" (owner's call 5, 19 Dec 2026; renamed from the pension-deduction wording):
+ * the RPS contribution is a salary sacrifice taken off first, so Total pay less it — back pay, the premium and any
+ * adjustment included, untouched by a refund — is the payslip's own Taxable Pay, the figure tax, NI and loans are
+ * worked out on. Shown only when a pension is taken: with none it would repeat Total pay. Its key stays
+ * `sum-after-pension`, which the same-£ guard records by.
  * @param {{
  *   _bpThisPeriod:number, _hppForPeriod:number, gross:number, grossWithBp:number,
  *   _bpIsEstimate:boolean, _hppIsEstimate:boolean, pension:number, sacGross:number,
@@ -104,7 +109,7 @@ export function buildSummaryRows(d) {
              <div class="sum-row sum-gross" data-row="sum-total"><span class="lbl">Total pay</span><span class="val">${fmt(grossWithBp)}</span></div>`
           : `<div class="sum-row sum-gross" data-row="sum-total"><span class="lbl">Total pay</span><span class="val">${fmt(gross)}</span></div>`}
         ${pension > 0 ? `<div class="sum-row sum-ded" data-row="sum-pension"><span class="lbl">Pension contribution</span><span class="val">−${fmt(pension)}</span></div>` : ''}
-        ${pension > 0 ? `<div class="sum-row sum-gross" data-row="sum-after-pension"><span class="lbl">Pay after pension deduction</span><span class="val">${fmt(sacGross)}</span></div>` : ''}
+        ${pension > 0 ? `<div class="sum-row sum-gross" data-row="sum-after-pension"><span class="lbl">Taxable Pay</span><span class="val">${fmt(sacGross)}</span></div>` : ''}
         <div class="sum-row sum-ded" data-row="sum-tax"><span class="lbl">Income Tax${usingCumulative && !ytdPayoffLine ? ' <span class="sum-est">adjusted from payslip</span>' : ''}${_refundNote(taxRefund)}${codeNote}</span><span class="val">−${fmt(tax)}</span></div>
         ${ytdPayoffLine ? `<div class="sum-row sum-compare sum-ytd-payoff" id="ytdPayoffLine"><span class="lbl">${ytdPayoffLine}</span></div>` : ''}
         <div class="sum-row sum-ded" data-row="sum-ni"><span class="lbl">National Insurance</span><span class="val">−${fmt(ni)}</span></div>
@@ -476,8 +481,8 @@ export function buildActualCheck(actual, estimated, used = {}) {
  * THE DIFFERENCE STATES ITSELF AND EXPLAINS NOTHING: a confident wrong cause is worse than an honest gap;
  * causes are discussed only in the net verdict line.
  * LIKE WITH LIKE: the payslip's "Taxable Pay" comes AFTER the pension (paycalc.md → payslip line names), so
- * the estimate's `gross` is "Pay after pension deduction" — against Total pay, a perfect estimate showed the
- * whole pension as a difference.
+ * the estimate's `gross` is the summary's own "Taxable Pay" row — against Total pay, a perfect estimate showed
+ * the whole pension as a difference.
  * @param {{ actual: {gross: number|null, pension: number|null, tax: number|null,
  *   ni: number|null, net: number|null},
  *   estimate: {gross: number, pension: number, tax: number, ni: number, net: number} }} d
