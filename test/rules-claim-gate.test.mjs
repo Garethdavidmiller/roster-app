@@ -305,7 +305,10 @@ describe('guard the guard', () => {
         const fs = parseRules(source('firestore.rules'));
         const st = parseRules(source('storage.rules'));
         assert.ok(fs.allows.length >= 40, `only ${fs.allows.length} allow statements read from firestore.rules`);
-        assert.ok(st.allows.length >= 10, `only ${st.allows.length} allow statements read from storage.rules`);
+        // storage.rules: the document block's read, create/update and delete, and the catch-all (one block since 18 Dec 2026).
+        assert.ok(st.allows.length >= 4, `only ${st.allows.length} allow statements read from storage.rules`);
+        assert.ok(st.allows.some(a => a.path.endsWith('/{folder}/{fileName}') && a.methods === 'read'),
+            'the document block\'s read rule was not found under its own path');
         const asking = [...fs.allows, ...st.allows].filter(a => a.condition && SESSION.test(a.condition));
         assert.ok(asking.length >= 30, `only ${asking.length} rules test for a session — the reading is wrong`);
         assert.ok(fs.allows.some(a => a.path === '/databases/{database}/documents/overrides/{docId}' && a.methods === 'read'),

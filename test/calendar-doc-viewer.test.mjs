@@ -468,6 +468,10 @@ describe('doc viewer — which URL the member actually opens (v24.19)', () => {
 
     const SIGNED = 'https://storage.googleapis.com/myb-roster.appspot.com/circulars/x.pdf?X-Goog-Expires=900';
     const STORED = 'https://firebasestorage.googleapis.com/v0/b/myb-roster.appspot.com/o/circulars%2Fx.pdf?token=perm';
+    const PATH = 'circulars/2026-09-25-a.pdf';
+    /** What getDocumentUrl answers for the circular the viewer holds: live, and naming that file. */
+    const liveFor = (/** @type {string} */ storagePath) =>
+        ({ url: SIGNED, expiresAt: Date.now() + 10 * 60_000, fileType: 'pdf', storagePath });
 
     /** Open the circular, press its button, and report the url window.open received. */
     async function openedUrl() {
@@ -487,8 +491,8 @@ describe('doc viewer — which URL the member actually opens (v24.19)', () => {
     }
 
     test('with a signed url available, THAT is what opens — not the permanent one', async () => {
-        _circularImpl = () => Promise.resolve({ storageUrl: STORED, fileType: 'pdf' });
-        _signedImpl   = () => Promise.resolve(SIGNED);
+        _circularImpl = () => Promise.resolve({ storageUrl: STORED, fileType: 'pdf', storagePath: PATH });
+        _signedImpl   = () => Promise.resolve(liveFor(PATH));
         assert.equal(await openedUrl(), SIGNED,
             'the viewer fetched a short-lived url and then opened the permanent one anyway — which '
             + 'is the whole change, silently undone');
@@ -534,10 +538,10 @@ describe('doc viewer — which URL the member actually opens (v24.19)', () => {
         assert.equal(await openedUrl(), STORED, 'a lapsed short-lived url was opened');
     });
 
-    test('a LIVE signed url object opens as the signed url', async () => {
-        _circularImpl = () => Promise.resolve({ storageUrl: STORED, fileType: 'pdf' });
-        _signedImpl   = () => Promise.resolve({ url: SIGNED, expiresAt: Date.now() + 10 * 60_000, fileType: 'pdf' });
-        assert.equal(await openedUrl(), SIGNED);
+    test('a signed answer that names no file is passed over — the server has named it since v24.33', async () => {
+        _circularImpl = () => Promise.resolve({ storageUrl: STORED, fileType: 'pdf', storagePath: PATH });
+        _signedImpl   = () => Promise.resolve({ ...liveFor(PATH), storagePath: null });
+        assert.equal(await openedUrl(), STORED);
     });
 
     test('a signed url for a DIFFERENT upload is passed over — the viewer passes its own path (v24.33)', async () => {

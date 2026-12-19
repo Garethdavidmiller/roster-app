@@ -6,7 +6,7 @@
  *
  * The three: `MAX_UPLOAD_BYTES` in `doc-upload.js` (the browser refuses the file at the picker),
  * `MAX_FILE_BYTES` in `functions/index.js` (ingestHuddle and parseRosterPDF refuse the decoded
- * bytes), and `request.resource.size` in the three upload blocks of `storage.rules` (the server
+ * bytes), and `request.resource.size` in the document block of `storage.rules` (the server
  * refuses the object). They cannot import one another — a browser ES module, a CommonJS Cloud
  * Function and a rules file are three languages — so this is the `surname-parity` boundary again,
  * and the same answer: derive all three from source and compare.
@@ -24,8 +24,8 @@
  *  - THE SENTENCE is the third source. "maximum 20 MB" is the only place an admin can read the
  *    limit; a cap moved without it states a number that is not the rule.
  *
- * `storage-rules-static.test.mjs` already asserts the cap is PRESENT in all three rules blocks.
- * That is a different question — it fails on a deletion, this fails on a disagreement — so both
+ * `storage.rules.test.mjs` proves the rule's cap by behaviour, at its boundary, in the emulator.
+ * That is a different question — it fails on a broken rule, this fails on a disagreement — so both
  * stay. Reads source text only: no install, no emulator. Part of test:hygiene.
  */
 import { describe, test } from 'node:test';
@@ -72,14 +72,9 @@ const functionCap = declared(FUNCTION, 'MAX_FILE_BYTES', 'functions/index.js');
 const rulesCaps   = [...RULES.matchAll(/request\.resource\.size\s*<=\s*([\d\s*]+)\b/g)].map(m => bytes(m[1]));
 
 describe('the upload cap — one limit, three languages', () => {
-    test('the three rules blocks all cap at the same size', () => {
-        // Each block is hand-written, so the drift that matters here is one block bumped and the
-        // other two left. A reader comparing them by eye is comparing three identical-looking
-        // multiplications thirty lines apart.
-        assert.equal(rulesCaps.length, 3,
-            `expected a size cap in each of the 3 upload blocks (huddles, circulars, newsletters), found ${rulesCaps.length}`);
-        assert.equal(new Set(rulesCaps).size, 1,
-            `the three storage.rules upload blocks disagree about the cap: ${rulesCaps.join(' / ')}`);
+    test('storage.rules states the cap once', () => {
+        // One document block since 18 Dec 2026, so there is no second copy to disagree with.
+        assert.equal(rulesCaps.length, 1, `expected one size cap in storage.rules, found ${rulesCaps.length}`);
     });
 
     test('the browser never accepts a file Storage will refuse', () => {
@@ -99,13 +94,16 @@ describe('the upload cap — one limit, three languages', () => {
     });
 
     test('every sentence that states the limit states the limit that is enforced', () => {
-        // The admin-facing copy in doc-upload.js and the Function's own 4xx body both name a figure
-        // in MB. A cap raised without them leaves the app telling an admin a number that is not
-        // true, in the one place they can read it at all.
+        // The admin-facing copy in doc-upload.js and the Functions' own 413 bodies (ingestHuddle's,
+        // parseRosterPDF's in index.js) all name a figure in MB. A cap raised without them leaves the
+        // app telling an admin a number that is not true, in the one place they can read it at all.
+        // Comments are stripped first: index.js's mention the roster form's own, lower, limit.
         const mb = rulesCaps[0] / (1024 * 1024);
         assert.ok(Number.isInteger(mb), `the cap is no longer a whole number of MB (${mb}) — reword the copy check`);
-        for (const [src, where] of [[CLIENT, 'doc-upload.js'], [read('functions/huddle-ingest.js'), 'functions/huddle-ingest.js']]) {
-            const stated = [...String(src).matchAll(/(\d+)\s?MB/g)].map(m => Number(m[1]));
+        const code = (/** @type {string} */ src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+        for (const [src, where] of [[CLIENT, 'doc-upload.js'], [read('functions/huddle-ingest.js'), 'functions/huddle-ingest.js'],
+            [FUNCTION, 'functions/index.js']]) {
+            const stated = [...code(src).matchAll(/(\d+)\s?MB\b/g)].map(m => Number(m[1]));
             assert.ok(stated.length, `${where} states no MB figure — has the message stopped naming the limit?`);
             const wrong = stated.filter(n => n !== mb);
             assert.deepEqual(wrong, [],

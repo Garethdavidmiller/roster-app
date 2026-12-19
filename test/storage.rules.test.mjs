@@ -6,17 +6,14 @@
  *       (firebase emulators:exec starts both the Firestore and Storage emulators,
  *        runs this file alongside firestore.rules.test.mjs, then stops both)
  *
- * Covers all three named match blocks in storage.rules:
- *   huddles   — read: admin only; write: admin + ≤20 MB + PDF or DOCX
- *   circulars — read: admin only; create/update: admin + ≤20 MB + PDF or DOCX;
- *               delete: admin only (no request.resource check)
- *   newsletters — identical rules to circulars
- *   catch-all — everything else: allow read, write: if false
+ * Covers storage.rules' one document block, folder by folder (huddles, circulars, newsletters):
+ *   read: admin only; create/update: admin + ≤20 MB (inclusive) + PDF or DOCX;
+ *   delete: admin only (no request.resource check)
+ *   catch-all — everything else, a look-alike folder included: allow read, write: if false
  *
- * Note on the 20 MB size limit: the emulator enforces the `request.resource.size`
- * rule correctly, but allocating a 20 MB+ buffer in a unit-test suite is
- * impractical. Coverage of the size cap is therefore verified by code inspection
- * of storage.rules; the tests below focus on auth and contentType boundaries.
+ * The 20 MB cap is proved by BEHAVIOUR, at its boundary in each folder (exactly 20 MiB stored, one
+ * byte more refused) — one allocation each, not the "impractical" buffer this suite once assumed, so
+ * the cap no longer rests on reading the rules' text.
  */
 import { test, describe, before, after } from 'node:test';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
@@ -380,6 +377,30 @@ describe('catch-all', () => {
             uploadBytes(ref(anonStorage(), 'other/new.pdf'), PDF_BYTES, { contentType: 'application/pdf' })
         );
     });
+
+    test('a folder that only LOOKS like a document folder is refused to the admin', async () => {
+        // The document block matches ANY folder and admits only the three `isDocFolder` names, so
+        // this is the case that would open if that check were ever loosened to a prefix.
+        for (const p of ['huddles-old/x.pdf', 'Huddles/x.pdf', 'circular/x.pdf']) {
+            await assertFails(uploadBytes(ref(adminStorage(), p), PDF_BYTES, { contentType: 'application/pdf' }));
+        }
+    });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// the 20 MB cap, at its boundary — exactly 20 MiB is stored, one byte more is refused
+// ─────────────────────────────────────────────────────────────────────────────
+// Inclusive, as the client (`> MAX_UPLOAD_BYTES` refuses) and ingestHuddle (`> MAX_FILE_BYTES`) are:
+// upload-cap-parity.test.mjs holds the three numbers equal; this proves the rule's own behaviour.
+
+describe('the 20 MB cap', () => {
+    const CAP = 20 * 1024 * 1024;
+    for (const col of ['huddles', 'circulars', 'newsletters']) {
+        test(`${col}: exactly 20 MiB is accepted, 20 MiB and one byte is refused`, async () => {
+            await assertSucceeds(uploadBytes(ref(adminStorage(), upath(col)), new Uint8Array(CAP), { contentType: 'application/pdf' }));
+            await assertFails(uploadBytes(ref(adminStorage(), upath(col)), new Uint8Array(CAP + 1), { contentType: 'application/pdf' }));
+        });
+    }
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -96,27 +96,24 @@ export const SIGNED_URL_MARGIN_MS = 60_000;
  * absent `signed` is ordinary input, not an error. The only state refused is one where NEITHER url is usable:
  * the document genuinely cannot be opened and the caller must say so rather than open something.
  * @param {{ signed?: any, stored?: string|null, fileType?: string|null, storagePath?: string|null }} doc
- *   `signed` is `{ url, expiresAt, fileType, storagePath }` (or a bare url string, treated as not
- *   expiring). `storagePath` is the path of the document the CALLER is holding.
+ *   `signed` is `{ url, expiresAt, fileType, storagePath }` (document-url.js); anything else is "none".
+ *   `storagePath` is the path of the document the CALLER is holding.
  * @param {number} [now]  epoch ms — resolve at the TAP, so an expired link is never opened
  * @returns {{ url: string, signed: boolean } | null} null when nothing safe is available
  */
 export function resolveDocumentOpenUrl({ signed, stored, fileType, storagePath }, now = Date.now()) {
-    // `signed` is `{ url, expiresAt, fileType }` from document-url.js (v24.23). A bare string is
-    // still accepted — treated as having no expiry — so older call shapes and tests keep working.
-    const s = typeof signed === 'string' ? { url: signed, expiresAt: Infinity, fileType: null }
-        : (signed && typeof signed === 'object' ? signed : null);
+    const s = signed && typeof signed === 'object' ? signed : null;
     // STILL LIVE AT THE TAP, not merely when minted. Callers resolve inside the click handler —
     // synchronously, so the gesture survives — and a url within a minute of expiry is passed over for the
     // stored one, because the Office viewer's own fetch happens after the tap.
     // THE SAME FILE, not merely the same kind. The server signs whatever is latest when IT looks, and the
     // caller holds whatever was latest when Firestore was read; an upload between the two would make the
-    // button describe one document while opening another. So a url for any other file is passed over for this
-    // document's own stored url. An older server says nothing (`storagePath` absent) and is trusted as
-    // before, so the two halves can deploy in either order. A document with no storagePath cannot be the one
-    // signed (the server refuses to sign without one), so a signed url never matches it.
-    const sameFile = !s || typeof s.storagePath !== 'string' || s.storagePath === storagePath;
-    const fresh = !!s && sameFile && isSafeStorageUrl(s.url)
+    // button describe one document while opening another. So a url for any other file — or one that names
+    // no file — is passed over for this document's own stored url. The server has named the file on every
+    // signed answer since v24.33 and refuses to sign without one, so a document with no storagePath never
+    // matches either.
+    const sameFile = !!s && typeof s.storagePath === 'string' && s.storagePath === storagePath;
+    const fresh = sameFile && isSafeStorageUrl(s.url)
         && typeof s.expiresAt === 'number' && now < s.expiresAt - SIGNED_URL_MARGIN_MS;
     const pick = fresh ? { url: /** @type {string} */ (s.url), signed: true, type: s.fileType || fileType }
         : isSafeStorageUrl(stored) ? { url: /** @type {string} */ (stored), signed: false, type: fileType }
