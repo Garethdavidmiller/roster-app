@@ -841,14 +841,14 @@ test.describe('trains', () => {
             expect(await overflow(), 'a station, every train').toBeLessThanOrEqual(1);
             expect(await clipped(), 'a station, every train').toBeLessThanOrEqual(1);
             // Banbury coming back holds the widest of them: a London arrival under every time, and
-            // "Same time, gets in 11 min later".
+            // "Gets in 11 min later" (a train that leaves on time: the columns show it).
             await findStation(page, 'banbury');
             await page.locator('#trStationInput').press('Enter');
             await page.locator('[data-sdir="arr"]').click();
             // "Train by train" is still open from Aylesbury — it stays as the member left it (`showTrains`).
             await expect(page.locator('#trStation .tr-route')).toHaveAttribute('open', '');
             await page.locator('#trAllTrains').click();
-            await expect(page.locator('#trStation .tr-trains')).toContainText('Same time, gets in 11 min later');
+            await expect(page.locator('#trStation .tr-trains')).toContainText('Gets in 11 min later');
             expect(await clipped(), 'Banbury coming back, every train').toBeLessThanOrEqual(1);
             await page.locator('[data-view="grid"]').click();
             for (const mode of ['now', 'dec']) {

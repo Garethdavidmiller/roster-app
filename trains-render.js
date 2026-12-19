@@ -134,6 +134,15 @@ const furtherChangesLead = (holidays) => holidays
     : '<strong>Chiltern’s further changes are not on this page.</strong>';
 
 /**
+ * A Train by train row's chip words. Its two time columns already show a train that leaves at the same time, so one that
+ * gets there differently says only that — "Gets there 3 min later" — where the lookup's answer, which has no columns,
+ * keeps `changeLabel`'s "Same time, gets there 3 min later" (polish pass 2, 19 Dec 2026: the long form wrapped its chip
+ * onto two lines even on a computer, as the only chip in the column that did).
+ * @param {string} label  `changeLabel`'s words
+ */
+const rowChipWords = (label) => label.replace(/^Same time, g/, 'G');
+
+/**
  * The note for the weeks after the change in which Chiltern says it will change times again, in full — the `?`
  * panels' (trains-tips.js), shown until `FURTHER_CHANGES_UNTIL`; over an answer the page says it short
  * (`furtherChangesShort`). Its dates and the holidays it names come from the two dates
@@ -371,7 +380,7 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
     // ONE LANGUAGE FOR WHAT CHANGED (polish pass 2, 19 Dec 2026): every change is a chip in its status (Satin §3.4) —
     // green a train this station gains, red one it loses, orange one MOVED: its time here, where it ends or starts, or
     // when it gets there. The column drew three looks: those chips, a navy-edged chip for a new end (navy is an act or
-    // a choice, never a meaning) and plain grey words for "Same time, gets there 3 min later" — a change, listed and
+    // a choice, never a meaning) and plain grey words for "Same time, gets there 3 min later" (now "Gets there 3 min later", `rowChipWords`) — a change, listed and
     // counted as one, that read as the trains that stayed the same. Plain quiet words are now only what is not a change
     // worth finding: "No change", and a time that may be leaf fall.
     const CHIP = /** @type {Record<string, string>} */ ({ earlier: 'moved', later: 'moved', terminus: 'moved', rerouted: 'moved', passes: 'gone', calls: 'new' });
@@ -402,7 +411,7 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
         const route = trainRoute(s.decTo ?? s.nowTo ?? view.crs, s.via ?? '');
         return `<tr class="tr-row tr-row--${chip}" data-route="${route}"><td>${nowT ? esc(nowT) : none}${s.now && days ? small(days) : ''}${nowT ? end(s.nowTo) : ''}${!leaving && s.nowIn ? small(`in ${s.nowIn}`) : ''}</td>`
             + `<td>${decT ? esc(decT) : none}${!s.now && days ? small(days) : ''}${decT ? end(s.decTo) : ''}${!leaving && s.decIn ? small(`in ${s.decIn}`) : ''}</td>`
-            + `<td><span class="tr-chip tr-chip--${chip}">${esc(changeLabel(s, stations, dir, { started, withTime: false, here: view.crs }) + (quiet ? ' · may be leaf fall' : ''))}</span></td></tr>`;
+            + `<td><span class="tr-chip tr-chip--${chip}">${esc(rowChipWords(changeLabel(s, stations, dir, { started, withTime: false, here: view.crs })) + (quiet ? ' · may be leaf fall' : ''))}</span></td></tr>`;
     }).join('');
     // Never "0 stay the same" (Amersham coming back read "38 change, 0 stay the same").
     // THE TENSE FOLLOWS THE CHANGE, as the chips beside it do (`changeLabel`): "5 change" read as a

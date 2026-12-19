@@ -1417,8 +1417,10 @@ describe('the whole-app fix (Nov 2026): the overview\'s words by date, and the s
         const chips = [...html.matchAll(/<span class="tr-chip tr-chip--([a-z]+)">([^<]*)<\/span>/g)].map(m => [m[1], m[2]]);
         const of = (/** @type {RegExp} */ words) => chips.filter(([, w]) => words.test(w));
         assert.ok(of(/^Now goes on to |^Now ends here$/).length >= 2, 'premise: Aylesbury has trains whose end moved');
-        assert.ok(of(/^Same time, gets there /).length >= 2, 'premise: and trains that leave on time and get there later');
-        for (const [kind, words] of [...of(/^Now goes on to |^Now ends here$/), ...of(/^Same time, gets there /)]) assert.equal(kind, 'moved', words);
+        assert.ok(of(/^Gets there /).length >= 2, 'premise: and trains that leave on time and get there later');
+        // The columns beside it show the same time, so the chip says only what changed (the lookup keeps "Same time, …").
+        assert.equal(of(/^Same time/).length, 0);
+        for (const [kind, words] of [...of(/^Now goes on to |^Now ends here$/), ...of(/^Gets there /)]) assert.equal(kind, 'moved', words);
         assert.deepEqual([...new Set(chips.filter(([k]) => k === 'same').map(([, w]) => w))], ['No change']);
         assert.deepEqual([...new Set(chips.map(([k]) => k))].sort(), ['gone', 'moved', 'new', 'same'].filter(k => chips.some(([c]) => c === k)).sort());
         assert.doesNotMatch(html, /tr-chip--rerouted|tr-row--rerouted/);
