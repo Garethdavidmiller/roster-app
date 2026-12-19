@@ -10,6 +10,7 @@ import { ROTATING_LINES } from '../link-designer-design.js';
 import { shouldReport } from '../client-errors.js';
 import { TWO_TAP_MIN_MS } from '../two-tap.js';
 import { CALENDAR_NOTICE_FLAGS, NOTICE_FLAGS } from './notice-flags.js';
+import { clickOnce } from './click-once.js';
 
 export { CALENDAR_NOTICE_FLAGS, NOTICE_FLAGS };
 
@@ -508,13 +509,12 @@ export async function clickInView(locator) {
     // genuinely covered by an overlay — still fails here rather than passing quietly, just quickly.
     // What the fallback CANNOT see is hit-testing: an element that is present and wired but visually
     // obscured will be clicked anyway. That is an accepted trade for this helper specifically, whose
-    // two call sites assert on what an edit DOES (totals move, cells repaint) and never on whether a
-    // control is reachable. Do not reach for it in a test whose subject IS reachability.
-    try {
-        await locator.click({ timeout: 5000 });
-    } catch {
-        await locator.evaluate(el => /** @type {HTMLElement} */ (el).click());
-    }
+    // call sites assert on what an edit DOES (totals move, cells repaint, a day saves) and never on
+    // whether a control is reachable. Do not reach for it in a test whose subject IS reachability.
+    //
+    // AND EXACTLY ONE CLICK: a timed-out `click()` can already have clicked (CI WebKit, 18 Dec 2026), and a
+    // second, in-page click undoes a TOGGLE. `clickOnce` falls back only when no click reached the page.
+    await clickOnce(locator);
 }
 
 /**

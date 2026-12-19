@@ -71,9 +71,11 @@ export default defineConfig({
     // one test, not a second suite. Same shape as `playwright.webkit.mjs`, which has carried
     // `retries: process.env.CI ? 1 : 0` for its own documented flake history.
     //
-    // WHAT THIS TRADE ACCEPTS: a test that becomes genuinely flaky now passes the gate while
-    // printing `flaky`, and nobody is forced to look. Revisit if a flake count above 1 becomes
-    // routine, or if a real regression is ever found to have reached main behind one.
+    // WHAT THIS TRADE ACCEPTS: on main's push run and the deploy gate, a test that becomes
+    // genuinely flaky passes while printing `flaky`. A PULL REQUEST'S run no longer accepts it
+    // (18 Dec 2026): `e2e/flaky-reporter.mjs` fails that run on any test that passed only on its
+    // retry, unless its failed attempt was this ECONNRESET — so a race is caught before it merges,
+    // and the one failure the retry was written for still cannot cost a release.
     retries: process.env.CI ? 1 : 0,
     // A stray `test.only` must not quietly shrink this lane to one test on CI (runner-parity.test.mjs).
     forbidOnly: !!process.env.CI,

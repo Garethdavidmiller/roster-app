@@ -123,6 +123,10 @@ test('drawer: a mouse dragged left inside the guide search selects text and leav
     const search = page.locator('#navGuideSearchInput');
     await expect(search, 'premise: the drawer has a search field').toBeVisible();
     await search.fill('railcard rules');
+    // Search mode lifts the box to the drawer's top (nav-guide-search.js → syncSearchMode). Measured before it had,
+    // the press landed on the drawer below where the box had been, and that drag closed it (19 Dec 2026, 3 in 5 on a
+    // loaded machine). Measure where the box will be pressed.
+    await expect(page.locator('#navPanel')).toHaveClass(/\bnav-panel--searching\b/);
     const f = /** @type {{ x: number, y: number, width: number, height: number }} */ (await search.boundingBox());
     const y = f.y + f.height / 2;
     await page.mouse.move(f.x + f.width - 8, y);

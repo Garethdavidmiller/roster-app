@@ -26,6 +26,7 @@
         "../e2e/visual-harness.js",
         "../e2e/calendar-helpers.js",
         "../e2e/touch-projects.js",
+        "../e2e/click-once.js",
         "../e2e/al-sheet-fixture.js",
         "../e2e/dev-server.mjs",
         "../test/lib/source-scan.mjs",

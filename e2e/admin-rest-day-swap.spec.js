@@ -322,6 +322,8 @@ test('admin: the save refuses an unaccepted rest day even when the row never war
     // Discard the only way out. Accepted, the save goes ahead.
     await expect(row.locator('.col-al-swap'), 'the refusal puts its warning on screen').toBeVisible();
     await clickInView(row.locator('.al-swap-btn'));
+    // The precondition the save reads, waited for: a TOGGLE, so a second press would take it back (e2e/click-once.js).
+    await expect(row.locator('.al-swap-btn'), 'accepted').toHaveAttribute('aria-pressed', 'true');
     await clickInView(page.locator('#saveBtn'));
     await expect(page.locator('#formFeedback')).toContainText(`1 change saved for ${t.name}`, { timeout: 10000 });
 });

@@ -3033,6 +3033,9 @@ test('satin pages: the date picker — a chosen week is a white band, the quick 
     await quick.nth(1).click();
     await expect(page.locator('#datePickerLightbox')).not.toHaveClass(/\bopen\b/);
     await expect(page.locator('#weekNavLabel'), 'Next week picks the week after this one').toContainText('13');
+    // The picker's close pops its Back entry with history.back(), which lands LATER. Leaving the page before it has
+    // landed lets WebKit run that Back on the NEXT page and return to Admin mid-test (CI, 19 Dec 2026).
+    await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null), 'the picker\'s Back entry is gone').toBeNull();
     // A date field: Today and Yesterday; the roster's week ending, whose own rule picks its week, has none.
     await page.goto('/operations.html');
     await expect(page.locator('body')).toHaveClass(/satinops/);
@@ -3043,6 +3046,7 @@ test('satin pages: the date picker — a chosen week is a white band, the quick 
         else await expect(page.locator('#dpQuick'), 'the roster\'s week ending offers no quick choice').toBeHidden();
         await page.keyboard.press('Escape');
         await expect(page.locator('#datePickerLightbox')).not.toHaveClass(/\bopen\b/);
+        await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null)).toBeNull();
     }
 });
 
