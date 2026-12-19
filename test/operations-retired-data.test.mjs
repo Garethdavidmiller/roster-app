@@ -2,7 +2,7 @@
 // @lane hygiene
 /**
  * operations-retired-data.test.mjs — the TEMPORARY Retired data card's walk, order, batching and words
- * (operations-retired-data.js). Goes with the card in v29.78. The browser wiring is e2e/operations.spec.js.
+ * (operations-retired-data.js). Goes with the card in v29.79. The browser wiring is e2e/operations.spec.js.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

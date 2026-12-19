@@ -1092,13 +1092,13 @@ The Overtime Availability page was archived on 4 December 2026: the page, its en
 are gone, and its design record and the way back are `docs/archive/OVERTIME_AVAILABILITY.md`. Its
 scheduled retention purge was removed too, at v29.75 (owner, 19 Dec 2026), before the last weeks had
 expired: whatever the beta stored in `overtimeWindows` is deleted by a temporary admin card on Operations
-(**Retired data**: Check, then **Delete it all**; v29.77), removed again with its rule once it has run (`MAINTENANCE_CALENDAR.md`).
+(**Retired data**: Check, then **Delete it all**; v29.78), removed again with its rule once it has run (`MAINTENANCE_CALENDAR.md`).
 Until then the admin alone may read and delete that collection; nobody may write it.
 
-**Running it** (v29.77 onwards): Operations → **Retired data** → **Check** (counts only) → **Delete it all** →
+**Running it** (v29.78 onwards): Operations → **Retired data** → **Check** (counts only) → **Delete it all** →
 confirm. It deletes every week's revisions, answers and participants before the week itself, then
 `analytics/origins`, and checks again: the card must end on **Nothing is left to delete**. If it stops part way,
-Check again and delete the rest — running it twice is safe. Then the card and both TEMPORARY rules go in v29.78.
+Check again and delete the rest — running it twice is safe. Then the card and both TEMPORARY rules go in v29.79.
 
 ---
 
