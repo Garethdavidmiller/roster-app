@@ -85,7 +85,7 @@
  * changes which person and which day, never whether the journey runs.
  */
 import { readFileSync } from 'node:fs';
-import { test, expect, expectNothingLeftForGoogle, wireToEmulators, SDK_VERSION } from './signed-in-fixtures.js';
+import { test, expect, expectNothingLeftForGoogle, wireToEmulators } from './signed-in-fixtures.js';
 import { resetDatabase, readCollection, seedDocument, EMULATOR, PROJECT } from './signed-in-env.mjs';
 import { resetPasswords, disableAccount } from './signed-in-setup.mjs';
 import { signInThroughOverlay, sheetAction, clickDialogConfirm, activeDesignName, pastDoubleTap } from './helpers.js';

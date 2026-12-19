@@ -1,7 +1,7 @@
 /**
  * pages.spec.js — the browser tests that span pages: the every-page sweeps (typeface, 16px
  * fields, tap targets, select options, boot placeholder, deep-linked headings, the usable mark,
- * service workers, card titles), the shared drawer and dialogs, the select sheet, the Huddle table,
+ * service workers), the shared drawer and dialogs, the select sheet, the Huddle table,
  * and the large-text family that holds three pages to one layout rule.
  *
  * Until 3 Nov 2026 it also held every Admin, Link Designer, Operations, Settings and guide test, in one
@@ -11,7 +11,6 @@
 import { test, expect, forcePasswordSet, freshBrowser } from './fixtures.js';
 import { seedSession, seedMember, seedMemberSession, seedCalendarMember, isTouchProject, scaleText, tooWide, clippedText, waitForPageSettled, signInThroughOverlay,
     openRosterReview, stubUsageReads, stubPerfReads, clickInView } from './helpers.js';
-import { teamMembers } from '../roster-data.js';
 import { openAbout } from './calendar-helpers.js';
 import { APP_PAGES as APP_PAGES_LIST, GUIDE_PAGES, sheetFiles } from '../scripts/app-pages.mjs';
 import { RAIL_MIN_WIDTH } from '../satin-common.js';
@@ -441,8 +440,7 @@ for (const [width, height] of [[1280, 593], [1366, 650]]) {
             w.__E2E = Object.assign(w.__E2E || {}, { authUser: true });
         });
         await page.setViewportSize({ width, height });
-        // A page's drawer: Admin's, the card page still on today's design (Pay, which this used, is Satin only since
-        // 2.8, and on a computer its menu is the rail, About its head's).
+        // A card page's drawer: Admin's (CARD_HOST). On a computer a Satin page's menu is the rail, About its head's.
         for (const url of ['/', CARD_HOST]) {
             await page.goto(url);
             await waitForPageSettled(page);
@@ -459,10 +457,6 @@ for (const [width, height] of [[1280, 593], [1366, 650]]) {
     });
 }
 
-// ── THE MENU BUTTON TAKES A 44px TAP (owner, 10 Nov 2026) ─────────────────────────────────────────
-// ☰ drew about 34×30px, under the 44px touch target, and it is the way into every other page. The
-// glyph stays as it was; an invisible square round it takes the tap. Hit-tested on every page, because
-// a header that clipped its overflow would quietly cut the square back down.
 // ── THE ✕ STAYS WHILE A LONG PANEL SCROLLS (lightbox review R1-5, 22 Nov 2026) ────────────────────────
 // The ✕ was placed absolutely inside the panel that scrolls, so it scrolled away with the words: on a small phone a
 // member reading down About lost the only close control, and iOS has no system Back. It is pinned now (`pinCloseButton`,
@@ -547,6 +541,10 @@ test('the month picker opens with no fade under reduced motion', async ({ page }
     expect(await page.locator('#monthJumpOverlay').evaluate(el => parseFloat(getComputedStyle(el).transitionDuration))).toBeLessThan(0.001);
 });
 
+// ── THE MENU BUTTON TAKES A 44px TAP (owner, 10 Nov 2026) ─────────────────────────────────────────
+// ☰ drew about 34×30px, under the 44px touch target, and it is the way into every other page. The
+// glyph stays as it was; an invisible square round it takes the tap. Hit-tested on every page, because
+// a header that clipped its overflow would quietly cut the square back down.
 test('the menu button ☰ takes a tap anywhere in a 44px square round its centre, on every page', async ({ page }) => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width: 375, height: 800 });
@@ -771,8 +769,7 @@ test('every control Admin and Operations style is set in Inter', async ({ page }
 // It was assembled from mismatched parts: Print a 20px pill above 10px rows; Print before the links on
 // the Calendar and after them on Pay; one centred tip over three edge-aligned keyboard rows, and tips
 // that said "Tap" to a mouse. Measured on the rendered panels — the Calendar's (tips, Print, guide,
-// bug) and a card page's (badge, guide, Calendar, bug): Admin's, still on today's design (Pay's — badge, Print, guide, bug —
-// which this used, is Satin only since 2.8).
+// bug) and a card page's (badge, guide, Calendar, bug): Admin's.
 test('About panel: one order, one corner, and the tips line up with the keyboard rows', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'the keyboard rows are a fine pointer\'s');
     await page.setViewportSize({ width: 1366, height: 900 });
@@ -1487,14 +1484,7 @@ test('no focusable field falls below 16px on a touch device @a11y', async ({ pag
         const own = await ownElements(page, TEXT_FIELDS);
         expect(own.held === 0 || own.withBox > 0,
             `${url} holds ${own.held} fields of its own and none had a box — the page was not laid out, so this proves nothing`).toBe(true);
-        const bad = await page.evaluate(async () => {
-            // A member's name is DATA, not copy — see the header. Derived from the roster so it
-            // follows a new starter instead of going stale.
-            let names = new Set();
-            try {
-                const rd = await import('./roster-data.js');
-                names = new Set((rd.teamMembers || []).map(/** @param {any} m */ m => m.name));
-            } catch { /* page without the module graph — check every option */ }
+        const bad = await page.evaluate(() => {
             // AND THE DISCLOSURES THAT ARE NOT CARDS (the iPhone audit, 7 Nov 2026). The Pay
             // Calculator's "Unusual deductions or corrections" (`.hours-extra`, `display: none` until
             // `.open`) and its payslip check (`#checkActualWrap`, `#actualMoreWrap`, `[hidden]` until
@@ -1613,8 +1603,11 @@ test('every focusable field wears the field ring when focused @a11y', async ({ p
                 }
                 el.blur();
             }
-            return { measured: fields.length, bad };
+            return { ring, measured: fields.length, bad };
         }, RING_EXEMPT);
+        // THE PREMISE: a ring to look for. With the token gone the probe reads `none`, which every field's shadow
+        // "includes" — the very regression this test is for would pass on every field.
+        expect(seen.ring, '--focus-ring resolves to no shadow, so no field could be told apart').not.toBe('none');
         expect(own.held === 0 || seen.measured > 0,
             `${url} holds ${own.held} fields of its own and none was focused — the page was not laid out, so this proves nothing`).toBe(true);
         expect(seen.bad, `${url}: focused fields without the field ring`).toEqual([]);
@@ -2023,22 +2016,6 @@ test('no select option is cut off at 360px', async ({ page }) => {
     expect(offenders, 'select options cut off at 360px — a native select cuts mid-word, silently').toEqual([]);
 });
 
-// ── THE HUDDLE TABLE MUST NOT DRAG THE WHOLE PAGE SIDEWAYS (v22.27) ────────────────────────────
-//
-// Reported from two staff screenshots on a 412px phone. The Huddle gained a fifth column
-// (Shift · Call Sign · Early · Middle · Late) and stopped fitting. `#huddleViewerBody` was the only
-// scroll container, so reading the Late column scrolled the entire document: the date heading slid
-// off ("Wednesday 2nd September 2026" showing as "nd September 2026") and the Shift and Call Sign
-// columns — the ones that say whose row you are on — went with it. Nothing errored. It was simply
-// unusable, which is the hardest kind of fault to be told about.
-//
-// This drives the REAL `wrapTables` against the REAL index.css. A unit test of the wrapper would
-// pass on markup that still scrolled the page, because the fix is mostly CSS; and a visual baseline
-// cannot see it, because the defect only appears once a finger has scrolled.
-//
-// `white-space: nowrap` is injected to force the case. The shipped `overflow-wrap: anywhere` lets
-// most Huddles shrink to fit, and a test that relied on real content overflowing would stop testing
-// anything the day the Huddle got one column narrower.
 // ── A ROWSPAN MAKES `td:first-child` THE WRONG COLUMN (v22.31; pinned properly v22.33) ─────────
 //
 // Reported from a phone: in the Gate line block the reminder note had C17 and C18 drawn on top of
@@ -2063,15 +2040,16 @@ test('huddle: a rowspan pins the job cell only, and the call signs stay in their
         const body = document.getElementById('huddleViewerBody');
         document.getElementById('huddleViewer').classList.add('visible', 'open');
 
-        // Real content lengths, not placeholders: the fixture has to be genuinely wider than a
-        // 412px panel or there is no scroll and sticky positioning does nothing.
+        // The reported table's cell lengths, not short placeholders: the fixture has to be genuinely
+        // wider than a 412px panel or there is no scroll and sticky positioning does nothing. The names
+        // are INVENTED, each the length of the one it replaces — a fixture never names a colleague.
         body.innerHTML = '<table><thead>'
             + '<tr><th>Shift</th><th>Call Sign</th><th>Early</th><th>Middle</th><th>Late</th></tr>'
             + '</thead><tbody>'
             + '<tr><td rowspan="3">Gate line Reminder Hourly SCU rota please</td>'
-            +   '<td>C16</td><td>06.20-13.45 Orient</td><td>12.00-16.00 Charlie</td><td>13.30-22.00 Jawad XS</td></tr>'
-            + '<tr><td>C17</td><td>06.20-13.45 Junior</td><td></td><td>14.00-22.30 Tahira/Iskander(training) XS</td></tr>'
-            + '<tr><td>C18</td><td>07.00-16.00 Sam</td><td></td><td>15.15-23.55 Michael Iskander XS</td></tr>'
+            +   '<td>C16</td><td>06.20-13.45 Rowena</td><td>12.00-16.00 Barnaby</td><td>13.30-22.00 Pryce XS</td></tr>'
+            + '<tr><td>C17</td><td>06.20-13.45 Ingram</td><td></td><td>14.00-22.30 Morwen/Lysander(training) XS</td></tr>'
+            + '<tr><td>C18</td><td>07.00-16.00 Kit</td><td></td><td>15.15-23.55 Quentin Lysander XS</td></tr>'
             + '</tbody></table>';
         wrapTables(body);
 
@@ -2134,9 +2112,9 @@ test('huddle: a plain table still pins its job column', async ({ page }) => {
         const body = document.getElementById('huddleViewerBody');
         document.getElementById('huddleViewer').classList.add('visible', 'open');
         body.innerHTML = '<table><tbody>'
-            + '<tr><td>Station Manager</td><td>C3</td><td>06.30-15.30 Nicol</td><td></td><td>14.00-23.00 Darren</td></tr>'
-            + '<tr><td>Booking Office</td><td>C23</td><td>06.20-14.20 XS Naomi</td><td>12.00-16.00 Charlie</td>'
-            +   '<td>14.00-22.30 Tahira/Iskander(training) XS</td></tr>'
+            + '<tr><td>Station Manager</td><td>C3</td><td>06.30-15.30 Perri</td><td></td><td>14.00-23.00 Hollis</td></tr>'
+            + '<tr><td>Booking Office</td><td>C23</td><td>06.20-14.20 XS Elspa</td><td>12.00-16.00 Barnaby</td>'
+            +   '<td>14.00-22.30 Morwen/Lysander(training) XS</td></tr>'
             + '</tbody></table>';
         wrapTables(body);
         return [...body.querySelectorAll('td')]
@@ -2146,6 +2124,18 @@ test('huddle: a plain table still pins its job column', async ({ page }) => {
     expect(sticky).toEqual(['Station Manager', 'Booking Office']);
 });
 
+// ── THE HUDDLE TABLE MUST NOT DRAG THE WHOLE PAGE SIDEWAYS (v22.27) ────────────────────────────
+//
+// Reported from two staff screenshots on a 412px phone. The Huddle gained a fifth column
+// (Shift · Call Sign · Early · Middle · Late) and stopped fitting. `#huddleViewerBody` was the only
+// scroll container, so reading the Late column scrolled the entire document: the date heading slid
+// off ("Wednesday 2nd September 2026" showing as "nd September 2026") and the Shift and Call Sign
+// columns — the ones that say whose row you are on — went with it. Nothing errored. It was simply
+// unusable, which is the hardest kind of fault to be told about.
+//
+// This drives the REAL `wrapTables` against the REAL index.css. A unit test of the wrapper would
+// pass on markup that still scrolled the page, because the fix is mostly CSS; and a visual baseline
+// cannot see it, because the defect only appears once a finger has scrolled.
 test('huddle: a table too wide to fit scrolls itself, not the page', async ({ page }) => {
     // Its OWN viewport, not the project's: at 1280 the table fits and there is nothing to measure,
     // so on the desktop project this would pass while testing nothing. 412 is the reported device.
@@ -2158,8 +2148,8 @@ test('huddle: a table too wide to fit scrolls itself, not the page', async ({ pa
     // page whose broken CSS it had just disabled, and every assertion below passed while the real
     // Huddle crushed "Call Sign" into four stacked letters on a phone.
     //
-    // A test may not switch off the rule it is testing. The fixture is a real Huddle instead, and
-    // it is wide enough on its own: five columns of times and names come to ~429px against a ~380px
+    // A test may not switch off the rule it is testing. The fixture is a real Huddle's shape instead
+    // (its names invented, each the length of the one it replaces), and it is wide enough on its own: five columns of times and names come to ~429px against a ~380px
     // panel at this width, so the scroll it asserts is the scroll a member actually gets.
 
     const geom = await page.evaluate(async () => {
@@ -2170,9 +2160,9 @@ test('huddle: a table too wide to fit scrolls itself, not the page', async ({ pa
         const row = (c) => `<tr>${c.map(x => `<td>${x}</td>`).join('')}</tr>`;
         body.innerHTML = '<h1>Wednesday 2nd September 2026</h1><table>'
             + '<tr><th>Shift</th><th>Call Sign</th><th>Early</th><th>Middle</th><th>Late</th></tr>'
-            + row(['Station Manager', 'C3', '06.30-15.30 Nicol', '', '14.00-23.00 Darren'])
-            + row(['Booking Office', 'C23', '06.20-14.20 XS Naomi', '12.00-16.00 Charlie',
-                   '14.00-22.30 Tahira/Iskander(training) XS'])
+            + row(['Station Manager', 'C3', '06.30-15.30 Perri', '', '14.00-23.00 Hollis'])
+            + row(['Booking Office', 'C23', '06.20-14.20 XS Elspa', '12.00-16.00 Barnaby',
+                   '14.00-22.30 Morwen/Lysander(training) XS'])
             + '</table>';
         wrapTables(body);
         wrapTables(body);                                  // idempotent: reopen re-renders the memo

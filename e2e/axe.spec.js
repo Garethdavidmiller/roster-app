@@ -11,7 +11,7 @@
 
 // test/expect come from fixtures.js (NOT @playwright/test) so the hermetic Firebase stub is
 // installed — otherwise the SDK-dependent pages never render and the scan can't reach them.
-import { test, expect } from './fixtures.js';
+import { test, expect, withRosterRows } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
 import { seedSession, seedMember, seedMemberSession, seedCalendarMember, clearNoticeFlags, sheetAction, openRosterReview, ROSTER_REVIEW_DATES, isTouchProject } from './helpers.js';
 import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
@@ -175,28 +175,25 @@ async function faded(page) {
 }
 
 /**
- * The WCAG contrast of each matched text against the opaque navy sheet it is drawn on, composited
- * the way the browser paints it: the sheet's navy, its top-lit gradient at the text's own height, then
- * every tinted ancestor between the sheet and the text.
+ * The WCAG contrast of each matched text against the opaque panel it is drawn on, composited the way the browser paints
+ * it: the panel's fill, then every tinted ancestor between the panel and the text.
  *
  * ── WHY, BESIDE THE SCAN (desktop audit, Nov 2026) ─────────────────────────────────────────────
  *
- * axe cannot see through a gradient. Text on the sheet comes back "background could not be
- * determined due to a background gradient" — `incomplete`, neither a pass nor a violation — so a scan
- * of a panel on the sheet proves nothing about the text on it. That is not hypothetical: moving App
- * Notices onto the sheet turned its axe violations into silence while its section labels still
- * measured 3.5:1 at the panel's lit top. So the colours are measured here.
- * A panel that is not opaque has no sheet to measure against, and says so as a 0:1 entry.
+ * App Notices once sat on a navy sheet with a top-lit gradient, which axe cannot see through (`incomplete`, neither a
+ * pass nor a violation): its section labels measured 3.5:1 at the lit top while the scan stayed silent. Under Satin the
+ * panel is paper (`--surface`, shared-cards.css), but the measurement stays, because what it refuses is still real:
+ *   · a panel that is not opaque has nothing fixed to measure against — the page behind decides — and says so as a
+ *     0:1 entry (a panel with its fill taken away passed the scan alone, mutation-checked);
+ *   · a panel that wears a background IMAGE (a gradient back again, in any colour syntax) is refused the same way,
+ *     rather than measured against its fill alone, which would say nothing about the lightest point of the image.
  * @param {import('@playwright/test').Page} page
- * @param {string} sheet  the panel wearing the sheet
- * @param {string} texts  the elements to measure, inside it
- * @param {{ lightest?: boolean }} [opts]  `lightest`: measure every text at the sheet's LIGHTEST point
- *   (the top of its gradient) rather than where it sits now — for a list that scrolls, where any
- *   item can come to rest at the top.
+ * @param {string} panelSel  the opaque panel
+ * @param {string} texts     the elements to measure, inside it
  * @returns {Promise<Array<{ text: string, ratio: number }>>}
  */
-function contrastOnSheet(page, sheet, texts, { lightest = false } = {}) {
-    return page.evaluate(([sheetSel, textSel, atTop]) => {
+function contrastOnPanel(page, panelSel, texts) {
+    return page.evaluate(([sel, textSel]) => {
         const ctx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
         /** Any CSS colour → sRGB bytes + alpha, by painting it (resolves oklch and color-mix too). @param {string} css */
         const rgba = (css) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = css; ctx.fillRect(0, 0, 1, 1); const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data; return [r, g, b, a / 255]; };
@@ -205,17 +202,12 @@ function contrastOnSheet(page, sheet, texts, { lightest = false } = {}) {
         /** @param {number[]} c */
         const lum = (c) => c.slice(0, 3).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
             .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
-        const panel = /** @type {HTMLElement} */ (document.querySelector(sheetSel));
+        const panel = /** @type {HTMLElement} */ (document.querySelector(sel));
         const cs = getComputedStyle(panel);
-        if (rgba(cs.backgroundColor)[3] < 0.99) return [{ text: `${sheetSel} is see-through — no sheet to measure against`, ratio: 0 }];
-        const stops = [...cs.backgroundImage.matchAll(/rgba?\([^)]*\)/g)].map(m => rgba(m[0]));
-        const box = panel.getBoundingClientRect();
+        if (rgba(cs.backgroundColor)[3] < 0.99) return [{ text: `${sel} is see-through — no panel to measure against`, ratio: 0 }];
+        if (cs.backgroundImage !== 'none') return [{ text: `${sel} wears a background image — measure its lightest point, not its fill`, ratio: 0 }];
         return [...panel.querySelectorAll(textSel)].map(el => {
-            const r = el.getBoundingClientRect();
-            const t = atTop ? 0 : Math.min(1, Math.max(0, (r.top + r.height / 2 - box.top) / box.height));
-            // The gradient's alpha at this height (white stops, as the sheet's are).
             let bg = rgba(cs.backgroundColor);
-            if (stops.length === 2) bg = over([...stops[0].slice(0, 3), stops[0][3] + (stops[1][3] - stops[0][3]) * t], bg);
             const chain = [];
             for (let a = /** @type {Element|null} */ (el); a && a !== panel; a = a.parentElement) chain.unshift(a);
             for (const a of chain) bg = over(rgba(getComputedStyle(a).backgroundColor), bg);
@@ -223,7 +215,7 @@ function contrastOnSheet(page, sheet, texts, { lightest = false } = {}) {
             const [hi, lo] = [lum(fg), lum(bg)].sort((x, y) => y - x);
             return { text: `${el.className} "${(el.textContent || '').trim()}"`, ratio: Math.round((hi + 0.05) / (lo + 0.05) * 100) / 100 };
         });
-    }, /** @type {[string, string, boolean]} */ ([sheet, texts, lightest]));
+    }, /** @type {[string, string]} */ ([panelSel, texts]));
 }
 
 // Tagged @a11y. GREEN + BLOCKING since v17.52 — part of `npm run test:e2e` (a new WCAG A/AA
@@ -666,16 +658,21 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     // rows also come back unticked, and it is the combination that renders.
     test('operations — the roster review, read refused', async ({ page }) => {
         await seedSession(page, 'G. Miller');
+        // Two INVENTED colleagues on the main line beside the admin's own row, so no real name stands beside shifts.
+        await withRosterRows(page, [
+            { name: 'Q. Fairweather', currentWeek: 1, rosterType: 'main', role: 'CEA' },
+            { name: 'R. Ashdown',     currentWeek: 2, rosterType: 'main', role: 'CEA' },
+        ]);
         await page.addInitScript(() => {
             /** @type {any} */ (window).__E2E = { ...(/** @type {any} */ (window).__E2E || {}), authUser: true };
         });
         await openRosterReview(page, {
             weekEnding: '2026-08-08', rosterType: 'cea', dates: ROSTER_REVIEW_DATES,
-            geometryRefused: ['G. Miller', 'L. Springer', 'A. Hared'],
+            geometryRefused: ['G. Miller', 'Q. Fairweather', 'R. Ashdown'],
             parsed: [
-                { memberName: 'G. Miller',   shifts: { '2026-08-03': '06:00-14:00', '2026-08-04': '13:00-21:00', '2026-08-08': 'AL' } },
-                { memberName: 'L. Springer', shifts: { '2026-08-03': 'RD', '2026-08-05': '22:00-06:00' } },
-                { memberName: 'A. Hared',    shifts: { '2026-08-06': 'SPARE', '2026-08-07': 'TRG' } },
+                { memberName: 'G. Miller',      shifts: { '2026-08-03': '06:00-14:00', '2026-08-04': '13:00-21:00', '2026-08-08': 'AL' } },
+                { memberName: 'Q. Fairweather', shifts: { '2026-08-03': 'RD', '2026-08-05': '22:00-06:00' } },
+                { memberName: 'R. Ashdown',     shifts: { '2026-08-06': 'SPARE', '2026-08-07': 'TRG' } },
             ],
         });
         await expect(page.locator('.roster-blocked').first()).toBeVisible();
@@ -1000,15 +997,13 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     // App Notices OVER A LIGHT PAGE (desktop audit, Nov 2026). The archive panel was see-through —
     // white 8% over the backdrop — so its small section labels and dates were measured against
     // whatever page lay behind it: over the Calendar's dark grid they passed, over Admin's off-white
-    // cards TRAINS read 3.0:1, PAY 3.36:1 and a date 4.43:1. It now sits on the opaque navy sheet the
-    // notices it archives use. Admin, because it is the light page; one entry per section colour the
-    // archive draws (nav-destinations.js → SECTION_MODS) and the neutral one, because each is its own small
-    // coloured label. The panel is tall enough at 1366×900 to show all seven unscrolled.
-    // TWO HALVES. The scan rates what it can see, but not text ON the sheet, whose gradient it cannot
-    // see through (`incomplete`). So `contrastOnSheet` measures the labels, dates and bodies against
-    // the sheet, and refuses a panel that is not opaque — a panel with its fill taken away passed the
-    // scan alone (mutation-checked). On the sheet the old 72% label colours measured 3.5:1 at its lit
-    // top — the move alone was not the fix.
+    // cards TRAINS read 3.0:1, PAY 3.36:1 and a date 4.43:1. It is opaque now (Satin's paper). Admin,
+    // because it is the light page; one entry per section colour the archive draws (nav-destinations.js
+    // → SECTION_MODS) and the neutral one, because each is its own small coloured label. The panel is
+    // tall enough at 1366×900 to show all eight unscrolled.
+    // TWO HALVES. The scan rates the colours it can see; `contrastOnPanel` measures the labels, dates and
+    // bodies against the panel itself, and refuses a panel that is not opaque or wears a gradient — a
+    // panel with its fill taken away passed the scan alone (mutation-checked).
     test('App Notices open over a light page (admin)', async ({ page }) => {
         await page.setViewportSize({ width: 1366, height: 900 });
         await seedSession(page);
@@ -1027,23 +1022,19 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await expect(page.locator('#navNoticesContent .notices-item')).toHaveCount(8);
         const v = await scan(page);
         expect(v.length, report(v)).toBe(0);
-        // At the sheet's lightest point, not where each one happens to sit: the list scrolls, and
-        // whichever notice is newest comes first, so any section can rest at the top.
-        const measured = await contrastOnSheet(page, '#navNoticesContent', '.notices-item-section, .notices-item-date, .notices-item-body', { lightest: true });
+        const measured = await contrastOnPanel(page, '#navNoticesContent', '.notices-item-section, .notices-item-date, .notices-item-body');
         const low = measured.filter(m => m.ratio < 4.5);
-        expect(low, `below 4.5:1 on the sheet: ${low.map(m => `${m.text} ${m.ratio}:1`).join(' · ')}`).toEqual([]);
+        expect(low, `below 4.5:1 on the panel: ${low.map(m => `${m.text} ${m.ratio}:1`).join(' · ')}`).toEqual([]);
         expect(measured.length, 'a section label, a date and a body for each of the eight notices').toBe(24);
     });
 
     // …and EMPTY, its one line (Nov 2026). "Notices you've read on this device appear here." was white
-    // 50% on the sheet: 4.59:1 where it sat, a pass by a hair, and under AA at the sheet's lit top,
-    // where a taller panel moves it. It wears the sheet's secondary-text token now (`--on-navy-muted`,
-    // as the archive's bodies do). Measured at the LIGHTEST point, so no panel height can undo it, and
-    // with a margin rather than at the floor, so a hair's pass fails. Over the light page and over
-    // the Calendar: the sheet is opaque, so the page behind must not matter — `contrastOnSheet`
-    // refuses a see-through panel.
+    // 50% on the old navy sheet: 4.59:1 where it sat, a pass by a hair. Under Satin it is `--text-mid` on
+    // the paper panel. Measured with a margin rather than at the floor, so a hair's pass fails. Over the
+    // light page and over the Calendar: the panel is opaque, so the page behind must not matter —
+    // `contrastOnPanel` refuses a see-through panel.
     for (const where of /** @type {const} */ (['admin', 'calendar'])) {
-        test(`App Notices, empty, reads clear of AA on the sheet (${where})`, async ({ page }) => {
+        test(`App Notices, empty, reads clear of AA on the panel (${where})`, async ({ page }) => {
             await page.setViewportSize({ width: 1366, height: 900 });
             if (where === 'admin') {
                 await seedSession(page);
@@ -1060,8 +1051,8 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
             if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
             await page.locator('.nav-panel-link--notices').click();
             await expect(page.locator('#navNoticesEmpty')).toBeVisible();
-            const [top] = await contrastOnSheet(page, '#navNoticesContent', '#navNoticesEmpty', { lightest: true });
-            expect(top.ratio, `${top.text} at the sheet's lit top: ${top.ratio}:1`).toBeGreaterThanOrEqual(6);
+            const [line] = await contrastOnPanel(page, '#navNoticesContent', '#navNoticesEmpty');
+            expect(line.ratio, `${line.text} on the panel: ${line.ratio}:1`).toBeGreaterThanOrEqual(6);
         });
     }
 
@@ -1129,29 +1120,28 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     // was scanned by exactly one lane, and when it finally was, it turned out to be BLACK TEXT ON
     // THE DARK GLASS PANEL at 2.15:1 — unreadable precisely when something has gone wrong.
     //
-    // A state a test can only reach by luck is a state nothing covers. Force all three.
-    for (const [cls, text] of [
-        ['lightbox-status',                'Couldn’t check for an update'],
-        ['lightbox-status up-to-date',     '✓ Up to date'],
-        ['lightbox-status needs-update',   '↻ Update ready — it will apply next time you reopen the app'],
-    ]) {
-        test(`About lightbox — update status "${cls}" is readable on the panel`, async ({ page }) => {
-            await seedMember(page);
-            await page.goto('/');
-            await expect(page.locator('.calendar-day').first()).toBeVisible();
-            await openAbout(page);
-            await expect(page.locator('#iconLightbox')).toBeVisible();
-            // After refreshUpdateStatus has settled, so this wins rather than racing it.
-            await expect(page.locator('#lightboxUpdateStatus')).not.toBeEmpty();
-            await page.evaluate(([c, t]) => {
-                const el = /** @type {HTMLElement} */ (document.getElementById('lightboxUpdateStatus'));
-                el.className = c;
-                el.textContent = t;
-            }, [cls, text]);
+    // A state a test can only reach by luck is a state nothing covers. Force every one, from the app's own table
+    // (about-lightbox.js → UPDATE_STATUS) and through its own writer, so a state added, reworded or reclassed is
+    // scanned as it ships.
+    test('About lightbox — every update status is readable on the panel', async ({ page }) => {
+        await seedMember(page);
+        await page.goto('/');
+        await expect(page.locator('.calendar-day').first()).toBeVisible();
+        await openAbout(page);
+        await expect(page.locator('#iconLightbox')).toBeVisible();
+        // After refreshUpdateStatus has settled, so each state forced below wins rather than racing it.
+        await expect(page.locator('#lightboxUpdateStatus')).not.toBeEmpty();
+        const states = await page.evaluate(async () => Object.keys((await import('./about-lightbox.js')).UPDATE_STATUS));
+        expect(states.length, 'premise: the update line has states to scan').toBeGreaterThanOrEqual(3);
+        for (const state of states) {
+            await page.evaluate(async (st) => {
+                const { showUpdateStatus } = await import('./about-lightbox.js');
+                showUpdateStatus(/** @type {HTMLElement} */ (document.getElementById('lightboxUpdateStatus')), /** @type {any} */ (st));
+            }, state);
             const v = await scan(page, { exclude: ['.other-month'] });
-            expect(v.length, report(v)).toBe(0);
-        });
-    }
+            expect(v.length, `update status "${state}": ${report(v)}`).toBe(0);
+        }
+    });
 
     test('one-time notice open (calendar) — the state the other scans used to sample by accident', async ({ page }, info) => {
         // A notice is the app's only overlay that opens on a TIMER rather than on a tap, which is
@@ -1168,7 +1158,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         //   · Its audience is `'members'`, so this needs a NAMED identity (a session AND a restored
         //     Firebase user) — the file's default, re-seeded here with the calendar picked.
         //   · It is offered only on a touch screen, so the desktop project has nothing to open. The
-        //     timetable and Year to Date notices below are scanned on both.
+        //     timetable notice below is scanned on both.
         //   · It runs 90 days from its 22 Oct 2026 posting, so the clock is pinned inside that life.
         //     Move this to the next notice when it is deleted rather than deleting the scan.
         //
@@ -1338,7 +1328,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
 
     test('the Holiday Pay Premium notice open (pay) — the Pay page\'s own notice, on its own page (v26.22)', async ({ page }) => {
         // Every Pay page notice is suppressed in this suite, so none had been scanned on the page it opens
-        // over: the green Pay badge was measured on the Calendar's glass (the Year to Date scan above), never
+        // over: the green Pay badge was measured on the Calendar's glass (by the Year to Date scan, since retired), never
         // over the calculator. Members with a 2025/26 payslip, 16 November to 8 January, the load after the
         // Year to Date notice: the seeders mark both answered, so clearing this flag alone is the setup.
         await page.clock.setFixedTime(new Date('2026-11-20T09:00:00Z'));

@@ -1139,7 +1139,7 @@ What each module exports, one line each — root modules, then `functions/`. **G
 stale line. What a module IS is its row in the tree above; its reasoning is its own header and JSDoc.
 
 <!-- exports:start — written by `npm run generate:file-index` from the code; never edit by hand -->
-- `about-lightbox.js` — `initAboutLightbox` · `wireHeaderLogo`
+- `about-lightbox.js` — `UPDATE_STATUS` · `showUpdateStatus` · `initAboutLightbox` · `wireHeaderLogo`
 - `account-calls.js` — `RESET_NOT_SENT` · `buildAccountCalls`
 - `admin-al-banner.js` — `createAlBanner`
 - `admin-al-projection.js` — `projectAlBooking` · `yearShiftWords` · `bookingTally` · `rangeSkippedDays` · `rangeSundayCorrections` · `projectAbsenceRange` · `lieuGoesWords` · `alsoNote` · `sundayShiftWords` · `overridesAfterSave` · `projectAlOverage`

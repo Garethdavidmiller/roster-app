@@ -11,7 +11,7 @@ import { test, expect } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
 import { seedSession, clickInView, isTouchProject } from './helpers.js';
 import { SUNDAY_FORBIDDEN_TYPES, isRestShift } from '../override-utils.js';
-import { teamMembers, getBaseShift, CONFIG } from '../roster-data.js';
+import { teamMembers, getBaseShift } from '../roster-data.js';
 import { parseISODate } from '../date-format.js';
 import { formatDisplay } from '../admin-period-dates.js';
 import { inventedCea, serveInventedMember, openAdminOnDecember, unfoldBulkBar } from './admin-helpers.js';

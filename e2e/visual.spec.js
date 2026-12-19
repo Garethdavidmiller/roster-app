@@ -35,12 +35,12 @@
 // Content shorter than the viewport just leaves deterministic navy below (which also locks the
 // desktop "voids" we care about). Bump a height here if a page grows past its frame.
 //
-// EXCLUDED — mobile calendar (index.html @390px): its 7-column month grid has fractional column
-// widths (390/7 = 55.71px), which Chromium rasterises with run-to-run sub-pixel variation (a ~1px
-// whole-grid shift → ~12% diff) that no settle-wait or threshold can stabilise — a known limit of
-// pixel-exact diffing on fractional-grid layouts, verified in review (25-run stress: ~60% flake).
-// A flaky baseline is worse than none, so mobile-calendar coverage stays with the geometry-based
-// e2e responsive/calendar specs; the calendar's pixels are still locked at desktop width below.
+// EXCLUDED — the mobile calendar at 390px: its 7-column month grid has fractional column widths
+// (390/7 = 55.71px), which Chromium rasterised with run-to-run sub-pixel variation (a ~1px
+// whole-grid shift → ~12% diff) that no settle-wait or threshold could stabilise (25-run stress:
+// ~60% flake). A flaky baseline is worse than none, so there is no 390px month shot. The 360px and
+// 412px-compact month shots below are kept: they have been stable. The rest of the mobile layout
+// is held by the geometry-based responsive and calendar specs.
 
 import { test, expect } from './fixtures.js';
 import { seedSession, seedMember, openRosterReview, openReference, stubPerfReads, stubUsageReads, usageStats, sheetAction } from './helpers.js';
@@ -319,7 +319,7 @@ test('operations — roster review table, every row state (mobile 390)', async (
     // and `--success-green` at L48.5%, and pixelmatch's per-pixel delta is luminance-dominated, so a
     // hue-only swap at near-equal lightness falls under the 0.15 threshold that exists to absorb
     // anti-aliasing shimmer. Lowering that threshold to catch one rule would trade a real flake risk
-    // across all 16 baselines; reading the computed colour costs nothing and says what is meant.
+    // across every baseline; reading the computed colour costs nothing and says what is meant.
     // The lesson generalises: a visual baseline covers LAYOUT, not semantics.
     //
     // MUST run after the wait above. Read mid-transition (`transition: background var(--dur-med)`),
@@ -725,7 +725,7 @@ test('links — Recently deleted panel (desktop 1280)', async ({ page }) => {
 });
 
 // ── Guide pages (static, auth-free) ────────────────────────────────────────────────────────
-// The four guides don't import shared.css and have no Firebase/fractional-grid, so they baseline
+// The guides don't import shared.css and have no Firebase/fractional-grid, so they baseline
 // cleanly. These lock the layouts touched by Section C (the .chip/.chip-bar hoist into
 // guide-shell.css) and Section D (railcard min-fare + FIP content edits). No prep(): guides need
 // no session/clock — just a viewport, fonts, and layout settle.
@@ -846,7 +846,7 @@ test('overlay — About lightbox (calendar, desktop 1280)', async ({ page }) => 
 
 // THE NAV DRAWER HAD NO PIXEL COVERAGE AT ALL (added v20.06), which is how it drifted into five
 // competing visual treatments before anybody called it cluttered. It is the app's most-shared
-// component — one module rendering on all six pages — so a regression here is a regression
+// component — one module rendering on every app page — so a regression here is a regression
 // everywhere, and none of the other baselines can see it because they are all captured with the
 // drawer CLOSED.
 //

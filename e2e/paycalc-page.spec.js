@@ -8,7 +8,7 @@
  * payroll figure from being written beside one.
  */
 import { test, expect } from './fixtures.js';
-import { collectFatalErrors, seedSession, seedMemberSession, pickFirstMemberAndPassword, isTouchProject } from './helpers.js';
+import { collectFatalErrors, seedSession, pickFirstMemberAndPassword } from './helpers.js';
 import { JOINER, PROMOTED, LONG_SERVING, openReturning, PAY_2026_27_DAY, poundsOf } from './paycalc-helpers.js';
 import { calcProRateFactor } from '../paycalc-calc.js';
 import { periodByNum } from '../paycalc-periods.js';

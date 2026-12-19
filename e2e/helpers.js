@@ -9,6 +9,8 @@ import { expect } from '@playwright/test';
 import { ROTATING_LINES } from '../link-designer-design.js';
 import { shouldReport } from '../client-errors.js';
 import { TWO_TAP_MIN_MS } from '../two-tap.js';
+// The default password from the app's own rule, so a copy here cannot drift from it (short surnames are padded).
+import { surnamePassword } from '../auth-identity.js';
 import { CALENDAR_NOTICE_FLAGS, NOTICE_FLAGS } from './notice-flags.js';
 import { clickOnce } from './click-once.js';
 
@@ -132,9 +134,8 @@ export function seedMember(page, name = 'G. Miller') {
     }, /** @type {[string, string[]]} */ ([name, [...NOTICE_FLAGS]]));
 }
 
-// Select the first real grade, then its first member, and return that member's expected
-// surname password (mirrors normaliseSurname: drop the initial, keep the surname,
-// lowercase, strip non-alpha).
+// Select the first real grade, then its first member, and return that member's default
+// password (`surnamePassword`, auth-identity.js).
 /** @param {import('@playwright/test').Page} page */
 export async function pickFirstMemberAndPassword(page) {
     await page.locator('#loginGrade option').nth(1).waitFor({ state: 'attached' });
@@ -143,8 +144,7 @@ export async function pickFirstMemberAndPassword(page) {
     // The option was waited for above, and every member option carries its name as its value.
     const name = /** @type {string} */ (await page.locator('#loginName option').nth(1).getAttribute('value'));
     await page.locator('#loginName').selectOption(name);
-    const pw = name.split(' ').slice(1).join('').toLowerCase().replace(/[^a-z]/g, '');
-    return { name, pw };
+    return { name, pw: surnamePassword(name) };
 }
 
 // Desktop widths exercised by the geometry checks (1024 = the desktop breakpoint edge).
@@ -159,7 +159,7 @@ export async function armEnforcementWithFailingSignIn(page, name = 'G. Miller') 
 }
 
 // Drive the real login overlay: find the grade that lists `fullName`, select it, type the
-// surname password (mirrors normaliseSurname), submit. The fixture's default sign-in resolves.
+// default password (`surnamePassword`, auth-identity.js), submit. The fixture's default sign-in resolves.
 //
 // `{ submit: false }` stops short of pressing Sign in — for the tests that need a member SELECTED in
 // the card without an attempt having been made (the reset-request link reads the dropdown at click
@@ -175,8 +175,7 @@ export async function signInThroughOverlay(page, fullName, { submit = true } = {
         if (names.includes(fullName)) break;
     }
     await page.locator('#loginName').selectOption(fullName);
-    const pw = fullName.split(' ').slice(1).join('').toLowerCase().replace(/[^a-z]/g, '');
-    await page.locator('#loginPassword').fill(pw);
+    await page.locator('#loginPassword').fill(surnamePassword(fullName));
     if (submit) await page.locator('#loginSubmit').click();
 }
 
@@ -557,6 +556,9 @@ export async function clickDialogConfirm(page, selector = '.dialog-btn-confirm')
     const inOpen = page.locator(selector).and(page.locator('.lb-overlay.open *, .dialog-overlay.open *')).first();
     await inOpen.waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
     const btn = (await inOpen.count()) ? inOpen : page.locator(selector).first();
+    // The last dialog's resting box is no evidence about this one: without the reset, a dialog that opened where the
+    // previous one rested would "match" on its first frame, before it had begun to move.
+    await page.evaluate(() => { delete (/** @type {any} */ (window)).__dlgBox; });
     await page.waitForFunction((sel) => {
         const all = [...document.querySelectorAll(sel)];
         const el = all.find(e => e.closest('.lb-overlay.open, .dialog-overlay.open')) ?? all[0];
@@ -746,7 +748,7 @@ export async function stubUsageReads(page, { usage = usageStats(), signIn = { la
  *
  * The list itself moved to `e2e/touch-projects.js`, which imports NOTHING, because the static suite
  * that checks it (`touch-gate-parity.test.mjs`) runs with no `node_modules` and this file imports
- * `@playwright/test` on line 5. That header has the argument; do not move the value back.
+ * `@playwright/test`. That header has the argument; do not move the value back.
  */
 // NOTE the import-then-export pair. A bare `export { TOUCH_PROJECTS } from './touch-projects.js'`
 // re-exports the name WITHOUT binding it in this module's scope, so `isTouchProject` below would
@@ -859,12 +861,12 @@ export async function waitForPageSettled(page) {
  * WAIT UNTIL EVERY FIRESTORE READ STARTED SO FAR HAS ANSWERED (test audit, 7 Nov 2026).
  *
  * The stub counts reads as they start (`docReads`) and as they answer (`docReadsSettled`,
- * e2e/fixtures.js), and the second moves in a reaction registered before the page's own — so once
+ * test-fixtures/e2e-firebase-stub.js → `getDocs`), and the second moves in a reaction registered before the page's own — so once
  * the two agree, every collection read the page has asked for has been delivered, and whatever the
  * page did with each answer synchronously or in microtasks has happened. That is the signal a fixed
  * sleep was guessing at in "let the first load land" and "let the slow read come back".
  *
- * Only where the spec MUTATES `window.__E2E` rather than replacing it (fixtures.js says why), and
+ * Only where the spec MUTATES `window.__E2E` rather than replacing it (the stub's `getDocs` says why), and
  * never while a read is deliberately held (`docsHeld`) — that one has not answered, by design.
  * @param {import('@playwright/test').Page} page @param {string} [message]
  */

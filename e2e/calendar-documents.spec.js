@@ -9,7 +9,7 @@
  */
 import { test, expect, isoDaysAgo, withKnownNewsletter, withServerNewsletter } from './fixtures.js';
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
-import { seedMember, seedCalendarMember, seedMemberSession, isTouchProject, clickInView, trackEndpointUse, endpointUse } from './helpers.js';
+import { seedMember, seedCalendarMember, seedMemberSession, clickInView, trackEndpointUse, endpointUse } from './helpers.js';
 import { openMenu, drawerAsDialog } from './admin-helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────

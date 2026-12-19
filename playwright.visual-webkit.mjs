@@ -36,7 +36,7 @@
  * Same posture as the Chromium visual lane, for the same reason: pixels are environment-sensitive,
  * and a lane that can fail a build on a renderer difference nobody can act on gets muted. It runs
  * report-only in branch CI. The review named the cost — "CI time on every branch" — and this is the
- * cheap half of the answer: a handful of surfaces, not the whole 45.
+ * cheap half of the answer: a handful of surfaces, not every baseline.
  */
 
 import { defineConfig, devices } from '@playwright/test';
@@ -78,6 +78,9 @@ export default defineConfig({
     reporter: [['list']],
     use: {
         baseURL: DEV.baseURL,
+        // As the smoke and Chromium visual configs: a worker the app registered would take its later requests out of
+        // `page.route`'s reach, and with them the fixture's SDK stub and CONFIG rewrites.
+        serviceWorkers: 'block',
         ...devices['iPhone 13'],
         // The iPhone 15 Pro–18 Pro geometry (v24.61) — the reasoning is beside IPHONE_PRO_VIEWPORT in
         // playwright.webkit.mjs, which this lane shares so the two cannot drift.

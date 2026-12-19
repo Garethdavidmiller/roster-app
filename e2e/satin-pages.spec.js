@@ -2256,7 +2256,6 @@ test('satin pages: Pay\'s payslip, its chevron and its arrows share one centre, 
         const range = document.createRange(); range.selectNodeContents(/** @type {Node} */ (text));
         const line = range.getBoundingClientRect();
         const trigger = /** @type {Element} */ (document.getElementById('periodSelectTrigger'));
-        const t = trigger.getBoundingClientRect();
         const reach = (/** @type {Element} */ e, /** @type {string} */ pseudo) => e.getBoundingClientRect().height - 2 * parseFloat(getComputedStyle(e, pseudo).top);
         const prev = /** @type {Element} */ (document.getElementById('prevBtn')), next = /** @type {Element} */ (document.getElementById('nextBtn'));
         const said = (/** @type {Element} */ e) => { const b = getComputedStyle(e, '::before'); return { word: b.content, size: parseFloat(b.fontSize) }; };

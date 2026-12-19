@@ -12,10 +12,10 @@
 // a release, and in a review.
 //
 // ── TWO ORIGINS, NOT ONE ───────────────────────────────────────────────────────────────────────
-// The GitHub Pages mirror is where the majority of staff still open the app, and it serves NO
-// redirects and NO HTTP headers. So it is checked as a peer of the canonical URL rather than as an
-// afterthought, and sub-pages are checked as well as the root — a sub-page is precisely where the
-// two origins can diverge.
+// The GitHub Pages mirror was where the majority of staff opened the app, and it serves NO redirects
+// and NO HTTP headers. Since it closed (after 17 Dec 2026) every device there is sent to "We've moved"
+// (mirror-gate.js), which is asserted here page by page — so it is still checked as a peer of the
+// canonical URL, sub-pages as well as the root, because a sub-page is where the two origins diverge.
 //
 // ── WHAT IT CANNOT SEE, AND WHY THAT DEPENDS ON HOW IT RAN ─────────────────────────────────────
 // Some sandboxes cannot complete a TLS handshake to the open internet from Chromium while `curl`
@@ -43,7 +43,7 @@
 // depended on somebody typing `npm run test:live`. The hourly `production-currency.yml` asks a
 // different question — is the served VERSION the one on main? — and would read a stuck splash or a
 // module 404 as perfectly current, because `roster-data.js` still downloads fine. So a GitHub
-// runner now opens the six pages every four hours. There the browser reaches the internet on its
+// runner now opens these pages every four hours. There the browser reaches the internet on its
 // own, and that is the point: the runner sets `LIVE_REQUIRE_DIRECT=1`, under which a run that would
 // have to relay FAILS instead. A relayed pass on a schedule would report green while quietly not
 // covering the two failure modes the schedule exists for, and nobody would be reading the mode

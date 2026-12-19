@@ -109,7 +109,6 @@ test('admin: booking a whole Spare week off previews four days, and says why', a
     // no bank holiday in it and inside one month, so one page of the picker holds both ends.
     const pick = await page.evaluate(async () => {
         const rd = await import('./roster-data.js');
-        const df = await import('./date-format.js');
         const today = new Date(); today.setHours(0, 0, 0, 0);
         const iso = (/** @type {Date} */ d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         for (const m of rd.teamMembers) {

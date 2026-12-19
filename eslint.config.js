@@ -141,6 +141,14 @@ export default [
         rules: { 'no-unused-vars': 'off' },
     },
     {
+        // …EXCEPT A DEAD IMPORT OR BINDING IN AN e2e SPEC (e2e audit, Dec 2026): four specs carried imports nothing
+        // read, and one a roster lookup it never used. Partial harness returns stay allowed — arguments, the rest
+        // of a destructured object, array holes — and `_` marks a binding kept on purpose.
+        files: ['e2e/**/*.js', 'e2e/**/*.mjs'],
+        rules: { 'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true,
+            destructuredArrayIgnorePattern: '.', varsIgnorePattern: '^_' }] },
+    },
+    {
         files: ['scripts/**/*.mjs', 'generate-sri.mjs', 'eslint.config.js'],
         languageOptions: {
             ecmaVersion: 'latest',

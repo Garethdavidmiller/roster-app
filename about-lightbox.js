@@ -25,6 +25,26 @@ import { isIOS, isStandalone } from './display-mode.js';
 import { lastErrorLine } from './last-error.js';
 
 /**
+ * About's update line: each state's class and words, the one table of them. e2e/axe.spec.js scans every state from
+ * here, so a state added or reworded is scanned as it ships, not as a copy remembered it.
+ * @type {Readonly<Record<'failed'|'current'|'ready', Readonly<{ cls: string, text: string }>>>}
+ */
+export const UPDATE_STATUS = Object.freeze({
+    failed:  Object.freeze({ cls: 'lightbox-status',              text: 'Couldn’t check for an update' }),
+    current: Object.freeze({ cls: 'lightbox-status up-to-date',   text: '✓ Up to date' }),
+    ready:   Object.freeze({ cls: 'lightbox-status needs-update', text: '↻ Update ready — it will apply next time you reopen the app' }),
+});
+
+/**
+ * Show one update state on the line.
+ * @param {HTMLElement} el @param {keyof typeof UPDATE_STATUS} state
+ */
+export function showUpdateStatus(el, state) {
+    setStatus(el, UPDATE_STATUS[state].text);
+    el.className = UPDATE_STATUS[state].cls;
+}
+
+/**
  * Wire up the page's #iconLightbox. Safe no-op (returns null) if the page
  * has no #iconLightbox.
  *
@@ -55,7 +75,7 @@ export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName,
     const versionEl = document.getElementById('lightboxVersion');
     if (versionEl) versionEl.textContent = APP_VERSION;
 
-    /** Refresh the "✓ Up to date / ↻ Update available" line from the SW registration. */
+    /** Refresh the update line from the SW registration, in one of `UPDATE_STATUS`'s states. */
     function refreshUpdateStatus() {
         if (!statusEl) return;
         statusEl.textContent = '';
@@ -64,14 +84,12 @@ export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName,
             .then(reg => {
                 // A held release counts too — the worker skipWaiting()s, so `waiting` is never set while
                 // a reload waits for the member to look away (hasPendingUpdate, sw-register.js).
-                const ready = !!reg?.waiting || hasPendingUpdate();
-                setStatus(statusEl, ready ? '↻ Update ready — it will apply next time you reopen the app' : '✓ Up to date');
-                statusEl.className   = ready ? 'lightbox-status needs-update' : 'lightbox-status up-to-date';
+                showUpdateStatus(statusEl, !!reg?.waiting || hasPendingUpdate() ? 'ready' : 'current');
             })
             // The CHECK itself failed (registration lookup rejected) — we don't actually know the app
             // is current, so don't show a green "Up to date" tick. A resolved-but-null registration
             // (no waiting worker) is the normal "no update" case and is handled in .then above.
-            .catch(() => { statusEl.textContent = 'Couldn’t check for an update'; statusEl.className = 'lightbox-status'; });
+            .catch(() => showUpdateStatus(statusEl, 'failed'));
     }
 
     /** Rebuild the bug-report mailto with current user/date/browser details. */
