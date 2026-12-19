@@ -38,7 +38,7 @@
  *    exactly the shape the audit warned about: B4's whole point is that the ROSTER comes from the
  *    server and not the request body, and that is a property of the wiring, not of either helper.
  *
- * `getSignInStats`, a read of four integers and no identity, is driven here too (its own block, at the
+ * `getSignInStats`, a read of integers and no identity, is driven here too (its own block, at the
  * end), for the wiring `summariseSignIns`'s pure test cannot see.
  *
  * Every test drives the REAL handler against a fake Firestore, a fake Auth and a recording push
@@ -2141,14 +2141,14 @@ describe('getAccountSetupGaps — the provisioning audit', () => {
 
 /**
  * The exact sign-in count, driven for real. It was left until last deliberately: it is a read, it returns
- * four integers, and `summariseSignIns` pins its arithmetic next door. What the
+ * integers only, and `summariseSignIns` pins its arithmetic next door. What the
  * pure test cannot see is the WIRING, and every property below is a property of the wiring:
  *
  *   · the population is the SERVER roster minus its admins — an allowlist the handler builds — so an
  *     account in the project that is not on the roster (a leaver the sweep missed, anything else
  *     created there) changes nothing, and an admin never counts;
  *   · it reads EVERY page of accounts, not the first;
- *   · no identity leaves it — the body is four integers, which is the contract that justified
+ *   · no identity leaves it — the body is integers only, which is the contract that justified
  *     building it rather than a per-account usage log;
  *   · it is a read and changes nothing, and it is admin-only.
  *
@@ -2170,7 +2170,7 @@ describe('getSignInStats — the exact sign-in count', () => {
     const getReq = (headers = { authorization: 'Bearer tok' }) => ({ ...reqWith(undefined, headers), method: 'GET' });
 
     test('it counts the roster, and says nothing about WHO', async () => {
-        // Three members in three states, plus everyone else never signed in: the four integers,
+        // Three members in three states, plus everyone else never signed in: the integers,
         // and nothing else — no email, no name, no uid anywhere in the body.
         const [a, b, c] = members;
         const users = members.map((n) => account(n, n === a ? ago(1) : n === b ? ago(10) : n === c ? ago(90) : null));

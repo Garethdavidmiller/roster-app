@@ -55,10 +55,11 @@ function buildAccountReadEndpoints({ ADMIN_FUNCTION_ORIGINS, rosterMembers, now 
  * mean recording who opened the app and when — attendance-adjacent data in a workplace. **Firebase
  * Auth already stores `lastSignInTime` per account**, so reading it adds no privacy surface that did
  * not already exist. Nothing is written or cached, and **no identity leaves this function**: the
- * response is four integers.
+ * response is integers only.
  *
- * WHAT IT DOES NOT MEASURE. Sign-ins, not activity. Sessions last 60 days (`SESSION_MS`, session.js),
- * so most page opens are session RESTORES. Two consequences, both stated on the card:
+ * WHAT ITS SIGN-IN FIGURES DO NOT MEASURE. `last7`/`last30` are sign-ins, not activity. Sessions last 60
+ * days (`SESSION_MS`, session.js), so most page opens are session RESTORES. Two consequences — which is why
+ * the card shows `active7`/`active30` (below) as its people, and keeps these only as the server's record:
  *   · "Signed in within 30 days" is NOT a count of active people, in either direction: it misses
  *     anyone whose one sign-in was 31–60 days ago and who has used the app daily since, and includes
  *     anyone who signed in once and stopped.
@@ -126,7 +127,7 @@ const getSignInStats = onRequest(
  * getAccountSetupGaps — who on the roster is not properly provisioned, and who has left but still is.
  *
  * WHY A SEPARATE ENDPOINT FROM getSignInStats. That one's contract, relied on by the Usage card's
- * privacy note, is "four integers; no identity". This one has to return NAMES — a count of gaps the
+ * privacy note, is "integers only; no identity". This one has to return NAMES — a count of gaps the
  * admin cannot act on is worse than none — so folding it in would break the other's promise.
  *
  * It is a PURE READ: "Set up accounts" is still the only thing that changes anything. A check that

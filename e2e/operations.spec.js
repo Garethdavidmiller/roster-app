@@ -7,7 +7,7 @@
 import { test, expect, isoDaysAgo, withOtherStaff, withInventedMember } from './fixtures.js';
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
 import AxeBuilder from '@axe-core/playwright';
-import { collectFatalErrors, seedSession, seedMember, openRosterReview, stubPerfReads, perfSamples, stubUsageReads, usageStats, ROSTER_REVIEW_DATES, ROSTER_REVIEW_PARSE, isTouchProject, pastDoubleTap,
+import { collectFatalErrors, seedSession, seedMember, openRosterReview, stubPerfReads, stubUsageReads, usageStats, ROSTER_REVIEW_DATES, ROSTER_REVIEW_PARSE, isTouchProject, pastDoubleTap,
     patchAnalyticsClient } from './helpers.js';
 import { teamMembers, getBaseShift, signInMembers } from '../roster-data.js';
 import { LOST_PHONE } from '../operations-reset.js';
@@ -123,9 +123,10 @@ test('operations: App speed card renders both sections + empty-state verdict (no
     await expect(page.locator('#pageSpeedContent')).toContainText('Signing in');
     await expect(page.locator('#pageSpeedContent')).toContainText('Opening pages');
     await expect(page.locator('#pageSpeedContent')).toContainText('No sign-ins recorded'); // login empty state (month-neutral copy, v16.22)
-    await expect(page.locator('#pageSpeedContent')).toContainText('No page opens recorded for this period.'); // pages empty state, month-neutral too
-    // The note explaining why "Usable" is smaller than the two above has nothing to explain here.
-    await expect(page.locator('#pageSpeedContent')).not.toContainText('its total is smaller');
+    // Opening pages leads with Usable alone (App Speed audit, 19 Dec 2026), month-neutral too.
+    await expect(page.locator('#pageSpeedContent')).toContainText('No usable-page timings for this period');
+    // The note explaining why "Usable" counts fewer opens has nothing to explain here.
+    await expect(page.locator('#pageSpeedContent')).not.toContainText('counts fewer opens');
 });
 
 // ── "A closer look" (Oct 2026; "Why some are slower" from v20.19) ───────────────────────────────
@@ -141,10 +142,12 @@ test('operations: App speed splits the busiest page’s Usable opens by app vers
             // straggling older release whose every open took over a second.
             '24_96|calendar|ready|lt500ms|standalone|4g': 300,
             '24_96|calendar|ready|over8s|browser|3g': 3,
-            '24_9|calendar|ready|1-3s|standalone|4g': 40,
+            // 140, not a handful: a version row now closes at 100 opens (App Speed audit, 19 Dec 2026), and
+            // fewer would fold into the newer row and leave one row, which the card does not draw.
+            '24_9|calendar|ready|1-3s|standalone|4g': 140,
             // Code loaded — the busiest page, and deliberately the OPPOSITE shape, every open quick:
             // a split read from it instead of from Usable would print 0% on every row.
-            '24_96|calendar|domReady|lt500ms|standalone|4g': 343,
+            '24_96|calendar|domReady|lt500ms|standalone|4g': 443,
             '24_96|paycalc|domReady|lt500ms|standalone|4g': 20,
         } } };
     });
@@ -155,15 +158,17 @@ test('operations: App speed splits the busiest page’s Usable opens by app vers
     await expect(speed).toContainText('By app version — Usable');
     await expect(speed).toContainText('By how it was opened — Usable');
     await expect(speed, 'the connection comparison went with the investigation it served').not.toContainText('By connection');
+    // Every key here is an older one, holding a connection class where the device now goes: not recorded.
+    await expect(speed, 'no device recorded, so no device rows').not.toContainText('By device');
     await expect(speed).not.toContainText('Why some are slower');
     // Newest first, and NUMERICALLY: a string sort would put v24.9 above v24.96.
     const vs = (await speed.locator('.speed-row--why .speed-row-name').allTextContents()).filter(t => t.startsWith('v'));
     expect(vs).toEqual(['v24.96', 'v24.9']);
-    // The USABLE figure: the older release's 40 opens were all 1–3s, so 100% over a second, where
-    // code loaded would say 0%.
+    // The USABLE figure: the older release's 140 opens were all 1–3s, so 0% quick, where code loaded
+    // would say 100%. The column is the share QUICK, as every headline is (App Speed audit, 19 Dec 2026).
     const older = speed.locator('.speed-row--why', { hasText: 'v24.9' }).filter({ hasNotText: 'v24.96' }).first();
-    await expect(older.locator('.speed-row-count')).toHaveText(/^100%/);
-    await expect(older.locator('.speed-row-sub')).toHaveText(/^40\b/);
+    await expect(older.locator('.speed-row-count')).toHaveText(/^0%/);
+    await expect(older.locator('.speed-row-sub')).toHaveText(/^140\b/);
     // And the honesty marker on the three-open group, without which it reads as confidently as the 340.
     await expect(speed.locator('.speed-row--why', { hasText: 'Browser tab' }).first()).toContainText('(few)');
 });
@@ -192,9 +197,11 @@ test('operations: App speed shows THREE milestones, and a page with no ready dat
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
     const speed = page.locator('#pageSpeedContent');
-    await expect(speed).toContainText('First appears');
-    await expect(speed).toContainText('Code loaded');
-    await expect(speed).toContainText('Usable');
+    // Usable leads as the one panel; the other two moments are the by-page table's columns (App Speed audit,
+    // 19 Dec 2026).
+    await expect(speed.locator('h4.speed-subhead--sub').first()).toContainText('Usable');
+    await expect(speed.locator('.speed-row--dual.speed-dual-head')).toContainText('first appears');
+    await expect(speed.locator('.speed-row--dual.speed-dual-head')).toContainText('code loaded');
     // The relabel matters as much as the new bar: "Fully ready" was the phrase that made domReady
     // read as the answer, and it now belongs to `ready` alone.
     await expect(speed).not.toContainText('Fully ready');
@@ -279,17 +286,22 @@ test('operations: App speed’s month switch shows each month’s own figures', 
     await expect(thisBtn).toHaveAttribute('aria-pressed', 'true');
     await expect(lastBtn).toHaveAttribute('aria-pressed', 'false');
     await expect(speed).toContainText('71 sign-ins this month');
-    await expect(speed).toContainText('By page — August 2026');
-    await expect(speed).toContainText('Two ways of timing this month.');
-    await expect(speed, 'the record-size line belongs to the month still being written').toContainText(/This month’s speed record is .+ full/);
+    await expect(speed).toContainText('By page — this month');
+    // LAST MONTH BESIDE THIS MONTH, on each panel whose last month rests on enough opens (App Speed audit,
+    // 19 Dec 2026): July's 33 sign-ins were all 1–3s.
+    await expect(speed.locator('.speed-verdict').first().locator('.speed-verdict-prior')).toHaveText('July: 0% quick');
+    // The "timed the older way" notes went (they could no longer fire), and a record nowhere near full says nothing.
+    await expect(speed).not.toContainText('Two ways of timing');
+    await expect(speed, 'a record nowhere near full is not worth a line').not.toContainText('speed record');
 
     await lastBtn.click();
     await expect(lastBtn).toHaveAttribute('aria-pressed', 'true');
     await expect(thisBtn).toHaveAttribute('aria-pressed', 'false');
     await expect(speed).toContainText('33 sign-ins last month');
     await expect(speed).not.toContainText('71 sign-ins');
-    await expect(speed).toContainText('By page — July 2026');
-    await expect(speed).toContainText('Timed the older way.');          // all of July predates v24.98
+    await expect(speed).toContainText('By page — last month');
+    await expect(speed).not.toContainText('Timed the older way');
+    await expect(speed.locator('.speed-verdict-prior'), 'last month has nothing to compare with here').toHaveCount(0);
     await expect(speed).not.toContainText('speed record');
 
     await thisBtn.click();
@@ -356,8 +368,8 @@ test('operations: App speed explains each moment and row on screen, under real h
     });
     const speed = page.locator('#pageSpeedContent');
     await expect(speed.locator('h3')).toHaveText([/Signing in/, /Opening pages/, /A closer look/]);
-    await expect(speed.locator('h4.speed-subhead--sub')).toHaveText([/First appears/, /Code loaded/, /Usable/, /By page/]);
-    for (const line of ['Something is on screen', 'The app’s code has run', 'ready to use']) {
+    await expect(speed.locator('h4.speed-subhead--sub')).toHaveText([/Usable/, /By page/]);
+    for (const line of ['ready to use', 'help tell a slow connection from a slow page']) {
         await expect(speed.getByText(line, { exact: false }).first()).toBeVisible();
     }
     const own = speed.locator('.speed-row--why', { hasText: 'Own roster' });
@@ -377,10 +389,9 @@ test('operations: App speed explains each moment and row on screen, under real h
 // panel sentences 1–3px apart, three ranks of heading all at 12px. At a phone width, where the card
 // is most often read and where the panel's count drops to a line of its own.
 test('operations: App speed labels sit over their numbers, bars stay with their panels, sentences share one edge', async ({ page }) => {
-    // No sign-ins this month, so the first panel is the empty dash beside three with figures — the case
-    // the number column's floor exists for. Two-digit figures alone line up on tabular digits.
-    const noSignIns = Object.fromEntries(Object.entries(perfSamples()).filter(([k]) => !k.includes('|loginTotal|')));
-    await stubPerfReads(page, { thisMonth: noSignIns, lastMonth: noSignIns });
+    // Both panels with figures since Usable leads alone (App Speed audit, 19 Dec 2026): the sign-in panel's bar
+    // is the one followed by a heading, so it is the bar this measures.
+    await stubPerfReads(page);
     await page.setViewportSize({ width: 375, height: 2400 });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
@@ -398,7 +409,7 @@ test('operations: App speed labels sit over their numbers, bars stay with their 
             r.selectNodeContents(/** @type {Node} */ (el.firstChild));
             return r.getBoundingClientRect();
         };
-        // Each numeric column label ends where the first value under it ends: "opens", and "over 1s".
+        // Each numeric column label ends where the first value under it ends: "opens", and "quick".
         const labels = [...root.querySelectorAll('.speed-rows')].flatMap(list => {
             const head = [...list.querySelector('.speed-dual-head').children];
             const row = [...list.querySelector('.speed-row:not(.speed-dual-head)').children];
@@ -428,8 +439,8 @@ test('operations: App speed labels sit over their numbers, bars stay with their 
     expect(m.bars.length).toBeGreaterThan(0);
     for (const { above, below } of m.bars) expect(below, `a bar ${above}px under its panel and ${below}px over the next heading`).toBeGreaterThanOrEqual(2 * above);
     expect(new Set(m.sentenceLefts).size, `panel sentences start at ${m.sentenceLefts}`).toBe(1);
-    expect(m.sentenceLefts.length, 'premise: the three panels with figures').toBe(3);
-    expect(m.counts.length).toBe(3);
+    expect(m.sentenceLefts.length, 'premise: the two panels with figures').toBe(2);
+    expect(m.counts.length).toBe(2);
     for (const d of m.counts) expect(d, 'below 480px the count takes a line of its own').toBe('block');
     // One step per rank: section, then moment, then the closer-look label.
     expect(m.sizes[0]).toBeGreaterThan(m.sizes[1]);
@@ -449,7 +460,7 @@ test('operations: an empty App speed month says it fills in once, not on every p
         if (b && !b.classList.contains('open')) document.getElementById('pageSpeedToggleHeader')?.click();
     });
     const speed = page.locator('#pageSpeedContent');
-    await expect(speed.locator('.speed-verdict')).toHaveCount(4);
+    await expect(speed.locator('.speed-verdict')).toHaveCount(2);
     await expect(speed.getByText('Fills in as staff use the app over the coming days.')).toHaveCount(1);
     await expect(speed.locator('.speed-verdict').first()).toContainText('Fills in');
 });
@@ -481,23 +492,26 @@ test('operations: a share that rounds to nothing reads "<1%", and one short of a
         window.__E2E = { ...(window.__E2E || {}), getDocData: { samples: {
             '24_96|calendar|ready|lt500ms|standalone|4g': 399,
             '24_96|calendar|ready|1-3s|standalone|4g': 1,
-            '24_95|calendar|ready|lt500ms|standalone|4g': 50,
-            '24_96|calendar|domReady|lt500ms|standalone|4g': 450,
+            '24_95|calendar|ready|lt500ms|standalone|4g': 150,
+            '24_96|calendar|domReady|lt500ms|standalone|4g': 550,
         } } };
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
     const speed = page.locator('#pageSpeedContent');
     const newer = speed.locator('.speed-row--why', { hasText: 'v24.96' }).first();
-    await expect(newer.locator('.speed-row-count'), '1 of 400 over a second is not "0%"').toHaveText(/^<1%/);
-    await expect(speed.locator('.speed-row--why', { hasText: 'v24.95' }).first().locator('.speed-row-count')).toHaveText(/^0%/);
-    const usable = speed.locator('.speed-verdict').nth(3);
-    await expect(usable.locator('.speed-verdict-figure'), '449 of 450 is not "100%"').toHaveText('>99%');
+    await expect(newer.locator('.speed-row-count'), '399 of 400 quick is not "100%"').toHaveText(/^>99%/);
+    await expect(speed.locator('.speed-row--why', { hasText: 'v24.95' }).first().locator('.speed-row-count')).toHaveText(/^100%/);
+    const usable = speed.locator('.speed-verdict').nth(1);
+    await expect(usable.locator('.speed-verdict-figure'), '549 of 550 is not "100%"').toHaveText('>99%');
     await expect(usable).toContainText('<1% 1–3s');
 });
 
-// ── The month the measurement changed (App Speed review, Oct 2026) ───────────────────────────────
-test('operations: App speed says when a month mixes two ways of timing', async ({ page }) => {
+// ── The month the measurement changed: the notes went (App Speed audit, 19 Dec 2026) ─────────────────
+// The card reads this month and last, both timed the newer way throughout, so the "timed the older way"
+// banner could no longer fire for a real month. A month that still mixed them says nothing about it now —
+// and the version rows still never cross the change (`_bucketVersions`, pinned in perf-stats.test.mjs).
+test('operations: App speed no longer carries the late-October timing notes', async ({ page }) => {
     await page.addInitScript(() => {
         window.__E2E = { ...(window.__E2E || {}), getDocData: { samples: {
             '24_97|calendar|domReady|lt500ms|standalone|4g': 100,
@@ -506,11 +520,79 @@ test('operations: App speed says when a month mixes two ways of timing', async (
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    const note = page.locator('#pageSpeedContent .speed-note--transition');
-    await expect(note).toContainText('Two ways of timing this month.');
-    await expect(note).toContainText('Since late October 2026 the app leaves out');   // when, in the admin's words (18 Nov 2026)
-    await expect(note, 'a version number is developer-speak in the admin\'s copy').not.toContainText('v24.98');
-    await expect(note).toContainText('50% of these opens were timed the older way');
+    const speed = page.locator('#pageSpeedContent');
+    await expect(speed).toContainText('By page — this month');
+    for (const gone of ['Two ways of timing', 'Timed the older way', 'late October 2026']) {
+        await expect(speed, gone).not.toContainText(gone);
+    }
+});
+
+// ── The App Speed audit's card changes (19 Dec 2026) ─────────────────────────────────────────────
+test('operations: App speed lists the newest versions and adds the rest up as one row', async ({ page }) => {
+    // Seven releases of 120 opens each: a row each, at most four listed, the oldest three as one.
+    await page.addInitScript(() => {
+        const samples = {};
+        for (let v = 0; v < 7; v++) samples[`30_0${v}|calendar|ready|lt500ms|standalone|ios`] = 120;
+        samples['30_06|calendar|domReady|lt500ms|standalone|ios'] = 840;
+        window.__E2E = { ...(window.__E2E || {}), getDocData: { samples } };
+    });
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    const speed = page.locator('#pageSpeedContent');
+    await expect(speed).toContainText('By app version — Usable');
+    const block = speed.locator('.speed-rows').filter({ hasText: 'v30.06' });
+    await expect(block.locator('.speed-row--why .speed-row-name')).toHaveText(['v30.06', 'v30.05', 'v30.04', 'v30.03', 'Earlier versions']);
+    await expect(block.locator('.speed-row--why', { hasText: 'Earlier versions' }).locator('.speed-row-sub')).toHaveText(/^360\b/);
+});
+
+test('operations: App speed splits Usable by device, and says what it could not place', async ({ page }) => {
+    await page.addInitScript(() => {
+        window.__E2E = { ...(window.__E2E || {}), getDocData: { samples: {
+            '30_06|calendar|ready|lt500ms|standalone|ios': 90,
+            '30_06|calendar|ready|1-3s|browser|android': 60,
+            '30_06|calendar|ready|lt500ms|browser|computer': 25,
+            '30_05|calendar|ready|lt500ms|standalone|4g': 40,        // an older key: a connection class, not a device
+            '30_06|calendar|domReady|lt500ms|standalone|ios': 215,
+        } } };
+    });
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    const speed = page.locator('#pageSpeedContent');
+    await expect(speed).toContainText('By device — Usable');
+    const block = speed.locator('.speed-rows').filter({ hasText: 'iPhone or iPad' });
+    await expect(block.locator('.speed-row--why .speed-row-name')).toHaveText(['iPhone or iPad', 'Android', 'Computer']);
+    await expect(block.locator('.speed-row--why', { hasText: 'Android' }).locator('.speed-row-count')).toHaveText(/^0%/);
+    await expect(speed).toContainText('40 opens from before the app recorded the device are left out.');
+    await expect(speed, 'never a row of its own').not.toContainText('Not recorded');
+});
+
+test('operations: App speed\'s chip waits for enough opens to mean something', async ({ page }) => {
+    // Three opens on the 1st of a month printed "100% quick" on the folded row.
+    await page.addInitScript(() => {
+        window.__E2E = { ...(window.__E2E || {}), getDocData: { samples: {
+            '30_06|calendar|ready|lt500ms|standalone|ios': 3,
+            '30_06|calendar|domReady|lt500ms|standalone|ios': 3,
+        } } };
+    });
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    await expect(page.locator('#pageSpeedContent')).toContainText('Opening pages');
+    await expect(page.locator('#pageSpeedStatusChip')).toHaveText('');
+});
+
+test('operations usage: a reply without the notification figures keeps the people figures', async ({ page }) => {
+    // The server leaves them out when its read of the notification records fails.
+    await page.route('**/getSignInStats', route => route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({ total: 48, last7: 11, last30: 13, neverSignedIn: 6, active7: 27, active30: 39 }),
+    }));
+    await page.addInitScript(() => { window.__E2E = { authUser: true }; });
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    const section = page.locator('.usage-signin');
+    await expect(section).not.toHaveAttribute('aria-busy', 'true');
+    await expect(section.locator('.usage-stat-num')).toHaveText(['27', '39', '6']);
+    await expect(section).not.toContainText('Notifications on');
 });
 
 // A WORK EMAIL IS READ WHOLE, AT EVERY WIDTH (Nov 2026). The card is where an admin checks an address
@@ -805,36 +887,39 @@ test('operations: an Error Log tap on an OPEN page re-reads the log, and a secon
 // now a labelled checkbox BELOW the three fields ('Show passwords reveals all THREE fields', e2e/settings.spec.js),
 // which is both the accessibility fix and the end of that whole class of collision.
 
-// ── OPERATIONS: exact unique-account sign-in counts on the Usage card (v18.96) ──────────────────
-// The counterpart to the device-deduped "active accounts" figure. It comes from a SECOND network
-// call (a Cloud Function, not Firestore) appended to a card that already has its data, so the two
-// things worth pinning are that it renders, and that its failure can never take the card with it.
+// ── OPERATIONS: the exact figures on the Usage card (v18.96; people, not sign-ins, 19 Dec 2026) ─────
+// People who used the app (each account's last token refresh), accounts never signed in, and the devices
+// notifications reach. A SECOND network call (a Cloud Function, not Firestore) appended to a card that
+// already has its data, so the things worth pinning are that it renders the RIGHT figures in the right
+// boxes, and that its failure can never take the card with it.
 for (const width of [375, 1280]) {
-    test(`operations usage: sign-in counts render @${width}px`, async ({ page }) => {
+    test(`operations usage: the exact figures render @${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 1200 });
         await page.route('**/getSignInStats', route => route.fulfill({
             contentType: 'application/json',
-            body: JSON.stringify({ total: 48, last7: 19, last30: 31, neverSignedIn: 6 }),
+            // last7/last30 are the SIGN-IN counts the card no longer shows: distinct values, so a box
+            // reading them instead of active7/active30 fails below.
+            body: JSON.stringify({ total: 48, last7: 11, last30: 13, neverSignedIn: 6, active7: 27, active30: 39, notifDevices: 31, notifApple: 12 }),
         }));
         await page.addInitScript(() => { window.__E2E = { authUser: true }; });
         await seedSession(page, 'G. Miller');
         await page.goto('/operations.html');
 
         const section = page.locator('.usage-signin');
-        await expect(section).toContainText('Accounts that have signed in');
-        await expect(section).toContainText('31');
-        await expect(section).toContainText('19');
-        await expect(section).toContainText('6');
-        // "staff accounts", never "active accounts" — this card already uses "active" for the
-        // device-deduped figure above, and two different numbers must not appear to measure one thing.
-        await expect(section).toContainText('48 staff accounts');
-        await expect(section).not.toContainText('48 active accounts');
+        await expect(section).toContainText('People using the app');
+        await expect(section).not.toHaveAttribute('aria-busy', 'true');
+        await expect(section.locator('.usage-stat')).toHaveText([/27\s*last 7 days/, /39\s*last 30 days/, /6\s*never signed in/,
+            /31\s*devices/, /12\s*on Apple devices/]);
+        await expect(section).toContainText('of 48 staff accounts');
+        await expect(section).toContainText('Notifications on');
+        // The folded row's chip says the people figure once it lands.
+        await expect(page.locator('#usageStatusChip')).toHaveText('39 people active');
 
         // No child may overflow its own box — the failure mode the reset-requests row shipped with,
         // which the page-level guard cannot see (the overflow is inside a flex child).
         const overflow = await section.locator('.usage-stat').evaluateAll(
             els => els.map(el => el.scrollWidth - el.clientWidth));
-        expect(overflow, `.usage-stat overflow at ${width}px`).toEqual([0, 0, 0]);
+        expect(overflow, `.usage-stat overflow at ${width}px`).toEqual([0, 0, 0, 0, 0]);
         const pageOverflow = await page.evaluate(
             () => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(pageOverflow).toBeLessThanOrEqual(1);
@@ -849,8 +934,11 @@ test('operations usage: a failed sign-in-stats call leaves the rest of the card 
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
 
-    // The empty wrapper removes itself rather than leaving a stray divider rule.
+    // The empty wrapper removes itself rather than leaving a stray divider rule — and the section now first
+    // in the card gives up ITS divider, which would otherwise be a line above nothing.
     await expect(page.locator('.usage-signin')).toHaveCount(0);
+    await expect(page.locator('#usageContent h3').first()).toContainText('Member-devices in use');
+    await expect(page.locator('#usageContent h3').first()).not.toHaveClass(/speed-subhead--rule/);
     // ASSERTED STRUCTURALLY, NOT ON THE LABEL (v20.08). This read `toContainText('accounts this
     // month')` and broke when that block was renamed — the string was never the subject. `.usage-stats`
     // is emitted by exactly two blocks, the trend one and the sign-in one, so with `.usage-signin`
@@ -867,7 +955,8 @@ test('operations usage: a failed sign-in-stats call leaves the rest of the card 
 test('operations usage: a sign-in-stats reply missing a figure is treated as a failed call', async ({ page }) => {
     await page.route('**/getSignInStats', route => route.fulfill({
         contentType: 'application/json',
-        body: JSON.stringify({ last7: 19, last30: 31, neverSignedIn: 6 }),   // no total
+        // No total, and no active figures: a server not yet deployed with them answers like this too.
+        body: JSON.stringify({ last7: 19, last30: 31, neverSignedIn: 6 }),
     }));
     await page.addInitScript(() => { window.__E2E = { authUser: true }; });
     await seedSession(page, 'G. Miller');
@@ -911,8 +1000,8 @@ test('operations usage: every section is a heading one rank under the card, at A
     await expect(card.locator('.usage-signin')).not.toHaveAttribute('aria-busy', 'true');
     const h3 = await card.locator('h3').allTextContents();
     expect(h3.map(t => t.replace(/^\P{L}+/u, ''))).toEqual([
-        'Roster in use — member-devices', 'Accounts that have signed in', 'Page popularity — November 2026']);
-    await expect(card.locator('h4')).toHaveText(/Documents & guides — opens/);
+        'People using the app', 'Member-devices in use', 'Page popularity — November 2026']);
+    await expect(card.locator('h4')).toHaveText([/Notifications on/, /Documents & guides — opens/]);
     await expect(card.locator('p.usage-section-label')).toHaveCount(0);
     const size = (/** @type {string} */ sel) => card.locator(sel).first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
     // Satin's ranks (only, since 2.5): a section at the body's size, a sub-section at the label's — App Speed's own.
@@ -934,10 +1023,13 @@ test('operations usage: every section is a heading one rank under the card, at A
 
 test('operations usage: last month\'s figure sits beside this month\'s, named by its month', async ({ page }) => {
     const card = await openUsageCard(page);
-    const boxes = card.locator('.usage-stats').first().locator('.usage-stat');
+    const boxes = card.locator(':scope > .usage-stats').locator('.usage-stat');
     await expect(boxes).toHaveCount(3);
     await expect(boxes.nth(1)).toHaveText(/29\s*in October/);
     await expect(boxes.nth(1)).toHaveClass(/usage-stat--context/);
+    // …and its NUMBER is quiet too: the dimming lost to Satin's blue until the Usage audit (19 Dec 2026).
+    const ink = (/** @type {import('@playwright/test').Locator} */ l) => l.locator('.usage-stat-num').evaluate(el => getComputedStyle(el).color);
+    expect(await ink(boxes.nth(1)), 'last month reads as context').not.toBe(await ink(boxes.nth(0)));
     await expect(boxes.nth(2)).toHaveText(/34\s*last 30 days/);
     // No emoji in a box any more — the section heading carries the one.
     expect(await card.locator('.usage-stat-lbl span[aria-hidden]').count()).toBe(0);
@@ -945,7 +1037,7 @@ test('operations usage: last month\'s figure sits beside this month\'s, named by
 
 test('operations usage: with no last month on record, the row is this month and the last 30 days', async ({ page }) => {
     const card = await openUsageCard(page, { usage: usageStats({ monthsHistory: {} }) });
-    await expect(card.locator('.usage-stats').first().locator('.usage-stat')).toHaveCount(2);
+    await expect(card.locator(':scope > .usage-stats').locator('.usage-stat')).toHaveCount(2);
     await expect(card.locator('.usage-stat--context')).toHaveCount(0);
 });
 
@@ -971,13 +1063,13 @@ test('operations usage: the sign-in section holds its place while the figures lo
     const card = await openUsageCard(page, { holdSignIn: true });
     const signin = card.locator('.usage-signin');
     await expect(signin).toHaveAttribute('aria-busy', 'true');
-    await expect(signin.locator('.usage-stat-num')).toHaveText(['—', '—', '—']);
+    await expect(signin.locator('.usage-stat-num')).toHaveText(['—', '—', '—', '—', '—']);
     const below = card.locator('h3', { hasText: 'Page popularity' });
     const before = await below.boundingBox();
     await page.evaluate(() => /** @type {any} */ (window).__landSignIn());
     await expect(signin).not.toHaveAttribute('aria-busy', 'true');
-    await expect(signin.locator('.usage-stat-num')).toHaveText(['28', '19', '5']);
-    await expect(signin).toContainText('41 staff accounts');
+    await expect(signin.locator('.usage-stat-num')).toHaveText(['24', '33', '5', '22', '9']);
+    await expect(signin).toContainText('of 41 staff accounts');
     const after = await below.boundingBox();
     expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeLessThanOrEqual(1);
 });
@@ -4526,7 +4618,7 @@ test('operations: App speed states the stored-copy share against the versions th
     await expect(speed).toContainText('Before the sign-in check');
     // It names the group it divides by — "Usable" opens on the versions that record a copy — which it
     // got wrong ("Calendar opens") until the App Speed review.
-    await expect(speed).toContainText(/60% of the opens counted under “Usable” (this|last) month, on versions that record it/);
+    await expect(speed).toContainText(/60% of the opens counted under “Usable” (this|last) month\./);
     await expect(speed, 'the all-version divisor — the figure this fixes').not.toContainText('19%');
 });
 
@@ -4570,13 +4662,13 @@ test('operations: App speed times the wait after a release, from the version tha
     await page.goto('/operations.html');
     const speed = page.locator('#pageSpeedContent');
     await expect(speed).toContainText('After a release');
-    await expect(speed).toContainText('Counted since late October 2026.');
+    await expect(speed, 'the late-October note went with the banner (App Speed audit, 19 Dec 2026)').not.toContainText('Counted since');
     await expect(speed, 'a version number is developer-speak in the admin\'s copy').not.toContainText('Counted from v');
     await expect(speed).not.toContainText('That is');
     await expect(speed).not.toContainText('also counted in');
     const row = speed.locator('.speed-row--why', { hasText: 'Until usable' }).first();
     await expect(row.locator('.speed-row-sub')).toHaveText(/^36\b/);
-    await expect(row.locator('.speed-row-count')).toHaveText(/^17%/);       // 6 of 36 over a second
+    await expect(row.locator('.speed-row-count')).toHaveText(/^83%/);       // 30 of 36 quick
     await expect(row.locator('.speed-row-expl')).toContainText('from coming back to the page');
 });
 

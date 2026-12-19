@@ -131,6 +131,8 @@
    wraps as before. */
 .speed-verdict-text { text-wrap: var(--wrap-prose); }
 .speed-verdict-sub  { display: block; }
+/* Last month's figure under this month's: the comparison the colour alone cannot make (App Speed audit, 19 Dec 2026). */
+.speed-verdict-prior { display: block; margin-top: 2px; }
 /* Each figure in the panel's line wraps WHOLE, and below 480px the count takes its own line (see
    `verdictBanner`): a phone used to start a line with "· 1,859 page opens", or split "this / month". */
 .speed-nowrap { white-space: nowrap; }
@@ -561,8 +563,6 @@
     body.satinops .speed-legend { gap: 6px; margin: 0 0 var(--rep-gap); color: var(--text-dark); font-size: var(--type-small); font-weight: 600; }
     body.satinops .speed-legend-item { gap: 6px; padding: 3px 10px 3px 8px; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .speed-legend-sub { color: var(--text-mid); font-weight: 400; }
-    body.satinops .speed-note--transition { margin: 0 0 var(--rep-gap); padding: 10px 12px; border: 0; border-radius: var(--radius); color: var(--text-dark); background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
-    body.satinops .speed-note--transition strong { color: var(--primary-blue); }
     body.satinops .speed-verdict { --k: var(--text-mid); --ink-k: var(--text-mid); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 14px; margin: 0; padding: 12px 14px 30px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 38%, white); }
     body.satinops .speed-verdict--good { --k: var(--green); --ink-k: var(--success-text); }
     body.satinops .speed-verdict--ok { --k: var(--orange); --ink-k: var(--orange-text); }
@@ -581,6 +581,7 @@
     body.satinops .speed-verdict-cap { color: var(--ink-k); font-size: var(--type-small); font-weight: 700; }
     body.satinops .speed-verdict-text { color: var(--text-dark); font-size: var(--type-label); font-weight: 600; line-height: 1.35; }
     body.satinops .speed-verdict-sub { margin-top: 3px; color: var(--text-mid); font-size: var(--type-small); font-weight: 400; }
+    body.satinops .speed-verdict-prior { margin-top: 4px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; font-variant-numeric: tabular-nums; }
     body.satinops .speed-verdict + .speed-bar--overall { position: relative; z-index: 1; width: calc(100% - 28px); height: 8px; margin: -20px 14px 26px; border: 0; background: color-mix(in oklab, var(--text-mid) 14%, white); }
     body.satinops .speed-verdict + .speed-bar--overall + .speed-subhead { margin-top: 12px; }
     body.satinops .speed-bar { height: 8px; border: 0; background: var(--surface-sunken); }
@@ -610,7 +611,12 @@
     body.satinops .usage-stat-num { font-size: 28px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
     body.satinops .usage-stat-lbl { margin-top: 3px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
     body.satinops .usage-stat--context { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+    /* Last month's figure is CONTEXT, so its number is quiet too: the rule at the top of the sheet lost to the blue
+       above (0,2,1 over 0,2,0), and the November figure read as live as December's (Usage audit, 19 Dec 2026). */
+    body.satinops .usage-stat--context .usage-stat-num { color: var(--text-mid); }
     body.satinops .usage-signin .usage-stats { margin-bottom: 6px; }
+    /* Notifications sit inside the people section, one rank down, after its note. */
+    body.satinops .usage-notif { margin-top: 14px; }
     body.satinops .usage-bars { gap: 0; }
     body.satinops .usage-bar-row + .usage-bar-row { border-top: 1px solid color-mix(in oklab, var(--border-light) 70%, white); }
     body.satinops .usage-bar-label { display: flex; align-items: center; gap: 8px; color: var(--text-dark); font-size: var(--type-label); font-weight: 600; }

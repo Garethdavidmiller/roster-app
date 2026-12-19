@@ -602,10 +602,13 @@ export async function fetchSignedDocumentUrl(kind) {
 const SIGN_IN_STATS_URL = functionUrl('getSignInStats');
 
 /**
- * How many distinct accounts have actually signed in (admin only — enforced server-side). Exact, unlike
- * `getUsageStats`'s device-deduped figure, because Firebase Auth holds one `lastSignInTime` per account. Four
- * integers; no identity is returned. Read-only, hence GET.
- * @returns {Promise<{ total: number, last7: number, last30: number, neverSignedIn: number }>}
+ * How many distinct accounts have signed in, and are still in use (admin only — enforced server-side). Exact,
+ * unlike `getUsageStats`'s device-deduped figure, because Firebase Auth holds one record per account: `last7`/
+ * `last30` count sign-ins, `active7`/`active30` the later of a sign-in and a token refresh, so a member who stays
+ * signed in still counts. `notifDevices`/`notifApple` count push subscriptions, and are absent when that read
+ * failed. Integers only; no identity is returned. Read-only, hence GET.
+ * @returns {Promise<{ total: number, last7: number, last30: number, neverSignedIn: number,
+ *   active7: number, active30: number, notifDevices?: number, notifApple?: number }>}
  */
 export async function getSignInStats() {
     const user = auth.currentUser;
