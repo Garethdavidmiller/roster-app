@@ -1,4 +1,4 @@
-import { test, expect, forcePasswordSet, withOtherStaff } from './fixtures.js';
+import { test, expect, forcePasswordSet, withOtherStaff, withInventedMember } from './fixtures.js';
 import { APP_PAGES } from '../scripts/app-pages.mjs';
 import { openMenu } from './admin-helpers.js';
 import { collectFatalErrors, seedSession, seedMember, seedMemberSession, pickFirstMemberAndPassword, armEnforcementWithFailingSignIn, signInThroughOverlay } from './helpers.js';
@@ -140,9 +140,10 @@ const storedName = (/** @type {import('@playwright/test').Page} */ page) =>
     page.evaluate(() => JSON.parse(localStorage.getItem('myb_admin_session') || 'null')?.name ?? null);
 
 test('login overlay: a failed sign-in as somebody ELSE ends the session already on this device', async ({ page }) => {
+    await withInventedMember(page, { name: 'S. Siexample', currentWeek: 17 });
     await openComeBackSignIn(page);
     expect(await storedName(page), 'premise: the returning member\'s session is stored under the card').toBe('G. Miller');
-    await signInThroughOverlay(page, 'S. Silva');            // a different member, on the same device
+    await signInThroughOverlay(page, 'S. Siexample');            // a different member, on the same device
     await expect(page.locator('#loginError')).toBeVisible();
     expect(await storedName(page), 'a shared device kept the previous member signed in after a failed attempt by another')
         .toBeNull();
@@ -290,8 +291,9 @@ test('in-place sign-in: operations initialises without a reload', async ({ page 
 // appeared — before "Sign in" was pressed — which would have left every Settings sign-in untimed under
 // the new rule. A non-admin, because the developer's own loads record nothing at all.
 test('in-place sign-in on Settings is timed as a sign-in, and writes no "Usable" for that load', async ({ page }) => {
+    await withInventedMember(page, { name: 'S. Siexample', currentWeek: 17 });
     await page.goto('/settings.html');
-    await signInThroughOverlay(page, 'S. Silva');
+    await signInThroughOverlay(page, 'S. Siexample');
     await expect(page.locator('#loginOverlay')).toHaveCount(0);
     const sampleKeys = async () => page.evaluate(() => (window.__E2E?.setWrites || [])
         .filter(w => String(w.path || '').includes('perf_'))
@@ -651,6 +653,7 @@ test('reset request link: with no name chosen it asks for one rather than filing
 });
 
 test('reset request link: files for the member currently named in the card', async ({ page }) => {
+    await withInventedMember(page, { name: 'L. Spexample' });
     // THE correctness property, and the one the v18.94 fix was about. Then, the link was REVEALED by
     // one member's failure but read the dropdown at click time, so failing as A, switching to B and
     // tapping filed for B — who never asked, and acting on it reset THEM. Now the link is tied to no
@@ -669,16 +672,17 @@ test('reset request link: files for the member currently named in the card', asy
 
     // Switching member must drop the previous member's emphasis — otherwise the new one arrives at a
     // card that looks like THEY have already failed twice.
-    await page.locator('#loginName').selectOption('L. Springer');
+    await page.locator('#loginName').selectOption('L. Spexample');
     await expect(page.locator('#loginResetRequest')).toBeVisible();
     await expect(page.locator('#loginResetRequest')).not.toHaveClass(/login-reset-request--prompted/);
 
     await page.locator('#loginResetRequest').click();
     await expect(page.locator('#loginResetStatus')).toContainText('Request sent');
-    expect(posted).toEqual([{ member: 'L. Springer' }]);
+    expect(posted).toEqual([{ member: 'L. Spexample' }]);
 });
 
 test('reset request link: a sent request does not follow the next member', async ({ page }) => {
+    await withInventedMember(page, { name: 'L. Spexample' });
     // "Request sent" under a different name would tell someone their request is filed when it is not.
     await page.route('**/requestPasswordReset', route =>
         route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
@@ -697,7 +701,7 @@ test('reset request link: a sent request does not follow the next member', async
     expect(tint, 'the receipt must be tinted, not bare text').not.toBe('rgba(0, 0, 0, 0)');
     await expect(page.locator('#loginResetRequest')).toBeHidden();   // nothing more to do here
 
-    await page.locator('#loginName').selectOption('L. Springer');
+    await page.locator('#loginName').selectOption('L. Spexample');
     const btn = page.locator('#loginResetRequest');
     await expect(btn).toBeVisible();
     await expect(btn).toBeEnabled();
@@ -791,6 +795,7 @@ async function failTwice(page, name) {
 
 for (const outcome of /** @type {const} */ (['sent', 'failed'])) {
     test(`reset request link: a send that ${outcome === 'sent' ? 'lands' : 'fails'} after the name changed is not reported under the new name`, async ({ page }) => {
+        await withInventedMember(page, { name: 'L. Spexample' });
         // The wrong name was selected when "Ask the admin" was tapped; the right one is picked while
         // the request is still on its way (a cold start takes seconds). Its outcome must not land under
         // the new name, which has filed nothing — and that person must be left a control to file with.
@@ -811,7 +816,7 @@ for (const outcome of /** @type {const} */ (['sent', 'failed'])) {
         const btn = page.locator('#loginResetRequest');
         await btn.click();
         await expect(btn).toHaveText('Sending…');
-        await page.locator('#loginName').selectOption('L. Springer');
+        await page.locator('#loginName').selectOption('L. Spexample');
         await expect(btn, 'the change of name puts the control back to rest').toContainText('Ask the admin');
         await expect.poll(() => releaseFirst !== null).toBe(true);
         const landed = page.waitForEvent(outcome === 'sent' ? 'requestfinished' : 'requestfailed',
@@ -819,16 +824,17 @@ for (const outcome of /** @type {const} */ (['sent', 'failed'])) {
         /** @type {any} */ (releaseFirst)();
         await landed;
         await page.evaluate(() => new Promise(r => setTimeout(r, 200)));   // the handler runs after the response
-        await expect(page.locator('#loginResetStatus'), 'G. Miller\'s outcome reported under L. Springer').toBeEmpty();
+        await expect(page.locator('#loginResetStatus'), 'G. Miller\'s outcome reported under L. Spexample').toBeEmpty();
         await expect(btn).toBeVisible();
         await expect(btn).toBeEnabled();
         await btn.click();
         await expect(page.locator('#loginResetStatus')).toContainText('Request sent');
-        expect(posted).toEqual([{ member: 'G. Miller' }, { member: 'L. Springer' }]);
+        expect(posted).toEqual([{ member: 'G. Miller' }, { member: 'L. Spexample' }]);
     });
 }
 
 test('reset request link: a stale send that lands while the new name\'s is on its way leaves that one alone', async ({ page }) => {
+    await withInventedMember(page, { name: 'L. Spexample' });
     // The other order: the person now named has tapped too, and their request is still out when the
     // first one lands. Restoring the control then would re-enable it mid-send and drop "Sending…".
     /** @type {Array<(v?: any) => void>} */
@@ -842,7 +848,7 @@ test('reset request link: a stale send that lands while the new name\'s is on it
     const btn = page.locator('#loginResetRequest');
     await btn.click();
     await expect.poll(() => held.length).toBe(1);
-    await page.locator('#loginName').selectOption('L. Springer');
+    await page.locator('#loginName').selectOption('L. Spexample');
     await btn.click();
     await expect.poll(() => held.length).toBe(2);
     await expect(btn).toHaveText('Sending…');
@@ -858,13 +864,14 @@ test('reset request link: a stale send that lands while the new name\'s is on it
 });
 
 test('login overlay: a new name starts a new failure streak', async ({ page }) => {
+    await withInventedMember(page, { name: 'L. Spexample' });
     // The reset link is raised from a person's SECOND failure (v18.94) and the button locks on the
     // third — counted per person, or a newcomer's first mistake is somebody else's third.
     await page.addInitScript(() => { window.__E2E = { failSignIn: true }; });   // → auth/invalid-credential
     await page.goto('/settings.html');
     await failTwice(page, 'G. Miller');
-    await page.locator('#loginName').selectOption('L. Springer');
-    await page.locator('#loginPassword').fill('springer-typo');
+    await page.locator('#loginName').selectOption('L. Spexample');
+    await page.locator('#loginPassword').fill('spexample-typo');
     await page.locator('#loginSubmit').click();
     await expect(page.locator('#loginError')).toBeVisible();
     const submit = page.locator('#loginSubmit');
@@ -907,6 +914,7 @@ test('login overlay: the 30-second lock is the person\'s who earned it, not the 
 });
 
 test('login overlay: a password left showing is masked again when the person in the card changes', async ({ page }) => {
+    await withInventedMember(page, { name: 'L. Spexample' });
     // At a shared PC the next person would otherwise type their own password in clear. Both handlers:
     // a new name, and a new grade.
     await page.goto('/settings.html');
@@ -915,7 +923,7 @@ test('login overlay: a password left showing is masked again when the person in 
     const toggle = page.locator('#loginPwToggle');
     await toggle.click();
     await expect(pw).toHaveAttribute('type', 'text');
-    await page.locator('#loginName').selectOption('L. Springer');
+    await page.locator('#loginName').selectOption('L. Spexample');
     await expect(pw, 'a new name').toHaveAttribute('type', 'password');
     await expect(toggle).toHaveText('Show');
     await expect(toggle).toHaveAccessibleName('Show password');

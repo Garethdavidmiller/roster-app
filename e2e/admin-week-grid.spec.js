@@ -7,7 +7,7 @@
  * pages.spec.js on 3 Nov 2026; the tests that span pages, and the shared drawer, dialogs and sheets,
  * stay there.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, withInventedMember } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
 import { seedSession, seedMember, clickInView, isTouchProject } from './helpers.js';
 import { SUNDAY_FORBIDDEN_TYPES, isRestShift } from '../override-utils.js';
@@ -688,7 +688,8 @@ test('admin: an Other day saved on Boxing Day before it was refused says it does
 // Calendar, its legend and Team Week never show one (`isBeforeMemberStart`), so a change saved there was
 // accepted, receipted and then invisible for ever.
 test('admin: a day before the start date takes no change — the pills say why, Apply skips it, and Save refuses it', async ({ page }) => {
-    await adminOnWeek(page, 'K. Jedlinski', '2026-06-01');   // starts Wed 3 Jun 2026
+    await withInventedMember(page, { name: 'K. Jeexample', currentWeek: 2, rosterType: 'fixed', startDate: new Date(2026, 5, 3) });
+    await adminOnWeek(page, 'K. Jeexample', '2026-06-01');   // starts Wed 3 Jun 2026
     const mon = page.locator('.day-row[data-date="2026-06-01"]');
     await mon.locator('.day-cb').click();
     for (const t of ['annual_leave', 'shift', 'rdw', 'sick', 'correction', 'other']) {
@@ -713,7 +714,8 @@ test('admin: a day before the start date takes no change — the pills say why, 
 // The before-start line is the row's own explanation, as the Sunday and Christmas lines are, so it is set
 // as they are: on its own line under the pills, in the same quiet type. It shipped with no rule at all.
 test('admin: the before-start line is set like the Sunday line in the same week', async ({ page }) => {
-    await adminOnWeek(page, 'K. Jedlinski', '2026-06-01');   // starts Wed 3 Jun 2026
+    await withInventedMember(page, { name: 'K. Jeexample', currentWeek: 2, rosterType: 'fixed', startDate: new Date(2026, 5, 3) });
+    await adminOnWeek(page, 'K. Jeexample', '2026-06-01');   // starts Wed 3 Jun 2026
     const look = (/** @type {import('@playwright/test').Locator} */ el) => el.evaluate(n => {
         const s = getComputedStyle(n);
         return { flexBasis: s.flexBasis, fontSize: s.fontSize, fontWeight: s.fontWeight, color: s.color, marginTop: s.marginTop };
@@ -726,12 +728,13 @@ test('admin: the before-start line is set like the Sunday line in the same week'
 // as rest, so a range across it asked "Yes, swapped — uses a leave day / No — rest day, nothing recorded" about days the member had not
 // joined for, and "Swapped" wrote leave the Calendar never shows and the allowance counted.
 test('admin: a leave range across a start date asks nothing about the days before it, and writes none', async ({ page }) => {
+    await withInventedMember(page, { name: 'K. Jeexample', currentWeek: 2, rosterType: 'fixed', startDate: new Date(2026, 5, 3) });
     await page.clock.setFixedTime(new Date('2026-06-01T09:00:00Z'));
     await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; });
     await seedSession(page, 'G. Miller');
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('K. Jedlinski');   // starts Wed 3 Jun 2026
+    await page.locator('#fieldMember').selectOption('K. Jeexample');   // starts Wed 3 Jun 2026
     await page.locator('#alToggleHeader').click();
     await page.locator('#alRpGrid .rp-day[data-iso="2026-06-01"]').click();
     await page.locator('#alRpGrid .rp-day[data-iso="2026-06-05"]').click();
@@ -748,12 +751,13 @@ test('admin: a leave range across a start date asks nothing about the days befor
 // started is not a rest day, and is told apart from the real ones in the same range (Sat 6 and Sun 7, skipped and
 // named since 30 Nov 2026, owner).
 test('admin: the leave preview names the days before the start date as such, not as rest days', async ({ page }) => {
+    await withInventedMember(page, { name: 'K. Jeexample', currentWeek: 2, rosterType: 'fixed', startDate: new Date(2026, 5, 3) });
     await page.clock.setFixedTime(new Date('2026-06-01T09:00:00Z'));
     await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; });
     await seedSession(page, 'G. Miller');
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('K. Jedlinski');   // starts Wed 3 Jun 2026; Sat 6 and Sun 7 are rest days
+    await page.locator('#fieldMember').selectOption('K. Jeexample');   // starts Wed 3 Jun 2026; Sat 6 and Sun 7 are rest days
     await page.locator('#alToggleHeader').click();
     await page.locator('#alRpGrid .rp-day[data-iso="2026-06-01"]').click();
     await page.locator('#alRpGrid .rp-day[data-iso="2026-06-07"]').click();
@@ -828,6 +832,7 @@ test('admin: the week-grid header and its rows share ONE column template, at eve
 });
 
 test('admin: every base-roster badge in a week shares one left edge', async ({ page }) => {
+    await withInventedMember(page, { name: 'C. Reexample', rosterType: 'fixed' });
     // The badges are right-aligned, so a variable width gives a ragged LEFT edge down the column —
     // measured at three different values over one seven-row week (654 / 615 / 613 at 1280px),
     // because `REST` is short, a time is long, and 🦉 is wider than ☀️. One width fixes it by
@@ -843,7 +848,7 @@ test('admin: every base-roster badge in a week shares one left edge', async ({ p
         await page.setViewportSize({ width, height: 1200 });
         await seedSession(page);
         await page.goto('/admin.html');
-        await page.locator('#fieldMember').selectOption('C. Reen');
+        await page.locator('#fieldMember').selectOption('C. Reexample');
         await page.waitForSelector('.day-row', { timeout: 10000 });
         const badges = await page.evaluate(() => [...document.querySelectorAll('.day-row .col-base .shift-badge')]
             .map(b => ({ left: Math.round(b.getBoundingClientRect().left),
@@ -858,6 +863,7 @@ test('admin: every base-roster badge in a week shares one left edge', async ({ p
 });
 
 test('admin: the BASE ROSTER column shows the time, not just Early/Late', async ({ page }) => {
+    await withInventedMember(page, { name: 'C. Reexample', rosterType: 'fixed' });
     // Owner report with a screenshot: "you can't see the default shift time as reference, only
     // early or late." The badge was the only thing on an untouched row, so the question an admin is
     // there to answer — what is this person rostered to work? — had no answer on screen.
@@ -871,7 +877,7 @@ test('admin: the BASE ROSTER column shows the time, not just Early/Late', async 
     // below was true four weeks in five and false the fifth, with nothing anywhere saying so: on
     // 6 Sep 2026 the rotation reached one and the suite went red on every engine at once, with no
     // code change behind it, which is indistinguishable from a real regression until you look.
-    // `C. Reen` is `rosterType: 'fixed'` with no `rosterChanges` and no `startDate`, so their week
+    // `C. Reexample` is `rosterType: 'fixed'` with no `rosterChanges` and no `startDate`, so their week
     // is the same seven days for ever — five 12:00-19:00 and two rest days. That is what lets the
     // count below be EXACT rather than a floor, and a floor is what hid the problem: `> 2` also
     // passes on the week that has three.
@@ -884,7 +890,7 @@ test('admin: the BASE ROSTER column shows the time, not just Early/Late', async 
     await page.setViewportSize({ width: 390, height: 900 });
     await seedSession(page);
     await page.goto('/admin.html');
-    await page.locator('#fieldMember').selectOption('C. Reen');
+    await page.locator('#fieldMember').selectOption('C. Reexample');
     await page.waitForSelector('.day-row', { timeout: 10000 });
 
     const rows = await page.evaluate(() => [...document.querySelectorAll('.day-row')]
@@ -897,7 +903,7 @@ test('admin: the BASE ROSTER column shows the time, not just Early/Late', async 
         }));
 
     const timed = rows.filter(x => /\d{2}:\d{2}-\d{2}:\d{2}/.test(x.text));
-    expect(timed.length, 'C. Reen works Mon–Fri on a fixed line — five timed days, every week')
+    expect(timed.length, 'C. Reexample works Mon–Fri on a fixed line — five timed days, every week')
         .toBe(5);
     for (const b of timed) {
         expect(b.aria, 'the classification moves into the accessible name, it is not dropped')

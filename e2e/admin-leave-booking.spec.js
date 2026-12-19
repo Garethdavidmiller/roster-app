@@ -7,7 +7,7 @@
  * pages.spec.js on 3 Nov 2026; the tests that span pages, and the shared drawer, dialogs and sheets,
  * stay there.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, seedSession, seedMember, clickInView, seedMemberSession, isTouchProject, waitForReadsToLand, pastDoubleTap, scaleText } from './helpers.js';
 import { isRestShift } from '../override-utils.js';
 import { teamMembers, getBaseShift, CONFIG } from '../roster-data.js';
@@ -528,19 +528,20 @@ test('admin: the leave picker stops at the first and last months the Calendar sh
 // to spare. Both are invisible to a unit test — and the CSS half is the exact `[hidden]` trap
 // page-visibility-parity.test.mjs catalogues, where the row draws EMPTY and nothing throws.
 test('admin: the leave and absence cards name the person a manager is recording for', async ({ page }) => {
+    await withInventedMember(page, { name: 'R. Forexample-Blexample', currentWeek: 15 });   // invented, as long as the roster's longest name
     await seedSession(page, 'G. Miller');           // admin — can point the cards at anybody
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
     await page.locator('#alToggleHeader').click();
     await page.locator('#sickToggleHeader').click();
 
-    // The LONGEST name on the roster, deliberately: this row is the reason the chip did not go in
+    // A name as LONG as the roster's longest, deliberately: this row is the reason the chip did not go in
     // the header cluster, and a 23-character name is where a width mistake shows up.
-    await page.locator('#fieldMember').selectOption('R. Forrester-Blackstock');
+    await page.locator('#fieldMember').selectOption('R. Forexample-Blexample');
     await expect(page.locator('#alMemberFor')).toBeVisible();
     await expect(page.locator('#sickMemberFor')).toBeVisible();
-    await expect(page.locator('#alMemberForName')).toHaveText('R. Forrester-Blackstock');
-    await expect(page.locator('#sickMemberForName')).toHaveText('R. Forrester-Blackstock');
+    await expect(page.locator('#alMemberForName')).toHaveText('R. Forexample-Blexample');
+    await expect(page.locator('#sickMemberForName')).toHaveText('R. Forexample-Blexample');
 
     // It must FOLLOW the selector. A row that names whoever was selected when the page loaded is
     // worse than none: it is a confident label on the wrong person.
@@ -569,7 +570,8 @@ test('admin: a member\'s locked member field reads as locked, not as broken', as
     // Nothing threw, no axe rule fires on it, and `:disabled` is a state no visual baseline
     // captures — so this measures the computed style, which is the only thing that can see it.
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { authUser: true, docs: [] }; });
-    await seedSession(page, 'L. Springer');   // a plain member: not admin, not manager
+    await withInventedMember(page, { name: 'L. Spexample' });
+    await seedSession(page, 'L. Spexample');   // a plain member: not admin, not manager
     await page.goto('/admin.html');
     const trigger = page.locator('#fieldMemberTrigger');
     await expect(trigger).toBeDisabled();
@@ -596,7 +598,8 @@ test('admin: a member booking their own leave is not told whose leave it is', as
     // Not a cosmetic preference. This member cannot change the selector, so the row could only ever
     // say their own name back to them — and an empty `.card-member-for` (the failure mode if the
     // `[hidden]` rule is ever out-specified) is a gold-edged box with nothing in it.
-    await seedSession(page, 'S. Silva');            // an ordinary CEA: neither admin nor manager
+    await withInventedMember(page, { name: 'S. Siexample', currentWeek: 17 });
+    await seedSession(page, 'S. Siexample');            // an ordinary CEA: neither admin nor manager
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
     await page.locator('#alToggleHeader').click();
@@ -1095,8 +1098,8 @@ test('admin: the existing card deep link still opens that card', async ({ page }
 // Change a Shift's member selection is mirrored into the Annual Leave and Absence pickers by
 // `_setSelectValue`, which sets `option.selected` — no attribute mutated, no event fired. Since
 // v23.36 the name a manager READS is the enhanced trigger, and it kept the previous person:
-// measured as both cards naming "L. Springer" after the page had moved every write path to
-// "A. Hared". A booking then goes to the right member under the wrong name, which is the exact
+// measured as both cards naming "L. Spexample" after the page had moved every write path to
+// "A. Haexample". A booking then goes to the right member under the wrong name, which is the exact
 // failure the "Recording for <name>" row exists to prevent, reached from the other side.
 //
 // `#fieldMember` is asserted too, but it is the weak one: a real user's pick fires `change` on it,

@@ -7,7 +7,7 @@
  * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
  * calendar-access.spec.js.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, withInventedMember } from './fixtures.js';
 import { teamMembers, getBaseShift, SHIFT_TIME_REGEX } from '../roster-data.js';
 import { seedMember, seedCalendarMember, seedMemberSession, isTouchProject } from './helpers.js';
 
@@ -227,14 +227,15 @@ test('calendar: the team week is ANNOUNCED with the full month name, not the on-
 
 // ── A STARTER'S TRAINING WEEKS (v25.40, owner 6 Nov 2026) ───────────────────────────────────────
 //
-// M. Campbell's weekdays from her start to 6 Nov are a bare 'TRG' in her BASE pattern
+// M. Caexample's weekdays from her start to 6 Nov are a bare 'TRG' in her BASE pattern
 // (fixedRoster[3]) — "Training flavour with no shift times". The data is pinned in
 // roster-data.test.mjs; this is what a member SEES, which no unit test reaches: the Training badge
 // and no time in the cell, the full word on the panel, and the same day in Team Week. Until v25.40
 // the Other family only ever arrived as an override, so a base Other day had never been drawn.
 test('training weeks: a base Training day shows the badge and no time, on the calendar and in Team Week', async ({ page }) => {
+    await withInventedMember(page, { name: 'M. Caexample', rosterType: 'fixed', currentWeek: 3 });
     await page.clock.setFixedTime(new Date('2026-10-14T09:00:00Z'));
-    await seedMemberSession(page, 'M. Campbell');
+    await seedMemberSession(page, 'M. Caexample');
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
 
@@ -254,7 +255,7 @@ test('training weeks: a base Training day shows the badge and no time, on the ca
     // Team Week asks the same resolver. Today's week runs Sunday 11 to Saturday 17 October, so
     // Wednesday is the fourth cell of her row.
     await page.locator('#teamViewBtn').click();
-    const row = page.locator('tr', { has: page.locator('th.tv-name-col', { hasText: 'M. Campbell' }) });
+    const row = page.locator('tr', { has: page.locator('th.tv-name-col', { hasText: 'M. Caexample' }) });
     await expect(row.locator('td.tv-cell').nth(3)).toHaveAttribute('aria-label', 'Training');
     await expect(row.locator('td.tv-cell').nth(3)).toHaveText('🏷️ Train');
 });
@@ -262,8 +263,9 @@ test('training weeks: a base Training day shows the badge and no time, on the ca
 // A worked shift's label in Team Week reads as the Calendar's day panel does — "Early shift 06:00-14:00",
 // never "early shift …" — one spelling, SHIFT_KIND_LABELS (whole-app review, 24 Nov 2026).
 test('team week: a worked shift is labelled in the Calendar\'s words', async ({ page }) => {
+    await withInventedMember(page, { name: 'M. Caexample', rosterType: 'fixed', currentWeek: 3 });
     await page.clock.setFixedTime(new Date('2026-10-14T09:00:00Z'));
-    await seedMemberSession(page, 'M. Campbell');
+    await seedMemberSession(page, 'M. Caexample');
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
     await page.locator('#teamViewBtn').click();

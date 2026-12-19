@@ -8,7 +8,7 @@
  * file of 10,599 lines. Those now live in the admin-*.spec.js files (split by feature on 25 Nov 2026), link-designer.spec.js,
  * operations.spec.js, settings.spec.js and guides.spec.js, moved test for test and unchanged.
  */
-import { test, expect, forcePasswordSet, freshBrowser } from './fixtures.js';
+import { test, expect, forcePasswordSet, freshBrowser, withInventedMember } from './fixtures.js';
 import { seedSession, seedMember, seedMemberSession, seedCalendarMember, isTouchProject, scaleText, tooWide, clippedText, waitForPageSettled, signInThroughOverlay,
     openRosterReview, stubUsageReads, stubPerfReads, clickInView } from './helpers.js';
 import { openAbout } from './calendar-helpers.js';
@@ -1938,7 +1938,7 @@ test('no select option is cut off at 360px', async ({ page }) => {
      * raises that select to 16px to stop iOS zooming), and a third on WebKit alone.
      *
      * IT CHECKS COPY, NOT DATA. That third one is `#fieldMember` on admin showing
-     * "R. Forrester-Blackstock" — the longest name on the roster — over by TWO pixels in WebKit and
+     * "R. Forexample-Blexample" — the longest name on the roster — over by TWO pixels in WebKit and
      * fitting in Chromium. A person's name cannot be shortened, and the member picker
      * shrinks on purpose (it ellipsises a long name), so the only fixes would be to
      * redesign the picker or to shave a gap to satisfy a test — and the next long surname breaks it
@@ -2293,6 +2293,7 @@ test('links: large text does not shave the page @layout', async ({ page }) => {
 });
 
 test('admin: switching member at large text does not shave the page @layout', async ({ page }) => {
+    await withInventedMember(page, { name: 'M. Roexample', currentWeek: 4 });
     await seedSession(page, 'G. Miller');          // admin — the only identities that can switch
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/admin.html');
@@ -2306,7 +2307,7 @@ test('admin: switching member at large text does not shave the page @layout', as
     expect(await tooWide(page), 'premise: it still fits at large text BEFORE a member is chosen')
         .toEqual([]);
 
-    await page.locator('#fieldMember').selectOption('M. Robson');
+    await page.locator('#fieldMember').selectOption('M. Roexample');
     await expect(page.locator('.day-row')).toHaveCount(7);     // the week grid has really painted
     await scaleText(page, 1.3);                                // the switch re-rendered it
 

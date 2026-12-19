@@ -7,7 +7,7 @@
  * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
  * calendar-access.spec.js.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, withInventedMember } from './fixtures.js';
 import { seedSession, seedMember, openGuideLink, seedCalendarMember, seedMemberSession } from './helpers.js';
 import { openGuideSearch, openAbout } from './calendar-helpers.js';
 import { openMenu, drawerAsDialog } from './admin-helpers.js';
@@ -190,10 +190,11 @@ async function recordUsageCalls(page) {
 }
 
 test('calendar: the usage counter gets the member signed in, never the calendar shown', async ({ page }) => {
+    await withInventedMember(page, { name: 'S. Siexample', currentWeek: 17 });
     // The selection was a second, dedup-only argument while the staff PIN opened the Calendar to nobody in
     // particular; it went with the PIN (18 Dec 2026). Only the session is handed over now.
     await recordUsageCalls(page);
-    await seedMember(page, 'S. Silva');   // the beforeEach's member, looking at a colleague's calendar
+    await seedMember(page, 'S. Siexample');   // the beforeEach's member, looking at a colleague's calendar
     await page.goto('/');
     await expect(page.locator('#calendarDisplay')).toBeVisible();
     await expect.poll(async () => (await page.evaluate(() => window.__E2E?.usageCalls?.length)) || 0)
@@ -214,6 +215,7 @@ test('calendar: the usage counter gets the member signed in, never the calendar 
 // the Staff Guide — two plausible-looking bars, one of them wrong, on a card nobody cross-checks.
 // So this drives the real drawer and reads back what each tap actually emitted.
 test('nav: each guide records its OWN open id', async ({ page }) => {
+    await withInventedMember(page, { name: 'S. Siexample', currentWeek: 17 });
     const ANCHOR = 'export function recordOpen(itemId, signedIn = null) {';
     await page.route('**/usage-reporter.js', async route => {
         const res = await route.fetch();
@@ -231,7 +233,7 @@ test('nav: each guide records its OWN open id', async ({ page }) => {
                 + '\n    return;'),
         });
     });
-    await seedMember(page, 'S. Silva');
+    await seedMember(page, 'S. Siexample');
 
     for (const [label, expected] of [
         ['Staff & Admin Guide',  'guide-staff'],
@@ -426,11 +428,12 @@ async function bugReportBody(page) {
 }
 
 test('about: the Calendar\'s bug report names the member signed in, and whose calendar was shown, apart', async ({ page }) => {
+    await withInventedMember(page, { name: 'S. Siexample', currentWeek: 17 });
     // Signed in under an invented name, which is not on the roster, with a colleague's calendar picked
     // (such a login is asked for a name, and this device has answered): the two lines must name two
     // different people.
     await seedMemberSession(page, 'A. Person');
-    await seedMember(page, 'S. Silva');   // later init scripts run last, so the pick wins
+    await seedMember(page, 'S. Siexample');   // later init scripts run last, so the pick wins
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
     const shown = ((await page.locator('#teamMemberSelect option:checked').textContent()) ?? '').trim();

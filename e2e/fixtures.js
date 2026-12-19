@@ -27,6 +27,7 @@ import { test as base, expect } from '@playwright/test';
 // The key the app keeps the latest Newsletter's date under — the app's own constant, so there is one spelling.
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
 import { APP_PAGES, GUIDE_PAGES } from '../scripts/app-pages.mjs';
+import { inventedRow } from '../test-fixtures/invented-members.mjs';
 
 // The Firebase SDK stub — every gstatic entrypoint is served this one module. It is a real file
 // (test-fixtures/e2e-firebase-stub.js, whose header says what it answers) so ESLint and the type-checker
@@ -272,8 +273,11 @@ export async function withRosterRows(page, rows) {
  * @returns {Promise<string>}
  */
 export async function withInventedMember(page, fields = {}) {
-    const row = { name: 'Q. Example', currentWeek: 1, rosterType: 'main', role: 'CEA', ...fields };
-    await withRosterRows(page, [row]);
+    const row = inventedRow(fields);
+    // Written as source, so a date field (`startDate`) arrives as a Date, as the roster file declares one; a date nested
+    // deeper (a `rosterChanges` entry) is not supported.
+    const value = (/** @type {unknown} */ v) => (v instanceof Date ? `new Date(${v.getFullYear()}, ${v.getMonth()}, ${v.getDate()})` : JSON.stringify(v));
+    await withRosterRows(page, [`{ ${Object.entries(row).map(([k, v]) => `${k}: ${value(v)}`).join(', ')} }`]);
     return /** @type {string} */ (row.name);
 }
 

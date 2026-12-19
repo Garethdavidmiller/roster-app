@@ -9,12 +9,13 @@
 import { expect, withRosterRows } from './fixtures.js';
 import { seedSession, seedMember, seedMemberSession, waitForReadsToLand } from './helpers.js';
 import { RAIL_MIN_WIDTH } from '../satin-common.js';
+import { inventedRow } from '../test-fixtures/invented-members.mjs';
 
 // AN INVENTED MEMBER, SERVED INTO THE ROSTER FILE FOR ONE TEST (withRosterRows, fixtures.js). A test that puts leave,
 // an absence or a rest-day change on somebody uses this, never a colleague looked up from `teamMembers`: the page
 // prints the member's name beside the record ("Deleted 1 absence day for …").
-/** A main-line CEA who exists only in the test. @param {number} [currentWeek] */
-export const inventedCea = (currentWeek = 1) => ({ name: 'Q. Example', currentWeek, rosterType: 'main', role: 'CEA' });
+/** A main-line CEA who exists only in the test (test-fixtures/invented-members.mjs). @param {number} [currentWeek] */
+export const inventedCea = (currentWeek = 1) => inventedRow({ currentWeek });
 /** @param {import('@playwright/test').Page} page @param {ReturnType<typeof inventedCea>} member */
 export const serveInventedMember = (page, member) => withRosterRows(page, [member]);
 
@@ -69,7 +70,7 @@ export async function openAdminOnThisWeek(page) {
 
 // THE RECORDED-LEAVE LIST OPENS ON THE CURRENT YEAR, and these four tests seed 2026 leave and expect
 // to read it there (test audit, 7 Nov 2026). On the real clock, from 1 Jan 2027 the list opens on 2027 —
-// which holds G. Miller's and S. Silva's Christmas 2027 leave, so it is not empty and nothing falls back
+// which holds G. Miller's and a colleague's Christmas 2027 leave, so it is not empty and nothing falls back
 // — and all four failed (proved with the clock pinned to 4 Jan 2027). They are about the year chips
 // and the delete controls, not about today, so they pin a 2026 day. So do three more further down
 // that seed 2026 leave — the year scroll, the stale delete and the over-limit message — which the

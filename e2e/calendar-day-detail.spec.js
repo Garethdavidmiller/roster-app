@@ -7,7 +7,7 @@
  * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
  * calendar-access.spec.js.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, withInventedMember } from './fixtures.js';
 import { teamMembers, getPatternShift } from '../roster-data.js';
 import { collectFatalErrors, seedMember, seedCalendarMember, seedMemberSession, isTouchProject } from './helpers.js';
 
@@ -188,7 +188,7 @@ test('day detail: a same-KIND change still reads as a change', async ({ page }) 
         for (let m = 1; m <= 12; m++) for (let d = 1; d <= 28; d++) {
             rows.push({ id: `t${m}_${d}`, memberName: 'G. Miller',
                 date: `2026-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
-                type: 'shift', value: '06:30-15:00', note: '', source: 'manual', changedBy: 'S. Silva' });
+                type: 'shift', value: '06:30-15:00', note: '', source: 'manual', changedBy: 'S. Siexample' });
         }
         w.__E2E.docs = rows;
     });
@@ -234,7 +234,7 @@ test('day detail: the date clears the close button at every phone width', async 
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         // 30 September 2026 — the longest date, carrying an RDW change so the whole panel is up.
         w.__E2E.docs = [{ id: 'x', memberName: 'G. Miller', date: '2026-09-30',
-            type: 'rdw', value: '09:00-17:00', note: '', source: 'manual', changedBy: 'S. Silva' }];
+            type: 'rdw', value: '09:00-17:00', note: '', source: 'manual', changedBy: 'S. Siexample' }];
     });
     // A clock after the month, so no day in it is Today; the link names the month (a stored one is kept
     // only half an hour — calendar-state.js).
@@ -467,8 +467,9 @@ test('day detail: an unchanged day says so, a changed one shows the change inste
 });
 
 test('day detail: a month before the member joined confirms nothing', async ({ page }) => {
+    await withInventedMember(page, { name: 'J. Daexample', currentWeek: 5, startDate: new Date(2026, 4, 5) });
     // THE FOURTH WAY "As rostered" CAN BE UNEARNED, and the only one that is not about knowledge
-    // (v22.93). J. Davies starts 5 May 2026, so April 2026 is entirely before their roster begins:
+    // (v22.93). J. Daexample starts 5 May 2026, so April 2026 is entirely before their roster begins:
     // `getBaseShift` suppresses every shift to a rest day, base and effective therefore match, and
     // the day lands in the unchanged branch on a month whose read has settled — the one state
     // allowed to speak. The panel confirmed a rest day nobody was ever rostered for.
@@ -476,8 +477,8 @@ test('day detail: a month before the member joined confirms nothing', async ({ p
     // Reachable by pressing Prev, which is exactly what a new starter does. Driven through the REAL
     // roster table rather than a fixture, because the rule is about a member's own `startDate` and a
     // fixture would only prove the branch, not that any member reaches it.
-    await seedMember(page, 'J. Davies');
-    await seedMemberSession(page, 'J. Davies');
+    await seedMember(page, 'J. Daexample');
+    await seedMemberSession(page, 'J. Daexample');
     await page.goto('/?date=2026-04-01');   // a link that names the date opens its month
     await expect(page.locator('.calendar-day').first()).toBeVisible();
 
@@ -494,7 +495,7 @@ test('day detail: a month before the member joined confirms nothing', async ({ p
     expect(state.month, 'the month the link named must open').toContain('April 2026');
     expect(state.n, 'precondition: the grid rendered its days').toBeGreaterThan(0);
     expect(state.claiming,
-        'every day in this month is before J. Davies started, so none of them is a roster the app ' +
+        'every day in this month is before J. Daexample started, so none of them is a roster the app ' +
         'can confirm — the rest days shown are suppression, not rostered rest days').toBe(0);
 
     // And the panel is correspondingly silent, rather than the flag being written and ignored.
@@ -676,6 +677,7 @@ test('day detail: YOUR OWN pay-marked day still offers the pay estimate', async 
 });
 
 test('day detail: a COLLEAGUE’s day offers neither personal action', async ({ page }) => {
+    await withInventedMember(page, { name: 'S. Siexample', currentWeek: 17 });
     // Signed in as one member, looking at another — what the member selector is FOR, and the
     // reported case. The leave day is seeded against the member on SCREEN, so the panel has every
     // reason to offer the button except the one that matters.
@@ -685,18 +687,18 @@ test('day detail: a COLLEAGUE’s day offers neither personal action', async ({ 
     // the access type `none`, so the buttons were hidden by having no identity at all and the
     // colleague rule was never reached. Proven by mutation: comparing the session name with ITSELF
     // (a tautology that can never refuse) left that version green. A later `addInitScript` wins, so
-    // this is a signed-in G. Miller genuinely looking at S. Silva.
+    // this is a signed-in G. Miller genuinely looking at S. Siexample.
     // PINNED TO SEPTEMBER 2026 (1 Oct 2026): this fixture is written against September's base roster and a weekday 4th,
     // and it read the real clock — it went red on 1 Oct, when the month on screen became October (the 4th a Sunday,
     // where leave is never shown, and G. Miller's 3rd–6th no longer a cover week). A fixed mid-month day keeps it honest.
     await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
     await seedMemberSession(page, 'G. Miller');
-    await page.addInitScript(() => localStorage.setItem('myb_roster_selected_member', 'S. Silva'));
+    await page.addInitScript(() => localStorage.setItem('myb_roster_selected_member', 'S. Siexample'));
     await page.addInitScript(() => {
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         w.__E2E.docs = [];
         for (let m = 1; m <= 12; m++) {
-            w.__E2E.docs.push({ id: 'al' + m, memberName: 'S. Silva',
+            w.__E2E.docs.push({ id: 'al' + m, memberName: 'S. Siexample',
                 date: '2026-' + String(m).padStart(2, '0') + '-04',
                 type: 'annual_leave', value: 'AL', note: '' });
         }
@@ -749,8 +751,9 @@ test('day detail: a COLLEAGUE’s day offers neither personal action', async ({ 
 // already leaving the page, so the panel it would then open is torn down before it can be seen.
 
 test('calendar: a click on a pay day opens the panel and offers no jump from a colleague’s month', async ({ page }) => {
+    await withInventedMember(page, { name: 'S. Siexample', currentWeek: 17 });
     await seedMemberSession(page, 'G. Miller');
-    await page.addInitScript(() => localStorage.setItem('myb_roster_selected_member', 'S. Silva'));
+    await page.addInitScript(() => localStorage.setItem('myb_roster_selected_member', 'S. Siexample'));
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
 
@@ -791,6 +794,7 @@ test('calendar: a click on YOUR OWN pay day reaches the calculator through the p
 
 test('calendar: a refused Enter opens the day panel rather than doing nothing', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'Enter on a focused cell is the keyboard route');
+    await withInventedMember(page, { name: 'S. Siexample', currentWeek: 17 });
     // THE DIRECTION A CARELESS FIX GETS WRONG, and the one route v23.59 deliberately left alone:
     // the keyboard still jumps straight to the calculator from a pay cell, because it has neither a
     // hover tooltip nor a visible button to aim at. Refusing the jump is right; refusing it and
@@ -802,7 +806,7 @@ test('calendar: a refused Enter opens the day panel rather than doing nothing', 
     // day in the month" — which is the CUT-OFF, since it falls earlier in the period — so a
     // mutation that broke the payday branch outright sailed through it. Measured, not reasoned.
     await seedMemberSession(page, 'G. Miller');
-    await page.addInitScript(() => localStorage.setItem('myb_roster_selected_member', 'S. Silva'));
+    await page.addInitScript(() => localStorage.setItem('myb_roster_selected_member', 'S. Siexample'));
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
 

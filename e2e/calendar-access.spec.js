@@ -16,7 +16,7 @@
  *     workspace precisely so a locked visitor is not left staring at a loading screen, and nothing
  *     short of a real page load exercises that ordering.
  */
-import { test, expect, isoDaysAgo, withKnownNewsletter, withServerNewsletter } from './fixtures.js';
+import { test, expect, isoDaysAgo, withKnownNewsletter, withServerNewsletter, withInventedMember } from './fixtures.js';
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
 import { seedMember, seedMemberSession, seedSession, seedCalendarMember, signInThroughOverlay, collectFatalErrors, clearNoticeFlags, suppressCalendarNotices, isTouchProject, recordFirstFrameText, firstFrameText } from './helpers.js';
 import { forcePasswordSet } from './fixtures.js';
@@ -1211,9 +1211,10 @@ test('a month drawn from the stored copy after the grant keeps its legend', asyn
 
 test('a stored copy for SOMEBODY ELSE is never shown, and is deleted', async ({ page }) => {
     test.setTimeout(60_000);
+    await withInventedMember(page, { name: 'S. Boyexample', currentWeek: 10 });
     await seedSession(page, 'G. Miller');
     await seedMember(page, 'G. Miller');
-    await seedSnapshot(page, 'S. Boyle', { [SNAP_DATE]: { type: 'annual_leave', value: 'AL' } });
+    await seedSnapshot(page, 'S. Boyexample', { [SNAP_DATE]: { type: 'annual_leave', value: 'AL' } });
     await page.addInitScript(() => {
         window.__E2E = Object.assign(window.__E2E || {}, { authUser: true, authRestoreDelayMs: 3000 });
     });
@@ -1221,7 +1222,7 @@ test('a stored copy for SOMEBODY ELSE is never shown, and is deleted', async ({ 
     await page.waitForTimeout(1000);
     await expect(page.locator('#calendarSnapshot')).toHaveCount(0);
     await expect(page.locator('#calendarDisplay')).toBeVisible({ timeout: 20_000 });
-    expect((await readSnapshotKey(page))?.member ?? null, 'S. Boyle\'s copy must be gone').not.toBe('S. Boyle');
+    expect((await readSnapshotKey(page))?.member ?? null, 'S. Boyexample\'s copy must be gone').not.toBe('S. Boyexample');
 });
 
 test('a settled live read WRITES the copy — the member\'s own rows only', async ({ page }) => {
@@ -1232,7 +1233,7 @@ test('a settled live read WRITES the copy — the member\'s own rows only', asyn
         const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { authUser: true });
         w.__E2E.docs = [
             { id: 'a', memberName: 'G. Miller', date, type: 'annual_leave', value: 'AL', note: '', source: 'manual' },
-            { id: 'b', memberName: 'S. Boyle',  date, type: 'annual_leave', value: 'AL', note: '', source: 'manual' },
+            { id: 'b', memberName: 'S. Boyexample',  date, type: 'annual_leave', value: 'AL', note: '', source: 'manual' },
         ];
     }, SNAP_DATE);
     await page.goto('/index.html');
@@ -1427,8 +1428,9 @@ test('a named Calendar boot runs the claim-epoch sweep', async ({ page }) => {
 // `recordPageLatency` drops a developer load entirely, so `G. Miller` would pass on an empty list.
 test('a cached, slow-restoring open writes `ready` — and no `readyProvisional`', async ({ page }) => {
     test.setTimeout(60_000);
-    await seedSession(page, 'S. Silva');
-    await seedMember(page, 'S. Silva');
+    await withInventedMember(page, { name: 'S. Siexample', currentWeek: 17 });
+    await seedSession(page, 'S. Siexample');
+    await seedMember(page, 'S. Siexample');
     await page.addInitScript(() => {
         const d = new Date();
         const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-15`;
@@ -1436,7 +1438,7 @@ test('a cached, slow-restoring open writes `ready` — and no `readyProvisional`
         window.__E2E = Object.assign(window.__E2E || {}, {
             authUser: true,
             authRestoreDelayMs: 5000,
-            cacheDocs: [{ id: 'x', memberName: 'S. Silva', date: iso, type: 'rdw', value: '09:00-17:00' }],
+            cacheDocs: [{ id: 'x', memberName: 'S. Siexample', date: iso, type: 'rdw', value: '09:00-17:00' }],
         });
     });
     await page.goto('/index.html');
@@ -1455,9 +1457,10 @@ test('a cached, slow-restoring open writes `ready` — and no `readyProvisional`
 // so the App Speed card could not say whether it helped. A NON-ADMIN member, as above.
 test('painting the member\'s stored copy writes a `rosterSnapshot` sample', async ({ page }) => {
     test.setTimeout(60_000);
-    await seedSession(page, 'S. Silva');
-    await seedMember(page, 'S. Silva');
-    await seedSnapshot(page, 'S. Silva', { [SNAP_DATE]: { type: 'annual_leave', value: 'AL' } });
+    await withInventedMember(page, { name: 'S. Siexample', currentWeek: 17 });
+    await seedSession(page, 'S. Siexample');
+    await seedMember(page, 'S. Siexample');
+    await seedSnapshot(page, 'S. Siexample', { [SNAP_DATE]: { type: 'annual_leave', value: 'AL' } });
     await page.addInitScript(() => {
         window.__E2E = Object.assign(window.__E2E || {}, { authUser: true, authRestoreDelayMs: 3000 });
     });

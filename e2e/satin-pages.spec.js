@@ -13,7 +13,7 @@
  *     shown, announced as the page's navigation and never hidden from a screen reader — and the burger gives way to it.
  *     The tests that measure the PHONE's layout still run on the phone project only.
  */
-import { test, expect, freshBrowser, withOtherStaff } from './fixtures.js';
+import { test, expect, freshBrowser, withOtherStaff, withInventedMember } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
 import { deadSpace } from './satin-space.js';
 import { typeCensus } from './satin-type.js';
@@ -543,8 +543,9 @@ test('satin pages: Settings keeps Your data in the right column while Work Email
 // page-start.js, and markPageReady once a page's content is drawn). A slow firebase-client.js plays the first visit.
 for (const [url, title] of [['/newlink.html', 'New CEA Link'], ['/paycalc.html', 'Pay']]) {
     test(`satin pages: ${title} does not move once it is shown, even when its own script arrives late`, async ({ page }, info) => {
+        await withInventedMember(page, { name: 'C. Frexample-Chexample', currentWeek: 8 });
         onPhone(info);
-        await seedMemberSession(page, 'C. Francisco-Charles');
+        await seedMemberSession(page, 'C. Frexample-Chexample');
         const { memberSlug } = await import('../paycalc-migrations.js');
         await page.addInitScript(k => {
             try { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem(k, '1'); } catch { /* */ }
@@ -573,7 +574,7 @@ for (const [url, title] of [['/newlink.html', 'New CEA Link'], ['/paycalc.html',
                 /** @type {any} */ (window).__heights = new Map([...document.querySelectorAll('body *')].map(el => [el, el.getBoundingClientRect().height]));
             };
             requestAnimationFrame(watch);
-        }, `myb_pc_${memberSlug('C. Francisco-Charles')}_setup`);
+        }, `myb_pc_${memberSlug('C. Frexample-Chexample')}_setup`);
         await page.route('**/firebase-client.js', async r => { await new Promise(f => setTimeout(f, 1200)); await r.continue(); });
         await page.goto(url);
         await expect(page.locator('html')).toHaveClass(/page-drawn/, { timeout: 10_000 });
@@ -2391,7 +2392,7 @@ test('satin pages: Operations wears it — its head, tile, labels and strip; its
     await page.addInitScript(() => {
         const w = /** @type {any} */ (window);
         w.__E2E = Object.assign(w.__E2E || {}, { docsByPath: { resetRequests: [
-            { id: 'S. Silva', memberName: 'S. Silva', requestedAt: Date.now() - 3600e3, count: 2, provisioned: true }] } });
+            { id: 'S. Siexample', memberName: 'S. Siexample', requestedAt: Date.now() - 3600e3, count: 2, provisioned: true }] } });
     });
     // Satin only since 2.5 (SATIN_ONLY_PLAN.md): the half that read today's page with the switch off went with it.
     await page.goto('/operations.html');
@@ -2579,8 +2580,8 @@ const seedDesigns = page => page.addInitScript(() => {
         b[String(i)] = i === 4 ? { ...a[String(i)], mon: 'SPARE' } : a[String(i)];
     }
     const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
-    w.__E2E.docs = [{ id: 'd1', name: 'Design A', patterns: a, updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' },
-        { id: 'd2', name: 'Design B', patterns: b, updatedAt: 1_749_000_000_000, updatedBy: 'S. Silva' }];
+    w.__E2E.docs = [{ id: 'd1', name: 'Design A', patterns: a, updatedAt: 1_750_000_000_000, updatedBy: 'S. Siexample' },
+        { id: 'd2', name: 'Design B', patterns: b, updatedAt: 1_749_000_000_000, updatedBy: 'S. Siexample' }];
 });
 
 test('satin pages: the Link Designer wears it — its head, masthead, cells and bar; its controls still act; nothing today\'s', async ({ page }, info) => {
@@ -3330,7 +3331,7 @@ test('satin pages: the Error Log draws one row a fault — the page\'s tile, the
     await stubUsageReads(page);
     const now = Date.now();
     await page.addInitScript((rows) => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), authUser: true, docs: rows }; }, [
-        { id: 'a1', memberName: 'A. Hared', page: 'admin.html', appVersion: '28.79', resolved: false, timestamp: now - 60_000,
+        { id: 'a1', memberName: 'A. Haexample', page: 'admin.html', appVersion: '28.79', resolved: false, timestamp: now - 60_000,
           message: "Cannot read properties of undefined (reading 'week')",
           stack: `TypeError: Cannot read properties of undefined (reading 'week') ${'x'.repeat(160)}\n    at renderWeek (admin-week.js:212:31)`,
           userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)' },
@@ -3445,8 +3446,9 @@ for (const [url, ready] of /** @type {const} */ ([['/index.html', '.calendar-day
 // ── THE REVIEW OF 11 DEC 2026 (owner: "some of the pay cards such as year to date have not been redesigned in satin … Fix
 // any of those issues from a review that should be done") ────────────────────────────────────────────────────────────
 test('satin pages: every Pay section leads with its tile, Year to Date\'s in its status — the third card page so', async ({ page }) => {
+    await withInventedMember(page, { name: 'C. Frexample-Chexample', currentWeek: 8 });
     await page.setViewportSize({ width: 393, height: 851 });
-    await seedMemberSession(page, 'C. Francisco-Charles');
+    await seedMemberSession(page, 'C. Frexample-Chexample');
     await page.goto('/paycalc.html');
     await expect(page.locator('body')).toHaveClass(/satinpay/);
     const tile = (/** @type {string} */ card) => page.locator(`#${card} .card-header h2 > span[aria-hidden="true"]`);
@@ -3478,6 +3480,7 @@ test('satin pages: every Pay section leads with its tile, Year to Date\'s in its
 });
 
 test('satin pages: nothing under 11px on a phone — the Link Designer\'s marks and Pay\'s calendar days', async ({ page }, info) => {
+    await withInventedMember(page, { name: 'C. Frexample-Chexample', currentWeek: 8 });
     onPhone(info);
     await page.setViewportSize({ width: 393, height: 851 });
     await seedSession(page, ADMIN);
@@ -3491,7 +3494,7 @@ test('satin pages: nothing under 11px on a phone — the Link Designer\'s marks 
     expect(await small(), 'the designer\'s chips, captions, cover counts and heat map').toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), 'and the page still does not scroll sideways').toBeLessThanOrEqual(393);
 
-    await seedMemberSession(page, 'C. Francisco-Charles');
+    await seedMemberSession(page, 'C. Frexample-Chexample');
     await page.goto('/paycalc.html');
     await expect(page.locator('body')).toHaveClass(/satinpay/);
     const show = page.locator('.roster-days-toggle').first();
@@ -3502,9 +3505,10 @@ test('satin pages: nothing under 11px on a phone — the Link Designer\'s marks 
 });
 
 test('satin pages: at larger text the Calendar\'s name wraps where every page\'s does, not sooner', async ({ page }, info) => {
+    await withInventedMember(page, { name: 'C. Frexample-Chexample', currentWeek: 8 });
     onPhone(info);
     await page.setViewportSize({ width: 393, height: 851 });
-    await seedCalendarMember(page, 'C. Francisco-Charles');
+    await seedCalendarMember(page, 'C. Frexample-Chexample');
     await suppressCalendarNotices(page);
     await page.goto('/index.html');
     await expect(page.locator('body')).toHaveClass(/satinpage/);
@@ -3521,8 +3525,9 @@ test('satin pages: at larger text the Calendar\'s name wraps where every page\'s
 
 test('satin pages: on a computer the month\'s arrows and the menu answer the pointer', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'hover is a mouse\'s');
+    await withInventedMember(page, { name: 'C. Frexample-Chexample', currentWeek: 8 });
     await page.setViewportSize({ width: 1024, height: 800 });
-    await seedCalendarMember(page, 'C. Francisco-Charles');
+    await seedCalendarMember(page, 'C. Frexample-Chexample');
     await suppressCalendarNotices(page);
     await page.goto('/index.html');
     await expect(page.locator('body')).toHaveClass(/satinpage/);
