@@ -1,6 +1,6 @@
 # KNOWN_LIMITATIONS.md — Intentional constraints and deferred work
 
-*Last updated: December 2026 — v29.80 · Updated every 0.10 version*
+*Last updated: December 2026 — v29.90 · Updated every 0.10 version*
 
 These are documented decisions, not oversights. Read before filing a bug or suggesting a fix.
 
@@ -26,8 +26,7 @@ keep any durable lesson in the module header or contract that owns it, and any d
 - **Typed colours.** The coloured `rgb()`/`rgba()` literals left in the stylesheets — nearly all a
   navy shadow tint — are a ratchet that may only go down (`RGB_BASELINE` in `css-hex-parity.test.mjs`).
 - **Overtime Availability was archived** (owner, 4 December 2026): `docs/archive/OVERTIME_AVAILABILITY.md`
-  says how to bring it back. Its retention purge went at v29.75; what it stored is deleted by Operations'
-  temporary **Retired data** card (`MAINTENANCE_CALENDAR.md`).
+  says how to bring it back. Its retention purge went at v29.75, and what it stored was deleted on 19 Dec 2026.
 - **The Link Designer is paused** (owner, 27 Nov 2026): `CONFIG.LINK_DESIGNER_ENABLED`, every
   saved design kept, and since v29.68 its workspace is not downloaded while paused. `LINK_DESIGNER_REFERENCE.md` → Paused.
 - **The Links Selector is open to the New CEA Link page's audience** (owner, 28 Nov 2026; `PAGE_POLICIES.selector`, `auth-policy.js`),
@@ -233,11 +232,16 @@ nothing in it is served. **Do not trust a count written here; run `npm audit`.**
   it with `overrides`:** 6→7 is a major API change an intermediate Google dependency is not ready for,
   and it would risk the deploy and emulator toolchain. Close it when `firebase-tools` widens the range:
   bump the CLI, then confirm `npm run test:rules` and a hosting-emulator run.
+- **`firebase-tools` 16 is held back** (19 Dec 2026, on 15.40): its emulators refuse Java below 25, and
+  every `setup-java` step in the workflows pins 21. Move them all to 25 in the same change, then run
+  `npm run test:rules` and `npm run test:csp`. Nothing else in 16 touches this repo (checked 19 Dec 2026:
+  Node 24 is fine, `firebase.json` has no removed keys, and no command passes `--config`).
 
 **Two `overrides` entries are deliberate.** `@grpc/grpc-js` under `@firebase/firestore` is raised to
-`^1.14.5` (Firestore's own range is `~1.9.0`); only the rules-emulator suite uses it, and it passes.
-**If `npm run test:rules` ever fails to CONNECT after a dependency change, remove that override
-first;** drop it once Firestore's range moves past 1.9. And `@napi-rs/canvas` is pinned to `1.2.1`, as
+`^1.14.5`; only the rules-emulator suite uses it, and it passes. Firestore's own range has since moved
+to `~1.14.7` (Firebase 13.5.0, v29.84), so the override no longer changes anything and can go in the
+next dependency change, with `npm run test:rules` to confirm. **If `npm run test:rules` ever fails to
+CONNECT after a dependency change, remove that override first.** And `@napi-rs/canvas` is pinned to `1.2.1`, as
 `functions/package.json` does, so an install cannot take a release under two weeks old.
 `.github/dependabot.yml` says which dependencies the update bot leaves alone, and why.
 
@@ -844,11 +848,6 @@ mixed-version incident is seen.
 
 **Its address must stay in the GCP API-key referrer allowlist** until Pages is turned off — dropping it
 silently breaks all Firebase Auth there (task #1 above).
-
-**The retired per-address counters — one console step left.** The Usage card's "Which address staff are on"
-section and its `analytics/origins` counters were retired with the mirror: the app stopped writing and reading
-them at v29.73, and their rule went at v29.75. **Left:** the `analytics/origins` document itself (anonymous counts; nothing prunes it),
-deleted by Operations' temporary **Retired data** card (Check, then **Delete it all**) (v29.78; `MAINTENANCE_CALENDAR.md`). The devices' `myb_origin_*` flags are left to lapse.
 
 ### ⚠️ The installed PWA masks live-site breakage — verify the URLs, not your phone
 

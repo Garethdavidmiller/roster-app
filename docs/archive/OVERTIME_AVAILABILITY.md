@@ -9,9 +9,9 @@ design as it stood, kept so the feature can come back.
 
 **Nothing is still running.** The scheduled retention purge, `purgeExpiredOvertimeWindows`, outlived the page
 in `functions/overtime-purge.js` until v29.75 (owner, 19 Dec 2026), when it was removed before the last weeks had
-expired. Whatever the beta stored is deleted by a temporary admin button on Operations (`docs/MAINTENANCE_CALENDAR.md`);
-[Retention](#retention) is the design as it ran. Until that button has run, a TEMPORARY rule lets the admin alone read and delete
-`overtimeWindows`; no one can write it.
+expired. Everything the beta stored was deleted on 19 Dec 2026, by the owner, through a one-off admin card on
+Operations (v29.78; the card and its temporary rules went at v29.90). [Retention](#retention) is the design as it ran.
+No client may read or write `overtimeWindows` now.
 
 **The last commit that held it all is `974c517c`** (v28.14). The archive itself is ONE commit on `main` (v28.16,
 squash-merged), and the way back is its reverse — it restores the files, the wiring, the tests and the generated
