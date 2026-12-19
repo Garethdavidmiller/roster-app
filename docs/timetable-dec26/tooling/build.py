@@ -192,13 +192,8 @@ export const FURTHER_CHANGES_UNTIL = '2027-01-10';
  */
 export const DEC_VALID_UNTIL = '2027-05-15';
 
-/**
- * The bank holidays in England while December's books run, after the Christmas and New Year changes
- * (`FURTHER_CHANGES_UNTIL`), from GOV.UK's list. The books hold an ordinary day's trains for each, and
- * Chiltern often runs a different service, so the page says so and points to the journey planner, as
- * it does on Boxing Day. Check the list again with each issue of the timetable.
- */
-export const BANK_HOLIDAYS = Object.freeze({ '2027-03-26': 'Good Friday', '2027-03-29': 'Easter Monday', '2027-05-03': 'the early May bank holiday' });
+/** The three dates above as the page's timetable switch takes them (trains-change.js → `timetablePhase`). */
+export const TIMETABLE_DATES = Object.freeze({ change: CHANGE_DATE, festiveUntil: FURTHER_CHANGES_UNTIL, validUntil: DEC_VALID_UNTIL });
 
 /**
  * Chiltern's autumn LEAF FALL timetable, until Sunday 10 January 2027. It moves only trains TOWARDS

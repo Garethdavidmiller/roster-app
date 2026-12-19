@@ -20,7 +20,7 @@ const ALL = Object.keys(CARD_TIPS).map(panel).join('\n');
 /** The live link's own words on the page (#trNextLive), as it is named everywhere. */
 const LIVE = 'Live departures on Realtime Trains';
 
-test('live running has ONE source, named as the page names it: Next out\'s "Live departures on Realtime Trains"', () => {
+test('every ? panel names live running one way, as the page names it: Next out\'s "Live departures on Realtime Trains"', () => {
     assert.match(html, new RegExp(`id="trNextLive"[^>]*>[^]*?${LIVE}`), 'premise: the page\'s link carries these words');
     // The overview and Last trains panels sent staff to "the live departure boards" in the About panel (owner, 15 Dec 2026).
     assert.doesNotMatch(ALL, /live departure boards|About panel/i);

@@ -455,6 +455,9 @@ export function parseTypedTime(text) {
     return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
+/** A clock's time as 'HH:MM', from its own fields — `londonNow`'s are London's. @param {Date} d @returns {string} */
+export const clockOf = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
 /**
  * NOW, ON A LONDON CLOCK, WHATEVER THE DEVICE IS SET TO (v27.61): a phone set to Paris answered with the
  * 18:30 where London's gave the 17:30. A Date whose LOCAL fields are London's wall clock (`londonDate`,

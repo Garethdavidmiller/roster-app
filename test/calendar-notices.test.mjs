@@ -1036,12 +1036,11 @@ describe('8 · the timetable notice: from 16 November behind the install and New
         // heads every such column with `newLabel` (trains-change.js → `timetablePhase`, through trains-cards.js),
         // so the notice names that heading — asked of the page's own function on each day of the run.
         const { timetablePhase } = await import('../trains-change.js');
-        const { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } = await import('../trains-data.js');
+        const { TIMETABLE_DATES: dates } = await import('../trains-data.js');   // trains-cards.js's own
         const HTML = readFileSync(new URL('./index.html', REPO_ROOT_URL), 'utf8');
         const at = HTML.indexOf(`id="${SOON.overlay}"`);
         const body = HTML.slice(at, HTML.indexOf('<!-- One-time notice', at))
             .replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
-        const dates = { change: CHANGE_DATE, festiveUntil: FURTHER_CHANGES_UNTIL, validUntil: DEC_VALID_UNTIL };   // trains-cards.js's own
         const labels = new Set();
         for (let d = new Date(2026, 10, 16); d <= new Date(2026, 11, 12); d.setDate(d.getDate() + 1)) {
             labels.add(timetablePhase(new Date(d), dates).newLabel);

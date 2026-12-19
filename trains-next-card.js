@@ -23,15 +23,14 @@
  * row, or on Show more. Focus on what has GONE (the train left, or the list shrank and took Show fewer with it) goes to the
  * first row, or with no rows to the card's chevron: never to the page, from which the next Tab starts at the top.
  */
-import { STATIONS, TIMETABLES, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from './trains-data.js';
+import { STATIONS, TIMETABLES, TIMETABLE_DATES as DATES } from './trains-data.js';
 import { escapeHtml as esc } from './html-utils.js';
 import { routeTag } from './trains-routes.js';
 import { nextOut, countdownWords, NEXT_COUNT } from './trains-next.js';
 import { holidayNote, CHRISTMAS_ANSWER, BOXING_DAY_LINE, NO_TRAINS_CHRISTMAS } from './trains-render-journey.js';
 import { holidayOf } from './trains-service-day.js';
-import { JOURNEY_PLANNER_URL } from './trains-change.js';
+import { JOURNEY_PLANNER_URL, clockOf } from './trains-change.js';
 
-const DATES = Object.freeze({ change: CHANGE_DATE, festiveUntil: FURTHER_CHANGES_UNTIL, validUntil: DEC_VALID_UNTIL });
 /** Each kind of day as a title opens with it ("Weekday timetable")… */
 const KIND_WORDS = /** @type {const} */ ({ SX: 'Weekday', SO: 'Saturday', SU: 'Sunday' });
 /** …and mid-phrase, in sentence case ("Usual weekday times shown"): Saturday and Sunday are names, a weekday is not (Trains
@@ -95,7 +94,7 @@ export function renderNext(now, state) {
     const extra = r.trains.length - shown.length;
     // A note that the list stops short belongs under the list only where the list SHOWN reaches that stop.
     const reachesEnd = extra === 0;
-    const clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const clock = clockOf(now);
     const hint = document.getElementById('trNextHint');
     // The clock leads the hint rather than a chip: a section's chip is hidden while it is open (Satin, §6.2).
     // Christmas Day runs no timetable at all, so the hint names the day rather than the books' ordinary Friday — the

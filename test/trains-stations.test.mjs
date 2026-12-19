@@ -28,7 +28,7 @@ import { renderHeadlines, renderStation, renderGrid, endWords, renderLookup as r
 import { changeLabel, timetablePhase, dateWords, JOURNEY_PLANNER_URL, daysLabel, serviceMinutes, parseTypedTime } from '../trains-change.js';
 import { CARD_TIPS } from '../trains-tips.js';
 import { lastTrains } from '../trains-stations.js';
-import { TIMETABLES, STATIONS, STATION_ORDER, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from '../trains-data.js';
+import { TIMETABLES, STATIONS, STATION_ORDER, CHANGE_DATE, FURTHER_CHANGES_UNTIL, TIMETABLE_DATES } from '../trains-data.js';
 
 /** The lookup's HTML as these tests were written against it: its station names are kept whole on screen in a `.tr-name`
  *  span (`wholeNamesHtml`, 6 Dec 2026), taken out here so a sentence is matched as its words. That rule has tests of
@@ -1192,8 +1192,7 @@ async function paintedCards(t) {
 }
 
 describe('the eight improvements (v24.94): Last trains, the remembered station, one list when the lists match', () => {
-    const DATES = { change: CHANGE_DATE, festiveUntil: FURTHER_CHANGES_UNTIL, validUntil: DEC_VALID_UNTIL };
-    const at = (/** @type {string} */ iso) => timetablePhase(new Date(iso), DATES);
+    const at = (/** @type {string} */ iso) => timetablePhase(new Date(iso), TIMETABLE_DATES);
 
     // The caveat by phase was the first of the eight (caveatWords). Owner, 2 Nov 2026: "Can we lose the
     // December times can still change card. This is the confirmed final timetable." It went in every
@@ -1212,8 +1211,8 @@ describe('the eight improvements (v24.94): Last trains, the remembered station, 
             assert.notEqual(id, 'trCaveat', 'a card writes the caveat line again');
             assert.doesNotMatch(words, /can still change|they can change|tr-caveat-line/i, `#${id} says the timetable can still change`);
         }
-        // trains-app.js, the coordinator, cannot be loaded without a browser (it starts the session and Firebase), so its
-        // source is still read: it must not write the line itself.
+        // trains-app.js, the coordinator, loads only with its sign-in mocked (trains-cards.test.mjs does), so here its
+        // source is read: it must not write the line itself.
         const app = readFileSync(new URL('./trains-app.js', REPO_ROOT_URL), 'utf8');
         assert.doesNotMatch(app, /trCaveat|tr-caveat-line|can still change/i, 'trains-app.js writes a caveat line again');
         // The panels' own strings, as the lightbox renders them (JSON would escape the link's quotes).
@@ -1400,7 +1399,7 @@ describe('the whole-app fix (Nov 2026): the overview\'s words by date, and the s
     test('a station card with no labels given names the columns from the change date, never a typed one', () => {
         const html = renderStation(stationView(TIMETABLES.now.SX.dep, TIMETABLES.dec.SX.dep, 'HWY', 'dep'), { stations: STATIONS, dir: 'dep', showTrains: false });
         assert.match(html, new RegExp(`<th scope="col">Now</th><th scope="col">From ${dateWords(CHANGE_DATE, 0, { short: true })}</th>`));
-        assert.equal(timetablePhase(new Date(2026, 9, 1), { change: CHANGE_DATE, festiveUntil: FURTHER_CHANGES_UNTIL, validUntil: DEC_VALID_UNTIL }).newLabel,
+        assert.equal(timetablePhase(new Date(2026, 9, 1), TIMETABLE_DATES).newLabel,
             `From ${dateWords(CHANGE_DATE, 0, { short: true })}`, 'the same words timetablePhase gives the page');
     });
 
@@ -1962,6 +1961,7 @@ describe('the Trains review (Nov 2026): counts, pairings at the station, and the
                 assert.ok(!r[2] || r[1] === 'AYS', `${where}: a route code is Aylesbury's alone`);
                 assert.ok(['H', 'A', ''].includes(r[2]), where);
                 assert.ok(['', 'MFO', 'MFX', 'WO'].includes(r[3]) && (!r[3] || d === 'SX'), `${where}: day code ${r[3]}`);
+                assert.ok(tt === 'now' || !r[3], `${where}: December has no weekday exceptions on record`);
                 const stops = r[4].split(' ');
                 for (const s of stops) assert.match(s, /^[A-Z]{3}\d{4}$/, where);
                 const codes = stops.map(s => s.slice(0, 3));

@@ -5,7 +5,7 @@
  * and `findStation` finds the station the words name. Finding the trains that answer it is trains-journey.js.
  *
  * NOTHING HERE IS A SECOND COPY: the time is `parseTypedTime` (trains-change.js) and the place `matchStations`
- * (trains-stations.js). This module only splits the line.
+ * (trains-station-search.js). This module only splits the line.
  *
  * FIVE QUESTIONS (`parseQuestion`): "after 17:15" (leaving Marylebone then or later), "by 17:15" (last to GET
  * THERE by, `by`), "leaving by 17:15" (last to LEAVE by, `leaveBy`), "arriving after 17:15" (first to GET THERE

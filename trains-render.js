@@ -185,7 +185,7 @@ export function chipWordsHtml(text) {
  *
  * A ROW IS A LEAD AND ITS DETAIL. The one clause a colleague repeats is the bold line; the figures and every
  * further clause sit beneath it in smaller, quieter type, and the chip carries the number ("+6 a day") or the
- * exception ("New route", "New times") — trains-stations.js writes all three. (All bold, with "More trains"
+ * exception ("New route", "New times") — trains-headlines.js writes all three. (All bold, with "More trains"
  * on seven chips of eight, nothing stood out.) NOTHING IS CLIPPED: the stations a new train also calls at are
  * said in that detail and nowhere else on the page, so a two-line clamp would hide a fact rather than depth.
  * @param {{ crs: string, tone: string, text: string, lead?: string, detail?: string, chip?: string }[]} items

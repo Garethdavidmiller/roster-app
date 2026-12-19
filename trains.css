@@ -477,7 +477,7 @@ hairline and a LEFT EDGE in the answer's colour; the words stay dark, so "no lon
 .tr-verdict--less { border-left-color: var(--error-red); }
 .tr-verdict--moved { border-left-color: var(--orange); }
 .tr-verdict--unknown { color: var(--text-mid); font-weight: 600; }
-/* The rest of what changed, under the answer (trains-stations.js → `verdictFor`; external reviews, 15 and
+/* The rest of what changed, under the answer (trains-verdict.js → `verdictFor`; external reviews, 15 and
    18 Nov 2026): a line each, in the answer's box but quieter than it, so a gain and its cost are read
    together rather than the cost being found later in the table. */
 .tr-verdict-also { display: block; margin-top: 2px; font-weight: 400; }

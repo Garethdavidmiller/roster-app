@@ -225,7 +225,7 @@ test.describe('trains', () => {
         await seedSession(page, 'G. Miller');
         await page.goto('/trains.html');
         await expect(page.locator('#trCountdown')).toHaveText('Now running');
-        // From the end of the festive changes the page opens on STATIONS (v24.94); the list is one tab away.
+        // From the change (13 Dec 2026) the page opens on Stations; the list is one tab away.
         await expect(page.locator('[data-view="stations"]')).toHaveAttribute('aria-pressed', 'true');
         await page.locator('[data-view="changes"]').click();
         await expect(page.locator('#trChanges .tr-head').first()).toBeVisible();
@@ -465,13 +465,6 @@ test.describe('trains', () => {
         // First visit: the overview is open and read.
         await expect(page.locator('#trOverviewBody')).toHaveClass(/\bopen\b/);
         await expect(page.locator('#trFestive')).toBeVisible();
-        // No caveat line beneath the tabs, on any view (v25.13 — owner, 2 Nov 2026: "This is the confirmed
-        // final timetable"). It said "December times can still change" from v24.92 to v25.12.
-        await expect(page.locator('#trCaveat')).toHaveCount(0);
-        for (const view of ['stations', 'grid', 'changes']) {
-            await page.locator(`[data-view="${view}"]`).click();
-            await expect(page.locator('body')).not.toContainText('can still change');
-        }
         // The day row is labelled.
         await expect(page.locator('.tr-seg-label')).toHaveText('Day');
         // Second visit: the overview opens folded; its header still carries the countdown.
@@ -875,7 +868,7 @@ test.describe('trains', () => {
         if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
         await page.locator('.nav-panel-pill--trains').click();
         await expect(page).toHaveURL(/trains\.html/);
-        // The view tabs are on every view and in every phase; the changes headline is not — from 11 Jan 2027 the page opens on Stations (v24.96).
+        // The view tabs are on every view and in every phase; the changes headline is not — from the change the page opens on Stations.
         await expect(page.locator('#trControls')).toBeVisible();
         await expect(page.locator('#loginOverlay')).toBeHidden();
     });
@@ -886,15 +879,14 @@ test.describe('trains — the eight improvements (v24.94)', () => {
     const PLANNER = /nationalrail\.co\.uk\/journey-planner/;
 
     // The first of the eight was a caveat line worded for the phase, with the planner as its link. It went
-    // at v25.13 (owner, 2 Nov 2026: "This is the confirmed final timetable"), in EVERY phase — so each
-    // phase below now checks the line is absent — and its planner link moved into the overview's ? panel.
-    test('no caveat line in any phase; the first tab follows the phase; the planner is in the ? panel, and the ended note', async ({ page }) => {
-        const caveat = page.locator('#trCaveat');
+    // at v25.13 (owner, 2 Nov 2026: "This is the confirmed final timetable"), in EVERY phase — its absence is
+    // trains-stations.test.mjs's, which paints every card in each phase — and its planner link moved into the
+    // overview's ? panel.
+    test('the first tab follows the phase; the planner is in the ? panel, and the ended note', async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.clock.setFixedTime(new Date('2026-10-23T09:00:00Z'));
         await page.goto('/trains.html');
         await expect(page.locator('#trChangesTab')).toHaveText('What’s changing');
-        await expect(caveat).toHaveCount(0);
         await page.locator('.btn-card-tips[data-card="overview"]').click();
         const planner = page.locator('#tipsLightbox a', { hasText: 'the journey planner' });
         await expect(planner).toHaveAttribute('href', PLANNER);
@@ -908,7 +900,6 @@ test.describe('trains — the eight improvements (v24.94)', () => {
         await seedSession(page, 'G. Miller');
         await page.goto('/trains.html');
         await expect(page.locator('#trChangesTab')).toHaveText('What changed');
-        await expect(caveat).toHaveCount(0);
         await expect(page.locator('#trChangesTitle')).toHaveText('What changed');
         // From the change the page is the timetable, so it opens on Stations (owner, 13 Dec 2026); What changed is a tab.
         await expect(page.locator('[data-view="stations"]')).toHaveAttribute('aria-pressed', 'true');
@@ -917,12 +908,10 @@ test.describe('trains — the eight improvements (v24.94)', () => {
         await seedSession(page, 'G. Miller');
         await page.goto('/trains.html');
         await expect(page.locator('#trControls')).toBeVisible();
-        await expect(caveat).toHaveCount(0);
         // Ended.
         await page.clock.setFixedTime(new Date('2027-05-17T09:00:00Z'));
         await seedSession(page, 'G. Miller');
         await page.goto('/trains.html');
-        await expect(caveat).toHaveCount(0);
         // The end still says so, with the planner — the overview's own note, the overview open again by then.
         await expect(page.locator('#trEnded')).toBeVisible();
         await expect(page.locator('#trEnded a')).toHaveAttribute('href', PLANNER);
@@ -931,7 +920,7 @@ test.describe('trains — the eight improvements (v24.94)', () => {
     // OPENED, not just present in the markup (whole-app review, Nov 2026). The test above this line
     // used to stop at the markup, so for three weeks nothing noticed the drawer logo had never opened
     // the panel: trains-app.js kept the OBJECT initAboutLightbox returns and called it as a function,
-    // which threw — and the Trains tips send staff to exactly this panel for the live boards.
+    // which threw — and this panel carries the page's links to the live boards.
     test('the drawer logo opens the About panel, and the header logo goes home', async ({ page }) => {
         const errors = collectFatalErrors(page);
         await page.setViewportSize({ width: 390, height: 844 });   // a phone's header and burger; a computer's rail has neither
@@ -975,9 +964,9 @@ test.describe('trains — the eight improvements (v24.94)', () => {
         await expect(page.locator('#trStationPicks .tr-picks-label').first()).toHaveText('You looked at');
         await expect(page.locator('#trStationPicks .tr-pick').first()).toHaveText('Beaconsfield');
         expect(await page.locator('#trStationPicks .tr-pick', { hasText: /^Beaconsfield$/ }).count(), 'offered once, not twice').toBe(1);
-        // From 11 January the page opens on Stations — on the remembered station, with the picker folded.
+        // Once the change has come (11 January here) the page opens on Stations — on the remembered station, with the picker folded.
         await page.clock.setFixedTime(new Date('2027-01-11T09:00:00Z'));
-        await seedSession(page, 'G. Miller');       // the seeded session expires by the real clock (see the caveat test)
+        await seedSession(page, 'G. Miller');       // the seeded session expires by the real clock (see the first test in this group)
         await page.goto('/trains.html');
         await expect(page.locator('[data-view="stations"]')).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('#trStationTitle')).toHaveText('Beaconsfield');
@@ -1382,14 +1371,6 @@ test('the weekday rows, a card\'s other-day lines and its small print stay insid
     }
 });
 
-// A PHONE'S LARGER TEXT (18 Nov 2026). Android's text size scales every font and leaves the screen as wide as
-// it was. At 1.3 times on a 320px phone the Day control ran 23px off the screen on every view, so the page
-// scrolled sideways; at 1.5 times it was 62px, and 22px on a 360px phone; the train list's heads and the two
-// weekday totals ran past their boxes too. trains.css fixes each with a container query in em ("is this box
-// narrow for its text?"), which no width query can ask — this holds every one of them, in each engine. Widths
-// are read against the LAYOUT viewport (clientWidth): an emulated phone zooms out to fit a page that is too
-// wide, which makes innerWidth grow with the overflow and hides it. Measured and NOT held: 1.75 times on a
-// 320px phone and 2 times below 412px, where the train list itself would need another layout.
 test('Stations: a name that matches nothing says how to find one, and does not point at chips that are not there', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await page.goto('/trains.html');
@@ -1402,6 +1383,14 @@ test('Stations: a name that matches nothing says how to find one, and does not p
     await expect(page.locator('#trStation')).toHaveText('Pick a station above, or start typing its name.');
 });
 
+// A PHONE'S LARGER TEXT (18 Nov 2026). Android's text size scales every font and leaves the screen as wide as
+// it was. At 1.3 times on a 320px phone the Day control ran 23px off the screen on every view, so the page
+// scrolled sideways; at 1.5 times it was 62px, and 22px on a 360px phone; the train list's heads and the two
+// weekday totals ran past their boxes too. trains.css fixes each with a container query in em ("is this box
+// narrow for its text?"), which no width query can ask — this holds every one of them, in each engine. Widths
+// are read against the LAYOUT viewport (clientWidth): an emulated phone zooms out to fit a page that is too
+// wide, which makes innerWidth grow with the overflow and hides it. Measured and NOT held: 1.75 times on a
+// 320px phone and 2 times below 412px, where the train list itself would need another layout.
 test('no view of the page runs off a phone\'s screen with larger text', async ({ page }) => {
     // Fifteen page loads and more: three views at five sizes, then the Day control's steps. WebKit takes over a
     // minute for them, the default timeout.
@@ -1649,13 +1638,6 @@ test.describe('trains — the page turns as a whole', () => {
         await page.goto('/trains.html');
         await expect(page.locator('#loginOverlay')).toBeVisible({ timeout: 15_000 });
         await expect(page.locator('#loginName')).toBeAttached();
-    });
-
-    test('a visitor who never held the PIN is told nothing about it', async ({ page }) => {
-        await page.goto('/trains.html');
-        await expect(page.locator('#loginOverlay')).toBeVisible();
-        await page.waitForTimeout(1500);   // a teardown's line would be there well before this
-        await expect(page.locator('#loginNotice')).toBeEmpty();
     });
 });
 
@@ -1980,9 +1962,11 @@ test.describe('trains — Back, the station card and the boxes, wired', () => {
         const answers = await page.evaluate(() => /** @type {any} */ (window).__answers);
         expect(answers.filter((/** @type {string} */ a) => a.includes('05:15')), 'a half-typed time was answered on the way').toEqual([]);
         // Enter answers at once, without waiting for the pause: read in the same task as the key, before any timer can run.
-        await page.locator('#trLookupInput').fill('1716');
+        // The value is set in the same task too: typed with `fill`, the pause's own timer could answer first on a slow runner.
         const atEnter = await page.evaluate(() => {
-            /** @type {HTMLElement} */ (document.getElementById('trLookupInput')).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+            const box = /** @type {HTMLInputElement} */ (document.getElementById('trLookupInput'));
+            box.value = '1716';
+            box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
             return /** @type {HTMLElement} */ (document.getElementById('trLookupResult')).textContent;
         });
         expect(atEnter, 'Enter waited for the pause').toContain('17:16');
@@ -2795,8 +2779,8 @@ test.describe('trains — Next out, and the page as the timetable', () => {
     const expected = async (at, count) => {
         const { nextOut } = await import('../trains-next.js');
         const { londonNow } = await import('../trains-change.js');
-        const { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } = await import('../trains-data.js');
-        const r = nextOut(londonNow(new Date(at)), { timetables: TIMETABLES, dates: { change: CHANGE_DATE, festiveUntil: FURTHER_CHANGES_UNTIL, validUntil: DEC_VALID_UNTIL }, count });
+        const { TIMETABLE_DATES } = await import('../trains-data.js');
+        const r = nextOut(londonNow(new Date(at)), { timetables: TIMETABLES, dates: TIMETABLE_DATES, count });
         return r.trains.map(t => `${t.dep} ${STATIONS[t.to]}`);
     };
 

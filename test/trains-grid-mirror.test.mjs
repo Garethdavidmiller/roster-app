@@ -32,14 +32,18 @@ globalThis.addEventListener = (/** @type {string} */ type, /** @type {unknown} *
 globalThis.removeEventListener = (/** @type {string} */ type, /** @type {unknown} */ fn) => { onWindow.get(type)?.delete(fn); };
 
 const { sideways, syncGridMirror } = await import('../trains-grid-mirror.js');
+const { renderGrid } = await import('../trains-render.js');
+const { stoppingGrid } = await import('../trains-stations.js');
+const { TIMETABLES, STATIONS } = await import('../trains-data.js');
 
 const host = /** @type {HTMLElement} */ (document.getElementById('trPattern'));
-/** The grid as trains-render.js draws it, in the parts the copy reads: three heads, their spans, a route, the swipe line. */
-const GRID = `<p class="tr-grid-swipe" hidden>Swipe the table sideways</p><div class="tr-grid-wrap"><table><thead><tr>
-    <th>Station</th>
-    <th data-route="main"><button><span class="tr-grid-min">:06</span><span class="sr-only">, leaves at 6 minutes past</span><span class="tr-grid-to">Oxford</span></button></th>
-    <th data-route="aylesbury"><button><span class="tr-grid-min">:27</span><span class="tr-grid-to">Aylesbury</span></button></th>
-    </tr></thead><tbody><tr><td>Beaconsfield</td><td>●</td><td></td></tr></tbody></table></div>`;
+/** The grid as the page draws it (trains-cards.js → `renderPattern`): December's weekday grid from the real books, so a
+ *  change to the heads' markup reaches this file the day it is made. */
+const GRID = renderGrid(stoppingGrid(TIMETABLES.now.SX.dep), stoppingGrid(TIMETABLES.dec.SX.dep), 'dec', STATIONS);
+/** Each column head the grid draws: its visible words, its screen reader's words and its route. */
+const HEADS = [...domFrom(GRID).document.querySelectorAll('thead th')].slice(1).map(th => ({
+    shown: [...th.querySelectorAll('span:not(.sr-only)')].map(n => n.textContent).join(''),
+    spoken: th.querySelector('.sr-only')?.textContent ?? '', route: th.getAttribute('data-route') }));
 const sticks = () => document.querySelectorAll('.tr-grid-stick');
 const wrapListeners = new Map();
 /** Record the scroll listeners on the grid's own box. @param {Element} wrap */
@@ -72,8 +76,9 @@ describe('the copy\'s life', () => {
         assert.equal(stick.getAttribute('aria-hidden'), 'true');
         isNode(stick.nextElementSibling, host.querySelector('.tr-grid-wrap'), 'just above the grid');
         const cells = [...stick.querySelectorAll('.tr-grid-stick-row > div')];
-        assert.deepEqual(cells.map(c => c.textContent), [':06Oxford', ':27Aylesbury'], 'never the screen reader\'s words');
-        assert.deepEqual(cells.map(c => c.getAttribute('data-route')), ['main', 'aylesbury']);
+        assert.ok(HEADS.length >= 2 && HEADS.every(h => h.shown && h.spoken && h.route), 'premise: every head has words, a screen reader\'s words and a route');
+        assert.deepEqual(cells.map(c => c.textContent), HEADS.map(h => h.shown), 'the visible words, never the screen reader\'s');
+        assert.deepEqual(cells.map(c => c.getAttribute('data-route')), HEADS.map(h => h.route));
         assert.equal(stick.querySelectorAll('button').length, 0, 'not a control');
         assert.equal(stick.querySelector('.tr-grid-stick-st')?.textContent, 'Station');
     });

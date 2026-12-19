@@ -298,10 +298,10 @@ recorded so the page grows toward a plan rather than by accretion.
   significant changes over the Christmas and New Year period", and the overview names that window
   until it ends (`FURTHER_CHANGES_UNTIL`). **Still open:** the actual festive times, which will have
   to come from Chiltern's Christmas publicity — no 2026 detail was published when checked, and last
-  year's pattern is not evidence for this one. The bank holidays inside the books' validity (Good
-  Friday, Easter Monday, the early-May holiday) are flagged on the page, which says their trains are
-  not on it and points at Chiltern's planner (`BANK_HOLIDAYS`, `holidayNote`); their actual times are
-  still open.
+  year's pattern is not evidence for this one. Every bank holiday (Good Friday, Easter Monday, the
+  May and August Mondays) is flagged on the page from the roster's own computed list, which says their
+  trains are not on it and points at Chiltern's planner (`holidayOf`, `holidayNote`); their actual
+  times are still open.
 - **Publish only what a passenger timetable prints.** The repository and the Pages mirror are
   public. Lengths, platforms, joins, diagrams and empty-stock moves stay out unless the owner
   decides otherwise (below). `docs/timetable-dec26/tooling/build.py` enforces this today.
