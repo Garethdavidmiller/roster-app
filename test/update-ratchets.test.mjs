@@ -1,7 +1,7 @@
 // @lane hygiene
 // update-ratchets.test.mjs — scripts/update-ratchets.mjs (`npm run ratchets:update`), run over a scratch tree.
 //
-// The tool edits four tests' figures in place, so what it must never do is the thing a ratchet exists to
+// The tool edits five tests' figures in place, so what it must never do is the thing a ratchet exists to
 // stop: raise a figure, or write one the test would then read differently. Checked here: it lowers each
 // kind of figure by its own test's rule, it refuses (and leaves alone) a file over its figure, every
 // comment and column survives, `--check` writes nothing, a clean tree is left byte-for-byte, and the
@@ -74,6 +74,14 @@ const CAPS = {
 };
 `;
 
+const TESTSIZE = `// @lane hygiene
+/** Each suite's cap. */
+const CAPS = {
+    'test/': 2_000,   // the scratch tree's own ratchet tests: suiteCapFor(n < 1,000) = 2,000
+    'e2e/':  3_000,   // e2e/big.spec.js
+};
+`;
+
 /** A scratch tree on which every figure is exactly where its rule puts it. */
 function cleanTree(/** @type {any} */ t) {
     const dir = mkdtempSync(join(tmpdir(), 'update-ratchets-'));
@@ -86,6 +94,8 @@ function cleanTree(/** @type {any} */ t) {
     put('test/stylesheet-ratchet.test.mjs', STYLESHEET);
     put('test/any-ratchet.test.mjs', ANY);
     put('test/doc-size-ratchet.test.mjs', DOCS);
+    put('test/test-size-ratchet.test.mjs', TESTSIZE);
+    put('e2e/big.spec.js', linesOf(1_500));                         // suiteCapFor(1500) = 3000
     put('big.js', linesOf(1000));                                   // lineCapFor(1000) = 1050
     put('functions/fn.js', linesOf(920));                           // lineCapFor(920)  = 1000
     put('small.js', '/** @param {any} a @param {any} b */\n');      // 2 {any}
@@ -104,7 +114,7 @@ function cleanTree(/** @type {any} */ t) {
         read: (/** @type {string} */ f) => readFileSync(join(dir, f), 'utf8') };
 }
 
-const TESTS = ['test/coordinator-ratchet.test.mjs', 'test/stylesheet-ratchet.test.mjs', 'test/any-ratchet.test.mjs', 'test/doc-size-ratchet.test.mjs'];
+const TESTS = ['test/coordinator-ratchet.test.mjs', 'test/stylesheet-ratchet.test.mjs', 'test/any-ratchet.test.mjs', 'test/doc-size-ratchet.test.mjs', 'test/test-size-ratchet.test.mjs'];
 
 /** Run the tool in-process, quietly, and keep what it said. @param {URL} root @param {boolean} [check] */
 function run(root, check = false) {
@@ -124,6 +134,7 @@ function makeEveryChangeDue(tree) {
     tree.put('README.md', charsOf(1_900));                   // 3_000 is within DOC_SLACK of 2_000: stays
     tree.rm('docs/sub/B.md');                                // a capped document that is gone
     tree.put('docs/new.md', charsOf(2_000));                 // a new document: given 3_000
+    tree.put('e2e/big.spec.js', linesOf(400));               // tests deleted: e2e/ 3_000 → suiteCapFor(400) = 2_000
 }
 
 describe('ratchets:update', () => {
@@ -168,6 +179,9 @@ describe('ratchets:update', () => {
             .replace("    'docs/sub/B.md':                      2_000,\n", "    'docs/new.md':                        3_000,\n"),
         'right-aligned figures end where they did, the reason stays, a new document gets its cap in order');
 
+        assert.equal(tree.read('test/test-size-ratchet.test.mjs'), TESTSIZE.replace("'e2e/':  3_000,", "'e2e/':  2_000,"),
+            'a suite whose tests left has its cap brought down with them, the reason kept');
+
         assert.match(r.out, /big\.js 1050 → 950 \(measured 900 lines\)/);
         assert.match(r.out, /docs\/new\.md added at 3000/);
     });
@@ -187,7 +201,7 @@ describe('ratchets:update', () => {
         const before = TESTS.map(tree.read);
         const r = run(tree.root, true);
         assert.equal(r.exitCode, 1);
-        assert.equal(r.changes.length, 8, r.out);
+        assert.equal(r.changes.length, 9, r.out);
         assert.match(r.out, /would change {2}test\/coordinator-ratchet\.test\.mjs CAPS: big\.js 1050 → 950/);
         assert.deepEqual(TESTS.map(tree.read), before);
 
@@ -205,6 +219,7 @@ describe('ratchets:update', () => {
         tree.put('fresh.js', '/** @type {any} */\n');                        // an {any} with no figure
         tree.put('huge.js', linesOf(1_000));                                 // a new large module
         tree.put('docs/A.md', charsOf(11_500));                              // over 11_000
+        tree.put('e2e/big.spec.js', linesOf(3_100));                         // a suite over its 3_000
         tree.put('functions/fn.js', linesOf(800));                           // and one that IS due: 1000 → 850
         const before = TESTS.map(tree.read);
         const r = run(tree.root);
@@ -214,7 +229,8 @@ describe('ratchets:update', () => {
         assert.match(r.err, /fresh\.js holds 1 `\{any\}`, over its figure of 0 \(it has none\)/);
         assert.match(r.err, /huge\.js is 1000 lines, over LARGE_THRESHOLD/);
         assert.match(r.err, /docs\/A\.md is 11500 characters, over its figure of 11000/);
-        assert.equal(r.errors.length, 5, r.err);
+        assert.match(r.err, /e2e\/ is 3100 lines, over its figure of 3000/);
+        assert.equal(r.errors.length, 6, r.err);
 
         // The refused rows are untouched; the one lowering in the same run is still written.
         const coordinator = tree.read('test/coordinator-ratchet.test.mjs');

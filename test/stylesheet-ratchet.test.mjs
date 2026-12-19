@@ -76,7 +76,6 @@ const CAPS = {
     'admin-leave.css':    600,   // the leave and absence cards: range picker, year chips, recorded dates, leave year
     'admin-layouts.css':  450,   // touch sizes, the unsaved banner, the widths, paper, the header badge and page colour
     'admin-staged.css':   300,   // the header leave chip, the Unsaved bar, All staff, Other day controls, the receipt
-    'link-designer.css':      2350,  // the Link Designer, its Satin rules at the end (2.6)
     // Operations: split in six (4 Dec 2026); its Satin rules close operations-reports.css (2.5).
     'operations.css':          250,   // the frame, the needs-attention strip, the Huddle upload card
     'operations-roster.css':   450,   // the roster upload card

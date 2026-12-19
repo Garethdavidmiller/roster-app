@@ -1,12 +1,12 @@
 // @ts-check
 /**
- * ratchet-rules.mjs — how the four size ratchets MEASURE a file, which files each one covers, and the
+ * ratchet-rules.mjs — how the five size ratchets MEASURE a file, which files each one covers, and the
  * rule that turns a measurement into a figure, stated once for the tests that enforce the figures and
  * for `npm run ratchets:update` (scripts/update-ratchets.mjs), which writes them.
  *
  * ── WHY ONE PLACE ───────────────────────────────────────────────────────────────────────────────
  *
- * The figures live in four tests (coordinator-ratchet, stylesheet-ratchet, any-ratchet and
+ * The figures live in five tests (coordinator-ratchet, stylesheet-ratchet, any-ratchet, test-size-ratchet and
  * doc-size-ratchet), and they were hand-edited every time a file shrank. A tool that writes them is
  * only safe if it measures exactly as the test that reads them does: count lines one way here and
  * another way there, and the tool lowers a figure the test then fails on, or leaves one the test calls
@@ -143,3 +143,29 @@ export function cappedDocuments(root = REPO_ROOT_URL) {
         'README.md',
     ].sort();
 }
+
+// ── THE TEST-SUITE RATCHET: test-size-ratchet.test.mjs ──────────────────────────────────────────
+
+/**
+ * The two suites the test ratchet holds, by folder: the Node suites (`test/`, its helper folder `test/lib/`
+ * included) and the browser specs (`e2e/`, its fixtures and screenshot baselines left out — data, not
+ * tests). A whole suite, not a file: the growth this guards against is the suite's, one test at a time.
+ */
+export const TEST_SUITES = { 'test/': ['test/', 'test/lib/'], 'e2e/': ['e2e/'] };
+
+/** Every test file in a suite: each `.js`/`.mjs` directly in its folders. @param {string} suite @param {URL} [root] */
+export function suiteFiles(suite, root = REPO_ROOT_URL) {
+    return (TEST_SUITES[/** @type {keyof typeof TEST_SUITES} */ (suite)] ?? []).flatMap(dir =>
+        existsSync(new URL(dir, root))
+            ? readdirSync(new URL(dir, root), { withFileTypes: true })
+                .filter(d => d.isFile() && /\.(m?js)$/.test(d.name)).map(d => dir + d.name)
+            : []);
+}
+
+/** A suite's size: the sum of `countLines` over its files. @param {string} suite @param {URL} [root] */
+export const suiteLines = (suite, root = REPO_ROOT_URL) =>
+    suiteFiles(suite, root).reduce((sum, f) => sum + countLines(readRepoFile(f, root)), 0);
+
+/** The cap the test ratchet SETS for a suite of `n` lines: the measured size plus 1,000, rounded up to the
+ *  next 1,000 — 1,000 to 1,999 lines of room, a few days' honest growth, never a month's. @param {number} n */
+export const suiteCapFor = (n) => Math.ceil((n + 1000) / 1000) * 1000;

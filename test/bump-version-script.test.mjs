@@ -161,6 +161,25 @@ test('this branch\'s own number is never a clash with itself', (t) => {
     assert.equal(r.status, 0, r.out);
 });
 
+// ── `npm run bump next` (19 Dec 2026) ──────────────────────────────────────────────────────────────
+// Each renumber was a guess, a refusal and a second run; `next` takes the number the refusal would name.
+
+test('`next` takes the first number above main and every branch\'s, and writes it to both files', (t) => {
+    const dir = scratchRepo(t, { here: '25.60', main: '25.62', others: { 'claude/other-session': '25.63', 'claude/third': '25.65' } });
+    const r = bumpIn(dir, 'next');
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /next free number is 25\.64/);
+    assert.deepEqual([r.rd, r.sw], ['25.64', '25.64'], 'above main, past the held 25.63, into the gap before 25.65');
+    assert.equal(r.leftover, '', 'the scratch refs it read the branches into are gone');
+});
+
+test('`next` never guesses: where the branches cannot be read it refuses and writes nothing', (t) => {
+    const r = bump(t, '25.69', '25.69', 'next');   // a scratch folder, not a checkout
+    assert.equal(r.status, 1, r.out);
+    assert.match(r.out, /could not be read/);
+    assert.deepEqual([r.rd, r.sw], ['25.69', '25.69']);
+});
+
 test('when the branches cannot be read the bump says so and goes on — CI is the backstop', (t) => {
     const r = bump(t, '25.69', '25.69', '25.70');   // a scratch folder, not a checkout
     assert.equal(r.status, 0, r.out);

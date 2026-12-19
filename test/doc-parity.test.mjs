@@ -1245,7 +1245,9 @@ test('the CLAUDE.md architecture table states decisions, not retrospectives', ()
 // hold them, taking the file from 66,491 characters to ~42,400. The floor came down with it.
 // **LOWERED 43,000 -> 42,000 on 19 Dec 2026**: the wording conventions became one line pointing at
 // `staff-copy.md`, their one home, and the closed Pages mirror's lines were shortened (~41,200).
-const CLAUDE_MD_CAP = 42_000;
+// **LOWERED 42,000 -> 41,200 on 19 Dec 2026 (later)**: the eighteen decorative `---` rules went (the headings
+// already divide the sections) and the payday pointer folded into the Pay calculator section (~41,080).
+const CLAUDE_MD_CAP = 41_200;
 test('CLAUDE.md stays affordable — it is loaded into every session', () => {
     const chars = CLAUDE.length;
     assert.ok(chars > 30_000, 'CLAUDE.md was not read — this test is checking nothing');

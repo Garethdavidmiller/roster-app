@@ -146,7 +146,8 @@ const NEUTRAL_RGB = /^(0\s*[, ]\s*0\s*[, ]\s*0|255\s*[, ]\s*255\s*[, ]\s*255)(\s
 /** Coloured rgb() literals each sheet held on 3 Nov 2026 — may only go DOWN (see the rgb() test). The
  *  guides' joined on 17 Nov 2026, when the guide sheets came under this file: every one is the navy
  *  card shadow (`rgba(0, 30, 60, …)`), the same tint the app sheets' baselines hold. */
-const RGB_BASELINE = /** @type {Record<string, number>} */ ({ 'link-designer.css': 6,
+const RGB_BASELINE = /** @type {Record<string, number>} */ ({ 'link-designer.css': 2, 'link-designer-panels.css': 4,
+    // 19 Dec 2026, MOVED, not added: link-designer.css's 6 split with their rules, 2 + 4, when it was cut into five parts.
     // 3 Dec 2026, MOVED, not added: index.css's 8 and shared.css's 3 went with their rules when each sheet was cut
     // into files (STYLESHEET_PARTS, scripts/app-pages.mjs), and shared.css itself now holds none.
     // 5 Dec 2026 (v28.25): index.css 4 → 0, index-team.css 3 → 0 and shared-login.css 1 → 0, their navy

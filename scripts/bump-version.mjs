@@ -4,8 +4,13 @@
  * bump-version.mjs — update the app version in the 2 RUNTIME locations (v16.81).
  *
  * Usage:
- *   node scripts/bump-version.mjs 13.48
- *   npm run bump 13.48
+ *   npm run bump next      — the next number no branch holds (read from the remote): the everyday form
+ *   npm run bump 13.48     — a number of your own, refused if a branch holds it
+ *
+ * `next` (19 Dec 2026): two sessions kept outrunning each other's number, and each renumber was a
+ * guess, a refusal, then a second run with the number the refusal named. `next` asks the same question
+ * the refusal answers and takes the answer, so a renumber is one command. It needs the branches: offline
+ * it refuses rather than guess, since a guessed "next" is exactly the clash it exists to prevent.
  *
  * The 2 locations are:
  *   1. roster-data.js        — APP_VERSION export (authoritative source; drives every runtime read)
@@ -47,13 +52,14 @@
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { claimRefusal, hundredths, heldVersions } from './version-claims.mjs';
+import { claimRefusal, hundredths, heldVersions, nextFree } from './version-claims.mjs';
 import { resolveVersionConflicts } from './version-conflict.mjs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const newVersion = process.argv[2];
+const requested = process.argv[2];
+const WANTS_NEXT = requested === 'next';
 
 /** @param {string} msg */
 function refuse(msg) {
@@ -61,9 +67,9 @@ function refuse(msg) {
     process.exit(1);
 }
 
-if (!newVersion || !/^\d+\.\d{2}$/.test(newVersion)) {
-    console.error('Usage: node scripts/bump-version.mjs <version>  e.g. 13.48 — exactly two decimals:'
-        + ' 25.70, never 25.7 (the service worker would order that as 25.07).');
+if (!requested || (!WANTS_NEXT && !/^\d+\.\d{2}$/.test(requested))) {
+    console.error('Usage: npm run bump next  (the next free number), or npm run bump <version>  e.g. 13.48 —'
+        + ' exactly two decimals: 25.70, never 25.7 (the service worker would order that as 25.07).');
     process.exit(1);
 }
 
@@ -96,8 +102,8 @@ const current = first.current;
 if (!/^\d+\.\d{2}$/.test(current)) {
     refuse(`the current version ${current} is not two decimals — correct both files by hand first.`);
 }
-if (hundredths(newVersion) <= hundredths(current)) {
-    refuse(`${newVersion} is not above the current ${current}. The version names the service-worker`
+if (!WANTS_NEXT && hundredths(requested) <= hundredths(current)) {
+    refuse(`${requested} is not above the current ${current}. The version names the service-worker`
         + ' cache, so it only ever goes up.');
 }
 
@@ -172,6 +178,12 @@ function restoreConfig(git, before) {
 }
 
 const remote = remoteBranches();
+if (WANTS_NEXT && !remote) {
+    refuse('`next` reads every branch to find the free number, and the branches could not be read (offline, or'
+        + '\n  not a git checkout). Pass a number instead: npm run bump <version>.');
+}
+const newVersion = WANTS_NEXT ? nextFree({ current, ...heldVersions(/** @type {NonNullable<typeof remote>} */ (remote)) }) : requested;
+if (WANTS_NEXT) console.log(`The next free number is ${newVersion}.`);
 if (!remote) {
     console.log('⚠ The other branches could not be read (offline, or not a git checkout), so this number was not\n'
         + '  checked against them. CI\'s version job still refuses one another open pull request holds.');

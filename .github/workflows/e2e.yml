@@ -299,7 +299,7 @@ jobs:
           fi
 
           if [ "$(hundredths "$OURS")" -le "$(hundredths "$MAIN")" ]; then
-            echo "::error::This branch changes served files but its version (v$OURS) does not exceed main (v$MAIN). Run npm run bump <version>. Shipping a version twice leaves service-worker.js byte-identical across two releases, so devices that took the first install no new worker - the v22.29 incident, which does NOT produce a merge conflict."
+            echo "::error::This branch changes served files but its version (v$OURS) does not exceed main (v$MAIN). Run npm run bump next. Shipping a version twice leaves service-worker.js byte-identical across two releases, so devices that took the first install no new worker - the v22.29 incident, which does NOT produce a merge conflict."
             exit 1
           fi
           echo "v$OURS is above v$MAIN."
@@ -321,7 +321,7 @@ jobs:
             fi
             THEIRS=$(grep -m1 -oE "APP_VERSION = .[0-9]+[.][0-9]+." "$RUNNER_TEMP/pr-$NUM.js" | grep -oE "[0-9]+[.][0-9]+" || true)
             [ "$THEIRS" = "$OURS" ] || continue
-            echo "::error::Pull request #$NUM already holds v$OURS. Run npm run bump to take the next free number: two releases on one version ship the same service worker, and no device updates."
+            echo "::error::Pull request #$NUM already holds v$OURS. Run npm run bump next to take the next free number: two releases on one version ship the same service worker, and no device updates."
             exit 1
           done <<<"$OPEN"
           echo "No other open pull request holds v$OURS."

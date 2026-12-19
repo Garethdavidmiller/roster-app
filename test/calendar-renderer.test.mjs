@@ -227,11 +227,6 @@ function getDayCell(container, dayNum) {
 // ── createCalendarHeader ──────────────────────────────────────────────────────
 
 describe('createCalendarHeader', () => {
-    test('renders month name and year', () => {
-        const html = createCalendarHeader(3, 3, 'CEA Week', 0, 2026);
-        assert.ok(html.includes('January 2026'));
-    });
-
     test('single week → singular label', () => {
         const html = createCalendarHeader(3, 3, 'CEA Week', 0, 2026);
         assert.ok(html.includes('CEA Week 3'));

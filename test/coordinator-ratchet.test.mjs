@@ -65,8 +65,9 @@
  *
  * **Where the argument goes.** A raise is argued in its commit and in a short comment beside its cap,
  * saying what stayed and why it is coordination. The arguments made up to 18 Dec 2026 — every raise and cut
- * since August, as they stood beside each cap — are kept in `docs/archive/COORDINATOR_RATCHET.md`, so the
- * table here stays a table. When a comment beside a cap stops being the reason it is where it is, move it there.
+ * since August, as they stood beside each cap — are in git, not in a copy: `git show efaaad32e:docs/archive/COORDINATOR_RATCHET.md`
+ * (the archive copy went on 19 Dec 2026: history is git's, and a second home drifts). So the table here stays a table: when a comment beside a cap
+ * stops being the reason it is where it is, delete it — git keeps it.
  *
  * ── AND A NEW LARGE FILE IS A DELIBERATE ACT ────────────────────────────────────────────────────
  *
