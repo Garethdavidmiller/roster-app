@@ -33,7 +33,8 @@
  * current the next morning on a page left open, which the installed app resumes without a reload; and a Huddle the
  * flow delivered overnight was never shown. `refresh()` repaints every chip against the clock at once and reads the
  * three again (a cached answer refused, as at load); the page calls it on a return to the tab. Only the read asked
- * LAST for a kind may record what it heard, so an earlier answer landing late cannot step a date back.
+ * LAST for a kind — or this page's own upload, after it — may record, so an earlier answer landing late cannot step a
+ * date back.
  *
  * Wired by operations-app.js. The reads are handed in, so the module is tested with fakes
  * (operations-status-chips.test.mjs) and through the page (e2e/satin-pages.spec.js).
@@ -147,8 +148,9 @@ export function initStatusChips({ ready, fetchLatest, doc = document, now = () =
     })).then(() => {});
     const settled = readAll();
     return {
-        // The card has just recorded its own upload (doc-dates.js / newsletter-recency.js): that date is heard.
-        uploaded(kind) { heard.add(kind); paint(); },
+        // The card has just recorded its own upload (doc-dates.js / newsletter-recency.js): that date is heard. It counts
+        // as the last word, so a read sent before the upload committed, landing after it, cannot step the date back.
+        uploaded(kind) { asked[kind] = (asked[kind] ?? 0) + 1; heard.add(kind); paint(); },
         accounts(counts) { paintChip(doc.getElementById(ACCOUNTS_CHIP_ID), accountsChip(counts)); },
         // Repaint against the clock NOW — yesterday's Huddle is grey this morning even if the read fails — then read again.
         refresh() { paint(); return readAll(); },

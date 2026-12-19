@@ -11,13 +11,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { staffPageIds, withEveryStaffPage } = await import('../operations-reports.js');
+const { staffPageIds, popularityRows } = await import('../operations-reports.js');
 const { NAV_PAGES } = await import('../nav-destinations.js');
-const { CONFIG } = await import('../roster-data.js');
 
 test('the Links Selector is listed while it is open to staff — and every other open page with it', () => {
-    const ids = staffPageIds();
-    assert.equal(CONFIG.LINKS_SELECTOR_OPEN, true, 'premise: the Links Selector is open today');
+    const ids = staffPageIds({ selector: true });
     assert.ok(ids.includes('selector'));
     for (const id of ['calendar', 'admin', 'paycalc', 'trains', 'newlink', 'settings']) assert.ok(ids.includes(id), `${id} is open to staff`);
 });
@@ -46,17 +44,30 @@ test('a pause is read through auth-policy.js, the ONE client reading — so its 
 test('counted pages keep their order; the rest follow at 0, in the drawer\'s order; nothing is listed twice', () => {
     const ids = ['calendar', 'admin', 'paycalc', 'trains', 'selector', 'settings'];
     const counted = [{ page: 'calendar', count: 40 }, { page: 'trains', count: 7 }, { page: 'huddle-unknown', count: 2 }];
-    assert.deepEqual(withEveryStaffPage(counted, ids), [
+    const month = (/** @type {any[]} */ pageCounts) => popularityRows({ month: 'm', prevMonth: 'p', pageCounts, prevPageCounts: [] }, 'this', ids).counts;
+    assert.deepEqual(month(counted), [
         { page: 'calendar', count: 40 }, { page: 'trains', count: 7 }, { page: 'huddle-unknown', count: 2 },
         { page: 'admin', count: 0 }, { page: 'paycalc', count: 0 }, { page: 'selector', count: 0 }, { page: 'settings', count: 0 },
     ]);
-    assert.deepEqual(withEveryStaffPage([], []), []);
+    assert.deepEqual(popularityRows({ month: 'm', prevMonth: 'p', pageCounts: [], prevPageCounts: [] }, 'this', []).counts, []);
 });
 
-test('the card applies it to THIS month only, through the one helper', async () => {
-    const { readFileSync } = await import('node:fs');
-    const src = readFileSync(new URL('../operations-usage.js', import.meta.url), 'utf8');
-    assert.match(src, /popActive === 'this' \? withEveryStaffPage\(viewed, staffPageIds\(\)\) : viewed/);
+// What the card draws for each month (operations-usage.js → `renderPop` draws exactly these rows).
+test('THIS month lists every staff page, at 0 where unopened; LAST month as it was counted; opens apart', () => {
+    const stats = {
+        month: '2026-12', prevMonth: '2026-11',
+        pageCounts: [{ page: 'calendar', count: 40 }, { page: 'huddle', count: 9 }],
+        prevPageCounts: [{ page: 'calendar', count: 30 }, { page: 'guide-fip', count: 2 }],
+    };
+    const ids = ['calendar', 'admin', 'selector'];
+    assert.deepEqual(popularityRows(stats, 'this', ids), {
+        month: '2026-12',
+        counts: [{ page: 'calendar', count: 40 }, { page: 'admin', count: 0 }, { page: 'selector', count: 0 }],
+        opens: [{ page: 'huddle', count: 9 }],
+    });
+    assert.deepEqual(popularityRows(stats, 'last', ids), {
+        month: '2026-11', counts: [{ page: 'calendar', count: 30 }], opens: [{ page: 'guide-fip', count: 2 }],
+    }, 'a page that opened since had no month to be quiet in');
 });
 
 test('a page taken out of the drawer keeps its name on the reports while its counts last, and is never listed at 0', async () => {

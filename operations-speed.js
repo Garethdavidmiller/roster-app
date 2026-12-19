@@ -43,6 +43,9 @@ import { PRIVACY_FOOTER, PAGE_META, metaFor, reportHeading, cardLoadError, month
  * either constant needs new words here — perf-stats.test.mjs pins it and says so.
  */
 const TIMING_CHANGED = 'late October 2026';
+/** What that change leaves out, in one wording wherever the card says it — the recorder's rule is TYPING
+ *  (`markAwaitingInput`, perf-reporter.js: the sign-in form and the lock cards), as the ? panel says. */
+const LEFT_OUT = 'loads nobody was watching and time spent typing';
 
 /** @typedef {{ quick: number, ok: number, slow: number, total: number, pctQuick: number, pctOk: number, pctSlow: number }} Bands */
 /** @typedef {Bands & { label: string, sub?: string }} BandRow */
@@ -308,7 +311,7 @@ const breakdownRows = (samples, page, dimension) => {
     // side of the change still differ by method as well as by release, so the note says which.
     if (dimension === 'version' && rows.some(r => r.afterSplit) && rows.some(r => !r.afterSplit)) {
         frag.appendChild(noteLine(
-            `Since ${TIMING_CHANGED} (v${CLEAN_TIMINGS_FROM} onwards in these rows) the app leaves out loads nobody was watching and time spent typing, so those versions read faster for that reason as well. No row mixes the two.`));
+            `Since ${TIMING_CHANGED} (v${CLEAN_TIMINGS_FROM} onwards in these rows) the app leaves out ${LEFT_OUT}, so those versions read faster for that reason as well. No row mixes the two.`));
     }
     frag.appendChild(rowList(rows));
     return frag;
@@ -349,8 +352,8 @@ const timingNote = (samples, windowLabel) => {
     const p = document.createElement('p');
     p.className = 'speed-note speed-note--transition';
     p.innerHTML = before >= 0.95
-        ? `<strong>Timed the older way.</strong> Until ${TIMING_CHANGED} the app also counted loads nobody was watching, and time spent signing in. Later figures leave both out, so they will read faster for that reason alone.`
-        : `<strong>Two ways of timing ${windowLabel}.</strong> Since ${TIMING_CHANGED} the app leaves out loads nobody was watching and time spent signing in. ${Math.round(before * 100)}% of these opens were timed the older way, which counted both, so the figures read slower than the app now is.`;
+        ? `<strong>Timed the older way.</strong> Until ${TIMING_CHANGED} the app also counted ${LEFT_OUT}. Later figures leave both out, so they will read faster for that reason alone.`
+        : `<strong>Two ways of timing ${windowLabel}.</strong> Since ${TIMING_CHANGED} the app leaves out ${LEFT_OUT}. ${Math.round(before * 100)}% of these opens were timed the older way, which counted both, so the figures read slower than the app now is.`;
     return p;
 };
 

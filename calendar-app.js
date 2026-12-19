@@ -707,15 +707,10 @@ initCalendarKeyboard({ navigateToPaycalc, openDayDetail });
 // these are writes, and the write gate is the right promise.
 calendarAuthReady.finally(() => {
     initErrorReporter();
-    // The admin exclusion uses the signed-in SESSION name, NOT the selected member: the default selection is
-    // an admin (CONFIG.DEFAULT_MEMBER_NAME), and a selection says whose roster is shown, not who is looking.
-    // The SELECTED member is passed as a dedup key only, for a load with nobody signed in (usage-reporter.js
-    // header) — one argument doing both dropped every staff open on a station PC left on the admin's row.
-    // The `isFirstRun()` guard keeps that fallback from keying on the default admin, which would exclude
-    // every fresh visitor from the usage counts and the migration metric.
-    recordUsage('calendar', getSession()?.name || null, isFirstRun() ? null : getCurrentMember()?.name || null);
-    // SPEED TAKES THE SESSION ONLY. Its identity does one job — leaving the admin's own opens out —
-    // and the usage counts above keep the fallback, because there the name is also a dedup key.
+    // Both take the signed-in SESSION name, NOT the selected member: a selection says whose roster is shown,
+    // not who is looking (usage-reporter.js header) — keyed on it, a station PC left on the admin's row dropped
+    // every staff open there.
+    recordUsage('calendar', getSession()?.name || null);
     recordPageLatency('calendar', getSession()?.name || null);
 });
 

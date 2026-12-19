@@ -337,7 +337,7 @@ public repository can read it, and GitHub has already served it.
   every SHA on `main`, breaks clones and every commit link in these documents, and cannot recall bytes
   already served. The same reasoning as the base roster's public classification (AUTH_AND_SESSIONS.md → "Public by decision").
 - **What would close it:** making the repository private, which also retires the Pages mirror and so
-  waits for the address migration (OPERATIONS_REFERENCE → "Which address staff are on").
+  waits for Pages to be turned off ("Turning Pages off", below).
 
 ### No restore has ever been TESTED — and the portable export is still not set up
 
@@ -487,11 +487,11 @@ A max-effort review found no critical, high or security defect. These remain by 
   17px on most loads and 20px on some, on identical code (a visual-baseline flake; a font-load race was
   disproved). Almost every select is now a `select-sheet.js` button; the native-by-decision ones
   (`select-sheet-parity.test.mjs`) carry no tight baseline, so the one-line fix is available and unused.
-- **Analytics dynamic-map values can be forged.** `analytics/activeAccounts`, `analytics/origins` and
+- **Analytics dynamic-map values can be forged.** `analytics/activeAccounts` and
   `analytics/perf_<month>` hold maps rules cannot iterate, so a signed-in member could write a
   plausible false count. The rules validate shape and block key removal, `pv_` counts are int-checked,
-  the App Speed card reads only whole numbers under a million (`perf-stats.js`), and the usage readers
-  take a non-number as zero. Admin-only aggregates; App Check territory.
+  and both cards read only a whole number under a million, anything else as zero (`storedCount`,
+  `usage-stats.js`). Admin-only aggregates; App Check territory.
 - **`passwordSetAt` vs `resetAt` is a two-system stamp, not atomic.** A sub-second interleave of a
   self-set and a reset can momentarily misreport the "migrated" chip; it self-heals. `resetAt` is also a
   CONTROL (AUTH_AND_SESSIONS.md 23; `signedInSinceLastReset`, `firestore.rules`), so every path that
@@ -525,7 +525,7 @@ retirement the Calendar counts only once a signed-in member is granted access (`
 
 **Inherent:** a moved count is a `+1` on today and a `-1` on the day it left, in one write; if the
 original `+1` was lost, the `-1` lands on a day that never had it, so a negative day bucket in
-`activeAccounts` or `origins` is that, not corruption (the card clamps sums at zero). One person on two
+`activeAccounts` is that, not corruption (the card clamps sums at zero). One person on two
 devices counts twice, and cleared browser data counts again; the card's ? panel says so.
 
 ### The App Speed card's "First appears" cannot mean the roster — inherent
@@ -878,9 +878,16 @@ one silently breaks all Firebase Auth there (task #1 above).
 **Turning Pages off** (the app stops opening there on 18 Dec 2026; no deadline): remove its allowlist entry,
 turn off Pages, and delete `.github/workflows/deploy-mirror.yml` in the same change (it fails, by design,
 when it cannot read the Pages setting). **Two things are silent if forgotten:** Pay Calculator figures
-are stored per address, so staff must move them with 💾 Move Your Pay Data first (OPERATIONS_REFERENCE.md
-→ "Which address staff are on"); and the New link page's PDFs are served from the mirror ("The new link
+are stored per address, so staff must move them with 💾 Move Your Pay Data first (the one way through
+the mirror's gate, `mirror-gate.js`); and the New link page's PDFs are served from the mirror ("The new link
 page — three constraints", below).
+
+**The retired per-address counters — one rules step left.** The Usage card's "Which address staff are on"
+section and its `analytics/origins` counters were retired with the mirror (18 Dec 2026): the app no longer
+writes or reads them. `firestore.rules` holds the `origins` branch open for ONE release, so a device still on
+the previous version is not refused while it updates. **Next:** in a later push, remove that branch and its
+`firestore.rules.test.mjs` cases, then delete the `analytics/origins` document in the console (anonymous
+counts; nothing prunes it now). The devices' `myb_origin_*` flags are left to lapse.
 
 ### ⚠️ The installed PWA masks live-site breakage — verify the URLs, not your phone
 

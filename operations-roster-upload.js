@@ -6,7 +6,7 @@
  *   what a failed read says, the safety read of what is already saved (`fetchOverridesForWeek`, fail closed),
  *   drawing the review and wiring its controls, the Save's receipt and refusals, the badges a review value
  *   wears (`shiftDisplay`, `manualShiftDisplay`), and whether leaving the page would lose work
- *   (`rosterUploadBusy`).
+ *   (`rosterUploadWork`).
  * Does NOT own: what state a cell is in, what a control does to it, what Save writes
  *   (roster-review-states.js); a row's markup (roster-review-rows.js); the entry control
  *   (roster-entry-control.js); the guards (roster-cell-rules.js); the day-drift verdict (roster-alignment.js);
@@ -75,20 +75,31 @@ function paintConflict(rowEl, usesPDF) {
     rowEl.querySelector('.roster-cv-pdf')?.classList.toggle('cv-dim', !usesPDF);
 }
 
-/** What `rosterUploadBusy` asks — the card's own answer once `initRosterUpload` has run. */
-let _workAtRisk = () => false;
+/** What `rosterUploadWork` asks — the card's own answer once `initRosterUpload` has run.
+ *  @type {() => import('./unsaved-work.js').WorkState|null} */
+let _workAtRisk = () => null;
 
 /**
- * WOULD LEAVING THE PAGE NOW LOSE ROSTER WORK? True while a PDF is being read (the read and the check of what
- * is saved, 15–130 seconds), while a Save is sending, and while a review is on screen holding anything not
- * yet saved (`unsavedWork`, roster-review-states.js: a write Save would make, or an entry begun). False before
- * the card is set up, and once a review is saved, cancelled or refused. Operations' sign-out, logo, drawer and
- * unload questions ask it (operations-app.js).
- * @returns {boolean}
+ * WHAT ROSTER WORK WOULD LEAVING THE PAGE NOW LOSE? 'saving' while a PDF is being read (the read and the check of
+ * what is saved, 15–130 seconds) and while a Save is sending — both sent, no answer yet; 'editing' while a review is
+ * on screen holding anything not yet saved (`unsavedWork`, roster-review-states.js: a write Save would make, or an
+ * entry begun). Null before the card is set up, and once a review is saved, cancelled or refused. Operations reports
+ * it (unsaved-work.js), so its sign-out, logo, drawer and unload questions ask it (operations-app.js).
+ * @returns {import('./unsaved-work.js').WorkState|null}
  */
-export function rosterUploadBusy() {
+export function rosterUploadWork() {
     return _workAtRisk();
 }
+
+/**
+ * The largest roster PDF this card sends, in MB: HALF the server's cap (`MAX_UPLOAD_MB`, doc-upload.js, which
+ * `MAX_FILE_BYTES` in functions/index.js is generated from), on purpose — this page reads the whole file into
+ * memory as base64 before it sends it (`fileToBase64`), so a 20 MB file is about 27 MB of text, and briefly a
+ * second copy as the prefix is cut: memory an iPhone may not give a page. The lower cap only refuses early, with
+ * its own message. Never ABOVE the server's — a file it accepts would be refused after a 15–130 s upload — and
+ * `npm run generate:copies` refuses to run if it is (generate-copies.mjs → upload-cap).
+ */
+export const MAX_ROSTER_PDF_MB = 10;
 
 /** How long the browser waits for the roster parse before giving up: the server's own 120s limit
  *  (`parseRosterPDF`'s `timeoutSeconds`) plus headroom, as fetch-timeout.js's table says. Below it,
@@ -271,12 +282,13 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
     // The drawn review's own refresh — the Save button's count and the summary — for a path outside the
     // review that must put them back (a failed Save). Replaced by every draw.
     let refreshShownOutcome = () => {};
-    // The answer `rosterUploadBusy` gives: a read in flight (`_readWeek` is set from the press until the read
-    // and its safety check settle), a Save sending, or a review on screen holding work. `_saving` is belt and
-    // braces today — the review stays on screen, holding its writes, until the Save settles — kept so a Save
-    // that one day hides the review first is still asked about.
-    _workAtRisk = () => !!_readWeek || _saving
-        || (!!_cellStates && reviewSection.classList.contains('visible') && unsavedWork(_cellStates));
+    // The answer `rosterUploadWork` gives: a read in flight (`_readWeek` is set from the press until the read
+    // and its safety check settle) or a Save sending, then a review on screen holding work. `_saving` comes
+    // first: the review stays on screen, holding its writes, until the Save settles, and that work is sent.
+    _workAtRisk = () => {
+        if (_readWeek || _saving) return 'saving';
+        return _cellStates && reviewSection.classList.contains('visible') && unsavedWork(_cellStates) ? 'editing' : null;
+    };
 
     // The week the form offers first: from Thursday the following week, which is the one a Thursday
     // release covers (owner, 10 Nov 2026 — the rule and its reasoning are in roster-alignment.js).
@@ -336,14 +348,10 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             fileInput.value           = '';
             return;
         }
-        // HALF the server's 20 MB (`MAX_FILE_BYTES`, functions/index.js), on purpose: this page reads the
-        // whole file into memory as base64 before it sends it (`fileToBase64`), so a 20 MB file is about 27
-        // MB of text, and briefly a second copy as the prefix is cut — memory an iPhone may not give a page.
-        // The lower cap only refuses early, with its own message.
-        if (file.size > 10 * 1024 * 1024) {
+        if (file.size > MAX_ROSTER_PDF_MB * 1024 * 1024) {
             fileNameEl.classList.remove('visible');
             parseBtn.disabled         = true;
-            parseFeedback.textContent = 'File too large — maximum 10 MB';
+            parseFeedback.textContent = `File too large — maximum ${MAX_ROSTER_PDF_MB} MB`;
             parseFeedback.className   = 'huddle-feedback huddle-feedback--err';
             fileInput.value           = '';
             return;
@@ -690,7 +698,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         const pdfFile = _parsedFile;
         if (pdfFile) {
             // In parts, so Satin can draw it as a file's row (a tile, the name, the file as the quiet line — owner, 10 Dec
-            // 2026: "Is this grey box intended?"); today's design shows the same one line, the brackets drawn by its CSS.
+            // 2026: "Is this grey box intended?").
             // The 📄 is not read aloud: the words say what it is.
             changeList.insertAdjacentHTML('beforeend', `<button type="button" class="roster-download-pdf">`
                 + `<span class="rdp-icon" aria-hidden="true">📄</span> <span class="rdp-name">Download the original roster</span> `

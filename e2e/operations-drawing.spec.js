@@ -46,7 +46,7 @@ async function openOperations(page) {
                     userAgent: 'Mozilla/5.0 (iPhone)', timestamp: now - 3 * 86400e3, resolved: true }] });
     }, NOW);
     await page.route('https://europe-west2-myb-roster.cloudfunctions.net/getAccountSetupGaps', r => r.fulfill({ status: 200, contentType: 'application/json',
-        headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ setUp: [{ name: 'Q. Example', why: 'no-account' }, { name: 'R. Example', why: 'wrong-claim' }], leavers: ['P. Gone'] }) }));
+        headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ setUp: [{ name: 'Q. Example', why: 'no-account' }, { name: 'R. Example', why: 'claims' }], leavers: ['P. Gone'] }) }));
     await seedSession(page, ADMIN);
     await stubPerfReads(page);
     await stubUsageReads(page);

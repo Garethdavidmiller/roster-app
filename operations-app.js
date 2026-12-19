@@ -18,7 +18,7 @@ import { createAttentionStrip, reportLoginAccounts, withdrawLoginAccounts } from
 import { initUsageCard } from './operations-usage.js';
 import { initPageSpeedCard } from './operations-speed.js';
 import { markPageReady } from './perf-reporter.js';
-import { initRosterUpload, rosterUploadBusy } from './operations-roster-upload.js';
+import { initRosterUpload, rosterUploadWork } from './operations-roster-upload.js';
 import { functionUrl } from './function-url.js';
 import { initHuddleUpload } from './huddle.js';
 import { initDocumentUploadCards } from './operations-doc-uploads.js';
@@ -46,7 +46,7 @@ import { reportWork, workAtRisk } from './unsaved-work.js';
 
 // Two cards whose modules own no page are reported for them here; the email editor reports itself (operations-accounts.js).
 reportWork('the Annual Leave sheet', () => (alSheetUnsaved() ? 'editing' : null));
-reportWork('the roster upload', () => (rosterUploadBusy() ? 'saving' : null));
+reportWork('the roster upload', rosterUploadWork);
 
 // WOULD LEAVING THIS PAGE LOSE WORK? `workAtRisk` (unsaved-work.js): whatever a card REPORTS — the leave sheet's answers,
 // roster work at risk, a work email typed, saving, refused or unconfirmed. Every way off the page asks it — sign-out, the

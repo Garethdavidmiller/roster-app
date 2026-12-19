@@ -101,6 +101,15 @@
  *              parts is linked whole and in order on every page by construction (16 Dec 2026; nine
  *              hand-kept blocks before, which page-contract-parity.test.mjs compared). Served: a bump.
  *
+ *   upload-cap
+ *              the document upload cap — the `request.resource.size` check in storage.rules' one document block and
+ *              `MAX_FILE_BYTES` in functions/index.js — from `MAX_UPLOAD_MB` in doc-upload.js, where the
+ *              browser refuses the file at the picker. A browser cap above Storage's lets the admin wait out
+ *              a whole upload refused on its last byte; a Function cap apart from both refuses Power Automate's
+ *              Huddle alone (upload-cap-parity.test.mjs compared the five until 18 Dec 2026). Every sentence
+ *              naming the limit is built from the constant in its own file. Served and deployed: a bump, and
+ *              the Functions and Storage rules deploy.
+ *
  *   welcome-emails
  *              the four ready-made welcome emails in .claude/skills/new-starter/ (one per grade a
  *              colleague signs in under), below each one's own hand-written header, from the general
@@ -456,6 +465,27 @@ function rulesOtherStaff(read) {
     return [['firestore.rules', out]];
 }
 
+// ── upload-cap ──────────────────────────────────────────────────────────────────────────────────
+
+/** @param {Reader} read @returns {Owned} */
+function uploadCap(read) {
+    const declared = read('doc-upload.js').match(/^export const MAX_UPLOAD_MB = (\d+);$/m);
+    if (!declared) throw new Error('doc-upload.js: expected `export const MAX_UPLOAD_MB = <whole number>;` — generate-copies.mjs cannot read the upload cap');
+    const mb = declared[1];
+    // The roster card stops lower, for a phone's memory, and must never stop HIGHER: it would accept a file the
+    // Function refuses after the whole upload. Checked here, beside the cap it is measured against.
+    const roster = read('operations-roster-upload.js').match(/^export const MAX_ROSTER_PDF_MB = (\d+);$/m);
+    if (!roster) throw new Error('operations-roster-upload.js: expected `export const MAX_ROSTER_PDF_MB = <whole number>;`');
+    if (Number(roster[1]) > Number(mb)) throw new Error(`operations-roster-upload.js: MAX_ROSTER_PDF_MB (${roster[1]}) is above the server's upload cap, MAX_UPLOAD_MB (${mb}) — a file the card accepts would be refused after its upload`);
+    const rules = read('storage.rules');
+    const cap = /(request\.resource\.size <= )\d+( \* 1024 \* 1024)/g;
+    const found = [...rules.matchAll(cap)].length;
+    if (found !== 1) throw new Error(`storage.rules: expected the size cap once, in the one document block (huddles, circulars, newsletters), found ${found}`);
+    const fn = replaceOne(read('functions/index.js'), /(const MAX_FILE_BYTES\s*=\s*)\d+( \* 1024 \* 1024;)/,
+        m => `${m[1]}${mb}${m[2]}`, 'functions/index.js', 'MAX_FILE_BYTES declaration');
+    return [['storage.rules', rules.replace(cap, `$1${mb}$2`)], ['functions/index.js', fn]];
+}
+
 // ── guide-back ──────────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -687,6 +717,7 @@ export const COPIES = Object.freeze(/** @type {Array<[string, (read: Reader) => 
     ['guide-back', guideBack],
     ['page-badges', pageBadges],
     ['playwright-ignore', playwrightIgnore],
+    ['upload-cap', uploadCap],
     ['welcome-emails', welcomeEmails],
 ]));
 

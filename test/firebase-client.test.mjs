@@ -42,7 +42,7 @@ register('./test-fixtures/firebase-sdk/resolve-gstatic.mjs', REPO_ROOT_URL);
 
 const { state, resetState, signIn, goOnline } = await import('../test-fixtures/firebase-sdk/state.mjs');
 const { SERVER_TS, fakeTimestamp } = await import('../test-fixtures/firebase-sdk/firebase-firestore.mjs');
-const { monthKey, prevMonthKey, dayKey, originKey } = await import('../usage-stats.js');
+const { monthKey, prevMonthKey, dayKey } = await import('../usage-stats.js');
 const { perfSampleKey } = await import('../perf-stats.js');
 
 // fetch is global in the browser and the module calls it through fetch-timeout.js; record every call.
@@ -569,13 +569,12 @@ describe('fire-and-forget writers never throw into the page', () => {
         try {
             fc.recordPageView('calendar');
             fc.recordActiveAccount({ month: '2026-09', day: '2026-09-25' });
-            fc.recordOriginUse({ day: '2026-09-25', origin: 'https://myb-roster.web.app', installed: true });
             fc.recordPerfSample({ page: 'calendar', metric: 'ready', bucket: 'lt1s', mode: 'browser', conn: '4g' });
             mock.timers.tick(1000);   // the perf batch's flush (see the next test)
         } finally { mock.timers.reset(); }
         await new Promise((r) => setImmediate(r));
         const text = JSON.stringify(writes('analytics/'));
-        assert.equal(writes('analytics/').length, 4);
+        assert.equal(writes('analytics/').length, 3);
         for (const id of ['uid_springer', 'springer', 'Springer']) assert.ok(!text.includes(id), `found ${id}`);
     });
 
@@ -749,47 +748,29 @@ describe('the Usage read', () => {
         assert.equal(state.docs.get('analytics/activeAccounts').daily[daysAgo(1)], 2, 'a recent day is kept');
     });
 
-    test('the per-address counters are read, summarised and pruned the same way', async () => {
-        signIn();
-        state.docs.set('analytics/origins', { daily: {
-            [originKey(daysAgo(2), 'web')]: 6, [originKey(daysAgo(2), 'web', true)]: 4,
-            [originKey(daysAgo(3), 'pages')]: 9, [originKey(daysAgo(50), 'pages')]: 1, 'junk-key': 3,
-        } });
-        const u = await fc.getUsageStats();
-        await settle();
-        assert.deepEqual(u.origins, [{ origin: 'pages', accounts: 9, installed: 0 }, { origin: 'web', accounts: 6, installed: 4 }]);
-        const pruned = state.ops.filter((o) => o.op === 'update' && o.path === 'analytics/origins').map((o) => o.segments[1]).sort();
-        assert.deepEqual(pruned, [originKey(daysAgo(50), 'pages'), 'junk-key'].sort());
-    });
-
     test('a device six weeks fast prunes by the ID token\'s issue time, and keeps the live window', async (t) => {
         state.docs.set('analytics/activeAccounts', { months: {}, daily: { [daysAgo(1)]: 2, [daysAgo(60)]: 7 } });
-        state.docs.set('analytics/origins', { daily: { [originKey(daysAgo(2), 'web')]: 6, [originKey(daysAgo(50), 'pages')]: 1 } });
         state.tokenIssuedAt = Date.now();
         signIn();
         t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 42 * DAY });
         await fc.getUsageStats();
         await settle();
         const pruned = state.ops.filter((o) => o.op === 'update').map((o) => o.segments[1]);
-        assert.deepEqual(pruned.sort(), [daysAgo(60), originKey(daysAgo(50), 'pages')].sort());
+        assert.deepEqual(pruned, [daysAgo(60)]);
     });
 
     test('nothing recorded yet is the empty picture, not an error', async () => {
         const u = await fc.getUsageStats();
-        assert.deepEqual([u.pageCounts, u.accountsThisMonth, u.accountsLast30, u.origins], [[], 0, 0, []]);
+        assert.deepEqual([u.pageCounts, u.accountsThisMonth, u.accountsLast30], [[], 0, 0]);
     });
 
-    test('a failed prune, or an unreadable origins document, never breaks the read', async () => {
+    test('a failed prune never breaks the read', async () => {
         signIn();   // signed out there is no prune at all, and its failure could not be reached
         state.docs.set('analytics/activeAccounts', { months: { [monthKey(now)]: 3 }, daily: { [daysAgo(60)]: 1 } });
         state.failNext.set('analytics/activeAccounts', 'permission-denied');   // the prune's write
-        state.failNext.set('read:analytics/origins', 'unavailable');           // the origins read
         const u = await fc.getUsageStats();
         await settle();
         assert.equal(u.accountsThisMonth, 3);
-        // The addresses alone are unknown — null, which the card says it could not load (operations-usage.js) — never
-        // the empty list it once was, which the card drew as "No opens recorded yet" (Operations audit, 16 Dec 2026).
-        assert.equal(u.origins, null);
     });
 });
 
@@ -870,7 +851,6 @@ describe('a read the offline cache answered is a failed load (settings-ops-1)', 
             state.docs.set(`analytics/pv_${m}`, { counts: { calendar: 4 } });
         }
         state.docs.set('analytics/activeAccounts', { months: {}, daily: { '2020-01-01': 3 } });
-        state.docs.set('analytics/origins', { daily: { '2020-01-01|web': 1 } });
         state.fromCache = true;
         await assert.rejects(fc.getClientErrors(), offline);
         await assert.rejects(fc.getPerfStats(), offline);

@@ -883,7 +883,7 @@ label.field-eyebrow { display: block; }
     body.satinadmin.satinmast .card-collapsible-body > :first-child, body.satinadmin.satinmast .collapsible-body > :first-child, body.satinadmin.satinmast .card-collapsible-body > .card-body > :first-child { margin-top: 0; }
     body.satinadmin.satinmast .card-header + .card-explainer, body.satinadmin.satinmast .card-header-toggle + .card-explainer { padding-top: 3px; margin-top: 0; }
     body.satinadmin strong, body.satinadmin b, body.satinpage strong, body.satinpage b { font-weight: 700; }
-    body.satinops .usage-note, body.satinops .usage-origin-installed-count, body.satinops .speed-note, body.satinops #usageCard li { font-size: var(--type-small); }
+    body.satinops .usage-note, body.satinops .speed-note, body.satinops #usageCard li { font-size: var(--type-small); }
     body.satintrains .tr-grid-end, body.satintrains .tr-grid-via { font-size: var(--type-badge); }
     body.satinpay span.note { font-size: var(--type-small); font-weight: 400; }
     body.satinpay .btn-action.btn-primary { font-weight: 600; }

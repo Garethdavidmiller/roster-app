@@ -165,12 +165,10 @@ test('guide: an off-allowlist ?from= leaves the back arrow untouched', async ({ 
 
 
 
-// ── THE CALENDAR MUST PASS AN IDENTITY THE TELEMETRY CAN USE (v19.86, external review P2) ──
-// `recordUsage`'s identity argument does three jobs: exclude the developer's own sessions, key the
-// address counters, and — since v19.95 — key the active-account counts. The calendar passed
-// `getSession()?.name`, right for the first and null for the others on an ordinary anonymous
-// visitor, so those metrics never saw the population they exist to observe: calendar-only staff,
-// who never sign in anywhere and are exactly the people an old installed PWA strands.
+// ── THE CALENDAR MUST PASS THE IDENTITY THE TELEMETRY TRUSTS (v19.86, external review P2) ──
+// `recordUsage`'s identity excludes the developer's own sessions and keys the active-account counts. It is
+// the SESSION's name, never the Calendar's selection: a selection says whose roster is on screen, not who is
+// looking, and keyed on it a station PC left on the admin's row dropped every staff open there (v25.00).
 //
 // This has to drive real page INIT. The unit tests call `recordUsage` directly with an identity
 // handed to them, so they can prove the reporter's rules and can never notice the call site passing
@@ -178,7 +176,7 @@ test('guide: an off-allowlist ?from= leaves the back arrow untouched', async ({ 
 /** Rewrite usage-reporter.js so recordUsage records its arguments. A missing anchor THROWS: a silent
  *  no-op here would leave a green test that had stopped testing the wiring. @param {import('@playwright/test').Page} page */
 async function recordUsageCalls(page) {
-    const ANCHOR = 'export function recordUsage(page, signedIn = null, selected = null) {';
+    const ANCHOR = 'export function recordUsage(page, signedIn = null) {';
     await page.route('**/usage-reporter.js', async route => {
         const res = await route.fetch();
         const src = await res.text();
@@ -186,16 +184,14 @@ async function recordUsageCalls(page) {
             throw new Error(`calendar: recordUsage anchor no longer matches — "${ANCHOR}". Re-point it.`);
         }
         const body = src.replace(ANCHOR, ANCHOR
-            + '\n    (window.__E2E ||= {}).usageCalls = [...(window.__E2E.usageCalls || []), { page, signedIn, selected }];');
+            + '\n    (window.__E2E ||= {}).usageCalls = [...(window.__E2E.usageCalls || []), { page, signedIn }];');
         await route.fulfill({ response: res, body, contentType: 'text/javascript' });
     });
 }
 
-test('calendar: origin telemetry gets the member signed in and, apart, the calendar shown', async ({ page }) => {
-    // TWO ARGUMENTS SINCE v25.00. The selection is the dedup key for the origin and account metrics,
-    // and it is passed SECOND, where it can never exclude; the identity that excludes is the session.
-    // (Until the staff PIN was retired a signed-out station PC sent `signedIn: null` here; only a
-    // member opens the Calendar now, so the two tests of that case went with it.)
+test('calendar: the usage counter gets the member signed in, never the calendar shown', async ({ page }) => {
+    // The selection was a second, dedup-only argument while the staff PIN opened the Calendar to nobody in
+    // particular; it went with the PIN (18 Dec 2026). Only the session is handed over now.
     await recordUsageCalls(page);
     await seedMember(page, 'S. Silva');   // the beforeEach's member, looking at a colleague's calendar
     await page.goto('/');
@@ -203,7 +199,7 @@ test('calendar: origin telemetry gets the member signed in and, apart, the calen
     await expect.poll(async () => (await page.evaluate(() => window.__E2E?.usageCalls?.length)) || 0)
         .toBeGreaterThan(0);
     const call = await page.evaluate(() => window.__E2E.usageCalls.find(c => c.page === 'calendar'));
-    expect(call).toEqual({ page: 'calendar', signedIn: 'G. Miller', selected: 'S. Silva' });
+    expect(call).toEqual({ page: 'calendar', signedIn: 'G. Miller' });
 });
 
 // ── EACH GUIDE MUST COUNT AS ITSELF (v19.95) ─────────────────────────────────────────────────────

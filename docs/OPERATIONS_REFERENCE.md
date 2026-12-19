@@ -651,22 +651,6 @@ measures **sign-ins, not activity**: sessions last 60 days and renew on each ope
 most opens are restores, and only the last
 sign-in is kept. `neverSignedIn` is the actionable figure.
 
-### Which address staff are on
-
-Until 17 Dec 2026 (from the 18th the mirror opens the app on no device), the Usage card's
-**Which address staff are on** section was the only record of how far the move has got: member-devices
-per address over the last 30 days, each on its latest active day, with the share that opened the
-**installed app** nested in each bar and stated beneath it ("9 of 24 on GitHub Pages" is the figure a
-retirement decision needs).
-
-- **What it cannot see:** it counts OPENS, so an install nobody has opened in 30 days is invisible — the
-  people a migration strands. Someone using both addresses counts on each. A signed-in admin's loads are
-  excluded (KNOWN_LIMITATIONS.md → "The Usage counts are a trend" says why the figures stepped up when
-  the staff PIN went).
-- **Why it matters:** an installed PWA launches from its own cache and will not drift to the new address
-  by itself, and anyone who moves loses their Pay Calculator figures (localStorage is per-address) unless
-  they carry them across first with **Move Your Pay Data**.
-
 ---
 
 ## The Error Log card — one row a fault (v28.80)

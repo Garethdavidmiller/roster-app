@@ -4,7 +4,7 @@
  *
  * The App Speed review (Oct 2026) found two kinds of time in the figures that were nobody waiting
  * for the app: loads nobody was watching (the Calendar's release reload runs while the page is
- * hidden, by design) and time a person spent typing a password or the staff PIN. Both are excluded
+ * hidden, by design) and time a person spent typing a password. Both are excluded
  * now, and both exclusions are the kind of rule a later edit breaks without any figure looking wrong
  * — a hidden load still produces a perfectly plausible bucket. So most cases below drive the real
  * production path with a page that hides, loads hidden, or waits for typing, and assert ABSENCE.
@@ -123,8 +123,8 @@ describe('the developer\'s own loads are excluded at every point', () => {
         assert.equal(_ss.has(SW_KEY), false, 'so it cannot mis-label a later staff load');
     });
 
-    test('a load with no name (the staff PIN) is a staff load, not the developer\'s', async () => {
-        const { recordPageLatency, markPageReady } = await load('pin');
+    test('a load with no name (a sign-in page, signed out) is a staff load, not the developer\'s', async () => {
+        const { recordPageLatency, markPageReady } = await load('unnamed');
         recordPageLatency('calendar', null);
         clock.now = 900;
         markPageReady();
@@ -256,8 +256,8 @@ describe('a load nobody was watching records no timings (App Speed review, Oct 2
 
 describe('time spent typing is not load time (App Speed review, Oct 2026)', () => {
     test('a page that asked somebody to type before it was usable records no `ready`', async () => {
-        // The staff PIN unlocks the Calendar without a reload, and six pages sign in on the page:
-        // `ready` used to include reading the card and typing.
+        // The sign-in pages sign in on the page, without a reload: `ready` used to include reading the
+        // sign-in card and typing.
         const { recordPageLatency, markPageReady, markAwaitingInput } = await load('typed',
             { nav: { domContentLoadedEventEnd: 700 }, paint: 300 });
         recordPageLatency('calendar', null);

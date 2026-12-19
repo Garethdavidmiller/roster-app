@@ -911,8 +911,7 @@ test('operations usage: every section is a heading one rank under the card, at A
     await expect(card.locator('.usage-signin')).not.toHaveAttribute('aria-busy', 'true');
     const h3 = await card.locator('h3').allTextContents();
     expect(h3.map(t => t.replace(/^\P{L}+/u, ''))).toEqual([
-        'Roster in use — member-devices', 'Accounts that have signed in', 'Which address staff are on',
-        'Page popularity — November 2026']);
+        'Roster in use — member-devices', 'Accounts that have signed in', 'Page popularity — November 2026']);
     await expect(card.locator('h4')).toHaveText(/Documents & guides — opens/);
     await expect(card.locator('p.usage-section-label')).toHaveCount(0);
     const size = (/** @type {string} */ sel) => card.locator(sel).first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
@@ -926,11 +925,11 @@ test('operations usage: every section is a heading one rank under the card, at A
         const prev = /** @type {Element} */ (h.previousElementSibling || h.parentElement?.previousElementSibling);
         return h.getBoundingClientRect().top - prev.getBoundingClientRect().bottom;
     }));
-    expect(gaps.length).toBe(3);
+    expect(gaps.length).toBe(2);
     for (const g of gaps) expect(g).toBeGreaterThanOrEqual(16);
-    const wrappers = await card.evaluate(root => [...root.querySelectorAll('.usage-signin, .usage-origins')]
+    const wrappers = await card.evaluate(root => [...root.querySelectorAll('.usage-signin')]
         .map(w => getComputedStyle(w).borderTopWidth + ' ' + getComputedStyle(w).borderBottomWidth));
-    expect(wrappers).toEqual(['0px 0px', '0px 0px']);
+    expect(wrappers).toEqual(['0px 0px']);
 });
 
 test('operations usage: last month\'s figure sits beside this month\'s, named by its month', async ({ page }) => {
@@ -966,51 +965,20 @@ test('operations usage: a page open to staff that nobody has opened yet is liste
     await expect(card.locator('.usage-bar-row', { hasText: 'Links Selector' })).toHaveCount(0);
 });
 
-test('operations usage: the installed app is a number per address, and each legend swatch keeps its own label', async ({ page }) => {
-    const card = await openUsageCard(page);
-    await expect(card.locator('.usage-origin-installed-count'))
-        .toHaveText('From the installed app: 9 of 24 on GitHub Pages, 17 of 22 on web.app, 0 of 1 elsewhere');
-    const items = card.locator('.usage-origin-legend > .speed-legend-item');
-    await expect(items).toHaveCount(2);
-    for (const i of [0, 1]) await expect(items.nth(i).locator('.usage-origin-key')).toHaveCount(1);
-    // The swatch sits nearer its own words than the previous item's — the pairing the loose siblings lost.
-    const [own, toPrev] = await card.locator('.usage-origin-legend').evaluate(lg => {
-        const [a, b] = [...lg.querySelectorAll('.speed-legend-item')];
-        const key = /** @type {Element} */ (b.querySelector('.usage-origin-key')).getBoundingClientRect();
-        const r = document.createRange(); r.selectNodeContents(b); r.setStartAfter(/** @type {Node} */ (b.firstChild));
-        return [r.getBoundingClientRect().left - key.right, a.getBoundingClientRect().top === b.getBoundingClientRect().top
-            ? key.left - a.getBoundingClientRect().right : Infinity];
-    });
-    expect(own).toBeLessThan(toPrev);
-});
-
-// ── AN ADDRESS NAMED LIKE A BUILT-IN (routed from pwa, Nov 2026) ─────────────────────────────────
-// Addresses are keys any signed-in session can write. A lookup that walks the prototype took
-// "constructor" for a known address — the Object function — and printed "undefined" for its label, in
-// the bars, the installed-app line and the key. The card asks its table for its OWN entries only.
-// (summariseOrigins now files an unknown label under 'other' before it gets here; the card does not
-// depend on that.)
-test('operations usage: an address named like a built-in is "elsewhere", never "undefined"', async ({ page }) => {
-    const card = await openUsageCard(page, { usage: usageStats({ origins: [
-        { origin: 'web', accounts: 20, installed: 15 }, { origin: 'constructor', accounts: 3, installed: 1 }] }) });
-    const origins = card.locator('.usage-origins');
-    await expect(origins).toContainText('elsewhere');
-    await expect(origins).not.toContainText('undefined');
-});
-
 test('operations usage: the sign-in section holds its place while the figures load', async ({ page }) => {
-    // It used to arrive a second or more after the rest of the card, ABOVE two sections the admin may
-    // already be reading, and push them down the screen.
+    // It used to arrive a second or more after the rest of the card, ABOVE a section the admin may
+    // already be reading, and push it down the screen.
     const card = await openUsageCard(page, { holdSignIn: true });
     const signin = card.locator('.usage-signin');
     await expect(signin).toHaveAttribute('aria-busy', 'true');
     await expect(signin.locator('.usage-stat-num')).toHaveText(['—', '—', '—']);
-    const before = await card.locator('.usage-origins h3').boundingBox();
+    const below = card.locator('h3', { hasText: 'Page popularity' });
+    const before = await below.boundingBox();
     await page.evaluate(() => /** @type {any} */ (window).__landSignIn());
     await expect(signin).not.toHaveAttribute('aria-busy', 'true');
     await expect(signin.locator('.usage-stat-num')).toHaveText(['28', '19', '5']);
     await expect(signin).toContainText('41 staff accounts');
-    const after = await card.locator('.usage-origins h3').boundingBox();
+    const after = await below.boundingBox();
     expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeLessThanOrEqual(1);
 });
 
@@ -3039,7 +3007,7 @@ test('operations: a refused roster Save keeps a skipped person skipped, and Rest
 // A ROSTER REVIEW ON SCREEN ASKS BEFORE EVERY WAY OFF THE PAGE (owner's call, 16 Dec 2026 — O1 of the audit). Only the
 // leave sheet's answers were asked about, so the drawer, the header logo, sign-out and closing the tab each threw away
 // a review the admin had spent minutes ticking, without a word. One question now covers both cards
-// (unsaved-work.js → workAtRisk, which operations-app.js has ask operations-roster-upload.js → rosterUploadBusy), and each way off asks
+// (unsaved-work.js → workAtRisk, which operations-app.js has ask operations-roster-upload.js → rosterUploadWork), and each way off asks
 // it ONCE: a second wiring opened two dialogs, which `.dialog-message` matching twice would fail.
 test('operations: a roster review on screen asks before the drawer, the logo, sign-out and the tab take it away', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });   // a phone's header: from 1200px Satin's rail replaces the logo's way off
@@ -4945,7 +4913,7 @@ test.describe('operations: the roster read, cut off', () => {
     });
 
     // …and leaving while it reads asks first (owner's call, 16 Dec 2026 — O1 of the audit): the read takes 15 to 130
-    // seconds, and a drawer link or a closed tab threw it away unasked (operations-roster-upload.js → rosterUploadBusy).
+    // seconds, and a drawer link or a closed tab threw it away unasked (operations-roster-upload.js → rosterUploadWork).
     test('while it reads, the drawer and closing the tab ask before leaving', async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.route('**/parseRosterPDF*', () => { /* never answered: the read is still running */ });

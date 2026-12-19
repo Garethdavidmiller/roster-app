@@ -703,7 +703,7 @@ export function stubPerfReads(page, { thisMonth = perfSamples(), lastMonth = thi
     }`);
 }
 
-/** The Usage card's data as `getUsageStats` returns it — a populated month with an address picture. */
+/** The Usage card's data as `getUsageStats` returns it — a populated month. */
 export function usageStats(overrides = {}) {
     return {
         month: '2026-11', prevMonth: '2026-10',
@@ -711,8 +711,6 @@ export function usageStats(overrides = {}) {
         prevPageCounts: [{ page: 'calendar', count: 1100 }, { page: 'huddle', count: 290 }],
         accountsThisMonth: 31, accountsLast30: 34,
         monthsHistory: { '2026-10': 29, '2026-11': 31 },
-        origins: [{ origin: 'pages', accounts: 24, installed: 9 }, { origin: 'web', accounts: 22, installed: 17 },
-                  { origin: 'other', accounts: 1, installed: 0 }],
         ...overrides,
     };
 }

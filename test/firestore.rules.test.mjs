@@ -27,7 +27,7 @@ import { planUndo } from '../al-leave-log.js';
 import { teamMembers } from '../roster-member-data.js';
 import { buildAnalyticsClient } from '../analytics-client.js';
 import { APP_VERSION } from '../roster-data.js';
-import { monthKey, dayKey, originLabel } from '../usage-stats.js';
+import { monthKey, dayKey } from '../usage-stats.js';
 import { targetSetPayload, MAX_SET_NAME, MAX_SET_SLOTS, SPARE_WEEKS_CAP } from '../link-designer-target-sets.js';
 import { createDesignStore } from '../link-designer-design-store.js';
 import { docPayload } from '../link-designer-design-doc.js';
@@ -3178,17 +3178,15 @@ describe('analytics', () => {
 
     // THE REAL USAGE-COUNTER WRITERS (test audit, 7 Nov 2026). The "real increment()" cases below
     // COPY the payloads these build; this CALLS them, with arguments shaped the way usage-reporter.js
-    // shapes them: page and document ids, a first month and day, a rolling count MOVED from an
-    // earlier day (-1 there and +1 today in one merged write), and the per-address visit and
-    // installed counts, moved the same way.
+    // shapes them: page and document ids, a first month and day, and a rolling count MOVED from an
+    // earlier day (-1 there and +1 today in one merged write).
     test('the real usage-counter writers are accepted — a first count, and a moved day', async () => {
         const now = new Date();
         const today = dayKey(now);
         const earlier = dayKey(new Date(now.getTime() - 10 * 86_400_000));
-        const origin = originLabel('myb-roster.web.app');
-        // The cases around this one share these documents, and nothing clears activeAccounts or
-        // origins, so whatever they held is put back afterwards: this test leaves no state behind.
-        const ids = [`pv_${monthKey(now)}`, 'activeAccounts', 'origins'];
+        // The cases around this one share these documents, and nothing clears activeAccounts, so
+        // whatever they held is put back afterwards: this test leaves no state behind.
+        const ids = [`pv_${monthKey(now)}`, 'activeAccounts'];
         /** @type {Map<string, any>} */ const before = new Map();
         await testEnv.withSecurityRulesDisabled(async ctx => {
             for (const id of ids) {
@@ -3203,9 +3201,7 @@ describe('analytics', () => {
             client.recordPageView('guide-fip');
             client.recordActiveAccount({ month: monthKey(now), day: earlier, fromDay: null });
             client.recordActiveAccount({ month: null, day: today, fromDay: earlier });
-            client.recordOriginUse({ day: earlier, origin, countVisit: true, fromDay: null, installed: true, fromPwaDay: null });
-            client.recordOriginUse({ day: today, origin, countVisit: true, fromDay: earlier, installed: true, fromPwaDay: earlier });
-            assert.equal(writes.length, 6, 'each call wrote once');
+            assert.equal(writes.length, 4, 'each call wrote once');
             for (const w of writes) await assertSucceeds(w);
         } finally {
             // Every write landed or was refused BEFORE the documents go back. A refusal throws above
@@ -3245,7 +3241,8 @@ describe('analytics', () => {
         await assertSucceeds(setDoc(doc(adminDb(), 'analytics', 'activeAccounts'), { months: { '2026-06': 3 }, daily: { '2026-06-25': 2 } }));
     });
 
-    // ── Per-address migration counters (v19.23, analytics/origins) ─────────────────────────────
+    // ── Per-address migration counters (v19.23, analytics/origins) — RETIRED 18 Dec 2026, the rule HELD for
+    //    one release while devices update (firestore.rules); these cases go with the branch ─────────────
     test('auth can write the origins doc', async () => {
         await assertSucceeds(setDoc(doc(memberDb(), 'analytics', 'origins'),
             { daily: { '2026-06-25|web': 3, '2026-06-25|web|pwa': 2 } }));

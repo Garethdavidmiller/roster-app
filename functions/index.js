@@ -78,9 +78,10 @@ const ADMIN_FUNCTION_ORIGINS = [
 
 // Upload size caps — named once, for both HTTP handlers.
 const MAX_RAW_BODY_BYTES   = 28 * 1024 * 1024; // base64 request-body cap (bypasses JSON limit)
-const MAX_FILE_BYTES       = 20 * 1024 * 1024; // decoded file cap — MUST match storage.rules request.resource.size
-                                               // (the roster upload form stops lower, at 10 MB, for the
-                                               // phone's memory: operations-roster-upload.js says why)
+const MAX_FILE_BYTES       = 20 * 1024 * 1024; // decoded file cap — GENERATED from doc-upload.js MAX_UPLOAD_MB
+                                               // (npm run generate:copies), as are storage.rules' three caps.
+                                               // The roster upload form stops lower, for the phone's memory
+                                               // (operations-roster-upload.js → MAX_ROSTER_PDF_MB says why)
 const MAX_HUDDLE_HTML_CHARS = 200_000;         // converted-DOCX htmlContent cap (ingest path — Admin SDK,
                                                // bypasses rules; intentionally STRICTER than the browser
                                                // manual-upload cap of 250000 in firestore.rules huddles block)
@@ -231,7 +232,7 @@ exports.parseRosterPDF = onRequest(
             return;
         }
         if (pdfBuffer.length > MAX_FILE_BYTES) {
-            res.status(413).json({ error: 'File exceeds 20 MB limit' });
+            res.status(413).json({ error: `File exceeds ${MAX_FILE_BYTES / (1024 * 1024)} MB limit` });
             return;
         }
 

@@ -32,9 +32,11 @@ import { formatDayMonthYear, londonDate, formatISO, parseISODate } from './date-
 import { sessionReady } from './session.js';
 import { runGatedWrite, unconfirmedWriteLine } from './claim-retry.js';
 
-/** 20 MB — matches functions/index.js MAX_FILE_BYTES and storage.rules request.resource.size, kept in
- *  step by upload-cap-parity.test.mjs, whose header says why a client cap above the rules' costs most. */
-const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+/** THE document upload cap, in MB — the one place it is edited. `npm run generate:copies` writes it into
+ *  storage.rules (the three upload blocks) and functions/index.js (`MAX_FILE_BYTES`), so the browser, Storage and
+ *  the Functions refuse at one size (generate-copies.mjs → upload-cap says what each disagreement cost). */
+export const MAX_UPLOAD_MB = 20;
+const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
 
 /** The cards with an upload between Upload and its answer, by their button. */
 const _cardsUploading = new Set();
@@ -191,7 +193,7 @@ export function initDocUploadCard(cfg) {
       return;
     }
     if (!isAccepted(file))            { _reject(rejectTypeMsg); return; }
-    if (file.size > MAX_UPLOAD_BYTES) { _reject('File too large — maximum 20 MB'); return; }
+    if (file.size > MAX_UPLOAD_BYTES) { _reject(`File too large — maximum ${MAX_UPLOAD_MB} MB`); return; }
     /** @type {HTMLElement} */ (fileLabel).textContent = file.name;
     /** @type {HTMLElement} */ (fileLabel).classList.add('visible');
     uploadBtn.disabled = false;

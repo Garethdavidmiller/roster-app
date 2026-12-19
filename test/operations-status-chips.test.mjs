@@ -16,7 +16,7 @@ globalThis.localStorage = /** @type {any} */ ({
     removeItem: (/** @type {string} */ k) => { store.delete(k); },
 });
 const { docChip, accountsChip, initStatusChips, circularWeekStart, DOC_CHIP_IDS, ACCOUNTS_CHIP_ID } = await import('../operations-status-chips.js');
-const { recordDocDate, noteHuddleUploaded, docDate } = await import('../doc-dates.js');
+const { recordDocDate, noteHuddleUploaded, noteCircularUploaded, docDate } = await import('../doc-dates.js');
 const { recordLatestNewsletter, noteNewsletterUploaded } = await import('../newsletter-recency.js');
 
 const NOW = new Date(Date.UTC(2026, 11, 10, 9, 0));   // Thu 10 Dec 2026, 09:00
@@ -211,4 +211,25 @@ test('only the read asked last records: an earlier answer landing late cannot st
     await chips.settled;
     assert.equal(els[DOC_CHIP_IDS.huddle].textContent, 'for Wed 16 Dec', 'an older answer painted over the newer one');
     assert.equal(docDate('huddle'), '2026-12-16');
+});
+
+// The twin, with this page's own upload between the two: `uploaded` ordered nothing against a read already out, so the
+// load's read — sent before the upload committed — landed after it and put last week's date back on the chip and in
+// the ☰ menu (operations-2 audit, 18 Dec 2026).
+test('a read sent before this page\'s upload, landing after it, cannot step the uploaded date back', async () => {
+    const { doc, els } = fakeDoc();
+    const now = new Date(Date.UTC(2026, 11, 18, 9, 0));   // Fri 18 Dec
+    /** @type {Array<(v: any) => void>} */ const land = [];
+    const chips = initStatusChips({ ready: Promise.resolve(true), doc, now: () => now,
+        fetchLatest: { huddle: async () => null, circular: () => new Promise(r => { land.push(r); }), newsletter: async () => null } });
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    assert.equal(land.length, 1, 'premise: the load\'s read is out');
+    noteCircularUploaded('2026-12-18');   // what the card records on its own upload (doc-upload.js)
+    chips.uploaded('circular');
+    assert.equal(els[DOC_CHIP_IDS.circular].textContent, 'Fri 18 Dec');
+    land[0]({ date: '2026-12-11', storageUrl: 'x' });   // last week's, read before the upload committed
+    await chips.settled;
+    assert.equal(els[DOC_CHIP_IDS.circular].textContent, 'Fri 18 Dec', 'the late read stepped the chip back');
+    assert.equal(docDate('circular'), '2026-12-18', 'and the ☰ menu with it');
+    assert.ok(els[DOC_CHIP_IDS.circular].classes.has('ops-chip--ok'));
 });

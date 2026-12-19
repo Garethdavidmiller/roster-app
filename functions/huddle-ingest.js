@@ -168,7 +168,7 @@ const ingestHuddle = onRequest(
         }
 
         if (fileBuffer.length > MAX_FILE_BYTES) {
-            res.status(413).json({ error: 'File exceeds 20 MB limit' });
+            res.status(413).json({ error: `File exceeds ${MAX_FILE_BYTES / (1024 * 1024)} MB limit` });
             return;
         }
 

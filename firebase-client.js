@@ -672,7 +672,6 @@ export const getClientErrors     = _analytics.getClientErrors;
 export const resolveClientError  = _analytics.resolveClientError;
 export const recordPageView      = _analytics.recordPageView;
 export const recordActiveAccount = _analytics.recordActiveAccount;
-export const recordOriginUse     = _analytics.recordOriginUse;
 export const recordPerfSample    = _analytics.recordPerfSample;
 export const getPerfStats        = _analytics.getPerfStats;
 export const getUsageStats       = _analytics.getUsageStats;

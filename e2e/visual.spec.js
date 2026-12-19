@@ -225,8 +225,6 @@ const USAGE_FIXTURE = usageStats({
                  { page: 'circular', count: 58 }, { page: 'guide-fip', count: 12 }],
     prevPageCounts: [{ page: 'calendar', count: 1100 }, { page: 'paycalc', count: 388 }],
     monthsHistory: { '2026-06': 29, '2026-07': 31 },
-    origins: [{ origin: 'web', accounts: 22, installed: 17 }, { origin: 'pages', accounts: 9, installed: 9 },
-              { origin: 'other', accounts: 1, installed: 0 }],
 });
 
 test('operations — Usage card, populated (desktop 1280)', async ({ page }) => {
@@ -243,9 +241,10 @@ test('operations — Usage card, populated (desktop 1280)', async ({ page }) => 
     // could quietly be of the empty state. Deliberately NOT a label string: the first version
     // watched for "myb-roster.web.app" and broke the moment v19.26 shortened that label to
     // "web.app" for column alignment. A sentinel should prove the DATA arrived, not police the
-    // copy — so: a distinctive fixture NUMBER, plus the row COUNT, both of which survive rewording.
+    // copy — so: a distinctive fixture NUMBER, plus a fixture-only row by its page id, both of which survive
+    // rewording.
     await expect(card).toContainText('1,284');
-    await expect(card.locator('.usage-origins .usage-bar-row')).toHaveCount(3);
+    await expect(card.locator('.usage-bar-row[data-page="guide-fip"]')).toHaveCount(1);
     // The sign-in figures land in a placeholder (v25.00) — capture them landed, never the dashes.
     await expect(card.locator('.usage-signin')).not.toHaveAttribute('aria-busy', 'true');
     await transitionsDone(card);             // collapse transition + bar widths settle

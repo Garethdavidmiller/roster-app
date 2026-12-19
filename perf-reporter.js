@@ -218,19 +218,6 @@ export function markMilestone(id) {
 let _readyRequested = false;
 
 /**
- * Mark the instant this page's MAIN CONTENT is on screen and usable.
- *
- * `fcp` is the first pixel (on the Calendar, the SPLASH) and `domReady` fires while the Calendar can still be
- * blank, so a page calls this once, when its own content is genuinely usable — the Calendar's first grid
- * render, and the pages whose `.container` is hidden until `body.auth-ready`.
- *
- * STAMPED AFTER THE FRAME THAT SHOWS IT: callers mark at the end of their setup, and synchronous work can
- * still follow in the same task, so the stamp waits for `requestAnimationFrame` then `setTimeout` — when that
- * frame has been presented. A hidden page draws no frames, so it stamps at once (and its reading is left out
- * anyway). The first call wins.
- * @returns {void}
- */
-/**
  * THE PAGE HAS DRAWN WHAT IT FIRST SHOWS — the moment Satin's loading sheet may lift (the end of shared-cards.css → `html.page-drawn`).
  * Satin dresses a card page early, before the page's own script has run (satin-early.js), and on a first visit that
  * script waits behind the Firebase download: the sheet lifted over bare headings at 0.5s and the page filled in at
@@ -268,6 +255,19 @@ export function whenPageDrawn(fn) {
     if (drawn) fn(); else _whenDrawn.push(fn);
 }
 
+/**
+ * Mark the instant this page's MAIN CONTENT is on screen and usable.
+ *
+ * `fcp` is the first pixel (on the Calendar, the SPLASH) and `domReady` fires while the Calendar can still be
+ * blank, so a page calls this once, when its own content is genuinely usable — the Calendar's first grid
+ * render, and the pages whose `.container` is hidden until `body.auth-ready`.
+ *
+ * STAMPED AFTER THE FRAME THAT SHOWS IT: callers mark at the end of their setup, and synchronous work can
+ * still follow in the same task, so the stamp waits for `requestAnimationFrame` then `setTimeout` — when that
+ * frame has been presented. A hidden page draws no frames, so it stamps at once (and its reading is left out
+ * anyway). The first call wins.
+ * @returns {void}
+ */
 export function markPageReady() {
     markPageDrawn();
     if (_readyRequested) return;

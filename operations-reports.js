@@ -4,7 +4,7 @@
  *
  * Owns: the failure/retry helper every card on the page uses, the page and document metadata the cards read
  *   (and `metaFor`, the one lookup into it), the privacy footer, the month toggle and label, the one heading
- *   builder, the relative-time formatter, and `staffPageIds` (which pages Usage lists at 0).
+ *   builder, the relative-time formatter, `staffPageIds` (which pages Usage lists at 0) and `popularityRows`.
  * Does NOT own: any card — `operations-errors.js`, `-usage.js` and `-speed.js`, each imported DIRECTLY by
  *   `operations-app.js`. No re-export barrel: one the cards import from is a cycle (`import-graph.test.mjs`).
  *
@@ -53,17 +53,6 @@ function staffPageIds({
         && !(p.selectorAudienceOnly && !selector)).map(p => p.id);
 }
 
-/** A month's views with every page open to staff: the counted as they came, then each unopened one at 0, in
- *  drawer order — a quiet page reads as quiet, never as missing.
- * @param {Array<{ page: string, count: number }>} counts busiest first
- * @param {ReadonlyArray<string>} ids `staffPageIds()`
- * @returns {Array<{ page: string, count: number }>}
- */
-function withEveryStaffPage(counts, ids) {
-    const have = new Set(counts.map(c => c.page));
-    return [...counts, ...ids.filter(id => !have.has(id)).map(page => ({ page, count: 0 }))];
-}
-
 /** Document/guide OPEN counters — in the pv_ counts map with the page ids, drawn as their own "opens" group.
  *  The three documents are written here (no list of them carries an id); every GUIDE is read from `NAV_GUIDES`
  *  by the `openId` the drawer stamps on its link, for the reason `PAGE_META` reads `NAV_PAGES` — a hand copy
@@ -109,6 +98,19 @@ function reportHeading(rank, emoji, label, { rule = false } = {}) {
     text.textContent = label;
     h.append(icon, text);
     return h;
+}
+
+/** @typedef {{ page: string, count: number }} PageCount */
+/** PAGE POPULARITY'S ROWS for one month: views, busiest first, and document/guide opens apart. THIS month also lists
+ *  each staff page nobody opened, at 0, in drawer order (owner, 28 Nov 2026: quiet, never missing); LAST month is as
+ *  counted. @param {{ month: string, prevMonth: string, pageCounts: PageCount[], prevPageCounts: PageCount[] }} stats
+ *  @param {'this'|'last'} which @param {ReadonlyArray<string>} [pageIds] `staffPageIds()`
+ *  @returns {{ month: string, counts: PageCount[], opens: PageCount[] }} */
+function popularityRows(stats, which, pageIds = staffPageIds()) {
+    const all = which === 'this' ? stats.pageCounts : stats.prevPageCounts;
+    const counts = all.filter(c => !metaFor(OPEN_META, c.page));
+    if (which === 'this') counts.push(...pageIds.filter(id => !all.some(c => c.page === id)).map(page => ({ page, count: 0 })));
+    return { month: which === 'this' ? stats.month : stats.prevMonth, counts, opens: all.filter(c => metaFor(OPEN_META, c.page)) };
 }
 
 /**
@@ -195,4 +197,4 @@ function relativeTime(/** @type {Date} */ date) {
     return `${rel} · ${exact}`;
 }
 
-export { PRIVACY_FOOTER, PAGE_META, OPEN_META, metaFor, reportHeading, staffPageIds, withEveryStaffPage, cardLoadError, monthToggle, monthLabel, relativeTime };
+export { PRIVACY_FOOTER, PAGE_META, OPEN_META, metaFor, reportHeading, staffPageIds, popularityRows, cardLoadError, monthToggle, monthLabel, relativeTime };

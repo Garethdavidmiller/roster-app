@@ -1268,14 +1268,10 @@ service cloud.firestore {
             ((!('months' in resource.data) || ('months' in request.resource.data && request.resource.data.months.keys().hasAll(resource.data.months.keys()))) &&
              (!('daily'  in resource.data) || ('daily'  in request.resource.data && request.resource.data.daily.keys().hasAll(resource.data.daily.keys())))))) ||
           // Per-ADDRESS counters (v19.23): analytics/origins = { daily: { 'YYYY-MM-DD|<origin>[|pwa]': int } }.
-          // Which of the two served addresses each account is actually using, and whether from the
-          // installed app — the migration metric. Anonymous: uniqueness is deduped client-side, so the
-          // server only ever sees "+1". A SEPARATE doc from activeAccounts on purpose: that one is
-          // pinned to hasOnly(['months','daily']) and rules evaluate the RESULTING document, so adding
-          // a key there would have denied every later write — including the counters that already work
-          // — for as long as the rules deploy lagged the hosting deploy. Same anti-wipe guard as the
-          // others; the key set is unbounded here (dates × origins) so it cannot be enumerated, which
-          // is why the client keeps origins to a closed label set (usage-stats.originLabel).
+          // RETIRED with the GitHub Pages mirror (18 Dec 2026): the app no longer writes or reads it. HELD
+          // OPEN for one release only, so a device still on the previous version is not refused while it
+          // updates — remove this branch (and its firestore.rules.test.mjs cases) in a later push
+          // (KNOWN_LIMITATIONS → "The retired per-address counters"). Same anti-wipe guard as the others.
           (docId == 'origins' &&
            request.resource.data.keys().hasOnly(['daily']) &&
            request.resource.data.daily is map &&

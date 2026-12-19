@@ -876,7 +876,7 @@ export function pickConflict(s, pick) {
 
 /**
  * DOES LEAVING THIS REVIEW LOSE WORK? While Save would write anything, or an unreadable row holds an entry the
- * admin has started — the page's sign-out, logo, drawer and unload questions (`rosterUploadBusy`). A refused
+ * admin has started — the page's sign-out, logo, drawer and unload questions (`rosterUploadWork`). A refused
  * read writes nothing and takes no entry, so it holds none.
  * @param {Map<string, CellState>} states @returns {boolean}
  */

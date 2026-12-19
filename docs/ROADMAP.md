@@ -354,12 +354,8 @@ password work first means the only new thing about the new address is the addres
 
 **And the hard part: an installed PWA will not move itself.** It keeps launching from its own
 service-worker cache at its own origin, so migrating means delete-and-reinstall from the new address —
-which is exactly the instruction people get wrong. The per-address counters (Operations → Usage) already
-distinguish installed from browser-tab opens, so the size of that problem is measurable before the campaign
-is written, not guessed at afterwards.
-
-**Read the signal correctly:** the MIRROR count going DOWN, not web.app going up. People appear on the
-new address the moment they visit, but have only *moved* when they stop appearing on the old one.
+which is exactly the instruction people get wrong. (The per-address counters that measured the move were
+retired with the mirror, 18 Dec 2026.)
 
 ### Link Designer generator — Recommended settings, with the five objectives behind Advanced
 

@@ -33,7 +33,7 @@ mock.module('../operations-attention.js', { namedExports: {
 mock.module('../operations-usage.js', { namedExports: { initUsageCard: noop } });
 mock.module('../operations-speed.js', { namedExports: { initPageSpeedCard: noop } });
 mock.module('../perf-reporter.js', { namedExports: { markPageReady: noop } });
-mock.module('../operations-roster-upload.js', { namedExports: { initRosterUpload: noop, rosterUploadBusy: () => state.roster } });
+mock.module('../operations-roster-upload.js', { namedExports: { initRosterUpload: noop, rosterUploadWork: () => (state.roster ? 'saving' : null) } });
 mock.module('../function-url.js', { namedExports: { functionUrl: (/** @type {string} */ n) => n } });
 mock.module('../huddle.js', { namedExports: { initHuddleUpload: noop } });
 mock.module('../operations-doc-uploads.js', { namedExports: { initDocumentUploadCards: noop } });
