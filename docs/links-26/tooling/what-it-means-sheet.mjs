@@ -78,7 +78,7 @@ ${body}
 const tidy = h => h.replace(/(<style[\s\S]*?<\/style>|<title>[\s\S]*?<\/title>)|(?<=>)([^<]+)(?=<)/g, (mm, keep, txt) => keep ?? tidyText(txt)
   .replace(/\b(two|three|four|five)- and\b/g, '$1-\u2060\u00a0and'));
 const htmlOut = fileURLToPath(new URL('links-26-what-it-means.html', import.meta.url)); writeFileSync(htmlOut, longDates(tidy(html)));   // beside the tooling, gitignored
-const b = await chromium.launch(); const pg = await b.newPage();
+const b = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM } : {}); const pg = await b.newPage();
 await pg.goto('file://' + htmlOut); await pg.evaluate(() => document.fonts.ready);
 // THE PAGE IS A FIXED HEIGHT, so content that does not fit would be HIDDEN under the footer: refuse to print it. Measured at
 // the PRINT width under print media, as the shortlist sheet measures (its first guard measured the screen and passed a

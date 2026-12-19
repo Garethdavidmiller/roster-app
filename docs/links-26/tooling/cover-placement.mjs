@@ -52,7 +52,7 @@
 // real duty. That let a cover week alone make a run, and once its Sunday could be worked that run
 // was five early starts, over FF15's four, on designs whose early starts never run past four.
 import { DAYS, SPARE_WORKED_DAYS, spareDrawsOnFour, runLengthsWhere, worstCaseWorkedRun, dutyMinutes } from '../../../link-designer-design.js';
-import { LINES } from './link.mjs';   // 26 lines: the app's ROTATING_LINES is still 24
+import { LINES } from './link.mjs';
 import { longestRunBetween48hBreaks, isEarlyStart, toSequence } from '../../../link-designer-fatigue.js';
 
 /** The days of a week, by index, that can hold one of a cover week's four duties: Monday to Saturday. */

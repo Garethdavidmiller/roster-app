@@ -25,6 +25,7 @@
 //              on it.
 // An early starts before 11:00. A year is the rotation's count scaled to 52 weeks.
 //   node closing.mjs <rota.json>...      node closing.mjs --check
+import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], WD = ['mon', 'tue', 'wed', 'thu', 'fri'];
@@ -71,7 +72,7 @@ if (process.argv[1]?.endsWith('closing.mjs')) {
     // (HISTORY.md → "The league reweighted for the design target"); today's link is report-data.mjs's
     const { today, PACK_DIRS } = await import('./report-data.mjs');
     const { existsSync } = await import('node:fs');
-    const R = new URL('../', import.meta.url).pathname;
+    const R = fileURLToPath(new URL('../', import.meta.url));
     const grid = f => { const at = PACK_DIRS.map(d => `${R}${d.replace(/^links-26\/?/, '')}/${f}`).filter(existsSync); return load(at[0]); };
     const kept = f => load(new URL(f, import.meta.url));   // a grid kept in the tooling, out of the pack
     const pins = [

@@ -44,7 +44,6 @@ td.new { outline: .45mm dashed var(--navy); outline-offset: -.45mm; }
 .sw { width: 3.2mm; height: 3.2mm; border-radius: .8mm; display: inline-block; }
 .sw.new { outline: .45mm dashed var(--navy); outline-offset: -.45mm; background: #fff; }
 .note { font-size: 7.6pt; color: var(--muted); }
-hr { border: 0; border-top: .3mm solid var(--rule); margin: .5mm 0; width: 100%; }
 
 table.nums { border-collapse: collapse; width: 100%; font-size: 8.2pt; font-variant-numeric: tabular-nums; }
 .nums th, .nums td { padding: .55mm 2.4mm; border-bottom: .25mm solid var(--rule); text-align: left; vertical-align: top; }
@@ -57,8 +56,6 @@ table.nums { border-collapse: collapse; width: 100%; font-size: 8.2pt; font-vari
 
 .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
 .opt { break-inside: avoid; border: .3mm solid var(--rule); border-radius: 2mm; padding: 2.4mm 3mm; display: flex; flex-direction: column; gap: 1.6mm; font-size: 8.1pt; line-height: 1.33; }
-.opt .sub { color: var(--muted); font-size: 7.8pt; }
-.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; }
 ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 1.1mm; margin-top: 1mm; }
 li { display: grid; grid-template-columns: 4mm 1fr; gap: 1.5mm; }
 .mark { width: 3.6mm; height: 3.6mm; border-radius: 50%; display: grid; place-items: center; font-size: 7pt; font-weight: 800; margin-top: .2mm; }

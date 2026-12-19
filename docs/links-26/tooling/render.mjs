@@ -730,7 +730,7 @@ ${meta.page9 ?? `<section class="page">
   if (FRESH) html = process.env.TECH ? soloEdition(html) : plainEdition(html, { T, P, meta });
   html = longDates(html);   // the month in full, as the decks and the read-me write it (link.mjs)
   writeFileSync(out.replace(/\.pdf$/, '.html'), html);
-  const b = await chromium.launch(); const pg = await b.newPage();
+  const b = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM } : {}); const pg = await b.newPage();
   await pg.goto('file://' + out.replace(/\.pdf$/, '.html')); await pg.evaluate(() => document.fonts.ready);
   // PAGE 1 BREATHES (polish pass, 1 Oct 2026). A sheet with short staff lists left a fifth of its first page empty
   // above the footer while every other page is full. The spare room is measured in the PRINTED layout (A4 less the

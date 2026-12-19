@@ -13,6 +13,7 @@
 //
 //   node docs/links-26/tooling/rules-sheet.mjs      → docs/links-26/links-26-rules.pdf
 // A full `regenerate.mjs` run renders it too, after every sheet.
+import { fileURLToPath } from 'node:url';
 import { LINES, COVER_WEEKS, WORKING_LINES, CONTRACT_MINUTES, DAYS_CEILING, COVER_LINES, daysAYear, longDates } from './link.mjs';
 import { writeFileSync, readFileSync } from 'node:fs';
 import { chromium } from '../../../node_modules/playwright/index.mjs';
@@ -21,7 +22,7 @@ import { assessFatigue } from '../../../link-designer-fatigue.js';
 import { sheetFiles } from '../../../scripts/app-pages.mjs';   // shared.css is seven files (STYLESHEET_PARTS)
 
 const ROOT = new URL('../../../', import.meta.url).href.replace(/\/$/, '');
-const OUT = new URL('../links-26-rules.pdf', import.meta.url).pathname;
+const OUT = fileURLToPath(new URL('../links-26-rules.pdf', import.meta.url));
 const RENDERED = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });   // "1 Nov 2026", the pack's one date form
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const hm = m => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
@@ -231,7 +232,7 @@ ol.open { margin: 3px 0 4px; padding-left: 19px; font-size: 9.8px; line-height: 
 </section>
 </body></html>`;
 
-const htmlOut = new URL('December-2026-Rules.html', import.meta.url).pathname;
+const htmlOut = fileURLToPath(new URL('December-2026-Rules.html', import.meta.url));
 // a label never ends on a lone word: the last space of a plain-text cell becomes a no-break space; and a clock range is one
 // unit, as on the proposal sheets (plain.mjs, which says why it is a span): text only, never in the stylesheet or title
 const tidy = h => h.replace(/<td>([^<]{24,})<\/td>/g, (m, t) => `<td>${t.replace(/ (\S+)$/, '\u00a0$1')}</td>`)
@@ -240,7 +241,7 @@ const tidy = h => h.replace(/<td>([^<]{24,})<\/td>/g, (m, t) => `<td>${t.replace
       // narrower middle column broke "rest- / day working", "ticket- / office" and "(gaps of 5, / 5, 5, 5, 6)"
       .replace(/(?<![\w-])[A-Za-z0-9]+(?:-[A-Za-z]+)+(?![\w-])/g, '<span class="rng">$&</span>').replace(/\(gaps of [^)]*\)/g, '<span class="rng">$&</span>'));
 writeFileSync(htmlOut, longDates(tidy(html)));
-const b = await chromium.launch(); const pg = await b.newPage();
+const b = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM } : {}); const pg = await b.newPage();
 await pg.goto('file://' + htmlOut); await pg.evaluate(() => document.fonts.ready);
 // THE PAGE IS A FIXED HEIGHT, so content that does not fit is HIDDEN, not pushed onto another page — a row added on
 // 5 Oct 2026 silently hid the choice guide's last row and the closing paragraph. Refuse to print a page that overflows.

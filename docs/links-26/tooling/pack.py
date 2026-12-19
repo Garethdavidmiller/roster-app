@@ -9,7 +9,17 @@
 # THE ZIP IS NOT COMMITTED (owner, 3 Nov 2026: "build it on demand"). It was re-committed with every change to the
 # pack, and each copy added ~15 MB to the repository's history for good — sixteen times by then. The repository
 # ignores *.zip; run this script and send the file to whoever needs it. Never `git add -f` it.
-import os, re, zipfile
+#
+# STOPPED SINCE THE VOTE (Balanced V6, 8 Dec 2026; the whole-app check, Dec 2026). The zip was the consultation's download:
+# its read-me says "none is recommended" and asks colleagues what worries them, and it cross-checked five sentences of the
+# New CEA Link page that went on 8 Dec 2026, so it no longer built anyway. A zip built now would hand out a pre-vote read-me
+# as current, so the script stops here and says why. Whether a post-vote zip is wanted, or this script goes with the rest
+# of the pack's tooling, is the owner's decision (../README.md → "Rebuilding the pack").
+import os, re, sys, zipfile
+
+sys.exit('pack: the zip was the consultation\'s download, and its read-me speaks as though the three were still being '
+         'decided. Since the vote (Balanced V6, 8 Dec 2026) it is not built — see docs/links-26/README.md, '
+         '"Rebuilding the pack".')
 
 ROOT = 'docs/links-26'
 TOP = 'links-26-proposals'
