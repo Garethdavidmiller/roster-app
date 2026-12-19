@@ -6,8 +6,8 @@
  *
  * ── TEMPORARY ────────────────────────────────────────────────────────────────
  * This card, its `?` tips, and the two rules it needs — the admin's read and delete of `overtimeWindows`, and the
- * admin's delete of `analytics/origins` (firestore.rules, both marked TEMPORARY) — go TOGETHER in v29.77, once the
- * card has reported nothing left (docs/MAINTENANCE_CALENDAR.md → "Now — press the button once v29.76 is live").
+ * admin's delete of `analytics/origins` (firestore.rules, both marked TEMPORARY) — go TOGETHER in v29.78, once the
+ * card has reported nothing left (docs/MAINTENANCE_CALENDAR.md → "Now — press the button once v29.77 is live").
  * The rules shipped first (v29.75) because the client depends on them: one push would refuse every read for minutes.
  *
  * ── WHAT IT DELETES ──────────────────────────────────────────────────────────

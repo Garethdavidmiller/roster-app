@@ -127,7 +127,7 @@ export function init() {
     initHuddleUpload({ currentUser, afterUpload: () => chips.uploaded('huddle'), askToConfirm: confirmDialog });
     initDocumentUploadCards({ currentUser, afterUpload: kind => chips.uploaded(kind) });
     initDocLinksCard({ auth, askToConfirm: confirmDialog });
-    // TEMPORARY: goes with its rules in v29.77 (operations-retired-data.js).
+    // TEMPORARY: goes with its rules in v29.78 (operations-retired-data.js).
     initRetiredDataCard({ fs: { db, collection, getDocs, getDoc, doc, writeBatch }, askToConfirm: confirmDialog });
     initAlSheetCard();
 

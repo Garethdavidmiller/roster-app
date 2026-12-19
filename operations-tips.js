@@ -104,7 +104,7 @@ export const CARD_TIPS = {
             { icon: '🚨', html: 'Use it if a document link has been shared somewhere it shouldn’t be. Running it again is always safe.' },
         ]}],
     },
-    // TEMPORARY: goes with the Retired data card in v29.77 (operations-retired-data.js).
+    // TEMPORARY: goes with the Retired data card in v29.78 (operations-retired-data.js).
     'retired-data': {
         title: 'Retired data',
         sections: [{ items: [
