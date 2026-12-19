@@ -850,7 +850,8 @@ describe('a figure typed from the payslip keeps the estimate beside it (C6)', ()
         assert.ok(gap > 0, 'premise: the typed figure is below the estimate');
         assert.equal(els.bpLedgerDiff.textContent, `${fmt2(gap)} less`);
         assert.equal(els.bpLedgerHint.textContent,
-            `Your payslip’s back pay is ${fmt2(gap)} less than the estimate. If yours is lower, check you added every back-pay line.`);
+            `Your payslip’s back pay is ${fmt2(gap)} less than the estimate. If yours is lower, check you added every back-pay line.`
+            + ` The estimate counts ${WINDOW.length} payslips with no hours saved at the basic-rate arrears only, so it may be low.`);
         assert.match(els.bpManualHint.textContent, /^Add together every back-pay line on your 28 August 2026 payslip\. It may be split across basic pay, overtime, RDW and London Allowance\.$/);
         assert.equal(els.backPayRows.innerHTML, '', 'compute-mode breakdown rows lingered under a typed figure');
         runCalcBackPay();
@@ -872,6 +873,25 @@ describe('a figure typed from the payslip keeps the estimate beside it (C6)', ()
             assert.equal(els.bpLedgerDiff.textContent, '—');
             assert.equal(els.bpLedgerHint.textContent, 'There’s no estimate to compare it with.');
         } finally { setGrade('cea'); }
+    });
+
+    test('an estimate missing payslips says it may be low — counted at basic-rate arrears, or not read at all', () => {
+        // No hours saved on any window payslip: every one is counted at the basic-rate arrears only.
+        openCard({ mode: 'manual' });
+        els.bpManualAmt.value = '900.00';
+        calcBackPay();
+        assert.match(els.bpLedgerHint.textContent, new RegExp(`The estimate counts ${WINDOW.length} payslips with no hours saved at the basic-rate arrears only, so it may be low\\.$`));
+        // One payslip's hours entered except one; and one damaged, so it cannot be read.
+        for (const p of WINDOW) _ls.set(periodKey(p.num), JSON.stringify({ otH: 1 }));
+        _ls.delete(periodKey(WINDOW[1].num));
+        _ls.set(periodKey(WINDOW[2].num), '{not json');
+        calcBackPay();
+        assert.match(els.bpLedgerHint.textContent, /The estimate counts 1 payslip with no hours saved at the basic-rate arrears only, so it may be low\. The estimate may be too low: 1 saved payslip couldn’t be read\.$/);
+        // Every payslip entered and read: no caution.
+        _ls.set(periodKey(WINDOW[1].num), JSON.stringify({ otH: 1 }));
+        _ls.set(periodKey(WINDOW[2].num), JSON.stringify({ otH: 1 }));
+        calcBackPay();
+        assert.doesNotMatch(els.bpLedgerHint.textContent, /may be low|too low/);
     });
 
     test('nothing typed: no rows', () => {

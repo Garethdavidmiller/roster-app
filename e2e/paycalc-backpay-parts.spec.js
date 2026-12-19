@@ -78,7 +78,7 @@ test('back pay (S3): the four parts on the award payslip — April’s days, the
     await page.locator('#bpBreakdownBtn').click();
     const rows = page.locator('#backPayRows .bp-row');
     await expect(rows).toHaveCount(5);
-    await expect(rows.first().locator('.bp-lbl')).toHaveText(/^10 Apr · P\d+This estimate counts the 4 days from 1 April$/);
+    await expect(rows.first().locator('.bp-lbl')).toHaveText(/^10 Apr · P\d+ · This estimate counts the 4 days from 1 April$/);
     await expect(rows.nth(1).locator('.bp-row-note')).toHaveCount(0);
     const rowSum = (await rows.locator('.bp-val').allTextContents()).reduce((a, t) => a + poundsOf(t), 0);
     expect(Math.round(rowSum * 100)).toBe(Math.round(estimate * 100));
@@ -144,5 +144,12 @@ test('back pay (C11): a payslip with no hours is named on the card, and only the
         .toHaveText('From your payslips · 4 of 5 entered · missing payslips counted at basic-rate arrears · 🔒 rates on record');
     await expect(page.locator('#backPayNotice')).toContainText('No hours are saved for 5 Jun');
     await expect(page.locator('#bpBannerNote')).toHaveText('For the best estimate, fill in your hours on each payslip back to 1 April 2026.');
+
+    // The figure typed from the payslip: the estimate beside it says it is basic-rate only for that payslip, so a
+    // payslip figure above it never reads as payroll's mistake.
+    await page.locator('#bpModeManual').check();
+    await page.locator('#bpManualAmt').fill('650.00');
+    await expect(page.locator('#bpLedgerDiff')).toHaveText(/ more$/);
+    await expect(page.locator('#bpLedgerHint')).toHaveText(/^Your payslip’s back pay is £[\d,.]+ more than the estimate\. The estimate counts 1 payslip with no hours saved at the basic-rate arrears only, so it may be low\.$/);
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });

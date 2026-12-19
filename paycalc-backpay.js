@@ -22,7 +22,7 @@ import {
 } from './paycalc-calc.js';
 import { getPeriods, currentPeriodNum, periodByNum, todaysPeriodNum, payslipPeriodNum, _setSelectPeriod, buildBackPayPeriodSelect, payslipMayBeInHand } from './paycalc-periods.js';
 import { paidInPeriodNum, _awardBackdateDate, accrueAwardWindow, awardWindow } from './paycalc-backpay-accrual.js';
-import { renderBpLedger, bpTaxLineHtml } from './paycalc-backpay-ledger.js';
+import { renderBpLedger, ledgerEstimate, bpTaxLineHtml } from './paycalc-backpay-ledger.js';
 import { awardGrade, getEffectiveContr, getProRateFactor, settledRate } from './paycalc-settings.js';
 import { lsGet, lsGetChecked } from './ls.js';
 import { paySet, payDel } from './paycalc-store.js';
@@ -64,7 +64,7 @@ function _rowHtml(r) {
   const note = r.days != null
     ? `<span class="bp-row-note">This estimate counts the ${r.days} day${r.days === 1 ? '' : 's'} from 1 April</span>` : '';
   return `<div class="bp-row" data-row="bp-row-${formatISO(r.p.payday)}">
-          <span class="bp-lbl">${fdShort(r.p.payday)} · P${payslipPeriodNum(r.p)}${note}</span>
+          <span class="bp-lbl">${fdShort(r.p.payday)} · P${payslipPeriodNum(r.p)}${note ? `<span class="visually-hidden"> · </span>${note}` : ''}</span>
           <span class="bp-val">${fmt(r.amount)}</span>
         </div>`;
 }
@@ -719,8 +719,7 @@ export function calcBackPay() {
     if (labelEl) labelEl.textContent = `💷 Lump sum · Paid ${fdShort(paidIn.payday)}`;
     totalBasEl.textContent = `From your ${fdLong(paidIn.payday)} payslip`;
     if (periodWrap) periodWrap.style.display = _periodDisplay;
-    renderBpLedger({ estimate: est && est.total > 0 ? est.total : null, payslip: manualAmt, payday: paidIn.payday,
-      skipped: est?.skipped.length ?? 0 });
+    renderBpLedger({ ...ledgerEstimate(est), payslip: manualAmt, payday: paidIn.payday });
     noticeEl.hidden = false;
     // The tile already names the payslip — the notice carries only the tax fact.
     noticeEl.innerHTML = _lumpTaxLine(paidIn);
