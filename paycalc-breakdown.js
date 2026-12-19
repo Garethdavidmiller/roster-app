@@ -13,7 +13,7 @@
  * new row gets a new key, and that spec's header says how its record is re-made.
  */
 
-import { fmt, fmtRate, decimalToHM, estimated } from './paycalc-format.js';
+import { fmt, fmtRate, decimalToHM, estimated, HOURS_LABELS } from './paycalc-format.js';
 import { readTaxCode } from './paycalc-calc.js';
 
 /** A tax code fit to quote on the page — letters and digits, which every real PAYE code is, and the slash,
@@ -78,6 +78,11 @@ export function fmtHrsMins(h) {
  * about the Income Tax row's figure, not a figure of the take-home, so the same-£ guard (whose record a wording
  * release never edits) neither gains nor loses a key by it — its £ are held by paycalc-ytd-payoff.test.mjs and
  * e2e/paycalc-ytd-payoff.spec.js instead.
+ * THE PAY AFTER THE PENSION IS "Taxable Pay" (owner's call 5, 19 Dec 2026; renamed from the pension-deduction wording):
+ * the RPS contribution is a salary sacrifice taken off first, so Total pay less it — back pay, the premium and any
+ * adjustment included, untouched by a refund — is the payslip's own Taxable Pay, the figure tax, NI and loans are
+ * worked out on. Shown only when a pension is taken: with none it would repeat Total pay. Its key stays
+ * `sum-after-pension`, which the same-£ guard records by.
  * @param {{
  *   _bpThisPeriod:number, _hppForPeriod:number, gross:number, grossWithBp:number,
  *   _bpIsEstimate:boolean, _hppIsEstimate:boolean, pension:number, sacGross:number,
@@ -104,7 +109,7 @@ export function buildSummaryRows(d) {
              <div class="sum-row sum-gross" data-row="sum-total"><span class="lbl">Total pay</span><span class="val">${fmt(grossWithBp)}</span></div>`
           : `<div class="sum-row sum-gross" data-row="sum-total"><span class="lbl">Total pay</span><span class="val">${fmt(gross)}</span></div>`}
         ${pension > 0 ? `<div class="sum-row sum-ded" data-row="sum-pension"><span class="lbl">Pension contribution</span><span class="val">−${fmt(pension)}</span></div>` : ''}
-        ${pension > 0 ? `<div class="sum-row sum-gross" data-row="sum-after-pension"><span class="lbl">Pay after pension deduction</span><span class="val">${fmt(sacGross)}</span></div>` : ''}
+        ${pension > 0 ? `<div class="sum-row sum-gross" data-row="sum-after-pension"><span class="lbl">Taxable Pay</span><span class="val">${fmt(sacGross)}</span></div>` : ''}
         <div class="sum-row sum-ded" data-row="sum-tax"><span class="lbl">Income Tax${usingCumulative && !ytdPayoffLine ? ' <span class="sum-est">adjusted from payslip</span>' : ''}${_refundNote(taxRefund)}${codeNote}</span><span class="val">−${fmt(tax)}</span></div>
         ${ytdPayoffLine ? `<div class="sum-row sum-compare sum-ytd-payoff" id="ytdPayoffLine"><span class="lbl">${ytdPayoffLine}</span></div>` : ''}
         <div class="sum-row sum-ded" data-row="sum-ni"><span class="lbl">National Insurance</span><span class="val">−${fmt(ni)}</span></div>
@@ -302,6 +307,46 @@ export function buildBreakdownRows(d) {
 }
 
 /**
+ * WHAT THIS PAYSLIP WAS GIVEN NOTHING FOR, named for the paper record (evolution plan, Release 10; review 1 note 11d).
+ * The ledger omits a pay line whose hours or amount are zero (buildBreakdownRows, above), which is right on screen and
+ * a gap on paper: a printed estimate kept beside the payslip could not say whether Overtime was left out or never
+ * worked. So one line names every Hours row this payslip OFFERS that holds nothing, by the Hours card's own titles
+ * (HOURS_LABELS and the rows below them), in the card's order. "Left empty", never "Not entered": the same sheet
+ * prints "Not entered yet: 10 Apr, …" for payslips not saved, and one page does not use one phrase for two things. A bank holiday's two rows and Boxing Day are named only where the payslip has
+ * one — a row the page does not show was never left out. NOTHING when "No special-rate hours on this payslip" is ticked:
+ * that is the member's own statement about the payslip, and it prints as itself. Display only: it reads the figures
+ * calculate() already priced and moves no £. Pure.
+ * @param {{ satHrs: number, sHrs: number, bhHrs: number, bhOtHrs: number, oHrs: number, rHrs: number, bHrs: number,
+ *   peer: number, otherAdj: number, hasBh: boolean, hasBox: boolean, noSpecial?: boolean }} d  the entered figures (not
+ *   the capped ones), and whether the no-special-rate-hours tick is ticked
+ * @returns {string[]} the names, in the Hours card's order; empty when every offered row holds a figure
+ */
+export function notEnteredNames({ satHrs, sHrs, bhHrs, bhOtHrs, oHrs, rHrs, bHrs, peer, otherAdj, hasBh, hasBox, noSpecial = false }) {
+    if (noSpecial) return [];
+    /** @type {Array<[string, number, boolean]>} */
+    const rows = [
+        [HOURS_LABELS.sat, satHrs, true], [HOURS_LABELS.sun, sHrs, true],
+        [HOURS_LABELS.bh, bhHrs, hasBh], [HOURS_LABELS.bhOt, bhOtHrs, hasBh],
+        [HOURS_LABELS.ot, oHrs, true], [HOURS_LABELS.rdw, rHrs, true], [HOURS_LABELS.box, bHrs, hasBox],
+        ['Peer Training', peer, true], ['Any other payslip adjustment', otherAdj, true],
+    ];
+    return rows.filter(([, figure, offered]) => offered && !figure).map(([name]) => name);
+}
+
+/**
+ * The ledger's "Left empty: …" row — PRINT ONLY (`.bd-not-entered`, hidden on screen by paycalc-result.css and drawn
+ * on paper by paycalc-fields.css), the last row of #bdRows, so on paper it sits over the Total pay its rows would have
+ * joined. On screen the Hours card shows every box itself. Its key is a note's (`bd-note-*`): it carries words, no £.
+ * @param {string[]} names  notEnteredNames' answer
+ * @returns {string} the row, or '' when nothing offered was left empty
+ */
+export function notEnteredRow(names) {
+    if (!names.length) return '';
+    const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+    return `<div class="bd-row bd-not-entered" data-row="bd-note-not-entered"><span class="b-lbl bd-note-lbl">Left empty: ${list}.</span><span class="b-val"></span></div>`;
+}
+
+/**
  * The quiet line under a ledger whose shown rows do not add to the Total pay shown (D2, the Pay plan of 19 Dec
  * 2026). Each row is rounded to the penny on its own, and Total pay rounds the sum of the UNROUNDED lines
  * (`paycalc-calc.js`), so the rows can differ from it by a penny or two — £3,946.57 of rows under £3,946.56.
@@ -436,8 +481,8 @@ export function buildActualCheck(actual, estimated, used = {}) {
  * THE DIFFERENCE STATES ITSELF AND EXPLAINS NOTHING: a confident wrong cause is worse than an honest gap;
  * causes are discussed only in the net verdict line.
  * LIKE WITH LIKE: the payslip's "Taxable Pay" comes AFTER the pension (paycalc.md → payslip line names), so
- * the estimate's `gross` is "Pay after pension deduction" — against Total pay, a perfect estimate showed the
- * whole pension as a difference.
+ * the estimate's `gross` is the summary's own "Taxable Pay" row — against Total pay, a perfect estimate showed
+ * the whole pension as a difference.
  * @param {{ actual: {gross: number|null, pension: number|null, tax: number|null,
  *   ni: number|null, net: number|null},
  *   estimate: {gross: number, pension: number, tax: number, ni: number, net: number} }} d

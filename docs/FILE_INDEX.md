@@ -1007,6 +1007,8 @@ roster-app/
 │   ├── paycalc-ytd-in-place.spec.js ← last year's Taxable Pay typed in the premium card: the same storage as the Year to Date card (Release 5)
 │   ├── paycalc-lumps-coming.spec.js ← the "Coming up" rows and the cross-links (Release 4)
 │   ├── paycalc-welcome.spec.js ← the welcome names the settings, follows them, and saves what Save settings saves (Release 8)
+│   ├── paycalc-print.spec.js ← the estimate on A4, read back from the PDF: inside the sheet, every £, "Left empty: …", no screen control (Release 10)
+│   ├── paycalc-larger.spec.js ← 1.5× and 2× text at 375, 1366 and 1440: no emoji or £ into its words, no word-a-line column (Release 10)
 │   ├── paycalc-notices.spec.js ← the Pay notices and the Holiday Pay Premium, a joiner's included
 │   ├── paycalc-backup.spec.js ← backup and restore, the share sheet, a browser that will not save
 │   ├── paycalc-pension.spec.js ← the pension opt-out
@@ -1424,7 +1426,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-backpay-state.js` — `BP_FIELDS` · `readBpFields` · `bpFieldWrites` · `resolveAuthoritativeRates` · `blobFitsGrade` · `allRatesOnRecord` · `resolvePaidInPeriod` · `newerSaveAction`
 - `paycalc-backpay.js` — `viewedAwardTaxYear` · `applyBpMode` · `prefillBackPay` · `restoreBpState` · `raiseByPercent` · `bpStoryHtml` · `calcBackPay` · `bpState` · `onBackPayChange` · `runCalcBackPay` · `applyBpRisePct` · `refreshBackPayCard` · `syncBackPayForViewedYear`
 - `paycalc-boot.js` — none
-- `paycalc-breakdown.js` — `taxCodeNotRecognised` · `fmtHrsMins` · `buildSummaryRows` · `buildLoanLines` · `ytdMisfitNote` · `buildBreakdownRows` · `breakdownRoundingNote` · `buildActualCheck` · `buildActualComparison` · `buildProvChips` · `buildBreakBar`
+- `paycalc-breakdown.js` — `taxCodeNotRecognised` · `fmtHrsMins` · `buildSummaryRows` · `buildLoanLines` · `ytdMisfitNote` · `buildBreakdownRows` · `notEnteredNames` · `notEnteredRow` · `breakdownRoundingNote` · `buildActualCheck` · `buildActualComparison` · `buildProvChips` · `buildBreakBar`
 - `paycalc-calc.js` — `P_YR` · `RATE_125` · `RATE_150` · `RATE_300` · `TAX_YEARS` · `TAX_BY_YEAR` · `NI_BY_YEAR` · `SL_BY_YEAR` · `SCOTTISH_TAX_BY_YEAR` · `PENSION_STEPS` · `AWARD_RATES` · `GRADES` · `awardRatesFor` · `awardFromForYear` · `isPreAwardPeriod` · `getRateForPeriod` · `HPP_FRACTION` · `HPP_PERCENT` · `takeHomePay` · `calcBandedTax` · `ANCHOR_PNUM` · `offsetOf` · `pNumAt` · `firstPNumOf` · `lastPNumOf` · `getTaxYearForOffset` · `taxYearForPeriod` · `periodInTaxYear` · `getThresholds` · `getLondonAllowanceForPeriod` · `getPensionForPeriod` · `calcProRateFactor` · `proRateDays` · `capHours` · `computeGross` · `payslipGross` · `readTaxCode` · `YTD_FIT_TOLERANCE` · `computeTax` · `computeNI` · `computeSL` · `pricePayslip` · `takeHomeInputs`
 - `paycalc-calculate.js` — `createCalculate`
 - `paycalc-calendar-figures.js` — `UNSAVED_CLASS` · `unsavedCalendarFigures` · `unsavedCalendarCats` · `markUnsavedCalendarFigures` · `fillReceiptWords`

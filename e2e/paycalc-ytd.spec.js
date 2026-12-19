@@ -161,8 +161,9 @@ test('paycalc: the payslip comparison renders per typed line and survives a relo
 // ── LIKE WITH LIKE (whole-app check, 10 Nov 2026) ──────────────────────────────────────────────
 // The payslip's pay figure is its Taxable Pay, AFTER the pension, and the comparison set it against
 // the estimate's Total pay, BEFORE it — so a perfect estimate showed the whole pension as a gap. The
-// figure typed here is the estimate's own "Pay after pension deduction", read off the summary, so the
-// row must read as a match.
+// figure typed here is the estimate's own "Taxable Pay" row, read off the summary, so the row must read as
+// a match. The two are the SAME figure and carry the SAME name (owner's call 5, 19 Dec 2026): the summary row
+// reads "Taxable Pay", never the old "Pay after pension deduction".
 test('paycalc: the comparison sets the payslip\'s Taxable Pay against the pay after the pension', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await seedSession(page);
@@ -172,7 +173,10 @@ test('paycalc: the comparison sets the payslip\'s Taxable Pay against the pay af
     await page.locator('#periodSelect').selectOption({ index: 1 });
     await expect(page.locator('#checkActualWrap')).toBeVisible();
 
-    const afterPension = page.locator('#summary .sum-row', { hasText: 'Pay after pension deduction' }).locator('.val');
+    const afterPensionRow = page.locator('#summary .sum-row[data-row="sum-after-pension"]');
+    await expect(afterPensionRow.locator('.lbl')).toHaveText('Taxable Pay');
+    await expect(page.locator('#summary')).not.toContainText(/after pension deduction/i);
+    const afterPension = afterPensionRow.locator('.val');
     await expect(afterPension).toBeVisible();
     const figure = (await afterPension.textContent() ?? '').replace(/[£,]/g, '').trim();
     expect(Number(figure)).toBeGreaterThan(0);

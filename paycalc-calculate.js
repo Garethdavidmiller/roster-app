@@ -47,7 +47,7 @@ import { fdShort, fmt } from './paycalc-format.js';
 import { renderYearCard } from './paycalc-year-card.js';
 import { hhmmDec, paintTaxCodeWarning } from './paycalc-inputs.js';
 import { readOtherAdj, syncNoSpecialTick } from './paycalc-form-data.js';
-import { buildSummaryRows, buildLoanLines, buildBreakdownRows, buildProvChips, buildBreakBar } from './paycalc-breakdown.js';
+import { buildSummaryRows, buildLoanLines, buildBreakdownRows, buildProvChips, buildBreakBar, notEnteredNames, notEnteredRow } from './paycalc-breakdown.js';
 import { renderResultHeadline, renderYtdLine, renderUnpricedPayslip, renderActualCheck } from './paycalc-result-headline.js';
 import { backPayBannerCopy, hppBannerCopy, paintBanner, paintComing } from './paycalc-money-banner.js';
 import { lumpsComing, comingRowsHtml, ytdNudgeLump } from './paycalc-lumps-coming.js';
@@ -287,6 +287,8 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
       ytdPayoffLine: ytdPayoff({ usingCumulative, refund: taxRefund, payLimited: taxPayLimited, tax, taxStandalone }),
     });
 
+    // The ledger, and under it — on paper only — the rows this payslip offers that hold nothing (Release 10): the ledger
+    // omits them, and a printed estimate must still say what was left out. It moves no £ (paycalc-breakdown.js).
     const bd = buildBreakdownRows({
       nonBhNorm, rate, gBasicNorm, satCapped, r125, gBasicSat, bhCapped, gBankHol,
       bhOtHrs, gBhOt, oHrs, gOvertime, rHrs, gRdw, sHrs, r150, gSunday, bHrs, r300, gBoxing,
@@ -295,7 +297,9 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
       paidOffDay: _slPaidOffP ? fdShort(_slPaidOffP.payday) : '',
       ytdFrom: _srcP ? fdShort(_srcP.payday) : '',
       gross, grossWithBp,   // the Total pay the summary shows, for the ledger's penny note
-    });
+    }) + notEnteredRow(notEnteredNames({ satHrs, sHrs, bhHrs, bhOtHrs, oHrs, rHrs, bHrs, peer, otherAdj,
+      hasBh: hasBankHoliday(_curP), hasBox: hasBoxingDay(_curP),
+      noSpecial: /** @type {HTMLInputElement} */ (document.getElementById('noSpecialCheck')).checked }));
     if (bd !== _lastBdBodyHtml) {
       // #bdRows, not #bdBody: the pension and absence notes are static siblings in the panel and
       // must survive the rebuild.

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { sheetFiles } from '../scripts/app-pages.mjs';
 import { fmtHrsMins, buildSummaryRows, buildLoanLines, buildBreakdownRows, buildActualCheck, buildProvChips, buildActualComparison,
-    buildBreakBar, taxCodeNotRecognised, ytdMisfitNote, breakdownRoundingNote } from '../paycalc-breakdown.js';
+    buildBreakBar, taxCodeNotRecognised, ytdMisfitNote, breakdownRoundingNote, notEnteredNames, notEnteredRow } from '../paycalc-breakdown.js';
 import { getThresholds, computeGross, RATE_125, RATE_150, RATE_300 } from '../paycalc-calc.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -65,8 +65,9 @@ test('buildSummaryRows: plain period → Total pay, tax, NI, take-home; no Regul
     assert.deepEqual(netRow(html), { label: 'Estimated take-home pay', val: '£1,550.00' });
     assert.ok(!html.includes('Regular pay'), 'no Regular pay row without bp/hpp');
     assert.ok(!html.includes('Pension contribution'), 'no pension row when pension = 0');
-    // …and no "Pay after pension deduction" either: with nothing taken it would repeat Total pay (pay audit G5).
-    assert.ok(!html.includes('Pay after pension deduction'), 'no pay-after-pension row when pension = 0');
+    // …and no "Taxable Pay" row either: with nothing taken it would repeat Total pay (pay audit G5).
+    assert.ok(!html.includes('data-row="sum-after-pension"'), 'no pay-after-pension row when pension = 0');
+    assert.ok(!html.includes('Taxable Pay'), 'no Taxable Pay row when pension = 0');
 });
 
 test('buildSummaryRows: an over-collected year says a refund may be due — never a bare £0 tax', () => {
@@ -90,7 +91,29 @@ test('buildSummaryRows: an over-collected year says a refund may be due — neve
 test('buildSummaryRows: pension present adds the deduction + pay-after-pension rows', () => {
     const html = buildSummaryRows({ ...SUM_BASE, pension: 147.36, sacGross: 1852.64 });
     assert.ok(html.includes('Pension contribution</span><span class="val">−£147.36</span>'));
-    assert.ok(html.includes('Pay after pension deduction</span><span class="val">£1,852.64</span>'));
+    assert.ok(html.includes('data-row="sum-after-pension"><span class="lbl">Taxable Pay</span><span class="val">£1,852.64</span>'));
+});
+
+// Owner's call 5 (19 Dec 2026): the pay after the pension is the payslip's own TAXABLE PAY — the same figure the
+// payslip and the Year to Date card call by that name — so the result card says so. The row KEY stays
+// `sum-after-pension` (the same-£ guard records rows by key, not words). The old name must not come back on the
+// result card, the guide or any of the page's served files a member reads.
+test('the pay after the pension is called "Taxable Pay" — the old "Pay after pension deduction" never returns', () => {
+    for (const sum of [{ pension: 147.36, sacGross: 1852.64 },
+        { pension: 151.86, sacGross: 3657.01, _bpThisPeriod: 500, _hppForPeriod: 120, grossWithBp: 4428.87 },
+        { pension: 151.86, sacGross: 3657.01, usingCumulative: true, tax: 0, taxRefund: 42.5 }]) {
+        const html = buildSummaryRows({ ...SUM_BASE, ...sum });
+        assert.match(html, /data-row="sum-after-pension"><span class="lbl">Taxable Pay<\/span>/);
+        assert.doesNotMatch(html, /after pension deduction/i);
+    }
+    for (const file of ['paycalc.html', 'paycalc-guide.html', 'paycalc-breakdown.js', 'paycalc-help.js',
+        'paycalc-result-headline.js', 'guide-index.js']) {
+        const text = readFileSync(new URL(file, REPO_ROOT_URL), 'utf8');
+        assert.doesNotMatch(text, /after pension deduction/i, `${file} still says "after pension deduction"`);
+    }
+    assert.match(readFileSync(new URL('paycalc-guide.html', REPO_ROOT_URL), 'utf8'),
+        /<tr><td><strong>Taxable Pay<\/strong><\/td><td>Your pay after the pension contribution/,
+        'the guide\'s "Understanding the result" table names the row as the card does');
 });
 
 test('buildSummaryRows: back pay + HPP → Regular pay + both extra rows + grossWithBp Total + take-home suffix', () => {
@@ -799,5 +822,55 @@ describe('the ledger says why its rows can differ from Total pay by a penny', ()
         assert.equal(breakdownRoundingNote([3008.6, 286.1, 500], { gross: 3294.7, grossWithBp: 3794.7, bp: 500, hpp: 0 }), '');
         assert.notEqual(breakdownRoundingNote([3008.6, 286.1, 500], { gross: 3294.7, grossWithBp: 3794.7, bp: 0, hpp: 0 }), '',
             'premise: against Regular pay alone, the same rows would not add up');
+    });
+});
+
+// ── "LEFT EMPTY: …" — THE PAPER'S RECORD OF THE ROWS LEFT EMPTY (evolution plan, Release 10; review 1, 11d) ──
+// The ledger omits a £0 line; on paper that hides whether a row was left out or never worked, so one print-only line
+// names them. Which rows, in which order and when, is this pure function's; that calculate() builds it and paper shows
+// it is e2e/paycalc-print.spec.js's.
+describe('notEnteredNames / notEnteredRow', () => {
+    const NONE = { satHrs: 0, sHrs: 0, bhHrs: 0, bhOtHrs: 0, oHrs: 0, rHrs: 0, bHrs: 0, peer: 0, otherAdj: 0, hasBh: false, hasBox: false };
+
+    test('names every offered row that holds nothing, by the Hours card\'s titles, in its order', () => {
+        assert.deepEqual(notEnteredNames(NONE), ['Rostered Saturday', 'Sunday Working', 'Overtime', 'Rest Day Working',
+            'Peer Training', 'Any other payslip adjustment']);
+        assert.deepEqual(notEnteredNames({ ...NONE, satHrs: 8, oHrs: 2.5, otherAdj: -12.5 }),
+            ['Sunday Working', 'Rest Day Working', 'Peer Training'], 'a deduction is a figure entered');
+    });
+
+    test('a bank holiday\'s two rows and Boxing Day are named only on a payslip that offers them', () => {
+        assert.deepEqual(notEnteredNames({ ...NONE, hasBh: true, hasBox: true }).slice(2, 4), ['Bank Holiday Rostered', 'Bank Holiday Overtime']);
+        assert.ok(notEnteredNames({ ...NONE, hasBox: true }).includes('Boxing Day Working'));
+        assert.ok(!notEnteredNames(NONE).some(n => /Bank Holiday|Boxing/.test(n)), 'a row the page does not show was never left out');
+    });
+
+    test('"No special-rate hours on this payslip" ticked: no line — the tick is the member\'s own statement, printed as itself', () => {
+        assert.deepEqual(notEnteredNames({ ...NONE, noSpecial: true }), []);
+        assert.deepEqual(notEnteredNames({ ...NONE, hasBh: true, hasBox: true, noSpecial: true }), []);
+    });
+
+    test('never "Not entered": the same sheet prints "Not entered yet: …" for payslips not saved', () => {
+        assert.doesNotMatch(notEnteredRow(['Overtime']), /Not entered/);
+    });
+
+    test('every row filled: no line at all', () => {
+        assert.deepEqual(notEnteredNames({ satHrs: 1, sHrs: 1, bhHrs: 1, bhOtHrs: 1, oHrs: 1, rHrs: 1, bHrs: 1, peer: 1, otherAdj: 1, hasBh: true, hasBox: true }), []);
+        assert.equal(notEnteredRow([]), '');
+    });
+
+    test('the row: a note\'s key (no £, so the same-£ guard skips it), print-only class, "A, B and C." wording', () => {
+        const row = notEnteredRow(['Overtime', 'Peer Training', 'Any other payslip adjustment']);
+        assert.match(row, /class="bd-row bd-not-entered" data-row="bd-note-not-entered"/);
+        assert.match(row, />Left empty: Overtime, Peer Training and Any other payslip adjustment\.</);
+        assert.doesNotMatch(row, /£/);
+        assert.match(notEnteredRow(['Peer Training']), />Left empty: Peer Training\.</);
+    });
+
+    test('the screen never draws it; paper does', () => {
+        const result = readFileSync(new URL('paycalc-result.css', REPO_ROOT_URL), 'utf8');
+        assert.match(result, /@media screen \{\s*\.bd-row\.bd-not-entered \{ display: none; \}/);
+        const paper = readFileSync(new URL('paycalc-fields.css', REPO_ROOT_URL), 'utf8');
+        assert.match(paper, /body\.satinpay #bdRows \.bd-row\.bd-not-entered \{ display: block !important;/);
     });
 });

@@ -6,7 +6,7 @@
  * Moved here when paycalc.spec.js was split by feature (25 Nov 2026), each declaration unchanged but
  * for its `export`. A helper only one spec uses stays in that spec, beside the tests it serves.
  */
-import { expect } from './fixtures.js';
+import { expect, withInventedMember } from './fixtures.js';
 import { seedSession } from './helpers.js';
 import { teamMembers } from '../roster-data.js';
 import { memberSlug } from '../paycalc-migrations.js';
@@ -65,4 +65,40 @@ export async function openReturning(page, size = { width: 1366, height: 768 }) {
     await page.addInitScript(() => { localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     await page.goto('/paycalc.html');
     await payPageReady(page);
+}
+
+/** A saved payslip in the page's own schema: some premium hours, the rest typed as zeros.
+ *  @param {Record<string, unknown>} [o] fields to change */
+export const savedHours = (o = {}) => JSON.stringify({ satH: 8, satM: 0, sunH: 0, sunM: 0, bhH: 0, bhM: 0, bhOtH: 0, bhOtM: 0,
+    otH: 2, otM: 30, rdwH: 8, rdwM: 0, boxH: 0, boxM: 0, peer: 0, slSkip: false, otherAdj: 0, noSpecialHours: false, actualNet: null, ...o });
+/** Saved payslips `from`..`to` (2025/26 is p37–p49, 2026/27 p50–p62), each `savedHours(o)`.
+ *  @param {number} from @param {number} to @param {Record<string, unknown>} [o] */
+export const savedPayslips = (from, to, o) => Object.fromEntries(Array.from({ length: to - from + 1 }, (_, i) => [`p${from + i}`, savedHours(o)]));
+
+/**
+ * An INVENTED main-line CEA at a fixed clock, their storage seeded ONCE (later loads keep what the page wrote), no
+ * recorded shift change reaching the calendar's suggestions, and `payday`'s payslip open and priced. `setup` marks the
+ * settings confirmed (no welcome); without it the first-visit welcome shows. Answers the member's key prefix.
+ * @param {import('@playwright/test').Page} page
+ * @param {{ name: string, clock: string, payday: string, size: { width: number, height: number },
+ *   setup?: boolean, seed?: Record<string, string> }} o
+ */
+export async function openInvented(page, { name, clock, payday, size, setup = true, seed = {} }) {
+    const member = await withInventedMember(page, { name, currentWeek: 1, rosterType: 'main', role: 'CEA' });
+    const pc = `myb_pc_${memberSlug(member)}_`;
+    await page.clock.setFixedTime(new Date(clock));
+    await page.setViewportSize(size);
+    await seedSession(page, member);
+    await page.addInitScript(PT_QUIET);
+    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), docs: [] }; });
+    const base = setup ? { setup: '1', setup_2025_26: '1', setup_2026_27: '1', code: '1257L' } : { code: '1257L' };
+    const all = Object.fromEntries(Object.entries({ ...base, ...seed }).map(([k, v]) => [`${pc}${k}`, v]));
+    await page.addInitScript((s) => {
+        if (sessionStorage.getItem('__invented_seeded')) return;
+        sessionStorage.setItem('__invented_seeded', '1');
+        for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
+    }, all);
+    await page.goto(`/paycalc.html?payday=${payday}`);
+    await payPageReady(page);
+    return pc;
 }

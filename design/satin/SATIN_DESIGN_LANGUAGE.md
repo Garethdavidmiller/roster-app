@@ -1007,6 +1007,14 @@ highly designed cohesive version of satin. Remember some colour."**
 | The payslip's dates | short months — "● Paid 18 Dec 2026", "Hours worked 15 Nov – 12 Dec 2026" — as every heading between arrows ("7–13 Feb"); each on one line at 352px, where in full they took two (owner, 9 Dec 2026); the list keeps them whole |
 | **Cohesion with the other card pages** (9 Dec 2026, owner: "a deep comparison to the rest of the satin pages") | measured: every text, box and control style on Pay against Admin, Settings, Trains, New CEA Link and the Calendar, and each SHARED role brought to the one the others wear — the hours' boxes the app's field; every quiet act §6.1's (the 7% navy tint, 14px / 600, as the pop-ups' "Not now", the sign-in's and Trains'; New CEA Link's "back" was 15 and came to 14 too); the navy act 600, as Admin's Save and Settings'; the tax years' choices 44px, as Trains' and New CEA Link's; a group's label Settings' 13px / 600; column heads untracked, as Admin's; every datum pill 7px either side; nothing under 11px and no weight but 400, 600, 700 (the share's percentages rendered at 900). What stays Pay's own is what only Pay has: the take-home, the breakdown, the share bar, the stepper. |
 
+**At 1.5× and 2× text, and under High Contrast** (Release 10 of the Pay plan, 19 Dec 2026; `e2e/paycalc-larger.spec.js`,
+`e2e/forced-colors.spec.js` → "Pay's states keep their edges"): an emoji in a fixed box grows the box with it (`max(28px,
+1.75em)` for a card head's tile, a `min-width` for a row's icon), a £ before a figure leaves room in `em`, a figure ("≈
+£1,176.52") never breaks, and a column that would leave a word a line gives way — the welcome's list stacks by a container
+query in `em`, a premium source's figure drops under its words. Under a forced-colours theme every tile and chip Satin draws
+as a tint in an inset shadow takes a 1px `CanvasText` edge, and the three kinds of hours box keep three edges: typed solid,
+the calendar's and kept double, the calendar's not saved dashed.
+
 Measured at 375 and 320px and ×1.3: nothing breaks (today cuts three things at 320 × 1.3); every control reaches 44px but
 two links inside a sentence; axe finds nothing (today: one target-size); the page 54px shorter, less its head.
 
@@ -1216,7 +1224,7 @@ since v29.19, New CEA Link's `newlink.css` since v29.20, Trains' `trains.css` si
 | A kind of day | its tile (14% tint, 58% edge, its ink) AND its written name, so greyscale keeps the meaning; Rest paper, outlined; today the 2.5pt gold ring |
 | The month | the whole A4 sheet: 34mm days (six weeks and the key fit), the times 13pt, start over finish; the member the title, the month heading the grid |
 | Team week | one landscape sheet, rows 6mm; today's column a gold head and gold rules |
-| The pay estimate | a ledger: the take-home in Pay's green tile at 28pt; then every earnings line, Total pay under a navy rule, the deductions (minus signs, error ink), the take-home under a double rule; settings a record; the hours one row each, never split across sheets. Its fullest case printed four sheets and is two |
+| The pay estimate | a ledger: the take-home in Pay's green tile at 28pt; then every earnings line, Total pay under a navy rule, the deductions (minus signs, error ink), the take-home under a double rule; under the earnings, one quiet "Left empty: …" line naming the Hours rows the payslip offered that hold nothing (print only — the ledger omits a £0 line, and the sheet kept beside the payslip must say what was left out); settings a record; the hours one row each, never split across sheets. Its fullest case printed four sheets and is two; `e2e/paycalc-print.spec.js` reads the A4 PDF back (inside the printable area, every £, no screen control) |
 | Trains · New CEA Link | sections under a hairline; Trains prints the changes on screen and no unasked Find box; a heading never ends a sheet |
 | The guides | colour only — their sheets are measured to the pixel (the Staff Guide's two): the banner navy words on white over a navy rule, navy heading marks (gold is "now"), table heads navy words over a navy rule with no fill, a tip the navy information box |
 | The Links Selector | the totals in the key's recipe (a figure in its kind's ink, no pill); the year view's names over a navy rule and its days as tiles; the comparison's week heads navy words over a navy rule, its totals figures in their ink. The masthead names the view ("Every proposal side by side", the year) and the context line the rest |

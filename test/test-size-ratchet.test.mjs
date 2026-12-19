@@ -36,7 +36,7 @@ import { TEST_SUITES, suiteFiles, suiteLines, suiteCapFor } from '../scripts/rat
 /** Each suite's cap, in lines (`countLines`, summed over `suiteFiles`). Lowered by `npm run ratchets:update`. */
 const CAPS = {
     'test/': 181_000,   // 19 Dec 2026: set at 179,934 measured
-    'e2e/':   74_000,   // 19 Dec 2026: set at 72,905 measured
+    'e2e/':   76_000,   // 19 Dec 2026: set at 72,905 measured; RAISED 74,000 -> 76,000 (the rule's figure at 74,098) for the Pay Calculator's A4 print check and its 1.5x/2x text check (evolution Release 10), which guard what nothing guarded before
 };
 
 describe('the test suites may not quietly grow', () => {

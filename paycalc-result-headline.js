@@ -211,7 +211,7 @@ export function renderUnpricedPayslip(line) {
  * (buildActualCheck) — the pension only until the typed pension line proves it right to the penny (owner's call 3,
  * paycalc-check-evidence.js) — and the other lines are compared with the SAME figures the summary rows show
  * (buildActualComparison), never guessing a cause; the payslip's pay figure is its Taxable Pay, after the pension, so
- * it is set against "Pay after pension deduction".
+ * it is set against the summary's own "Taxable Pay" row.
  * THE VERDICT IS REPAINTED ON EVERY RUN AND IS NOT A LIVE REGION: every calculate() — a keystroke in any box, a
  * reload, another payslip — writes it, so it can never show a stale figure, and as a live region it re-announced on
  * every one of them. It is spoken from `#actualVerdictSpoken` on the check's own `change` (`wireActualCheckSpeech`).
