@@ -8,8 +8,9 @@
  * payroll figure from being written beside one.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
-import { collectFatalErrors, seedSession, seedMember, clickInView, isTouchProject } from './helpers.js';
-import { PAY_2026_27_DAY, openReturning } from './paycalc-helpers.js';
+import { collectFatalErrors, seedSession, seedMember, clickInView, isTouchProject, scaleText } from './helpers.js';
+import { PAY_2026_27_DAY, openReturning, PT_QUIET, payPageReady } from './paycalc-helpers.js';
+import { memberSlug } from '../paycalc-migrations.js';
 
 // ── THE GOLD HIGHLIGHT MEANS "FROM YOUR CALENDAR", AND NOTHING ELSE (whole-app review, Oct 2026) ──
 // The roster snapshot stores 0/0 for every category the calendar had nothing for, and a BLANK
@@ -744,7 +745,10 @@ test('paycalc: no word in a calendar row runs under its → or ✓, at any phone
             expect(await clashes(), `${state} rows at ${width}px`).toEqual([]);
         }
     };
-    // Empty boxes first: a row with nothing typed is the plain row with the →, and the page may have shown it filled.
+    // As the page opens: the calendar's figures shown and not saved, "Suggested, not saved" on every row.
+    await expect(page.locator('.roster-row--unsaved').first(), 'the premise: the page opens on suggestions').toBeVisible();
+    await sweep('suggested (→)');
+    // Empty boxes next: a row with nothing typed is the plain row with the →, and the page may have shown it filled.
     for (const cat of await page.locator('.roster-row').evaluateAll(els => els.map(e => e.getAttribute('data-cat')))) {
         await page.locator(`#${cat}H`).fill('');
         await page.locator(`#${cat}M`).fill('');
@@ -757,48 +761,141 @@ test('paycalc: no word in a calendar row runs under its → or ✓, at any phone
     }
     await expect(page.locator('.roster-row--matched')).toHaveCount(await page.locator('.roster-row').count());
     await sweep('matched (✓)');
+    // Every row differing: the longest hours the row shows ("16h 30m entered") beside its →.
+    for (const cat of await page.locator('.roster-row').evaluateAll(els => els.map(e => e.getAttribute('data-cat')))) {
+        await page.locator(`#${cat}H`).fill('16');
+        await page.locator(`#${cat}M`).fill('30');
+    }
+    await expect(page.locator('.roster-row:not(.roster-row--differs)'), 'the premise: every row differs').toHaveCount(0);
+    await sweep('differing (→)');
+    // At 2× text (polish pass 2's review): the → grows with the words, so a reserve that did not ran "16h 30m entered"
+    // under it on a 320–375px phone. Scaled after the rows are drawn (a redraw would bring back 1× words), and the
+    // suggested rows again from a fresh load, scaled the same way.
+    await scaleText(page, 2);
+    await sweep('differing at 2× (→)');
+    for (const cat of await page.locator('.roster-row').evaluateAll(els => els.map(e => e.getAttribute('data-cat')))) {
+        await page.locator(`#${cat}H`).fill('');
+        await page.locator(`#${cat}M`).fill('');
+    }
+    await page.reload();
+    await expect(page.locator('.roster-row--unsaved').first(), 'the premise: suggestions again').toBeVisible({ timeout: 10000 });
+    await scaleText(page, 2);
+    await sweep('suggested at 2× (→)');
 });
+
+/**
+ * The 15 Jan 2027 payslip for an INVENTED CEA on main week 8 — the owner's own rows: Rostered Saturday 8h 30m · 1 day,
+ * Sunday Working 17h 25m · 2 days, Bank Holiday Rostered 17h · 2 days, with Boxing Day on the payslip. The figures are
+ * shown and not saved, as the page opens.
+ * @param {import('@playwright/test').Page} page @param {number} width
+ */
+async function openJanuary(page, width) {
+    const member = await withInventedMember(page, { name: 'A. Example', currentWeek: 8, rosterType: 'main', role: 'CEA' });
+    const pc = `myb_pc_${memberSlug(member)}_`;
+    await page.setViewportSize({ width, height: 900 });
+    await page.clock.setFixedTime(new Date('2027-01-20T09:00:00Z'));
+    await seedSession(page, member);
+    await page.addInitScript(PT_QUIET);
+    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), docs: [] }; });
+    await page.addInitScript((/** @type {string} */ p) => {
+        if (sessionStorage.getItem('__seeded')) return;
+        sessionStorage.setItem('__seeded', '1');
+        for (const k of ['setup', 'setup_2025_26', 'setup_2026_27']) localStorage.setItem(p + k, '1');
+        localStorage.setItem(p + 'code', '1257L');
+    }, pc);
+    await page.goto('/paycalc.html?payday=2027-01-15');
+    await payPageReady(page);
+    await expect(page.locator('.roster-row[data-cat="bh"]')).toBeVisible({ timeout: 10000 });
+}
 
 // The owner's screenshot of the 15 Jan 2027 payslip (polish pass 2, 19 Dec 2026): "Bank Holiday Rostered 17h" broke its
 // "2 days" onto a line of its own, and the day counts stood at three places down the card. The rows are one table now
-// (paycalc-panels.css, a subgrid each): every name, every hours figure and every day count starts at one place, a count
-// is never broken, and where the box is wide the row is one line. Measured unfilled and filled, on a phone and a computer.
-test('paycalc: the calendar rows are one table — names, hours and day counts each start at one place', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 800 });
-    await page.clock.setFixedTime(new Date('2026-09-02T09:00:00Z'));
-    await seedSession(page);
-    await seedMember(page);
-    await page.addInitScript(() => {
-        localStorage.setItem('myb_pc_ns_migrated', '1');
-        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
-        w.__E2E.docs = [{ id: 'b1', memberName: 'G. Miller', date: '2026-08-31', type: 'rdw', value: '06:00-14:30', source: 'manual' }];
-    });
-    await page.goto('/paycalc.html?payday=2026-09-18');
-    await expect(page.locator('.roster-row[data-cat="bhOt"]')).toBeVisible({ timeout: 10000 });
-    expect(await page.locator('.roster-row').count(), 'premise: rows to line up').toBeGreaterThan(1);
-    const read = () => page.locator('.roster-row').evaluateAll(els => {
-        const left = (/** @type {Element} */ e) => Math.round(e.getBoundingClientRect().left * 2) / 2;
+// (paycalc-panels.css, a subgrid each): every name, every hours figure, every day count and every "Suggested, not
+// saved" starts at one place, a count is never broken, and the BOX's width in em — not the screen's — picks the shape:
+// from 32em one line, under 22em the count on a line of its own. Read as the page opens (suggested), filled, with one
+// row differing, and mixed (a plain row among tiles), at five widths from 320 to 1366.
+test('paycalc: the calendar rows are one table — names, hours, day counts and their tag each start at one place', async ({ page }) => {
+    await openJanuary(page, 375);
+    const read = () => page.evaluate(() => {
+        const card = /** @type {HTMLElement} */ (document.getElementById('rosterHintBar'));
+        const cs = getComputedStyle(card);
+        const em = (card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) / parseFloat(cs.fontSize);
+        const box = (/** @type {Element|null} */ e) => e?.getBoundingClientRect();
+        const lefts = (/** @type {string} */ sel) => new Set([...document.querySelectorAll(sel)].map(e => Math.round(/** @type {DOMRect} */ (box(e)).left * 2) / 2)).size;
         const lines = (/** @type {Element} */ e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size; };
-        const rows = els.map(row => {
-            const label = /** @type {Element} */ (row.querySelector('.roster-row-label'));
-            const total = /** @type {Element} */ (row.querySelector('.roster-row-total'));
-            const count = /** @type {Element} */ (row.querySelector('.roster-row-meta > :first-child'));
-            return { label: left(label), total: left(total), count: left(count), countLines: lines(count),
-                oneLine: Math.abs(label.getBoundingClientRect().top - total.getBoundingClientRect().top) < 4 };
+        const rows = [...document.querySelectorAll('.roster-row')].map(row => {
+            const label = /** @type {DOMRect} */ (box(row.querySelector('.roster-row-label')));
+            const total = /** @type {DOMRect} */ (box(row.querySelector('.roster-row-total')));
+            const countEl = /** @type {Element} */ (row.querySelector('.roster-row-meta > :first-child'));
+            const count = /** @type {DOMRect} */ (box(countEl));
+            return { countLines: lines(countEl), oneLine: Math.abs(label.top - total.top) < 4 && Math.abs(label.top - count.top) < 6,
+                totalUnder: total.top >= label.bottom - 1, countOwnLine: count.top >= total.bottom - 1 };
         });
-        return { labels: new Set(rows.map(r => r.label)).size, totals: new Set(rows.map(r => r.total)).size,
-            counts: new Set(rows.map(r => r.count)).size, broken: rows.filter(r => r.countLines > 1).length,
-            oneLine: rows.every(r => r.oneLine) };
+        return { em, labels: lefts('.roster-row-label'), totals: lefts('.roster-row-total'), counts: lefts('.roster-row-meta > :first-child'),
+            tags: lefts('.roster-row-meta > .roster-row-unsaved'), tagCount: document.querySelectorAll('.roster-row-unsaved').length,
+            plain: document.querySelectorAll('.roster-row:not(.roster-row--matched, .roster-row--differs, .roster-row--unsaved)').length,
+            broken: rows.filter(r => r.countLines > 1).length, oneLine: rows.map(r => r.oneLine),
+            totalUnder: rows.map(r => r.totalUnder), countOwnLine: rows.map(r => r.countOwnLine) };
     });
-    for (const [state, fill] of [['unfilled', false], ['filled', true]]) {
-        if (fill) for (const cat of await page.locator('.roster-row').evaluateAll(els => els.map(e => e.getAttribute('data-cat'))))
-            await page.locator(`.roster-row[data-cat="${cat}"]`).click();
-        for (const width of [375, 1366]) {
-            await page.setViewportSize({ width, height: 800 });
+    const check = async (/** @type {string} */ state) => {
+        for (const width of [320, 360, 375, 768, 1366]) {
+            await page.setViewportSize({ width, height: 900 });
             const m = await read();
-            expect({ labels: m.labels, totals: m.totals, counts: m.counts, broken: m.broken }, `${state} rows at ${width}px`)
+            const at = `${state} rows at ${width}px (the box ${m.em.toFixed(1)}em)`;
+            expect({ labels: m.labels, totals: m.totals, counts: m.counts, broken: m.broken }, at)
                 .toEqual({ labels: 1, totals: 1, counts: 1, broken: 0 });
-            expect(m.oneLine, `${state} rows at ${width}px: one line only where the box is wide`).toBe(width > 1000);
+            if (m.tagCount) expect(m.tags, `${at}: every "Suggested, not saved" starts at one place`).toBe(1);
+            const wide = m.em >= 32, narrow = m.em <= 22;
+            expect(m.oneLine, `${at}: one line only where the box is 32em`).toEqual(m.oneLine.map(() => wide));
+            if (!wide) expect(m.totalUnder, `${at}: the hours under the name`).toEqual(m.totalUnder.map(() => true));
+            if (narrow) expect(m.countOwnLine, `${at}: under 22em the count on a line of its own`).toEqual(m.countOwnLine.map(() => true));
+        }
+        return read();
+    };
+    expect((await check('suggested')).tagCount, 'the premise: the page opens on suggestions').toBe(3);
+    await page.locator('#fillFromRosterBtn').click();
+    await expect(page.locator('.roster-row--matched')).toHaveCount(3);
+    await check('filled');
+    await page.locator('#bhH').fill('16'); await page.locator('#bhM').fill('30'); await page.locator('#bhM').press('Tab');
+    await expect(page.locator('.roster-row--differs')).toHaveCount(1);
+    await check('differing');
+    await page.locator('#satH').fill(''); await page.locator('#satM').fill(''); await page.locator('#satM').press('Tab');
+    expect((await check('mixed')).plain, 'the premise: a plain row among the tiles').toBe(1);
+});
+
+// AT LARGER TEXT NOTHING IN THE CALENDAR BOX IS CUT (polish pass 2's review): "Show days" ran its chips past the box —
+// 15px at 1× on 320px before this pass, 192px at 2× on 375px after a first fix kept every date whole — and the Boxing
+// Day banner, capped at 5em for its reveal, hid its last line at 1.5× and 2× on a 320px phone. Read at 1×, 1.5× and 2×
+// on 320 and 375px, with the days open: no day row wider than the list, no chip past its row, no banner line hidden.
+test('paycalc: at larger text the calendar box cuts nothing — the days list and the Boxing Day banner', async ({ page }) => {
+    await openJanuary(page, 375);
+    for (const k of [1, 1.5, 2]) {
+        if (k !== 1) { await page.setViewportSize({ width: 375, height: 900 }); await page.reload(); await payPageReady(page); }
+        await page.locator('#rosterDaysToggle').click();
+        await expect(page.locator('.roster-day-row').first()).toBeVisible();
+        if (k !== 1) await scaleText(page, k);
+        for (const width of [320, 375]) {
+            await page.setViewportSize({ width, height: 900 });
+            const m = await page.evaluate(() => {
+                const banner = /** @type {HTMLElement} */ (document.getElementById('boxingBanner'));
+                const days = [...document.querySelectorAll('.roster-day-row')].flatMap(row => {
+                    const r = row.getBoundingClientRect();
+                    const out = [...row.children].filter(c => { const b = c.getBoundingClientRect(); return b.right > r.right + 0.5 || b.left < r.left - 0.5; });
+                    return row.scrollWidth > row.clientWidth || out.length ? [`${row.textContent?.trim()}: ${row.scrollWidth - row.clientWidth}px over`] : [];
+                });
+                // Under 20em the list keeps ONE shape: every chip under its date, never some days wrapped and some not.
+                const card = /** @type {HTMLElement} */ (document.getElementById('rosterHintBar')), cs = getComputedStyle(card);
+                const em = (card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) / parseFloat(cs.fontSize);
+                const besideDate = [...document.querySelectorAll('.roster-day-row')].filter(row => {
+                    const d = /** @type {Element} */ (row.querySelector('.roster-day-date')).getBoundingClientRect();
+                    return /** @type {Element} */ (row.querySelector('.roster-day-chip')).getBoundingClientRect().top < d.bottom - 1;
+                }).length;
+                return { shown: banner.classList.contains('visible'), hidden: banner.scrollHeight - banner.clientHeight, days, em, besideDate };
+            });
+            expect(m.shown, 'the premise: Boxing Day is on this payslip').toBe(true);
+            expect(m.hidden, `the Boxing Day banner at ${k}× on ${width}px: none of it hidden`).toBeLessThanOrEqual(1);
+            expect(m.days, `the days at ${k}× on ${width}px`).toEqual([]);
+            if (m.em <= 20) expect(m.besideDate, `the days at ${k}× on ${width}px (${m.em.toFixed(1)}em): every chip under its date`).toBe(0);
         }
     }
 });

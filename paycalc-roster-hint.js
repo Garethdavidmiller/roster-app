@@ -309,7 +309,7 @@ export function updateRosterHint() {
       } else {
         const entH = Math.floor(enteredMins / 60), entM = enteredMins % 60;
         rowClass  = 'roster-row roster-row--differs';
-        totalText = `${fmtH(entH, entM)} entered`;
+        totalText = `${fmtH(entH, entM).replace(' ', '\u00a0')} entered`;   // at larger text "entered" may wrap, "16h 30m" never
         metaText  = `<span>Calendar: ${fmtH(r.h, r.m)}</span>${confHtml}`;
         arrowHtml = `<span class="roster-cat-arrow roster-cat-arrow--differs" aria-hidden="true">→</span>`;
         action    = 'use the calendar values';

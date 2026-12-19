@@ -134,7 +134,10 @@
       transition: max-height var(--dur-slower) var(--ease-standard), opacity var(--dur-slower) var(--ease-standard), margin-bottom var(--dur-slower) var(--ease-standard), padding var(--dur-slower) var(--ease-standard);
     }
     .boxing-banner.visible {
-      max-height: 5em; opacity: 1;   /* 60px at its 12px; in em so a banner that wraps at large text still shows */
+      /* No cap once shown (polish pass 2's review): the 5em cap was only the far end of the reveal's height
+         animation, and a banner of three lines at 1.5× or four at 2× on a 320px phone lost its last line under it.
+         Shown, it is as tall as its words; the reveal is the fade, the padding and the margin. */
+      max-height: none; opacity: 1;
       padding: 8px 12px; margin-bottom: 10px;
     }
 
