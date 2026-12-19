@@ -170,6 +170,10 @@ navy type, the chosen one the page's raspberry like every other choice here. */
 .tr-find { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .tr-find-ask, .tr-find-result { min-width: 0; }
 .tr-find-result:empty, .tr-jump { display: none; }
+/* Once there is an answer, on a phone it stands straight under the box: the example line said again what the card's hint
+   and the box's own example say, and stood two lines between the question and its answer (polish pass 1, 19 Dec 2026).
+   Before a question, and beside the answer on a computer, it stays. */
+@media (max-width: 1023.98px) { .tr-find:has(> .tr-find-result:not(:empty)) .tr-find-eg { display: none; } }
 @media (min-width: 1024px) {
     .tr-find { grid-template-columns: var(--tr-side) minmax(0, 1fr); column-gap: var(--tr-gap); align-items: start; }
     .tr-find .tr-input.tr-input--wide { max-width: none; }

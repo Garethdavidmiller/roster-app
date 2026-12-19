@@ -2118,6 +2118,23 @@ test.describe('trains — Find a train', () => {
         expect(errors, errors.join('\n')).toEqual([]);
     });
 
+    // POLISH PASS 1 (19 Dec 2026): once there is an answer a phone shows it straight under the box — the example line said
+    // again what the hint and the box's own example say. Before a question it teaches, and on a computer it stays beside.
+    test('the example under the box stands down on a phone once there is an answer, and stays on a computer', async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 800 });
+        await open(page, '2026-12-21T16:50:00Z');
+        const eg = page.locator('#trLookupCard .tr-find-eg');
+        await expect(eg).toBeVisible();
+        await ask(page, 'Aylesbury, after 17:15');
+        await expect(page.locator('#trLookupResult .tr-jr-first')).toBeVisible();
+        await expect(eg).toBeHidden();
+        await page.setViewportSize({ width: 1366, height: 800 });
+        await expect(eg).toBeVisible();
+        await page.setViewportSize({ width: 375, height: 800 });
+        await ask(page, '');
+        await expect(eg, 'the box emptied, it teaches again').toBeVisible();
+    });
+
     test('with no time, it is the next train from the page\'s clock — and it moves on as the minute turns', async ({ page }) => {
         await open(page, '2026-11-27T17:25:00');
         await ask(page, 'High Wycombe');
