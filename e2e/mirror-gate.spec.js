@@ -90,7 +90,7 @@ test('a phone at the mirror lands on “We’ve moved”, with the phone steps a
     await expect(page.locator('.mm-lead')).toHaveText('This old address no longer opens the app. It lives here now — the same app, the same sign-in:');
     await expect(page.locator('#mmGo')).toHaveAttribute('href', 'https://myb-roster.web.app/settings.html');
     await expect(page.getByRole('heading', { name: 'Then set it up on your phone' })).toBeVisible();
-    await expect(page.locator('#mmPhone .mm-step-title')).toHaveText(['Open the new address', 'Sign in and add it to your home screen',
+    await expect(page.locator('#mmPhone .mm-step-title')).toHaveText(['Open the new address', 'Add it to your home screen, then sign in there',
         'Turn notifications on', 'Delete the old app from your home screen']);
     await expect(page.locator('#mmDesk')).toBeHidden();
     await expect(page.locator('#navMenuBtn, #loginOverlay')).toHaveCount(0);

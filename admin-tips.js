@@ -68,11 +68,13 @@ export const CARD_TIPS = {
                 { icon: '📋', html: 'A <strong>Spare</strong> day — on standby, shift not yet assigned — uses one day of leave. For a CEA or CES a Spare week never uses more than <strong>4</strong>: a whole Spare week off uses 4 days, not 6, and a fifth or sixth day in that week uses none — even when the roster has since given some of its days a shift. A Dispatcher’s Spare days use one each.' },
                 { icon: '⚠️', html: 'If the booking would take somebody past their entitlement for the year you are told, and asked to confirm. It does not stop you — sometimes that is the right answer.' },
                 { icon: '🗓️', html: 'Leave in <strong>January</strong> comes out of that year’s allowance. When some is booked, a <strong>Which year’s allowance</strong> panel appears under the Record button, and a day can come out of the year before instead, while that year still has days left.' },
-                // christmas-leave.js: both days are skipped by the range (admin-al.js names them in the preview), a member
+                // christmas-leave.js: both days are skipped by the range (admin-al.js names them in the preview) UNLESS work is
+                // recorded there — `isWorkingDate` (al-entitlement.js) counts a saved RDW or Shift, and leave over it is written
+                // (admin-al-projection.js; corrected 19 Dec 2026, the tip said always) — a member
                 // due at work there is shown on leave at no cost from 2026, a Spare week's are rest days, and a worked
                 // Boxing Day earns a day in lieu, taken from 27 December where that December needs it and otherwise in the
                 // NEXT year's allowance (owner, 25 Nov 2026; boxingDayLieuYear, al-entitlement.js); leave over that day takes it back.
-                { icon: '🎄', html: '<strong>Christmas Day</strong> and <strong>Boxing Day</strong> are skipped: the station is closed. From 2026, somebody whose pattern has them at work on either day is shown on leave there automatically, and it costs nothing. In a Spare week both are rest days.' },
+                { icon: '🎄', html: '<strong>Christmas Day</strong> and <strong>Boxing Day</strong> are skipped, because the station is closed, unless work is recorded on the day. From 2026, somebody whose pattern has them at work on either day is shown on leave there automatically, and it costs nothing. In a Spare week both are rest days.' },
                 { icon: '➕', html: 'Working <strong>Boxing Day</strong> when the pattern had them at work earns one day of leave in lieu. It can be taken from <strong>27 December</strong>: leave later that December that the year’s allowance cannot cover uses it, and otherwise it is added to the <strong>next</strong> year’s allowance. Leave booked over that worked day takes the day back.' },
             ]},
         ],

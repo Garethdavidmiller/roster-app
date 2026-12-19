@@ -157,6 +157,24 @@ describe('"MYB" never names the app', () => {
         assert.ok(pages.length >= 14, `only ${pages.length} pages read — the app pages and the five guides should be here`);
     });
 
+    test('every bug report names its page: "Marylebone Roster — <Page>"', () => {
+        // Accuracy audit, 19 Dec 2026: the Calendar's About passed a bare 'Marylebone Roster', so its bug
+        // reports arrived as "Bug Report — Marylebone Roster Version …" while every other page named itself.
+        // Every initAboutLightbox call must pass an appLabel; a literal one must name the page.
+        const calls = [];
+        for (const f of SERVED.filter(f => !f.startsWith('functions/') && f.endsWith('.js') && f !== 'about-lightbox.js')) {
+            const src = read('./' + f);
+            for (const m of src.matchAll(/initAboutLightbox\(\s*\{([\s\S]*?)\}\s*\)/g)) {
+                const label = /appLabel\s*:\s*('[^']*'|[A-Z_]+)/.exec(m[1])?.[1];
+                assert.ok(label, `${f}: initAboutLightbox without an appLabel — its bug reports would not name the page`);
+                calls.push(`${f}: ${label}`);
+                if (label.startsWith("'")) assert.match(label, /^'Marylebone Roster — \S[^']*'$/, `${f}: ${label}`);
+            }
+        }
+        assert.ok(calls.length >= 9, `only ${calls.length} About panels found: ${calls.join(' · ')}`);
+        assert.match(read('./link-designer-orientation.js'), /LINKS_APP_LABEL = 'Marylebone Roster — Link Designer'/);
+    });
+
     test('the pattern still catches both historical defects', () => {
         // Teeth, stated rather than assumed. Both strings shipped; a regex edit that stopped matching
         // them would leave this file passing for ever while guarding nothing.

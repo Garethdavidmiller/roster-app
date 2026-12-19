@@ -109,7 +109,7 @@ test('moved.html shows a computer the bookmark steps, and a phone, a tablet or t
     assert.match(html, /<div class="mm-how" id="mmPhone" hidden>\s*<h2 class="mm-steps-head">Then set it up on your phone<\/h2>/);
     const phoneList = html.slice(html.indexOf('id="mmPhone"'), html.indexOf('</div>', html.indexOf('id="mmPhone"')));
     assert.deepEqual([...phoneList.matchAll(/<strong class="mm-step-title">([^<]+)<\/strong>/g)].map(m => m[1]),
-        ['Open the new address', 'Sign in and add it to your home screen', 'Turn notifications on', 'Delete the old app from your home screen']);
+        ['Open the new address', 'Add it to your home screen, then sign in there', 'Turn notifications on', 'Delete the old app from your home screen']);
     assert.doesNotMatch(html, /nothing changes yet|on a computer\./, 'nothing that is false from Friday');
 });
 

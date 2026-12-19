@@ -46,7 +46,7 @@ export function initCalendarAbout({ isTeamViewMode, sessionName, accessType, isF
     const printHint     = document.getElementById('lightboxPrintHint');
 
     const about = initAboutLightbox({
-        appLabel: 'Marylebone Roster',
+        appLabel: 'Marylebone Roster — Calendar',
         // WHO IS REPORTING, as every other page says it: the signed-in member, or how the
         // Calendar was opened without one. The member on screen is a colleague's calendar as
         // often as the reader's own, so it has a line of its own.
