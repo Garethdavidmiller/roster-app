@@ -395,6 +395,7 @@ roster-app/
 ├── paycalc-disclosures.js  ← the Pay page's button-and-panel disclosures. Tested by paycalc-disclosures.test.mjs
 ├── paycalc-payslip-header.js ← how the page names the payslip on screen; labels only. Tested by paycalc-payslip-header.test.mjs
 ├── paycalc-clear-confirm.js ← the two-tap "Clear all entries": the arm, the countdown and which tap confirms. Tested by paycalc-clear-confirm.test.mjs. See also paycalc-entries.spec.js.
+├── paycalc-calendar-figures.js ← the calendar's figures not saved yet: the one derivation, the dashed edge, the Fill receipt. Tested by paycalc-calendar-figures.test.mjs
 ├── paycalc-save-line.js    ← the "not saved" line: its words and its Retry are one failure's, "saved" only for what storage kept, and who hears it change; and the status line's words for a payslip. Tested by paycalc-save-line.test.mjs. See also paycalc-saving.spec.js.
 ├── paycalc-unread.js       ← a payslip, its January premium, the back-pay card or the settings that could not be read: says so, no estimate, no writes until Try again. Tested by paycalc-unread.test.mjs
 ├── paycalc-store.js        ← the write gate: every pay-data write, refused while anything is unread. Tested by paycalc-store.test.mjs
@@ -806,6 +807,7 @@ roster-app/
 │   ├── pay-audience.test.mjs ← who the Pay Calculator admits, by the role at the time, and who is sent the pay reminder
 │   ├── paycalc-money-banner.test.mjs ← the two money banners never overstating, and the take-home's lump rules behind them
 │   ├── paycalc-clear-confirm.test.mjs ← the two-tap Clear: no delete nobody confirmed
+│   ├── paycalc-calendar-figures.test.mjs ← "saved and gold says nothing unsaved"; an emptied box never counted; the receipt's £
 │   ├── paycalc-save-line.test.mjs ← the "not saved" line: no Retry the words do not name, no "saved" over a refused setting
 │   ├── paycalc-unread.test.mjs ← unread is never "nothing saved"
 │   ├── paycalc-store.test.mjs ← the write gate refuses while unread
@@ -1417,6 +1419,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-breakdown.js` — `taxCodeNotRecognised` · `fmtHrsMins` · `buildSummaryRows` · `buildLoanLines` · `ytdMisfitNote` · `buildBreakdownRows` · `breakdownRoundingNote` · `buildActualCheck` · `buildActualComparison` · `buildProvChips` · `buildBreakBar`
 - `paycalc-calc.js` — `P_YR` · `RATE_125` · `RATE_150` · `RATE_300` · `TAX_YEARS` · `TAX_BY_YEAR` · `NI_BY_YEAR` · `SL_BY_YEAR` · `SCOTTISH_TAX_BY_YEAR` · `PENSION_STEPS` · `AWARD_RATES` · `GRADES` · `awardRatesFor` · `awardFromForYear` · `isPreAwardPeriod` · `getRateForPeriod` · `HPP_FRACTION` · `HPP_PERCENT` · `takeHomePay` · `calcBandedTax` · `ANCHOR_PNUM` · `offsetOf` · `pNumAt` · `firstPNumOf` · `lastPNumOf` · `getTaxYearForOffset` · `taxYearForPeriod` · `periodInTaxYear` · `getThresholds` · `getLondonAllowanceForPeriod` · `getPensionForPeriod` · `calcProRateFactor` · `proRateDays` · `capHours` · `computeGross` · `payslipGross` · `readTaxCode` · `YTD_FIT_TOLERANCE` · `computeTax` · `computeNI` · `computeSL` · `pricePayslip` · `takeHomeInputs`
 - `paycalc-calculate.js` — `createCalculate`
+- `paycalc-calendar-figures.js` — `UNSAVED_CLASS` · `unsavedCalendarFigures` · `unsavedCalendarCats` · `markUnsavedCalendarFigures` · `fillReceiptWords`
 - `paycalc-card-inputs.js` — `wireBackPayInputs` · `wireHppInputs`
 - `paycalc-clear-confirm.js` — `createClearConfirm`
 - `paycalc-disclosures.js` — `setDisclosure` · `toggleDisclosure` · `toggleHoursExtra` · `toggleHppNote` · `toggleBD` · `toggleBpBreakdown` · `toggleActualMore` · `toggleDisclaimer`

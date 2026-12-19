@@ -23,6 +23,7 @@ import { paySet } from './paycalc-store.js';
 import { pcPrefix, readSavedPeriod } from './paycalc-migrations.js';
 import { fdLong, minutesFieldText } from './paycalc-format.js';
 import { proRateDays } from './paycalc-calc.js';
+import { unsavedCalendarCats, fillReceiptWords } from './paycalc-calendar-figures.js';
 
 import { setStatus } from './status-text.js';
 // The seven special-rate categories and their hour/minute field ids — the ONE source for that pairing. A
@@ -244,6 +245,9 @@ export function updateRosterHint() {
 
   const rows = document.getElementById('rosterRows');
   if (rows) {
+    // The rows whose figure is the calendar's and not saved — the one derivation the boxes' dashed edge and the save
+    // line's count use (paycalc-calendar-figures.js), so the three never disagree.
+    const unsaved = unsavedCalendarCats(p.num);
     const cats = [
       // The Hours rows' own emoji and titles (HOURS_LABELS), so a row here names the box it fills —
       // 🏦 is the ? panel's pension, not a bank holiday.
@@ -285,6 +289,14 @@ export function updateRosterHint() {
         metaText  = `<span>${dayStr}</span>${confHtml}`;
         arrowHtml = `<span class="roster-cat-arrow" aria-hidden="true">→</span>`;
         action    = 'fill these hours from your calendar';
+      } else if (enteredMins === suggestMins && unsaved.has(r.cat)) {
+        // THE FOURTH TILE (owner's call 1, 19 Dec 2026): the calendar's figure is in the boxes and counted, and NOT
+        // saved — viewing saves nothing (invariant 11). Selecting the row fills it, which saves it.
+        rowClass  = 'roster-row roster-row--unsaved';
+        totalText = fmtH(r.h, r.m);
+        metaText  = `<span>${dayStr}</span><span class="roster-row-unsaved">Suggested, not saved</span>${estimateH ? confHtml : ''}`;
+        arrowHtml = `<span class="roster-cat-arrow" aria-hidden="true">→</span>`;
+        action    = 'select to save these hours';
       } else if (enteredMins === suggestMins) {
         rowClass  = 'roster-row roster-row--matched';
         totalText = fmtH(r.h, r.m);
@@ -665,6 +677,10 @@ export async function fillFromRoster(autosave) {
   }
   const s = _suggestionOrNone(p, member);
   if (!s) return;
+  // The take-home the result card shows BEFORE the fill, so the receipt can say what the fill did to it — read from
+  // the card, either side, never worked out here (paycalc-calendar-figures.js, rule 6).
+  const takeHome = () => document.getElementById('netDisplay')?.textContent ?? null;
+  const before = takeHome();
   // clearZeros only when the calendar data is COMPLETE: clearing on base-only counts could
   // wipe real hours whose recorded changes simply failed to load (the inverse of the bug).
   const { written, cleared } = _applyRosterSuggestion(s, true,
@@ -677,27 +693,23 @@ export async function fillFromRoster(autosave) {
     const prev = hint.textContent;
     // The feedback states what HAPPENED, not what was attempted, and NAMES what was filled: the fill covers
     // special-rate hours only (contracted hours are already in basic pay), and a member expecting the whole
-    // timesheet reads an unnamed "✓ Filled" as the button not working.
-    const _names = written.map(c => HOURS_LABELS[c] ?? c);
-    const _what = _names.length > 3 ? `${written.length} categories` : _names.join(' + ');
-    const _gone = cleared.map(c => HOURS_LABELS[c] ?? c).join(' + ');
-    // No undo is offered, because there is none: "Clear all entries" empties the WHOLE payslip, and
-    // what a Replace overwrote does not come back (paycalc-3-11).
-    const said = written.length > 0
-      ? `✓ Filled ${_what}${cleared.length ? ` + cleared ${_gone}` : ''}`
-      : cleared.length > 0
-        ? `✓ Cleared ${_gone} — your calendar shows none`
-        : (getOverridesFetchState(p) === 'loaded'
-            ? 'Nothing to fill — no special-rate shifts on this payslip'
-            : 'Nothing to fill — and recorded shift changes could not be loaded (check signal)');
+    // timesheet reads an unnamed "✓ Filled" as the button not working. No undo is offered, because there is
+    // none: "Clear all entries" empties the WHOLE payslip, and what a Replace overwrote does not come back
+    // (paycalc-3-11). The take-home before and after it, as the result card shows them (the Pay plan, Release 6):
+    // a fill of figures already counted leaves the £ where it was, and the receipt says so rather than nothing.
+    const said = fillReceiptWords({
+      written: written.map(c => HOURS_LABELS[c] ?? c), cleared: cleared.map(c => HOURS_LABELS[c] ?? c),
+      loaded: getOverridesFetchState(p) === 'loaded', before, after: takeHome(),
+    });
     setStatus(hint, said);
     // …and to a screen reader, through a status region of its own (paycalc-3-14): the paragraph above
     // is no live region, so a fill was silent, and "Nothing to fill" met a press with nothing at all.
     // Cleared with the receipt, so the next fill is a change, and is announced.
     const live = document.getElementById('rosterFillStatus');
     setStatus(live, said);
-    // Put back only while the receipt is still what shows: a payslip changed in those 4 seconds has
-    // written its own hint, and the old payslip's text must not land over it (review, 21 Nov 2026).
-    setTimeout(() => { if (hint.textContent === said) hint.textContent = prev; if (live) live.textContent = ''; }, 4000);
+    // Put back only while the receipt is still what shows: a payslip changed in those 8 seconds has
+    // written its own hint, and the old payslip's text must not land over it (review, 21 Nov 2026). Eight, not
+    // four: the receipt now carries a £ to read (the Pay plan's review 2, 11a).
+    setTimeout(() => { if (hint.textContent === said) hint.textContent = prev; if (live) live.textContent = ''; }, 8000);
   }
 }

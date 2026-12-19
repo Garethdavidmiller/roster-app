@@ -332,6 +332,7 @@ const APP_FILES = [
     'paycalc-breakdown.js',
     'paycalc-calc.js',
     'paycalc-calculate.js',
+    'paycalc-calendar-figures.js',
     'paycalc-card-inputs.js',
     'paycalc-clear-confirm.js',
     'paycalc-disclosures.js',

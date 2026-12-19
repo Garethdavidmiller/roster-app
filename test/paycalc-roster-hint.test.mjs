@@ -337,31 +337,60 @@ describe('the estimate badge reaches the rendered row', () => {
     // the page applies the suggestion by itself on view, so the row they read is the MATCHED one, and
     // that state dropped the badge: "RDW 8h 1 day ✓" over a take-home holding 8 hours nobody recorded.
     // The badge is a statement about the figure, not about the mismatch.
-    /** Apply `suggestion` as the page does on view, then render; return the rows' HTML. */
-    function renderApplied(/** @type {any} */ suggestion) {
+    /** Apply `suggestion` as the page does on view, then render; return the rows' HTML. `saved`, when given, is what
+     *  storage holds for the payslip — nothing, as on a first view, unless a test saves it. */
+    function renderApplied(/** @type {any} */ suggestion, /** @type {any} */ saved = null) {
         setupDom(A);
         for (const id of HM_IDS) _els[id] = input();
         _els.rosterHintBar = { style: {} };
         _els.rosterRows = { innerHTML: '' };
+        if (saved) _store.set(periodKey(Number(A)), JSON.stringify(saved));
         _suggestion = () => suggestion;
         _applyRosterSuggestion(suggestion);
         updateRosterHint();
         return String(_els.rosterRows.innerHTML);
     }
 
-    test('the estimate badge stays on the row once the estimate is in the boxes', () => {
-        const rdw = renderApplied({ rdwH: 8, rdwM: 0, rdwCount: 1, defaulted8h: { rdw: true }, defaulted7h: {} });
-        assert.match(rdw, /roster-row--matched/, 'premise: the row is in its matched state');
-        assert.match(rdw, /Includes an 8h estimate/, 'a matched row dressed the 8h default as a record');
-        const bh = renderApplied({ bhH: 7, bhM: 0, bhCount: 1, bhFromOv: false, defaulted7h: { bh: true }, defaulted8h: {} });
+    test('the estimate badge stays on the row once the estimate is in the boxes — saved or not', () => {
+        const rdwS = { rdwH: 8, rdwM: 0, rdwCount: 1, defaulted8h: { rdw: true }, defaulted7h: {} };
+        const rdw = renderApplied(rdwS);
+        assert.match(rdw, /roster-row--unsaved/, 'premise: on view the figure is counted and not saved');
+        assert.match(rdw, /Includes an 8h estimate/, 'an unsaved row dressed the 8h default as a record');
+        assert.match(renderApplied(rdwS, { rdwH: 8, rdwM: 0 }), /roster-row--matched[^]*Includes an 8h estimate/,
+            'a matched row dressed the 8h default as a record');
+        const bhS = { bhH: 7, bhM: 0, bhCount: 1, bhFromOv: false, defaulted7h: { bh: true }, defaulted8h: {} };
+        const bh = renderApplied(bhS, { bhH: 7, bhM: 0 });
         assert.match(bh, /roster-row--matched/);
         assert.match(bh, /Includes a 7h estimate/, 'a matched row dressed the 7h default as a record');
     });
 
-    test('CONTROL: a matched row with no default stays the calm ✓, with no chip', () => {
-        const html = renderApplied({ rdwH: 7, rdwM: 30, rdwCount: 1, defaulted8h: {}, defaulted7h: {} });
+    test('CONTROL: a matched, SAVED row with no default stays the calm ✓, with no chip', () => {
+        const html = renderApplied({ rdwH: 7, rdwM: 30, rdwCount: 1, defaulted8h: {}, defaulted7h: {} }, { rdwH: 7, rdwM: 30 });
         assert.match(html, /roster-row--matched/);
-        assert.doesNotMatch(html, /conf-badge/, 'only an ESTIMATE is worth repeating on a row that matches');
+        assert.doesNotMatch(html, /conf-badge|roster-row-unsaved/, 'only an ESTIMATE is worth repeating on a row that matches');
+    });
+
+    // THE FOURTH TILE (owner's call 1, 19 Dec 2026). The calendar's figure in the boxes, counted in the £ and saved
+    // nowhere, read "✓ matches your calendar" — the same as a figure the member had kept. It now says so, from the
+    // one derivation the boxes' dashed edge and the save line use (paycalc-calendar-figures.js).
+    test('a calendar figure on screen and not saved is "Suggested, not saved", and selecting it saves it', () => {
+        const html = renderApplied({ rdwH: 7, rdwM: 30, rdwCount: 1, defaulted8h: {}, defaulted7h: {} });
+        assert.match(html, /class="roster-row roster-row--unsaved"/);
+        assert.match(html, /Suggested, not saved/);
+        assert.match(html, /select to save these hours/, 'the row\'s name says what selecting it does');
+        assert.doesNotMatch(html, /roster-cat-match/, 'no ✓: nothing is kept yet');
+    });
+
+    test('a saved figure the calendar has since changed is not the fourth tile while the box shows the old one', () => {
+        // Storage holds 8h; the calendar now says 7h 30m and the box still shows the member's saved 8 (not gold).
+        setupDom(A);
+        for (const id of HM_IDS) _els[id] = input();
+        Object.assign(_els, { rosterHintBar: { style: {} }, rosterRows: { innerHTML: '' } });
+        _store.set(periodKey(Number(A)), JSON.stringify({ rdwH: 8, rdwM: 0 }));
+        _els.rdwH.value = '8';
+        _suggestion = () => ({ rdwH: 7, rdwM: 30, rdwCount: 1, defaulted8h: {}, defaulted7h: {} });
+        updateRosterHint();
+        assert.match(String(_els.rosterRows.innerHTML), /roster-row--differs/);
     });
 });
 
@@ -394,7 +423,7 @@ describe('the fill receipt says what happened, and nothing it cannot do', () => 
         _fetchState = 'loaded';
         await fillFromRoster(autosave);
         assert.match(_els.rosterFillStatus.textContent, /Filled Overtime/, 'the fill was never announced');
-        mock.timers.tick(4000);
+        mock.timers.tick(8000);
         assert.equal(_els.rosterFillStatus.textContent, '', 'cleared with the receipt, so the next fill is news');
     });
 
@@ -867,7 +896,7 @@ describe('the Fill button names what a tap would do to the member\'s own figures
 });
 
 // ── THE RECEIPT PUTS BACK ONLY ITS OWN TEXT (periods audit G4; review, 21 Nov 2026) ──────────────────
-describe('the fill receipt, four seconds on', () => {
+describe('the fill receipt, eight seconds on', () => {
     beforeEach(() => { mock.timers.enable({ apis: ['setTimeout'] }); });
     afterEach(() => { mock.timers.reset(); });
 
@@ -879,6 +908,8 @@ describe('the fill receipt, four seconds on', () => {
         await fillFromRoster(autosave);
         assert.match(_els.rosterHintText.textContent, /Filled/);
         mock.timers.tick(4000);
+        assert.match(_els.rosterHintText.textContent, /Filled/, 'four seconds is too short to read a £ before and after');
+        mock.timers.tick(4000);
         assert.equal(_els.rosterHintText.textContent, 'the hint before');
     });
 
@@ -889,7 +920,7 @@ describe('the fill receipt, four seconds on', () => {
         _fetchState = 'loaded';
         await fillFromRoster(autosave);
         _els.rosterHintText.textContent = 'the next payslip’s hint';
-        mock.timers.tick(4000);
+        mock.timers.tick(8000);
         assert.equal(_els.rosterHintText.textContent, 'the next payslip’s hint',
             'the old payslip\'s hint landed over the one on screen');
     });

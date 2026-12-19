@@ -19,6 +19,11 @@ const KEY = 'myb_pc_gmiller_p57';
 const URL = '/paycalc.html?payday=2026-10-23';
 const DAY = new Date('2026-10-22T09:00:00Z');
 
+/** "Saved" as the line says it since the calendar's figures not saved are counted beside the member's own (owner's
+ *  call 1; the Pay plan, Release 6): what these tests ask is that the payslip's entries are SAVED, or that nothing is —
+ *  never which of the calendar's figures shown beside them are (e2e/paycalc-calendar-fill.spec.js asks that). */
+const ENTRIES_SAVED = /^✓ Entries saved\b/;
+const NOTHING_SAVED = /^\d+ figures? from your calendar (is|are) counted but not saved\b/;
 /**
  * Open the October payslip in `page`, with `saved` in storage the first time the context opens it.
  * @param {import('@playwright/test').Page} page @param {Record<string, any>|null} saved
@@ -303,7 +308,7 @@ test('paycalc: a setting that saves after a refused one ends ITS warning, and ne
     await optOut.check();
     await expect(page.locator('#saveStatus')).toHaveText('⚠ Not saved — try again');
     await optOut.uncheck();                                     // the setting saves this time
-    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(page.locator('#saveStatus')).toHaveText(ENTRIES_SAVED);
 
     // A refused TYPED figure is not ended by a setting that saves.
     await page.evaluate((k) => {
@@ -337,7 +342,7 @@ test('paycalc: a take-home typed on a payslip with no hours is saved, and the re
     }
     await page.reload();
     await expect(page.locator('#actualNetInput')).toHaveValue('0');
-    await expect(page.locator('#saveStatus')).toHaveText('✓ Take-home comparison saved');
+    await expect(page.locator('#saveStatus')).toHaveText(/^✓ Take-home comparison saved\b/);
 });
 
 test('paycalc: one tab saving as it always has — no question, saved as typed', async ({ page }) => {
@@ -450,7 +455,7 @@ test('paycalc: a setting that saves after another was refused stores the refused
     await expect(page.locator('#saveStatus')).toHaveText('⚠ Not saved — try again');
     expect((await stored(page)).slSkip, 'premise: the cleared skip did not reach storage').toBe(true);
     await page.locator('#pensionOptOutCheck').check();          // a different setting, which saves
-    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(page.locator('#saveStatus')).toHaveText(ENTRIES_SAVED);
     expect((await stored(page)).slSkip, '"saved" means the refused skip is stored too').toBe(false);
 });
 
@@ -510,7 +515,7 @@ test('paycalc: a setting whose read of the payslip fails says "Not saved", and R
     await expect(page.locator('#saveStatus')).toHaveText('⚠ Not saved — try again');
     await page.evaluate(() => { /** @type {any} */ (window).__refuseRead = false; });
     await page.locator('#saveRetryBtn').click();
-    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(page.locator('#saveStatus')).toHaveText(ENTRIES_SAVED);
     expect((await stored(page)).pension, 'the payslip’s own figure lies dormant behind the lock').toBe(50);
 });
 
@@ -531,7 +536,7 @@ test('paycalc: a setting\'s Retry on a payslip with no saved entries ends "Not s
     await expect(page.locator('#saveStatus')).toHaveText('⚠ Not saved — try again');
     await page.evaluate(() => { /** @type {any} */ (window).__refuseRead = false; });
     await page.locator('#saveRetryBtn').click();
-    await expect(page.locator('#saveStatus')).toHaveText('No entries saved for this payslip');
+    await expect(page.locator('#saveStatus')).toHaveText(NOTHING_SAVED);
     await expect(page.locator('#saveRetryBtn')).toBeHidden();
     expect(await stored(page), 'nothing is invented for a payslip with no entries').toBeNull();
 });

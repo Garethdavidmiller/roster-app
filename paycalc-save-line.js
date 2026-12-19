@@ -51,20 +51,49 @@ import { isDataEmpty, hasSavedComparison } from './paycalc-format.js';
  *     estimate with the payslip and do not change it), or a pension of the payslip's own (more than half a
  *     penny off its default) beside no entries — saved, and priced on screen, but not "entered" (owner
  *     decision, 18 Dec 2026).
- * @param {{ failure: string|null, saved: { data: any, error: any }|null, defaultPension: number }} a
- *   saved — `parseSavedPeriod`'s answer for what storage holds, null for nothing stored
+ *   - Figures from the calendar on screen but not in storage (`unsavedShown`, paycalc-calendar-figures.js →
+ *     `markUnsavedCalendarFigures`) are counted in the estimate and kept nowhere, so the line says how many and how
+ *     to keep them (owner's call 1, 19 Dec 2026), never "saved" over them. With nothing of the member's saved, the
+ *     hint card's button reads "Fill from calendar" and typing anything saves them too; with entries saved it reads
+ *     "Replace with calendar values", which would overwrite the member's own, so the act named is the figure's own
+ *     row, whose tap saves that row alone.
+ * @param {{ failure: string|null, saved: { data: any, error: any }|null, defaultPension: number, unsavedShown?: number }} a
+ *   saved — `parseSavedPeriod`'s answer for what storage holds, null for nothing stored; unsavedShown — how many
+ *   calendar figures on screen are not saved
  * @returns {{ text: string, cls: 'failed'|'corrupt'|'saved'|'unsaved' }}
  */
-export function saveStatusWords({ failure, saved, defaultPension }) {
+export function saveStatusWords({ failure, saved, defaultPension, unsavedShown = 0 }) {
   if (failure) return { text: failure, cls: 'failed' };
   if (saved?.error) return { text: "⚠ Couldn’t read this payslip’s saved entries — anything you type will replace them", cls: 'corrupt' };
   const d = saved?.data;
-  if (d) {
-    if (!isDataEmpty(d)) return { text: '✓ Entries saved for this payslip', cls: 'saved' };
-    if (hasSavedComparison(d)) return { text: d.actualNet != null ? '✓ Take-home comparison saved' : '✓ Payslip comparison saved', cls: 'saved' };
-    if (d.pension != null && Math.abs(d.pension - defaultPension) > 0.005) return { text: '✓ Pension saved for this payslip', cls: 'saved' };
+  const kept = savedWords(d, defaultPension);
+  if (unsavedShown > 0) {
+    const entries = !!d && !isDataEmpty(d);
+    return { text: `${kept && !entries ? `${kept}. ` : ''}${unsavedWords(unsavedShown, entries)}`, cls: 'unsaved' };
   }
-  return { text: 'No entries saved for this payslip', cls: 'unsaved' };
+  return kept ? { text: kept, cls: 'saved' } : { text: 'No entries saved for this payslip', cls: 'unsaved' };
+}
+
+/** What storage keeps for the payslip, named for what it is, or null for nothing (`saveStatusWords`).
+ *  @param {Record<string, any>|null|undefined} d the saved record's data @param {number} defaultPension @returns {string|null} */
+function savedWords(d, defaultPension) {
+  if (!d) return null;
+  if (!isDataEmpty(d)) return '✓ Entries saved for this payslip';
+  if (hasSavedComparison(d)) return d.actualNet != null ? '✓ Take-home comparison saved' : '✓ Payslip comparison saved';
+  if (d.pension != null && Math.abs(d.pension - defaultPension) > 0.005) return '✓ Pension saved for this payslip';
+  return null;
+}
+
+/**
+ * The save line over `n` calendar figures not saved (`saveStatusWords`). @param {number} n
+ * @param {boolean} entriesSaved  the payslip has entries of the member's saved
+ * @returns {string}
+ */
+function unsavedWords(n, entriesSaved) {
+  const one = n === 1, figures = one ? '1 figure' : `${n} figures`;
+  return entriesSaved
+    ? `✓ Entries saved, except ${figures} from your calendar — select ${one ? 'its row' : 'their rows'} under “From your calendar” to save ${one ? 'it' : 'them'}`
+    : `${figures} from your calendar ${one ? 'is' : 'are'} counted but not saved — Fill from calendar, or type, to save ${one ? 'it' : 'them'}`;
 }
 
 /**

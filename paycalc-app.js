@@ -80,6 +80,7 @@ import { wireBannerTicks } from './paycalc-money-banner.js';
 import { initPaycalcStickyTotal } from './paycalc-sticky-total.js';
 import { createClearConfirm } from './paycalc-clear-confirm.js';
 import { createSaveLine, saveStatusWords, settingsReread } from './paycalc-save-line.js';
+import { markUnsavedCalendarFigures } from './paycalc-calendar-figures.js';
 import { unreadLine, unreadPart, paintUnread } from './paycalc-unread.js';
 import { refreshYtdSrc, wireYtdCard } from './paycalc-ytd-card.js';
 import { setDisclosure, toggleHoursExtra, toggleHppNote, toggleBD, toggleActualMore, toggleDisclaimer } from './paycalc-disclosures.js';
@@ -354,6 +355,8 @@ export function init() {
      *  (`setUnread`, paycalc-store.js): while it is set nothing is priced and the gate refuses every pay-data
      *  write. `_ytdRead` is onPeriodChange's Year to Date read. */
     let _ytdRead = true;
+    /** How many calendar figures on screen are not saved — the save line's count, from the last `calculate`. */
+    let _unsavedShown = 0;
     /** The "not saved" line, its Retry (null where there is nothing to retry: a clear that could not be
      *  checked says to reload; a question is open) and the live region that speaks it — the rules are
      *  paycalc-save-line.js's. */
@@ -601,7 +604,7 @@ export function init() {
       const read = _line.text ? null : lsGetChecked(periodKey(pNum));
       const raw = read && (read.ok ? read.value : _base.raw);   // a refused read: the copy last read or written
       const { text, cls } = saveStatusWords({ failure: _line.text, saved: raw ? parseSavedPeriod(raw) : null,
-        defaultPension: periodDefaultPension(periodByNum(pNum)) });
+        defaultPension: periodDefaultPension(periodByNum(pNum)), unsavedShown: _unsavedShown });
       setStatus(el, text);
       el.className = `save-status ${cls}`;
     }
@@ -659,8 +662,12 @@ export function init() {
       becomeUnread: _becomeUnread,
     });
     // Each hours box's "needs a number" line first (paycalc-inputs.js → `paintHoursWarning`): before EVERY price, so a
-    // payslip loaded, cleared or filled over an unreadable box takes its line down with it.
-    const calculate = () => { for (const { hId } of HM_PAIRS) paintHoursWarning(hId); _priceAndPaint(); };
+    // payslip loaded, cleared or filled over an unreadable box takes its line down with it. LAST, the calendar figures
+    // not saved (owner's call 1; paycalc-calendar-figures.js): every path that changes a box or storage ends here, so
+    // their dashed edge and the save line's count are re-derived from both, once, after everything else has run.
+    const calculate = () => { for (const { hId } of HM_PAIRS) paintHoursWarning(hId); _priceAndPaint();
+      const pNum = currentPeriodNum(); _unsavedShown = markUnsavedCalendarFigures(pNum);
+      _paintSaveStatus(/** @type {HTMLElement} */ (document.getElementById('saveStatus')), pNum); };
 
     // ── PEER STEPPER ──────────────────────────────────────────────────────────────
     /** @param {number} delta */

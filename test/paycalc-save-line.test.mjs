@@ -224,6 +224,34 @@ describe('saveStatusWords — what the status line says about a payslip', () => 
         assert.deepEqual(saveStatusWords({ failure: null, saved: null, defaultPension: DEF }), no);
         assert.deepEqual(saveStatusWords({ failure: null, saved: saved({ satH: 0, slSkip: false }), defaultPension: DEF }), no);
     });
+
+    // OWNER'S CALL 1 (19 Dec 2026): the calendar's figures on screen are counted in the £ and saved nowhere until the
+    // member acts (invariant 11). "No entries saved" beside them, or "✓ Entries saved" over them, said nothing of the
+    // figures the £ was made of; the line now counts them and names the act that keeps them.
+    test('calendar figures not saved are counted, and the line says how to keep them', () => {
+        assert.deepEqual(saveStatusWords({ failure: null, saved: null, defaultPension: DEF, unsavedShown: 2 }),
+            { text: '2 figures from your calendar are counted but not saved — Fill from calendar, or type, to save them', cls: 'unsaved' });
+        assert.equal(saveStatusWords({ failure: null, saved: null, defaultPension: DEF, unsavedShown: 1 }).text,
+            '1 figure from your calendar is counted but not saved — Fill from calendar, or type, to save it');
+        // With entries of the member's saved the card's button reads "Replace with calendar values", which overwrites
+        // them: the act named is the figure's own row.
+        assert.deepEqual(saveStatusWords({ failure: null, saved: saved({ otH: 2 }), defaultPension: DEF, unsavedShown: 1 }),
+            { text: '✓ Entries saved, except 1 figure from your calendar — select its row under “From your calendar” to save it', cls: 'unsaved' });
+        assert.match(saveStatusWords({ failure: null, saved: saved({ otH: 2 }), defaultPension: DEF, unsavedShown: 3 }).text,
+            /except 3 figures from your calendar — select their rows .* to save them$/);
+        assert.equal(saveStatusWords({ failure: null, saved: saved({ pension: 0 }), defaultPension: DEF, unsavedShown: 1 }).text,
+            '✓ Pension saved for this payslip. 1 figure from your calendar is counted but not saved — Fill from calendar, or type, to save it',
+            'a pension alone is not an entry: Fill from calendar is the button then, and what IS kept is still said');
+        assert.match(saveStatusWords({ failure: null, saved: saved({ actualNet: 1750 }), defaultPension: DEF, unsavedShown: 2 }).text,
+            /^✓ Take-home comparison saved\. 2 figures from your calendar are counted but not saved/);
+    });
+
+    test('…never over a failure or unreadable entries, and nothing unsaved changes nothing', () => {
+        assert.equal(saveStatusWords({ failure: NOT_SAVED, saved: null, defaultPension: DEF, unsavedShown: 2 }).text, NOT_SAVED);
+        assert.equal(saveStatusWords({ failure: null, saved: { data: null, error: true }, defaultPension: DEF, unsavedShown: 2 }).cls, 'corrupt');
+        assert.deepEqual(saveStatusWords({ failure: null, saved: saved({ satH: 3 }), defaultPension: DEF, unsavedShown: 0 }),
+            { text: '✓ Entries saved for this payslip', cls: 'saved' }, 'saved and gold says nothing unsaved');
+    });
 });
 
 // ── A READ FROM ANOTHER TAB NEVER RELOADS OVER THE LINE (5 Dec 2026) ─────────────────────────────
