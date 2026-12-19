@@ -104,6 +104,16 @@ export const CARD_TIPS = {
             { icon: '🚨', html: 'Use it if a document link has been shared somewhere it shouldn’t be. Running it again is always safe.' },
         ]}],
     },
+    // TEMPORARY: goes with the Retired data card in v29.79 (operations-retired-data.js).
+    'retired-data': {
+        title: 'Retired data',
+        sections: [{ items: [
+            { icon: '⏱️', html: 'The archived <strong>Overtime Availability</strong> page left its stored answers behind: who each week asked, each answer and its history. Nothing reads them any more.' },
+            { icon: '📍', html: 'The old <strong>count of which address staff used</strong> stopped when the old address closed. It names nobody.' },
+            { icon: '👀', html: '<strong>Check</strong> only counts. Nothing is deleted until you press <strong>Delete it all</strong> and confirm.' },
+            { icon: '🗑️', html: '<strong>Delete it all</strong> can’t be undone. If it stops part way, check again and delete what is left — running it again is safe.' },
+        ]}],
+    },
     'annual-leave-sheet': {
         title: 'Annual Leave sheet',
         sections: [
