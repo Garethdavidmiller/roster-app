@@ -152,6 +152,20 @@ test('buildSummaryRows: cumulative tax adds the "adjusted from payslip" note; sl
     assert.ok(html.includes(sl), 'pre-rendered slLines passed through unchanged');
 });
 
+// What the Year to Date figures changed (Release 3): its own line straight under Income Tax, carrying no
+// `data-row` (the same-£ guard records figures of the take-home, and a wording release never edits its record),
+// and in place of the row's "adjusted from payslip" tag, which said the same in two words.
+test('buildSummaryRows: the Year to Date payoff line sits straight under Income Tax, with no data-row, in place of the tag', () => {
+    const line = 'With your Year to Date figures, this payslip’s Income Tax is <strong>£23.00\u00a0less</strong> (£603.00, not £626.00 worked out from this payslip alone).';
+    const html = buildSummaryRows({ ...SUM_BASE, usingCumulative: true, ytdPayoffLine: line });
+    const rows = html.split('\n').map(l => l.trim()).filter(Boolean);
+    const at = rows.findIndex(l => l.includes('data-row="sum-tax"'));
+    assert.equal(rows[at + 1], `<div class="sum-row sum-compare sum-ytd-payoff" id="ytdPayoffLine"><span class="lbl">${line}</span></div>`);
+    assert.doesNotMatch(rows[at + 1], /data-row/);
+    assert.doesNotMatch(rows[at], /adjusted from payslip/, 'the line says it in full');
+    assert.doesNotMatch(buildSummaryRows({ ...SUM_BASE, usingCumulative: true }), /sum-ytd-payoff/, 'no line, no row');
+});
+
 // Built markup carries classes, not inline styles: an inline style is a copy of the stylesheet's
 // recipe that a token change never reaches (whole-app review, 24 Nov 2026).
 test('the summary and breakdown rows carry no inline style', () => {

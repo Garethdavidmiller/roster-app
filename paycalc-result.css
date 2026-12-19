@@ -319,3 +319,12 @@
     body.satinpay .bp-ytd-link:hover { color: var(--text-dark); }
   }
 }
+
+/* ── WHAT THE YEAR TO DATE FIGURES CHANGED (Release 3 of the evolution plan, sketches S5–S6) ─────────────────────────
+   One quiet line under Income Tax, the `.sum-compare` recipe (12px, --text-light, 6px) spanning the row, so it wraps
+   inside 337px and 368px alike. It belongs to the Income Tax row above it: no rule between them. The £ it names is navy. */
+@media screen {
+  body.satinpay .sum-row.sum-ytd-payoff { display: block; margin-top: -6px; padding: 0 0 10px; border-top: 0; line-height: 1.4; }
+  body.satinpay .sum-row.sum-ytd-payoff .lbl { color: var(--text-mid); text-wrap: pretty; }
+  body.satinpay .sum-row.sum-ytd-payoff strong { color: var(--primary-blue); font-weight: 700; }
+}

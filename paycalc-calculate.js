@@ -10,7 +10,8 @@
  * Does NOT own: any rule it applies. What the payslip is priced ON is `takeHomeInputs` and the pricing is
  * `pricePayslip` (paycalc-calc.js); the gross is `payslipGross`; the banners' words
  * paycalc-money-banner.js's; the headline paycalc-result-headline.js's; the markup paycalc-breakdown.js's;
- * the Year to Date line's rule `ytdUpdateFrom` (paycalc-periods.js). Nor the coordinator's state: the sign of
+ * the Year to Date line's rule `ytdUpdateFrom` (paycalc-periods.js), and what the figures changed `ytdPayoff`
+ * (paycalc-ytd-payoff.js). Nor the coordinator's state: the sign of
  * the adjustment, whether the Year to Date figures were read, and what the page does when a read is refused
  * mid-pass are handed in.
  * Edit here for: WHAT the pass paints and in which order. A new pay RULE goes in one of the modules above,
@@ -49,6 +50,7 @@ import { renderResultHeadline, renderYtdLine, renderUnpricedPayslip, renderActua
 import { backPayBannerCopy, hppBannerCopy, paintBanner } from './paycalc-money-banner.js';
 import { unreadNote } from './paycalc-unread.js';
 import { updateYtdNote } from './paycalc-ytd-card.js';
+import { ytdPayoff } from './paycalc-ytd-payoff.js';
 
 /**
  * The pass, closed over what only the coordinator holds.
@@ -206,7 +208,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     const {
       sacGross, ni, slUnder, slPost, sl, afterPension: _shownAfterPension, net,
       tax, usingCumulative, refund: taxRefund, code: taxCodeUsed, recognised: taxCodeKnown,
-      payLimited: taxPayLimited, ytdMisfit: taxYtdMisfit,
+      payLimited: taxPayLimited, ytdMisfit: taxYtdMisfit, taxStandalone,
     } = pricePayslip(pricing);
     paintTaxCodeWarning({ code: taxCodeUsed, recognised: taxCodeKnown });   // a code priced on 1257L says so
     updateYtdNote(_ty, _curP, _ytdSrc, usingCumulative, taxCodeUsed, !!taxYtdMisfit);   // "in use" is what computeTax did
@@ -247,6 +249,8 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
       _bpThisPeriod, _hppForPeriod, gross, grossWithBp, _bpIsEstimate, _hppIsEstimate,
       pension, sacGross: _shownAfterPension, usingCumulative, tax, ni, slLines, net, taxRefund,
       taxCode: taxCodeUsed, taxCodeRecognised: taxCodeKnown, taxPayLimited, taxYtdMisfit, ytdFrom: _srcP ? fdShort(_srcP.payday) : '',
+      // What the Year to Date figures changed: gated on what computeTax DID, never on the boxes (paycalc-ytd-payoff.js).
+      ytdPayoffLine: ytdPayoff({ usingCumulative, refund: taxRefund, payLimited: taxPayLimited, tax, taxStandalone }),
     });
 
     const bd = buildBreakdownRows({
