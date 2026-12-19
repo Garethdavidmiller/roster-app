@@ -234,12 +234,11 @@ nothing in it is served. **Do not trust a count written here; run `npm audit`.**
   `sun.misc.Unsafe` deprecation warning from Google's Storage rules runtime as the emulators start —
   harmless, and theirs to fix, not ours.
 
-**Two `overrides` entries are deliberate.** `@grpc/grpc-js` under `@firebase/firestore` is raised to
-`^1.14.5`; only the rules-emulator suite uses it, and it passes. Firestore's own range has since moved
-to `~1.14.7` (Firebase 13.5.0, v29.84), so the override no longer changes anything and can go in the
-next dependency change, with `npm run test:rules` to confirm. **If `npm run test:rules` ever fails to
-CONNECT after a dependency change, remove that override first.** And `@napi-rs/canvas` is pinned to `1.2.1`, as
-`functions/package.json` does, so an install cannot take a release under two weeks old.
+**One `overrides` entry is deliberate:** `@napi-rs/canvas` is pinned to `1.2.1`, as
+`functions/package.json` does, so an install cannot take a release under two weeks old. (The
+`@grpc/grpc-js` override under `@firebase/firestore` was removed on 19 Dec 2026, once Firestore's own
+range had moved past it.) **If `npm run test:rules` ever fails to CONNECT after a dependency change,
+look at the `@grpc/grpc-js` version Firestore resolves to first.**
 `.github/dependabot.yml` says which dependencies the update bot leaves alone, and why.
 
 ## The test matrix and the phones staff carry
