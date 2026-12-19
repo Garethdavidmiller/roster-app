@@ -95,7 +95,6 @@ const UNNAMED_BY_DESIGN = {
     'functions/account-reads.js': 'executed through its importer functions/auth-endpoints.js, which auth-endpoints.test.mjs loads for real (getSignInStats, getAccountSetupGaps)',
     'functions/admin-recipients.js': 'executed through its importers functions/error-log-notify.js and functions/pay-reminder.js, which error-log-notify.test.mjs and documents-endpoints.test.mjs load for real (firebase-admin stubbed)',
     'functions/caught.js': 'executed through every Functions module that catches (fieldsOf), each loaded for real by its own suite; one line that reads an unknown caught value',
-    'functions/huddle-retention.js': 'executed through its importer functions/huddle-ingest.js, which documents-endpoints.test.mjs loads for real (firebase-admin stubbed)',
 
     // ── NO GENUINE GAPS REMAIN ──────────────────────────────────────────────────────────────────
     // `paycalc-year-card.js` sat here from v23.69 as the one entry that was debt rather than a
