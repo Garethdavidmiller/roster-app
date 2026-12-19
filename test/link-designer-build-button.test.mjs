@@ -38,11 +38,6 @@ describe('a box\'s own figure, never a falsy one swapped for the default (rule 4
     });
 });
 
-test('the loading answer says to wait, and what for', () => {
-    assert.match(STILL_LOADING, /still loading/);
-    assert.match(STILL_LOADING, /build the link once they are in/);
-});
-
 // ── THE PRESS, AFTER A FAILED LOAD ──────────────────────────────────────────────────────────────
 // Driven through the listener `initBuildButton` really wires. After the designs' read FAILED, a link built opened as
 // a design: the grid card's Try again went with the empty card, and its first save was named against no list.

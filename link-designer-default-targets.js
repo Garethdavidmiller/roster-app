@@ -45,6 +45,8 @@
  * into a room.
  */
 
+import { ROTATING_LINES } from './link-designer-design.js';
+
 /**
  * How many whole lines are cover weeks — the third term in the contract equation above, not independently adjustable
  * without retuning the duty table.
@@ -72,11 +74,6 @@ export const SATURDAY_TURNS = 14;
 /** People working a Sunday. Owner's figure (RULES.md S4). Outside the contracted measure. */
 export const SUNDAY_TURNS = 10;
 
-/** Mean days a week a working line is on duty Mon–Sat — the owner's "4.2": the table's 89 Monday–Saturday duties
- *  over the working lines (the rotation less `DEFAULT_COVER_WEEKS`). Pinned against the table AND against what the
- *  generator builds from it, the figure the per-line totals show (`lineTotals`). */
-export const TARGET_DAYS_PER_WEEK = 89 / 21;
-
 /**
  * The table itself — Short Run's duties, one row per time, counts per day class (weekday 15, Saturday 14, Sunday 10).
  * The ticket office is the two 06:20-14:20 and two 14:00-22:30 on a weekday (06:20-14:50 / 14:30-22:30 Saturday; 07:15
@@ -102,6 +99,11 @@ const TABLE = Object.freeze([
     Object.freeze({ time: '09:00-18:00', weekday: 0, sat: 0, sun: 1 }),
     Object.freeze({ time: '15:15-23:25', weekday: 0, sat: 0, sun: 3 }),
 ]);
+
+/** Mean days a week a working line is on duty Mon–Sat — the owner's "4.2": the table's Monday–Saturday duties over the
+ *  working lines (the rotation less `DEFAULT_COVER_WEEKS`). Computed from the table, so the two cannot disagree; the
+ *  test holds it to what the generator builds from it, the figure the per-line totals show (`lineTotals`). */
+export const TARGET_DAYS_PER_WEEK = TABLE.reduce((n, s) => n + 5 * s.weekday + s.sat, 0) / (ROTATING_LINES - DEFAULT_COVER_WEEKS);
 
 /** Every distinct shift time this table proposes, in the order it lists them. */
 export const DEFAULT_SHIFT_TIMES = Object.freeze(TABLE.map(s => s.time));

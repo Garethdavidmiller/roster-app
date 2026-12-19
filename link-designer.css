@@ -547,9 +547,9 @@ body:not(.auth-ready) .app-header { display: none; }
     width: 36px;
 }
 
-/* Shift cell — holds its button (link-designer-grid.js rule 3: never a select) */
+/* Shift cell — holds its button (link-designer-grid.js rule 3: never a select). Its height is Satin's, on screen
+   and on paper (the end of this file). */
 .link-designer-grid .shift-cell {
-    height: 38px;
     min-width: 62px;
     padding: 0;
     position: relative;
@@ -1526,10 +1526,7 @@ body:not(.auth-ready) .app-header { display: none; }
     .link-designer-grid-wrapper { overflow: visible; margin: 0; padding: 0; }
     .link-designer-grid { min-width: 0; }
     .link-designer-grid tr { break-inside: avoid; }
-    /* Row height decides whether the whole rotation fits ONE sheet (718px printable at 1cm margins):
-       21px is the smallest that clears two 8px lines. Measured on a longer rotation, so the fit is
-       looser now, not tighter; re-measure if the cell font or the rotation changes. */
-    .link-designer-grid .shift-cell { height: 21px; }
+    /* The row height that fits the whole rotation on ONE sheet is Satin's (its print block, the end of this file). */
     .shift-cell-btn { font-size: 8px; line-height: 1.15; padding: 0 2px; }
     /* Sticky positioning confuses print pagination — flatten it */
     .link-designer-grid thead th,

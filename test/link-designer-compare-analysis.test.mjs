@@ -21,7 +21,7 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 // Weekday Lates left with docs/links-24 (removed 7 Nov 2026); their grids are kept, unchanged, as fixtures, because the
 // figures asserted here are theirs.
 const fixture = (/** @type {string} */ f) => JSON.parse(readFileSync(new URL(`./test-fixtures/link-designer-designs/${f}`, REPO_ROOT_URL), 'utf8'));
-const PT = { patterns: fixture('pinned-turns-PT-24-P34.json').patterns };   // zero factors present
+const PT = { patterns: fixture('pinned-turns-PT-24-P34.json').patterns };   // one factor present, the 55-hour row
 const FT = { patterns: fixture('fifteen-turns-FT-24-EXT.json').patterns };  // seven present, an 11h15 rest
 
 test('two identical designs: nothing changes, and every factor is counted as the same', () => {
@@ -137,8 +137,8 @@ test('each design is read against its OWN staffed window, and a mismatch is flag
 });
 
 test('a figure that moves WITHOUT changing the finding is still reported', () => {
-    // Pinned Turns and Round Times are both clear on FF11, at 11 and 9. Reading only the status
-    // would call them identical; a designer weighing the two needs the 11 against the 9.
+    // Pinned Turns and Round Times are both clear on FF11, at different figures. Reading only the status
+    // would call them identical; a designer weighing the two needs one figure against the other.
     const p2 = { patterns: fixture('round-times-P2-24-N13.json').patterns };
     const r = compareDesigns(PT, p2);
     const ff11 = r.fatigue.changed.find(c => c.code === 'FF11');

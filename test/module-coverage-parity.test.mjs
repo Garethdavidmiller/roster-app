@@ -70,10 +70,10 @@ const UNNAMED_BY_DESIGN = {
     'admin-boot.js':      'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
     'settings-boot.js':   'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
     'trains-boot.js':     'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
-    // These two were named by sw-asset-check's preload table until the preloads became generated
+    // These were named by sw-asset-check's preload table until the preloads became generated
     // (scripts/generate-copies.mjs reads them from scripts/app-pages.mjs, which names no file).
+    // (link-designer-boot.js left on 18 Dec 2026: link-designer-paused.test.mjs drives the page through it.)
     'paycalc-boot.js':    'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
-    'link-designer-boot.js':      'boot shim — one branch, paused or live; both driven by e2e/link-designer.spec.js and e2e/auth.spec.js ("Back to links"), and page-contract-parity asserts it exists',
     'links-selector-boot.js':     'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
 
     'settings-install-card.js': 'driven through its card by e2e/settings.spec.js ("settings: an iPhone in a browser is told to install, not that it is all set"); its rule is installNeed, held by settings-status.test.mjs',
@@ -87,8 +87,8 @@ const UNNAMED_BY_DESIGN = {
     // Added 1 Dec 2026: the swipe hint, moved out of calendar-app.js verbatim; touch-only, so its spec runs on the touch projects.
     // Added 1 Dec 2026: the two money cards' listeners, moved out of paycalc-app.js verbatim; each re-runs a function another suite holds.
     'paycalc-card-inputs.js': 'driven by e2e/paycalc-backpay.spec.js ("the back-pay lump joins take-home ONLY when the tick is on", "a back-pay lump typed from the payslip is not told to fill in hours") and e2e/paycalc-cards.spec.js ("confirming last year\'s premium reprices the January take-home it is ticked into")',
-    // Added 1 Dec 2026: two pieces of the Link Designer's page, moved out of link-designer-app.js verbatim.
-    'link-designer-paused.js': 'driven by e2e/link-designer.spec.js ("links: the paused card\'s Back to calendar lines up with the words above it")',
+    // Added 1 Dec 2026: a piece of the Link Designer's page, moved out of link-designer-app.js verbatim. (Its twin,
+    // link-designer-paused.js, left this list on 18 Dec 2026 for a suite of its own.)
     'link-designer-save-row.js': 'driven by e2e/link-designer.spec.js ("links: after a save with no server stamp, the masthead and the save row show the same new time", "links: \\"Start with a blank grid\\" says what happened on the empty state, and the line goes once a design opens")',
 
     // ── NO GENUINE GAPS REMAIN ──────────────────────────────────────────────────────────────────

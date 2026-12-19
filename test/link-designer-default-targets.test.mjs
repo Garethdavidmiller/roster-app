@@ -179,9 +179,9 @@ describe('the 26-line rules (docs/links-26/RULES.md) — the table meets every o
         for (const t of closers) assert.ok(startMinutes(t) >= 15 * 60 + 45, `${t} starts before 15:45`);
     });
 
-    test('the days-a-week figure is what the table actually averages — and what the built design shows', () => {
-        const perWeek = (5 * dutiesOn('weekday').length + dutiesOn('sat').length) / WORKING;
-        assert.ok(Math.abs(perWeek - TARGET_DAYS_PER_WEEK) < 1e-9);
+    // The figure is COMPUTED from the table (18 Dec 2026; it was a typed 89 / 21, which a test re-did the table's
+    // arithmetic to check), so what is left to hold is that the page shows it.
+    test('the days-a-week figure is what the built design shows', () => {
         // Through the generator to the figure a designer reads under the grid: a typed constant that only the
         // table's own arithmetic checked could drift from the page unseen (generator audit, 16 Dec 2026).
         const built = generateLink({ slots, spareLines, lines: ROTATING_LINES }).patterns;

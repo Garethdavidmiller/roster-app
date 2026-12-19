@@ -131,33 +131,34 @@ describe('the coordinator\'s other dialogs and lines', () => {
         }
     });
 
+    // What these lines must DO — name the design, take the branch asked for, keep what they are handed — not their
+    // exact words, which the e2e suite pins where a reader sees them (a copy edit should not fail a unit test).
     test('the lines under way, and the refusals that say what is still on screen', () => {
-        assert.equal(underWayLine('create', 'A'), 'Creating “A”…');
-        assert.equal(underWayLine('copy', 'A'), 'Saving a copy as “A”…');
-        assert.equal(underWayLine('delete', 'A'), 'Deleting “A”…');
-        assert.equal(stillSavingLine('A', 'delete'), '“A” is still saving — delete it once its save has finished.');
-        assert.equal(stillSavingLine('A', 'open'), '“A” is still saving — open it again once its save has finished.');
-        assert.equal(notDeletedLine('A'), 'Couldn’t save “A”, so nothing was deleted.');
-        assert.equal(editedWhileDeletedLine('Deleted “A”.'), 'Deleted “A”. What you changed while it was being deleted is still here, not saved — Save keeps it as a new design.');
-        assert.equal(stillOnScreenLine('“A” was deleted.'), '“A” was deleted. What is on screen is still here — Save a copy as… keeps it.');
-        assert.equal(NOT_SAVED_STILL_HERE, 'Not saved — your changes are still here. Save asks again, and can keep them as a new design.');
+        const underWay = ['create', 'copy', 'delete'].map(v => underWayLine(/** @type {any} */ (v), 'A'));
+        for (const line of underWay) assert.match(line, /“A”…$/, 'each names the design, and is under way');
+        assert.equal(new Set(underWay).size, underWay.length, 'each action has its own words');
+        assert.match(stillSavingLine('A', 'delete'), /^“A” is still saving — delete it/);
+        assert.match(stillSavingLine('A', 'open'), /^“A” is still saving — open it/);
+        assert.match(notDeletedLine('A'), /“A”.*nothing was deleted/);
+        assert.ok(editedWhileDeletedLine('Deleted “A”.').startsWith('Deleted “A”. '), 'it carries the line it is given');
+        assert.ok(stillOnScreenLine('“A” was deleted.').startsWith('“A” was deleted. '), 'it carries the line it is given');
+        assert.match(NOT_SAVED_STILL_HERE, /still here/);
     });
 
     test('a save that landed under later edits says so — and a queued one never with a tick', () => {
-        assert.equal(savedButLaterLine(false), '✓ Saved — your later changes are not saved yet');
-        assert.equal(savedButLaterLine(true), 'Saved in this browser — your later changes are not saved yet');
+        assert.match(savedButLaterLine(false), /^✓ Saved — your later changes are not saved yet/);
+        assert.match(savedButLaterLine(true), /^Saved in this browser — your later changes are not saved yet/);
         assert.doesNotMatch(savedButLaterLine(true), /✓/);
     });
 
     test('a save refused after the page moved on, or queued and refused while another design is open', () => {
-        assert.equal(notSavedMovedOnLine('A', 'conflict'), '“A” was not saved — it changed elsewhere while saving. Open it to check.');
-        assert.equal(notSavedMovedOnLine('A', 'deleted-elsewhere'), '“A” was not saved — it was deleted elsewhere while saving.');
-        assert.equal(queuedRefusedNotOpenLine('A'), '“A” was not saved — the server refused the save made in this browser. Open it to save it again.');
+        assert.match(notSavedMovedOnLine('A', 'conflict'), /^“A” was not saved — it changed elsewhere/);
+        assert.match(notSavedMovedOnLine('A', 'deleted-elsewhere'), /^“A” was not saved — it was deleted elsewhere/);
+        assert.match(queuedRefusedNotOpenLine('A'), /^“A” was not saved — the server refused/);
         assert.match(queuedRefusedNotOpenLine(undefined), /^A design was not saved/);
     });
 
     test('a first save asks for the name with the default it is given', () => {
-        const p = nameFirstSavePrompt('Option N');
-        assert.deepEqual([p.title, p.defaultValue, p.confirmLabel], ['Name this design', 'Option N', 'Save']);
+        assert.equal(nameFirstSavePrompt('Option N').defaultValue, 'Option N');
     });
 });

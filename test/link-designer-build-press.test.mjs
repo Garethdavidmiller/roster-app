@@ -12,7 +12,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { overCapacityLine, refusalLine, buildConfirm, withSurplusLines, createBuildCounter, builtStatusLine } from '../link-designer-build-press.js';
-import { ROTATING_LINES, CONTRACTED_HOURS_PER_WEEK, DAYS, hmFromHours } from '../link-designer-design.js';
+import { ROTATING_LINES, CONTRACTED_HOURS_PER_WEEK, hmFromHours } from '../link-designer-design.js';
 import { generateLink } from '../link-designer-generate.js';
 import { assessTargetHours } from '../link-designer-target-hours.js';
 import { reorderLines } from '../link-designer-adjacency.js';
@@ -68,7 +68,6 @@ describe('each refusal names its own remedy (rule 1)', () => {
         const slots = [{ time: '06:20-14:20', weekday: working, sat: working, sun: working }];
         const built = generateLink({ slots, spareLines: 1, lines: L, settled: false, requireContract: false, requireRest: false });
         assert.equal(built.reason, 'no-rest');
-        assert.ok(DAYS.length * working > 6 * working, 'the week asks more than six duties of each working line');
         assert.equal(refusalLine(built, { lines: L, spareLines: 1 }),
             "Can't build the link — these targets ask for more than six duties a week from each working line, so not every line can have a rest day. Reduce a day's headcount, or use fewer cover weeks.");
     });
