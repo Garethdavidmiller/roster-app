@@ -228,14 +228,11 @@ nothing in it is served. **Do not trust a count written here; run `npm audit`.**
 
 - **Inside `firebase-tools` and ESLint's own packages**: npm offers only `npm audit fix --force`, which
   DOWNGRADES a major version — declined. They clear as the tools update; re-run `npm audit` after each bump.
-- **`gaxios` (F-DEP-1).** `firebase-tools` declares `gaxios@^6.7.0`; the fix is in `7.x`. **Do not force
-  it with `overrides`:** 6→7 is a major API change an intermediate Google dependency is not ready for,
-  and it would risk the deploy and emulator toolchain. Close it when `firebase-tools` widens the range:
-  bump the CLI, then confirm `npm run test:rules` and a hosting-emulator run.
-- **`firebase-tools` 16 is held back** (19 Dec 2026, on 15.40): its emulators refuse Java below 25, and
-  every `setup-java` step in the workflows pins 21. Move them all to 25 in the same change, then run
-  `npm run test:rules` and `npm run test:csp`. Nothing else in 16 touches this repo (checked 19 Dec 2026:
-  Node 24 is fine, `firebase.json` has no removed keys, and no command passes `--config`).
+- **`firebase-tools` 16 runs on Java 25** (19 Dec 2026): its emulators refuse anything older, so
+  every `setup-java` step in the workflows pins 25 and a local run needs it too. The move closed
+  `gaxios` (F-DEP-1): 16 takes `gaxios@8`, which carries the fix. Java 25 prints a
+  `sun.misc.Unsafe` deprecation warning from Google's Storage rules runtime as the emulators start —
+  harmless, and theirs to fix, not ours.
 
 **Two `overrides` entries are deliberate.** `@grpc/grpc-js` under `@firebase/firestore` is raised to
 `^1.14.5`; only the rules-emulator suite uses it, and it passes. Firestore's own range has since moved

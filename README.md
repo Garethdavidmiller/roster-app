@@ -31,7 +31,7 @@ estate depends on an install, whatever a failed install in a sandbox suggests.
 | Security rules | `npm run test:rules` | the Firebase emulator binary, plus a root `npm ci` |
 | Lint, browser tests | `npm run lint` · `npm run test:e2e` | a root `npm ci` |
 | Typecheck — the pages, the service worker AND the Cloud Functions | `npm run typecheck` | a root `npm ci` and `cd functions && npm ci` — the Functions' types are firebase-admin's, firebase-functions' and Node's own |
-| Signed-in browser journeys | `npm run test:signed-in` | Java 21 for the Firestore emulator, a root `npm ci`, `cd functions && npm ci`, and Playwright's Chromium and WebKit |
+| Signed-in browser journeys | `npm run test:signed-in` | Java 25 for the Firestore emulator, a root `npm ci`, `cd functions && npm ci`, and Playwright's Chromium and WebKit |
 
 With a root install and the Functions install, `npm run check` is the full pre-push gate: lint, typecheck, then `npm test`.
 
