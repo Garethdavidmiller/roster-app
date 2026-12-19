@@ -105,8 +105,9 @@ export const HELP_CONTENT = {
         { icon: '🧾', html: 'Find <strong>“Taxable Pay”</strong> and <strong>“Tax Paid”</strong> in the <strong>Year to Date</strong> box at the bottom left of your payslip. Update them each time you get a new payslip.' },
         // R3-5: the panel never said when the figures are NOT used — a code ending W1/M1/X (`readTaxCode`)
         // or figures that do not fit the tax code (invariant 18) — though the chip then reads "not in use".
-        { icon: '📌', html: 'The card records <strong>which payslip</strong> the figures came from (it assumes the last payslip already paid — if you copied from a different one, even one about to be paid, choose it). They sharpen the estimate for the payslip <strong>right after</strong> that one only; every other payslip is worked out on its own, as above.' },
+        { icon: '📌', html: 'The card records <strong>which payslip</strong> the figures came from (it assumes the last payslip already paid — if you copied from a different one, even one about to be paid, choose it). They are used on the payslip <strong>right after</strong> that one only, and a line under its Income Tax says what they changed — usually about the same, and often pounds on a payslip that carries the Holiday Pay Premium or back pay. Every other payslip is worked out on its own, as above.' },
         { icon: '⚠️', html: 'They are <strong>not used</strong> when your tax code ends in W1, M1 or X (each payslip is then taxed on its own), or when they don’t fit the tax code in Your Settings — usually because that code differs from the one on the same payslip, or the figures came from a different payslip. The card then reads “not in use” and says why.' },
+        { icon: '🏖️', html: 'Your <strong>Taxable Pay</strong> has a second job: it is what the Holiday Pay Premium’s rough estimate reads. <strong>For the premium</strong>, on the card, says whether your premium uses it.' },
         { icon: '🏖️', html: 'January payslip with your <strong>Holiday Pay Premium</strong> on it? Enter the confirmed figure in the Holiday Pay Premium card.' },
       ]},
     ],

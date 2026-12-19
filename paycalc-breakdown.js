@@ -382,13 +382,13 @@ export function buildActualCheck(actual, estimated, used = {}) {
     }
     if (ad <= 25) {
         if (!knowsCode)
-            return `<div class="check-actual-line check-near">Close — your payslip pays ${gap} Small gaps usually come from tax adjustments; entering your Year to Date figures sharpens the next estimate.</div>`;
+            return `<div class="check-actual-line check-near">Close — your payslip pays ${gap} Small gaps usually come from tax adjustments; copying your Year to Date figures brings the next estimate closer.</div>`;
         const codeCheck = plainCode
             ? `First check that this estimate’s tax code, <strong>${shownCode}</strong>, matches the Tax Code on your payslip — you can change it in Your Settings.`
             : 'First check that the tax code in Your Settings matches the Tax Code on your payslip.';
         if (ytdFrom)
             return `<div class="check-actual-line check-near">Close — your payslip pays ${gap} ${codeCheck} If it does, small gaps usually come from tax adjustments.</div>`;
-        return `<div class="check-actual-line check-near">Close — your payslip pays ${gap} ${codeCheck} If it does, small gaps usually come from tax adjustments; entering your Year to Date figures sharpens the next estimate.</div>`;
+        return `<div class="check-actual-line check-near">Close — your payslip pays ${gap} ${codeCheck} If it does, small gaps usually come from tax adjustments; copying your Year to Date figures brings the next estimate closer.</div>`;
     }
     const pension = used.pension;
     const lookFurther = "this payslip’s hours are complete, and look for absence, back pay, a payroll correction, or a student loan deduction that isn’t on the payslip.";

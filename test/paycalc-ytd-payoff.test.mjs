@@ -5,6 +5,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { ytdPayoff } from '../paycalc-ytd-payoff.js';
 import { pricePayslip, computeTax, getThresholds, takeHomeInputs, YTD_FIT_TOLERANCE } from '../paycalc-calc.js';
 
@@ -92,4 +93,22 @@ describe('ytdPayoff on takeHomeInputs’ own pricing', () => {
         assert.equal(run(59, 59, 3838.61), '', 'the source payslip');
         assert.equal(run(61, 59, 3838.61), '', 'two after the source');
     });
+});
+
+// ── "SHARPEN" IS RETIRED FROM EVERY RENDERED WORD (Release 3) ─────────────────────────────────────────
+// It told a member the figures did something without saying what, or where. The card, the help, the payslip check and
+// the guide now say which payslip uses them and what they changed. Comments may still use the word: only what a member
+// can read is scanned.
+test('no Pay Calculator word a member reads says "sharpen"', () => {
+    const ROOT = new URL('../', import.meta.url);
+    const read = (/** @type {string} */ f) => readFileSync(new URL(f, ROOT), 'utf8');
+    const noHtmlComments = (/** @type {string} */ t) => t.replace(/<!--[\s\S]*?-->/g, '');
+    const noJsComments = (/** @type {string} */ t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+    const texts = {
+        'paycalc.html': noHtmlComments(read('paycalc.html')),
+        'paycalc-guide.html': noHtmlComments(read('paycalc-guide.html')),
+        ...Object.fromEntries(['paycalc-periods.js', 'paycalc-help.js', 'paycalc-breakdown.js', 'paycalc-ytd-card.js', 'paycalc-ytd-payoff.js']
+            .map(f => [f, noJsComments(read(f))])),
+    };
+    for (const [file, text] of Object.entries(texts)) assert.doesNotMatch(text, /sharpen/i, file);
 });
