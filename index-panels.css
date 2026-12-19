@@ -408,11 +408,10 @@
         .day-detail-absence-btn[hidden],
         .day-detail-team-btn[hidden] { display: none !important; }
         /* Two tokens — the fill and its pressed/hover rung — set per class, because every other
-           declaration above is shared and colour is the only thing the two actions may differ in. */
+           declaration above is shared and colour is the only thing the actions may differ in. (Satin sets
+           every fill navy, index-loading.css, so "Absence dates" has no fill of its own: only its tile's tint.) */
         .day-detail-pay-btn   { --ddb: var(--green); --ddb-hover: var(--green-hover); }
         .day-detail-leave-btn { --ddb: var(--al);    --ddb-hover: var(--al-hover); }
-        /* Absence's own grey, the 🪑 badge's; its pressed rung is `--al-hover`'s recipe on it. */
-        .day-detail-absence-btn { --ddb: var(--absence); --ddb-hover: color-mix(in oklch, var(--absence) 91%, black); }
         /* "Who's on with me" opens Team Week View, part of the Calendar, so the Calendar's gold with navy ink. */
         .day-detail-team-btn  { --ddb: var(--accent-gold); --ddb-hover: var(--accent-gold-dark); color: var(--primary-blue); gap: 6px; }
         /* A GOLD ring: this ground is navy glass. The 2px offset puts it on the navy, not on the fill. */
@@ -436,8 +435,8 @@
             .day-detail-absence-btn:hover,
             .day-detail-team-btn:hover { background: var(--ddb-hover); }
         }
-        /* Both at once (an annual-leave day that is also a payday) shares one line and the row's one
-           8px gap, so neither button carries spacing of its own. */
+        /* Several at once (an annual-leave or absent day that is also a payday) share the row's one 8px
+           gap, so no button carries spacing of its own. */
 
         /* ---- The day and leave panels as SHEETS on a phone: what is theirs alone (owner, 29 Nov 2026) ---- */
         /* The sheet itself is shared.css's `.lb-sheet`; this query is its breakpoint, asked again (sheet-drag.test.mjs

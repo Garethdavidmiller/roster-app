@@ -742,9 +742,9 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     } else {
       extrasEl.hidden = true;
     }
-    // BOTH ACTIONS ARE ADDRESSED TO A PERSON, AND THE PANEL MUST NOT OFFER THEM TO SOMEBODY ELSE (owner
-    // report). "Leave dates" opens Admin's record of YOUR leave and "Pay estimate" YOUR calculator, so on a
-    // colleague's calendar both silently change subject. The rule is `personalActionsAllowed`
+    // ALL THREE ACTIONS ARE ADDRESSED TO A PERSON, AND THE PANEL MUST NOT OFFER THEM TO SOMEBODY ELSE (owner
+    // report). "Leave dates" and "Absence dates" open Admin's record of YOUR days and "Pay estimate" YOUR
+    // calculator, so on a colleague's calendar each silently changes subject. The rule is `personalActionsAllowed`
     // (calendar-access-core.js, pure, with the argument). Asked per open, never cached: the member selector
     // changes under a page never reloaded, and access can be re-granted or lost mid-session.
     const personal = personalActionsAllowed({
