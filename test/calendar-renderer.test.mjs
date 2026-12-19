@@ -425,10 +425,10 @@ describe('buildCalendarContainer — withheld grid', () => {
     });
 
     test('the withheld month speaks to whoever is reading — never "your" (17 Nov 2026)', () => {
-        // The panel stands over a colleague's calendar and the staff PIN's as often as the reader's
-        // own, so "your annual leave" told a station PC, or a colleague's reader, it was theirs. And
+        // The panel stands over a colleague's calendar as often as the reader's own (and stood over the
+        // retired staff PIN's), so "your annual leave" told a colleague's reader it was theirs. And
         // the failure ended "the rota underneath it may be out of date", which does not parse.
-        // The words are on the card over the month's ghost (Satin draws the ghost; today's design lays the card out flat).
+        // The words are on the card over the month's ghost.
         /** @param {any} panel */
         const words = panel => panel.querySelectorAll('.cp-card')[0]?.innerHTML ?? '';
         for (const state of ['unknown', 'error']) {

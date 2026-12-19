@@ -117,8 +117,6 @@ test('calendar: → on the focused team week table scrolls it, and the week stay
     await expect.poll(() => panel.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
 });
 
-// …and from TEAM VIEW, where the name picker is not on screen (index.css hides it there), the leave panel
-// says where a name is chosen: back in the month view, by its button's own words (18 Nov 2026).
 test('calendar: Team View opens on the grade of the name picked, and a tab the reader chooses stays chosen', async ({ page }) => {
     // (Until the staff PIN was retired this began on a first run, nobody chosen, where Team View opened
     // on the first grade. A signed-in member always has a calendar on screen, so that state is gone.)

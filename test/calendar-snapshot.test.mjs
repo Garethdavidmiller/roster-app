@@ -5,7 +5,7 @@
  * whether a copy may be READ, and that a write keeps only what it should.
  * Run with: node scripts/run-tests.mjs test/calendar-snapshot.test.mjs
  *
- * The page-level behaviour (painted at once, labelled, never for the PIN, written by a live read) is
+ * The page-level behaviour (painted at once, labelled, never for somebody else, written by a live read) is
  * pinned in e2e/calendar-access.spec.js; this file covers the refusals one by one, because each is a
  * way a member's shifts could be shown to somebody else or shown after they should have gone.
  */
@@ -197,7 +197,7 @@ describe('the leave balance — the same copy, the same rules', () => {
         assert.equal(stored().leave['2026'].stats.taken, 9);
     });
 
-    test('it dies with the session: clearSnapshot — every sign-out, PIN grant and lost grant — deletes it', () => {
+    test('it dies with the session: clearSnapshot — every sign-out, refusal and lost grant — deletes it', () => {
         snap.saveLeaveBalance(OWN, 2026, STATS, NOW);
         snap.clearSnapshot();
         assert.equal(snap.readLeaveBalance(OWN, 2026, NOW), null);

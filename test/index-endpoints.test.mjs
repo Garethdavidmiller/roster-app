@@ -56,7 +56,7 @@ process.env.ANTHROPIC_API_KEY  = 'test-key-never-used';
 /**
  * The current test's world. `getAuth()`/`getFirestore()` read it at CALL time, which is what lets
  * one load of index.js serve every test — and is also the only option, since a composition root
- * re-required per test would re-register every one of the nineteen deployed functions.
+ * re-required per test would re-register every deployed function.
  */
 let W = null;
 
@@ -319,16 +319,6 @@ describe('parseRosterPDF: only an admin may spend the AI key', () => {
         assert.deepEqual(modelCalls(), [], 'no API key was spent on the way to the refusal');
         assert.deepEqual(ops.filter((o) => o.op !== 'verifyIdToken'), [],
             'and nothing else happened either');
-    });
-
-    test('a leftover staff-PIN token is refused too', async () => {
-        // The retired PIN's shared session: one claim, `calendarViewer`, which grants nothing since
-        // the PIN's server release — and never granted this. A device may hold one until the account goes.
-        build({ token: { calendarViewer: true, uid: 'calendar-viewer' } });
-        const out = await call(index.parseRosterPDF, rosterRequest());
-
-        assert.equal(out.code, 403);
-        assert.deepEqual(modelCalls(), []);
     });
 
     test('a manager claim is not enough — only admin', async () => {

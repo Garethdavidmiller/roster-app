@@ -256,30 +256,12 @@
         /* text-align on <option> is not supported cross-browser — omitted */
 
         @media (hover: hover) and (pointer: fine) {
-            /* `:where()` lets an arrow at a bound (below) out of the lift at NO cost in specificity: a plain
-               second `:not()` would raise this rule to (0,4,1) and beat the Today, Pay and AL hover colours
-               that follow it, which win today on order at (0,3,1). */
+            /* `:where()` lets an arrow at a bound (below) out of the lift at NO cost in specificity. */
             .controls button:not(.fieldpick):where(:not([aria-disabled="true"])):hover {
                 background: var(--primary-blue-dark);
                 border-color: var(--primary-blue-dark);
                 transform: translateY(-1px);
                 box-shadow: var(--shadow-2);
-            }
-
-            .controls button.today-btn:hover {
-                background: var(--accent-gold-dark);
-                border-color: var(--accent-gold-dark);
-            }
-
-            /* Pay's own darker green, as the day panel's; the pale print gold here hid the white label (1.03:1). */
-            .controls button.pay-btn:hover {
-                background: var(--green-hover);
-                border-color: var(--green-hover);
-            }
-
-            .controls button.al-btn:hover {
-                background: var(--al-hover);
-                border-color: var(--al-hover);
             }
         }
 
@@ -294,29 +276,8 @@
            (.rp-nav-btn) answer the same way. */
         .controls button[aria-disabled="true"] { cursor: default; }
 
-        .controls button.today-btn {
-            background: var(--accent-gold);
-            color: var(--primary-blue);
-            border-color: var(--accent-gold);
-            font-weight: 700;
-            /* A FLOOR THAT DOES NOT DEPEND ON THE FONT. Its only content
-               is 📍, so its width is the emoji glyph plus padding — 35px with the emoji font this
-               app is measured in, 28px with another, under the 30px floor for coarse pointers once
-               the ≤380px block trims its padding. 35px is what the comment there already promised. */
-            min-inline-size: 35px;
-            align-self: stretch;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .today-word { display: none; }   /* from 1024px only: a phone's row has no room for it */
-
-        .controls button.pay-btn {
-            background: var(--green);
-            color: white;
-            border-color: var(--green);
-            font-weight: 700;
-        }
+        /* The bar's buttons (Today, Team, AL, Admin, Pay) are `nav.sp-bar`'s, styled in index-loading.css. */
+        .today-word { display: none; }   /* the dock's own rules show it */
 
         .swipe-hint {
             /* On the navy body canvas — on-navy (light) text, not the card greys. */
@@ -388,20 +349,6 @@
         .top-prompt-dismiss:focus-visible, .top-prompt-later:focus-visible {
             outline: var(--focus-outline-gold);
             outline-offset: 2px;
-        }
-
-        .controls button.al-btn {
-            background: var(--al);
-            color: white;
-            border-color: var(--al);
-            font-weight: 700;
-        }
-
-        .controls button.admin-btn {
-            background: var(--primary-blue);
-            color: var(--accent-gold);
-            border-color: var(--primary-blue);
-            font-weight: 700;
         }
 
         .controls select:focus-visible, .controls .fieldpick:focus-visible, .controls button:focus-visible {

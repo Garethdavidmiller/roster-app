@@ -65,7 +65,7 @@ const { dayMarkers, weekContext } = await import('../calendar-renderer.js');
 const { shiftWords, shiftExplanation } = await import('../shift-words.js');
 
 // THE WORDS FOR A DAY ARE ONE LADDER (shift-words.js), which takes SHIFT_KIND_LABELS from roster-data.js. The
-// renderer re-exports it, and Team Week View names its cells with it rather than a ladder of its own: its own said
+// renderer imports it, and Team Week View names its cells with it rather than a ladder of its own: its own said
 // "Spare" where the Calendar says "Spare day", and kept a second copy of the Christmas words and of the kind emoji.
 const WORDS = readFileSync('./shift-words.js', 'utf8');
 const TEAM  = readFileSync('./calendar-team-view.js', 'utf8');

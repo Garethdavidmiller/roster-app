@@ -62,7 +62,7 @@ const codeOnly = src =>
  */
 const MODULES = readdirSync(new URL('.', REPO_ROOT_URL))
     .filter(f => f.endsWith('.js'))
-    .filter(f => !f.endsWith('.test.mjs') && f !== 'eslint.config.js');
+    .filter(f => f !== 'eslint.config.js');
 
 /**
  * `functions/` is deliberately OUT of scope: Cloud Functions are CommonJS and cannot import a
@@ -185,5 +185,15 @@ describe('the two local fixes it replaced are gone, not merely bypassed', () => 
         }
         assert.equal(df.MONTH_ABB[8], 'Sep', 'the abbreviated register is the app\'s own, three letters for September');
         assert.equal(df.MONTH_NAMES[8], 'September');
+    });
+
+    test('the full weekday names are one table too: no module spells out its own list of days', () => {
+        // The Calendar's renderer kept its own `fullDayNames` beside DAY_NAMES_FULL until the calendar audit
+        // (18 Dec 2026). The full names written out anywhere but date-format.js is that copy coming back.
+        // (The short register is not scanned: three modules keep their own 'Sun'/'Mon' lists today.)
+        const DAYS = /['"](?:Sunday|Monday)['"]\s*,\s*['"](?:Monday|Tuesday)['"]/;
+        const copies = MODULES.filter(f => f !== 'date-format.js' && DAYS.test(codeOnly(readFileSync(new URL(f, REPO_ROOT_URL), 'utf8'))));
+        assert.deepEqual(copies, [], 'a module writes out the days of the week instead of importing date-format.js\'s table');
+        assert.ok(DAYS.test(codeOnly(readFileSync(new URL('date-format.js', REPO_ROOT_URL), 'utf8'))), 'guard: the scan finds the table itself');
     });
 });

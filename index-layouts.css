@@ -34,7 +34,6 @@
                 justify-content: center;
             }
             .controls-row { width: auto; }
-            .controls button.today-btn .today-word { display: inline; margin-left: 5px; }
 
             /* Select: no longer needs iOS font-size workaround on desktop */
             .controls select, .controls .fieldpick { font-size: var(--type-body); }

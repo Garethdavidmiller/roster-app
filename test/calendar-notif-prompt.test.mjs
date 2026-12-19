@@ -29,13 +29,10 @@ let renewals = 0;
 /** What `enableNotifications` answers — notif.js's own states. @type {string} */
 let enableResult = 'on';
 let enables = 0;
-/** Served from the GitHub Pages mirror. */
-let mirror = false;
 /** @type {Record<string, string>} */
 let store = {};
 mock.module('../notif.js', { namedExports: {
     notifSupported: () => true,
-    onPagesMirror: () => mirror,
     getNotifState: () => { renewals++; return Promise.resolve('on'); },
     enableNotifications: () => { enables++; return Promise.resolve(enableResult); },
 } });
@@ -99,7 +96,6 @@ beforeEach(() => {
     enableResult = 'on';
     permissionAnswer = 'denied';
     store = {};
-    mirror = false;
     docListeners = {};
     els = freshEls();
     /** @type {any} */ (globalThis.Notification).permission = 'default';
@@ -373,15 +369,5 @@ describe('the strip follows the rest of the page, and the address it is on', () 
         assert.equal(els.notifPrompt.style.display, 'flex', 'an off answer elsewhere leaves the offer standing');
         notifChanged('on');
         assert.equal(els.notifPrompt.style.display, 'none');
-    });
-    test('on the Pages mirror the strip is not offered — and a granted device still renews', async () => {
-        mirror = true;
-        initNotifPrompt({ authReady: Promise.resolve(), getAccessType: () => 'named' });
-        await settle();
-        assert.equal(els.notifPrompt.style.display, '', 'Turn on offered at the address that is closing');
-        /** @type {any} */ (globalThis.Notification).permission = 'granted';
-        initNotifPrompt({ authReady: Promise.resolve(), getAccessType: () => 'named' });
-        await settle();
-        assert.equal(renewals, 1, 'a subscription already made there is kept up');
     });
 });
