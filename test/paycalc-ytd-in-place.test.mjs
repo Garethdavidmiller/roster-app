@@ -13,7 +13,7 @@ import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
-const { store: _ls, refuse: { read: _failRead } } = installMemoryStorage();
+const { store: _ls, refuse: { read: _failRead, write: _failWrite } } = installMemoryStorage();
 
 const { ytdPairFor, writeYtdPayFor, commitYtdPayInPlace } = await import('../paycalc-ytd-in-place.js');
 const { ytdPayKey, ytdTaxKey, ytdSrcKey } = await import('../paycalc-migrations.js');
@@ -27,7 +27,7 @@ const LAST25 = lastPNumOf(TY25);
 /** Everything in storage, as a plain object. */
 const snapshot = () => Object.fromEntries(_ls);
 
-beforeEach(() => { _ls.clear(); _failRead.clear(); setUnread(null); });
+beforeEach(() => { _ls.clear(); _failRead.clear(); _failWrite.clear(); setUnread(null); });
 
 describe('writeYtdPayFor — one year\'s Year to Date pair, from the premium card (call 8)', () => {
     test('an empty pair: the Taxable Pay as typed, Tax Paid \'\' and the source — the bytes the Year to Date card stores', () => {
@@ -68,12 +68,30 @@ describe('writeYtdPayFor — one year\'s Year to Date pair, from the premium car
         assert.equal(_ls.size, 0);
     });
 
-    for (const raw of ['', 'abc', '0', '-120.00']) {
-        test(`a figure that is not a Taxable Pay ("${raw}") writes nothing`, () => {
-            assert.equal(writeYtdPayFor(TY25, raw, LAST25), 'invalid');
+    for (const [raw, why] of [['', 'invalid'], ['abc', 'invalid'], ['0', 'not-positive'], ['-120.00', 'not-positive']]) {
+        test(`a figure that is not a Taxable Pay ("${raw}") writes nothing, and says why (${why})`, () => {
+            assert.equal(writeYtdPayFor(TY25, raw, LAST25), why);
             assert.equal(_ls.size, 0);
         });
     }
+
+    test('ALL OR NOTHING: a source that is not kept puts the pair back, and a retry then works', () => {
+        _ls.set(ytdTaxKey(TY25), '');                           // what the Year to Date card leaves: an empty box
+        const before = snapshot();
+        _failWrite.add(ytdSrcKey(TY25));                         // the second write — the source — fails
+        assert.equal(writeYtdPayFor(TY25, '28512.40', LAST25), 'not-kept');
+        assert.deepEqual(snapshot(), before, 'no half-save: the pair is as it was read');
+        assert.equal(ytdPairFor(TY25).empty, true, 'so a retry is not refused as "not empty"');
+        _failWrite.clear();
+        assert.equal(writeYtdPayFor(TY25, '28512.40', LAST25), 'written');
+        assert.equal(_ls.get(ytdSrcKey(TY25)), String(LAST25));
+    });
+
+    test('a source that could not be read is not overwritten', () => {
+        _failRead.add(ytdSrcKey(TY25));
+        assert.equal(writeYtdPayFor(TY25, '28512.40', LAST25), 'unread');
+        assert.equal(_ls.size, 0);
+    });
 
     test('a source outside the year is refused — the pair is never stamped to another year\'s payslip', () => {
         assert.equal(writeYtdPayFor(TY25, '28512.40', LAST25 + 1), 'invalid');

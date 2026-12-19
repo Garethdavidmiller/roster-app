@@ -26,12 +26,12 @@
  */
 
 import { lsGetChecked } from './ls.js';
-import { paySetBothVerified, paySetVerified } from './paycalc-store.js';
+import { paySetBothVerified, paySetVerified, paySet, payDel } from './paycalc-store.js';
 import { ytdPayKey, ytdTaxKey, ytdSrcKey } from './paycalc-migrations.js';
 import { firstPNumOf, lastPNumOf } from './paycalc-calc.js';
 import { parseSmartFloatOrNull } from './number-utils.js';
 /** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
-/** @typedef {'written'|'not-empty'|'unread'|'invalid'|'not-kept'} YtdInPlaceResult */
+/** @typedef {'written'|'not-empty'|'unread'|'invalid'|'not-positive'|'not-kept'} YtdInPlaceResult */
 
 /** @param {string|null|undefined} v */
 const _blank = v => (v ?? '').trim() === '';
@@ -46,22 +46,31 @@ export function ytdPairFor(ty) {
   return { read, empty: read && _blank(pay.value) && _blank(tax.value) };
 }
 
+/** Put a key back as it was read: absent is deleted, anything else written again. @param {string} k @param {string|null} v */
+const _putBack = (k, v) => (v === null ? payDel(k) : paySet(k, v));
+
 /**
  * Write `pay` as `ty`'s Year to Date Taxable Pay, from payslip `srcPNum` — into an EMPTY pair only (rule 1), as the
- * same bytes the Year to Date card stores (rule 3), through the write gate. Writes nothing unless it can write all of
- * it: the pair goes in together (`paySetBothVerified`), then its source.
+ * same bytes the Year to Date card stores (rule 3), through the write gate. ALL OR NOTHING: the pair goes in
+ * together (`paySetBothVerified`, which puts both back if either does not read back), then its source; a source
+ * that does not read back puts the pair and the source back as they were read, so nothing is half-saved and the
+ * pair is empty again for a retry.
  * @param {TaxYear} ty @param {string} pay  the figure as typed @param {number} srcPNum  a payslip of `ty`
  * @returns {YtdInPlaceResult} 'written' only when every write read back
  */
 export function writeYtdPayFor(ty, pay, srcPNum) {
   const text = String(pay ?? '').trim();
   const n = parseSmartFloatOrNull(text);
-  if (n === null || n <= 0 || !(srcPNum >= firstPNumOf(ty) && srcPNum <= lastPNumOf(ty))) return 'invalid';
-  const pair = ytdPairFor(ty);
-  if (!pair.read) return 'unread';
-  if (!pair.empty) return 'not-empty';
-  const kept = paySetBothVerified(ytdPayKey(ty), text, ytdTaxKey(ty), '') && paySetVerified(ytdSrcKey(ty), String(srcPNum));
-  return kept ? 'written' : 'not-kept';
+  if (n === null || !(srcPNum >= firstPNumOf(ty) && srcPNum <= lastPNumOf(ty))) return 'invalid';
+  if (n <= 0) return 'not-positive';
+  const payK = ytdPayKey(ty), taxK = ytdTaxKey(ty), srcK = ytdSrcKey(ty);
+  const before = { pay: lsGetChecked(payK), tax: lsGetChecked(taxK), src: lsGetChecked(srcK) };
+  if (!before.pay.ok || !before.tax.ok || !before.src.ok) return 'unread';
+  if (!_blank(before.pay.value) || !_blank(before.tax.value)) return 'not-empty';
+  if (!paySetBothVerified(payK, text, taxK, '')) return 'not-kept';
+  if (paySetVerified(srcK, String(srcPNum))) return 'written';
+  _putBack(payK, before.pay.value); _putBack(taxK, before.tax.value); _putBack(srcK, before.src.value);
+  return 'not-kept';
 }
 
 /**

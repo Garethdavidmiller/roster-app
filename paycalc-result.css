@@ -276,6 +276,11 @@
   body.satinpay .hpp-ytd-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-blue); font-weight: 600; }
   /* The rough source's line takes focus once its box has kept a figure (call 8), so its ring is the receipt's. */
   body.satinpay #hppCardBody .hpp-ytd-needs:focus-visible { outline: var(--focus-outline); outline-offset: 4px; border-radius: var(--radius-xs); }
+  /* Its box and links are full-size targets: the box 44px tall, each link 44px inside the line (the negative margin
+     keeps the line's own rhythm), and the label, which wraps on a phone, at the reading line height. */
+  body.satinpay #hppCardBody .hpp-ytd-field > label { line-height: 1.4; }
+  body.satinpay #hppCardBody .hpp-ytd-field input:not([type="checkbox"]):not([type="radio"]) { min-height: 44px; }
+  body.satinpay #hppCardBody .hpp-ytd-needs .bp-ytd-link { display: inline-flex; align-items: center; min-height: 44px; margin: -14px -4px; padding: 0 4px; }
   /* 4 · When your payslip arrives: the box, then the estimate, the payslip and the difference, stacked so they
      reflow at 375px and at 2× text; the difference's figure is navy 700, its sentence a hint under the rows. */
   body.satinpay .hpp-arrives { margin: 18px 0 0; }

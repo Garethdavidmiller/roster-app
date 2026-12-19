@@ -286,7 +286,12 @@ function _paintYtdNeeds(block, r, ctx) {
   const onScreen = ctx.viewedTy?.label === y ? YTD_LINK : '';
   const typeHere = !!last && !r.ytdUnread && r.ytd.empty;
   _hide(ids.ytdField, !typeHere);
-  if (!typeHere) _say(ids.ytdWarn, '');
+  if (!typeHere) {
+    // A figure typed and not saved never comes back with the box: the pair may be emptied again later.
+    _say(ids.ytdWarn, '');
+    const box = /** @type {HTMLInputElement|null} */ ($(ids.ytdInput));
+    if (box) { box.value = ''; box.removeAttribute?.('aria-invalid'); }
+  }
   if (!last) {
     el.innerHTML = `Uses the <strong>Taxable Pay</strong> in your ${y} Year to Date figures — copy it from your latest ${y} payslip into <strong>Year to Date Figures</strong>. A rough figure: the part above the basic pay and London Allowance you’d expect after pension, × ${HPP_PERCENT}.${onScreen}`;
     return;

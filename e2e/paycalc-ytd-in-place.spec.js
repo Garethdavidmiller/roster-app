@@ -155,3 +155,57 @@ test('call 8: a figure that is not a Taxable Pay is said under the box and writt
     expect(await stored(page, pc)).toEqual(before);
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
+
+// LEAVING THE BOX (review of Release 5). The box gives way to a shorter line, so everything under it moves up: a tap
+// that left the box must land where the finger was, and Tab must reach the next control — never the line.
+test.describe('call 8: leaving the box', () => {
+    test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
+    for (const how of /** @type {const} */ (['tap', 'click'])) {
+        test(`a ${how} on the next control after typing lands on it — "2026/27’s premium" opens — and the figure is kept`, async ({ page }) => {
+            const errors = collectFatalErrors(page);
+            const pc = await open(page, '2026-12-18');
+            await page.locator('#hppYtdPayIn').fill('41250.00');
+            const toggle = page.locator('#hppNextToggle');
+            await toggle.scrollIntoViewIfNeeded();
+            if (how === 'tap') await toggle.tap(); else await toggle.click();
+            await expect(toggle, 'the tap opened what was under it').toHaveAttribute('aria-expanded', 'true');
+            await expect(page.locator('#hppYtdField')).toBeHidden();
+            await expect(page.locator('#hppYtdNeeds'), 'focus is not taken from where the member went').not.toBeFocused();
+            expect((await stored(page, pc)).ytd_pay_2025_26).toBe('41250.00');
+            expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+        });
+    }
+
+    test('Tab out of the box reaches the next control in order, and stays there once the box has gone', async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        const pc = await open(page, '2026-12-18');
+        await page.locator('#hppYtdPayIn').fill('41250.00');
+        await page.locator('#hppYtdPayIn').press('Tab');
+        await expect(page.locator('#hppYtdField')).toBeHidden();
+        await expect(page.locator('#hppBackPayLink'), 'the next control after the box and its hint').toBeFocused();
+        expect((await stored(page, pc)).ytd_pay_2025_26).toBe('41250.00');
+        expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+    });
+
+    test('Tab onto the hint’s own link, which the repaint replaces, lands on its replacement there', async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        await open(page, '2026-03-13');
+        await page.locator('#hppYtdPayIn').fill('41250.00');
+        await page.locator('#hppYtdPayIn').press('Tab');
+        await expect(page.locator('#hppYtdField')).toBeHidden();
+        await expect(page.locator('#hppYtdNeeds [data-hpp-ytd="src"]')).toBeFocused();
+        expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+    });
+
+    test('a typed 0 is told it must be more than £0; the box and its links are full-size targets', async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        await open(page, '2026-03-13');
+        const box = page.locator('#hppYtdPayIn');
+        expect((await box.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+        expect((await page.locator('#hppYtdNeeds .bp-ytd-link').boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+        await box.fill('0');
+        await box.press('Tab');
+        await expect(page.locator('#hppYtdPayWarn')).toHaveText('⚠ Type your 2025/26 Taxable Pay — it is more than £0.');
+        expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+    });
+});
