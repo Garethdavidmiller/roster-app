@@ -3271,7 +3271,7 @@ describe('analytics', () => {
     test('the retired origins doc: no one writes or deletes it, the admin included', async () => {
         await assertFails(setDoc(doc(memberDb(), 'analytics', 'origins'), { daily: { '2026-06-25|web': 3 } }));
         await testEnv.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), 'analytics', 'origins'), { daily: { '2026-06-25|web': 3 } }));
-        // The admin's one-off delete (v29.78's Retired data card) went once it had run (v29.88): it is refused again.
+        // The admin's one-off delete (v29.78's Retired data card) went once it had run (v29.89): it is refused again.
         await assertFails(deleteDoc(doc(adminDb(), 'analytics', 'origins')));
         await assertFails(deleteDoc(doc(memberDb(), 'analytics', 'origins')));
         await assertFails(deleteDoc(doc(managerDb('H. Crexample'), 'analytics', 'origins')));
@@ -3546,7 +3546,7 @@ describe('a leftover staff-PIN session — refused everywhere', () => {
 // ── overtimeWindows — ARCHIVED with the Overtime page (owner, 4 Dec 2026) ─────────────────────
 //
 // No client reads, writes or deletes it, the admin included. What the beta stored was deleted on 19 Dec 2026 by a
-// one-off admin card (v29.78), and the admin's temporary read and delete went with the card (v29.88). Each level is
+// one-off admin card (v29.78), and the admin's temporary read and delete went with the card (v29.89). Each level is
 // tried by name: a rule that "obviously" covers every level is exactly the kind of claim that has turned out wrong
 // here before.
 describe('overtimeWindows (archived)', () => {

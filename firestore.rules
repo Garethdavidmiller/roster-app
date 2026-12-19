@@ -17,7 +17,7 @@ rules_version = '2';
 //
 // Whenever a rule changes, re-read the file against its comments, collection by collection, and
 // restamp the line below with the release that carries the change.
-// Last swept 19 Dec 2026 (on v29.88): the blocks changed since 18 Dec re-read against their comments,
+// Last swept 19 Dec 2026 (on v29.89): the blocks changed since 18 Dec re-read against their comments,
 // DATA_MODEL.md and their client writers — `docUploadOk` (the date IS the id, v29.75), and the two temporary
 // grants for clearing retired data (`overtimeWindows`, `analytics/origins`) removed again now the owner has
 // run it: both are refused to every client, as before. The whole file was last read block by block on
@@ -1170,7 +1170,7 @@ service cloud.firestore {
 
     // ── overtimeWindows — ARCHIVED with the Overtime page (owner, 4 Dec 2026) ───────────────────
     // No rule, so no client reads or writes it: the default is deny. What the beta stored was deleted by the
-    // owner on 19 Dec 2026, through a one-off admin card on Operations (v29.78, gone again at v29.88).
+    // owner on 19 Dec 2026, through a one-off admin card on Operations (v29.78, gone again at v29.89).
     // docs/archive/OVERTIME_AVAILABILITY.md holds the rule that was here while the page ran.
 
     match /analytics/{docId} {
