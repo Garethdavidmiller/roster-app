@@ -36,6 +36,7 @@ import { TAX_YEARS } from './paycalc-calc.js';
 import { hppIncKey } from './paycalc-migrations.js';
 import { paySet, payDel } from './paycalc-store.js';
 
+
 /**
  * The back-pay banner's words. `included` is the opt-in tick's own state, and it decides between the two
  * sentences — never the availability, which is only whether there is anything to offer.
@@ -177,7 +178,25 @@ function wireCrossLinks() {
     document.getElementById('hppCard')?.addEventListener('click', (e) => {
         if (e.target instanceof Element && e.target.closest('[data-hpp-ytd="here"]')) goTo('ytd');
     });
-    document.getElementById('ytdPremiumLink')?.addEventListener('click', () => goTo('hpp'));
+    document.getElementById('ytdPremiumLink')?.addEventListener('click', toOwnYearsPremium);
+}
+
+/**
+ * "For the premium" speaks of the payslip's OWN tax year ("your 2026/27 Holiday Pay Premium …"), so its link opens
+ * THAT year's block — never simply the card's lead: from 18 Dec 2026 the card leads with 2025/26, and 2026/27 is "the
+ * one after", which is opened and focused (its toggle names the year). Where the payslip's year is the lead, the card
+ * opens at part 1 as a row's link does. (Review of Release 4.)
+ */
+function toOwnYearsPremium() {
+    // Each element carries the year it is about, stamped where it is painted: the link by updateYtdNote (the
+    // payslip's year), the toggle by renderHppNext (the year after the lead) — so nothing here works a year out.
+    const own = document.getElementById('ytdPremiumLink')?.getAttribute('data-year');
+    const toggle = document.getElementById('hppNextToggle');
+    if (!own || !toggle || toggle.hidden || toggle.getAttribute('data-year') !== own) { goTo('hpp'); return; }
+    openCard('hppCard', 'hppCardBody', 'hppCardToggle');
+    // Through the toggle's own click (paycalc-card-inputs.js → toggleHppNext), as openCard opens a card by its header.
+    if (toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
+    toggle.focus();
 }
 
 /**

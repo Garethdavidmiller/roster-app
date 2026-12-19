@@ -186,18 +186,30 @@ function _warnings(r, isLead) {
  *  @param {HppFigure} r */
 const _incomplete = r => r.partial && !r.hasActual && !r.damaged && r.stored > 0 && fmt(r.stored) !== fmt(r.amount);
 
+/** @typedef {{ ok: boolean, known: boolean, amount: number, source: HppFigure['source'], incomplete: boolean,
+ *  damaged: boolean }} HppTileReading */
+/**
+ * What a block's tile HEADLINES for its year — the ONE reading of a figure, which the tile paints and the result card's
+ * "Coming up" row repeats (paycalc-lumps-coming.js; Release 4's review), so the row can never show a £ the card does
+ * not: `amount` is the tile's own figure, an incomplete one included, and `incomplete` / `damaged` say the words the
+ * card puts beside it. @param {HppFigure} r @param {boolean} isLead @returns {HppTileReading}
+ */
+export function hppTileReading(r, isLead) {
+  return { ok: r.ok, known: r.source !== 'none', amount: r.amount, source: r.source,
+    incomplete: isLead && _incomplete(r), damaged: r.damaged };
+}
+
 /** Part 2: the tile — green with the figure, or sunken with "Not estimated yet" (or an incomplete figure) and why.
  *  @param {HppBlock} block @param {HppFigure} r */
 function _paintTile(block, r) {
   const ids = HPP_BLOCKS[block], y = r.ty.label;
-  const known = r.source !== 'none';
-  const incomplete = block === 'lead' && _incomplete(r);
+  const { known, incomplete, amount } = hppTileReading(r, block === 'lead');
   $(ids.tile)?.classList.toggle('hpp-result--none', !known || incomplete);
   _text(ids.label, incomplete ? `${y} premium · from the payslips that could be read`
     : r.source === 'confirmed' ? `${y} premium · confirmed` : r.source === 'exact' ? `${y} premium · your figure` : `${y} premium`);
   const amountEl = $(ids.amount);
   _markRow(amountEl, `hpp-est-${y}`);
-  if (amountEl) amountEl.textContent = known ? fmt(r.amount) : 'Not estimated yet';
+  if (amountEl) amountEl.textContent = known ? fmt(amount) : 'Not estimated yet';
   const basisEl = $(ids.basis);
   if (basisEl) basisEl.innerHTML = (known ? _knownBasis(r) : _noneBasis(r)) + _warnings(r, block === 'lead');
 }
@@ -310,7 +322,7 @@ export function renderHppNext(ty, r, ctx) {
     _hide('hppNextBody', true);
     return;
   }
-  if (toggle) toggle.hidden = false;
+  if (toggle) { toggle.hidden = false; toggle.dataset.year = ty.label; }   // the year "For the premium"'s link looks for
   _text('hppNextToggleLabel', `${ty.label}’s premium (January ${ty.hppPaidJan})`);
   _hide('hppNextBody', toggle?.getAttribute('aria-expanded') !== 'true');
   _paintTile('next', r);

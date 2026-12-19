@@ -1427,7 +1427,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-grade-setting.js` — `getGradeSetting` · `gradeSettingRead` · `gradeDaysFor` · `isPeriodPriced` · `unpricedLineFor` · `getContr` · `getLoggedMember` · `gradeToOffer` · `renderGradePrompt` · `saveGradeSetting` · `loadGradeSetting`
 - `paycalc-grade.js` — `FROM_ROSTER` · `gradeDays` · `payslipPriced` · `byDays` · `settingFromLegacy` · `windowGrade` · `gradeSplitLine` · `rosterStretches` · `unpricedPayslipLine` · `rosterGradeLine` · `gradeChangeNote`
 - `paycalc-help.js` — `HELP_CONTENT`
-- `paycalc-hpp-card.js` — `HPP_BLOCKS` · `setHppFillReceipt` · `hppWorkSpan` · `hppWhenHtml` · `renderHppLead` · `renderHppNext` · `toggleHppNext`
+- `paycalc-hpp-card.js` — `HPP_BLOCKS` · `setHppFillReceipt` · `hppWorkSpan` · `hppWhenHtml` · `hppTileReading` · `renderHppLead` · `renderHppNext` · `toggleHppNext`
 - `paycalc-hpp-confirm.js` — `commitHppActual` · `hppDifference` · `renderHppConfirm`
 - `paycalc-hpp-reads.js` — `resolveHppForPeriod` · `readPayslipHpp` · `_decodeHours` · `savedPeriodPension` · `_varPayForPeriod` · `readHppState` · `_hoursEstimate` · `estimateToStore` · `priorHppToStore` · `premiumStillToEstimate` · `_typedByMember` · `_sourceOf`
 - `paycalc-hpp-schedule.js` — `periodsInTaxYear` · `januaryPayslipInTaxYear` · `hppPayslipForTaxYear` · `hppTaxYearForPayslip` · `hppPaidInTaxYear` · `HPP_LEAD_HOLD_PAYSLIPS` · `hppLeadTaxYear`

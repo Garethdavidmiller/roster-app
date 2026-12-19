@@ -57,7 +57,8 @@ import { ytdPayoff } from './paycalc-ytd-payoff.js';
 
 /**
  * What the "Coming up" rows are worked out from, for the payslip on screen (paycalc-lumps-coming.js → lumpsComing):
- * the premium card's lead year and the figure calcHPP painted for it — so the row and the card cannot disagree — and
+ * the premium card's lead year and the figure calcHPP painted for it (which the row reads through the tile's own
+ * hppTileReading, so the row's £ is the card's) — and
  * the back-pay card's state for the award year on screen. Reads only.
  * @param {import('./paycalc-periods.js').Period} p
  * @param {ReturnType<typeof calcHPP>|null} card  calcHPP's answer (null when it did not run)
@@ -89,6 +90,10 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
   // summary is not cached: a confirmed payslip's figures write it too (paycalc-result-headline.js).
   /** @type {string | null} */
   let _lastBdBodyHtml = null;
+  // The "Coming up" rows this run worked out. Emptied at the START of every run and painted once at its END
+  // (`priceAndPaint`), so every early return — no payslip, no rate, anything unread, the premium's read refused —
+  // paints an empty slot, and a row never outlives the payslip or the figures it was worked out from.
+  let _coming = '';
 
   // ── CALCULATION ENGINE ────────────────────────────────────────────────────────
   /** The hours rows' badges: the multiplier and its £ an hour on THIS payslip — the multiplier alone with no
@@ -116,10 +121,11 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
   }
 
   function calculate() {
+    _coming = '';
     // Resolve thresholds for the selected period's tax year
     const _pNum   = currentPeriodNum();
     const _curP   = periodByNum(_pNum);
-    if (!_curP) { renderYtdLine(null); paintComing(''); return; }   // from here on there is always a payslip
+    if (!_curP) { renderYtdLine(null); return; }   // from here on there is always a payslip
     syncNoSpecialTick();   // hours on screen, typed or gold, supersede the no-special-rate-hours tick
     const _ty     = taxYearForPeriod(_curP);
     const thresholds = getThresholds(_ty.label);
@@ -135,7 +141,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     // No estimate, so no Year to Date source is passed: never the last payslip's "in use" beside £–.
     // The write gate stores nothing of calcHPP's while anything is unread (paycalc-store.js); `hold` locks the prior
     // year's confirm box, and `ytdRead` says when the Year to Date pay it reads is the part.
-    if (_rate == null || _unreadNote) { updateBadges(_rate == null ? null : Math.max(0, _rate)); calcHPP({ hold: !!_unread, ytdRead: ytdRead() }); renderYtdLine(null); paintComing(''); updateYtdNote(_ty, _curP, 0, false, ''); return; }
+    if (_rate == null || _unreadNote) { updateBadges(_rate == null ? null : Math.max(0, _rate)); calcHPP({ hold: !!_unread, ytdRead: ytdRead() }); renderYtdLine(null); updateYtdNote(_ty, _curP, 0, false, ''); return; }
     const rate = Math.max(0, _rate);
     updateBadges(rate);
     const r125 = rate * RATE_125;
@@ -166,7 +172,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     const _hppReadFirst = readPayslipHpp(_curP).ok;
     const _hppCard = _hppReadFirst ? calcHPP() : null;   // the lead year and its figure, for the "Coming up" row
     const _hppRes = readPayslipHpp(_curP), _hppTy = _hppRes.ty;   // a CONFIRMED actual (even £0) beats the estimate
-    if (!_hppReadFirst || !_hppRes.ok) { paintComing(''); becomeUnread('hpp'); return; }
+    if (!_hppReadFirst || !_hppRes.ok) { becomeUnread('hpp'); return; }
     // The Year to Date card's January pointer shows ONLY on that payslip (owner), where the HPP confirm
     // box can take the figure: employed in the premium's year, and the payslip in hand or confirmed.
     const _janHint = document.getElementById('ytdJanHppHint');
@@ -334,7 +340,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
       tickYear: _hppTy ? _hppTy.label : undefined,
     });
     // "Coming up" (call 6): in the green-note slot, a row for each lump whose green note is hidden (paycalc-lumps-coming.js).
-    paintComing(_comingFacts(_curP, _hppCard, _greenNote));
+    _coming = _comingFacts(_curP, _hppCard, _greenNote);
 
     renderYearCard({
       ty: _ty, plan, pgLoan, slPaidOffFromP: _slPaidOffFromP,
@@ -343,5 +349,11 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     });
   }
 
-  return calculate;
+  /** The pass, then the "Coming up" slot it left (`_coming`): one paint, on every run, whichever way it ended. */
+  function priceAndPaint() {
+    calculate();
+    paintComing(_coming);
+  }
+
+  return priceAndPaint;
 }

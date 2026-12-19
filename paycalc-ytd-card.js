@@ -93,6 +93,8 @@ export function updateYtdNote(ty, p, src, inUse, taxCode, misfit = false, premiu
     chip.textContent = s.chip;
   }
   const part = document.getElementById('ytdPremiumPart'), line = document.getElementById('ytdPremiumNote');
+  // The link beside the sentence opens the premium card at THIS year's block (paycalc-money-banner.js → wireBannerTicks).
+  document.getElementById('ytdPremiumLink')?.setAttribute('data-year', ty.label);
   if (part && line) {
     part.hidden = !s.premiumNote;
     line.classList.toggle('ytd-premium-note--used', s.premiumLive);

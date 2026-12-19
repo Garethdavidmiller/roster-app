@@ -12,6 +12,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { lumpsComing, comingRowsHtml, ytdNudgeLump, COMING_REACH } from '../paycalc-lumps-coming.js';
+import { renderHppLead } from '../paycalc-hpp-card.js';
 import { TAX_YEARS } from '../paycalc-calc.js';
 
 const [Y2526, Y2627] = TAX_YEARS;
@@ -19,8 +20,12 @@ const [Y2526, Y2627] = TAX_YEARS;
 const slip = (num, iso) => ({ num, payday: new Date(`${iso}T12:00:00`) });
 const DEC18 = slip(58, '2026-12-18'), JAN15 = slip(59, '2027-01-15'), AUG28 = slip(55, '2026-08-28');
 const NOW = new Date('2026-12-19T09:00:00');
-/** hppFigureFor's answer, as far as the row reads it. @param {Partial<NonNullable<import('../paycalc-lumps-coming.js').PremiumFacts['figure']>>} f */
-const fig = (f = {}) => ({ ok: true, source: 'hours', amount: 542.46, stored: 542.46, partial: false, hasActual: false, damaged: false, ...f });
+/** hppFigureFor's answer (paycalc-hpp.js), whole — the row reads it through the tile's own hppTileReading, and the
+ *  tile test below paints it. 13 of 13 payslips, invented figures. @param {object} f @returns {any} */
+const fig = (f = {}) => ({ ok: true, ty: Y2526, choice: 'hours', damaged: false, source: 'hours', amount: 542.46, estimate: 542.46,
+    partial: false, storeValue: '542.46', hasActual: false, actual: 0, actualRaw: null, stored: 542.46,
+    hours: { pCount: 13, paidCount: 13, total: 13, usingActuals: false, totalVar: 7054.10, skipped: [], unread: 0, missingPaid: [], hpp: 542.46 },
+    ytd: { hpp: 0, taxable: 0, read: true }, ytdUnread: false, exact: 0, exactRaw: '', ...f });
 /** The premium's facts on 19 Dec: 2025/26 leads, carried by 15 Jan 2027, nothing stored. */
 const hpp = (/** @type {object} */ o = {}) => ({ ty: Y2526, carrier: JAN15, visible: true, still: /** @type {const} */ ('open'), figure: fig({ source: 'none', amount: 0, stored: 0 }), ...o });
 /** The back-pay card's state for 2026/27: a lump worked out, paid on 28 Aug. */
@@ -51,10 +56,7 @@ describe('the premium row', () => {
         assert.equal(line({ source: 'ytd', amount: 538.61 }), 'On your 15 January 2027 payslip · about £538.61');
         assert.equal(line({ source: 'exact', amount: 400 }), 'On your 15 January 2027 payslip · £400.00, your figure');
         assert.equal(line({ source: 'confirmed', amount: 388.2, hasActual: true }), 'On your 15 January 2027 payslip · £388.20, confirmed');
-        // A partial figure beside a complete one on record: the complete one, what January adds (the card's own rule).
-        assert.equal(line({ amount: 300.12, stored: 542.46, partial: true }), 'On your 15 January 2027 payslip · about £542.46');
         assert.equal(line({ amount: 300.12, stored: 0, partial: true }), 'On your 15 January 2027 payslip · about £300.12', 'nothing complete on record');
-        assert.equal(line({ amount: 300.12, stored: 542.46, partial: true, damaged: true }), 'On your 15 January 2027 payslip · about £300.12', 'the card shows the fallback');
     });
 
     test('a figure that could not be read is no row: which figure wins is not known', () => {
@@ -83,6 +85,50 @@ describe('the premium row', () => {
     test('in the past tense once the January payday has passed', () => {
         const after = lumpsComing({ p: slip(60, '2027-02-12'), now: new Date('2027-01-20T09:00:00'), hpp: hpp({ figure: fig() }), bp: null, greenNote: NONE });
         assert.equal(after[0].line, 'Paid on your 15 January 2027 payslip · about £542.46');
+    });
+});
+
+// THE ROW'S £ IS THE CARD'S £ (Release 4's review): never a second figure. Each case paints the premium card's lead
+// block with the real renderHppLead against a stand-in page, and the row must carry the £ the tile headlines.
+describe('the premium row reads the card’s own tile', () => {
+    /** Paint the lead block for `r` and return what its tile headlines. @param {any} r */
+    const tileOf = (r) => {
+        /** @type {Record<string, any>} */ const els = {};
+        const el = () => ({ textContent: '', innerHTML: '', hidden: false, dataset: {}, classList: { toggle() {}, contains: () => false },
+            setAttribute() {}, getAttribute: () => null });
+        globalThis.document = /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => (els[id] ??= el()) });
+        renderHppLead(Y2526, r, { viewedTy: Y2627, viewedP: DEC18, hold: false });
+        return { amount: els.hppAmount.textContent, label: els.hppLabel.textContent, basis: els.hppBasis.innerHTML };
+    };
+    const rowFor = (/** @type {any} */ r) => rows(DEC18, { hpp: hpp({ figure: r }) })[0].line;
+
+    test('an incomplete figure: the row shows the partial £ the tile headlines, said as partial — not the one on record', () => {
+        const r = fig({ amount: 300.12, estimate: 300.12, stored: 542.46, partial: true,
+            hours: { ...fig().hours, pCount: 6, paidCount: 6, hpp: 300.12, skipped: [{ num: 45 }], unread: 1 } });
+        const tile = tileOf(r);
+        assert.equal(tile.amount, '£300.12', 'premise: the tile headlines the partial figure');
+        assert.equal(tile.label, '2025/26 premium · from the payslips that could be read');
+        assert.equal(rowFor(r), `On your 15 January 2027 payslip · ${tile.amount} from the payslips that could be read`);
+    });
+
+    test('a saved choice that could not be read: the row shows the tile’s £, and sends the member to the card', () => {
+        const r = fig({ damaged: true, partial: true, amount: 212.19, estimate: 212.19, stored: 1500,
+            hours: { ...fig().hours, hpp: 212.19 } });
+        const tile = tileOf(r);
+        assert.equal(tile.amount, '£212.19', 'premise: the tile headlines the payslips’ figure');
+        assert.match(tile.basis, /£1,500\.00 stays in use until you choose an option below/, 'premise: and the card says which is in use');
+        assert.equal(rowFor(r), `On your 15 January 2027 payslip · about ${tile.amount} — choose its source in the card`);
+    });
+
+    test('in every other state the row’s £ is the tile’s', () => {
+        for (const f of [{}, { source: 'ytd', choice: 'ytd', amount: 538.61, ytd: { hpp: 538.61, taxable: 30000, read: true, count: 13, extra: 7003.98, upTo: slip(49, '2026-03-13') } }, { source: 'exact', choice: 'exact', amount: 400 },
+            { source: 'confirmed', hasActual: true, amount: 388.2 }]) {
+            const r = fig(f);
+            assert.ok(rowFor(r).includes(tileOf(r).amount), JSON.stringify(f));
+        }
+        const none = fig({ source: 'none', amount: 0, stored: 0, hours: { ...fig().hours, pCount: 0, hpp: 0 } });
+        assert.equal(tileOf(none).amount, 'Not estimated yet');
+        assert.match(rowFor(none), /· not estimated yet$/);
     });
 });
 
@@ -136,10 +182,10 @@ describe('the Year to Date line names the lump (call 7)', () => {
     test('the premium, back pay, both — and nothing on any other payslip', () => {
         assert.equal(ytdNudgeLump({ hpp: true, bp: false }), 'This payslip carries your Holiday Pay Premium. '
             + 'It is taxed as pay on this one payslip, so its tax depends on your pay for the year so far. ');
-        assert.equal(ytdNudgeLump({ hpp: false, bp: true }), 'This payslip carries your back pay from the pay rise. '
+        assert.equal(ytdNudgeLump({ hpp: false, bp: true }), 'This payslip carries your Pay Rise Back Pay. '
             + 'It is taxed as pay on this one payslip, so its tax depends on your pay for the year so far. ');
-        assert.equal(ytdNudgeLump({ hpp: true, bp: true }), 'This payslip carries your Holiday Pay Premium and your back pay '
-            + 'from the pay rise. They are taxed as pay on this one payslip, so their tax depends on your pay for the year so far. ');
+        assert.equal(ytdNudgeLump({ hpp: true, bp: true }), 'This payslip carries your Holiday Pay Premium and your Pay Rise '
+            + 'Back Pay. They are taxed as pay on this one payslip, so their tax depends on your pay for the year so far. ');
         assert.equal(ytdNudgeLump({ hpp: false, bp: false }), '');
     });
 

@@ -14,8 +14,9 @@
  * THE RULES, each one a test in paycalc-lumps-coming.test.mjs:
  *  - A ROW NEVER SITS BESIDE ITS OWN GREEN NOTE. The note is the fuller surface (the figure and the opt-in tick); the
  *    row shows wherever that note is hidden — including the January payslip before anything is estimated.
- *  - NEVER A FIGURE THAT IS NOT STORED OR WORKED OUT (invariant 1). A premium with no estimate reads "not estimated
- *    yet", never £0.00; a back-pay lump shows only once the card has a figure (`state` 'computed' or 'manual', £ > 0),
+ *  - NEVER A FIGURE THAT IS NOT STORED OR WORKED OUT (invariant 1), AND NEVER A SECOND ONE: the premium's £ is the
+ *    card tile's own reading (paycalc-hpp-card.js → hppTileReading), not worked out again here. With no estimate it
+ *    reads "not estimated yet", never £0.00; a back-pay lump shows only once the card has a figure (`state` 'computed' or 'manual', £ > 0),
  *    so never for a joiner, a grade with no rate on record ('needs-rate') or a window with nothing in it.
  *  - NEVER "INCLUDES". A row is about money still to come; only the green note's tick puts a lump in the take-home.
  *  - THE PREMIUM ROW is the year the premium card LEADS with (`hppLeadYear`, which already passes over a year the
@@ -28,13 +29,14 @@
  * never "this year's" (C10). Each lump's estimate keeps its own card's word: the premium's "about", back pay's
  * "roughly".
  *
- * Pure: no DOM, no storage — the coordinator (paycalc-calculate.js) gathers the facts, paycalc-money-banner.js paints
+ * Pure: no DOM, no storage (the premium's figure is read through paycalc-hpp-card.js's pure `hppTileReading`) — the coordinator (paycalc-calculate.js) gathers the facts, paycalc-money-banner.js paints
  * the rows and wires their links. Tested by paycalc-lumps-coming.test.mjs, and through the page by
  * e2e/paycalc-lumps-coming.spec.js.
  */
 
 import { fmt, fdLong } from './paycalc-format.js';
 import { pNumAt } from './paycalc-calc.js';
+import { hppTileReading } from './paycalc-hpp-card.js';
 
 /** How many payslips either side of a premium's January payslip, and after back pay's, a row keeps showing. */
 export const COMING_REACH = 6;
@@ -42,10 +44,11 @@ export const COMING_REACH = 6;
 /** @typedef {{ num: number, payday: Date }} Payslip */
 /** @typedef {{ label: string, first: number, last: number }} Year */
 /**
- * What the premium row reads: the year the card leads with, the payslip that carries it, and its figure.
+ * What the premium row reads: the year the card leads with, the payslip that carries it, and the figure the card's
+ * lead block painted (paycalc-hpp.js → hppFigureFor, as calcHPP hands it back), read through the tile's own
+ * `hppTileReading` — never worked out again here, so the row's £ is the tile's.
  * @typedef {{ ty: Year, carrier: Payslip|null, visible: boolean, still: 'none'|'done'|'open',
- *   figure: { ok: boolean, source: string, amount: number, stored: number, partial: boolean, hasActual: boolean,
- *             damaged: boolean } | null }} PremiumFacts
+ *   figure: import('./paycalc-hpp.js').HppFigure | null }} PremiumFacts
  */
 /**
  * What the back-pay row reads: the card's state (paycalc-backpay.js → bpState), the award year on screen and the
@@ -72,21 +75,23 @@ function _premiumRow(p, now, hpp, noteShown) {
   if (!hpp || noteShown) return null;
   if (!hpp.visible || hpp.still === 'none') return null;                       // a joiner's year, or one they cannot see
   if (!hpp.carrier || Math.abs(p.num - hpp.carrier.num) > COMING_REACH) return null;
-  if (hpp.figure && !hpp.figure.ok) return null;                               // which figure wins is not known
+  const tile = hpp.figure ? hppTileReading(hpp.figure, true) : null;          // the lead block's tile, as painted
+  if (tile && !tile.ok) return null;                                           // which figure wins is not known
   return { kind: 'hpp', icon: '🏖️', title: `Holiday Pay Premium for ${hpp.ty.label}`,
-    line: `${_where(p, hpp.carrier, now)} · ${_premiumFigure(hpp.figure)}` };
+    line: `${_where(p, hpp.carrier, now)} · ${_premiumFigure(tile)}` };
 }
 
-/** The premium's figure in words — what the card's tile shows, never £0.00 for "nothing to go on".
- *  @param {PremiumFacts['figure']} f @returns {string} */
+/** The premium's figure in words — the £ the card's tile headlines, with the words the card puts beside it; never
+ *  £0.00 for "nothing to go on". @param {import('./paycalc-hpp-card.js').HppTileReading|null} f @returns {string} */
 function _premiumFigure(f) {
-  if (!f || f.source === 'none') return 'not estimated yet';
+  if (!f || !f.known) return 'not estimated yet';
   if (f.source === 'confirmed') return `${fmt(f.amount)}, confirmed`;
   if (f.source === 'exact') return `${fmt(f.amount)}, your figure`;
-  // A figure worked out with a payslip that could not be read, beside a complete one on record: the complete one,
-  // which is what the January payslip adds — the card's own rule (paycalc-hpp-card.js → _incomplete).
-  const incomplete = f.partial && !f.hasActual && !f.damaged && f.stored > 0;
-  return `about ${fmt(incomplete ? f.stored : f.amount)}`;
+  // The tile's partial figure, said as partial (its label's words); the card names the complete one beside it.
+  if (f.incomplete) return `${fmt(f.amount)} from the payslips that could be read`;
+  // The saved choice could not be read: the tile shows the payslips' figure, and the card says which is in use.
+  if (f.damaged) return `about ${fmt(f.amount)} — choose its source in the card`;
+  return `about ${fmt(f.amount)}`;
 }
 
 /** @param {Payslip} p @param {Date} now @param {BackPayFacts|null} bp @param {boolean} noteShown @returns {ComingRow|null} */
@@ -130,8 +135,8 @@ export function comingRowsHtml(rows) {
  */
 export function ytdNudgeLump({ hpp, bp }) {
   if (!hpp && !bp) return '';
-  const what = hpp && bp ? 'your Holiday Pay Premium and your back pay from the pay rise'
-    : hpp ? 'your Holiday Pay Premium' : 'your back pay from the pay rise';
+  const what = hpp && bp ? 'your Holiday Pay Premium and your Pay Rise Back Pay'
+    : hpp ? 'your Holiday Pay Premium' : 'your Pay Rise Back Pay';
   return hpp && bp
     ? `This payslip carries ${what}. They are taxed as pay on this one payslip, so their tax depends on your pay for the year so far. `
     : `This payslip carries ${what}. It is taxed as pay on this one payslip, so its tax depends on your pay for the year so far. `;
