@@ -12,7 +12,7 @@
  * out. No timeout increase or retry count can fix a hard dependency failure —
  * which is why the earlier timeout/retry/reporter tweaks never stuck.
  *
- * The smoke suite explicitly does NOT test Firestore (see smoke.spec.js header).
+ * The smoke suite does NOT test Firestore (the rules lane, `npm run test:rules`, does).
  * So we intercept the gstatic Firebase modules and serve tiny local stubs that
  * export every symbol `firebase-client.js` imports. firebase-client.js then
  * loads instantly with no network, the real app JS runs, and the tests verify
@@ -96,11 +96,11 @@ export async function freshBrowser(browser, info) {
 
 /**
  * Every route the suite's pages run under: the Firebase SDK stub, the hermetic network defaults and
- * the roster-data overrides. The `page` fixture applies it; a test that opens a SECOND tab
- * (`context.newPage()`) applies it to that page too, or the tab loads the real SDK and draws nothing.
+ * the roster-data overrides. The `page` fixture, `appTab` and `freshBrowser` apply it — a spec opens a
+ * second tab through `appTab`, never by calling this itself.
  * @param {import('@playwright/test').Page} page
  */
-export async function routeAppPage(page) {
+async function routeAppPage(page) {
     await page.route('https://www.gstatic.com/firebasejs/**', route =>
         route.fulfill({ contentType: 'text/javascript', body: FIREBASE_STUB }));
 
@@ -128,20 +128,13 @@ export async function routeAppPage(page) {
         // page's own tests opt out with `pauseLinkDesigner(page)`.
         body = body.replace(/LINK_DESIGNER_ENABLED:\s*(?:true|false)/, 'LINK_DESIGNER_ENABLED: true');
         for (const [pattern, value] of Object.values(_configOverrides.get(page) || {})) {
+            // A pattern the served file no longer matches would change nothing, and the test would run against the
+            // suite's default while believing it had set the switch: refused, as the newlink-config.js route does.
+            if (!pattern.test(body)) throw new Error(`roster-data.js no longer matches ${pattern} — re-anchor the CONFIG override`);
             body = body.replace(pattern, value);
         }
         await route.fulfill({ response: res, body, contentType: 'text/javascript' });
     });
-}
-
-/**
- * Let this page see what staff see: Satin, whatever the old switch's key says. Since the Calendar's move to Satin only
- * (SATIN_ONLY_PLAN.md 2.11) every page already does, so no test needs it; it stays, with the seam, until Part 3.
- * Call it BEFORE page.goto().
- * @param {import('@playwright/test').Page} page
- */
-export function asStaffSee(page) {
-    return page.addInitScript(() => { Object.defineProperty(window, '__E2E_LEGACY_DESIGN', { configurable: true, value: false }); });
 }
 
 /** The pages that have moved to Satin only (SATIN_ONLY_PLAN.md Part 2), by file: a page joined in the commit that moved
@@ -159,8 +152,7 @@ export const test = base.extend({
     // It is a GETTER over the old switch's key, read when a page asks, not set once: a test asks for Satin by writing
     // '1' (`switchOn`, or the key set itself) in an init script of its own, which runs AFTER this one, so a value fixed
     // here would ignore it. Anything but '1' is the previous design, and storage that throws is too. A global of its own,
-    // not a field of `window.__E2E`, which 82 tests replace outright. A test that wants what a real device does — Satin,
-    // whatever its key says — redefines it (`asStaffSee`). Set on the context, so a page a test opens itself gets it too.
+    // not a field of `window.__E2E`, which 82 tests replace outright. Set on the context, so a page a test opens itself gets it too.
     //
     // A PAGE THAT IS SATIN ONLY (SATIN_ONLY_PLAN.md Part 2) is never asked for the previous design: it has none, and the
     // seam would only switch off its early start (satin-early.js), so a test would see it load in an order no device
@@ -198,8 +190,7 @@ export const test = base.extend({
  * @param {import('@playwright/test').Page} page
  */
 export async function forcePasswordSet(page) {
-    _setConfigOverride(page, 'FORCE_PASSWORD_SET',
-        /FORCE_PASSWORD_SET:\s*(?:true|false)/, 'FORCE_PASSWORD_SET: true');
+    withConfigSwitch(page, 'FORCE_PASSWORD_SET', true);
 }
 
 /**
@@ -207,7 +198,7 @@ export async function forcePasswordSet(page) {
  * 2026 (owner: "hide the link designer page from everyone apart from me"), and the admin can overwrite anybody's work —
  * so the rules that bind an ORDINARY designer (whose saved set they may not overwrite, whose draft a second designer on
  * the same phone must never be offered) have no real seat to be tested from. Call BEFORE page.goto(). A pattern that
- * stops matching changes nothing, and the test then fails at the page's own door rather than passing quietly.
+ * stops matching is refused by the route, so the test fails rather than running against the real list.
  * @param {import('@playwright/test').Page} page
  * @param {string[]} names
  */
@@ -223,8 +214,20 @@ export async function withLinksDesigners(page, names) {
  * @param {import('@playwright/test').Page} page
  */
 export async function pauseLinkDesigner(page) {
-    _setConfigOverride(page, 'LINK_DESIGNER_ENABLED',
-        /LINK_DESIGNER_ENABLED:\s*(?:true|false)/, 'LINK_DESIGNER_ENABLED: false');
+    withConfigSwitch(page, 'LINK_DESIGNER_ENABLED', false);
+}
+
+/**
+ * Serve one boolean CONFIG switch (roster-data.js) to this page with `value`, whatever the suite's default for it. A
+ * switch the served file no longer declares as `KEY: true|false` is refused by the route, rather than the page loading
+ * with the suite's default and the test passing on the wrong page. Call BEFORE page.goto().
+ * @param {import('@playwright/test').Page} page
+ * @param {string} key
+ * @param {boolean} value
+ */
+export function withConfigSwitch(page, key, value) {
+    if (!/^[A-Z_]+$/.test(key)) throw new Error(`withConfigSwitch: ${key} is not a CONFIG switch name`);
+    _setConfigOverride(page, key, new RegExp(`${key}:\\s*(?:true|false)`), `${key}: ${value}`);
 }
 
 /** The invented roster rows recorded for each page, served by ONE route (`withRosterRows`). @type {WeakMap<import('@playwright/test').Page, string[]>} */
