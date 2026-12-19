@@ -11,15 +11,10 @@
  * the rest of it: declared there it brought the Settings card's words onto every page. mirror-gate.js, a classic
  * script that cannot import, keeps a copy that mirror-gate.test.mjs holds equal to this one.
  *
- * And WHEN the mirror closes (owner, 16 Dec 2026: "close 17 Dec"): usable through the whole of Thursday 17 December
- * 2026, and from local midnight starting Friday 18 December every device there — phones and the installed app too — is
- * sent to "We've moved". mirror-gate.js keeps its own copy of the moment (held equal by mirror-gate.test.mjs). (The
- * Calendar's closing notice, 16–17 Dec, and its day words went once the mirror had closed.)
+ * The mirror closed for every device after Thursday 17 December 2026 (owner, 16 Dec 2026: "close 17 Dec"). Its date,
+ * `MIRROR_CLOSES`, went at v29.75 with the gate's date test, as the Calendar's closing notice had gone before it.
  */
 
 /** The main address, where the Pages mirror sends a member (owner, 26 Nov 2026). */
 export const MAIN_ADDRESS = Object.freeze({ href: 'https://myb-roster.web.app/', text: 'myb-roster.web.app' });
-
-/** Local midnight starting Friday 18 December 2026 — the first moment the mirror opens the app on no device. */
-export const MIRROR_CLOSES = new Date(2026, 11, 18);
 

@@ -50,11 +50,9 @@ const DEPLOY_SURFACE = [
     'getAccountSetupGaps',
     // NOT 'unlockCalendarViewer' — the retired staff PIN's exchange, deleted in the PIN's server release
     // (Nov 2026). The Functions deploy runs `--force`, so leaving the list deletes it from production.
-    // Overtime ARCHIVED (owner, 4 Dec 2026; docs/archive/OVERTIME_AVAILABILITY.md): its six endpoints were
-    // deleted from production by the deploy that dropped them. The retention purge STAYS until the last
-    // stored week has aged out (about mid-March 2027) — a SCHEDULED job, so nothing calls it, and losing it
-    // in a refactor would leave members' answers in the database past the date they were promised gone.
-    'purgeExpiredOvertimeWindows',
+    // NOT the Overtime functions (archived 4 Dec 2026; docs/archive/OVERTIME_AVAILABILITY.md): its six
+    // endpoints went with the page, and its retention purge `purgeExpiredOvertimeWindows` at v29.75
+    // (owner, 19 Dec 2026), the stored answers deleted by a temporary admin button (MAINTENANCE_CALENDAR.md).
 ];
 
 test('functions/index.js exports exactly the deployed function surface', () => {

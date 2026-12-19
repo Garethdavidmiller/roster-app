@@ -292,7 +292,7 @@ describe('the path is checked even though the server supplies it — and bound t
     // copies of one rule is the shape this repo keeps getting bitten by, so the rule text is read
     // rather than remembered — exactly as the access-door parity above does.
     test('firestore.rules binds storagePath to the same collection, for all three', () => {
-        // One rule, `docUploadOk(folder, fields)`, binds the path to `folder + '/'`; each collection's
+        // One rule, `docUploadOk(folder, id, fields)`, binds the path to `folder + '/'`; each collection's
         // block passes its OWN name. Read inside each match block, so swapping two collections' folders
         // between blocks fails here, not only in the emulator suite.
         const fn = RULES.slice(RULES.indexOf('function docUploadOk('));

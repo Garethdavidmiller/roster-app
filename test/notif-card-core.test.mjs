@@ -110,19 +110,6 @@ describe('a blocked device is told the route that exists on it — never assumin
     });
 });
 
-// THE ONE-OFF TIMETABLE REMINDER IS RETIRED (owner, 7 Nov 2026: once the 13 December change had passed). It went at
-// 18:00 on 12 December 2026, and the card listed "Timetable changes" only until then. Removed together — the card's item,
-// the server's function and its feature — so the card never again promises a notification nothing sends.
-describe('the retired timetable reminder: nothing lists it, nothing sends it', () => {
-    test('Settings lists no timetable item, and the server has no timetable feature or sender', () => {
-        const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
-        assert.doesNotMatch(read('./settings.html'), /id="notifKindTimetable"|data-kind="Timetable changes"/);
-        assert.doesNotMatch(read('./settings-tips.js'), /Timetable changes/);
-        assert.doesNotMatch(read('./functions/push-notices.js'), /^\s*timetable\s*:/m);
-        assert.doesNotMatch(read('./functions/documents.js'), /const sendTimetableReminder\b/);
-    });
-});
-
 describe('the app is named by the label under its icon, read from the page', () => {
     test('read from the meta, trimmed; null when it is missing or empty', () => {
         const doc = (/** @type {string|null} */ content) => ({ querySelector: (/** @type {string} */ sel) =>
