@@ -7,7 +7,7 @@
  * e2e/paycalc-lumps-coming.spec.js's.
  *
  * Internal payslip numbers, as the page keys them: 2025/26 is p37–p49, 2026/27 p50–p62; 28 Aug 2026 (the 2026/27
- * award) is p55, 18 Dec 2026 p58, 15 Jan 2027 (2025/26's premium) p59. Figures invented.
+ * award) is p55, 18 Dec 2026 p59, 15 Jan 2027 (2025/26's premium) p60. Figures invented.
  *
  * THE WINDOW (owner, 19 Dec 2026: "Before only, clearly marked"): a row shows on the two payslips BEFORE the one that
  * carries its lump, while that payday is still to come — never after it, never once it is paid ("once paid,
@@ -22,7 +22,7 @@ import { TAX_YEARS } from '../paycalc-calc.js';
 const [Y2526, Y2627] = TAX_YEARS;
 /** A payslip of the grid: its number and payday. @param {number} num @param {string} iso */
 const slip = (num, iso) => ({ num, payday: new Date(`${iso}T12:00:00`) });
-const DEC18 = slip(58, '2026-12-18'), JAN15 = slip(59, '2027-01-15'), AUG28 = slip(55, '2026-08-28');
+const DEC18 = slip(59, '2026-12-18'), JAN15 = slip(60, '2027-01-15'), AUG28 = slip(55, '2026-08-28');
 const NOW = new Date('2026-12-19T09:00:00');
 /** hppFigureFor's answer (paycalc-hpp.js), whole — the row reads it through the tile's own hppTileReading, and the
  *  tile test below paints it. 13 of 13 payslips, invented figures. @param {object} f @returns {any} */
@@ -83,9 +83,9 @@ describe('the premium row', () => {
         assert.equal(COMING_BEFORE, 2);
         // With a figure on record, so the carrier's one exception (no known figure, below) does not apply.
         const at = (/** @type {number} */ n) => rows(slip(n, '2026-12-18'), { hpp: hpp({ figure: fig() }) }).length;
-        // p56 three before · p57 two before · p58 one before · p59 the carrier · p60 one after
-        assert.deepEqual([56, 57, 58, 59, 60].map(at), [0, 1, 1, 0, 0]);
-        assert.deepEqual([60, 61, 65, 66].map(at), [0, 0, 0, 0], 'nothing after it, however near');
+        // p57 three before · p58 two before · p59 one before · p60 the carrier · p61 one after
+        assert.deepEqual([57, 58, 59, 60, 61].map(at), [0, 1, 1, 0, 0]);
+        assert.deepEqual([61, 62].map(at), [0, 0], 'nothing after it, however near');
         assert.deepEqual(rows(DEC18, { hpp: hpp({ carrier: null }) }), []);
     });
 
@@ -93,7 +93,11 @@ describe('the premium row', () => {
         const at = (/** @type {Date} */ now, /** @type {object} */ o = {}) =>
             lumpsComing({ p: DEC18, now, hpp: hpp({ figure: fig(), ...o }), bp: null, greenNote: NONE });
         assert.equal(at(new Date('2027-01-14T09:00:00')).length, 1, 'premise: the day before its payday, still coming');
-        assert.deepEqual(at(new Date('2027-01-15T12:00:00')), [], 'on its payday');
+        assert.equal(at(new Date('2027-01-14T23:59:00')).length, 1, 'the last minute before its payday');
+        // By calendar DAY: the payday Date is 12:00 local, and the money has landed from 00:00.
+        for (const t of ['00:00', '10:00', '12:00', '23:59']) {
+            assert.deepEqual(at(new Date(`2027-01-15T${t}:00`)), [], `on its payday at ${t}`);
+        }
         assert.deepEqual(at(new Date('2027-01-20T09:00:00')), [], 'after it');
         assert.deepEqual(at(new Date('2027-01-20T09:00:00'), { figure: fig({ source: 'none', amount: 0, stored: 0 }) }), [], 'with no figure too');
     });
@@ -108,7 +112,10 @@ describe('the premium row', () => {
             { damaged: true, partial: true, amount: 212.19, stored: 1500 }]) {
             assert.deepEqual(on(f), [], `a known figure is the green note's, never this row's: ${JSON.stringify(f)}`);
         }
-        assert.deepEqual(on({ source: 'none', amount: 0, stored: 0 }, new Date('2027-01-15T12:00:00')), [], 'once paid, nothing');
+        assert.equal(on({ source: 'none', amount: 0, stored: 0 }, new Date('2027-01-14T23:59:00')).length, 1, 'the last minute before its payday');
+        for (const t of ['00:00', '10:00']) {
+            assert.deepEqual(on({ source: 'none', amount: 0, stored: 0 }, new Date(`2027-01-15T${t}:00`)), [], `once paid, nothing — from 00:00 (${t})`);
+        }
         assert.deepEqual(lumpsComing({ p: JAN15, now: NOW, hpp: hpp(), bp: null, greenNote: { hpp: true, bp: false } }), [], 'beside its note, nothing');
         for (const r of [...on({ source: 'none', amount: 0, stored: 0 }), ...on(null)]) assert.doesNotMatch(r.line, /£/);
     });
@@ -173,7 +180,9 @@ describe('the back-pay row', () => {
 
     test('once paid, nothing: the payslip before it, looked back at after 28 Aug’s payday, has no row', () => {
         assert.deepEqual(rows(slip(54, '2026-07-31'), { bp: bp() }), [], 'read on 19 Dec');
-        assert.deepEqual(lumpsComing({ p: slip(54, '2026-07-31'), now: new Date('2026-08-28T12:00:00'), hpp: null, bp: bp(), greenNote: NONE }), [], 'on its payday');
+        const on = (/** @type {string} */ iso) => lumpsComing({ p: slip(54, '2026-07-31'), now: new Date(iso), hpp: null, bp: bp(), greenNote: NONE });
+        assert.equal(on('2026-08-27T23:59:00').length, 1, 'premise: the last minute before its payday');
+        for (const t of ['00:00', '10:00', '23:59']) assert.deepEqual(on(`2026-08-28T${t}:00`), [], `on its payday at ${t}`);
     });
 
     test('only on the two payslips BEFORE the paid-in one — never on it, never after it, never on another year’s payslip', () => {
@@ -202,8 +211,8 @@ describe('the back-pay row', () => {
 });
 
 describe('both rows, and their markup', () => {
-    // Both lumps' carriers two payslips apart (invented: back pay paid on 15 Jan's payslip, p59), so 18 Dec is in both windows.
-    const both = () => rows(DEC18, { hpp: hpp(), bp: bp({ pNum: 59, paidIn: JAN15 }) });
+    // Both lumps on one payslip (invented: back pay paid on 15 Jan's payslip, p60), so 18 Dec is in both windows.
+    const both = () => rows(DEC18, { hpp: hpp(), bp: bp({ pNum: 60, paidIn: JAN15 }) });
 
     test('at most two, the premium’s first', () => {
         assert.deepEqual(both().map(r => r.kind), ['hpp', 'bp']);

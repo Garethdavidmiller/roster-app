@@ -59,9 +59,15 @@ export const COMING_BEFORE = 2;
  *  above them (owner, 19 Dec 2026: "clearly marked"). */
 export const COMING_LABEL = 'Coming up — not in this estimate';
 
+/** Whether the carrier's payday is still to come, by calendar DAY: a payday Date is 12:00 local (paycalc-periods.js),
+ *  so a time comparison would keep the row until noon on the day the money lands. From 00:00 local, it is paid.
+ *  @param {Payslip} carrier @param {Date} now @returns {boolean} */
+const _toCome = (carrier, now) =>
+  now < new Date(carrier.payday.getFullYear(), carrier.payday.getMonth(), carrier.payday.getDate());
+
 /** Whether payslip `p` is in the window before the payslip that carries a lump, while that payday is still to come.
  *  @param {Payslip} p @param {Payslip} carrier @param {Date} now @returns {boolean} */
-const _justBefore = (p, carrier, now) => carrier.payday > now
+const _justBefore = (p, carrier, now) => _toCome(carrier, now)
   && p.num >= carrier.num - COMING_BEFORE && p.num <= carrier.num - 1;
 
 /** @typedef {{ num: number, payday: Date }} Payslip */
@@ -102,7 +108,7 @@ function _premiumRow(p, now, hpp, noteShown) {
   if (tile && !tile.ok) return null;                                           // which figure wins is not known
   const title = `Holiday Pay Premium for ${hpp.ty.label}`;
   // The carrier itself, only with no known figure and its payday still to come: the signpost, never a £.
-  if (p.num === hpp.carrier.num && hpp.carrier.payday > now && !tile?.known) {
+  if (p.num === hpp.carrier.num && _toCome(hpp.carrier, now) && !tile?.known) {
     return { kind: 'hpp', icon: '🏖️', title, line: 'On this payslip · not estimated yet' };
   }
   if (!_justBefore(p, hpp.carrier, now)) return null;

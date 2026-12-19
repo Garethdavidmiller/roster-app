@@ -265,8 +265,8 @@ test('coming up, once paid: 18 Dec opened after 15 Jan’s payday names no premi
 
 // The rows are emptied at the start of every calculation and painted once at its end (paycalc-calculate.js), so a
 // run that stops early — a payslip that could not be read, or the premium's own read refused — leaves none behind.
-// (The premium's own read is refused only on its January payslip, which carries no row since the window became
-// "before only"; the reset this guards is the same line either way, and paycalc-unread.spec.js keeps that refusal.)
+// Each case below opens one of those two early returns. (The premium's own read is a January payslip's alone; there,
+// with no figure, the one row is the premium's own, with no £.)
 test('coming up: moving to a payslip that could not be read takes the rows down with the estimate', async ({ page }) => {
     const errors = collectFatalErrors(page);
     const pc = await open(page, CEA, '2026-12-19T09:00:00Z', payslips(58, 58), '2026-12-18');
@@ -290,3 +290,29 @@ test('coming up: moving to a payslip that could not be read takes the rows down 
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
+test('coming up: a premium read refused while re-pricing the January payslip takes its row down too', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const pc = await open(page, CEA, '2026-12-19T09:00:00Z', {}, '2027-01-15');
+    // Nothing estimated: the green note is hidden, and the premium's own row stands on its payslip, with no £.
+    await expect(page.locator('#hppActiveBanner')).toBeHidden();
+    await expect(rows(page), 'premise: the premium’s row on its own payslip').toHaveCount(1);
+    await expect(premiumRow(page).locator('.coming-line')).toHaveText('On this payslip · not estimated yet');
+    await page.evaluate((k) => {   // every read of the premium's tick fails until the test lets it
+        const w = /** @type {any} */ (window);
+        const get = Storage.prototype.getItem;
+        w.__failing = true;
+        Storage.prototype.getItem = function (key) {
+            if (key === k && w.__failing) throw new DOMException('busy', 'UnknownError');
+            return get.call(this, key);
+        };
+    }, `${pc}hpp_inc_2025_26`);
+    await page.locator('#otH').fill('2');
+    await expect(page.locator('#saveStatus')).toHaveText('⚠ We couldn’t load this payslip’s Holiday Pay Premium — try again');
+    await expect(page.locator('#netDisplay')).toHaveText('£–');
+    await expect(rows(page), 'no row outlives the figures it came from').toHaveCount(0);
+    await page.evaluate(() => { /** @type {any} */ (window).__failing = false; });
+    await page.locator('#saveRetryBtn').click();
+    await expect(rows(page), 'read again, it comes back').toHaveCount(1);
+    await expect(page.locator('#lumpsComing')).not.toContainText('£');
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
