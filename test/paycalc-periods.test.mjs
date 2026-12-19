@@ -80,7 +80,7 @@ mock.module('../paycalc-roster-suggestions.js', {
 const {
     CONFIG: PC_CONFIG, getPeriods, payslipPeriodNum,
     hasBoxingDay, hasBankHoliday,
-    _setSelectPeriod, prevPeriod, nextPeriod,
+    _setSelectPeriod, prevPeriod, nextPeriod, taxYearTabTarget, jumpToTaxYear,
     computeEarliestVisiblePNum, setEarliestVisiblePeriod, getEarliestVisiblePNum,
     visiblePeriods, isTaxYearVisible, ytdAutoSource, ytdSourceOffered, payslipMayBeInHand,
     periodLinkMissNote, ytdUpdateFrom, ytdAnchorStatus, ytdSourceToStamp, appendPayslipOptions, ytdSourceAfterRetype,
@@ -562,6 +562,78 @@ describe('prevPeriod / nextPeriod', () => {
         let calls = 0;
         nextPeriod(() => calls++);
         assert.equal(calls, 0);
+    });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// paycalc-periods.js — the tax-year tabs keep your place (evolution plan, Release 9)
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('taxYearTabTarget — a tax-year tab keeps your place', () => {
+    beforeEach(reset);
+    const [Y2526, Y2627] = PC_CONFIG.TAX_YEARS;
+    /** The internal number of the payslip paid on that day. @param {number} y @param {number} m @param {number} d */
+    const paidOn = (y, m, d) => /** @type {any} */ (getPeriods().find(p => p.payday.getFullYear() === y
+        && p.payday.getMonth() === m - 1 && p.payday.getDate() === d)).num;
+    /** Where a tab lands, on the real grid. */
+    const land = (/** @type {number} */ fromNum, /** @type {any} */ fromTy, /** @type {any} */ toTy, todayNum = paidOn(2026, 12, 18), floor = -Infinity) =>
+        taxYearTabTarget({ periods: getPeriods(), fromNum, fromTy, toTy, todayNum, floor });
+
+    test('premise: both years held today have 13 payslips — the clamp is for a year that does not', () => {
+        assert.equal(getPeriods().filter(p => p.num - 48 >= Y2526.first && p.num - 48 <= Y2526.last).length, 13);
+        assert.equal(getPeriods().filter(p => p.num - 48 >= Y2627.first && p.num - 48 <= Y2627.last).length, 13);
+    });
+
+    test('another year opens at the same place in it: January to January, April to April, March to March', () => {
+        assert.equal(land(paidOn(2027, 1, 15), Y2627, Y2526), paidOn(2026, 1, 16), 'the 10th payslip to the 10th');
+        assert.equal(land(paidOn(2026, 4, 10), Y2627, Y2526), paidOn(2025, 4, 11), 'the first to the first');
+        assert.equal(land(paidOn(2027, 3, 12), Y2627, Y2526), paidOn(2026, 3, 13), 'the last to the last');
+    });
+
+    test('the CURRENT tax year opens on today’s payslip, not on the same place', () => {
+        // From 13 Mar 2026 (the 13th of 2025/26) the place rule would say 12 Mar 2027; today's payslip is 18 Dec 2026.
+        assert.equal(land(paidOn(2026, 3, 13), Y2526, Y2627), paidOn(2026, 12, 18));
+        assert.equal(land(paidOn(2025, 4, 11), Y2526, Y2627), paidOn(2026, 12, 18), 'from April too');
+        // …and with today's payslip in neither year (a past clock), the place rule stands.
+        assert.equal(land(paidOn(2026, 3, 13), Y2526, Y2627, 0), paidOn(2027, 3, 12));
+    });
+
+    test('the year on screen moves nothing — the tab is where you are', () => {
+        assert.equal(land(paidOn(2026, 1, 16), Y2526, Y2526), paidOn(2026, 1, 16));
+        assert.equal(land(paidOn(2027, 2, 12), Y2627, Y2627), paidOn(2027, 2, 12), 'not even to today, in the current year');
+    });
+
+    test('CLAMPED: the 14th payslip of a 14-payslip year lands on the last of a 13-payslip one', () => {
+        // Invented grid: nums 48–61 are a 14-payslip year (offsets 0–13), nums 35–47 a 13-payslip one.
+        const periods = Array.from({ length: 27 }, (_, i) => ({ num: 35 + i, payday: new Date(2030, 0, 1 + i * 28) }));
+        const long = { first: 0, last: 13 }, short = { first: -13, last: -1 };
+        const at = (/** @type {number} */ fromNum, /** @type {any} */ fromTy, /** @type {any} */ toTy) =>
+            taxYearTabTarget({ periods, fromNum, fromTy, toTy, todayNum: 0 });
+        assert.equal(at(61, long, short), 47, 'the 14th takes the shorter year’s last');
+        assert.equal(at(60, long, short), 47, 'the 13th is the 13th');
+        assert.equal(at(48, long, short), 35, 'the first is the first');
+        assert.equal(at(47, short, long), 60, 'the other way, the 13th stays the 13th — not the longer year’s last');
+    });
+
+    test('never before the member’s first viewable payslip, and nothing where the year holds none they can view', () => {
+        const firstOf2627 = paidOn(2026, 4, 10);
+        // A floor two payslips into 2026/27 (a joiner): April's place takes the first they can view.
+        assert.equal(land(paidOn(2025, 4, 11), Y2526, Y2627, 0, firstOf2627 + 2), firstOf2627 + 2);
+        assert.equal(land(paidOn(2026, 4, 10), Y2627, Y2526, 0, firstOf2627), null, 'a year wholly before them');
+        assert.equal(land(paidOn(2026, 1, 16), undefined, Y2627, 0), firstOf2627, 'a payslip in no year: the first');
+    });
+
+    test('WIRED: the tab moves the selector and recalculates once; the year on screen does neither', () => {
+        // 2025/26 never holds today's payslip — the grid ends in 2026/27 — so this reads the same on any clock.
+        const sel = makeFakeSel(paidOn(2027, 1, 15));
+        global.document = { getElementById: () => sel };
+        let calls = 0;
+        jumpToTaxYear(0, () => calls++);
+        assert.equal(calls, 1);
+        assert.equal(sel.options.find(o => o.selected)?.value, String(paidOn(2026, 1, 16)), 'January to January');
+        sel.value = String(paidOn(2026, 1, 16));
+        jumpToTaxYear(0, () => calls++);
+        assert.equal(calls, 1, 'tapping the year on screen recalculates nothing');
     });
 });
 

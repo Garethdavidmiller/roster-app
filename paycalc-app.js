@@ -939,14 +939,14 @@ export function init() {
     // field's visible label word for word (paycalc-copy-parity.test.mjs); the loan stop never says "paid off".
     /** @type {Record<string, () => void>} */
     const _sheets = initSelectSheets([
-        { id: 'periodSelect',      title: 'Which pay period?', searchLabel: 'Search pay periods', face: periodFace },
+        { id: 'periodSelect',      title: 'Which payslip?', searchLabel: 'Search payslips', face: periodFace },
         { id: 'gradeSelect',       title: 'Your grade' },
-        { id: 'gradeFrom',         title: 'Use this grade from which payslip?', searchLabel: 'Search pay periods' },
+        { id: 'gradeFrom',         title: 'Use this grade from which payslip?', searchLabel: 'Search payslips' },
         { id: 'studentLoan',       title: 'Student loan plan' },
-        { id: 'pensionOptOutFrom', title: 'Not in the scheme from which payslip?', searchLabel: 'Search pay periods' },
-        { id: 'slPaidOffFrom',     title: 'Student loan stopped being deducted?', searchLabel: 'Search pay periods' },
+        { id: 'pensionOptOutFrom', title: 'Not in the scheme from which payslip?', searchLabel: 'Search payslips' },
+        { id: 'slPaidOffFrom',     title: 'Student loan stopped being deducted?', searchLabel: 'Search payslips' },
         { id: 'ytdSrcSelect',      title: 'From which payslip?' },
-        { id: 'backPayPeriod',     title: 'Which payslip carries this lump sum?', searchLabel: 'Search pay periods' },
+        { id: 'backPayPeriod',     title: 'Which payslip carries this lump sum?', searchLabel: 'Search payslips' },
     ], { createLightbox, drawName: drawNowDot });   // the payslip being paid now, its ● a gold dot in every payslip list
 
     initTransferCard();   // late: the backup card reads the per-member namespace runMigrations() chose

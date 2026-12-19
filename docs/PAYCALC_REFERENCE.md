@@ -601,6 +601,8 @@ payslip (P20)", the pension label "for the 3 Jul payslip", breakdown rows date-f
 `#periodBadge` P-chip beside the date strip stays (the date is adjacent; the badge IS the
 cross-check). Internal `p.num` keys and `payslipPeriodNum()` are unchanged — display order only.
 
+**Tax-year tabs keep your place:** `taxYearTabTarget`.
+
 **A month means the payslip PAID in it (owner, 10 Nov 2026).** The Calendar's 💷 Pay button sends
 `?month=`, and `periodPaidInMonth` opens the payslip whose payday is in that month — the 💷 in its
 grid — never the one whose shifts cover it, which is usually paid the month after (in November 2026
@@ -672,7 +674,7 @@ it (`takeHomePay`), plus a projection deliberately labelled rough. A ticked lump
 Pay Premium) joins the projection ONCE at its own net — a lump still to be paid this tax year too (owner,
 16 Dec 2026), priced on that payslip's saved hours or else its contracted pay — and is never in the
 per-payslip average it extrapolates. Rendered by `renderYearCard`
-(`paycalc-year-card.js`) after every `calculate()`; hidden until a payslip has hours; corrupt
+(`paycalc-year-card.js`) after every `calculate()`; one quiet line names the gaps; corrupt
 periods surface a "may be too low" warning (no silent caps). Unit-tested by
 `paycalc-year-summary.test.mjs` through the REAL calc engine.
 

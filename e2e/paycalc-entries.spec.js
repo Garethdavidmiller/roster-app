@@ -206,6 +206,57 @@ test('paycalc: one edit reaches "This tax year so far" at once, not on the next 
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
+// ── THE YEAR SO FAR'S ONE QUIET LINE (evolution plan, Release 9) ─────────────────────────────────────────
+// An amber "0 of 10 paid payslips entered" pill, the list under it and a full-width button greeted a returning member as
+// "your estimate is incomplete" (journeys.md #15), when the take-home is whole without them. Now one quiet line says what
+// is in, names what is not, and ends with the act: words, not a pill or a filled button. No £ moves (the same-£ guard).
+test('paycalc: "This tax year so far" says what is in and what is not in one quiet line, ending with the act that fills it', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await page.clock.setFixedTime(new Date('2026-12-19T09:00:00Z'));
+    await page.setViewportSize({ width: 375, height: 812 });
+    await seedSession(page);
+    await page.addInitScript(PT_QUIET);
+    await page.addInitScript(() => localStorage.setItem('myb_pc_gmiller_setup', '1'));
+    await page.goto('/paycalc.html');
+    await payPageReady(page);
+    const block = page.locator('#ytdYearSoFar');
+    const line = block.locator('.yearso-line');
+    await expect(block.locator('.yearso-head')).toHaveText('This tax year so far');
+    await expect(line).toHaveText('0 of 10 paid payslips entered. Not entered yet: 10 Apr, 8 May, 5 Jun, 3 Jul and 6 more. Fill these from your calendar');
+    await expect(block.locator('.yearso-count'), 'no count pill: the count is in the line').toHaveCount(0);
+    const act = line.locator('#fillYearBtn');
+    await expect(act).toHaveText('Fill these from your calendar');
+    const m = await act.evaluate(el => {
+        const cs = getComputedStyle(el), reach = getComputedStyle(el, '::before'), line = /** @type {HTMLElement} */ (el.parentElement);
+        const lcs = getComputedStyle(line), r = el.getBoundingClientRect();
+        return { ground: cs.backgroundColor, weight: cs.fontWeight, size: parseFloat(cs.fontSize), lineSize: parseFloat(lcs.fontSize),
+            lh: +(parseFloat(lcs.lineHeight) / parseFloat(lcs.fontSize)).toFixed(2), colour: lcs.color, height: r.height,
+            reach: r.height - parseFloat(reach.top) - parseFloat(reach.bottom), reachW: r.width - parseFloat(reach.left) - parseFloat(reach.right),
+            dateWhole: !/\d\n[A-Z]/.test(line.innerText) };
+    });
+    expect(m.ground, 'words that act, not a filled button').toBe('rgba(0, 0, 0, 0)');
+    expect(m.weight).toBe('600');
+    expect(m.size, 'the act is the line\'s own size').toBe(m.lineSize);
+    expect(m.lineSize, 'nothing under 11px').toBeGreaterThanOrEqual(11);
+    expect(m.lh, 'the one reading rhythm').toBe(1.4);
+    expect(m.height, 'no taller than its words need').toBeLessThan(30);
+    expect(m.reach, 'it reaches 44px').toBeGreaterThanOrEqual(44);
+    expect(m.reachW).toBeGreaterThanOrEqual(44);
+    expect(m.dateWhole, 'no date breaks across a line').toBe(true);
+
+    // With payslips in, the totals come first and the line, under them, counts them.
+    await page.evaluate(() => {
+        const row = { satH: 7, satM: 0, bhH: 0, bhM: 0, bhOtH: 0, bhOtM: 0, otH: 0, otM: 0, rdwH: 0, rdwM: 0, sunH: 0, sunM: 0, boxH: 0, boxM: 0, peer: 0, slSkip: false, otherAdj: 0, actualNet: null };
+        for (const n of [51, 52]) localStorage.setItem(`myb_pc_gmiller_p${n}`, JSON.stringify(row));   // 8 May, 5 Jun 2026
+    });
+    await page.reload();
+    await payPageReady(page);
+    await expect(line).toHaveText('2 of 10 paid payslips entered. Not entered yet: 10 Apr, 3 Jul, 31 Jul, 28 Aug and 4 more. Fill these from your calendar');
+    expect(await block.evaluate(b => [...b.children].map(c => c.className.split(' ').pop())).then(c => c.slice(0, 7)))
+        .toEqual(['yearso-head', 'yearso-proj', 'yearso-row', 'yearso-row', 'yearso-row', 'yearso-row', 'yearso-line']);
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
 // ── A PAYSLIP WITH NO SPECIAL-RATE HOURS (18 Nov 2026) ─────────────────────────────────────────
 // On a Monday-to-Friday line every hours box stays empty — they are all special rates, and basic pay
 // needs nothing typed — so the payslip saved only zeros and never counted as entered: "Not entered

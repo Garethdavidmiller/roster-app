@@ -1121,13 +1121,14 @@ test('paycalc: a mouse gets hover on every control that acts', async ({ page }, 
 
 test('paycalc: under Windows High Contrast every filled button keeps its edge', async ({ page }) => {
     // B6. The theme paints every fill as the page, and Satin's `border: 0` out-ranked shared-cards.css's ButtonText
-    // edge, so Copy as text, Restore, Fill these from your calendar, the ‹ ›, the ± and the stepper read as plain words.
+    // edge, so Copy as text, Restore, the ‹ ›, the ± and the stepper read as plain words. (Fill these from your calendar is
+    // words that act since Release 9, drawn by no fill, as Clear all entries.)
     await openReturning(page, { width: 375, height: 800 });
     await page.locator('#hoursShowMore').click();
     await page.emulateMedia({ forcedColors: 'active' });
     expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches), 'the emulation took').toBe(true);
     const bare = await page.evaluate(() => ['#prevBtn', '#nextBtn', '#fillFromRosterBtn', '#peerMinus', '#peerPlus', '#adjSignBtn',
-        '#hoursShowMore', '#bdBtn', '#fillYearBtn', '#ptCopy', '#ptRestore', '#ptPasteGo', '#ptDownload', '#hppToggleBtn']
+        '#hoursShowMore', '#bdBtn', '#ptCopy', '#ptRestore', '#ptPasteGo', '#ptDownload', '#hppToggleBtn']
         .filter(sel => { const e = document.querySelector(sel); if (!e) return true;
             const cs = getComputedStyle(e); return cs.borderTopStyle === 'none' || parseFloat(cs.borderTopWidth) < 1; }));
     expect(bare, 'a filled button drawn by its fill alone').toEqual([]);

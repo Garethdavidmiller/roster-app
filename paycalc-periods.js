@@ -682,16 +682,44 @@ export function updateTyTabs() {
 }
 
 /**
- * Jump the period selector to the first period of the given tax year.
+ * WHERE A TAX-YEAR TAB LANDS — it keeps your place (evolution plan, Release 9). The tabs once opened every year on
+ * its April payslip, so looking at last January from this one took a tab, the picker and a 26-row list. Now:
+ *  1. The CURRENT tax year — the one holding today's payslip — opens on today's payslip, as the page itself does.
+ *  2. Any other year opens on the payslip at the SAME PLACE in its year: the 10th of 2026/27 (15 Jan 2027) → the
+ *     10th of 2025/26 (16 Jan 2026). The place is counted over the year's WHOLE grid, so it means the same in both.
+ *  3. CLAMPED to the year it lands in: a place past that year's last payslip takes its last, and one before the
+ *     member's first viewable payslip (`floor`) takes the first they can view. Every year held today has 13
+ *     payslips; a 14-payslip year is what the clamp is for.
+ *  4. The year already on screen moves nothing: the tab is where you are.
+ * Pure, so the rule is tested without a page (paycalc-periods.test.mjs); `jumpToTaxYear` wires it.
+ * @param {{ periods: Period[], fromNum: number, fromTy: { first: number, last: number }|undefined,
+ *           toTy: { first: number, last: number }, todayNum: number, floor?: number }} a
+ * @returns {number|null} the payslip to open, or null where the year holds none the member may view
+ */
+export function taxYearTabTarget({ periods, fromNum, fromTy, toTy, todayNum, floor = -Infinity }) {
+  const target = periodsInTaxYear(toTy, periods);
+  const viewable = target.filter(p => p.num >= floor);
+  if (!viewable.length) return null;
+  if (target.some(p => p.num === fromNum)) return fromNum;                          // 4
+  if (viewable.some(p => p.num === todayNum)) return todayNum;                     // 1
+  const place = fromTy ? periodsInTaxYear(fromTy, periods).findIndex(p => p.num === fromNum) : -1;
+  const landed = target[Math.min(Math.max(place, 0), target.length - 1)];         // 2, 3: the year's last
+  return landed.num >= floor ? landed.num : viewable[0].num;                       // 3: the first viewable
+}
+
+/**
+ * Move the period selector to the given tax year, keeping the payslip's place (`taxYearTabTarget`).
  * @param {number}   tyIndex       Index into CONFIG.TAX_YEARS.
  * @param {Function} onPeriodChange Coordinator callback.
  */
 export function jumpToTaxYear(tyIndex, onPeriodChange) {
-  const ty      = CONFIG.TAX_YEARS[tyIndex];
-  if (!ty) return;
-  const first   = periodsInTaxYear(ty, getPeriods())[0];
-  if (!first) return;
-  _setSelectPeriod(document.getElementById('periodSelect'), first.num);
+  const toTy = CONFIG.TAX_YEARS[tyIndex];
+  if (!toTy) return;
+  const fromNum = currentPeriodNum();
+  const fromTy = CONFIG.TAX_YEARS.find(ty => offsetOf(fromNum) >= ty.first && offsetOf(fromNum) <= ty.last);
+  const num = taxYearTabTarget({ periods: getPeriods(), fromNum, fromTy, toTy, todayNum: todaysPeriodNum(), floor: getEarliestVisiblePNum() });
+  if (num == null || num === fromNum) return;
+  _setSelectPeriod(document.getElementById('periodSelect'), num);
   onPeriodChange();
 }
 
