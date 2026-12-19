@@ -749,6 +749,11 @@ Friday 18 December, `mirror-gate.js`, first in the head of every app page and gu
 device. At the main address `moved.html` sends anyone straight back to the page they asked for. The rules:
 `mirror-gate.js`'s header; tested by `mirror-gate.test.mjs`, `e2e/mirror-gate.spec.js` and `npm run test:live`.
 
+**No notifications** (owner, 19 Dec 2026). A device subscribed at the mirror is unsubscribed by the mirror's
+own service worker the next time it updates (a push is itself an update check, so at most one more arrives
+there), and the server then deletes that dead record. The main address keeps its notifications.
+`.claude/rules/notifications.md` → "The Pages mirror takes no notifications".
+
 **What it still serves:**
 
 - **The Pay Calculator's one way through.** A browser holding Pay Calculator figures at the mirror is told so
