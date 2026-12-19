@@ -203,11 +203,14 @@ export function initPaycalcStickyTotal() {
   // ONE TAP WITH THE KEYPAD UP: the bar matters most while a field is being typed in, exactly when iOS
   // cancels its click (the keyboard's dismissal shifts the viewport), so it goes through the calculator's
   // guarded tap (`wireIosTap`, paycalc-inputs.js), letting go of the field first as a native tap would.
-  wireIosTap(stickyBar, () => resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' }), { releaseFocus: true });
+  // Instant under prefers-reduced-motion, as Admin's, Operations' and New CEA Link's scrolls already were.
+  const goToResult = () => resultCard.scrollIntoView({
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  wireIosTap(stickyBar, goToResult, { releaseFocus: true });
   stickyBar.addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault(); // Space must not also scroll the page
-      resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      goToResult();
       // Focus goes WITH the scroll (review, 21 Nov 2026): the bar hides once the £ is on screen, and a
       // keyboard user was left focused on a control that had gone. The figure takes focus but stays
       // out of the Tab order (-1), and the scroll above is the only movement.

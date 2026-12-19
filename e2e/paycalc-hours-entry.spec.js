@@ -77,6 +77,11 @@ const tapWithoutClick = (control) => control.evaluate((el) => {
 test('paycalc: with the keypad up, ONE tap works the controls iOS needed two for', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await page.setViewportSize({ width: 390, height: 844 });
+    // NO FRAMES NEEDED (PR #2169's WebKit run, 19 Dec 2026): a loaded headless WebKit painted no frame for seconds
+    // at a time, so a smooth scroll never moved and `toBeInViewport` (an IntersectionObserver, which reports on a
+    // frame) never answered, though the page had jumped. Reduced motion makes the jump instant, and the figure's
+    // place is measured, not observed. What this test proves is that ONE tap acts, not how the page moves.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await seedSession(page);
     await page.addInitScript(PT_QUIET);
     await page.goto('/paycalc.html');
@@ -109,7 +114,10 @@ test('paycalc: with the keypad up, ONE tap works the controls iOS needed two for
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(page.locator('#stickyTotal')).toBeVisible();
     await tapWithoutClick(page.locator('#stickyTotal'));
-    await expect(page.locator('#netDisplay'), 'the take-home bar').toBeInViewport();
+    await expect.poll(() => page.locator('#netDisplay').evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return r.top >= 0 && r.bottom <= innerHeight;
+    }), 'the take-home bar').toBe(true);
     expect(errors).toHaveLength(0);
 });
 
