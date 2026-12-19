@@ -298,7 +298,8 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
       ytdFrom: _srcP ? fdShort(_srcP.payday) : '',
       gross, grossWithBp,   // the Total pay the summary shows, for the ledger's penny note
     }) + notEnteredRow(notEnteredNames({ satHrs, sHrs, bhHrs, bhOtHrs, oHrs, rHrs, bHrs, peer, otherAdj,
-      hasBh: hasBankHoliday(_curP), hasBox: hasBoxingDay(_curP) }));
+      hasBh: hasBankHoliday(_curP), hasBox: hasBoxingDay(_curP),
+      noSpecial: /** @type {HTMLInputElement} */ (document.getElementById('noSpecialCheck')).checked }));
     if (bd !== _lastBdBodyHtml) {
       // #bdRows, not #bdBody: the pension and absence notes are static siblings in the panel and
       // must survive the rebuild.

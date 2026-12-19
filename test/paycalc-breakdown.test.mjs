@@ -802,7 +802,7 @@ describe('the ledger says why its rows can differ from Total pay by a penny', ()
     });
 });
 
-// ── "NOT ENTERED: …" — THE PAPER'S RECORD OF THE ROWS LEFT EMPTY (evolution plan, Release 10; review 1, 11d) ──
+// ── "LEFT EMPTY: …" — THE PAPER'S RECORD OF THE ROWS LEFT EMPTY (evolution plan, Release 10; review 1, 11d) ──
 // The ledger omits a £0 line; on paper that hides whether a row was left out or never worked, so one print-only line
 // names them. Which rows, in which order and when, is this pure function's; that calculate() builds it and paper shows
 // it is e2e/paycalc-print.spec.js's.
@@ -811,7 +811,7 @@ describe('notEnteredNames / notEnteredRow', () => {
 
     test('names every offered row that holds nothing, by the Hours card\'s titles, in its order', () => {
         assert.deepEqual(notEnteredNames(NONE), ['Rostered Saturday', 'Sunday Working', 'Overtime', 'Rest Day Working',
-            'Peer Training', 'Other payslip adjustment']);
+            'Peer Training', 'Any other payslip adjustment']);
         assert.deepEqual(notEnteredNames({ ...NONE, satHrs: 8, oHrs: 2.5, otherAdj: -12.5 }),
             ['Sunday Working', 'Rest Day Working', 'Peer Training'], 'a deduction is a figure entered');
     });
@@ -822,17 +822,26 @@ describe('notEnteredNames / notEnteredRow', () => {
         assert.ok(!notEnteredNames(NONE).some(n => /Bank Holiday|Boxing/.test(n)), 'a row the page does not show was never left out');
     });
 
+    test('"No special-rate hours on this payslip" ticked: no line — the tick is the member\'s own statement, printed as itself', () => {
+        assert.deepEqual(notEnteredNames({ ...NONE, noSpecial: true }), []);
+        assert.deepEqual(notEnteredNames({ ...NONE, hasBh: true, hasBox: true, noSpecial: true }), []);
+    });
+
+    test('never "Not entered": the same sheet prints "Not entered yet: …" for payslips not saved', () => {
+        assert.doesNotMatch(notEnteredRow(['Overtime']), /Not entered/);
+    });
+
     test('every row filled: no line at all', () => {
         assert.deepEqual(notEnteredNames({ satHrs: 1, sHrs: 1, bhHrs: 1, bhOtHrs: 1, oHrs: 1, rHrs: 1, bHrs: 1, peer: 1, otherAdj: 1, hasBh: true, hasBox: true }), []);
         assert.equal(notEnteredRow([]), '');
     });
 
     test('the row: a note\'s key (no £, so the same-£ guard skips it), print-only class, "A, B and C." wording', () => {
-        const row = notEnteredRow(['Overtime', 'Peer Training', 'Other payslip adjustment']);
+        const row = notEnteredRow(['Overtime', 'Peer Training', 'Any other payslip adjustment']);
         assert.match(row, /class="bd-row bd-not-entered" data-row="bd-note-not-entered"/);
-        assert.match(row, />Not entered: Overtime, Peer Training and Other payslip adjustment\.</);
+        assert.match(row, />Left empty: Overtime, Peer Training and Any other payslip adjustment\.</);
         assert.doesNotMatch(row, /£/);
-        assert.match(notEnteredRow(['Peer Training']), />Not entered: Peer Training\.</);
+        assert.match(notEnteredRow(['Peer Training']), />Left empty: Peer Training\.</);
     });
 
     test('the screen never draws it; paper does', () => {

@@ -194,7 +194,7 @@
       font-size: var(--type-label); gap: 8px;
     }
     .bd-row:last-child { border-bottom: none; }
-    /* The PAPER's list of rows left empty (Release 10, notEnteredRow; its print rule ends paycalc-fields.css): not drawn on screen. */
+    /* "Left empty: …", the PAPER's list of rows left empty (Release 10, notEnteredRow; its print rule ends paycalc-fields.css). */
     @media screen {
       .bd-row.bd-not-entered { display: none; }
       .bd-row:has(+ .bd-not-entered:last-child) { border-bottom: none; }

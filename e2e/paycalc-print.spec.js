@@ -10,7 +10,7 @@
  *   · NOTHING RUNS OFF THE SHEET — every word PDF.js finds lies inside the A4 printable area, and under print media no
  *     element is wider than the printable width (186mm, A4 less paycalc-layouts.css's 1.2cm margins), nothing cut;
  *   · THE FIGURES ARE THERE — the take-home and every £ of the ledger the page shows on paper, in the PDF's own text;
- *   · "NOT ENTERED: …" — the one print-only line calculate() builds, naming the rows the ledger omits (review 1, 11d);
+ *   · "LEFT EMPTY: …" — the one print-only line calculate() builds, naming the rows the ledger omits (review 1, 11d);
  *   · NO SCREEN CONTROL — the bar, the "Coming up" rows, the payslip check, the welcome and "Which payslip?" each in the
  *     page on screen (asserted first, so a hidden one cannot pass by being absent) and on no sheet.
  *
@@ -43,18 +43,18 @@ const CASES = [
     { id: 'typical', clock: '2026-12-19T09:00:00Z', payday: '2026-12-18', setup: false,
       seed: { p59: hours({ sunH: 7, sunM: 15, otH: 0, otM: 0 }) },
       onScreen: ['#checkActualWrap', '#lumpsComing .coming-row', '#setupBanner', '#setupDefaults', '.period-pick-label'],
-      lines: [/Not entered: Overtime, Peer Training and Other payslip adjustment\./] },
+      lines: [/Left empty: Overtime, Peer Training and Any other payslip adjustment\./] },
     // 15 Jan 2027 carries 2025/26's premium, a figure the member typed, ticked into the take-home (p60).
     { id: 'premium', clock: '2027-01-16T10:00:00Z', payday: '2027-01-15', setup: true,
       seed: { p60: hours({ sunH: 8, boxH: 8 }), hpp_mode_2025_26: JSON.stringify({ mode: 'exact', exact: '1700' }),
               hpp_est_2025_26: '1700.00', hpp_inc_2025_26: '1' },
       onScreen: ['#checkActualWrap', '#hppActiveBanner', '.period-pick-label'],
-      lines: [/Holiday Pay Premium/, /Not entered: Bank Holiday Rostered, Bank Holiday Overtime, Peer Training and Other payslip adjustment\./] },
+      lines: [/Holiday Pay Premium/, /Left empty: Bank Holiday Rostered, Bank Holiday Overtime, Peer Training and Any other payslip adjustment\./] },
     // 28 Aug 2026 carries 2026/27's back pay, worked out from five payslips of overtime, ticked in (p55).
     { id: 'backpay', clock: '2026-08-20T09:00:00Z', payday: '2026-08-28', setup: true, tick: '#bpBannerTick',
       seed: { ...payslips(50, 54), p55: hours({ sunH: 7, sunM: 15 }) },
       onScreen: ['#bpActiveBanner', '#lumpsComing .coming-row', '.period-pick-label'],
-      lines: [/Back pay lump sum/, /Not entered: Peer Training and Other payslip adjustment\./] },
+      lines: [/Back pay lump sum/, /Left empty: Peer Training and Any other payslip adjustment\./] },
 ];
 
 /** Each sheet's text items, with where PDF.js says each one is drawn. @param {Buffer} pdf */
@@ -74,7 +74,7 @@ async function sheetItems(pdf) {
 }
 
 for (const c of CASES) {
-    test(`paycalc on A4 (${c.id}): inside the sheet, every figure and "Not entered" on it, no screen control @print`, async ({ page, browserName }, info) => {
+    test(`paycalc on A4 (${c.id}): inside the sheet, every figure and "Left empty" on it, no screen control @print`, async ({ page, browserName }, info) => {
         test.skip(browserName !== 'chromium' || isTouchProject(info), 'page.pdf() is desktop Chromium\'s');
         const errors = collectFatalErrors(page);
         await openInvented(page, { name: 'P. Printexample', clock: c.clock, payday: c.payday, size: { width: 1366, height: 900 }, setup: c.setup, seed: c.seed });
@@ -83,7 +83,7 @@ for (const c of CASES) {
         for (const sel of c.onScreen) await expect(page.locator(sel).first(), `premise: ${sel} is on screen`).toBeVisible();
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
         await expect(page.locator('#stickyTotal'), 'premise: the take-home bar is on screen').toBeVisible();
-        await expect(page.locator('#bdRows .bd-not-entered'), 'the "Not entered" row is in the ledger…').toHaveCount(1);
+        await expect(page.locator('#bdRows .bd-not-entered'), 'the "Left empty" row is in the ledger…').toHaveCount(1);
         await expect(page.locator('#bdRows .bd-not-entered'), '…and never drawn on screen').toBeHidden();
         // What the screen controls say, read now, so each can be looked for on the paper.
         const screenWords = await page.evaluate(() => {
@@ -128,7 +128,9 @@ for (const c of CASES) {
         await page.evaluate(() => document.fonts.ready);
         const pdf = await page.pdf({ format: 'A4', preferCSSPageSize: true, printBackground: true });
         if (process.env.PAY_PDF_DIR) writeFileSync(`${process.env.PAY_PDF_DIR}/r10-paycalc-${c.id}.pdf`, pdf);
-        expect(sheetCount(pdf), 'two sheets').toBe(2);
+        // A ceiling, not a count: the fullest estimate is two sheets (print.spec.js), and a line added to the page must not
+        // fail this spec for a reason that is not its own.
+        expect(sheetCount(pdf), 'no more than two sheets').toBeLessThanOrEqual(2);
         const items = await sheetItems(pdf);
         const off = items.filter(t => t.x < MARGIN_PT - 1 || t.right > A4.w - MARGIN_PT + 1 || t.y < MARGIN_PT - 12 || t.y > A4.h - MARGIN_PT + 1)
             .map(t => `sheet ${t.sheet}: "${t.str}" at ${t.x.toFixed(0)}–${t.right.toFixed(0)}, ${t.y.toFixed(0)}`);
@@ -142,3 +144,36 @@ for (const c of CASES) {
         expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
     });
 }
+
+// WHAT THE LINE NAMES, THROUGH THE REAL calculate() (the review of Release 10). The unit test holds notEnteredNames; this
+// holds the WIRING — that calculate() hands it the figures the page priced, Peer Training's days and the adjustment's £
+// among them, and the no-special-rate-hours tick. Every hours box is saved (zeros included), so no calendar figure is
+// drawn, and the line is read from the ledger, where paper takes it. DOM only: it runs on every project.
+/** @param {import('@playwright/test').Page} page @param {Record<string, unknown>} fields */
+async function leftEmpty(page, fields) {
+    await openInvented(page, { name: 'P. Printexample', clock: '2026-12-19T09:00:00Z', payday: '2026-12-18', size: { width: 1366, height: 900 },
+        seed: { p59: hours({ satH: 8, sunH: 7, otH: 0, otM: 0, rdwH: 0, ...fields }) } });
+    const row = page.locator('#bdRows .bd-not-entered');
+    return (await row.count()) ? (await row.textContent())?.trim() : '';
+}
+
+test('paycalc "Left empty": Peer Training and the adjustment are named when empty and not when entered, through calculate()', async ({ page }) => {
+    expect(await leftEmpty(page, {})).toBe('Left empty: Overtime, Rest Day Working, Peer Training and Any other payslip adjustment.');
+});
+
+test('paycalc "Left empty": two Peer Training days and a £25.50 adjustment are entered, so not named', async ({ page }) => {
+    const line = await leftEmpty(page, { peer: 2, otherAdj: 25.5 });
+    await expect(page.locator('#peerVal'), 'premise: the two days are on the page').toHaveText('2');
+    expect(line).toBe('Left empty: Overtime and Rest Day Working.');
+});
+
+test('paycalc "Left empty": with "No special-rate hours on this payslip" ticked, there is no line — the tick says it', async ({ page }) => {
+    // The calendar's Saturday and Sunday are typed over with zeros, as a member with none would: then the tick shows.
+    expect(await leftEmpty(page, {}), 'premise: unticked, the line names the empty rows').toMatch(/^Left empty: /);
+    for (const id of ['satH', 'satM', 'sunH', 'sunM']) { await page.locator('#' + id).fill('0'); await page.locator('#' + id).blur(); }
+    await page.locator('#noSpecialCheck').check();
+    await expect(page.locator('#noSpecialCheck'), 'premise: the tick is the payslip\'s entry').toBeChecked();
+    const row = page.locator('#bdRows .bd-not-entered');
+    const line = (await row.count()) ? (await row.textContent())?.trim() : '';
+    expect(line).toBe('');
+});
