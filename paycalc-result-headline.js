@@ -104,15 +104,16 @@ export function headlineLabels({ hasActual, payday, bpThisPeriod = 0, hppForPeri
 
 /** The summary rows shown ONLY when a confirmed payslip is on screen — actual figures, with the
  *  calculator's own estimate beneath as the comparison the overlay exists to make. `actual.gross` is
- *  the payslip's Taxable Pay line, after the pension, so the row carries that name. */
+ *  the payslip's Taxable Pay line, after the pension, so the row carries that name. Each row's `data-row` is
+ *  its role, never its words (paycalc-breakdown.js's header says what reads it). */
 function actualSummaryHtml(/** @type {any} */ actual, /** @type {number} */ estimateNet) {
     return `
-          <div class="sum-row sum-gross"><span class="lbl">Taxable Pay</span><span class="val">${fmt(actual.gross)}</span></div>
-          <div class="sum-row sum-ded"><span class="lbl">Income Tax</span><span class="val">−${fmt(actual.tax)}</span></div>
-          <div class="sum-row sum-ded"><span class="lbl">National Insurance</span><span class="val">−${fmt(actual.ni)}</span></div>
-          ${actual.sl > 0 ? `<div class="sum-row sum-ded"><span class="lbl">Student Loan</span><span class="val">−${fmt(actual.sl)}</span></div>` : ''}
-          <div class="sum-row sum-net"><span class="lbl">Actual take-home</span><span class="val">${fmt(actual.net)}</span></div>
-          <div class="sum-row sum-compare">
+          <div class="sum-row sum-gross" data-row="act-taxable"><span class="lbl">Taxable Pay</span><span class="val">${fmt(actual.gross)}</span></div>
+          <div class="sum-row sum-ded" data-row="act-tax"><span class="lbl">Income Tax</span><span class="val">−${fmt(actual.tax)}</span></div>
+          <div class="sum-row sum-ded" data-row="act-ni"><span class="lbl">National Insurance</span><span class="val">−${fmt(actual.ni)}</span></div>
+          ${actual.sl > 0 ? `<div class="sum-row sum-ded" data-row="act-sl"><span class="lbl">Student Loan</span><span class="val">−${fmt(actual.sl)}</span></div>` : ''}
+          <div class="sum-row sum-net" data-row="act-net"><span class="lbl">Actual take-home</span><span class="val">${fmt(actual.net)}</span></div>
+          <div class="sum-row sum-compare" data-row="act-estimate">
             <span class="lbl">Calculator estimate</span><span class="val">${fmt(estimateNet)}</span>
           </div>
         `;

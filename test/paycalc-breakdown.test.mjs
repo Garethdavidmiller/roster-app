@@ -247,13 +247,13 @@ describe('buildLoanLines', () => {
     const SL = getThresholds('2026/27').sl;
     const LOAN = { sacGross: 3000, plan: 'plan2', planLabel: 'Plan 2', pgLoan: false, slUnder: 0, slPost: 0,
                    slSkip: false, slPaidOff: false, paidOffDay: '', sl: SL, tyLabel: '2026/27' };
-    const zeroRow = (/** @type {string} */ lbl) =>
-        `<div class="sum-row sum-sl-zero"><span class="lbl">${lbl}</span><span class="val">£0.00</span></div>`;
+    const zeroRow = (/** @type {string} */ lbl, key = 'sum-sl') =>
+        `<div class="sum-row sum-sl-zero" data-row="${key}"><span class="lbl">${lbl}</span><span class="val">£0.00</span></div>`;
 
     test('a deduction is a row of its own for each loan', () => {
         assert.equal(buildLoanLines({ ...LOAN, pgLoan: true, slUnder: 66, slPost: 83 }),
-            '<div class="sum-row sum-ded"><span class="lbl">Student Loan</span><span class="val">−£66.00</span></div>'
-            + '<div class="sum-row sum-ded"><span class="lbl">Postgraduate Loan</span><span class="val">−£83.00</span></div>');
+            '<div class="sum-row sum-ded" data-row="sum-sl"><span class="lbl">Student Loan</span><span class="val">−£66.00</span></div>'
+            + '<div class="sum-row sum-ded" data-row="sum-pg"><span class="lbl">Postgraduate Loan</span><span class="val">−£83.00</span></div>');
     });
 
     test('no loan says nothing — and neither does a skip or a stop with no loan to apply to', () => {
@@ -276,7 +276,7 @@ describe('buildLoanLines', () => {
             zeroRow('Student Loan — no deduction: your repayment is under £1 this period (pay only just exceeds the Plan 2 threshold, £2,260.38)'));
         // The Postgraduate row once lost this case and told pay ABOVE its threshold it was under it.
         assert.equal(buildLoanLines({ ...LOAN, plan: 'none', pgLoan: true, sacGross: 1620 }),
-            zeroRow('Postgraduate Loan — no deduction: your repayment is under £1 this period (pay only just exceeds the Postgraduate Loan threshold, £1,615.38)'));
+            zeroRow('Postgraduate Loan — no deduction: your repayment is under £1 this period (pay only just exceeds the Postgraduate Loan threshold, £1,615.38)', 'sum-pg'));
     });
 
     test('pay EXACTLY at the threshold is not over it (pay audit G5, 16 Dec 2026)', () => {

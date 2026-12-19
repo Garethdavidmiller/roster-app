@@ -993,6 +993,7 @@ roster-app/
 │   ├── paycalc-hours-entry.spec.js ← typing hours: decimal commas and minutes, the iPhone keypad, the Saturday hours
 │   ├── paycalc-helpers.js ← what more than one paycalc-*.spec.js needs, the roster rows chosen by shape included (not a spec)
 │   ├── paycalc-cards.spec.js ← the Pay Calculator's occasional cards against the rest of the page
+│   ├── paycalc-same-pounds.spec.js ← the same-£ guard: every £ the page shows, keyed by its `data-row` role, in each premium, back-pay and Year to Date state, against `fixtures/paycalc-same-pounds.json` (re-recorded only in a reviewed commit for a real rate, threshold or award). Its header
 │   ├── pages.spec.js       ← the browser tests that SPAN pages: every-page sweeps, the drawer, dialogs, the select sheet, large text. The `@a11y` `KNOWN_SMALL` baseline only shrinks
 │   ├── every-page.spec.js  ← the release gate's iPhone check (deploy-hosting.yml's `safari` job): every page opens, every guide draws, every old address lands. Pages from scripts/app-pages.mjs
 │   ├── admin-unsaved-work.spec.js ← Admin's staged work: leaving or signing out with edits, the kept draft, the week read again on return

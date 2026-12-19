@@ -6,6 +6,11 @@
  * coordinator assigns it to the relevant element. Pure: no DOM, no Firebase.
  *
  * Do not restyle here: the template bodies are the markup the result card has always had.
+ *
+ * EVERY ROW CARRIES `data-row`, A ROLE KEY (`sum-tax`, `bd-rdw`…), NEVER ITS WORDS. e2e/paycalc-same-pounds.spec.js
+ * records each figure under it and fails on any change of £ or of which rows render, so a release that changes
+ * only words, order or disclosure can prove it moved no money. Keep the key when a row is reworded or moved; a
+ * new row gets a new key, and that spec's header says how its record is re-made.
  */
 
 import { fmt, fmtRate, decimalToHM, estimated } from './paycalc-format.js';
@@ -85,20 +90,20 @@ export function buildSummaryRows(d) {
     } = d;
     const codeNote = (taxCodeRecognised === false ? `<span class="sum-net-sub">${taxCodeNotRecognised(taxCode).row}</span>` : '')
         + (taxPayLimited ? '<span class="sum-net-sub">Your Year to Date figures ask for more tax than this payslip pays, so this shows only what it can — check Taxable Pay and Tax Paid against your payslip.</span>' : '')
-        + (taxYtdMisfit ? `<span class="sum-net-sub">${ytdMisfitNote(taxYtdMisfit, taxCode, ytdFrom)}</span>` : '');
+        + (taxYtdMisfit ? `<span class="sum-net-sub" data-row="sum-tax-misfit">${ytdMisfitNote(taxYtdMisfit, taxCode, ytdFrom)}</span>` : '');
     return `
         ${(_bpThisPeriod > 0 || _hppForPeriod > 0)
-          ? `<div class="sum-row"><span class="lbl">Regular pay</span><span class="val">${fmt(gross)}</span></div>
-             ${_bpThisPeriod > 0 ? `<div class="sum-row sum-bp"><span class="lbl">Back pay lump sum (pay award)${_bpIsEstimate ? ' <span class="sum-est">(estimated)</span>' : ''}</span><span class="val">+${fmt(_bpThisPeriod)}</span></div>` : ''}
-             ${_hppForPeriod > 0 ? `<div class="sum-row sum-hpp"><span class="lbl">Holiday Pay Premium${_hppIsEstimate ? ' <span class="sum-est">(estimated)</span>' : ''}</span><span class="val">+${fmt(_hppForPeriod)}</span></div>` : ''}
-             <div class="sum-row sum-gross"><span class="lbl">Total pay</span><span class="val">${fmt(grossWithBp)}</span></div>`
-          : `<div class="sum-row sum-gross"><span class="lbl">Total pay</span><span class="val">${fmt(gross)}</span></div>`}
-        ${pension > 0 ? `<div class="sum-row sum-ded"><span class="lbl">Pension contribution</span><span class="val">−${fmt(pension)}</span></div>` : ''}
-        ${pension > 0 ? `<div class="sum-row sum-gross"><span class="lbl">Pay after pension deduction</span><span class="val">${fmt(sacGross)}</span></div>` : ''}
-        <div class="sum-row sum-ded"><span class="lbl">Income Tax${usingCumulative ? ' <span class="sum-est">adjusted from payslip</span>' : ''}${_refundNote(taxRefund)}${codeNote}</span><span class="val">−${fmt(tax)}</span></div>
-        <div class="sum-row sum-ded"><span class="lbl">National Insurance</span><span class="val">−${fmt(ni)}</span></div>
+          ? `<div class="sum-row" data-row="sum-regular"><span class="lbl">Regular pay</span><span class="val">${fmt(gross)}</span></div>
+             ${_bpThisPeriod > 0 ? `<div class="sum-row sum-bp" data-row="sum-bp"><span class="lbl">Back pay lump sum (pay award)${_bpIsEstimate ? ' <span class="sum-est">(estimated)</span>' : ''}</span><span class="val">+${fmt(_bpThisPeriod)}</span></div>` : ''}
+             ${_hppForPeriod > 0 ? `<div class="sum-row sum-hpp" data-row="sum-hpp"><span class="lbl">Holiday Pay Premium${_hppIsEstimate ? ' <span class="sum-est">(estimated)</span>' : ''}</span><span class="val">+${fmt(_hppForPeriod)}</span></div>` : ''}
+             <div class="sum-row sum-gross" data-row="sum-total"><span class="lbl">Total pay</span><span class="val">${fmt(grossWithBp)}</span></div>`
+          : `<div class="sum-row sum-gross" data-row="sum-total"><span class="lbl">Total pay</span><span class="val">${fmt(gross)}</span></div>`}
+        ${pension > 0 ? `<div class="sum-row sum-ded" data-row="sum-pension"><span class="lbl">Pension contribution</span><span class="val">−${fmt(pension)}</span></div>` : ''}
+        ${pension > 0 ? `<div class="sum-row sum-gross" data-row="sum-after-pension"><span class="lbl">Pay after pension deduction</span><span class="val">${fmt(sacGross)}</span></div>` : ''}
+        <div class="sum-row sum-ded" data-row="sum-tax"><span class="lbl">Income Tax${usingCumulative ? ' <span class="sum-est">adjusted from payslip</span>' : ''}${_refundNote(taxRefund)}${codeNote}</span><span class="val">−${fmt(tax)}</span></div>
+        <div class="sum-row sum-ded" data-row="sum-ni"><span class="lbl">National Insurance</span><span class="val">−${fmt(ni)}</span></div>
         ${slLines}
-        <div class="sum-row sum-net"><span class="lbl">Estimated <span class="lbl-keep">take-home</span> pay${_netNote(d) ? `<span class="sum-net-sub">${_netNote(d)}</span>` : ''}</span><span class="val">${fmt(net)}</span></div>
+        <div class="sum-row sum-net" data-row="sum-net"><span class="lbl">Estimated <span class="lbl-keep">take-home</span> pay${_netNote(d) ? `<span class="sum-net-sub">${_netNote(d)}</span>` : ''}</span><span class="val">${fmt(net)}</span></div>
       `;
 }
 
@@ -117,25 +122,27 @@ export function buildSummaryRows(d) {
  */
 export function buildLoanLines({ sacGross, plan, planLabel, pgLoan, slUnder, slPost, slSkip, slPaidOff, paidOffDay = '', sl, tyLabel }) {
     const anyLoan = plan !== 'none' || pgLoan;
-    const zero = (/** @type {string} */ lbl) =>
-        `<div class="sum-row sum-sl-zero"><span class="lbl">${lbl}</span><span class="val">£0.00</span></div>`;
+    // `data-row` names each row's ROLE, never its words, for e2e/paycalc-same-pounds.spec.js: both loans
+    // stopped or skipped are ONE row, the Student Loan's.
+    const zero = (/** @type {string} */ lbl, key = 'sum-sl') =>
+        `<div class="sum-row sum-sl-zero" data-row="${key}"><span class="lbl">${lbl}</span><span class="val">£0.00</span></div>`;
     if (slPaidOff && anyLoan) return zero(`Student Loan — not deducted from your ${paidOffDay ? paidOffDay + ' payslip' : 'chosen payslip'} onwards`);
     if (slSkip && anyLoan) return zero('Student Loan — marked as not deducted on this payslip');
     const floor = (/** @type {number|undefined} */ t) => t == null ? t : Math.floor(t * 100) / 100;
     /** @param {string} row @param {number} amount @param {boolean} active @param {string} label
-     *  @param {number|undefined} threshold @param {string|null} notAvailable */
-    const line = (row, amount, active, label, threshold, notAvailable) => {
-        if (amount > 0) return `<div class="sum-row sum-ded"><span class="lbl">${row}</span><span class="val">−${fmt(amount)}</span></div>`;
+     *  @param {number|undefined} threshold @param {string|null} notAvailable @param {string} key the row's role */
+    const line = (row, amount, active, label, threshold, notAvailable, key) => {
+        if (amount > 0) return `<div class="sum-row sum-ded" data-row="${key}"><span class="lbl">${row}</span><span class="val">−${fmt(amount)}</span></div>`;
         if (!active) return '';
-        if (notAvailable) return zero(`${row} — ${notAvailable}`);
+        if (notAvailable) return zero(`${row} — ${notAvailable}`, key);
         if (threshold == null) return '';
         return zero(sacGross > threshold
             ? `${row} — no deduction: your repayment is under £1 this period (pay only just exceeds the ${label} threshold, ${fmt(threshold)})`
-            : `${row} — no deduction: pay after pension is under the ${label} threshold (${fmt(threshold)} per period)`);
+            : `${row} — no deduction: pay after pension is under the ${label} threshold (${fmt(threshold)} per period)`, key);
     };
     return line('Student Loan', slUnder, plan !== 'none', planLabel, floor(sl[plan]?.t),
-                plan === 'plan5' && !sl.plan5 ? `Plan 5 is not repayable in ${tyLabel} (repayments begin April 2026)` : null)
-         + line('Postgraduate Loan', slPost, pgLoan, 'Postgraduate Loan', floor(sl.postgrad?.t), null);
+                plan === 'plan5' && !sl.plan5 ? `Plan 5 is not repayable in ${tyLabel} (repayments begin April 2026)` : null, 'sum-sl')
+         + line('Postgraduate Loan', slPost, pgLoan, 'Postgraduate Loan', floor(sl.postgrad?.t), null, 'sum-pg');
 }
 
 /**
@@ -147,7 +154,7 @@ export function buildLoanLines({ sacGross, plan, planLabel, pgLoan, slUnder, slP
  */
 function _refundNote(refund) {
     if (!(refund >= 0.005)) return '';
-    return `<span class="sum-net-sub">Your Year to Date figures suggest a tax refund of about ${fmt(refund)} may be due on this payslip — not included in this estimate.</span>`;
+    return `<span class="sum-net-sub" data-row="sum-tax-refund">Your Year to Date figures suggest a tax refund of about ${fmt(refund)} may be due on this payslip — not included in this estimate.</span>`;
 }
 
 /**
@@ -221,42 +228,42 @@ export function buildBreakdownRows(d) {
     // multiply out to.
     const fp = (/** @type {number} */ r) => fmtRate(r, 6);
     let bd = '';
-    bd += `<div class="bd-row"><span class="b-lbl">Basic pay — Mon–Fri (${fh(nonBhNorm)} × ${fmtRate(rate)})</span><span class="b-val">${fmt(gBasicNorm)}</span></div>`;
+    bd += `<div class="bd-row" data-row="bd-basic"><span class="b-lbl">Basic pay — Mon–Fri (${fh(nonBhNorm)} × ${fmtRate(rate)})</span><span class="b-val">${fmt(gBasicNorm)}</span></div>`;
     if (satCapped > 0)
-        bd += `<div class="bd-row"><span class="b-lbl">Basic pay — Saturday (${fh(satCapped)} × ${fp(r125)})</span><span class="b-val">${fmt(gBasicSat)}</span></div>`;
+        bd += `<div class="bd-row" data-row="bd-sat"><span class="b-lbl">Basic pay — Saturday (${fh(satCapped)} × ${fp(r125)})</span><span class="b-val">${fmt(gBasicSat)}</span></div>`;
     if (bhCapped > 0)
-        bd += `<div class="bd-row"><span class="b-lbl">Bank Holiday Rostered (${fh(bhCapped)} × ${fp(r125)})</span><span class="b-val">${fmt(gBankHol)}</span></div>`;
+        bd += `<div class="bd-row" data-row="bd-bh"><span class="b-lbl">Bank Holiday Rostered (${fh(bhCapped)} × ${fp(r125)})</span><span class="b-val">${fmt(gBankHol)}</span></div>`;
     if (bhOtHrs > 0)
-        bd += `<div class="bd-row"><span class="b-lbl">Bank Holiday Overtime (${fh(bhOtHrs)} × ${fp(r125)})</span><span class="b-val">${fmt(gBhOt)}</span></div>`;
+        bd += `<div class="bd-row" data-row="bd-bh-ot"><span class="b-lbl">Bank Holiday Overtime (${fh(bhOtHrs)} × ${fp(r125)})</span><span class="b-val">${fmt(gBhOt)}</span></div>`;
     if (oHrs > 0)
-        bd += `<div class="bd-row"><span class="b-lbl">Overtime (${fh(oHrs)} × ${fp(r125)})</span><span class="b-val">${fmt(gOvertime)}</span></div>`;
+        bd += `<div class="bd-row" data-row="bd-ot"><span class="b-lbl">Overtime (${fh(oHrs)} × ${fp(r125)})</span><span class="b-val">${fmt(gOvertime)}</span></div>`;
     if (rHrs > 0)
-        bd += `<div class="bd-row"><span class="b-lbl">Rest Day Working (${fh(rHrs)} × ${fp(r125)})</span><span class="b-val">${fmt(gRdw)}</span></div>`;
+        bd += `<div class="bd-row" data-row="bd-rdw"><span class="b-lbl">Rest Day Working (${fh(rHrs)} × ${fp(r125)})</span><span class="b-val">${fmt(gRdw)}</span></div>`;
     if (sHrs > 0)
-        bd += `<div class="bd-row"><span class="b-lbl">Sunday Working (${fh(sHrs)} × ${fp(r150)})</span><span class="b-val">${fmt(gSunday)}</span></div>`;
+        bd += `<div class="bd-row" data-row="bd-sun"><span class="b-lbl">Sunday Working (${fh(sHrs)} × ${fp(r150)})</span><span class="b-val">${fmt(gSunday)}</span></div>`;
     if (bHrs > 0)
-        bd += `<div class="bd-row"><span class="b-lbl">Boxing Day Working (${fh(bHrs)} × ${fp(r300)})</span><span class="b-val">${fmt(gBoxing)}</span></div>`;
+        bd += `<div class="bd-row" data-row="bd-boxing"><span class="b-lbl">Boxing Day Working (${fh(bHrs)} × ${fp(r300)})</span><span class="b-val">${fmt(gBoxing)}</span></div>`;
     // "Peer Training", the Hours row's own name (paycalc-3-18): "Training Days" is also what the
     // Calendar calls a day a member ATTENDS training, which needs nothing here.
     if (peer > 0)
-        bd += `<div class="bd-row"><span class="b-lbl">Peer Training (${peer} day${peer>1?'s':''} × 2h × ${fmtRate(rate)})</span><span class="b-val">${fmt(gPeer)}</span></div>`;
-    bd += `<div class="bd-row"><span class="b-lbl">London Allowance</span><span class="b-val">${fmt(LONDON)}</span></div>`;
+        bd += `<div class="bd-row" data-row="bd-peer"><span class="b-lbl">Peer Training (${peer} day${peer>1?'s':''} × 2h × ${fmtRate(rate)})</span><span class="b-val">${fmt(gPeer)}</span></div>`;
+    bd += `<div class="bd-row" data-row="bd-london"><span class="b-lbl">London Allowance</span><span class="b-val">${fmt(LONDON)}</span></div>`;
     if (otherAdj !== 0)
-        bd += `<div class="bd-row"><span class="b-lbl">Other payslip adjustment</span><span class="b-val">${otherAdj >= 0 ? '+' : ''}${fmt(otherAdj)}</span></div>`;   // fmt signs a negative "−£"
+        bd += `<div class="bd-row" data-row="bd-other"><span class="b-lbl">Other payslip adjustment</span><span class="b-val">${otherAdj >= 0 ? '+' : ''}${fmt(otherAdj)}</span></div>`;   // fmt signs a negative "−£"
     // The stopped-deducting cutover outranks the one-off skip (mirrors the summary-row precedence). Worded as
     // the observable fact, never "repaid in full": a loan moved to direct debit stops being deducted while
     // still owed. It names the payslip the deductions STOPPED on, as the summary row does — "from this
     // payslip onwards" on every later payslip claimed each was the first.
     if (slPaidOff && (plan !== 'none' || pgLoan))
-        bd += `<div class="bd-row"><span class="b-lbl bd-note-lbl">Student Loan — not deducted from your ${paidOffDay ? `${paidOffDay} payslip` : 'chosen payslip'} onwards</span><span class="b-val"></span></div>`;
+        bd += `<div class="bd-row" data-row="bd-note-sl"><span class="b-lbl bd-note-lbl">Student Loan — not deducted from your ${paidOffDay ? `${paidOffDay} payslip` : 'chosen payslip'} onwards</span><span class="b-val"></span></div>`;
     else if (slSkip && (plan !== 'none' || pgLoan))
-        bd += `<div class="bd-row"><span class="b-lbl bd-note-lbl">Student Loan not deducted on this payslip</span><span class="b-val"></span></div>`;
+        bd += `<div class="bd-row" data-row="bd-note-sl"><span class="b-lbl bd-note-lbl">Student Loan not deducted on this payslip</span><span class="b-val"></span></div>`;
     if (usingCumulative)
-        bd += `<div class="bd-row"><span class="b-lbl bd-note-lbl">Tax adjusted using Year to Date figures from your ${ytdFrom ? `${ytdFrom} payslip` : 'last payslip'}</span><span class="b-val"></span></div>`;
+        bd += `<div class="bd-row" data-row="bd-note-ytd"><span class="b-lbl bd-note-lbl">Tax adjusted using Year to Date figures from your ${ytdFrom ? `${ytdFrom} payslip` : 'last payslip'}</span><span class="b-val"></span></div>`;
     if (_bpThisPeriod > 0)
-        bd += `<div class="bd-row bd-extra"><span class="b-lbl">Back pay lump sum (pay award)${_bpIsEstimate ? ' (estimated)' : ''}</span><span class="b-val">+${fmt(_bpThisPeriod)}</span></div>`;
+        bd += `<div class="bd-row bd-extra" data-row="bd-bp"><span class="b-lbl">Back pay lump sum (pay award)${_bpIsEstimate ? ' (estimated)' : ''}</span><span class="b-val">+${fmt(_bpThisPeriod)}</span></div>`;
     if (_hppForPeriod > 0)
-        bd += `<div class="bd-row bd-extra"><span class="b-lbl">Holiday Pay Premium${_hppIsEstimate ? ' (estimated)' : ''}</span><span class="b-val">+${fmt(_hppForPeriod)}</span></div>`;
+        bd += `<div class="bd-row bd-extra" data-row="bd-hpp"><span class="b-lbl">Holiday Pay Premium${_hppIsEstimate ? ' (estimated)' : ''}</span><span class="b-val">+${fmt(_hppForPeriod)}</span></div>`;
     return bd;
 }
 
