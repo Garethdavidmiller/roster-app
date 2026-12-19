@@ -50,10 +50,11 @@ const CASES = [
               hpp_est_2025_26: '1700.00', hpp_inc_2025_26: '1' },
       onScreen: ['#checkActualWrap', '#hppActiveBanner', '.period-pick-label'],
       lines: [/Holiday Pay Premium/, /Left empty: Bank Holiday Rostered, Bank Holiday Overtime, Peer Training and Any other payslip adjustment\./] },
-    // 28 Aug 2026 carries 2026/27's back pay, worked out from five payslips of overtime, ticked in (p55).
+    // 28 Aug 2026 carries 2026/27's back pay, worked out from five payslips of overtime, ticked in (p55). No "Coming up"
+    // row: January's premium is five payslips on, and a row shows only on the two before its payslip (owner, 19 Dec 2026).
     { id: 'backpay', clock: '2026-08-20T09:00:00Z', payday: '2026-08-28', setup: true, tick: '#bpBannerTick',
       seed: { ...payslips(50, 54), p55: hours({ sunH: 7, sunM: 15 }) },
-      onScreen: ['#bpActiveBanner', '#lumpsComing .coming-row', '.period-pick-label'],
+      onScreen: ['#bpActiveBanner', '.period-pick-label'],
       lines: [/Back pay lump sum/, /Left empty: Peer Training and Any other payslip adjustment\./] },
 ];
 
