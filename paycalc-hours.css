@@ -508,11 +508,11 @@
       content: "🔒"; position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
       font-size: var(--type-small); opacity: .5; pointer-events: none;
     }
-    /* The STORY strip leading the back-pay card — which award, paid from which payslip, backdated to
-       which 1 April, and this member's rough £ (calcBackPay, via bpStoryHtml). The navy info voice
-       (an info note, shared.css .note-box), one type step above a hint in the darker ink: it IS the card's message. */
+    /* The STORY strip leading the back-pay card (part 1) — which award, the payslip that pays it, the
+       1 April it is backdated to, and that that payslip is not one of the backdated months (calcBackPay,
+       via bpStoryHtml). The navy info voice (an info note, shared.css .note-box), one type step above a
+       hint in the darker ink: it IS the card's message. */
     .bp-award-scope { --note-ink: var(--text-dark); font-size: var(--type-label); padding: 10px 12px; margin-bottom: 14px; }
-    .bp-award-scope .bp-story-amt { color: var(--primary-blue); font-weight: 700; }
     .bp-row {
       display: flex; justify-content: space-between; align-items: center;
       padding: 8px 0; border-bottom: 1px solid var(--border-light); font-size: var(--type-label);

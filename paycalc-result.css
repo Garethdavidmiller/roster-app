@@ -296,3 +296,26 @@
     body.satinpay .hpp-next-toggle:hover { color: var(--text-dark); }
   }
 }
+
+/* ── THE BACK-PAY CARD'S FOUR PARTS (Release 2 of the evolution plan, sketches S3–S4) ─────────────────────────
+   The premium card's anatomy, from the same components: the navy story, the money tile, the source list, the £ box
+   and the stacked ledger rows (the `.hpp-ledger` rules above draw `#bpLedger` too — one recipe for both lumps).
+   Only three things are new: the tile's "roughly" beside a worked-out figure, April's note under its date, and the
+   tax sentence's way to Year to Date. */
+@media screen {
+  body.satinpay .bp-amount-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+  body.satinpay .bp-amount-q { color: var(--success-text); font-size: var(--type-body); font-weight: 600; }
+  body.satinpay .bp-amount-q[hidden] { display: none; }
+  /* April's note sits UNDER its date, never beside the £ (S4), and the row's figure stays level with the date. */
+  body.satinpay .bp-row { align-items: baseline; }
+  body.satinpay .bp-row-note { display: block; margin-top: 2px; color: var(--text-light); font-size: var(--type-small); line-height: 1.4; }
+  body.satinpay #bpManualWrap { margin-top: 18px; }
+  body.satinpay #bpManualWrap > .field-hint { margin-top: 6px; }
+  body.satinpay #backPayNotice { margin-top: 16px; }
+  /* Inline in the sentence, its 44px reach made by padding a negative margin gives back, so the line keeps its rhythm. */
+  body.satinpay .bp-ytd-link { display: inline-block; margin: -12px -4px; padding: 12px 4px; border: 0; background: none; color: var(--primary-blue); font: inherit; font-weight: 600; line-height: inherit; text-decoration: none; white-space: nowrap; cursor: pointer; }
+  body.satinpay .bp-ytd-link:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) {
+    body.satinpay .bp-ytd-link:hover { color: var(--text-dark); }
+  }
+}

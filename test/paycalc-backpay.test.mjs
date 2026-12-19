@@ -165,6 +165,8 @@ const IDS = [
     'backPayTotalLabel', 'backPayPeriodWrap', 'bpEstimateNote', 'bpOrderWarn', 'bpRatesLine',
     'bpRateField', 'bpLondonField', 'bpRisePctField', 'bpModeManualWhy', 'bpComputeFields',
     'bpManualWrap', 'periodSelect', 'bpRisePct',
+    // Part 4 (Release 2): the box's hint, and the estimate kept beside the typed figure.
+    'backPayTotalQ', 'bpManualHint', 'bpLedger', 'bpLedgerEst', 'bpLedgerPayslip', 'bpLedgerDiff', 'bpLedgerHint',
 ];
 globalThis.document = /** @type {any} */ (doc);
 
@@ -185,8 +187,9 @@ const { awardRatesFor, awardFromForYear } = await import('../paycalc-calc.js');
 const { resolveAuthoritativeRates } = await import('../paycalc-backpay-state.js');
 const { calcBackPay, prefillBackPay, restoreBpState, syncBackPayForViewedYear, bpState, runCalcBackPay, applyBpRisePct, raiseByPercent, bpStoryHtml } =
     await import('../paycalc-backpay.js');
-const { _accrueBackPayPeriod, awardWindowFactor, _awardBackdateDate, paidInPeriodNum, awardWindow } =
+const { _accrueBackPayPeriod, awardWindowFactor, awardWindowDays, _awardBackdateDate, paidInPeriodNum, awardWindow } =
     await import('../paycalc-backpay-accrual.js');
+const { bpDifference } = await import('../paycalc-backpay-ledger.js');
 const { getEffectiveContr, getProRateFactor } = await import('../paycalc-settings.js');
 const { _decodeHours } = await import('../paycalc-hpp-reads.js');
 const { fdShort: fd } = await import('../paycalc-format.js');
@@ -337,7 +340,8 @@ describe('the lump a member is actually shown', () => {
         assert.ok(Math.abs(raw - summed) > 1e-9,
             'every accrual in the fixture is already an exact penny — the rounding is not being exercised');
 
-        assert.match(els.backPayTotalBasis.textContent, new RegExp(`^${WINDOW.length} payslips? backdated`),
+        // Part 2's basis counts the window's payslips with hours entered, as the premium tile counts its year's.
+        assert.match(els.backPayTotalBasis.textContent, new RegExp(`^From your payslips · ${WINDOW.length} of ${WINDOW.length} entered · 🔒 rates on record$`),
             `the basis line read "${els.backPayTotalBasis.textContent}"`);
     });
 });
@@ -591,7 +595,7 @@ describe('a year flagged as accepted opens with its own offered percentage, or n
             // exported function it runs, which re-prices the card and adopts the answer (bpState).
             applyBpRisePct();
             assert.equal(bpState().amount, 0, 'a lump was priced from a rise nobody has announced');
-            assert.doesNotMatch(els.bpAwardScope.innerHTML, /Yours is roughly/);
+            assert.notEqual(els.backPayTotal.style.display, 'block', 'a lump was shown from a rise nobody has announced');
         } finally {
             delete TY.rateUnconfirmed;
         }
@@ -713,7 +717,7 @@ describe('a grade change never prices one grade\'s figure in another\'s box', ()
             calcBackPay();
             assert.equal(els.oldRate.value, '', 'CEA’s old rate was carried into the box CES has no record for');
             assert.equal(els.oldRate.readOnly, false, 'and the box stays the member’s to complete');
-            assert.doesNotMatch(els.bpAwardScope.innerHTML, /Yours is roughly £1,5/);
+            assert.notEqual(els.backPayTotal.style.display, 'block', 'a lump was priced from CEA’s figure');
         } finally { setGrade('cea'); }
     });
 
@@ -737,14 +741,16 @@ describe('a grade change never prices one grade\'s figure in another\'s box', ()
             assert.equal(awardRatesFor('ces', '2025/26')?.pre, null, 'precondition: the old rate is not on record');
             assert.equal(out.bpAmount, 0, 'the London arrears alone were offered as the lump');
             assert.equal(els.backPayTotal.style.display, 'none');
-            assert.doesNotMatch(els.bpAwardScope.innerHTML, /Yours is roughly/);
+            assert.equal(out.state, 'needs-rate');
+            assert.doesNotMatch(els.bpAwardScope.innerHTML, /£/, 'the story carries no figure');
             assert.match(els.bpAwardScope.innerHTML, /Fill in both hourly rates below to work yours out/);
             assert.match(els.backPayNotice.textContent, /London Allowance part alone would leave out most of it/);
 
             els.oldRate.value = '21.09';                      // …and the box can be completed by hand
             const typed = calcBackPay();
             assert.ok(typed.bpAmount > 100, 'a completed pair prices the whole lump');
-            assert.match(els.bpAwardScope.innerHTML, /Yours is roughly/);
+            assert.equal(typed.state, 'computed');
+            assert.equal(els.backPayTotal.style.display, 'block', 'the worked-out lump is shown in the tile');
         } finally { setGrade('cea'); }
     });
 
@@ -762,7 +768,8 @@ describe('a grade change never prices one grade\'s figure in another\'s box', ()
             assert.equal(out.bpAmount, 0, 'the London arrears alone were offered as the lump');
             assert.equal(out.bpPNum, 0);
             assert.equal(els.backPayTotal.style.display, 'none');
-            assert.doesNotMatch(els.bpAwardScope.innerHTML, /Yours is roughly/);
+            assert.equal(out.state, 'rate-order');
+            assert.doesNotMatch(els.bpAwardScope.innerHTML, /£/, 'the story carries no figure');
             assert.match(els.bpAwardScope.innerHTML, /Check the two hourly rates below to work yours out/);
             assert.match(els.backPayNotice.textContent, /the new rate must be higher than the old one/);
 
@@ -802,6 +809,121 @@ describe('a grade change never prices one grade\'s figure in another\'s box', ()
 });
 
 // ── A MEMBER WHO STARTED AFTER THE AWARD'S WINDOW (paycalc-2-17) ────────────────────────────────
+// ── RELEASE 2: THE CARD'S FOUR PARTS, THROUGH THE REAL calcBackPay ─────────────────────────────────
+// The evolution plan's Release 2 (Appendix B, "2, back pay"). April's row says how many of its days count (C9),
+// from the SAME count that scales its £; a figure typed from the payslip keeps the ESTIMATE beside it (C6) — the
+// one accrual, never the typed figure, and never one with no rate pair to price it (invariant 1); and the card
+// reports what it shows (`state`) on every path, kept in `_bp`, for the result card's "Coming up" row to read.
+describe('April’s row says how many of its days the estimate counts (C9)', () => {
+    test('the first row only, and its count is the one that scales its £', () => {
+        calcBackPay();
+        const rows = els.backPayRows.innerHTML.split('class="bp-row"').slice(1);
+        assert.equal(rows.length, WINDOW.length);
+        const backdate = _awardBackdateDate(TY);
+        const days = awardWindowDays(WINDOW[0], backdate);
+        assert.ok(days != null && days > 0 && days < PERIOD_CONFIG.PERIOD_DAYS, `premise: the first period is a fraction (${days} days)`);
+        assert.equal(days / PERIOD_CONFIG.PERIOD_DAYS, awardWindowFactor(WINDOW[0], backdate), 'the words and the £ come from one count');
+        assert.match(rows[0], new RegExp(`<span class="bp-row-note">This estimate counts the ${days} days from 1 April</span>`));
+        for (const r of rows.slice(1)) assert.doesNotMatch(r, /bp-row-note/, 'a whole period carries no note');
+    });
+});
+
+describe('a figure typed from the payslip keeps the estimate beside it (C6)', () => {
+    test('the estimate is the one accrual — the lump compute mode shows — and the typed figure is still the lump', () => {
+        const worked = calcBackPay();
+        assert.equal(worked.state, 'computed');
+        assert.equal(els.bpLedger.hidden, true, 'compute mode shows no part 4 rows');
+        const exp = expectedLump().total;
+        assert.ok(Math.abs(worked.bpAmount - exp) < 0.005);
+
+        els.bpModeCompute.checked = false;
+        els.bpModeManual.checked = true;
+        els.bpManualAmt.value = '402.75';
+        const typed = calcBackPay();
+        assert.equal(typed.state, 'manual');
+        assert.equal(typed.bpAmount, 402.75, 'the typed figure is the lump the take-home adds, exactly as before');
+        assert.equal(els.bpLedger.hidden, false);
+        const fmt2 = (/** @type {number} */ n) => `£${n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        assert.equal(els.bpLedgerEst.textContent, fmt2(exp), 'the estimate row is not the window’s accrual');
+        assert.equal(els.bpLedgerPayslip.textContent, '£402.75');
+        const gap = Math.round((exp - 402.75) * 100) / 100;
+        assert.ok(gap > 0, 'premise: the typed figure is below the estimate');
+        assert.equal(els.bpLedgerDiff.textContent, `${fmt2(gap)} less`);
+        assert.equal(els.bpLedgerHint.textContent,
+            `Your payslip’s back pay is ${fmt2(gap)} less than the estimate. If yours is lower, check you added every back-pay line.`);
+        assert.match(els.bpManualHint.textContent, /^Add together every back-pay line on your 28 August 2026 payslip\. It may be split across basic pay, overtime, RDW and London Allowance\.$/);
+        assert.equal(els.backPayRows.innerHTML, '', 'compute-mode breakdown rows lingered under a typed figure');
+        runCalcBackPay();
+        assert.equal(bpState().state, 'manual', '_bp did not keep the state');
+        assert.equal(bpState().amount, 402.75);
+    });
+
+    test('with no rate pair to price it (needs-rate), the estimate row reads "—" and no difference is worked out', () => {
+        try {
+            openCard({ viewed: VIEW_25, mode: 'manual' });
+            setGrade('ces');
+            els.oldRate.value = '';                           // CES 2025/26's old rate: not on record, not typed
+            els.bpManualAmt.value = '1,500.00';
+            const out = calcBackPay();
+            assert.equal(out.state, 'manual', 'premise: the 2025/26 payslip is in hand, so the typed figure is the lump');
+            assert.equal(out.bpAmount, 1500);
+            assert.equal(els.bpLedger.hidden, false);
+            assert.equal(els.bpLedgerEst.textContent, '—', 'an estimate was shown with no hourly-rate pair to price it');
+            assert.equal(els.bpLedgerDiff.textContent, '—');
+            assert.equal(els.bpLedgerHint.textContent, 'There’s no estimate to compare it with.');
+        } finally { setGrade('cea'); }
+    });
+
+    test('nothing typed: no rows', () => {
+        openCard({ mode: 'manual' });
+        els.bpManualAmt.value = '';
+        const out = calcBackPay();
+        assert.equal(out.state, 'manual-empty');
+        assert.equal(els.bpLedger.hidden, true);
+    });
+
+    test('the difference in words — never a bare minus sign', () => {
+        assert.deepEqual(bpDifference(551.21, 402.75)?.short, '£148.46 less');
+        assert.equal(bpDifference(400, 412)?.short, '£12.00 more');
+        assert.doesNotMatch(/** @type {any} */ (bpDifference(400, 412)).sentence, /check you added/, 'only a lower figure suggests a missed line');
+        assert.equal(bpDifference(400, 400.004)?.short, 'the same');
+        assert.equal(bpDifference(null, 400), null);
+        assert.equal(bpDifference(0, 400), null);
+    });
+});
+
+describe('the card reports what it shows on every path, and keeps it (state)', () => {
+    test('an empty window is its own state, never "computed" — the "Coming up" row reads it', (t) => {
+        // Before the award year's first payslip is paid, nothing is owed yet: today caps the window.
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 2, 1, 9) });
+        openCard();
+        const out = calcBackPay();
+        assert.equal(out.state, 'empty-window');
+        assert.equal(out.bpAmount, 0);
+        assert.equal(els.backPayTotal.style.display, 'none');
+        runCalcBackPay();
+        assert.equal(bpState().state, 'empty-window', '_bp did not keep the state');
+    });
+
+    test('computed, with the payslips the card names as missing hours counted for the banner (C11)', () => {
+        const none = calcBackPay();
+        assert.equal(none.missing, WINDOW.length, 'no hours saved: every window payslip is named');
+        for (const p of WINDOW) _ls.set(periodKey(p.num), JSON.stringify({ otH: 1 }));
+        const all = calcBackPay();
+        assert.equal(all.missing, 0);
+        assert.match(els.backPayTotalBasis.textContent, new RegExp(`^From your payslips · ${WINDOW.length} of ${WINDOW.length} entered`));
+        runCalcBackPay();
+        assert.equal(bpState().state, 'computed');
+        assert.equal(bpState().missing, 0);
+    });
+
+    test('the tax sentence says "as pay on that one payslip", never "in full" (C8)', () => {
+        calcBackPay();
+        assert.doesNotMatch(els.backPayNotice.innerHTML, /in full/);
+        assert.match(els.backPayNotice.innerHTML, /taxed as pay on that one payslip, so its tax depends on your pay for the year so far\. <a class="bp-ytd-link" href="\.\/paycalc\.html\?payday=2026-08-28#payslipCard">Year to Date ›<\/a>/);
+    });
+});
+
 describe('a member who started after the award\'s window is told so, not "your payslip … yet"', () => {
     test('every window payslip before their start: the joined-after state', () => {
         openCard();
@@ -809,7 +931,9 @@ describe('a member who started after the award\'s window is told so, not "your p
         const out = calcBackPay();
         assert.equal(out.bpAmount, 0);
         const story = els.bpAwardScope.innerHTML;
-        assert.match(story, /paid from the <strong>/, 'they had no such payslip — it is "the", not "your"');
+        assert.equal(out.state, 'joined-after');
+        assert.match(story, /paid on the <strong>/, 'they had no such payslip — it is "the", not "your"');
+        assert.doesNotMatch(story, /backdated months/, 'the exclusion is not theirs to know: nothing is backdated for them');
         assert.doesNotMatch(story, /your <strong>/);
         assert.match(story, /You started after the period it covers, so there is nothing to backdate for you\./);
         assert.doesNotMatch(story, /\byet\b/, '"yet" promises a lump that will never come');
@@ -821,7 +945,8 @@ describe('a member who started after the award\'s window is told so, not "your p
         _members.push({ name: 'Z. Member', role: 'CEA', startDate: new Date(WINDOW[2].start.getTime() + 2 * 864e5) });
         const out = calcBackPay();
         assert.ok(out.bpAmount > 0);
-        assert.match(els.bpAwardScope.innerHTML, /your <strong>.*Yours is roughly/s);
+        assert.equal(out.state, 'computed');
+        assert.match(els.bpAwardScope.innerHTML, /your <strong>.*not one of the backdated months/s);
     });
 });
 
@@ -834,7 +959,7 @@ describe('an award whose months were all under a role with no rates is refused, 
         openCard();
         _members.push({ name: 'Z. Member', role: 'Management' });   // even with CEA chosen by hand (openCard)
         const out = calcBackPay();
-        assert.deepEqual(out, { bpAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded: false });
+        assert.deepEqual(out, { bpAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded: false, state: 'no-figures', missing: 0 });
         assert.equal(els.backPayTotal.style.display, 'none', 'no total shown');
         assert.match(els.backPayNotice.textContent, /No back pay estimate: in the months the 2026\/27 award covers, the roster lists you in a grade this calculator has no rates for\./);
     });
@@ -846,7 +971,7 @@ describe('an award whose months were all under a role with no rates is refused, 
         openCard();
         _members.push({ name: 'Z. Member', role: 'CEA' });
         assert.ok(calcBackPay().bpAmount > 100, 'precondition: the CEA year is priced');
-        assert.match(els.bpAwardScope.innerHTML, /Yours is roughly/);
+        assert.equal(els.backPayTotal.style.display, 'block', 'precondition: the tile showed the CEA £');
         assert.notEqual(els.bpRatesLine.style.display, 'none', 'precondition: the rates on record were shown');
         els.bpEstimateNote.style.display = 'block';
         for (const id of ['bpRateField', 'bpLondonField', 'bpRisePctField', 'bpOrderWarn']) els[id].style.display = '';
@@ -854,7 +979,8 @@ describe('an award whose months were all under a role with no rates is refused, 
         _members[0].role = 'Management';
         const out = calcBackPay();
         assert.equal(out.bpAmount, 0);
-        assert.doesNotMatch(els.bpAwardScope.innerHTML, /Yours is roughly|£/, 'the story still carried the CEA £');
+        assert.doesNotMatch(els.bpAwardScope.innerHTML, /£/, 'the story carried a £');
+        assert.equal(els.backPayTotal.style.display, 'none', 'the tile still showed the CEA £');
         assert.match(els.bpAwardScope.innerHTML, /2026\/27 pay award/, 'the award facts alone remain');
         for (const id of ['bpRatesLine', 'bpEstimateNote', 'bpRateField', 'bpLondonField', 'bpRisePctField', 'bpOrderWarn']) {
             assert.equal(els[id].style.display, 'none', `#${id} still showed another grade’s rate or estimate`);
@@ -1041,8 +1167,8 @@ describe('the notice\'s tense follows the payslip in the member\'s hand, as the 
         t.mock.timers.enable({ apis: ['Date'], now: BETWEEN });
         openCard();
         calcBackPay();
-        assert.match(els.backPayNotice.innerHTML, /was taxed in full on that payslip/);
-        assert.match(els.bpAwardScope.innerHTML, /was paid from .* arrived as one lump sum/,
+        assert.match(els.backPayNotice.innerHTML, /The lump was taxed as pay on that one payslip, so its tax depends on your pay for the year so far\./);
+        assert.match(els.bpAwardScope.innerHTML, /was paid on .* came as one lump on that payslip\. That payslip already paid the new rate/,
             'the story above the notice still spoke in the future tense on the payday clock');
     });
 
@@ -1052,16 +1178,18 @@ describe('the notice\'s tense follows the payslip in the member\'s hand, as the 
         els.bpManualAmt.value = '600.00';
         const out = calcBackPay();
         assert.equal(out.bpAmount, 600, 'premise: the payslip is in hand, so the typed figure is the lump');
-        assert.match(els.backPayNotice.innerHTML, /was taxed in full on that payslip/);
-        assert.match(els.bpAwardScope.innerHTML, /Yours was <span class="bp-story-amt">£600\.00<\/span>, from your payslip/);
+        assert.match(els.backPayNotice.innerHTML, /The lump was taxed as pay on that one payslip/);
+        assert.equal(out.state, 'manual');
+        assert.match(els.backPayTotalAmt.textContent, /^£600\.00$/, 'the tile shows the typed figure');
+        assert.match(els.backPayTotalBasis.textContent, /^From your 28 August 2026 payslip$/);
     });
 
     test('before the cut-off it is still to come', (t) => {
         t.mock.timers.enable({ apis: ['Date'], now: new Date(PAID.cutoff.getTime() - 864e5) });
         openCard();
         calcBackPay();
-        assert.match(els.backPayNotice.innerHTML, /come off the lump sum like any pay/);
-        assert.match(els.bpAwardScope.innerHTML, /is paid from .* arrives as one lump sum/);
+        assert.match(els.backPayNotice.innerHTML, /The lump is taxed as pay on that one payslip/);
+        assert.match(els.bpAwardScope.innerHTML, /is paid on .* comes as one lump on that payslip\. That payslip already pays the new rate, so it is not one of the backdated months\./);
     });
 });
 
@@ -1412,53 +1540,52 @@ describe('paidInPeriodNum', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 describe('bpStoryHtml', () => {
     // The real current case: the 2026/27 award, decided (paid from the 28 Aug 2026 payslip),
-    // viewed before that payday.
+    // viewed before that payday. Part 1 of the card: when, and for what — the figure is part 2's.
     const decided = {
         label: '2026/27', fromDate: new Date(2026, 7, 28),
         payday: new Date(2026, 7, 28), pNum: 20,
         now: new Date(2026, 6, 22),
     };
 
-    test('decided future award, computed: payslip date-first, April year, "roughly £"', () => {
-        const h = bpStoryHtml({ ...decided, amount: 460.12, state: 'computed' });
+    test('decided future award: payslip date-first, April year, and the paid-in payslip excluded in words', () => {
+        const h = bpStoryHtml({ ...decided, state: 'computed' });
         assert.match(h, /2026\/27 pay award/);
         assert.match(h, /28 August 2026 payslip<\/strong> \(P20\)/); // date-first payslip identity
         assert.match(h, /1 April 2026/);                          // April derives from the label
-        assert.match(h, /is paid from/);                          // future tense (payday ahead)
-        assert.match(h, /roughly .*£460\.12/);                    // computed = estimate framing
+        assert.match(h, /is paid on/);                            // future tense (payday ahead)
+        assert.match(h, /That payslip already pays the new rate, so it is not one of the backdated months\./);
+        assert.ok(!/£/.test(h), 'the figure is the tile’s, never the story’s');
     });
 
     test('decided PAST award reads in the past tense', () => {
         const h = bpStoryHtml({
             label: '2025/26', fromDate: new Date(2025, 9, 24),
             payday: new Date(2025, 9, 24), pNum: 28,
-            amount: 535.37, state: 'computed', now: new Date(2026, 6, 22),
+            state: 'computed', now: new Date(2026, 6, 22),
         });
-        assert.match(h, /was paid from/);
-        assert.match(h, /arrived as one lump sum/);
+        assert.match(h, /was paid on/);
+        assert.match(h, /came as one lump on that payslip/);
+        assert.match(h, /That payslip already paid the new rate, so it was not one of the backdated months\./);
         assert.match(h, /1 April 2025/);
     });
 
     test('undecided award: no payslip named, future-facts sentence', () => {
-        const h = bpStoryHtml({ label: '2027/28', fromDate: null, payday: null, pNum: 0, amount: 0, state: 'no-figures' });
+        const h = bpStoryHtml({ label: '2027/28', fromDate: null, payday: null, pNum: 0, state: 'no-figures' });
         assert.match(h, /hasn’t been paid yet/);
         assert.match(h, /1 April 2027/);
+        assert.match(h, /will already pay the new rate, so it is not one of the backdated months/);
         assert.ok(!/\(P\d/.test(h), 'no P-number without a payslip');
     });
 
-    test('manual mode: exact figure (no "roughly"), tense-aware; empty manual prompts for it', () => {
-        const future = bpStoryHtml({ ...decided, amount: 535.37, state: 'manual' });
-        assert.match(future, /£535\.37/);
-        assert.ok(!/roughly/.test(future), 'a payslip figure is exact, not an estimate');
-        assert.match(future, /You’ve entered/, 'future payslip → present-tense entry, not "was"');
-        const pastSlip = bpStoryHtml({ ...decided, payday: new Date(2026, 5, 5), amount: 535.37, state: 'manual' });
-        assert.match(pastSlip, /Yours was/, 'past payslip → past tense');
-        assert.match(bpStoryHtml({ ...decided, amount: 0, state: 'manual-empty' }), /Enter your figure/);
+    test('manual mode adds nothing to the story — the typed figure is the tile’s; empty manual prompts for it', () => {
+        const typed = bpStoryHtml({ ...decided, state: 'manual' });
+        assert.ok(!/£|roughly|entered/.test(typed), 'the story repeats no figure');
+        assert.match(bpStoryHtml({ ...decided, state: 'manual-empty' }), /Enter your figure/);
     });
 
     test('empty accrual window says so; no-figures state is the award facts alone', () => {
-        assert.match(bpStoryHtml({ ...decided, amount: 0, state: 'empty-window' }), /Nothing to backdate/);
-        const bare = bpStoryHtml({ ...decided, amount: 0, state: 'no-figures' });
+        assert.match(bpStoryHtml({ ...decided, state: 'empty-window' }), /Nothing to backdate/);
+        const bare = bpStoryHtml({ ...decided, state: 'no-figures' });
         assert.ok(!/£/.test(bare), 'no amount sentence without figures');
     });
 });
