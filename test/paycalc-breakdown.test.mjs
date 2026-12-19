@@ -518,7 +518,7 @@ test('buildActualCheck: a big gap names THIS estimate\'s tax code and pension, b
     const hers = text(buildActualCheck(3114.48, 3225.99, { taxCode: '1257L', pension: 0 }));
     assert.match(hers, /£111\.51 less/);
     assert.match(hers, /this estimate uses tax code 1257L and no pension\./, 'the two settings, as facts about the estimate');
-    assert.match(hers, /Tax Code and the "Smart RPS CR Scheme" line on your payslip/, 'where each is printed — the payslip’s own words');
+    assert.match(hers, /Tax Code and the “Smart RPS CR Scheme” line on your payslip/, 'where each is printed — the payslip’s own words');
     assert.match(hers, /Your Settings/, 'and where to change them');
     assert.ok(hers.indexOf('tax code 1257L') < hers.indexOf('hours are complete'), 'the settings come FIRST');
     assert.match(hers, /If they match, check this payslip’s hours are complete/, 'the old checks follow, conditionally');

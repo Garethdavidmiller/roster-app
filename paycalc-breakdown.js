@@ -385,7 +385,7 @@ function unrecognisedCodeLine(ad, gap, plainCode, used) {
     const pension = used.pension;
     const pensionNote = typeof pension !== 'number' || !Number.isFinite(pension) ? ''
         : used.pensionProven ? ' Your pension matches your payslip.'
-        : ` This estimate also takes ${pension > 0 ? `a pension of <strong>${fmt(pension)}</strong>` : '<strong>no pension</strong>'} — compare it with the "Smart RPS CR Scheme" line.`;
+        : ` This estimate also takes ${pension > 0 ? `a pension of <strong>${fmt(pension)}</strong>` : '<strong>no pension</strong>'} — compare it with the “Smart RPS CR Scheme” line.`;
     // With the pension proven, only the code is left to be right.
     const ifRight = used.pensionProven && pensionNote ? 'If the tax code is right' : 'If both are right';
     return `<div class="check-actual-line check-near">Your payslip pays ${gap} ${notKnown}${pensionNote} ${ifRight}, check ${LOOK_FURTHER}</div>`;
@@ -400,7 +400,7 @@ function settingsFirst(code, pension, proven) {
         return { ask: `Your pension matches your payslip, so check the tax code first: this estimate uses ${code}. Compare it with the Tax Code on your payslip, and correct it in Your Settings.`,
                  ifRight: 'If it matches' };
     const pensionUsed = pension > 0 ? `a pension of <strong>${fmt(pension)}</strong>` : '<strong>no pension</strong>';
-    return { ask: `Check two settings first: this estimate uses ${code} and ${pensionUsed}. Compare them with the Tax Code and the "Smart RPS CR Scheme" line on your payslip, and correct them in Your Settings.`,
+    return { ask: `Check two settings first: this estimate uses ${code} and ${pensionUsed}. Compare them with the Tax Code and the “Smart RPS CR Scheme” line on your payslip, and correct them in Your Settings.`,
              ifRight: 'If they match' };
 }
 

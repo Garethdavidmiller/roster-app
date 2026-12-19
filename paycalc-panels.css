@@ -355,7 +355,8 @@
   #lumpsComing .coming-label { margin: 0 0 2px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
   #lumpsComing .coming-row { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 44px; margin: 0; padding: 10px 0; border: 0; border-top: 1px solid var(--border-light); border-radius: 0; background: none; color: var(--text-dark); font: inherit; font-size: var(--type-body); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   #lumpsComing .coming-label + .coming-row { border-top: 0; }
-  #lumpsComing .coming-ico { flex: none; align-self: flex-start; min-width: 22px; line-height: 1.4; text-align: center; }   /* level with the title; as wide as the emoji at larger text */
+  /* A row's icon on its 32px tile, as the calendar row's (§6.1 "Body"); it grows with the emoji at larger text. */
+  #lumpsComing .coming-ico { flex: none; align-self: flex-start; display: grid; place-items: center; min-width: max(32px, 1.75em); min-height: max(32px, 1.75em); border-radius: 10px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); font-size: var(--type-medium); line-height: 1; }
   #lumpsComing .coming-row .lbl { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; color: var(--text-dark); line-height: 1.4; text-wrap: pretty; }
   #lumpsComing .coming-title { font-weight: 600; }
   #lumpsComing .coming-line { color: var(--text-mid); font-size: var(--type-label); font-variant-numeric: tabular-nums; }

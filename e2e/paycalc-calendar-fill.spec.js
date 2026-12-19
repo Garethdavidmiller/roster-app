@@ -204,7 +204,7 @@ test('paycalc: Fill — saved and gold says nothing unsaved, and the receipt\'s 
     await expect(page.locator('#rdwH')).toHaveValue('8');
     const after = await page.locator('#netDisplay').textContent();
     expect(after, 'premise: the fill moved the take-home').not.toBe(before);
-    await expect(page.locator('#rosterHintText')).toContainText(`· Take-home ${before} → ${after}`);
+    await expect(page.locator('#rosterHintText')).toContainText(`· Take\u2011home ${before} → ${after}`);
     // Every figure stays gold — it came from the calendar — and none is dashed, counted or "not saved".
     expect((await goldRows(page)).length, 'premise: the filled figures are gold').toBeGreaterThan(0);
     expect(await unsavedRows(page)).toEqual([]);
@@ -213,7 +213,7 @@ test('paycalc: Fill — saved and gold says nothing unsaved, and the receipt\'s 
     await expect(page.locator('#rosterRows [data-cat="rdw"]')).toHaveClass(/roster-row--matched/);
     // A second fill of figures already counted moves nothing, and says so.
     await page.locator('#fillFromRosterBtn').click();
-    await expect(page.locator('#rosterHintText')).toContainText(`· Take-home ${after}, unchanged`);
+    await expect(page.locator('#rosterHintText')).toContainText(`· Take\u2011home ${after}, unchanged`);
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
