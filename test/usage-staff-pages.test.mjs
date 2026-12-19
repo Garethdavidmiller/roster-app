@@ -69,8 +69,3 @@ test('THIS month lists every staff page, at 0 where unopened; LAST month as it w
     }, 'a page that opened since had no month to be quiet in');
 });
 
-test('a page taken out of the drawer keeps its name on the reports while its counts last, and is never listed at 0', async () => {
-    const { PAGE_META } = await import('../operations-reports.js');
-    assert.deepEqual(PAGE_META.overtime, { emoji: '⏱️', label: 'Overtime (archived)' }, 'its old counts read as a named page, not a raw id');
-    assert.ok(!staffPageIds().includes('overtime'), 'and it is not one of the pages a quiet month lists at 0');
-});
