@@ -28,7 +28,7 @@ import { fdShort } from './paycalc-format.js';
 import { setStatus } from './status-text.js';
 import { pensionToStore } from './paycalc-form-data.js';
 import { notSavedWhileUnread } from './paycalc-unread.js';
-import { readWelcomeSettings, paintWelcomeDefaults, clearWelcomeLine } from './paycalc-welcome.js';
+import { readWelcomeSettings, paintWelcomeDefaults, clearWelcomeLine, clearWelcomeWarning } from './paycalc-welcome.js';
 import {
   parsePensionTimeline, serialisePensionTimeline, isOptedOutAt,
   withOptOutStartAt, withRejoinAt, optOutStartsAt, migrateLegacyOptOut,
@@ -474,7 +474,7 @@ function reportSettingsWrite(ok, line = SETTINGS_NOT_SAVED) {
   const fb = document.getElementById('settingsSaveFeedback');
   if (!fb) return;
   if (!ok) sayOnSettingsCard(fb, line);
-  else if (fb.textContent === SETTINGS_NOT_SAVED) fb.textContent = '';
+  else { if (fb.textContent === SETTINGS_NOT_SAVED) fb.textContent = ''; clearWelcomeWarning(); }   // a write that kept ends both
 }
 
 /** Persist all field values. Called on every input change (auto-save).
@@ -551,13 +551,17 @@ export function saveSettings() {
  * why.
  * @param {Function} calculate - Coordinator's calculate() callback.
  * @param {{ unread?: import('./paycalc-unread.js').UnreadPart|null }} [o]  what of the page is unread
+ * @returns {{ outcome: 'saved'|'partial'|'refused', line: string }}  what happened, in the card's own words — the
+ *   welcome's "Mine match" says the same (paycalc-welcome.js). 'partial': the year is checked, a payslip's pension not.
  */
 export function confirmSettings(calculate, { unread = null } = {}) {
   const fb = document.getElementById('settingsSaveFeedback');
-  if (unread) { if (fb) sayOnSettingsCard(fb, notSavedWhileUnread(unread)); calculate(); return; }
+  /** @param {'saved'|'partial'|'refused'} outcome @param {string} line */
+  const said = (outcome, line) => { calculate(); return { outcome, line }; };
+  if (unread) { const line = notSavedWhileUnread(unread); if (fb) sayOnSettingsCard(fb, line); return said('refused', line); }
   // Nothing is marked confirmed, and the card stays open, over settings the device did not keep
   // (saveSettings has said so on the card).
-  if (!saveSettings()) { calculate(); return; }
+  if (!saveSettings()) return said('refused', fb?.textContent || SETTINGS_NOT_SAVED);
   const pNum  = currentPeriodNum();
   const curP  = periodByNum(pNum);
   const curTy = taxYearForPeriod(curP);
@@ -599,24 +603,21 @@ export function confirmSettings(calculate, { unread = null } = {}) {
   // so say so now rather than "saved".
   if (!(paySetVerified(settingsKey(curTy), '1') && paySetVerified(SK.setup, '1'))) {
     if (fb) sayOnSettingsCard(fb, SETTINGS_NOT_SAVED);
-    calculate();
-    return;
+    return said('refused', SETTINGS_NOT_SAVED);
   }
   document.getElementById('setupBanner')?.classList.add('hidden');
+  clearWelcomeWarning();   // the welcome's "⚠ Not saved" is over: this year is checked
   document.getElementById('settingsNewYearNotice')?.classList.add('hidden');
   // Header hint: periodRate's answer, period-aware, as the rate field and calculate() read it.
   paintSettingsHint(curTy, curP);
   // Brief "saved" confirmation then collapse — UNLESS the pension patch failed: that line asks the
   // member to act, so it STAYS and the card stays open.
-  if (_pensionPatchNotKept) {
-    if (fb) sayOnSettingsCard(fb, '⚠ Settings saved, but this payslip\u2019s pension figure couldn\u2019t be updated on this device. Try Save again.');
-    calculate();
-    return;
-  }
-  if (_pensionPatchFailed) {
-    if (fb) sayOnSettingsCard(fb, '⚠ Settings saved, but this payslip\u2019s saved data is damaged and kept its old pension figure — clear and re-enter this payslip\u2019s hours.');
-    calculate();
-    return;
+  const partial = _pensionPatchNotKept ? '⚠ Settings saved, but this payslip\u2019s pension figure couldn\u2019t be updated on this device. Try Save again.'
+    : _pensionPatchFailed ? '⚠ Settings saved, but this payslip\u2019s saved data is damaged and kept its old pension figure — clear and re-enter this payslip\u2019s hours.'
+      : '';
+  if (partial) {
+    if (fb) sayOnSettingsCard(fb, partial);
+    return said('partial', partial);
   }
   if (fb) sayOnSettingsCard(fb, SETTINGS_SAVED);
   _foldTimer = setTimeout(() => {
@@ -625,7 +626,7 @@ export function confirmSettings(calculate, { unread = null } = {}) {
     fb.textContent = '';
     setSettingsCardOpen(false);
   }, 2500);
-  calculate();
+  return said('saved', SETTINGS_SAVED);
 }
 
 /**
@@ -725,7 +726,8 @@ export function paintWelcomeFor(p) {
   const setting = getGradeSetting();
   const grades = gradeDaysFor(p).filter(x => x.days > 0).map(x => x.grade);
   const chosen = setting.grade !== 'roster' && grades.every(g => g === setting.grade) && p.num >= (setting.from || 0);
-  paintWelcomeDefaults(settingsRead() ? readWelcomeSettings({ grades, chosen, pNum: p.num }) : null);
+  paintWelcomeDefaults(settingsRead() ? readWelcomeSettings({ grades, chosen, pNum: p.num,
+    optedOut: isPensionOptedOut(p), pensionDefault: periodDefaultPension(p) }) : null);
 }
 
 /**

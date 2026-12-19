@@ -1462,7 +1462,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-transfer-card.js` — `initTransferCard`
 - `paycalc-transfer.js` — `BACKUP_FORMAT` · `BACKUP_VERSION` · `KEY_RE` · `selectBackupKeys` · `collectBackupEntries` · `unreadableBackupLine` · `summarise` · `buildBackup` · `validateBackup` · `rekeyEntries` · `restoredLine` · `backupFilename` · `applyRestore`
 - `paycalc-unread.js` — `UNREAD_LINE` · `SETTINGS_UNREAD_LINE` · `HPP_UNREAD_LINE` · `unreadPart` · `unreadLine` · `unreadNote` · `notSavedWhileUnread` · `skippedAdvice` · `UNREAD_INERT` · `UNREAD_DISABLED` · `paintUnread`
-- `paycalc-welcome.js` — `WELCOME_GLOSS` · `welcomeDefaults` · `readWelcomeSettings` · `paintWelcomeDefaults` · `confirmFromWelcome` · `clearWelcomeLine`
+- `paycalc-welcome.js` — `WELCOME_GLOSS` · `welcomeDefaults` · `readWelcomeSettings` · `paintWelcomeDefaults` · `confirmFromWelcome` · `clearWelcomeWarning` · `clearWelcomeLine`
 - `paycalc-year-card.js` — `initYearCard` · `renderYearCard` · `runFillForYear`
 - `paycalc-year-summary.js` — `computeYearSoFar`
 - `paycalc-ytd-card.js` — `ytdHasFigures` · `refreshYtdSrc` · `updateYtdNote` · `wireYtdCard`

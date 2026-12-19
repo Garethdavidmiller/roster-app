@@ -14,7 +14,7 @@ import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { domFrom, installDom } from './fake-dom.mjs';
-import { welcomeDefaults, readWelcomeSettings, paintWelcomeDefaults, confirmFromWelcome, clearWelcomeLine, WELCOME_GLOSS } from '../paycalc-welcome.js';
+import { welcomeDefaults, readWelcomeSettings, paintWelcomeDefaults, confirmFromWelcome, clearWelcomeLine, clearWelcomeWarning, WELCOME_GLOSS } from '../paycalc-welcome.js';
 
 /** @typedef {import('../paycalc-welcome.js').WelcomeSettings} WelcomeSettings */
 
@@ -55,6 +55,7 @@ describe('welcomeDefaults — the four lines, in the order a payslip is read', (
 
     test('the tax code: what the estimate actually uses', () => {
         assert.equal(valueOf(settings({ code: ' 1185l ' }), 'code'), '1185L');
+        assert.equal(valueOf(settings({ code: '1257L W1' }), 'code'), '1257L W1', 'as the Settings box shows it');
         assert.equal(valueOf(settings({ code: '' }), 'code'), 'Not entered \u2014 the estimate uses 1257L');
         assert.equal(valueOf(settings({ code: '1257Q' }), 'code'), '1257Q \u2014 not recognised, so the estimate uses 1257L');
         assert.equal(valueOf(settings({ code: 'BR' }), 'code'), 'BR');
@@ -94,7 +95,7 @@ describe('the welcome on the page — read from the Settings card, painted into 
         byId('pensionAmt').value = '151.86';
         byId('studentLoan').value = 'plan2';
         byId('pgLoanCheck').checked = true;
-        paintWelcomeDefaults(readWelcomeSettings({ grades: ['cea'], chosen: false, pNum: 59 }));
+        paintWelcomeDefaults(readWelcomeSettings({ grades: ['cea'], chosen: false, pNum: 59, optedOut: false, pensionDefault: 151.86 }));
         assert.deepEqual(rows(), [
             ['grade', 'Grade', 'CEA \u2014 from the roster'],
             ['code', 'Tax code', '1185L'],
@@ -105,30 +106,45 @@ describe('the welcome on the page — read from the Settings card, painted into 
         assert.equal(byId('setupConfirmRow').hidden, false);
     });
 
-    test('a locked pension box is "not in the scheme", whatever it shows', () => {
+    test('the pension: out of the scheme by the timeline, never by the box\u2019s lock; a blank box is the default', () => {
+        const read = (/** @type {boolean} */ optedOut) => readWelcomeSettings({ grades: ['cea'], chosen: false, pNum: 59, optedOut, pensionDefault: 151.86 });
         byId('pensionAmt').value = '0.00';
         byId('pensionAmt').disabled = true;
-        paintWelcomeDefaults(readWelcomeSettings({ grades: ['cea'], chosen: false, pNum: 59 }));
+        paintWelcomeDefaults(read(true));
         assert.equal(rows()[2][2], 'None \u2014 not in the scheme');
+        // Locked because the payslip could not be read (paycalc-unread.js): in the scheme, its figure unknown.
+        byId('pensionAmt').value = '';
+        paintWelcomeDefaults(read(false));
+        assert.equal(rows()[2][2], 'Railways Pension Scheme');
+        byId('pensionAmt').disabled = false;
+        paintWelcomeDefaults(read(false));
+        assert.equal(rows()[2][2], '\u00A3151.86 on this payslip', 'a blank box is priced at the default, and says so');
     });
 
     test('settings that could not be read: no list and no button — the tax code box holds nothing of theirs', () => {
-        paintWelcomeDefaults(readWelcomeSettings({ grades: ['cea'], chosen: false, pNum: 59 }));
+        paintWelcomeDefaults(readWelcomeSettings({ grades: ['cea'], chosen: false, pNum: 59, optedOut: false, pensionDefault: 151.86 }));
         paintWelcomeDefaults(null);
         assert.equal(rows().length, 0);
         assert.equal(byId('setupDefaults').hidden, true);
         assert.equal(byId('setupConfirmRow').hidden, true);
+        assert.equal(byId('setupBannerBody').hidden, true, '"Change them" would refer to nothing');
+        assert.equal(byId('setupLeadList').hidden, true, '"…from these settings:" would end on nothing');
+        assert.equal(byId('setupLeadUnread').hidden, false);
+        assert.match(byId('setupLeadUnread').textContent, /couldn\u2019t be loaded/);
+        paintWelcomeDefaults(readWelcomeSettings({ grades: ['cea'], chosen: false, pNum: 59, optedOut: false, pensionDefault: 151.86 }));
+        assert.equal(byId('setupLeadUnread').hidden, true, 'read again, the list is back');
+        assert.equal(byId('setupBannerBody').hidden, false);
     });
 
     test('"Mine match" saved: the receipt, and focus on it — the welcome it was in has gone', () => {
         let confirmed = 0;
         byId('setupBanner').classList.remove('hidden');
-        confirmFromWelcome(() => { confirmed++; byId('setupBanner').classList.add('hidden'); }, '2026/27');
+        confirmFromWelcome(() => { confirmed++; return { outcome: 'saved', line: '\u2713 Settings saved' }; }, '2026/27');
         assert.equal(confirmed, 1, 'it runs Save settings itself, once');
         const line = byId('setupSaveFeedback');
         assert.equal(line.textContent, '\u2713 Settings saved for 2026/27. Next, add your hours under Your Hours This Period.');
         assert.equal(line.classList.contains('is-ok'), true);
-        assert.equal(line.getAttribute('role'), 'status');
+        assert.equal(line.getAttribute('aria-live'), 'off', 'focused, it is read once — as focus, not as a live region too');
         assert.equal(doc.activeElement?.id, 'setupSaveFeedback', 'focus on the receipt');   // ids: a failing diff of two nodes inspects the whole page
         clearWelcomeLine();
         assert.equal(line.textContent, '', 'another payslip takes it down');
@@ -137,10 +153,26 @@ describe('the welcome on the page — read from the Settings card, painted into 
     test('"Mine match" refused: the Settings card\u2019s reason beside the button, and focus stays', () => {
         byId('setupBanner').classList.remove('hidden');
         byId('setupConfirmBtn').focus();
-        confirmFromWelcome(() => { byId('settingsSaveFeedback').textContent = '\u26A0 Not saved \u2014 this device didn\u2019t keep your settings. Try again.'; }, '2026/27');
+        const refused = '\u26A0 Not saved \u2014 this device didn\u2019t keep your settings. Try again.';
+        confirmFromWelcome(() => ({ outcome: 'refused', line: refused }), '2026/27');
         const line = byId('setupSaveFeedback');
-        assert.equal(line.textContent, '\u26A0 Not saved \u2014 this device didn\u2019t keep your settings. Try again.');
+        assert.equal(line.textContent, refused);
         assert.equal(line.classList.contains('is-warn'), true);
+        assert.equal(line.getAttribute('aria-live'), null, 'not focused: the status line speaks it');
         assert.equal(doc.activeElement?.id, 'setupConfirmBtn', 'focus stays on the button');
+        clearWelcomeWarning();
+        assert.equal(line.textContent, '', 'a later save that kept ends the warning');
+    });
+
+    test('"Mine match" saved but for the payslip\u2019s pension: the card\u2019s own words, never "saved"', () => {
+        const partial = '\u26A0 Settings saved, but this payslip\u2019s pension figure couldn\u2019t be updated on this device. Try Save again.';
+        confirmFromWelcome(() => ({ outcome: 'partial', line: partial }), '2026/27');
+        const line = byId('setupSaveFeedback');
+        assert.equal(line.textContent, partial);
+        assert.equal(line.classList.contains('is-warn'), true);
+        assert.equal(doc.activeElement?.id, 'setupSaveFeedback', 'the welcome has gone: focus on what happened');
+        line.classList.remove('is-warn'); line.classList.add('is-ok'); line.textContent = '\u2713 kept';
+        clearWelcomeWarning();
+        assert.equal(line.textContent, '\u2713 kept', 'a "saved" receipt is never taken down as a warning');
     });
 });

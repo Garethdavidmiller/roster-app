@@ -322,19 +322,20 @@
     /* Answered: the row goes. A `display` of its own outranks the browser's [hidden] rule. */
     .grade-prompt-actions[hidden] { display: none; }
     /* THE WELCOME'S LIST (paycalc-welcome.js): each setting's name in a column of its own, its value, and one plain
-       line under it — a white tile on the banner's navy breath, a hairline between rows. Stacked under 360px, where
-       a name column would leave the value too little room. Settings unread: no list and no button ([hidden]). */
-    .setup-defaults { margin: 10px 0 0; padding: 0 12px; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+       line under it — a white tile on the banner's navy breath, a hairline between rows. It STACKS when the tile is
+       narrow FOR ITS TEXT: a container query in em, so a 320px phone and 2× text on a 375px one both stack, where a
+       fixed screen width let the name column push the page 37px sideways. Settings unread: none of it ([hidden]). */
+    .setup-defaults { container-type: inline-size; margin: 10px 0 0; padding: 0 12px; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     .setup-defaults[hidden], .setup-confirm[hidden] { display: none; }
-    .setup-defaults .sd-row { display: grid; grid-template-columns: 7em minmax(0, 1fr); column-gap: 12px; padding: 10px 0; }
+    .setup-defaults .sd-row { display: grid; grid-template-columns: 7em minmax(0, 1fr); column-gap: 12px; padding: 8px 0; }
     .setup-defaults .sd-row + .sd-row { border-top: 1px solid var(--border-light); }
     .setup-defaults dt { grid-row: 1 / span 2; font-size: var(--type-label); font-weight: 600; color: var(--text-mid); line-height: 1.4; }
-    .setup-defaults dd { margin: 0; line-height: 1.4; }
+    .setup-defaults dd { margin: 0; line-height: 1.4; min-width: 0; overflow-wrap: break-word; }
     .setup-defaults .sd-value { font-size: var(--type-body); font-weight: 600; color: var(--text-dark); }
-    .setup-defaults .sd-gloss { margin-top: 2px; font-size: var(--type-small); color: var(--text-mid); }
-    @media (max-width: 359px) { .setup-defaults .sd-row { grid-template-columns: minmax(0, 1fr); } .setup-defaults dt { grid-row: auto; } }
+    .setup-defaults .sd-gloss { margin-top: 1px; font-size: var(--type-small); color: var(--text-mid); }
+    @container (max-width: 20em) { .setup-defaults .sd-row { grid-template-columns: minmax(0, 1fr); } .setup-defaults dt { grid-row: auto; } }
     /* Its one act: the full width of a phone, like every page act; sized to its words from a tablet up. */
-    .setup-confirm { margin: 12px 0 10px; }
+    .setup-confirm { margin: 12px 0 8px; }
     @media (min-width: 640px) { .setup-confirm .btn-action { width: auto; padding-inline: 24px; } }
     /* What the act did — the receipt, outside the welcome a save hides; empty, it takes no room. */
     .setup-save-feedback:not(:empty) { margin: 10px 16px 12px; }

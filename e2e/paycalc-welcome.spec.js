@@ -12,7 +12,7 @@
  *  - it never claims a figure it does not have (a payslip worked under a role with no rates).
  */
 import { test, expect, freshBrowser } from './fixtures.js';
-import { seedSession } from './helpers.js';
+import { seedSession, scaleText, clippedText } from './helpers.js';
 import { PT_QUIET, payPageReady } from './paycalc-helpers.js';
 import { INTO_MANAGEMENT, DISPATCHER } from '../test/lib/roster-rows.mjs';
 
@@ -126,17 +126,113 @@ test('paycalc welcome: "Mine match" saves exactly what Save settings saves, and 
     await viaWelcome.ctx.close();
 });
 
-test('paycalc welcome: a save the device refuses keeps the welcome and focus, and says why beside the button', async ({ page }) => {
+test('paycalc welcome: a save the device refuses keeps the welcome and focus, says why — and a later save that keeps ends it', async ({ page }) => {
     await page.addInitScript(() => {
-        const set = Storage.prototype.setItem;
-        Storage.prototype.setItem = function (k, v) { if (!/_setup(_\d{4}_\d\d)?$/.test(String(k))) set.call(this, k, v); };
+        const w = /** @type {any} */ (window), set = Storage.prototype.setItem;
+        w.__refuseSetup = true;   // the year's "checked" marks are not kept while this is set
+        Storage.prototype.setItem = function (k, v) { if (!(w.__refuseSetup && /_setup(_\d{4}_\d\d)?$/.test(String(k)))) set.call(this, k, v); };
     });
     await firstVisit(page);
     await page.locator('#setupConfirmBtn').focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#setupBanner')).toBeVisible();
     await expect(page.locator('#setupSaveFeedback')).toHaveText(/^\u26A0 Not saved/);
+    await expect(page.locator('#setupSaveFeedback'), 'not focused: the status line speaks it').not.toHaveAttribute('aria-live', 'off');
     await expect(page.locator('#setupConfirmBtn')).toBeFocused();
+    // The device keeps them now: Save settings on the card, and the welcome's warning goes with the welcome.
+    await page.evaluate(() => { /** @type {any} */ (window).__refuseSetup = false; });
+    await page.locator('#saveSettingsBtn').click();
+    await expect(page.locator('#setupBanner')).toBeHidden();
+    await expect(page.locator('#setupSaveFeedback'), 'no stale "Not saved" over settings that saved').toBeEmpty();
+});
+
+test('paycalc welcome: saved but for the payslip\u2019s pension, it says what the card says — never "saved"', async ({ page }) => {
+    await firstVisit(page);
+    const key = `myb_pc_gmiller_p${await page.locator('#periodSelect').inputValue()}`;
+    await page.evaluate((k) => {   // the Save's read of the payslip fails, so its pension cannot be patched
+        const get = Storage.prototype.getItem;
+        Storage.prototype.getItem = function (key) {
+            if (key === k) { Storage.prototype.getItem = get; throw new DOMException('busy', 'UnknownError'); }
+            return get.call(this, key);
+        };
+    }, key);
+    await page.locator('#setupConfirmBtn').click();
+    await expect(page.locator('#settingsSaveFeedback')).toHaveText(/pension figure couldn.t be updated/);
+    const card = await page.locator('#settingsSaveFeedback').textContent();
+    await expect(page.locator('#setupSaveFeedback')).toHaveText(String(card));
+    await expect(page.locator('#setupSaveFeedback')).toHaveClass(/\bis-warn\b/);
+    await expect(page.locator('#setupSaveFeedback'), 'the welcome has gone: focus on what happened').toBeFocused();
+});
+
+test('paycalc welcome: a payslip that could not be read is still in the scheme — the lock is not an opt-out', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-22T09:00:00Z'));
+    await seedSession(page);
+    await page.addInitScript(() => {
+        localStorage.setItem('myb_pc_ns_migrated', '1');
+        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
+        if (localStorage.getItem('__e2e_seeded') === null) {
+            localStorage.setItem('__e2e_seeded', '1');
+            localStorage.setItem('myb_pc_gmiller_p57', JSON.stringify({ satH: 3, satM: 0 }));
+        }
+        const get = Storage.prototype.getItem;
+        let once = true;
+        Storage.prototype.getItem = function (key) {
+            if (once && key === 'myb_pc_gmiller_p57') { once = false; throw new DOMException('busy', 'UnknownError'); }
+            return get.call(this, key);
+        };
+    });
+    await page.goto('/paycalc.html?payday=2026-10-23');
+    await expect(page.locator('#saveStatus')).toHaveText('\u26A0 We couldn\u2019t load this payslip \u2014 try again');
+    await expect(page.locator('#pensionAmt'), 'premise: the unread lock').toBeDisabled();
+    await expect(page.locator('#setupBanner')).toBeVisible();
+    const lines = await welcome(page);
+    expect(lines.pension.value, 'in the scheme, its figure unknown').toBe('Railways Pension Scheme');
+});
+
+test('paycalc welcome: settings that could not be read — no list, no button, no "change them", and it says why', async ({ page }) => {
+    await page.clock.setFixedTime(DAY);
+    await seedSession(page);
+    await page.addInitScript(PT_QUIET);
+    await page.addInitScript(() => {
+        localStorage.setItem('myb_pc_gmiller_code', '1100L');
+        const get = Storage.prototype.getItem;
+        let once = true;
+        Storage.prototype.getItem = function (key) {
+            if (once && key === 'myb_pc_gmiller_code') { once = false; throw new DOMException('busy', 'UnknownError'); }
+            return get.call(this, key);
+        };
+    });
+    await page.goto('/paycalc.html');
+    await expect(page.locator('#saveStatus')).toHaveText('\u26A0 We couldn\u2019t load your settings \u2014 try again');
+    await expect(page.locator('#setupBanner')).toBeVisible();
+    await expect(page.locator('#setupDefaults')).toBeHidden();
+    expect(Object.keys(await welcome(page)), 'never a list over settings nobody read').toEqual([]);
+    await expect(page.locator('#setupConfirmBtn')).toBeHidden();
+    await expect(page.locator('#setupBannerBody')).toBeHidden();
+    expect(await page.locator('#setupBannerLead').innerText(), '"…from these settings:" never ends on nothing').not.toContain('these settings');
+    await expect(page.locator('#setupLeadUnread')).toBeVisible();
+});
+
+test('paycalc welcome: at 2\u00D7 text on a 375px phone it stacks — nothing runs off the screen or is cut', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await firstVisit(page);
+    await setControl(page, 'studentLoan', 'plan2');
+    await setControl(page, 'pgLoanCheck', true);
+    await scaleText(page, 2);
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const m = await page.evaluate(() => {
+        const vw = document.documentElement.clientWidth;
+        const rights = [...document.querySelectorAll('#setupBanner *')].filter(e => /** @type {HTMLElement} */ (e).offsetParent)
+            .map(e => { const r = document.createRange(); r.selectNodeContents(e);
+                return Math.max(e.getBoundingClientRect().right, ...[...r.getClientRects()].map(x => x.right)); });
+        const row = /** @type {HTMLElement} */ (document.querySelector('#setupDefaults .sd-row'));
+        const dt = row.querySelector('dt')?.getBoundingClientRect(), dd = row.querySelector('.sd-value')?.getBoundingClientRect();
+        return { vw, pageWidth: document.documentElement.scrollWidth, right: Math.round(Math.max(...rights)), stacked: !!dt && !!dd && dd.top >= dt.bottom - 1 };
+    });
+    expect(m.pageWidth, 'the page never scrolls sideways').toBeLessThanOrEqual(m.vw);
+    expect(m.right, 'the welcome\u2019s words inside the screen').toBeLessThanOrEqual(m.vw);
+    expect(m.stacked, 'each setting\u2019s name above its value').toBe(true);
+    expect(await clippedText(page, '#setupBanner'), 'no words cut').toEqual([]);
 });
 
 test('paycalc welcome: it returns for a tax year not yet checked', async ({ page }) => {
