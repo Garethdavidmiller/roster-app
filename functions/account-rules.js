@@ -10,7 +10,7 @@
  */
 
 const { nameToEmail } = require('./roster-parse-helpers');
-const { claimedByAnotherMember } = require('./member-identity');
+const { claimedByAnotherMember, mustReclaim } = require('./member-identity');
 const { jsonBodyOf } = require('./request-helpers');
 
 // ── setupRosterAuth — pure decision helpers (B4) ───────────────────────────────
@@ -65,14 +65,11 @@ function resolveRosterAuthConfig(rosterMembers) {
  * @returns {Record<string, any>}
  */
 function claimsForTier(name, { adminSet, managerSet, designerSet }) {
-    const isAdmin    = adminSet.has(name);
-    const isManager  = !isAdmin && managerSet.has(name);
-    const isDesigner = designerSet.has(name);
     /** @type {Record<string, any>} */
     const claims = { name, member: name };
-    if (isAdmin)        claims.admin = true;
-    else if (isManager) claims.manager = true;
-    if (isDesigner)     claims.linksDesigner = true;
+    if (adminSet.has(name))        claims.admin = true;
+    else if (managerSet.has(name)) claims.manager = true;   // the `else` IS the "admin outranks manager" rule
+    if (designerSet.has(name))     claims.linksDesigner = true;
     return claims;
 }
 
@@ -185,9 +182,10 @@ function summariseAccountGaps(users, { processMembers, adminSet, managerSet, des
         const user = byEmail.get(email);
         if (!user)         { setUp.push({ name, why: 'no-account' }); continue; }
         if (claimedByAnotherMember(user)) { setUp.push({ name, why: 'other-member' }); continue; }
-        const actual = user.customClaims || {};   // no claim at all is `mustReclaim`'s test, asked in the button's order
-        if (!Object.keys(actual).length) { setUp.push({ name, why: 'unstamped' }); continue; }
+        // The button's own test, asked in the button's order: the audit names what it will take back.
+        if (mustReclaim(user)) { setUp.push({ name, why: 'unstamped' }); continue; }
         if (user.disabled) { setUp.push({ name, why: 'disabled' });   continue; }
+        const actual = user.customClaims || {};
         const expected = claimsForTier(name, { adminSet, managerSet, designerSet });
         for (const key of MANAGED_CLAIMS) {
             // `undefined` vs absent must compare equal — setCustomUserClaims stores neither.

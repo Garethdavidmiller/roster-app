@@ -24,21 +24,22 @@
  * - A cover-week spare day and a Sunday shift carry a day-panel line saying what they are (`data-detail-cover`,
  *   `data-detail-sunday`): the grid is all a colleague has to read it by.
  *
- * ── COMPARE: THE PROPOSALS SIDE BY SIDE (owner, 28 Nov 2026: "Do 2, not as the default view") ───────────────────
+ * ── WITH MINE: SIDE BY SIDE (owner, 28 Nov 2026: "Do 5 … as a button and not the default option") ────────────────
  *
- * `buildSelectorTable` draws the same month for every proposal (or, for With mine, the reader's roster beside
- * one), from the same starting week, as ONE TABLE: dates down the side, a column per proposal, so a row reads "this
- * day, under each". Team Week View's orientation scrolled sideways on a phone and split one day's answers across rows.
- * Its cells ARE Team Week View's (index.css → `.tv-cell`, `.tv-*`) with its words, so a Compare cell reads as a
+ * `buildSelectorTable` draws the same month for the reader's roster today and the new link, from the same starting
+ * week, as ONE TABLE: dates down the side, a column each, so a row reads "this day, under each". (It drew Compare all —
+ * every proposal side by side — until the vote; the class names `selector-compare` and `cmp-*` are from then.) Team
+ * Week View's orientation scrolled sideways on a phone and split one day's answers across rows.
+ * Its cells ARE Team Week View's (index.css → `.tv-cell`, `.tv-*`) with its words, so a table cell reads as a
  * colleague's day reads there. The heading is the Calendar's own, so the month picker opens from it.
  */
 
 import { MONTH_NAMES, isBankHoliday, isChristmasDay, isEasterSunday, isPayday, isCutoffDate, isWorkedShift, getShiftClass, shiftBadgeParts } from './roster-data.js';
 import { escapeHtml } from './html-utils.js';
 import { createCalendarHeader, createDayCell, cellFace, drawCellFace, dayCellParts, dayCellName, dayMarkers } from './calendar-renderer.js';
-import { shiftWords, splitShiftLine, CHRISTMAS_LEAVE_WORDS } from './shift-words.js';
+import { shiftWords, splitShiftLine, CHRISTMAS_LEAVE_WORDS, COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS } from './shift-words.js';
 import { ROTATING_LINES } from './link-designer-design.js';
-import { dayOn, rosterDayOn, monthLines, isCoverLine, compareRows, countedDates, dayTotals, totalsWords, totalsRows, monthParam, dayKind } from './links-selector-core.js';
+import { dayOn, rosterDayOn, monthLines, isCoverLine, tableRows, countedDates, dayTotals, totalsWords, totalsRows, monthParam, dayKind } from './links-selector-core.js';
 import { DAY_NAMES as SHORT_DAY_NAMES, DAY_NAMES_FULL as FULL_DAY_NAMES, isSameDay } from './date-format.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
@@ -307,8 +308,8 @@ function tableCell(day, date, cover, member = null) {
 
 /**
  * The same month in every column, side by side: a `.calendar-container` with the Calendar's heading and one table — a
- * row per date, a column per `columns` entry — that the swipe moves like a month. Compare gives every proposal;
- * With mine the reader's roster and the chosen proposal.
+ * row per date, a column per `columns` entry — that the swipe moves like a month: the reader's
+ * roster and the new link.
  * @param {ReadonlyArray<TableColumn>} columns in order
  * @param {number} startLine @param {number} year @param {number} month 0-indexed
  * @param {{ today?: Date, caption: string, weeksOf?: string }} opts  `weeksOf`: whose weeks the heading names, where not
@@ -332,7 +333,7 @@ export function buildSelectorTable(columns, startLine, year, month, opts) {
     const span = columns.length;
     const colClass = (/** @type {TableColumn} */ c) => `${c.chosen ? ' cmp-chosen' : ''}${c.kind === 'mine' ? ' cmp-mine' : ''}`;
     const head = columns.map(c => `<th scope="col" class="cmp-col${colClass(c)}"${c.chosen ? ' aria-current="true"' : ''}>${escapeHtml(c.name)}</th>`).join('');
-    const rows = compareRows(startLine, year, month);
+    const rows = tableRows(startLine, year, month);
     // WHAT A CELL CANNOT SAY, said under the table (staff-copy.md: educate at the point of use): a month's grid has the
     // day panel for it, and these cells open nothing. Only for what this month shows — the day panel's own words.
     let sundayWorked = false, cover = false;
@@ -386,13 +387,13 @@ export function buildSelectorTable(columns, startLine, year, month, opts) {
             + '</tr>').join('')
         + '</tbody>' : '';
     const foot = [
-        sundayWorked ? 'Sunday shifts are overtime.' : '',
-        cover ? 'Spare is a cover week: four shifts between Monday and Saturday, set nearer the time, to cover leave and absence.' : '',
+        sundayWorked ? SUNDAY_OVERTIME_WORDS : '',
+        cover ? `Spare is a cover week: ${COVER_WEEK_WORDS}` : '',
     ].filter(Boolean).join(' ');
 
     const wrap = document.createElement('div');
     wrap.className = 'cmp-wrap';
-    wrap.innerHTML = `<table class="team-table cmp-table cmp-cols-${span}">
+    wrap.innerHTML = `<table class="team-table cmp-table">
         <caption class="visually-hidden">${escapeHtml(opts.caption)}: ${monthName} ${year}</caption>
         <thead><tr><th scope="col" class="tv-name-col">Day</th>${head}</tr></thead>
         ${body}${totalsRow}</table>${foot ? `<p class="cmp-foot">${foot}</p>` : ''}`;
@@ -439,7 +440,7 @@ export function buildSelectorYear(proposal, startLine, year, opts = {}) {
                 cells += `<td class="yr-day yr-blank" aria-label="${weekday} ${d}: before the new link starts">${d}</td>`;
             } else {
                 const cls = TV_CLASS[/** @type {keyof typeof TV_CLASS} */ (getShiftClass(day.shift))] ?? '';
-                // A cover week's spare day says so, as Compare's cell does (tableCell): "Spare" alone teaches nothing.
+                // A cover week's spare day says so, as the table's cell does (tableCell): "Spare" alone teaches nothing.
                 const words = day.christmasLeave ? CHRISTMAS_LEAVE_WORDS
                     : day.shift === 'SPARE' && isCoverLine(proposal, day.line) ? 'Spare, a cover week' : shiftWords(day.shift, NO_MEMBER, false);
                 const sunday = date.getDay() === 0 && isWorkedShift(day.shift) ? ', overtime' : '';

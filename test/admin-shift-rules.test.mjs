@@ -20,7 +20,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { checkShiftRules, constrainingTime, effectiveEndMins, parseMinutes, checkDayRules, isBoxingDay, christmasDayName, weekStepAllowed, weekStepTarget, linkableDate, sameWeek } from '../admin-shift-rules.js';
+import { checkShiftRules, constrainingTime, effectiveEndMins, parseMinutes, checkDayRules, weekStepAllowed, weekStepTarget, linkableDate, sameWeek } from '../admin-shift-rules.js';
 import { CONFIG } from '../roster-data.js';
 import { parseISODate, formatISO } from '../date-format.js';
 import { TYPES } from '../admin-shift-types.js';
@@ -245,9 +245,6 @@ describe('checkDayRules — before the start date, and an Other day on Christmas
         assert.deepEqual(failedDates, ['2026-12-25', '2027-12-26']);
         assert.deepEqual(errors, ['2026-12-25: a Spare turn cannot be recorded on Christmas Day',
                                   '2027-12-26: a Spare turn cannot be recorded on Boxing Day']);
-        assert.equal(christmasDayName('2026-12-25'), 'Christmas Day');
-        assert.equal(christmasDayName('2026-12-26'), 'Boxing Day');
-        assert.equal(christmasDayName('2026-12-24'), null);
     });
 
     // The Absence card skips both days ("Christmas Day and Boxing Day skipped", admin-sick.js); the grid's Save
@@ -264,9 +261,6 @@ describe('checkDayRules — before the start date, and an Other day on Christmas
     test('a member with no start date, and an ordinary week, refuse nothing', () => {
         assert.deepEqual(checkDayRules({ member: { name: 'Any' }, formatDate: fmt, toSave: [{ date: '2026-06-01', type: 'shift' }] }),
             { errors: [], failedDates: [] });
-        assert.equal(isBoxingDay('2026-12-26'), true);
-        assert.equal(isBoxingDay('2026-12-25'), false);
-        assert.equal(isBoxingDay('2026-06-26'), false);
     });
 });
 

@@ -25,12 +25,15 @@
  * `experiments/viewer-persistence-proof/` exist because some properties can only be measured in a
  * browser that genuinely exits.
  *
- * ── AND IT IS DELIBERATELY NOT IN THE DEPLOY GATE ───────────────────────────────────────────────
+ * ── WHERE IT RUNS: A FEW TESTS GATE THE RELEASE; THE REST DO NOT ─────────────────────────────────
  *
- * `deploy-hosting.yml` runs the Chromium suite before shipping. Adding a second engine there would
- * double the deploy's critical path and give a WebKit-only flake the power to keep staff on a stale
- * version — which is exactly the failure that had production four releases behind on 14 Aug 2026.
- * This runs in branch CI (`e2e.yml`), where a failure is loud and blocks nothing that staff see.
+ * The WHOLE suite under WebKit is not in the deploy gate: it would double the deploy's critical path and
+ * give a WebKit-only flake the power to keep staff on a stale version — the failure that had production
+ * four releases behind on 14 Aug 2026. Since 17 Nov 2026 A FEW Safari tests do gate the release
+ * (`deploy-hosting.yml`'s `safari` job: every page under `mobile-safari`; DECISIONS.md → "A few Safari
+ * tests gate the release"). The iPhone projects run in branch CI (`e2e.yml`), where a failure is loud and
+ * blocks nothing staff see; desktop Safari and the Link Designer projects run nightly
+ * (`webkit-nightly.yml`, since 29 Nov 2026).
  *
  * ── ONE RETRY ON CI, AND WHY THAT IS NOT CHEATING HERE (v21.40) ─────────────────────────────────
  *
@@ -104,9 +107,9 @@
  * The runner has 4 vCPU and Playwright defaults `workers` to half the CPUs, so TWO. Total serial
  * work for one project is ~11.6 WebKit-minutes, which puts the 2-worker floor at ~5.8 against the
  * 6.9 observed. `e2e.yml` therefore shards each project (two ways each at first; then the iPhone
- * four ways and desktop two; since 12 Nov 2026 each device as two projects, the Link Designer specs apart,
- * nine jobs — the note above LINKS_SPECS, and e2e.yml says why), and the wall clock falls with the
- * runner count rather than fighting for cores on one machine.
+ * four ways and desktop two; since 12 Nov 2026 each device as two projects, the Link Designer specs apart —
+ * the note above LINKS_SPECS; today e2e.yml runs the iPhone's shards, and webkit-nightly.yml the rest), and
+ * the wall clock falls with the runner count rather than fighting for cores on one machine.
  *
  * MORE WORKERS WOULD HAVE BEEN THE WRONG FIX. 4 workers on 4 vCPU nominally gives ~2.9 min, but
  * this is the job with the documented flake history that the `retries: 1` above exists for, and

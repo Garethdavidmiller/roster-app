@@ -20,10 +20,12 @@
  *   · an opened sheet that runs off the screen, or whose close is out of reach.
  * Every finding names the page, the size, the design and the element, so a failure reads as the defect.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, withInventedMember } from './fixtures.js';
 import { seedMemberSession, seedSession } from './helpers.js';
+import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
+import { memberSlug } from '../paycalc-migrations.js';
 
-const STAFF = 'C. Francisco-Charles';   // a member with a long name, on the main link
+const STAFF = 'Q. Hetherington-Example';   // an INVENTED member with a long name, on the main link (served per test)
 const ADMIN = 'G. Miller';
 
 /** The phones: the smallest still sold, the common size, the largest. Landscape for the three busiest pages. */
@@ -65,7 +67,7 @@ const PAGES = [
 /** Read what an iPhone shows badly on the page as it stands (header). Runs in the page. */
 /** @param {string|null} scope an opened sheet to read alone, or null for the whole page */
 function readFindings(scope) {
-    const W = innerWidth, H = innerHeight, out = /** @type {string[]} */ ([]);
+    const W = innerWidth, out = /** @type {string[]} */ ([]);
     const root = (scope && document.querySelector(scope)) || document.body;
     const name = (/** @type {Element} */ e) => {
         const id = e.id ? `#${e.id}` : '';
@@ -115,7 +117,6 @@ function readFindings(scope) {
             out.push(`Safari zooms on: ${name(e)} (${getComputedStyle(e).fontSize} text)`);
         }
     }
-    void H;
     return out;
 }
 
@@ -154,8 +155,9 @@ async function settled(page, sel) {
         const sizes = [...IPHONES, ...(p.landscape ? [LANDSCAPE] : [])];
         test(`iPhone audit: ${p.page} in ${design} — no sideways scroll, no cut-off words, nothing too small, no zooming field, every sheet on screen`, async ({ page }, info) => {
             test.setTimeout(120_000);
+            await withInventedMember(page, { name: STAFF, currentWeek: 8 });
             if (p.who === ADMIN) await seedSession(page, ADMIN); else await seedMemberSession(page, p.who);
-            await page.addInitScript(() => { try { for (const f of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_cfranciscocharles_setup', 'myb_links_selector_welcome_seen']) localStorage.setItem(f, '1'); } catch { /* */ } });
+            await page.addInitScript((keys) => { try { for (const f of keys) localStorage.setItem(f, '1'); } catch { /* */ } }, ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', `myb_pc_${memberSlug(STAFF)}_setup`, SELECTOR_WELCOME_SEEN]);
             /** @type {string[]} */ const findings = [];
             for (const size of sizes) {
                 await page.setViewportSize({ width: size.width, height: size.height });

@@ -3,8 +3,9 @@
  * settings change may save, the loan line, one edit reaching the year so far, and Clear all entries.
  *
  * Split by feature out of paycalc.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows these tests sign
- * in as, which are chosen by shape and never written down (payroll-anonymity.test.mjs).
+ * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows chosen by shape.
+ * Some tests still sign in as a long-standing roster row by name; payroll-anonymity.test.mjs keeps any
+ * payroll figure from being written beside one.
  */
 import { test, expect, withRosterRows } from './fixtures.js';
 import { collectFatalErrors, seedSession, clickInView } from './helpers.js';

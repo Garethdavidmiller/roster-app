@@ -310,7 +310,7 @@ test('the compare grid renders no operable control — those cells cannot be pre
 //
 // The expensive direction is CLAIMING TOO LITTLE, and it is silent: a reader looking at four rows
 // has every reason to take them as the basis of the figures beside them and the cover row below
-// them, when both are computed over all 24 lines. That is a wrong reading of a real proposal with
+// them, when both are computed over every line. That is a wrong reading of a real proposal with
 // nothing on screen to correct it.
 //
 // The cheap direction is a control that misfires — offered when it would empty the grid, or when it

@@ -14,7 +14,7 @@
 
 import { DAY_NAMES, MONTH_NAMES, isBankHoliday, isChristmasDay, isEasterSunday, isPayday, isCutoffDate, getShiftClass, getShiftBadge, shiftBadgeParts, getWeekNumberForDate, getRosterForMember, resolveMemberRoster, getBaseShift, isWorkedShift, getPatternShift, SWIPE_THRESHOLD, SWIPE_VELOCITY } from './roster-data.js';
 import { escapeHtml } from './html-utils.js';
-import { isSameDay, formatISO, isSunday } from './date-format.js';
+import { isSameDay, formatISO, isSunday, DAY_NAMES_FULL } from './date-format.js';
 import { isBeforeMemberStart, isOtherValue, isChristmasOrBoxingDay, hoursSlotTime } from './override-utils.js';
 import { isChristmasLeaveDay, resolveDayShift, isUncountedChristmasLeave, allowanceForBoxingDay } from './christmas-leave.js';
 import { carriedFrom } from './leave-year.js';
@@ -27,9 +27,6 @@ import { rosterOverridesCache, monthKey } from './calendar-overrides.js';
 import { knowledgeOf, decideDisplay } from './calendar-data-state.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
-const fullDayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
-
 /**
  * WHO changed a day, in one short line — or nothing. A ROSTER UPLOAD's `changedBy` is whoever ran it, and
  * naming them would say they chose the shift; a MANUAL change names its person. '' for legacy rows without
@@ -40,7 +37,7 @@ const fullDayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'F
  * @param {string|undefined} changedBy  the writer's member name
  * @returns {string}
  */
-export function changeProvenance(source, changedBy) {
+function changeProvenance(source, changedBy) {
     if (source === 'roster_import') return 'From the weekly roster';
     return changedBy ? `Last saved by ${changedBy}` : '';
 }
@@ -313,9 +310,8 @@ export function getSwipeDirection(/** @type {number} */ startX, /** @type {numbe
  * THE MONTH'S SHAPE, EMPTY (owner, 11 Dec 2026: "Turn the prototypes into reality"). Under the message sits a ghost of
  * the month — its weekday row and one empty tile a day, the month's own weeks — with NO times, words or numbers in it:
  * what the month will look like, never what it holds. The page keeps the month's height while it waits, so nothing
- * jumps when the month arrives, and the message is a card over the ghost (Satin's look: design/satin/index/calendar.css → THE
- * MONTH, WITHHELD). Today's design shows neither: the ghost is hidden and the card is `display: contents`
- * (index-loading.css), so its layout is as before. `aria-hidden`: a screen reader hears the message alone.
+ * jumps when the month arrives, and the message is a card over the ghost (index-loading.css, the `body.satinpage
+ * .cp-ghost` / `.cp-card` rules). The ghost is `aria-hidden`: a screen reader hears the message alone.
  *
  * @param {'loading'|'unavailable'} display
  * @param {() => void} [onRetry]  omit to draw no button (see buildCalendarContainer's opts)
@@ -656,7 +652,7 @@ export function buildCalendarContainer(month, year, opts = {}) {
         const extras  = markers.map(m => m.label).join(', ');
         const { badgeWord, timeShown } = dayCellParts(shift, member.permanentShift, isWorkedDay, rdwTime);
         dayCell.setAttribute('aria-label', dayCellName({
-            weekday: fullDayNames[currentDate.getDay()], day: currentDate.getDate(), badgeWord, timeShown,
+            weekday: DAY_NAMES_FULL[currentDate.getDay()], day: currentDate.getDate(), badgeWord, timeShown,
             fullWords: shiftLabel, markers: extras, monthYear: `${MONTH_NAMES[month]} ${year}`,
         }));
         dayCell.setAttribute('tabindex', '-1');
@@ -665,7 +661,7 @@ export function buildCalendarContainer(month, year, opts = {}) {
         if (extras) ttParts.push(extras);
         dayCell.dataset.tooltip = ttParts.join(' · ');
         // Structured pieces for the tap-to-view day-detail lightbox (touch devices).
-        dayCell.dataset.detailDay   = `${fullDayNames[currentDate.getDay()]} ${currentDate.getDate()} ${MONTH_NAMES[month]} ${year}`;
+        dayCell.dataset.detailDay   = `${DAY_NAMES_FULL[currentDate.getDay()]} ${currentDate.getDate()} ${MONTH_NAMES[month]} ${year}`;
         // The year on its own, for the panel's "Leave dates" link — never parsed back out of the words.
         dayCell.dataset.detailYear  = String(currentDate.getFullYear());
         // WHOSE DAY THIS IS, for the panel's name line: the member this grid was drawn for, carried
@@ -746,7 +742,7 @@ export function buildCalendarContainer(month, year, opts = {}) {
         // A leave RECORD on a Christmas day — not the pattern's leave, and not counted either.
         else if (christmasNotCounted) dayCell.dataset.detailChristmasRecorded = String(currentDate.getDate());
         else if (christmasDue && currentDate.getDate() === 26 && isWorkedDay) {
-            dayCell.dataset.detailBoxingLieu = String(allowanceForBoxingDay(member, currentDate.getFullYear()));
+            dayCell.dataset.detailBoxingLieu = String(allowanceForBoxingDay(currentDate.getFullYear()));
             dayCell.dataset.detailBoxingYear = String(currentDate.getFullYear());
         }
         if (extras)       dayCell.dataset.detailExtras = extras;

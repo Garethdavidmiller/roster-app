@@ -29,8 +29,7 @@ import { setStatus } from './status-text.js';
 // suggestion/snapshot object stores each value under its H/M field id, so the value is `source[hId]` /
 // `source[mId]` (hId is `cat + 'H'`, mId `cat + 'M'`; kept explicit for grep-ability). HM_PAIRS lives in
 // paycalc-format.js (paycalc-fill-year.js needs it, and this module's import chain reaches the gstatic SDK,
-// so it cannot load in Node), and is re-exported here for its importers.
-export { HM_PAIRS } from './paycalc-format.js';
+// so it cannot load in Node); import it from there.
 import { HM_PAIRS, HOURS_LABELS } from './paycalc-format.js';
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
@@ -65,7 +64,8 @@ function fmtH(h, m) {
 export function _confBadge(cat, fromOv, estimateHours = 0) {
   // A defaulted Other rest-day means this bucket's figure INCLUDES an 8h guess — never let the row claim
   // "Recorded change"/"Possible overtime" for an estimate the member must correct. The default routes by day
-  // (Boxing → box, BH → bhOt, else rdw), so the flag is PER BUCKET and follows the minutes. A bare Training
+  // (BH → bhOt, else rdw; an Other day on 25/26 December is priced as the day underneath), so the flag is
+  // PER BUCKET and follows the minutes. A bare Training
   // day on a bank holiday is the 7h default (owner, 7 Nov 2026), in the bh bucket, and says so the same way.
   if (estimateHours) {
     return { text: `Includes ${estimateHours === 8 ? 'an' : 'a'} ${estimateHours}h estimate — check`, cls: 'conf-possible' };

@@ -117,7 +117,7 @@ beforeEach(async () => {
 });
 
 const GROUPS = [{ label: '', options: [
-    { value: 'a', label: 'A. Hared',  meta: '', disabled: false },
+    { value: 'a', label: 'A. Haexample',  meta: '', disabled: false },
     { value: 'b', label: 'G. Miller', meta: '', disabled: false },
 ] }];
 
@@ -182,21 +182,21 @@ describe('a caller\'s own face and row names reach the control', () => {
         } finally { delete (/** @type {any} */ (global.document)).getElementById; }
     });
     test('without them, nothing changes: the face and the name are the option\'s words', () => {
-        const option = { tagName: 'OPTION', value: 'a', textContent: 'A. Hared', dataset: {}, hidden: false, disabled: false };
+        const option = { tagName: 'OPTION', value: 'a', textContent: 'A. Haexample', dataset: {}, hidden: false, disabled: false };
         const select = fakeEl('select');
         Object.assign(select, { children: [option], options: [option], value: 'a', selectedIndex: 0, labels: [], hidden: false, tabIndex: 0, id: 'who' });
         body.appendChild(select);
         mod.enhanceSelect(select, { title: 'Whose?', createLightbox: fakeLightbox });
         const trigger = body.children.find((/** @type {any} */ c) => c.id === 'whoTrigger');
-        assert.equal(trigger.children[0].textContent, 'A. Hared');
-        assert.equal(trigger.getAttribute('aria-label'), 'Whose? A. Hared');
+        assert.equal(trigger.children[0].textContent, 'A. Haexample');
+        assert.equal(trigger.getAttribute('aria-label'), 'Whose? A. Haexample');
         // A title with no stop of its own still takes the full stop that separates it from the choice.
         const option2 = { ...option };
         const select2 = fakeEl('select');
         Object.assign(select2, { children: [option2], options: [option2], value: 'a', selectedIndex: 0, labels: [], hidden: false, tabIndex: 0, id: 'who2' });
         body.appendChild(select2);
         mod.enhanceSelect(select2, { title: 'Member', createLightbox: fakeLightbox });
-        assert.equal(body.children.find((/** @type {any} */ c) => c.id === 'who2Trigger').getAttribute('aria-label'), 'Member. A. Hared');
+        assert.equal(body.children.find((/** @type {any} */ c) => c.id === 'who2Trigger').getAttribute('aria-label'), 'Member. A. Haexample');
     });
 });
 
@@ -239,7 +239,7 @@ describe('the preview fires ON THE TAP — that is what makes a pick read as ins
 
     test('enhanceSelect paints the trigger face on the tap and applies the value on the landing', async () => {
         const options = [
-            { tagName: 'OPTION', value: 'a', textContent: 'A. Hared',  disabled: false, dataset: {} },
+            { tagName: 'OPTION', value: 'a', textContent: 'A. Haexample',  disabled: false, dataset: {} },
             { tagName: 'OPTION', value: 'b', textContent: 'G. Miller', disabled: false, dataset: {} },
         ];
         /** @type {any} */ let trigger = null;
@@ -260,7 +260,7 @@ describe('the preview fires ON THE TAP — that is what makes a pick read as ins
         mod.enhanceSelect(select, { title: 'Who', createLightbox: fakeLightbox });
         assert.ok(trigger, 'a trigger was inserted');
         const face = trigger.children[0];
-        assert.equal(face.textContent, 'A. Hared');
+        assert.equal(face.textContent, 'A. Haexample');
 
         trigger._fire('click');
         tap(rows()[1]);
@@ -325,7 +325,7 @@ describe('a cancel is not a pick', () => {
         // The same through enhanceSelect, where a pick reported on a close would MOVE the value and
         // fire `change` — the member's own choice overwritten by a sheet they closed.
         const options = [
-            { tagName: 'OPTION', value: 'a', textContent: 'A. Hared',  disabled: false, dataset: {} },
+            { tagName: 'OPTION', value: 'a', textContent: 'A. Haexample',  disabled: false, dataset: {} },
             { tagName: 'OPTION', value: 'b', textContent: 'G. Miller', disabled: false, dataset: {} },
         ];
         /** @type {any} */ let trigger = null;

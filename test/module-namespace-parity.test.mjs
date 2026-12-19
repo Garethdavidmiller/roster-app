@@ -13,6 +13,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { esmExports } from '../scripts/module-exports.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 const read = (/** @type {string} */ f) => readFileSync(new URL(f, ROOT), 'utf8');
@@ -24,16 +25,19 @@ const files = [...readdirSync(new URL('test/', ROOT)).filter(f => /\.m?js$/.test
 const uncomment = src => src.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
 
 /** The names a module exports, read from its source (no execution: some need a browser), following `export *`.
+ *  THE one reader of a module's exports, scripts/module-exports.mjs `esmExports` — the one FILE_INDEX.md's export
+ *  lines are written by; this kept a third copy of its own until 18 Dec 2026, and it had already drifted (it
+ *  missed `export var`). `export default` is the one shape that reader leaves out, so it is added here.
  *  @param {string} mod @param {Set<string>} [seen] @returns {Set<string>} */
 function exportsOf(mod, seen = new Set()) {
     const names = new Set();
     if (seen.has(mod) || !existsSync(new URL(mod, ROOT))) return names;
     seen.add(mod);
     const src = uncomment(read(mod));
-    for (const m of src.matchAll(/^export\s*\*\s*from\s*['"]\.\/([^'"]+\.js)['"]/gm)) for (const n of exportsOf(m[1], seen)) names.add(n);
-    for (const m of src.matchAll(/^export\s+(?:async\s+)?(?:function\*?|const|let|class)\s+([A-Za-z_$][\w$]*)/gm)) names.add(m[1]);
-    for (const m of src.matchAll(/^export\s*\{([^}]*)\}/gm)) {
-        for (const part of m[1].split(',')) { const n = part.trim().split(/\s+as\s+/).pop()?.trim(); if (n) names.add(n); }
+    for (const n of esmExports(src)) {
+        const star = /^\* from \.\/(.+\.js)$/.exec(n);
+        if (star) for (const x of exportsOf(star[1], seen)) names.add(x);
+        else if (!n.startsWith('* from ')) names.add(n);
     }
     if (/^export\s+default\b/m.test(src)) names.add('default');
     return names;

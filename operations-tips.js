@@ -41,8 +41,8 @@ export const CARD_TIPS = {
             { icon: '📅', html: 'Set the date to the day the Huddle is <strong>for</strong> — tomorrow’s, for one sent the evening before.' },
             { icon: '📄', html: '<strong>PDF</strong> — opens in the browser. <strong>Word (.docx)</strong> — shown inside the app; one too large to convert, or uploaded while the converter could not be reached, opens in Microsoft’s Word viewer instead.' },
             // functions/documents.js: a hand upload notifies on CREATE only, and only when its date is the latest.
-            { icon: '🔄', html: 'Uploading a new file for the same date replaces the previous one, and does not notify staff again. The first upload for a date notifies staff only if it is the newest; an older date is filed quietly.' },
-            { icon: '🤖', html: 'The Huddle email uploads automatically each day — use this card if you need to upload it manually.' },
+            { icon: '🔄', html: 'Uploading a new file for the same date replaces the previous one, and does not notify staff again. When a Huddle is already there, the card asks before replacing it. The first upload for a date notifies staff only if it is the newest; an older date is filed quietly.' },
+            { icon: '🤖', html: 'The Huddle email uploads automatically each day, under the date it arrives — so one that arrives after midday is the next day’s plan, filed under today. Use this card if you need to upload it manually.' },
         ]}],
     },
     'weekly-circular': {
@@ -186,10 +186,6 @@ export const CARD_TIPS = {
                 { icon: '🧮', html: 'It is not a headcount of people, which is why it is not labelled “accounts”. One person on a phone <em>and</em> a laptop counts <strong>twice</strong>; on a shared device, <strong>each member who signs in on it</strong> counts. For the exact count of distinct accounts, see the block below.' },
                 { icon: '🚫', html: 'Never counted: <strong>your own visits while signed in as admin</strong>, a device nobody has signed in on yet, and the <strong>reload the app does by itself</strong> after an update.' },
                 { icon: '📊', html: '<strong>Page popularity</strong> — how many times each page has been opened, and how many times each document and guide has been opened. <strong>This month / Last month</strong> switches the window.' },
-            ]},
-            { heading: 'Which address staff are on', items: [
-                { icon: '\u{1F6A6}', html: 'While the app is served from <strong>two addresses</strong>, this shows how far the move has got — <strong>member-devices</strong> on each over the last 30 days, a direction rather than a headcount, and how many of them opened the <strong>installed</strong> app rather than a browser tab.' },
-                { icon: '\u{1F4CD}', html: 'Someone using <strong>both</strong> addresses counts on each — that is what half-migrated looks like. An install nobody has <em>opened</em> in 30 days is invisible here, so treat it as a floor.' },
             ]},
             { heading: 'Sign-ins vs opens', items: [
                 { icon: '\u{1F511}', html: '<strong>Accounts that have signed in</strong> is the exact unique count, from the app’s sign-in records. It counts <strong>sign-ins, not opens</strong> — a session lasts 60 days, and in the app on a phone’s Home Screen it starts again each time the app opens, so someone can sign in once and use the app every day for months without ever appearing here again.' },

@@ -1,8 +1,10 @@
 // @ts-check
 /**
- * fetch-timeout.js — a bound on every call the app makes to a Cloud Function.
+ * fetch-timeout.js — a bound on every call the app makes to a Cloud Function, and on the Identity Toolkit /
+ * Firestore REST calls firebase-client.js makes itself.
  *
- * Owns: `fetchWithTimeout`, and the one rule for choosing a budget.
+ * Owns: `fetchWithTimeout` and the one rule for choosing a budget; `fetchBytesWhileArriving` (a download bounded
+ * by a STALL, not a total — pdf-viewer.js); `serverRefusal`, reading what a refusing endpoint said.
  * Does NOT own: what a caller SAYS when the bound fires — see the warning below, the part that actually
  * matters and that a shared helper cannot decide for you.
  *
@@ -22,7 +24,7 @@
  *   requestPasswordReset  30s server → 35s      parseRosterPDF     120s server → 130s *
  *   resetMemberPassword   60s server → 65s      setupRosterAuth    120s server → 130s
  *   getSignInStats        60s server → 65s      getAccountSetupGaps 60s server → 65s
- *   getDocumentUrl        30s server →  8s †
+ *   getDocumentUrl        30s server →  8s †    rotateDocumentLinks 300s server → 310s
  *
  *   * the roster upload keeps its own timer to this rule (`PARSE_ABORT_MS`, operations-roster-upload.js);
  *     it does not call this module.

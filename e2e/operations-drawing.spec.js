@@ -37,7 +37,7 @@ async function openOperations(page) {
         const w = /** @type {any} */ (window);
         w.__E2E = Object.assign(w.__E2E || {}, { authUser: true,
             docsByPath: { resetRequests: [
-                { id: 'S. Silva', memberName: 'S. Silva', requestedAt: now - 3600e3, count: 2, provisioned: true },
+                { id: 'T. Example', memberName: 'T. Example', requestedAt: now - 3600e3, count: 2, provisioned: true },
                 { id: 'Z. Nobody', memberName: 'Z. Nobody', requestedAt: now - 60e3, count: 1, provisioned: false }] },
             docs: [
                 { id: 'err1', memberName: 'X. Tester', page: 'admin.html', message: 'TypeError: x is undefined', stack: 'at save (admin.js:12)', appVersion: '29.40',
@@ -46,7 +46,7 @@ async function openOperations(page) {
                     userAgent: 'Mozilla/5.0 (iPhone)', timestamp: now - 3 * 86400e3, resolved: true }] });
     }, NOW);
     await page.route('https://europe-west2-myb-roster.cloudfunctions.net/getAccountSetupGaps', r => r.fulfill({ status: 200, contentType: 'application/json',
-        headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ setUp: [{ name: 'Q. Example', why: 'no-account' }, { name: 'R. Example', why: 'wrong-claim' }], leavers: ['P. Gone'] }) }));
+        headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ setUp: [{ name: 'Q. Example', why: 'no-account' }, { name: 'R. Example', why: 'claims' }], leavers: ['P. Gone'] }) }));
     await seedSession(page, ADMIN);
     await stubPerfReads(page);
     await stubUsageReads(page);

@@ -124,7 +124,7 @@ export function stampPaycalcPrintLine() {
   const printedNow = new Date();
   const now = printedStamp(printedNow, formatClock(printedNow));
   // "Pay Calculator", never the old MYB name. The payday with its whole year, as the result card
-  // and the picker say it ("Paid 20 Nov 2026").
+  // and the picker say it ("Paid 20 November 2026").
   const label = p ? `Paid ${fdLong(p.payday)} (P${payslipPeriodNum(p)}) · ${now}` : `Pay Calculator · ${now}`;
   hdr.setAttribute('data-print-line', label);
 }

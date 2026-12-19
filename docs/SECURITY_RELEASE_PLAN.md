@@ -178,11 +178,9 @@ client timer.**
 Owner-raised (10 Aug 2026), recorded with its costs and its blocker, **not scheduled** and given no
 C-number: if ever committed to, it is C5's successor.
 
-- **The blocker: a passkey is bound to ONE domain, and the app is served from two.** The RP ID must
-  be a registrable suffix of the origin; `web.app` and `github.io` are both public suffixes, so
-  `myb-roster.web.app` and `garethdavidmiller.github.io` share no parent and a passkey made on one can
-  never work on the other. Decided: the app stops opening at the mirror on 18 Dec 2026 (`mirror-gate.js`,
-  owner, 16 Dec 2026), so from then only `myb-roster.web.app` serves it.
+- **A passkey is bound to ONE domain** (the RP ID must be a registrable suffix of the origin). It was
+  the blocker while the app was served from two; since the Pages mirror closed (18 Dec 2026, `mirror-gate.js`)
+  only `myb-roster.web.app` serves it.
 - **The options**: **A** — Firebase Auth native passkeys: understood not to be generally available;
   **check current docs for ten minutes before anything else**. **B** — WebAuthn + custom token: the
   real thing, about the size of the PIN project. **C** — a passkey only to skip the password at the
@@ -203,7 +201,7 @@ C-number: if ever committed to, it is C5's successor.
 - **Settle before starting**: never the only factor (a lost phone is a lockout; the password and the
   recovery route stay); not for a shared PC; a real-device check of an installed iOS app; `user.id`
   is the Firebase uid, never the name; and prove the success path by hand in production.
-- **The order**: password migration → one canonical origin → retire the Pages install route →
+- **The order**: password migration → one canonical origin (done when the mirror closed) →
   a passkey spike → passkeys ADDITIVE, alongside passwords. C5 is the higher-value item and passkeys
   do not block it.
 
@@ -369,7 +367,6 @@ only conclude "proceed".
 | Is a sign-in wall on the home screen acceptable? Is grace mode an acceptable answer to offline? | E3, E4 | If grace mode is not, the alternative is longer sessions, not accepting the lockout |
 | Member selector vs identity; the Calendar's analytics identity guarantee | E3 | UX, not security |
 | Is the app **official Chiltern infrastructure**? | App Check priority; header-capable hosting; Track E | If yes, App Check and Firebase-Hosting-only rise, and Track E may become a requirement |
-| ~~**Retire the GitHub Pages mirror?**~~ **Decided** (owner, 16 Dec 2026): the app closes there on 18 Dec 2026 | asserting "behind authentication" — and **passkeys outright** | A second public front door that serves no headers; it does not weaken the rules (one project), but a passkey made on one origin can never work on the other |
 | Confirm the work-email domain before email recovery relies on it | C2 | Set to `chilternrailways.co.uk` — `CONFIG.WORK_EMAIL_DOMAIN` + `isChilternWorkEmail()`, enforced client-side and in `firestore.rules` |
 | Email relay — Power Automate or Firebase Trigger Email | C2 | Power Automate already exists (the Huddle ingest) |
 | Code expiry and retry policy | C2 | A 10-minute expiry and a 3-attempt lockout is the documented default |

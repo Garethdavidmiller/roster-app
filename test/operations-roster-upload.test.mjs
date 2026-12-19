@@ -398,7 +398,7 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
     const TUE = '2026-06-16';
     /** A record as the review loaded it — and, unless a test says otherwise, as the server still holds it. */
     const rec = (/** @type {string} */ id, /** @type {any} */ extra = {}) => ({ id, memberName: 'G. Miller', date: MON, type: 'shift',
-        value: '23:00-06:00', note: '', source: 'manual', changedBy: 'S. Silva', createdAt: 1_700_000_000_000, ...extra });
+        value: '23:00-06:00', note: '', source: 'manual', changedBy: 'S. Siexample', createdAt: 1_700_000_000_000, ...extra });
     const shownOf = (/** @type {any[]} */ ...rows) => new Map(rows.map(r => [r.id, r]));
     const useNew = (/** @type {string} */ replaceId, /** @type {any} */ extra = {}) =>
         ({ memberName: 'G. Miller', date: MON, value: '13:00-21:00', baseShift: 'RD', replaceId, alsoDelete: [], ...extra });
@@ -578,20 +578,14 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
             'Nothing was saved: G. Miller on Tue 4 Aug changed after the roster was read. The review now shows that day as it is — check, then save again.');
         assert.equal(refusalLine(one),
             'Nothing was saved: G. Miller on Tue 4 Aug changed after the roster was read. Read the roster again to see the latest, then save again.');
-        const two = [...one, { memberName: 'S. Silva', date: '2026-08-05' }];
+        const two = [...one, { memberName: 'S. Siexample', date: '2026-08-05' }];
         assert.match(refusalLine(two, { savedEarlier: true, redrawn: true }),
-            /^Part of the roster was saved, but not the rest: G\. Miller on Tue 4 Aug and S\. Silva on Wed 5 Aug changed .* those days as they are/);
+            /^Part of the roster was saved, but not the rest: G\. Miller on Tue 4 Aug and S\. Siexample on Wed 5 Aug changed .* those days as they are/);
         const six = Array.from({ length: 6 }, (_, i) => ({ memberName: 'G. Miller', date: `2026-08-0${i + 2}` }));
         assert.match(refusalLine(six), /Sun 2 Aug, G\. Miller on Mon 3 Aug, G\. Miller on Tue 4 Aug, G\. Miller on Wed 5 Aug and 2 more changed/);
     });
 });
 
-// ── Roster Upload conflict-read FAIL-CLOSED (regression for the v16.24 Tier-1 bug) ──
-// The existing-overrides read gates the review classification. If it fails, the upload must
-// NOT proceed as "no existing overrides" — that let the review mark rows safe while blind to
-// manual AL/absence/shift changes, so Save could silently overwrite/duplicate them. The fix:
-// fetchOverridesForWeek THROWS a tagged `conflictReadFailed` error (never returns []) so the
-// parse handler stops, hides the review, clears _cellStates, and shows the fail-closed message.
 // ── THE ROSTER'S LEAVE ON A REST DAY COUNTS, AND THE LATER UPLOAD WINS (owner, 30 Nov 2026) ─────────
 // Through the REAL review and the REAL save: what the PDF says, what the review collects, and the payload
 // written. An invented member on the fixed Mon–Fri line, put on the roster for the test and taken off again.
@@ -678,6 +672,12 @@ describe('leave on a rest day, and an earlier upload under it, through the revie
     });
 });
 
+// ── Roster Upload conflict-read FAIL-CLOSED (regression for the v16.24 Tier-1 bug) ──
+// The existing-overrides read gates the review classification. If it fails, the upload must
+// NOT proceed as "no existing overrides" — that let the review mark rows safe while blind to
+// manual AL/absence/shift changes, so Save could silently overwrite/duplicate them. The fix:
+// fetchOverridesForWeek THROWS a tagged `conflictReadFailed` error (never returns []) so the
+// parse handler stops, hides the review, clears _cellStates, and shows the fail-closed message.
 describe('fetchOverridesForWeek — fail-closed conflict read (v16.25 regression)', () => {
     beforeEach(() => { _getDocsImpl = async () => ({ docs: [] }); });
 
@@ -715,7 +715,7 @@ describe('fetchOverridesForWeek — fail-closed conflict read (v16.25 regression
         _getDocsImpl = async () => ({
             docs: [
                 { id: 'o1', data: () => ({ memberName: 'G. Miller', date: '2026-06-15', value: 'AL', source: 'manual' }) },
-                { id: 'o2', data: () => ({ memberName: 'S. Boyle',  date: '2026-06-16', value: 'SICK', source: 'manual' }) },
+                { id: 'o2', data: () => ({ memberName: 'S. Boyexample',  date: '2026-06-16', value: 'SICK', source: 'manual' }) },
             ],
         });
         const rows = await fetchOverridesForWeek(['2026-06-15', '2026-06-16']);
@@ -1911,11 +1911,10 @@ describe('detectShiftedRow', () => {
 //
 // `detectShiftedRow` calls a row drifted only when the ±1 alignment matches at least THREE MORE
 // days than the honest one. That three is the entire sensitivity of the app's only AI-independent
-// witness, and it was the one number in the function nothing was checking. The asymmetry is what
-// makes it worth writing down: the `sLeft >= 5` floor beside it IS pinned (mutate it and the block
-// above fails), and `ALIGNMENT_BLOCK_THRESHOLD` is pinned by the breaker tests below — while the
-// bar that actually decides how much gets seen could be moved by one, in either direction, with the
-// whole suite green. Found by mutation, not by reading.
+// witness, and it was the one number in the function nothing was checking: `ALIGNMENT_BLOCK_THRESHOLD`
+// is pinned by the breaker tests below, and the 5-of-7 floor beside this bar by its own block below
+// ("THE 5-OF-7 FLOOR"), while the bar that actually decides how much gets seen could be moved by one,
+// in either direction, with the whole suite green. Found by mutation, not by reading.
 //
 // What each direction costs:
 //
@@ -2009,8 +2008,7 @@ describe('detectShiftedRow — the improvement bar, from both sides', () => {
 // ── THE 5-OF-7 FLOOR, FROM BOTH SIDES (test audit, 7 Nov 2026) ──────────────────────────────────
 //
 // Beside the improvement bar sits a second number: the ±1 alignment must match at least FIVE days.
-// The comment above says that floor "IS pinned"; it was only for raising the LEFT one, and only
-// incidentally. Raising the right floor to six left every suite green — measured on a realistic right
+// It was once thought pinned; it was only for raising the LEFT one, and only incidentally. Raising the right floor to six left every suite green — measured on a realistic right
 // slide over the real roster, the detector's catches fell from 314 rows to 133 — and removing either
 // floor, or lowering the left one to four, survived too.
 //
@@ -3951,10 +3949,11 @@ describe('the small shared readings (D2, D3, D7)', () => {
 });
 
 // ── THE CARD, DRIVEN: what leaving would lose, a failed Save's words, and a stale receipt ────────────
-// `rosterUploadBusy` is the name operations-app.js asks before sign-out, the logo, the drawer and an unload,
+// `rosterUploadWork` is what operations-app.js reports for the card (unsaved-work.js), asked before sign-out, the
+// logo, the drawer and an unload,
 // so it is tested through the real card — a read in flight, a review drawn, a Save that fails — with a fake
 // DOM just large enough for the review to draw. Firestore is this file's mock (`_getDocsImpl`, `_commitBehavior`).
-describe('the Weekly Roster card: rosterUploadBusy, a failed Save (B6), and a stale receipt (B7)', () => {
+describe('the Weekly Roster card: rosterUploadWork, a failed Save (B6), and a stale receipt (B7)', () => {
     /** A stand-in element, rich enough for `renderReviewTable`. */
     function el() {
         /** @type {Record<string, Function[]>} */ const on = {};
@@ -4021,39 +4020,41 @@ describe('the Weekly Roster card: rosterUploadBusy, a failed Save (B6), and a st
         const pressed = els.rosterParseBtn.click();
         for (let i = 0; i < 20 && release.length === 0; i++) await new Promise(r => setTimeout(r, 0));
         await new Promise(r => setTimeout(r, 0));
-        const during = card.rosterUploadBusy();
+        const during = card.rosterUploadWork();
         release({ ok, status: ok ? 200 : 503, json: async () => (ok ? body : { error: 'The roster reader is busy. Try again.' }) });
         await pressed;
         return during;
     }
 
-    test('busy while the PDF is read; not when the read fails; busy while a review holds a change; free once cancelled', async () => {
-        assert.equal(card.rosterUploadBusy(), false, 'nothing begun');
-        assert.equal(await read(PARSE(), false), true, 'a read in flight is work leaving would lose');
-        assert.equal(card.rosterUploadBusy(), false, 'a failed read left nothing');
-        assert.equal(await read(), true);
+    // The state, not a yes/no (unsaved-work.js): a review on screen is work not yet sent, never "saving" — the
+    // first question worded by state would have told the admin an unsent review was saving (operations-2 audit).
+    test('saving while the PDF is read; nothing when the read fails; editing while a review holds a change; nothing once cancelled', async () => {
+        assert.equal(card.rosterUploadWork(), null, 'nothing begun');
+        assert.equal(await read(PARSE(), false), 'saving', 'a read in flight is work leaving would lose');
+        assert.equal(card.rosterUploadWork(), null, 'a failed read left nothing');
+        assert.equal(await read(), 'saving');
         assert.ok(els.rosterReviewSection.classList.contains('visible'), 'premise: the review is drawn');
-        assert.equal(card.rosterUploadBusy(), true, 'a drawn review with a ticked change, unsaved');
+        assert.equal(card.rosterUploadWork(), 'editing', 'a drawn review with a ticked change, unsaved and unsent');
         await els.rosterCancelBtn.click();
-        assert.equal(card.rosterUploadBusy(), false, 'cancelled: nothing left to lose');
+        assert.equal(card.rosterUploadWork(), null, 'cancelled: nothing left to lose');
     });
 
     test('a later read that fails hides the earlier review, and leaves nothing to lose', async () => {
         await read();
-        assert.equal(card.rosterUploadBusy(), true, 'premise');
+        assert.equal(card.rosterUploadWork(), 'editing', 'premise');
         await read(PARSE(), false);
         assert.ok(!els.rosterReviewSection.classList.contains('visible'));
-        assert.equal(card.rosterUploadBusy(), false, 'the hidden review’s states were still counted as work');
+        assert.equal(card.rosterUploadWork(), null, 'the hidden review’s states were still counted as work');
     });
 
-    test('busy while a Save is sending, and free once it has landed', async () => {
+    test('saving while a Save is sending, and nothing once it has landed', async () => {
         await read();
         let during = null;
-        _commitBehavior = () => { during = card.rosterUploadBusy(); };
+        _commitBehavior = () => { during = card.rosterUploadWork(); };
         await els.rosterApplyBtn.click();
-        assert.equal(during, true, 'a Save in flight');
+        assert.equal(during, 'saving', 'a Save in flight');
         assert.match(els.rosterApplyFeedback.textContent, /^Done — 1 change applied/);
-        assert.equal(card.rosterUploadBusy(), false);
+        assert.equal(card.rosterUploadWork(), null);
     });
 
     test('a Save that fails with Firestore’s own words shows the plain sentence, and the button gets its count back', async () => {

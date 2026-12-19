@@ -3,8 +3,9 @@
 Each photo here is shown inside a one-time notice (`calendar-notices.js`, `index.html`). The CSP allows images
 from the app's own origin only, so a notice's photo is kept here rather than linked.
 
-Each file is the WHOLE photo, uncropped: the notice's card shows the band its screen's height affords (`object-fit`,
-`.notice-photo` in shared-overlays.css), and a tap on the photo shows all of it (`notice-photo-viewer.js`). One file
+Each file is one whole picture, which the app never crops further: the notice's card shows the band its screen's
+height affords (`object-fit`, `.notice-photo` in shared-overlays.css), and a tap on the photo shows all of it
+(`notice-photo-viewer.js`). Where the file itself was cropped from the source, its section below says so. One file
 per photo, so the pop-out never downloads a second copy.
 
 ## balcombe-street-full.webp

@@ -9,7 +9,17 @@
 # THE ZIP IS NOT COMMITTED (owner, 3 Nov 2026: "build it on demand"). It was re-committed with every change to the
 # pack, and each copy added ~15 MB to the repository's history for good — sixteen times by then. The repository
 # ignores *.zip; run this script and send the file to whoever needs it. Never `git add -f` it.
-import os, re, zipfile
+#
+# STOPPED SINCE THE VOTE (Balanced V6, 8 Dec 2026; the whole-app check, Dec 2026). The zip was the consultation's download:
+# its read-me says "none is recommended" and asks colleagues what worries them, and it cross-checked five sentences of the
+# New CEA Link page that went on 8 Dec 2026, so it no longer built anyway. A zip built now would hand out a pre-vote read-me
+# as current, so the script stops here and says why. Whether a post-vote zip is wanted, or this script goes with the rest
+# of the pack's tooling, is the owner's decision (../README.md → "Rebuilding the pack").
+import os, re, sys, zipfile
+
+sys.exit('pack: the zip was the consultation\'s download, and its read-me speaks as though the three were still being '
+         'decided. Since the vote (Balanced V6, 8 Dec 2026) it is not built — see docs/links-26/README.md, '
+         '"Rebuilding the pack".')
 
 ROOT = 'docs/links-26'
 TOP = 'links-26-proposals'
@@ -101,13 +111,12 @@ for _name, _tool in (('links-26-what-it-means.pdf', 'what-it-means-sheet.mjs'), 
     _sheet = f'{ROOT}/{_name}'
     _older = [os.path.basename(s) for s, _ in files if s.endswith('-for-colleagues.pptx') and os.path.getmtime(s) > os.path.getmtime(_sheet) + 60]
     if _older: raise SystemExit(f'pack: {_name} is older than {_older}; run {_tool} after deck-polish.py')
-# WHO TO TELL (owner, 5 Nov 2026: "Match the New link page"). The colleagues' ask is the page's and the colleague decks' last
-# slide's, and the name and role are newlink-config.js's, read as deck-polish.py reads them
+# WHO TO TELL (owner, 5 Nov 2026: "Match the New link page"). The colleagues' ask is the colleague decks' last slide's (the
+# page asked it too until the vote; its "Have your say" card was retired on 18 Dec 2026), and the name and role are
+# newlink-config.js's, read as deck-polish.py reads them
 CFG = open('newlink-config.js', encoding='utf-8').read()
 CONTACT = re.search(r"export const CONTACT = '([^']+)'", CFG).group(1)
 CONTACT_ROLE = re.search(r"export const CONTACT_ROLE = '([^']+)'", CFG).group(1)
-if 'Tell ${CONTACT} or your manager what worries you' not in CFG:
-    raise SystemExit('pack: the New link page no longer says "Tell <contact> or your manager what worries you", which the read-me repeats')
 # EACH ONE'S EDGE AND ITS PRICE, SAID SHORTER (5 Nov 2026). The read-me's first section repeats the shortlist sheet's "How to
 # choose", whose figures that sheet checks (claim() in shortlist-sheet.mjs), and the few figures it types are the New link
 # page's own sentences, each asserted against the rotas by newlink-data.mjs. It refuses to build if either source stops

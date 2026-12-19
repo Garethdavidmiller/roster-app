@@ -201,9 +201,11 @@ export function initErrorReporter() {
     });
 }
 
-/** A fresh page load, for the unit tests: nothing held, written, seen or started. */
+/** A fresh page load, for the unit tests: nothing held, written, seen, started, timed or spent from the
+ *  slow-save ceiling (a test that inherited a spent ceiling would fail for a reason not its own). */
 export function _resetReporterForTest() {
     _seen.clear(); _held.length = 0; _written = 0; _limitNoted = false; _started = false;
+    _slowSavesLogged = 0; _tokens.clear();
 }
 
 /** Slow saves recorded this page session — a ceiling, so a genuinely bad signal cannot flood the log. */

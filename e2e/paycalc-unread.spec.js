@@ -14,6 +14,8 @@
  */
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession } from './helpers.js';
+import { STEADY_CES } from './paycalc-helpers.js';
+import { memberSlug } from '../paycalc-migrations.js';
 
 const KEY = 'myb_pc_gmiller_p57';
 const URL = '/paycalc.html?payday=2026-10-23';
@@ -628,12 +630,15 @@ test('paycalc: a merge answer refused because the page went unread keeps Try aga
 // ── THE GRADE PROMPT (paycalc-grade-setting.js → answerGradePrompt) ─────────────────────────────────
 // It sits outside the Settings card, so the Settings lock never reached it: "Use CES rates" with the
 // payslip unread said "✓ Now using CES rates." over a save the gate refused.
-const FM_GRADE = 'myb_pc_fmohamed_grade';
-const FM = { who: 'F. Mohamed' };
-const FM_STORED = { myb_pc_fmohamed_setup: '1', myb_pc_fmohamed_grade: 'cea', myb_pc_fmohamed_grade_from: '1' };
+// A CES on one grade all along, with CEA saved on this device: the member the prompt asks.
+const FM_PC = `myb_pc_${memberSlug(STEADY_CES)}_`;
+const FM_GRADE = `${FM_PC}grade`;
+const FM_P57 = `${FM_PC}p57`;
+const FM = { who: STEADY_CES };
+const FM_STORED = { [`${FM_PC}setup`]: '1', [FM_GRADE]: 'cea', [`${FM_PC}grade_from`]: '1' };
 
 test('paycalc: the grade prompt\'s answers are locked while a payslip is unread, and work after Try again', async ({ page }) => {
-    await openOctober(page, { ...FM_STORED, myb_pc_fmohamed_p57: JSON.stringify(SAVED) }, ['myb_pc_fmohamed_p57'], FM);
+    await openOctober(page, { ...FM_STORED, [FM_P57]: JSON.stringify(SAVED) }, [FM_P57], FM);
     await expect(page.locator('#saveStatus')).toHaveText(UNREAD);
     await expect(page.locator('#gradePrompt')).toBeVisible();
     await expect(page.locator('#gradePromptUse')).toBeDisabled();
@@ -648,7 +653,7 @@ test('paycalc: the grade prompt\'s answers are locked while a payslip is unread,
 });
 
 test('paycalc: "Use CES rates" whose save is refused says so, keeps the question, and puts the Grade box back', async ({ page }) => {
-    await openOctober(page, { ...FM_STORED, myb_pc_fmohamed_p57: JSON.stringify(SAVED) }, [], FM);
+    await openOctober(page, { ...FM_STORED, [FM_P57]: JSON.stringify(SAVED) }, [], FM);
     await expect(page.locator('#gradePrompt')).toBeVisible();
     await page.evaluate((k) => {   // this device will not keep the grade
         const set = Storage.prototype.setItem;
@@ -669,7 +674,7 @@ test('paycalc: "Use CES rates" whose save is refused says so, keeps the question
 });
 
 test('paycalc: "Use CES rates" refused, with the Grade box put back and SAVED, still says it was not saved', async ({ page }) => {
-    await openOctober(page, { ...FM_STORED, myb_pc_fmohamed_p57: JSON.stringify(SAVED) }, [], FM);
+    await openOctober(page, { ...FM_STORED, [FM_P57]: JSON.stringify(SAVED) }, [], FM);
     await expect(page.locator('#gradePrompt')).toBeVisible();
     await page.evaluate((k) => {   // the "Use" write fails; the put-back write lands and clears the Settings line
         const set = Storage.prototype.setItem;

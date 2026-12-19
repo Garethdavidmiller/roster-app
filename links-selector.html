@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Marylebone Roster — Links Selector: a shortlisted proposal for the new CEA link, drawn as the Calendar draws a month -->
+<!-- Marylebone Roster — Links Selector: the new CEA link, drawn as the Calendar draws a month -->
 <html lang="en-GB">
 <head>
   <meta charset="UTF-8">
@@ -9,8 +9,8 @@
          carries `satin-early` before the first paint, and with `data-satin-wait` naming the page it waits behind Satin's
          loading sheet (the loading sheet: Satin's shared block, the end of shared-cards.css) instead of showing today's design first. -->
     <script src="./satin-early.js" data-satin-wait="selector"></script>
-    <!-- A computer at the GitHub Pages mirror is sent to moved.html (mirror-gate.js); straight after satin-early.js, so it
-         leaves before any stylesheet or module loads. -->
+    <!-- Every device at the GitHub Pages mirror, closed since 18 Dec 2026, is sent to moved.html (mirror-gate.js);
+         straight after satin-early.js, so it leaves before any stylesheet or module loads. -->
     <script src="./mirror-gate.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="only light">
@@ -95,23 +95,22 @@
             <div class="lightbox-tip touch-only"><span>Swipe left / right to change month</span></div>
             <div class="lightbox-tip"><span>Select a day to see its details</span></div>
             <div class="lightbox-tip"><span>Year shows the whole year, a small month at a time</span></div>
-            <div class="lightbox-tip" id="selectorTipCompare"><span>Compare shows every proposal side by side</span></div>
-            <div class="lightbox-tip" id="selectorTipMine"><span>With mine puts your roster today beside a proposal</span></div>
+            <div class="lightbox-tip" id="selectorTipMine"><span>With mine puts your roster today beside the new link</span></div>
             <div class="lightbox-tip keyboard-only"><span>Change month (in the grid: PgUp PgDn)</span><span class="lightbox-tip-key">← →</span></div>
             <div class="lightbox-tip keyboard-only"><span>Go to today’s month (before the link starts, its first month)</span><span class="lightbox-tip-key">T</span></div>
             <div class="lightbox-tip keyboard-only"><span>Print</span><span class="lightbox-tip-key">P</span></div>
         </div>
         <a href="./" class="lightbox-bug-link"><span aria-hidden="true">📅</span> Calendar</a>
-        <!-- The shortlisted proposals side by side, in words and figures: the page this one puts on dates. Everybody this page
-             admits may open it (auth-policy.js → selectorRoles is New CEA Link's audience, or the admin alone). -->
-        <a href="./newlink.html" class="lightbox-bug-link" id="selectorNewlinkLink"><span aria-hidden="true">🔁</span> <span id="selectorNewlinkWords">Compare the proposals on New CEA Link</span></a>
+        <!-- The new link in words and figures, beside the other two that were shortlisted: the page this one puts on dates.
+             Everybody this page admits may open it (auth-policy.js: the two pages share one audience). -->
+        <a href="./newlink.html" class="lightbox-bug-link" id="selectorNewlinkLink"><span aria-hidden="true">🔁</span> <span id="selectorNewlinkWords">Read about the new link on New CEA Link</span></a>
         <a id="bugReportLink" class="lightbox-bug-link" href="#"><span aria-hidden="true">🐛</span> Report a bug</a>
     </div>
 </div>
 
-<!-- The day panel: the Calendar's, with what a proposal day has — its date, its line, the proposal, the shift and the
-     day's markers. Nothing is recorded against a proposal, so there is no "changed from", no "As rostered" and no leave
-     or pay button. The ids are the Calendar's, so index.css draws it as the Calendar draws its own. -->
+<!-- The day panel: the Calendar's, with what a day of the new link has — its date, its line, the design, the shift and
+     the day's markers. Nothing is recorded against it, so there is no "changed from", no "As rostered" and no leave or
+     pay button. The ids are the Calendar's, so index.css draws it as the Calendar draws its own. -->
 <div id="dayDetailLightbox" class="lb-overlay lb-sheet" role="dialog" aria-label="Day details" aria-modal="true">
     <div id="dayDetailContent" class="lb-content">
         <button id="dayDetailClose" class="lb-close" type="button" aria-label="Close">✕</button>
@@ -134,7 +133,7 @@
         <!-- …and on a Sunday shift, that it is overtime — the New CEA Link page's own words (newlink-render.js → renderWeeksKey). -->
         <div class="day-detail-leaveyear" id="selectorSundayLine" hidden></div>
         <div class="day-detail-markers" id="dayDetailExtras" hidden></div>
-        <p class="selector-day-note" id="selectorDayNote">A proposal, not your roster.</p>
+        <p class="selector-day-note" id="selectorDayNote">The new link, not on your roster yet.</p>
     </div>
 </div>
 
@@ -175,9 +174,9 @@
          the month and its key. -->
     <div class="sp-sheet">
     <div class="sp-door-head sp-page-head"><span class="sp-ptile" aria-hidden="true" data-page="selector">🗓️</span><h2 class="sp-door-title">Links Selector</h2><div class="sp-door-line">The new CEA link, month by month, as the Calendar shows your&nbsp;roster.</div></div>
-    <!-- WHAT THIS IS, above every month and never swiped away: a proposal on dates is the one thing on this page that
-         could be read as somebody's real roster (links-selector-core.js). -->
-    <!-- ON PAPER, WHAT IS ON IT: the controls do not print, so a printout would not say which proposal or line it shows.
+    <!-- WHAT THIS IS, above every month and never swiped away: the new link on dates is the one thing on this page that
+         could be read as somebody's roster today (links-selector-core.js). -->
+    <!-- ON PAPER, WHAT IS ON IT: the controls do not print, so a printout would not say which design or line it shows.
          links-selector-app.js writes the choice here, and the printed masthead reads it (satin-common.js → the print
          masthead): never shown itself, on screen or paper. The ref is the pack sheet's, so the paper can be matched to it. -->
     <div id="selectorPrintHead" hidden>
@@ -189,27 +188,29 @@
         <div class="selector-note-body">
             <p class="selector-note-text" id="selectorNote"></p>
             <!-- THE WAY TO NEW CEA LINK, AT THE TOP (owner, 28 Nov 2026: the bar under the key was "badly positioned and worded"):
-                 a button in this strip, worded by what is there — each proposal in words and figures, week by week — with the
-                 page it opens named in that page's own teal pill, as the drawer names it. It opens New CEA Link on the
-                 proposal shown (links-selector-app.js writes `?weeks=` and its code). -->
+                 a button in this strip, worded by what is there — the new link in words and figures, week by week — with the
+                 page it opens named in that page's own teal pill, as the drawer names it. It opens New CEA Link on the new
+                 link's weeks (links-selector-app.js writes `?weeks=` and its code). -->
             <a class="selector-onward" id="selectorOnward" href="./newlink.html">
                 <span class="selector-onward-icon sp-ptile" aria-hidden="true" data-page="newlink">🔁</span>
-                <span class="selector-onward-name"><span id="selectorOnwardWords">Read about each proposal</span><span class="visually-hidden" id="selectorOnwardFrom"></span></span>
+                <span class="selector-onward-name"><span id="selectorOnwardWords">Read about the new link</span><span class="visually-hidden" id="selectorOnwardFrom"></span></span>
                 <span class="selector-onward-meta">New CEA Link</span>
             </a>
         </div>
         <button type="button" class="btn-card-tips" data-card="selector" aria-label="How to read the Links Selector">?</button>
     </div>
-    <!-- A shared link that named a proposal or a line this page could not show: said, with what is shown instead
-         (links-selector-core.js → ignoredWords), until the next choice. -->
+    <!-- A shared link that named another proposal, a line or a view this page could not show: said, with what is shown
+         instead (links-selector-core.js → ignoredWords), until the next choice. -->
     <p class="selector-note selector-link-note" id="selectorLinkNote" role="status" hidden></p>
-    <!-- THE TWO CHOICES, labelled (the owner's shorter words, 8 Dec 2026: "You start on"): which proposal, and the line you
-         would start on. Both selects are enhanced into the app's sheets (select-sheet.js), as the name picker is. -->
+    <!-- WHAT IS SHOWN, AND THE ONE CHOICE, labelled (the owner's shorter words, 8 Dec 2026: "You start on"): the new link
+         by name — words, not a field, right-aligned as the week below it, so the two rows read alike (owner, 6 Dec 2026:
+         "Winner only"; links-selector-app.js writes the name from newlink-config.js) — and the line you would start on,
+         enhanced into the app's sheet (select-sheet.js), as the name picker is. -->
     <nav class="controls" id="selectorControls" aria-label="Links Selector">
         <div class="sp-choice">
             <div class="control-group control-group--stacked">
-                <label for="selectorProposal">Proposal</label>
-                <select id="selectorProposal"></select>
+                <label id="selectorChosenLabel">The new link</label>
+                <div class="selector-chosen"><p id="selectorChosenName" class="selector-chosen-name"></p></div>
             </div>
             <div class="control-group control-group--stacked">
                 <label for="selectorLine">You start on</label>
@@ -225,11 +226,11 @@
         </div>
     </nav>
 
-    <main id="calendarDisplay" aria-label="A proposed roster, month by month"></main>
+    <main id="calendarDisplay" aria-label="The new link, month by month"></main>
 
     <!-- THE CALENDAR'S KEY, laid out as index.html lays it out and driven by the Calendar's own rule (calendar-legend.js):
          an item shows only in a month that has it — Spare in a cover week's month, Annual Leave and the 🎄 in December, the
-         🐣 in Easter's month. Rest Day Working, absence, Other and Night are left out: a proposal has none. One item is this
+         🐣 in Easter's month. Rest Day Working, absence, Other and Night are left out: the new link has none. One item is this
          page's own, shown only in a month with blank days: "Before the new link"; and Today shows only in the month that draws
          today's ring, which before the link starts is none of them (links-selector-app.js). -->
     <div class="legend" id="calendarLegend" role="group" aria-label="Colour legend">
@@ -256,18 +257,17 @@
 
 </div>
 
-<!-- THE BAR (SATIN_DESIGN_LANGUAGE.md §6.4): Start, the quiet act, then the four ways to see it, one choice. On a phone it
-     floats at the foot of the screen, where a thumb is; from 1024px it is a row in the sheet, straight under the two
-     choices (links-selector-app.js → placeSelectorBar). "Compare" and "With mine" are the owner's shorter words (8 Dec
-     2026), so each keeps to one line; each speaks a name that starts with what it shows (WCAG 2.5.3). The Start button's
+<!-- THE BAR (SATIN_DESIGN_LANGUAGE.md §6.4): Start, the quiet act, then the three ways to see it, one choice. On a phone
+     it floats at the foot of the screen, where a thumb is; from 1024px it is a row in the sheet, straight under the
+     choice (links-selector-app.js → placeSelectorBar). "With mine" is the owner's shorter words (8 Dec 2026), so it keeps
+     to one line; each speaks a name that starts with what it shows (WCAG 2.5.3). The Start button's
      date is written by links-selector-app.js from links-selector-core.js → STARTS, so it cannot disagree with the grid. -->
 <nav class="sp-bar sp-selbar" id="selectorBar" aria-label="Links Selector views" hidden>
     <button type="button" id="selectorStartBtn" class="sp-start"><span aria-hidden="true" class="btn-ico">🚩</span><span id="selectorStartDate">Start</span></button>
     <div class="sp-selviews" role="group" aria-label="View">
         <button type="button" class="selector-view-btn" id="selectorViewMonth" aria-pressed="true"><span class="btn-ico" aria-hidden="true">📅</span><span>Month</span></button>
         <button type="button" class="selector-view-btn" id="selectorViewYear" aria-pressed="false"><span class="btn-ico" aria-hidden="true">🗓️</span><span>Year</span></button>
-        <button type="button" class="selector-view-btn" id="selectorViewCompare" aria-pressed="false" aria-label="Compare all"><span class="btn-ico" aria-hidden="true">⚖️</span><span>Compare</span></button>
-        <button type="button" class="selector-view-btn" id="selectorViewMine" aria-pressed="false" aria-label="With mine: my roster beside the proposal" hidden><span class="btn-ico" aria-hidden="true">👤</span><span>With mine</span></button>
+        <button type="button" class="selector-view-btn" id="selectorViewMine" aria-pressed="false" aria-label="With mine: my roster beside the new link" hidden><span class="btn-ico" aria-hidden="true">👤</span><span>With mine</span></button>
     </div>
 </nav>
 

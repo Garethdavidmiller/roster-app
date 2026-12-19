@@ -133,8 +133,6 @@
         }
         .btn-show-all-overrides:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
-        /* Checkbox column in the override table */
-
         /* ── Other sub-controls (OTHER_DAYS.md) — flavour + RDW tick, shown while the
            Other pill is active. Composed into FLAVOUR[" RDW"][" HH:MM-HH:MM"] on save. ── */
         .other-opts {

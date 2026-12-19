@@ -139,6 +139,16 @@ test('the preview says an accepted rest day becomes leave, and what an unaccepte
         const old = previewChanges([row('no')], member.name, /** @type {any} */ (g), new Map());
         assert.equal(old.changes.get(iso), waiting);
         assert.deepEqual(old.leftAlone, []);
+        // CHANGED UNDER THE ANSWER (follow-up to the whole-app check, 19 Dec 2026): accepted, and then a read lands a
+        // record that settles the day — an imported shift. Save refuses the day (`changedUnder`, admin-al-week-save.js),
+        // so the preview may not promise "Rest day → Annual Leave", nor count it as a day the save writes.
+        const imported = { id: 'imp', memberName: member.name, date: iso, type: 'shift', value: '07:00-15:00', source: 'roster_import' };
+        const changed = previewChanges([row('yes')], member.name, /** @type {any} */ (g), new Map([[iso, imported]]));
+        assert.notEqual(changed.changes.get(iso), 'Rest day → Annual Leave', 'the save refuses this day: no promise of leave');
+        assert.match(changed.changes.get(iso) ?? '', /^Changed since the page loaded/);
+        assert.deepEqual(changed.leftAlone, [iso], 'staged and not written: the count beside Save leaves it out');
+        assert.match(gridPreviewHtml({ saveCount: 1, delCount: 0, memberName: member.name, changes: changed.changes,
+            leftAlone: changed.leftAlone.length }).html, /^<span aria-hidden="true">🗓️<\/span> <div>Nothing will be recorded/);
     } finally { teamMembers.splice(teamMembers.indexOf(member), 1); }
     // THE COUNT IS THE PLAN'S: a day the plan leaves alone (Christmas Day or Boxing Day, now) means nothing will be
     // recorded — the receipt's "Nothing to record", said before Save. Read off the staged rows it said "You're about to change 1 day".

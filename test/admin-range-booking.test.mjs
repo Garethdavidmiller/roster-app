@@ -571,6 +571,21 @@ describe('what the admin is told', () => {
         assert.match(fb.textContent, /signed out/i);
     });
 
+    // A WRITE OF UNKNOWN OUTCOME IS SAID OF THE BOOKING (audit, 18 Dec 2026). The line was worked out for "this booking"
+    // and then thrown away for the shared one, which says "this change"; and a part landed before an earlier write
+    // on the page was found unconfirmed read as a sign-out.
+    test('signed out mid-booking: "this booking", or "the rest of this booking" once a part landed', async () => {
+        const { SIGNED_OUT_CODE, UNCONFIRMED_CODE, UNCONFIRMED_LINE } = await import('../write-gate.js');
+        assert.equal((await failWith(Object.assign(new Error('out'), { code: SIGNED_OUT_CODE }))).textContent,
+            '⚠ You were signed out before this booking was confirmed. Sign in again, then check Saved Changes.');
+        _els = {};
+        assert.equal((await failWith(Object.assign(new Error('out'), { code: SIGNED_OUT_CODE, partialCommit: true }))).textContent,
+            '⚠ You were signed out before the rest of this booking was confirmed. Sign in again, then check Saved Changes.');
+        _els = {};
+        assert.equal((await failWith(Object.assign(new Error('held'), { code: UNCONFIRMED_CODE, partialCommit: true }))).textContent,
+            '⚠ ' + UNCONFIRMED_LINE, 'an earlier unconfirmed write is not a sign-out');
+    });
+
     test('an unrecognised failure falls back to the connection message', async () => {
         const fb = await failWith(new Error('something nobody has seen'));
         assert.match(fb.textContent, /connection/i);
@@ -653,18 +668,10 @@ describe('what the admin is told', () => {
 //
 // The range card asked "was it a swapped working day?" from v23.75 and refused to save unanswered. The
 // owner retired it: "The multi-day annual leave pickers should continue to skip rest days." So the factory
-// draws no question whatever a card hands it, and whether Save has anything to record is the projection's.
+// draws no question, and whether Save has anything to record is the projection's.
 
 describe('D. the range asks no rest-day question', () => {
     const REST = '2026-10-09';
-    test('a card handing the retired `swapQuestion` gets no question drawn, and Save is not held for one', () => {
-        // The old hook, still passed: it must be inert, or a question with no answer path would hold Save.
-        const { section } = wire({ cfg: { swapQuestion: () => [REST] } });
-        setRange(section, '2026-10-05', REST);
-        assert.doesNotMatch(el('alPreview').innerHTML, /swapday|swapped/, 'no question on screen');
-        assert.equal(el('alSaveBtn').disabled, false, 'nothing to answer: the working days are recordable');
-    });
-
     test('Save stays off when every day resolves to nothing written (review A2)', () => {
         // A rest day holding an absence passes `isWorkingDate` (its value is not a rest value), so the old
         // "any working day?" test armed Save for a range the projection writes nothing on.
@@ -724,7 +731,6 @@ describe('the receipt names the rest days it left alone', () => {
         assert.equal(el('alSaveBtn').disabled, false, 'nothing to answer: the working day is recordable');
         await save();
 
-        assert.ok(!('swappedDates' in _writes[0]), 'the range declares no swap: the writer skips the rest day');
         const fb = el('alFeedback');
         assert.equal(fb.className, 'feedback success');
         assert.match(fb.textContent, new RegExp(`${rest} — rest day — no leave needed, nothing to record`),
@@ -755,7 +761,6 @@ describe('the receipt names the rest days it left alone', () => {
         setRange(section, work, rest);
         await save();
         assert.equal(seen.length, 1, 'premise: the check ran once');
-        assert.ok(!('swapAnswers' in seen[0]), 'no swap answers exist to hand it');
         assert.deepEqual(seen[0].dates, [work, rest]);
     });
 
@@ -881,7 +886,6 @@ describe('G. a rest day the record no longer settles is skipped at the click, an
         _record = async () => ({ workingCount: 1 });
         await save();
         assert.equal(_writes.length, 1, 'the working day books');
-        assert.ok(!('swappedDates' in _writes[0]), 'no swap is declared: the writer skips the rest day');
         assert.match(el('alFeedback').textContent, new RegExp(`${rest} — rest day — no leave needed, nothing to record`),
             'the day the click skipped is named — never left out without a word');
     });
@@ -985,7 +989,7 @@ describe('I. a message on the feedback line is never taken down by an earlier on
 
     test('a fade started elsewhere on the same line does not hide a receipt that names days', async () => {
         const { fadeFeedback } = await import('../feedback-line.js');
-        const { section } = wire({ cfg: { swapQuestion: () => [], project: () => ({ counts: { writing: 1 }, answeredFree: ['2026-10-06'] }) } });
+        const { section } = wire({ cfg: { project: () => ({ counts: { writing: 1 }, answeredFree: ['2026-10-06'] }) } });
         fadeFeedback(el('alFeedback'), 'feedback', 6000);    // the list below reported a delete
         setRange(section, '2026-10-05', '2026-10-06');
         await save();                                         // a receipt with a named day: no fade

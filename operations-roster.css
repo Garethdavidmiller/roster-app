@@ -173,9 +173,9 @@
 .roster-entry-pill.is-on[data-entry-type="sick"]         { background: var(--absence);     border-color: var(--absence); }
 .roster-entry-pill.is-on[data-entry-type="correction"]   { background: var(--orange-deep); border-color: var(--orange-deep); }
 .roster-entry-pill.is-on[data-entry-type="other"]        { background: var(--other);       border-color: var(--other); }
-/* "Was it a swapped working day?" is a question about ANNUAL LEAVE, so its answer wears leave's colour —
-   Admin's `.al-swap-btn` exactly, here and in the guarded rows below (v25.21; it was orange here and
-   the review's green there: three colours for one question across two pages). */
+/* The swapped-day question ("Was it a swapped working day?") wears leave's colour — Admin's `.al-swap-btn`
+   exactly, here and in the review's guarded rows (v25.21; it was orange here and the review's green there:
+   three colours for one question across two pages). */
 .roster-entry-swap-btn { color: var(--al-deep); border-color: color-mix(in oklch, var(--al-deep) 38%, transparent); }
 .roster-entry-swap-btn.is-on {
     background: var(--al-deep);
@@ -263,7 +263,6 @@
     cursor: pointer;
 }
 .roster-download-pdf:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-/* The file's name in brackets, as the one line always read (operations-roster-upload.js writes it in parts for Satin). */
 
 /* THE CIRCUIT BREAKER. Louder than the per-row warning on purpose — it is not a caution
    about one row, it is a refusal of the whole read, and the two must not be mistaken for each

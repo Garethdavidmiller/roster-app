@@ -2,9 +2,6 @@
    Team Week View and its "On with" card.
    index.css's header names all seven and says why their order is the cascade. */
 
-        /* ---- Team view button — the row's plain navy in BOTH views: an action that names where it
-           goes, never a chosen state (it wore the chosen gold while saying "📅 Month"). ---- */
-        .controls button.team-btn { font-weight: 700; }
         /* Team view hides the month's Prev · name · Next. On a desktop the controls are ONE centred
            row, so removing it slid the toggle ~200px and a double-click on Team opened Admin: there
            the slot is kept, empty. (`visibility` also leaves the Tab order and the a11y tree.) */

@@ -24,7 +24,7 @@
 
 import { isSunday } from './date-format.js';
 import { TYPES } from './admin-shift-types.js';
-import { composeOtherValue, OTHER_FLAVOURS } from './override-utils.js';
+import { composeOtherValue, OTHER_DAY_KINDS } from './override-utils.js';
 import { composeTimedValue } from './clock-input.js';
 
 // ── THE REST-DAY WARNING'S WORDS (owner, 30 Nov 2026) ─────────────────────────────────────────────
@@ -53,9 +53,6 @@ export const REST_DAY_WAITING = `a rest day — select “${USE_A_LEAVE_DAY}” 
 export function restDayRefusal(dateText) {
     return `${dateText}: this is ${REST_DAY_WAITING}`;
 }
-
-/** "Training, Induction, …, Meeting or Spare": every Other flavour, read from `OTHER_FLAVOURS`, then Spare. */
-const OTHER_DAY_KINDS = `${Object.values(OTHER_FLAVOURS).map(f => f.full).join(', ')} or Spare`;
 
 /**
  * What the week grid's Save would write, from its rows.
@@ -152,8 +149,8 @@ export function collectWeekRows({ rows, memberName, formatDate }) {
                 flavour,
                 rdwTicked: (/** @type {HTMLInputElement|null} */ (row.querySelector('.other-rdw-cb')))?.checked,
                 baseIsRd:  row.dataset.baseIsRd === '1',
-                start:     (/** @type {HTMLInputElement} */ (row.querySelector('.day-start'))).value,
-                end:       (/** @type {HTMLInputElement} */ (row.querySelector('.day-end'))).value,
+                start:     startEl.value,
+                end:       endEl.value,
             });
             if (_composed.error) {
                 row.classList.add('row-error');

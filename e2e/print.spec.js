@@ -29,23 +29,16 @@
 import { test, expect, forcePasswordSet } from './fixtures.js';
 import { seedSession, seedMember, seedMemberSession, waitForPageSettled, signInThroughOverlay } from './helpers.js';
 import { openAbout } from './calendar-helpers.js';
-import zlib from 'node:zlib';
+import { sheetCount, mediaBox, textRuns, contentStreams } from './pdf-sheets.js';
 import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
 
 /** A4 portrait in points, to the nearest whole number: 595 × 842. Landscape is the transpose. */
 const A4_W = 595, A4_H = 842;
 
-/**
- * The page box the browser actually composed, straight out of the PDF's own MediaBox.
- * Regex rather than a parser: this is the only fact needed from the file, and a print suite should
- * not drag in a PDF library to learn it.
- * @param {import('@playwright/test').Page} page
- */
+/** The page box the browser actually composed, straight out of the PDF's own MediaBox (pdf-sheets.js).
+ *  @param {import('@playwright/test').Page} page */
 async function pageBox(page) {
-    const buf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
-    const m = /MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/.exec(buf.toString('latin1'));
-    if (!m) throw new Error('no MediaBox in the generated PDF');
-    return { w: Math.round(+m[1]), h: Math.round(+m[2]) };
+    return mediaBox(await page.pdf({ preferCSSPageSize: true, printBackground: true }));
 }
 
 /** @param {import('@playwright/test').Page} page @param {() => any} fn */
@@ -70,40 +63,15 @@ test.describe('every printable document states A4', () => {
     }
 });
 
-// ── THE STAFF GUIDE IS TWO SHEETS: ONE STAFF, ONE ADMIN (polish round 2) ───────────────────────
-// It is two pages by design and printed as FOUR, each guide overrunning its sheet into a mostly
-// empty second one. The print rules in staff-guide.css take back the air — one sheet margin instead
-// of two stacked, tighter leading and gaps — without changing a type size or removing a word. The
-// margin is small: measured (v25.82), the Staff Guide has about 4px to spare, so adding a line to it
-// will print a third sheet and fail HERE. That is intended — accepting a third sheet, or finding
-// the space, should be a decision rather than something a content edit does quietly.
-test('the Staff & Admin Guide prints on two A4 sheets @print', async ({ page, browserName }) => {
-    test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
-    await page.goto('/staff-guide.html');
-    await expect(page.locator('.guide-header').first()).toBeAttached();
-    await page.evaluate(() => document.fonts.ready);
-    const pdf = (await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1');
-    const counts = [...pdf.matchAll(/\/Count\s+(\d+)/g)].map(m => +m[1]);
-    expect(Math.max(...counts), 'one sheet for the Staff Guide, one for the Admin Guide').toBe(2);
-});
-
 // ── A PRINTED MONTH IS ONE SHEET — checked where it can fail a merge (test audit, 7 Nov 2026) ───
 // print-visual.spec.js asserts this before it compares a picture, but that lane is opt-in and its CI
 // job is report-only, so a month that spilt onto a second sheet could not fail any gate. The count is
 // read off the PDF the same way, with no PDF library: the page tree's largest `/Count`, or the page
-// objects counted where a file has no `/Count`. Two months: the print-visual baseline's July 2026 (five
-// rows), and August 2026, which starts on a Saturday and so needs SIX rows — the tallest a month gets,
-// and the one that would spill first.
-/** @param {Buffer} pdf */
-function sheetCount(pdf) {
-    const s = pdf.toString('latin1');
-    const counts = [...s.matchAll(/\/Count\s+(\d+)/g)].map(m => +m[1]);
-    if (counts.length) return Math.max(...counts);
-    return (s.match(/\/Type\s*\/Page[^s]/g) || []).length;
-}
+// objects counted where a file has no `/Count`. This is the print-visual baseline's July 2026 (five rows); August 2026,
+// which starts on a Saturday and so needs SIX rows — the tallest a month gets, and the one that would spill first — is
+// "satin paper: a month opens with the masthead" below (it was asserted twice — docs-notifs-6).
 for (const [label, day, rows] of /** @type {Array<[string, string, number]>} */ ([
     ['July 2026, five rows', '2026-07-15T09:00:00Z', 5],
-    ['August 2026, six rows', '2026-08-15T09:00:00Z', 6],
 ])) {
     test(`a printed calendar month fits one sheet — ${label} @print`, async ({ page, browserName }) => {
         test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
@@ -601,11 +569,7 @@ test('a shift badge keeps its fill on paper even with background graphics off @p
     /** The fill colours a PDF's content streams set. @param {Buffer} pdf */
     const painted = (pdf) => {
         const found = new Set();
-        for (const m of pdf.toString('latin1').matchAll(/stream\r?\n([\s\S]*?)endstream/g)) {
-            let body;
-            try { body = zlib.inflateSync(Buffer.from(m[1], 'latin1')).toString('latin1'); } catch { continue; }
-            for (const c of body.matchAll(/(-?[\d.]+ -?[\d.]+ -?[\d.]+) rg/g)) found.add(c[1]);
-        }
+        for (const body of contentStreams(pdf)) for (const c of body.matchAll(/(-?[\d.]+ -?[\d.]+ -?[\d.]+) rg/g)) found.add(c[1]);
         return found;
     };
     // Settings prints a page of its own and sets no `print-color-adjust` on `*` — a page that trusts the badge.
@@ -648,16 +612,6 @@ test('printing behind the set-password card prints the card, not the page it hol
 // with the card. Measured with pdftotext: Trains' sheet carried 88 words of its page, New link's 126, Pay's 65, and
 // the Calendar's a member's name. Read both ways round: under print media no text outside the card has a box (which
 // names the culprit), and the PDF holds exactly the text runs of the card printed with nothing else in the document.
-/** Text-showing operators in a PDF's content streams: how much text the sheet carries. @param {Buffer} pdf */
-function textRuns(pdf) {
-    let runs = 0;
-    for (const m of pdf.toString('latin1').matchAll(/stream\r?\n([\s\S]*?)endstream/g)) {
-        let body;
-        try { body = zlib.inflateSync(Buffer.from(m[1], 'latin1')).toString('latin1'); } catch { continue; }
-        runs += (body.match(/\bT[jJ]\b/g) || []).length;
-    }
-    return runs;
-}
 /** The sign-in sheet on screen prints alone: nothing outside it on paper, and nothing else in the PDF.
  *  Ends with the rest of the page REMOVED, so it is the last thing a test does. @param {import('@playwright/test').Page} page */
 async function expectCardAlone(page) {
@@ -1013,9 +967,12 @@ test('printing one country prints one country @print', async ({ page, browserNam
     expect(await page.locator('.page-header').isVisible(), 'the banner says which guide it came from').toBe(true);
     expect(await page.locator('#country-fr .btn-print-country').isVisible(),
         'the button must not print on the sheet it produced').toBe(false);
-    await page.emulateMedia({ media: null });
-
+    // Counted BEFORE screen media comes back. Paper's layout is shorter and clamps the page's scroll; back on screen
+    // that clamped position arrives as a scroll, which the guide rightly reads as the reader returning from a finished
+    // print (fip-guide.js → onReaderBack) and puts the whole guide back. Counted after it, the sheet was the book
+    // (CI, 19 Dec 2026; 1 in 40 locally under load).
     expect(await sheets(), 'one country should be one sheet, not the book').toBeLessThan(3);
+    await page.emulateMedia({ media: null });
 
     // AND IT MUST COME BACK. The state is a class plus a body attribute, so a print that is
     // cancelled — or an engine that never fires `afterprint`, which is the one most of this station
@@ -1166,33 +1123,8 @@ test('every country card offers its own print, named @print', async ({ page }) =
 });
 
 // ── THE PRINT AUDIT OF 18 NOV 2026 ───────────────────────────────────────────────────────────────
-// Five sheets the audit printed and read, each pinned here by the measurement that found it.
-
-// A Team View one row longer than its sheet printed page 2 as a solid navy block — with Chrome's
-// "Background graphics" unticked too, because the Calendar's print block makes every element
-// `print-color-adjust: exact`, the navy `html` canvas included. Two halves: the canvas is white on
-// paper on every app page (shared.css), and the CEA week — the grade with the most rows — fits one
-// landscape sheet (index.css, the Team View print rows).
-test('a printed Team View is one landscape sheet, on white paper @print', async ({ page, browserName }) => {
-    test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
-    await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => {
-        const w = /** @type {any} */ (window);
-        w.__E2E = Object.assign(w.__E2E || {}, { authUser: true });
-    });
-    await page.goto('/index.html');
-    await expect(page.locator('.calendar-day').first()).toBeVisible();
-    await page.locator('#teamViewBtn').click();
-    await expect(page.locator('.team-week-text').first()).toBeVisible();
-    const rows = await page.locator('.team-table tbody tr').count();
-    expect(rows, 'premise: the CEA week is the 24 rows that spilt onto a second sheet').toBeGreaterThanOrEqual(24);
-    expect(await inPrint(page, () => getComputedStyle(document.documentElement).backgroundColor),
-        'the page canvas is white on paper, not the screen\'s navy').toBe('rgb(255, 255, 255)');
-    await page.evaluate(() => document.fonts.ready);
-    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
-    const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: false });
-    expect(sheetCount(pdf), 'the whole grade on one sheet').toBe(1);
-});
+// Five sheets the audit printed and read, each pinned by the measurement that found it — the Team View's with the
+// Satin paper tests below.
 
 // The Pay Calculator printed three sheets, the third a quarter full: result, hours, settings. Settings
 // now prints straight after the result, as the assumptions it was worked out on, compact enough to
@@ -1250,7 +1182,7 @@ test('Link Designer: a design checks heading prints with its first row @print', 
             wed: '06:20-14:20', thu: '14:00-22:00', fri: 'RD', sat: 'RD' };
         const w = /** @type {any} */ (window);
         w.__E2E = w.__E2E || {};
-        w.__E2E.docs = [{ id: 'd1', name: 'Design A', patterns, updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' }];
+        w.__E2E.docs = [{ id: 'd1', name: 'Design A', patterns, updatedAt: 1_750_000_000_000, updatedBy: 'Q. Example' }];
     });
     await page.goto('/link-designer.html');
     await expect(page.locator('.check-family').first()).toBeAttached();
@@ -1351,6 +1283,11 @@ test('satin paper: a month opens with the masthead — the member, the roster we
     expect(sheetCount(await page.pdf({ preferCSSPageSize: true, printBackground: false })), 'six weeks and the key on one sheet').toBe(1);
 });
 
+// A Team View one row longer than its sheet printed page 2 as a solid navy block — with Chrome's "Background graphics"
+// unticked too, because the Calendar's print block makes every element `print-color-adjust: exact`, the navy `html`
+// canvas included (the print audit of 18 Nov 2026). Two halves: the canvas is white on paper (shared.css), and the CEA
+// week — the grade with the most rows — fits one landscape sheet (the Team View print rows). Folded in here from a
+// pre-Satin twin (docs-notifs-6).
 test('satin paper: Team week is one landscape sheet headed by its week and grade @print', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
     await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));
@@ -1364,6 +1301,9 @@ test('satin paper: Team week is one landscape sheet headed by its week and grade
     await expect.poll(async () => (await readMast(page)).tool).toBe('Team week');
     const mast = await readMast(page);
     expect({ title: mast.title, sub: mast.sub }, 'the week and the grade, never one member').toEqual({ title: expect.stringMatching(/\d+–\d+ \w+ \d{4}/), sub: 'CEA' });
+    expect(await page.locator('.team-table tbody tr').count(), 'premise: the CEA week is the 24 rows that spilt onto a second sheet').toBeGreaterThanOrEqual(24);
+    expect(await inPrint(page, () => getComputedStyle(document.documentElement).backgroundColor),
+        'the page canvas is white on paper, not the screen\'s navy').toBe('rgb(255, 255, 255)');
     await page.evaluate(() => document.fonts.ready);
     const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: false });
     expect(sheetCount(pdf), 'the whole grade on one sheet').toBe(1);
@@ -1436,6 +1376,11 @@ test('satin paper: Trains prints no "Show more" and no empty Find box, under the
     expect(paper.stations, 'the Stations card prints whatever its search box holds').not.toBe('none');
 });
 
+// THE STAFF GUIDE IS TWO SHEETS: ONE STAFF, ONE ADMIN (polish round 2). It is two pages by design and printed as FOUR,
+// each guide overrunning its sheet into a mostly empty second one. The print rules in staff-guide.css take back the air
+// without changing a type size or removing a word. The margin is small (about 4px, v25.82), so adding a line will print
+// a third sheet and fail HERE — intended: a third sheet, or finding the space, should be a decision. (It was asserted
+// twice, before and after Satin, until every page was Satin only — docs-notifs-6.)
 test('satin paper: the Staff & Admin Guide still prints on two sheets, its banner navy on white @print', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
     await page.goto('/staff-guide.html');
@@ -1490,20 +1435,19 @@ test('Ctrl+P on Admin says what the note says, and offers the Calendar, instead 
     expect(await page.evaluate(() => window.__prints), 'nothing was printed').toBe(0);
 });
 
-test('satin paper: the Links Selector\'s masthead — the Year view\'s line has no stray comma, and Compare all its own title @print', async ({ page }) => {
+test('satin paper: the Links Selector\'s masthead — the Year view\'s line has no stray comma, and With mine its own title @print', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await page.goto('/links-selector.html');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
     await page.locator('#selectorViewYear').click();
     await expect.poll(async () => (await readMast(page)).sub).toMatch(/the year \d{4}/);
     expect((await readMast(page)).sub, 'no stray comma before the year').toMatch(/^[^,]+ · the year \d{4} · /);
-    await page.locator('#selectorViewCompare').click();
-    await expect.poll(async () => (await readMast(page)).title).toBe('Every proposal side by side');
-    expect((await readMast(page)).sub).toMatch(/^starting in week \d/);
+    await page.locator('#selectorViewMine').click();
+    await expect.poll(async () => (await readMast(page)).title).toMatch(/^Your roster today beside /);
 });
 
-// ── THE LINKS SELECTOR'S COMPARISONS START ON THE FIRST SHEET (an outside review, 11 Dec 2026) ─────────────────────
-// Compare and With mine printed a blank first sheet in Satin, and in today's design a first sheet holding only
+// ── THE LINKS SELECTOR'S TABLE STARTS ON THE FIRST SHEET (an outside review, 11 Dec 2026) ─────────────────────────
+// Compare all (retired with the vote) and With mine printed a blank first sheet in Satin, and in today's design a first sheet holding only
 // the heading: the Calendar's print rules keep its month whole on one sheet, and a comparison is taller than one, so the
 // browser moved it whole to the second (links-selector.css → A COMPARISON FLOWS FROM SHEET TO SHEET). February 2027 is
 // the month the review found printing the key alone on a third sheet. The sheets are READ, with the PDF.js the project
@@ -1523,8 +1467,8 @@ async function sheetWords(pdf) {
 }
 // ONE RUN EACH: the page has one design since the move to Satin only (v29.19) — the fixture serves it Satin whatever the
 // old switch says (fixtures.js → SATIN_ONLY_PAGES) — so a second run "in today's design" printed the same page again.
-for (const [view, title] of /** @type {const} */ ([['Compare', 'Every proposal side by side'], ['Mine', 'Your roster today beside']])) {
-    test(`the Links Selector's ${view === 'Compare' ? 'Compare' : 'With mine'} prints from the first sheet, February 2027 @print`, async ({ page, browserName }) => {
+for (const [view, title] of /** @type {const} */ ([['Mine', 'Your roster today beside']])) {
+    test(`the Links Selector's With mine prints from the first sheet, February 2027 @print`, async ({ page, browserName }) => {
         test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
         // A FIXED TODAY (an outside review, 12 Dec 2026): the page opens on the current month and the loop below only steps
         // FORWARD, so from March 2027 it could never reach February. December 2026 is when the review was made.
@@ -1533,10 +1477,8 @@ for (const [view, title] of /** @type {const} */ ([['Compare', 'Every proposal s
         await seedSession(page, 'G. Miller');
         await page.goto('/links-selector.html');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
-        // The review's choice: Balanced V6, starting in week 5 — set as the page reads it, on its own selects.
-        for (const [id, value] of [['selectorProposal', 'proposal:MB-26-V6'], ['selectorLine', '5']]) {
-            await page.evaluate(([i, v]) => { const s = /** @type {HTMLSelectElement} */ (document.getElementById(i)); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }, [id, value]);
-        }
+        // The review's choice: Balanced V6 (the new link), starting in week 5 — set as the page reads it, on its own select.
+        await page.evaluate(() => { const s = /** @type {HTMLSelectElement} */ (document.getElementById('selectorLine')); s.value = '5'; s.dispatchEvent(new Event('change', { bubbles: true })); });
         const head = page.locator('.month-year').first();
         for (let i = 0; i < 24 && !(await head.textContent() || '').includes('February 2027'); i++) await page.locator('#nextMonth').click();
         await expect(head).toContainText('February 2027');
@@ -1553,7 +1495,7 @@ for (const [view, title] of /** @type {const} */ ([['Compare', 'Every proposal s
         for (let d = 1; d <= 28; d++) expect(all, `1–28 February, each printed: ${d}`).toMatch(new RegExp(`\\b(Sun|Mon|Tue|Wed|Thu|Fri|Sat) ${d}\\b`));
         expect(all, 'the month\'s totals').toContain('February in total');
         // PDF.js gives a sheet's words in the order they were drawn, not read, so a sheet is asked to CARRY the heads.
-        const heads = view === 'Compare' ? ['Day', 'Balanced V6', 'Level Crossing', 'Middle Ground'] : ['Day', 'Your roster today', 'Balanced V6'];
+        const heads = ['Day', 'Your roster today', 'Balanced V6'];
         sheets.slice(1).forEach((s, i) => { for (const h of heads) expect(s, `sheet ${i + 2} carries the column heads: ${h}`).toContain(h); });
         if (sheets.length > 1) expect(sheets[sheets.length - 1], 'the key never stands alone: the totals come with it').toContain('in total');
     });

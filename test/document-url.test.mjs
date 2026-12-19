@@ -85,7 +85,7 @@ describe('a good answer is used', () => {
 
 describe('EVERY refusal falls back, because every one of them is ordinary', () => {
 
-    test('503 — the IAM grant is missing, which is the state the app ships in', async () => {
+    test('503 — the IAM grant is missing: recorded as granted, so the exception, and the reason the fallback exists', async () => {
         assert.equal(await requestSignedDocumentUrl('huddle', token, res(503)), null,
             'a 503 body carrying a url must still be refused — the STATUS is what decides');
     });

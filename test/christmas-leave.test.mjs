@@ -25,7 +25,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { teamMembers, getBaseShift, getPatternShift, isWorkedShift, CONFIG, shiftBadgeParts } from '../roster-data.js';
 import { formatISO } from '../date-format.js';
 import { getALEntitlement } from '../al-contract.js';
-import { resolveEffectiveShift, isChristmasOrBoxingDay } from '../override-utils.js';
+import { resolveEffectiveShift, isChristmasOrBoxingDay, christmasDayName } from '../override-utils.js';
 import {
     CHRISTMAS_LEAVE_FROM_YEAR, isChristmasLeaveDay, isChristmasDueByPattern, isChristmasClosureDate, boxingDayLieuDays,
     allowanceForBoxingDay, boxingDayForAllowance, allowanceYearsOf,
@@ -280,7 +280,6 @@ describe('a Dispatcher earns the Boxing Day day as a CEA or a CES does (owner, 2
         assert.equal(boxingDayLieuDays(DISP_2028, 2029, worked), 1);
         assert.equal(entitlementFor(DISP_2028, 2028, worked), getALEntitlement(DISP_2028, 2028), 'nothing in 2028');
         assert.equal(entitlementFor(DISP_2028, 2029, worked), Number(getALEntitlement(DISP_2028, 2029)) + 1, 'and once in 2029');
-        assert.equal(allowanceForBoxingDay(DISP_2028, 2028), 2029);
     });
 
     test('the breakdown names a Boxing Day in lieu on its own, never as a bank-holiday day', () => {
@@ -301,10 +300,9 @@ describe('a Dispatcher earns the Boxing Day day as a CEA or a CES does (owner, 2
 
 describe('which allowance a Boxing Day goes into — one rule, asked from either end (15 Nov 2026)', () => {
     test('a Boxing Day adds to the next year; an allowance draws on the year before', () => {
-        assert.equal(allowanceForBoxingDay(CEA, 2026), 2027);
-        assert.equal(allowanceForBoxingDay(CEA, '2028'), 2029);
-        assert.equal(allowanceForBoxingDay(DISP_2026, 2026), 2027, 'Boxing Day 2026 is no bank holiday');
-        assert.equal(allowanceForBoxingDay(DISP_2028, 2028), 2029, 'a bank-holiday Boxing Day too, for every grade (owner, 29 Nov 2026)');
+        // The same for every grade (owner, 29 Nov 2026), a bank-holiday Boxing Day (2028) too: no member is asked.
+        assert.equal(allowanceForBoxingDay(2026), 2027);
+        assert.equal(allowanceForBoxingDay('2028'), 2029);
         assert.equal(boxingDayForAllowance(2027), 2026);
         assert.equal(boxingDayForAllowance('2030'), 2029);
     });
@@ -328,7 +326,7 @@ describe('which allowance a Boxing Day goes into — one rule, asked from either
             if (!isChristmasLeaveDay(m, date)) continue;
             const worked = [ov(m, formatISO(date), 'rdw', '06:00-14:00')];
             const raised = [y, y + 1].filter(yr => (entitlementFor(m, yr, worked) ?? 0) > (entitlementFor(m, yr, []) ?? 0));
-            assert.deepEqual(raised, [allowanceForBoxingDay(m, y)], `${m.name}, Boxing Day ${y}`);
+            assert.deepEqual(raised, [allowanceForBoxingDay(y)], `${m.name}, Boxing Day ${y}`);
             checked++;
         }
         assert.ok(checked > 50, `premise: enough people due at work on the Boxing Days checked (${checked})`);
@@ -394,12 +392,14 @@ describe('a day shown wrongly — what each surface draws', () => {
         for (const date of ['2025-12-25', '2025-12-26', '2026-12-26', '2030-12-25']) {
             const spare = ov(CEA, date, 'spare_shift', 'SPARE');
             assert.equal(isChristmasOrBoxingDay(date), true, date);
+            assert.equal(christmasDayName(date), date.endsWith('-25') ? 'Christmas Day' : 'Boxing Day', date);
             assert.equal(resolveDayShift(spare, 'RD', false, false, true).shift, 'RD', `${date}: a spare week's Christmas is a rest day`);
             assert.deepEqual(resolveDayShift(spare, 'RD', false, true, true),
                 { shift: 'AL', rdwTime: '', derivedRdw: false, christmasLeave: true }, `${date}: due at work, so Christmas leave`);
         }
         for (const date of ['2026-12-24', '2026-12-27', '2026-11-25', '2026-01-26', '']) {
             assert.equal(isChristmasOrBoxingDay(date), false, date || '(none)');
+            assert.equal(christmasDayName(date), null, date || '(none)');
             assert.equal(resolveDayShift(ov(CEA, date, 'spare_shift', 'SPARE'), 'RD', false, false, false).shift, 'SPARE', date);
         }
     });

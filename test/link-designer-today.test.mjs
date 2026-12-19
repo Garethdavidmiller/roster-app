@@ -67,9 +67,11 @@ describe('today\'s link, for comparison', () => {
 
 describe('the shift times offered', () => {
     test('the roster\'s own times, split early and late, sorted, with no rest, spare or night', () => {
-        const { early, late } = shiftOptionLists({ w1: { mon: '14:00-22:00', tue: '06:20-14:20', wed: 'RD', thu: 'SPARE', fri: 'OFF', sat: '06:20-14:20', sun: '' } }, []);
-        assert.deepEqual(early, ['06:20-14:20']);
-        assert.deepEqual(late, ['14:00-22:00']);
+        const lists = shiftOptionLists({ w1: { mon: '14:00-22:00', tue: '06:20-14:20', wed: 'RD', thu: 'SPARE', fri: 'OFF', sat: '06:20-14:20', sun: '' } }, []);
+        assert.deepEqual(lists.early, ['06:20-14:20']);
+        assert.deepEqual(lists.earlyOptions, ['06:20-14:20']);
+        assert.deepEqual(lists.lateOptions, ['14:00-22:00']);
+        assert.deepEqual(Object.keys(lists).sort(), ['early', 'earlyOptions', 'lateOptions'], 'nothing returned that no caller reads');
     });
     test('the cell sheet adds the default table\'s, the paint bar\'s source excluded', () => {
         const { early, earlyOptions, lateOptions } = shiftOptionLists({ w1: { mon: '06:20-14:20' } }, ['07:00-15:00', '15:55-23:55']);

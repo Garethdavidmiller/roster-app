@@ -3,10 +3,11 @@
  * share sheet, and a browser that will not save.
  *
  * Split by feature out of paycalc.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows these tests sign
- * in as, which are chosen by shape and never written down (payroll-anonymity.test.mjs).
+ * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows chosen by shape.
+ * Some tests still sign in as a long-standing roster row by name; payroll-anonymity.test.mjs keeps any
+ * payroll figure from being written beside one.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, seedSession } from './helpers.js';
 import { PT_QUIET } from './paycalc-helpers.js';
 import { readFile } from 'node:fs/promises';
@@ -284,17 +285,19 @@ test('paycalc: a payslip saved elsewhere while the replace question is open is n
 });
 
 test("paycalc: another member's backup is refused and writes nothing", async ({ page }) => {
-    // Option A. Staff share devices — which is precisely why the per-member namespacing exists.
+    // Option A. Staff share devices — which is precisely why the per-member namespacing exists. The other member is
+    // INVENTED, served on the roster so the page recognises the name.
+    const other = await withInventedMember(page);
     await seedSession(page, 'G. Miller');
     await page.addInitScript(PT_QUIET);
     await page.goto('/paycalc.html#payTransferCard');
     await page.locator('#ptPaste').fill(JSON.stringify({
-        format: 'myb-paycalc-backup', version: 1, member: 'S. Silva', slug: 'ssilva',
-        data: { myb_pc_ssilva_p16: '{}' },
+        format: 'myb-paycalc-backup', version: 1, member: other, slug: 'qexample',
+        data: { myb_pc_qexample_p16: '{}' },
     }));
     await page.locator('#ptPasteGo').click();
-    await expect(page.locator('#ptStatus')).toContainText('belongs to S. Silva');
-    expect(await page.evaluate(() => localStorage.getItem('myb_pc_ssilva_p16'))).toBeNull();
+    await expect(page.locator('#ptStatus')).toContainText('belongs to Q. Example');
+    expect(await page.evaluate(() => localStorage.getItem('myb_pc_qexample_p16'))).toBeNull();
 });
 
 // ── A BACKUP WITH NO OWNER RECORDED (storage audit T1/O2, 16 Dec 2026) ─────────────────────────────────

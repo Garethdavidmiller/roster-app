@@ -32,11 +32,10 @@ import { noticeAudienceAllows } from './calendar-access-core.js';
 import { getSession } from './session.js';
 import { teamMembers, hasTeamGradeLine } from './roster-data.js';
 import { payCalculatorPrices } from './pay-audience.js';   // the Pay page's own audience question
-import { installRoute, onPagesMirror, promptInstall, yieldToInstallNotice, releaseInstallNoticeYield, retireInstallStrip } from './install-prompt.js';
+import { installRoute, promptInstall, yieldToInstallNotice, releaseInstallNoticeYield, retireInstallStrip } from './install-prompt.js';
 import { canOpenNewlink, canOpenSelector } from './auth-policy.js';   // the New link and Links Selector notices' audiences — each drawer pill's own question
 import { TIMETABLE_SOON_RECORD, TIMETABLE_COUNTDOWN_RECORD, TIMETABLE_LAUNCH_RECORD, timetableCountdownWords, timetableLaunchWords,
     postedWords, localDayKey } from './timetable-notice-words.js';   // the timetable notices' words, pure
-import { mirrorClosingWords } from './mirror-move-words.js';   // the Pages copy's closing notice: the day's words, pure
 
 /**
  * Open a notice once access is decided AND this device is in its audience — checked here, the first moment
@@ -63,7 +62,7 @@ function _openWhenAudienceAllows(lb, audience, alsoWhen = () => true, whenDecide
     // rejects and never hangs (the coordinator bounds it), so this cannot silence a notice.
     // The one audience question, asked at the decision AND again at the open (below).
     const addressed = () => noticeAudienceAllows(audience, getAccessType());
-    // A QUESTION THAT THROWS SKIPS THE NOTICE QUIETLY, as `_reviseMoveRecordForReader`'s does: an `alsoWhen` asks other
+    // A QUESTION THAT THROWS SKIPS THE NOTICE QUIETLY: an `alsoWhen` asks other
     // modules (the New link and Selector doors, the Pay audience, the roster), and with no catch here a throw became an
     // unhandled rejection reported as an app fault. Nothing has been flagged by then, so the next load asks again.
     calendarAccessReady.then(() => _after).then(() => {
@@ -130,30 +129,6 @@ const NEWLINK_RESULT_RECORD = {
     body: 'Balanced V6 was chosen as the new CEA link, from January 2027. Its weeks are on the New CEA Link page — open it from '
         + 'the menu: ☰\u00a0then 🔁\u00a0New\u00a0CEA\u00a0Link.',
 };
-
-/**
- * What App Notices keeps of the "move to the main address" notice. It stays true for the 180 days the
- * record is kept: the main address, and — for a member the Pay page prices, and nobody else (external review of
- * v26.92) — that Pay figures are moved by hand. Built as it opens, as the install notice's record is.
- * @param {boolean} pay  does the Pay Calculator price this member (`payCalcIsTheirs`)
- */
-const moveRecord = (pay) => ({
-    id: 'move-to-main-2026', section: 'General', date: '26 Nov 2026',
-    title: 'Move to the app’s main address',
-    body: 'Marylebone Roster’s main address is myb-roster.web.app.'
-        + (pay ? ' Pay Calculator figures move with 💾\u00a0Move Your Pay\u00a0Data on the Pay page: save a copy on the '
-            + 'old address, then restore it at myb-roster.web.app.' : ''),
-});
-
-/**
- * The closing notice's record (owner, 16 Dec 2026): the first's words after the closing DATE — a date, not a tense, so
- * true whenever read. The 9 December re-post's id ("closes in January 2027"): a copy filed under either date is corrected.
- * @param {boolean} pay  does the Pay Calculator price this member (`payCalcIsTheirs`)
- */
-const mirrorClosingRecord = (pay) => ({
-    ...moveRecord(pay), id: 'mirror-closing-2026', date: '16 Dec 2026', title: 'The app’s old address closes on 17 December 2026',
-    body: 'The copy of Marylebone Roster at garethdavidmiller.github.io closes on 17 December 2026. ' + moveRecord(pay).body,
-});
 
 /**
  * What App Notices keeps of the Team View notice. Nothing in it dates: Team View, where it is, and what
@@ -454,26 +429,6 @@ function teamNoticeIsTheirs() {
 }
 
 /**
- * Put the move notice's App Notices record into the words for THIS reader: a Dispatcher or an Other Staff
- * login must not go on reading about pay figures they have none of. Unlike the two records
- * `initCalendarNotices` revises at wiring time, the right words depend on WHO is reading (`payCalcIsTheirs`),
- * and a front-door sign-in has no session then — so it waits for the gate every notice waits for (access,
- * then `_after`), and revises only for a member whose session names them: with nobody known it leaves the
- * record alone rather than strip a priced member's pay words. The archive is the device's, not the member's,
- * so on a shared device the record follows whoever signs in, as the notice's own `onOpen` filing does.
- * @returns {void}
- */
-function _reviseMoveRecordForReader() {
-    calendarAccessReady.then(() => _after).then(() => {
-        // `'named'` asked directly, not through `noticeAudienceAllows`: this opens nothing, so it is no audience
-        // policy (that rule has one call, the gate's) — only "is there a member whose words these are".
-        if (getAccessType() !== 'named' || !getSession()?.name) return;
-        const pay = payCalcIsTheirs();   // the closing record under BOTH its dates: `reviseArchivedNotice` matches id AND date
-        for (const r of [moveRecord(pay), mirrorClosingRecord(pay), { ...mirrorClosingRecord(pay), date: '9 Dec 2026' }]) reviseArchivedNotice(r);
-    }).catch(err => console.warn('[Notices] Move record revision failed:', err));
-}
-
-/**
  * WHOSE TURN IT IS, for a plain notice that waits for another only where that one is THIS reader's (`waitsFor`'s
  * `ifTheirs`). Each is the followed notice's own audience question, asked at OPEN time: a front-door sign-in has no
  * session at wiring time.
@@ -634,7 +589,6 @@ export function initCalendarNotices({ after } = {}) {
     // Asked for by address ("Read in full" on another page) — after the IIFEs below have built each lightbox, which
     // this reaches only once access is decided.
     queueMicrotask(_openRequestedNotice);
-    _reviseMoveRecordForReader();
     // Each hand-written notice keeps its own IIFE ON PURPOSE (and each row is its own call of the engine): their early
     // `return`s (done, snoozed, expired) in plain blocks would leave THIS function, so one dismissed notice silenced
     // every later one.
@@ -716,45 +670,6 @@ export function initCalendarNotices({ after } = {}) {
         _openWhenAudienceAllows(lb, 'members');
     }());
 
-    // ── The Pages copy closes at the end of Thursday 17 December (owner, 16 Dec 2026: "close 17 Dec") ── REPLACES the
-    // January notice (its markup, record id and place; a NEW key). ONLY ON THE MIRROR (`onPagesMirror`, at open time),
-    // every device there, members; first of those due, waiting for nobody. NO "SEEN" FLAG — "The app notice must appear
-    // every calendar open today for those affected" (owner): no answer writes anything; '1' only at its end, and from the
-    // seeders. The day's words (`mirrorClosingWords`) and pay words (`payCalcIsTheirs`) as it opens; archived on OPEN.
-    (function () {
-        const DONE_KEY = 'myb_notice_mirror_closes_17dec_2026_done';   // '1' once its days are over — never by an answer
-        const STARTS   = new Date(2026, 11, 16);   // local midnight, Wednesday 16 December — its posting day
-        const LAST_DAY = '17 Dec 2026';            // offered through the whole of the Thursday; the mirror closes after it
-
-        const overlay = document.getElementById('moveNoticeLb');
-        if (!overlay) return;
-        if (lsGet(DONE_KEY) === '1') return;
-        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
-        if (Date.now() < STARTS.getTime()) return;
-        const stayUnseen = () => {};   // an answer marks nothing: it comes back on the next load (above)
-
-        const lb = createLightbox({
-            overlay,
-            content:  /** @type {HTMLElement} */ (document.getElementById('moveNoticeContent')),
-            closeBtn: /** @type {HTMLElement} */ (document.getElementById('moveNoticeClose')),
-            onOpen() {
-                const { title, closes, after } = mirrorClosingWords(Date.now());   // the title names the dialog
-                for (const [id, text] of [['moveNoticeTitle', title], ['moveNoticeWhen', closes], ['moveNoticeAfter', after]]) {
-                    const el = document.getElementById(id); if (el) el.textContent = text;
-                }
-                const pay = payCalcIsTheirs();
-                const line = document.getElementById('moveNoticePay');
-                if (line) line.hidden = !pay;
-                archiveNotice(mirrorClosingRecord(pay));
-            },
-            onClose() { stayUnseen(); },
-        });
-
-        _wireNoticeLink('moveNoticeGo', lb, stayUnseen);
-
-        _openWhenAudienceAllows(lb, 'members', () => onPagesMirror());
-    }());
-
     // WIRED BEFORE THE INSTALL NOTICE: in its final week (6–12 December) this waits for nobody, and the first
     // to ask for the screen takes it (openNoticeIfClear leaves the other unflagged for next load). The
     // time-critical reminder goes first.
@@ -812,9 +727,8 @@ export function initCalendarNotices({ after } = {}) {
     // on any device, and their keys and end date have gone with the wait (calendar audit, 16 Dec 2026).
     // WHAT IT SAYS DEPENDS ON THE BROWSER, chosen as it opens (Chromium's offer can arrive after the gate):
     // one tap where Chromium handed its offer over; Share → Add to Home Screen on iOS; the browser menu
-    // elsewhere. On the GitHub Pages mirror it never says install HERE (install-prompt.js's header): it sends
-    // them to myb-roster.web.app, warning that Pay Calculator figures do not follow by themselves (the Move
-    // Your Pay Data card moves them) — with NO steps, which pushed its button off a phone screen (393×851).
+    // elsewhere. (Its GitHub Pages mirror route went with the mirror, closed after 17 December 2026: from the 18th
+    // mirror-gate.js sends every device there to moved.html before this module runs.)
     // ON AN iPHONE IT SAYS WHAT THE INSTALL COSTS: a Home Screen app has its own storage (sign-in, pay
     // figures, notice flags stay behind) — so the iOS route says where Share is on iOS 26 (under •••), that
     // an email or chat app has no Add to Home Screen, and the storage fact with the card that moves the
@@ -835,8 +749,8 @@ export function initCalendarNotices({ after } = {}) {
         /** Answered, whichever way: done, and the strip is not to ask again either. */
         const answered = () => { lsSet(DONE_KEY, '1'); retireInstallStrip(); };
         /** The route the gate saw, for the open 1500ms later should the browser stop answering
-         *  then — a tablet whose keyboard was attached meanwhile. The mirror must stay the mirror. */
-        let decided = /** @type {NonNullable<ReturnType<typeof installRoute>>} */ ({ how: 'menu', mirror: false });
+         *  then — a tablet whose keyboard was attached meanwhile. */
+        let decided = /** @type {NonNullable<ReturnType<typeof installRoute>>} */ ({ how: 'menu' });
 
         const lb = createLightbox({
             overlay,
@@ -848,8 +762,8 @@ export function initCalendarNotices({ after } = {}) {
                 // Staff login has no Pay page since v26.59, and a Dispatcher's is the refusal card, so "the pay
                 // figures you save" and "Move Your Pay Data" were about a page they cannot use.
                 const pay = payCalcIsTheirs();
-                _showInstallRoute({ ...route, pay });
-                const how = route.mirror ? 'mirror' : route.how;
+                _showInstallRoute({ how: route.how, pay });
+                const how = route.how;
                 archiveNotice({
                     id: NOTICE_ID, title: 'Put the roster on your home screen', section: 'General',
                     date: NOTICE_DATE,
@@ -867,7 +781,6 @@ export function initCalendarNotices({ after } = {}) {
             answered();
             lb.close();
         });
-        _wireNoticeLink('installNoticeGo', lb, answered);   // the mirror's link to the main address
 
         // 'members' — the only audience since the staff PIN was retired. A desktop, the
         // station PC included, is never asked: `installRoute()` is null there (install-prompt.js says why).
@@ -1033,39 +946,34 @@ const INSTALL_HOW = {
     ios:    'Tap your browser’s Share button, then Add to Home Screen — on iOS 26 or later, Share is under •••. '
           + 'Opened the roster from an email or a chat? Open it in Safari first. The home screen app keeps its own '
           + 'storage, so you sign in there once.',
-    mirror: 'Add it from the app’s main address, myb-roster.web.app.',
 };
 
 /** The Pay Calculator half of the archived how-to, for a member the Pay page prices — and nobody else. */
 const INSTALL_PAY = /** @type {Record<string, string>} */ ({
     ios:    'Pay Calculator figures saved in the browser do not move across by themselves — copy any first with '
           + 'Move Your Pay Data on the Pay page.',
-    mirror: 'If you have saved Pay Calculator figures, move them first with Move Your Pay Data on the Pay page.',
 });
 
 /**
  * Show the install notice's lines for one route and hide the rest. Every line it owns is set, shown
  * or hidden, so nothing depends on the markup's starting state. `pay` — the Pay page prices this
  * member — gates every line about Pay Calculator figures; left out, they show, as before it existed.
- * @param {{ how: 'prompt'|'ios'|'menu', mirror: boolean, pay?: boolean }} route
+ * @param {{ how: 'prompt'|'ios'|'menu', pay?: boolean }} route
  */
-function _showInstallRoute({ how, mirror, pay = true }) {
+function _showInstallRoute({ how, pay = true }) {
     /** @type {Record<string, boolean>} */
     const shown = {
         installNoticePayLead: pay,
-        installNoticeMirror:  mirror,
-        installNoticeIos:     !mirror && how === 'ios',
-        installNoticeSafari:  !mirror && how === 'ios',     // an email or chat app has no Add to Home Screen
-        installNoticeMenu:    !mirror && how === 'menu',
-        installNoticePay:     pay && mirror,
+        installNoticeIos:     how === 'ios',
+        installNoticeSafari:  how === 'ios',     // an email or chat app has no Add to Home Screen
+        installNoticeMenu:    how === 'menu',
         // The Home Screen app's storage is its own — Android's is not. The sign-in half is everybody's; only the
         // pay figures' half is gated (review of v26.67: gating the whole line took "you sign in there once" too).
-        installNoticeIosStore: !mirror && how === 'ios',
-        installNoticePayIos:  pay && !mirror && how === 'ios',
-        installNoticeHave:    !mirror && how === 'menu',     // Chromium offers only where it is not installed; the iPhone's line says it itself
-        installNoticeActions: mirror || how === 'prompt',
-        installNoticeInstall: !mirror && how === 'prompt',   // never an Install button on the mirror, whatever `how` says
-        installNoticeGo:      mirror,
+        installNoticeIosStore: how === 'ios',
+        installNoticePayIos:  pay && how === 'ios',
+        installNoticeHave:    how === 'menu',     // Chromium offers only where it is not installed; the iPhone's line says it itself
+        installNoticeActions: how === 'prompt',
+        installNoticeInstall: how === 'prompt',
     };
     for (const [id, on] of Object.entries(shown)) {
         const el = document.getElementById(id);

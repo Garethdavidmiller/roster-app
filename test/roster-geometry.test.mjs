@@ -397,7 +397,7 @@ describe('matchGeometryRow — one row, or none', () => {
     });
 
     test('a full first name matches on surname + initial, only when unique', () => {
-        assert.equal(matchGeometryRow('G. Miller', rows('Gareth Miller', 'S. Silva')).name, 'Gareth Miller');
+        assert.equal(matchGeometryRow('G. Miller', rows('Gareth Miller', 'S. Siexample')).name, 'Gareth Miller');
         assert.equal(matchGeometryRow('G. Miller', rows('Gareth Miller', 'Grace Miller')), null, 'two G. Millers → no signal');
         assert.equal(matchGeometryRow('G. Miller', rows('Tom Miller')), null, 'wrong initial');
     });
@@ -408,8 +408,8 @@ describe('matchGeometryRow — one row, or none', () => {
 
     // ── THE TIE THAT IS BROKEN, AND THE THREE THAT ARE NOT (v24.03) ────────────────────────────
     //
-    // Found on a real Dispatch sheet: an EMPTY `S Faure` placeholder row sits above the real
-    // `S. Faure` row. The two tokenise identically, so the rule above refused both and that member
+    // Found on a real Dispatch sheet: an EMPTY `S Faexample` placeholder row sits above the real
+    // `S. Faexample` row. The two tokenise identically, so the rule above refused both and that member
     // got NO geometry signal on any Dispatch import — the witness quietly skipping one person every
     // week. Measured before and after on the three real rosters: Dispatch goes 12 to 13 matched,
     // CEA (25) and Supervisors (9) unchanged, so this narrows exactly the tie it is meant to.
@@ -419,25 +419,25 @@ describe('matchGeometryRow — one row, or none', () => {
     const row = (name, occupancy) => ({ name, occupancy });
 
     test('a tie is broken when exactly ONE of the tied rows says anything', () => {
-        const got = matchGeometryRow('S. Faure',
-            [row('Vacancy', EMPTY), row('S Faure', EMPTY), row('S. Faure', WORKED)]);
-        assert.equal(got && got.name, 'S. Faure', 'the empty placeholder must not blind the real row');
+        const got = matchGeometryRow('S. Faexample',
+            [row('Vacancy', EMPTY), row('S Faexample', EMPTY), row('S. Faexample', WORKED)]);
+        assert.equal(got && got.name, 'S. Faexample', 'the empty placeholder must not blind the real row');
     });
 
     test('and it is NOT broken when both tied rows carry content — that sheet really is ambiguous', () => {
-        assert.equal(matchGeometryRow('S. Faure', [row('S Faure', WORKED), row('S. Faure', WORKED)]), null);
+        assert.equal(matchGeometryRow('S. Faexample', [row('S Faexample', WORKED), row('S. Faexample', WORKED)]), null);
     });
 
     test('nor when neither does — an empty row states nothing to prefer', () => {
-        assert.equal(matchGeometryRow('S. Faure', [row('S Faure', EMPTY), row('S. Faure', EMPTY)]), null);
+        assert.equal(matchGeometryRow('S. Faexample', [row('S Faexample', EMPTY), row('S. Faexample', EMPTY)]), null);
     });
 
     test('it can never PROMOTE a non-match: a lone wrong name stays unmatched however full it is', () => {
-        assert.equal(matchGeometryRow('S. Faure', [row('T. Nowak', WORKED)]), null);
+        assert.equal(matchGeometryRow('S. Faexample', [row('T. Nowak', WORKED)]), null);
     });
 
     test('an unmatched member is null, never the nearest row', () => {
-        assert.equal(matchGeometryRow('S. Silva', rows('G. Miller', 'M. Robson')), null);
+        assert.equal(matchGeometryRow('S. Siexample', rows('G. Miller', 'M. Roexample')), null);
         assert.equal(matchGeometryRow('', rows('G. Miller')), null);
     });
 });
@@ -518,16 +518,16 @@ describe('applyGeometryWitness — refused, not weighed', () => {
     });
 
     test('an unmatched name is NO signal, counted so the admin can see the witness did not cover them', () => {
-        const e = honest(); e.memberName = 'S. Silva'; e.shifts[DATES[0]] = '06:00-14:00';
+        const e = honest(); e.memberName = 'S. Siexample'; e.shifts[DATES[0]] = '06:00-14:00';
         const s = applyGeometryWitness([e], geo(MILLER), DATES);
         assert.deepEqual(s.refused, []);
-        assert.deepEqual(s.unmatched, ['S. Silva']);
+        assert.deepEqual(s.unmatched, ['S. Siexample']);
         assert.equal(s.status, 'unavailable', 'nobody matched → the witness did not run for this read');
         assert.equal(e.shifts[DATES[0]], '06:00-14:00', 'untouched');
     });
 
     test('partial coverage is reported as partial, never as complete', () => {
-        const a = honest(); const b = honest(); b.memberName = 'S. Silva';
+        const a = honest(); const b = honest(); b.memberName = 'S. Siexample';
         const s = applyGeometryWitness([a, b], geo(MILLER), DATES);
         assert.equal(s.status, 'partial'); assert.equal(s.checked, 1); assert.equal(s.total, 2);
     });
@@ -544,7 +544,7 @@ describe('applyGeometryWitness — refused, not weighed', () => {
     // Two same-named rows that BOTH say something is the case the real sheet actually produces:
     // measured on the CEA roster, both `Vacant` rows carry duties (XXXXXXX and .XXXXXX). That stays
     // refused. The v24.03 tie-break narrows only the OTHER shape — one row empty, one occupied —
-    // which is the real `S Faure` / `S. Faure` placeholder pair on the Dispatch sheet. The two are
+    // which is the real `S Faexample` / `S. Faexample` placeholder pair on the Dispatch sheet. The two are
     // asserted together here because it is the contrast that makes either meaningful.
     test('a member matched to two rows that BOTH carry content gets no signal (real: Vacant ×2)', () => {
         const e = { memberName: 'Vacant', shifts: Object.fromEntries(DATES.map(d => [d, '06:00-14:00'])) };
@@ -570,10 +570,10 @@ describe('applyGeometryWitness — refused, not weighed', () => {
 
     test('rows from several pages are one table', () => {
         const g = geo(MILLER);
-        g.rows.push(...assignRunsToGrid(pageFrom([['S. Silva', '', 'RD', 'RD', 'RD', 'RD', 'RD', 'RD']])));
-        const a = honest(); const b = honest(); b.memberName = 'S. Silva'; b.shifts[DATES[0]] = 'AL';
+        g.rows.push(...assignRunsToGrid(pageFrom([['S. Siexample', '', 'RD', 'RD', 'RD', 'RD', 'RD', 'RD']])));
+        const a = honest(); const b = honest(); b.memberName = 'S. Siexample'; b.shifts[DATES[0]] = 'AL';
         const s = applyGeometryWitness([a, b], g, DATES);
-        assert.deepEqual(s.refused, [{ memberName: 'S. Silva', dates: [DATES[0]] }]);
+        assert.deepEqual(s.refused, [{ memberName: 'S. Siexample', dates: [DATES[0]] }]);
         assert.equal(s.status, 'complete');
     });
 });
@@ -707,18 +707,28 @@ describe('geometryCoverage — counted over the rows that reach the review', () 
     });
 
     test('a REAL member the witness could not match still shows as partial', () => {
-        // The other direction: recounting must not launder a genuine gap. C. Reen reaches the
+        // The other direction: recounting must not launder a genuine gap. C. Reexample reaches the
         // review and was never checked, so the admin must still be told.
-        const c = geometryCoverage(stats({ checked: 1, total: 2, unmatched: ['C. Reen'] }),
-            ['G. Miller', 'C. Reen']);
+        const c = geometryCoverage(stats({ checked: 1, total: 2, unmatched: ['C. Reexample'] }),
+            ['G. Miller', 'C. Reexample']);
         assert.deepEqual(c, { status: 'partial', checked: 1, total: 2 });
     });
 
     test('a witness that never ran is unavailable, NOT complete', () => {
         // THE TRAP. `unmatched` is empty on every early return — no grid, no pdfjs, a wait timeout —
         // so filtering by it would find nothing unmatched and report a check that never happened.
-        for (const why of ['no grid', 'pdfjs absent', 'wait-timeout']) {
-            const c = geometryCoverage(stats({ ran: false }), ['G. Miller', 'C. Reen']);
+        // Each early return's REAL stats, from `applyGeometryWitness` itself.
+        const entries = () => [{ memberName: 'G. Miller', shifts: {} }, { memberName: 'C. Reexample', shifts: {} }];
+        for (const [why, geometry] of /** @type {[string, any][]} */ ([
+            ['no grid', null],
+            ['pdfjs absent', { available: false, reason: 'pdfjs-unavailable', rows: [] }],
+            ['wait-timeout', { available: false, reason: 'wait-timeout', rows: [], pagesRead: 0, pagesRejected: 0 }],
+            ['no rows', { available: true, rows: [], pagesRead: 1, pagesRejected: 0 }],
+        ])) {
+            const witnessed = applyGeometryWitness(entries(), geometry, DATES);
+            assert.equal(witnessed.ran, false, `${why}: premise — the witness did not run`);
+            assert.deepEqual(witnessed.unmatched, [], `${why}: premise — and so nothing is unmatched`);
+            const c = geometryCoverage(witnessed, ['G. Miller', 'C. Reexample']);
             assert.equal(c.status, 'unavailable', why);
             assert.equal(c.checked, 0, why);
             assert.equal(c.total, 2, `${why}: the denominator still names what was NOT checked`);
@@ -727,7 +737,7 @@ describe('geometryCoverage — counted over the rows that reach the review', () 
 
     test('the witness ran and matched nobody is unavailable too', () => {
         // Distinct from the case above in cause and identical in consequence: there is no signal.
-        const c = geometryCoverage(stats({ unmatched: ['G. Miller', 'C. Reen'] }), ['G. Miller', 'C. Reen']);
+        const c = geometryCoverage(stats({ unmatched: ['G. Miller', 'C. Reexample'] }), ['G. Miller', 'C. Reexample']);
         assert.equal(c.status, 'unavailable');
     });
 
@@ -825,7 +835,7 @@ describe('extractRosterGeometry — the real pdfjs, a hand-built roster', { skip
         assert.equal(g.available, true);
         assert.equal(g.pagesRead, 1);
         assert.equal(g.pagesRejected, 0, 'an empty page is skipped, not rejected');
-        assert.deepEqual(g.rows.map(r => r.name), ['G. Miller', 'S. Silva', 'Vacant']);
+        assert.deepEqual(g.rows.map(r => r.name), ['G. Miller', 'S. Siexample', 'Vacant']);
         const miller = g.rows[0];
         assert.deepEqual(miller.occupancy, [false, true, true, true, true, true, true]);
         assert.equal(miller.cells[2], '06:20-14:20');
@@ -896,14 +906,14 @@ describe('extractRosterGeometry — the real pdfjs, a hand-built roster', { skip
             const mixed = await extractRosterGeometry(buildPdf([
                 rosterPage(ROSTER), rosterPage([MONDAY_FIRST_HEADER, ['Q. Example', '06:00-14:00', '', '', '', '', '', '']]), rosterPage(CONTINUATION),
             ]));
-            assert.deepEqual(mixed.rows.map(r => r.name), ['G. Miller', 'S. Silva', 'Vacant']);
+            assert.deepEqual(mixed.rows.map(r => r.name), ['G. Miller', 'S. Siexample', 'Vacant']);
         } finally { console.warn = w; }
     });
 
     test('a page printing no day header is still read Sunday first when no page of the file runs in another order', async () => {
         // The measured order, and the witness's evidence for two years: a continuation page is not refused for want of a header.
         const after = await extractRosterGeometry(buildPdf([rosterPage(ROSTER), rosterPage(CONTINUATION)]));
-        assert.deepEqual(after.rows.map(r => r.name), ['G. Miller', 'S. Silva', 'Vacant', 'A. Person'], 'the page order is kept');
+        assert.deepEqual(after.rows.map(r => r.name), ['G. Miller', 'S. Siexample', 'Vacant', 'A. Person'], 'the page order is kept');
         const alone = await extractRosterGeometry(buildPdf([rosterPage(CONTINUATION)]));
         assert.deepEqual([alone.available, alone.dayHeaders, alone.rows.length], [true, 0, 1]);
     });
@@ -922,7 +932,7 @@ describe('extractRosterGeometry — the real pdfjs, a hand-built roster', { skip
         const spill = ['BT /F1 9 Tf 23 400 Td (06:00) Tj ET', 'BT /F1 9 Tf 23 380 Td (14:00) Tj ET'];
         const g = await extractRosterGeometry(buildPdf([page, spill]));
         assert.deepEqual(g.weekEndings, [{ printed: '05/09/2026', iso: '2026-09-05' }]);
-        assert.deepEqual(g.rows.map(r => r.name), ['G. Miller', 'S. Silva', 'Vacant'], 'the heading is no row, and the spill adds none');
+        assert.deepEqual(g.rows.map(r => r.name), ['G. Miller', 'S. Siexample', 'Vacant'], 'the heading is no row, and the spill adds none');
         assert.deepEqual([g.pagesRead, g.pagesRejected], [1, 1], 'the spill page has no grid, and is rejected by content');
         // …and a heading on a page the grid read REJECTS is still read: the heading is not grid furniture.
         const cover = ['BT /F1 9 Tf 300 600 Td (Week Ending: 12/09/2026) Tj ET'];
@@ -937,7 +947,7 @@ describe('extractRosterGeometry — the real pdfjs, a hand-built roster', { skip
             page.push(`q 0.5 w ${curve} Q`);
             const g = await extractRosterGeometry(buildPdf([page]));
             assert.equal(g.available, true, `${curve}: ${g.reason}`);
-            assert.deepEqual(g.rows.map(r => r.name), ['G. Miller', 'S. Silva', 'Vacant']);
+            assert.deepEqual(g.rows.map(r => r.name), ['G. Miller', 'S. Siexample', 'Vacant']);
         }
     });
 
@@ -1021,7 +1031,7 @@ describe('extractRosterGeometry — the real pdfjs, a hand-built roster', { skip
         const page = ['q 0 0 842 595 re W n', ...rosterPage(ROSTER), '160 610 85 30 re f', 'Q'];
         const g = await extractRosterGeometry(buildPdf([page]));
         assert.equal(g.available, true, g.reason);
-        assert.deepEqual(g.rows.map(r => r.name), ['G. Miller', 'S. Silva', 'Vacant']);
+        assert.deepEqual(g.rows.map(r => r.name), ['G. Miller', 'S. Siexample', 'Vacant']);
     });
 
     test('pdfjs writes the close that `s`, `b` and `b*` paint into the path itself, and for no other paint (v25.94)', async () => {

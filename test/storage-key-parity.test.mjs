@@ -46,7 +46,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+// Tests live in test/ but address files from the repository root, whatever the working directory.
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const KEYS_FILE = 'storage-keys.js';
 
 /** The app's own prefix. A key without it is not one of ours. */
@@ -59,9 +63,11 @@ const NAMESPACED = 'myb_pc_';
  *  exceptions — a read-only legacy fallback is a real shape and refusing it would only move the
  *  key back to a bare literal, which is worse. */
 const SINGLE_CONSUMER_OK = {
-    // Empty since the v24.28 review: the one entry, SELECTED_MEMBER_LEGACY (`adminLastMember`), was
-    // a one-release read fallback kept from v16.81 — some eighty releases past its own "safe to
-    // delete" note. The worst a device still holding only the old key sees is the default member.
+    // One module writes these, and the BROWSER SPECS read and seed them (e2e/notice-flags.js, links-selector.spec.js
+    // and others): a page module cannot be imported outside a page, so before 18 Dec 2026 each spec spelt them by
+    // hand, and a renamed key would have left them seeding a key nothing reads (storage-keys.js says so).
+    SELECTOR_CHOICE: 'the Links Selector\'s kept week — read by its specs',
+    SELECTOR_WELCOME_SEEN: 'the Links Selector\'s first-visit flag — seeded by every browser seeder',
 };
 
 /** Comments are documentation, not use. Both forms, and the `//` case guards the `://` in a URL. */
@@ -69,32 +75,23 @@ function stripComments(src) {
     return src.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:])\/\/[^\n]*/g, '$1 ');
 }
 
-/**
- * A CLASSIC script restating a module's key, because it cannot import one: `<script src>` without `type="module"` has
- * no `import`, and it must run before the first paint, which no module can. Each entry names the test that holds its
- * spelling to the module's constant — a restatement nobody checks would be exactly the drift this file catches.
- * @type {Record<string, { key: string, heldBy: string }>}
- */
-const CLASSIC_RESTATES = {
-    // Empty since 2.0 of SATIN_ONLY_PLAN.md (13 Dec 2026): satin-early.js read the Satin switch's key, and the switch is
-    // gone, so it reads no storage at all.
-};
+/** Every root-level source module but the declarations, as absolute paths. */
 function sourceModules() {
-    return readdirSync('.')
+    return readdirSync(ROOT)
         .filter(f => f.endsWith('.js') && !f.endsWith('.test.js') && f !== KEYS_FILE)
-        .sort();
+        .sort()
+        .map(f => join(ROOT, f));
 }
 
-/** key → the modules whose CODE contains it. */
-function literalsByKey(files = sourceModules()) {
+/** key → the modules (by name) whose CODE contains it. @param {string[]} files */
+function literalsByKey(files) {
     const found = new Map();
     for (const file of files) {
         const code = stripComments(readFileSync(file, 'utf8'));
         for (const [key] of code.matchAll(KEY_PATTERN)) {
             if (key.startsWith(NAMESPACED)) continue;
-            if (CLASSIC_RESTATES[file]?.key === key) continue;
             if (!found.has(key)) found.set(key, new Set());
-            found.get(key).add(file);
+            found.get(key).add(basename(file));
         }
     }
     return found;
@@ -102,14 +99,30 @@ function literalsByKey(files = sourceModules()) {
 
 /** The declarations, as `{ constant, key }`. */
 function declaredKeys() {
-    const src = readFileSync(KEYS_FILE, 'utf8');
+    const src = readFileSync(join(ROOT, KEYS_FILE), 'utf8');
     return [...src.matchAll(/export const (\w+)\s*=\s*'([^']+)'/g)]
         .map(m => ({ constant: m[1], key: m[2] }));
 }
 
+/**
+ * Contract 2's reader: each place a DECLARED key is spelled out in code.
+ * @param {string[]} files @param {{ constant: string, key: string }[]} declared
+ */
+function bareLiterals(files, declared) {
+    const offenders = [];
+    for (const { constant, key } of declared) {
+        for (const file of files) {
+            if (stripComments(readFileSync(file, 'utf8')).includes(key)) {
+                offenders.push(`  ${basename(file)} spells out '${key}' — import ${constant} from ./storage-keys.js`);
+            }
+        }
+    }
+    return offenders;
+}
+
 test('a storage key used by two or more modules is declared in storage-keys.js', () => {
     const declared = new Set(declaredKeys().map(d => d.key));
-    const shared = [...literalsByKey()]
+    const shared = [...literalsByKey(sourceModules())]
         .filter(([key, files]) => files.size > 1 && !declared.has(key))
         .map(([key, files]) => `  ${key} — ${[...files].sort().join(', ')}`);
 
@@ -120,15 +133,7 @@ test('a storage key used by two or more modules is declared in storage-keys.js',
 });
 
 test('a key storage-keys.js declares is written out longhand nowhere else', () => {
-    const offenders = [];
-    const files = sourceModules();
-    for (const { constant, key } of declaredKeys()) {
-        for (const file of files) {
-            if (stripComments(readFileSync(file, 'utf8')).includes(key)) {
-                offenders.push(`  ${file} spells out '${key}' — import ${constant} from ./storage-keys.js`);
-            }
-        }
-    }
+    const offenders = bareLiterals(sourceModules(), declaredKeys());
     assert.deepEqual(offenders, [],
         'a declared key is ALSO a bare literal, which is the half-migration:\n' + offenders.join('\n'));
 });
@@ -140,7 +145,7 @@ test('every key in storage-keys.js is genuinely cross-file', () => {
         if (constant in SINGLE_CONSUMER_OK) continue;
         const users = files.filter(f => new RegExp(`\\b${constant}\\b`).test(readFileSync(f, 'utf8')));
         if (users.length < 2) {
-            stranded.push(`  ${constant} — read by ${users.length === 0 ? 'nothing' : users[0]}`);
+            stranded.push(`  ${constant} — read by ${users.length === 0 ? 'nothing' : basename(users[0])}`);
         }
     }
     assert.deepEqual(stranded, [],
@@ -164,7 +169,6 @@ test('every key in storage-keys.js is genuinely cross-file', () => {
 test('the guard catches the two defects that motivated it — guard the guard', async (t) => {
     const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
     const { tmpdir } = await import('node:os');
-    const { join } = await import('node:path');
 
     const dir = mkdtempSync(join(tmpdir(), 'storage-key-parity-'));
     // Removed however the test ends: every run used to leave one of these behind (test audit, 7 Nov 2026).
@@ -185,9 +189,9 @@ test('the guard catches the two defects that motivated it — guard the guard', 
     // satisfied here (the key IS declared), which is why contract 2 exists.
     const half = [write('d.js', `import { NOTIF_PROMPT_DONE } from './storage-keys.js';`),
                   write('e.js', `lsSet('myb_notif_prompt_done', '1');`)];
-    const stillBare = half.filter(f => stripComments(readFileSync(f, 'utf8')).includes('myb_notif_prompt_done'));
-    assert.deepEqual(stillBare.map(f => f.endsWith('e.js')), [true],
-        'a declared key left as a bare literal in one module is no longer seen — contract 2 has no teeth');
+    const stillBare = bareLiterals(half, [{ constant: 'NOTIF_PROMPT_DONE', key: 'myb_notif_prompt_done' }]);
+    assert.equal(stillBare.length, 1, 'a declared key left as a bare literal in one module is no longer seen — contract 2 has no teeth');
+    assert.match(stillBare[0], /^ {2}e\.js /, 'contract 2 named the wrong module');
 
     // And the exclusions do exclude: a comment naming a key, and the paycalc namespace.
     const excluded = [write('f.js', `// myb_team_view is read at boot\nconst k = \`\${pcPrefix()}myb_pc_rate\`;`)];

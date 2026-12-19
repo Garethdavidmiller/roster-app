@@ -9,7 +9,7 @@
 import { sessionReady } from './session.js';
 import { withClaimRetry, getUsageStats, getSignInStats } from './firebase-client.js';
 import { escapeHtml } from './html-utils.js';
-import { PRIVACY_FOOTER, PAGE_META, OPEN_META, metaFor, reportHeading, staffPageIds, withEveryStaffPage, cardLoadError, monthToggle, monthLabel } from './operations-reports.js';
+import { PRIVACY_FOOTER, PAGE_META, OPEN_META, metaFor, reportHeading, popularityRows, cardLoadError, monthToggle, monthLabel } from './operations-reports.js';
 
 // ============================================
 // USAGE CARD
@@ -31,9 +31,8 @@ async function initUsageCard() {
         // ── WHY THIS IS NOT CALLED "ACCOUNTS ACTIVE" ─────────────────────────────────────────────
         // Above a block headed "Accounts that have signed in", that label read as the same measure at a
         // different precision. It is neither. The unit is a MEMBER ON A DEVICE (a phone and a laptop are
-        // two), and for a calendar-only visitor the identity is the member SELECTED on that device, which on
-        // a shared phone need not be the person holding it. "Accounts" is this app's word for a provisioned
-        // Firebase identity, which is precisely what this is not counting.
+        // two). "Accounts" is this app's word for a provisioned Firebase identity, which is precisely what
+        // this is not counting.
         //
         // ── THE UNIT IS IN THE HEADING, AND THE LABELS ARE TIME WINDOWS ─────────────────────────────
         // Both boxes name only their window, under a heading that names the unit once — a unit on one box and
@@ -64,10 +63,6 @@ async function initUsageCard() {
         // independently — a second network call to a Cloud Function must never delay or break the card that
         // already has its data.
         _appendSignInSection(content);
-
-        // Which ADDRESS is each account on — the migration picture while the app is served
-        // from both myb-roster.web.app and the GitHub Pages mirror.
-        _appendOriginSection(content, stats.origins ?? null);
 
         // Page popularity — This month / Last month toggle (trend; stable early in a month).
         /** @type {'this'|'last'} */ let popActive = 'this';
@@ -100,7 +95,7 @@ async function initUsageCard() {
                 // of the fill's inline width (`[style*="width:0%"]` broke on any change to how that is written).
                 row.dataset.count = String(count);
                 row.innerHTML =
-                    // The label WRAPS rather than ellipsising (`.usage-bar-label` in operations.css says
+                    // The label WRAPS rather than ellipsising (`.usage-bar-label` in operations-reports.css says
                     // why): "Weekly Retail Circular" must NOT be shortened — a canonical staff-facing term
                     // (CLAUDE.md wording conventions) — and there is no `title` to recover a cut name, so it
                     // has to fit on the row.
@@ -113,14 +108,8 @@ async function initUsageCard() {
         };
 
         const renderPop = () => {
-            const all   = popActive === 'this' ? stats.pageCounts : stats.prevPageCounts;
-            const month = popActive === 'this' ? stats.month : stats.prevMonth;
-            // Split the shared counts map: page views vs document/guide opens.
-            // THIS month lists every page open to staff, at 0 where nobody has opened it yet (owner, 28 Nov 2026); last
-            // month is left as it was counted — a page that opened since had no month to be quiet in.
-            const viewed = all.filter(c => !metaFor(OPEN_META, c.page));
-            const counts = popActive === 'this' ? withEveryStaffPage(viewed, staffPageIds()) : viewed;
-            const opens  = all.filter(c => metaFor(OPEN_META, c.page));
+            // Page views and document/guide opens, every staff page listed this month (`popularityRows`).
+            const { month, counts, opens } = popularityRows(stats, popActive);
             // Emoji + label on every section heading, one pattern, so the sections read as a sequence rather
             // than a pile. NOT \u{1F4CA} — that is the Usage card's OWN header icon, and a section should not
             // wear its parent's identity. \u{1F440} says what the number is: what gets looked at.
@@ -185,161 +174,6 @@ function _stat(num, label) {
     return box;
 }
 
-/** Short labels for the addresses the app is served from, each with the text that says what it
- *  actually IS. `other` is deliberately vague — it is localhost and anything not yet named, and
- *  naming it precisely would imply we know what it is. */
-/** @type {Record<string, {emoji: string, label: string, explain: string}>} */
-// Labels kept SHORT so these rows share the 38% label column of every other bar group in the card; widening
-// this section to stop "GitHub Pages mirror" truncating at 390px left the three bar groups out of line, a
-// worse kind of untidy.
-//
-// But a short label needs its meaning somewhere VISIBLE, and a `title` tooltip needs a hover on a card read
-// on a phone. `explain` is rendered as a KEY under the bars (it still feeds the desktop title, but nothing
-// depends on that). Every row gets a line, `elsewhere` included — it is the least self-explanatory label of
-// the four.
-const ORIGIN_META = {
-    web:   { emoji: '\u2705', label: 'web.app', explain: 'myb-roster.web.app' },
-    pages: { emoji: '\u{1F4E6}', label: 'GitHub Pages', explain: 'garethdavidmiller.github.io/roster-app/' },
-    fb:    { emoji: '\u{1F517}', label: 'firebaseapp', explain: 'myb-roster.firebaseapp.com' },
-    other: { emoji: '\u2753', label: 'elsewhere', explain: 'localhost, or an address not recognised' },
-};
-/**
- * An address's entry — the table's OWN entries only: the key is written by any signed-in session, and
- * `constructor` would find the inherited Object function, labelled "undefined".
- *  @param {string} origin
- */
-const originMeta = (origin) => (Object.hasOwn(ORIGIN_META, origin) ? ORIGIN_META[origin] : ORIGIN_META.other);
-
-/**
- * Render the migration picture: unique accounts per address over the last 30 days, and how many of
- * them opened the INSTALLED app rather than a browser tab.
- *
- * Deliberately states what it CANNOT see. The counters record opens, so an install that nobody has
- * opened in 30 days is invisible — and those are exactly the people a migration strands, which makes
- * the caveat load-bearing rather than boilerplate.
- *
- * @param {HTMLElement} content
- * @param {Array<{origin:string,accounts:number,installed:number}>|null} rows  null: the read failed, said as such
- */
-function _appendOriginSection(content, rows) {
-    // Its own wrapper, headed like every section after the first: a rule ABOVE the heading, so one divider
-    // between two sections is drawn once, not twice.
-    const sec = document.createElement('div');
-    sec.className = 'usage-origins';
-    content.appendChild(sec);
-
-    sec.appendChild(reportHeading(3, '\u{1F6A6}', 'Which address staff are on', { rule: true }));
-
-    if (!rows) {
-        // The addresses alone could not be read (analytics-client.js → `getUsageStats`): said, never drawn as
-        // "no opens", which would be a figure the server never gave. The sections above it did load.
-        const failed = document.createElement('p');
-        failed.className = 'usage-empty';
-        failed.textContent = 'Couldn’t load which address staff are on. The rest of this card loaded: '
-            + 'reload the page to try this part again.';
-        sec.appendChild(failed);
-        return;
-    }
-    if (!rows.length) {
-        const empty = document.createElement('p');
-        empty.className = 'usage-empty';
-        // Says it is a STATE, not a fault, and when to look again — never a version number, which is
-        // developer-speak and goes stale.
-        empty.textContent = 'No opens recorded yet. This fills in as staff open the app, and reads '
-            + 'properly once it has a full 30 days.';
-        sec.appendChild(empty);
-        return;
-    }
-
-    const total = rows.reduce((n, r) => n + r.accounts, 0);
-    const bars = document.createElement('div');
-    bars.className = 'usage-bars';
-    rows.forEach(({ origin, accounts, installed }) => {
-        const meta = originMeta(origin);
-        const pct  = total ? Math.round((accounts / total) * 100) : 0;
-        const row  = document.createElement('div');
-        row.className = 'usage-bar-row';
-        const name = document.createElement('span');
-        name.className = 'usage-bar-label';
-        name.textContent = `${meta.emoji} ${meta.label}`;
-        // A STACKED bar, not a longer count column: "22 · 17 installed" widened this group's count column, so
-        // its bars no longer lined up with the ones above and below. Nesting the installed share inside the
-        // accounts share also says the RELATIONSHIP: installed is a subset of these accounts, never a second
-        // population.
-        const track = document.createElement('span');
-        track.className = 'usage-bar-track';
-        const fill = document.createElement('span');
-        fill.className = 'usage-origin-fill';
-        fill.style.width = `${Math.max(pct, accounts ? 2 : 0)}%`;
-        const inner = document.createElement('span');
-        inner.className = 'usage-origin-installed';
-        inner.style.width = `${accounts ? Math.round((installed / accounts) * 100) : 0}%`;
-        fill.appendChild(inner);
-        track.appendChild(fill);
-        const num = document.createElement('span');
-        num.className = 'usage-bar-count';
-        num.textContent = String(accounts);
-        row.append(name, track, num);
-        bars.appendChild(row);
-    });
-    sec.appendChild(bars);
-
-    const legend = document.createElement('p');
-    legend.className = 'usage-origin-legend';
-    // Each swatch and its words are ONE item, as on the App Speed legend: as loose siblings in a flex row,
-    // the eye could pair a swatch with either neighbouring label.
-    legend.innerHTML = '<span class="speed-legend-item"><span class="usage-origin-key usage-origin-key--installed"></span>opened from the installed app</span>'
-        + '<span class="speed-legend-item"><span class="usage-origin-key usage-origin-key--browser"></span>browser tab</span>';
-    sec.appendChild(legend);
-
-    // THE INSTALLED FIGURE AS A NUMBER. The stacked bar shows the share and nothing else,
-    // and "how many have installed it on the old address" is the question this section exists for —
-    // those are the people a retired address strands. One line, in bar order, so the count column
-    // stays as narrow as every other bar group's.
-    const inst = document.createElement('p');
-    inst.className = 'usage-origin-installed-count';
-    inst.append('From the installed app: ');
-    rows.forEach(({ origin, accounts, installed }, i) => {
-        const meta = originMeta(origin);
-        const part = document.createElement('span');
-        part.className = 'speed-nowrap';
-        const where = meta === ORIGIN_META.other ? meta.label : `on ${meta.label}`;
-        part.textContent = `${installed} of ${accounts} ${where}${i < rows.length - 1 ? ',' : ''}`;
-        inst.append(part, i < rows.length - 1 ? ' ' : '');
-    });
-    sec.appendChild(inst);
-
-    // The KEY. Built from the rows actually SHOWN, in bar order, one line each — so it
-    // never names an address nobody is on, and the eye can map each line back onto its bar. A
-    // run-on sentence ("web.app is X, GitHub Pages is Y") is the shape that cannot be mapped back.
-    // One line per row with no check for a repeat: `summariseOrigins` (usage-stats.js) already folds every
-    // address it does not name into the single `other` row, so no two rows share an entry here.
-    const key  = document.createElement('ul');
-    key.className = 'usage-origin-addr';
-    rows.forEach(({ origin }) => {
-        const meta = originMeta(origin);
-        const li = document.createElement('li');
-        const name = document.createElement('b');
-        name.textContent = meta.label;
-        li.append(name, ` \u2014 ${meta.explain}`);
-        key.appendChild(li);
-    });
-    sec.appendChild(key);
-
-    const note = document.createElement('p');
-    note.className = 'usage-note';
-    // Not "unique accounts": this figure is the one most likely to be acted on — the evidence for retiring an
-    // old address — and a count that reads as exact invites retiring one while staff are still on it.
-    // Deduplication is a localStorage flag per identity per origin, so one person on two devices counts
-    // twice, clearing browser data allows another count, a shared device counts each member picked, and
-    // somebody using both addresses appears in both bars — which is what half-migrated looks like. The EXACT
-    // unique count is a different measure, in its own section above (`_appendSignInSection`, drawn first),
-    // from Firebase Auth.
-    note.textContent = 'Member-devices over the last 30 days — a direction, not a headcount. '
-        + 'One person can count on more than one device or address.';
-    sec.appendChild(note);
-}
-
 /**
  * Append the EXACT unique-account sign-in figures to the Usage card.
  *
@@ -360,7 +194,7 @@ function _appendSignInSection(content) {
     const wrap = document.createElement('div');
     wrap.className = 'usage-signin';
     // A PLACEHOLDER, NOT A HOLE. Appearing only when the Cloud Function answered (a second or more on a cold
-    // start), the section arrived ABOVE two sections the admin may already be reading and pushed them down.
+    // start), the section arrived ABOVE a section the admin may already be reading and pushed it down.
     // It holds its place from the start: the heading and three boxes with a dash, and the figures land in
     // them. A failure still removes the whole section, which is rare and is the jump this cannot avoid.
     wrap.setAttribute('aria-busy', 'true');

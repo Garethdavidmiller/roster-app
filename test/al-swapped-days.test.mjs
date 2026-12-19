@@ -6,21 +6,37 @@
 // the "require an answer" half is a save-path property and lives in the e2e.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { swapDecisionDates, restDayLeaveDates, replacedTypeForSwap, replacedTypeOnWrite, rangeWriteDates, absenceHiddenDates } from '../al-swapped-days.js';
-import { teamMembers, getBaseShift, getPatternShift, CONFIG } from '../roster-data.js';
-import { parseISODate, formatISO } from '../date-format.js';
+import { getBaseShift, getPatternShift, CONFIG } from '../roster-data.js';
+import { parseISODate, isSunday } from '../date-format.js';
 import { isRestShift } from '../override-utils.js';
 import { projectAlBooking } from '../admin-al-projection.js';
 
-const MEMBER = teamMembers.find(m => m.name === 'C. Francisco-Charles');
+// INVENTED people on real patterns, with every date FOUND from the pattern — a leaver, a line change or a
+// corrected start date on the real roster cannot fail a case here for a reason unrelated to the rule.
+/** @type {any} */ const MEMBER = { name: 'S. Example', role: 'CEA', rosterType: 'main', currentWeek: 1 };
 
-// The dates are asserted to BE what the test needs before they are used, so a roster edit that
-// moves her line fails loudly here instead of quietly emptying every case below.
-const REST    = ['2026-04-04', '2026-04-27', '2026-07-23'];
-const WORKING = ['2026-02-24', '2026-04-28', '2026-05-01'];
+const DAY = 86_400_000;
+/** @param {string} d @param {number} n */
+const plus = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
+/** `count` dates from `from` (not Sundays, not 25/26 December) whose base shift is rest (`rest`) or worked.
+ * @param {any} m @param {string} from @param {boolean} rest @param {number} count @returns {string[]} */
+function find(m, from, rest, count) {
+    const out = [];
+    for (let d = from, i = 0; out.length < count && i < 400; d = plus(d, 1), i++) {
+        if (!isSunday(d) && !/-12-2[56]$/.test(d) && isRestShift(getBaseShift(m, parseISODate(d))) === rest) out.push(d);
+    }
+    return out;
+}
+const REST    = find(MEMBER, '2026-02-02', true, 3);
+const WORKING = find(MEMBER, '2026-02-02', false, 3);
+const SUNDAYS = ['2026-04-05', '2026-04-26'];
 
-test('the premise: the fixture dates really are rest and working days on her line', () => {
-    assert.ok(MEMBER, 'C. Francisco-Charles must be on the roster');
+test('the premise: the fixture dates really are rest and working days on the line', () => {
+    assert.equal(REST.length, 3, 'three rest days on the line');
+    assert.equal(WORKING.length, 3, 'three working days on the line');
+    for (const d of SUNDAYS) assert.ok(isSunday(d), `${d} must be a Sunday`);
     for (const d of REST) {
         assert.ok(isRestShift(getBaseShift(MEMBER, parseISODate(d))), `${d} must be a REST day`);
     }
@@ -41,37 +57,36 @@ test('no rest days in the booking → no question at all (the owner\'s rule 1)',
 });
 
 test('a Sunday is never asked about — it cannot hold annual leave', () => {
-    // 2026-04-05 and 2026-04-26 are Sundays.
-    const out = swapDecisionDates({ dates: ['2026-04-05', '2026-04-26'], memberObj: MEMBER, ovByDate: null });
+    const out = swapDecisionDates({ dates: SUNDAYS, memberObj: MEMBER, ovByDate: null });
     assert.deepEqual(out, []);
 });
 
 test('a day already recorded as swapped is NOT asked again', () => {
-    const ov = new Map([['2026-04-04', { type: 'annual_leave', replacedType: 'shift' }]]);
+    const ov = new Map([[REST[0], { type: 'annual_leave', replacedType: 'shift' }]]);
     const out = swapDecisionDates({ dates: REST, memberObj: MEMBER, ovByDate: ov });
-    assert.ok(!out.includes('2026-04-04'), 'a settled day must not re-open the question');
-    assert.deepEqual(out, ['2026-04-27', '2026-07-23']);
+    assert.ok(!out.includes(REST[0]), 'a settled day must not re-open the question');
+    assert.deepEqual(out, [REST[1], REST[2]]);
 });
 
 test('an absence already carrying a swap is NOT asked again (review A2)', () => {
     // swap → absence → leave: the absence doc holds `replacedType: 'shift'`, which the AL written
     // over it inherits. Asking again offered a "free" answer the write could not honour.
-    const ov = new Map([['2026-04-04', { type: 'sick', value: 'SICK', replacedType: 'shift' }]]);
-    assert.deepEqual(swapDecisionDates({ dates: ['2026-04-04'], memberObj: MEMBER, ovByDate: ov }), []);
-    const plain = new Map([['2026-04-04', { type: 'sick', value: 'SICK' }]]);
-    assert.deepEqual(swapDecisionDates({ dates: ['2026-04-04'], memberObj: MEMBER, ovByDate: plain }),
-        ['2026-04-04'], 'an absence with no chain says nothing about the contract, so the question stands');
+    const ov = new Map([[REST[0], { type: 'sick', value: 'SICK', replacedType: 'shift' }]]);
+    assert.deepEqual(swapDecisionDates({ dates: [REST[0]], memberObj: MEMBER, ovByDate: ov }), []);
+    const plain = new Map([[REST[0], { type: 'sick', value: 'SICK' }]]);
+    assert.deepEqual(swapDecisionDates({ dates: [REST[0]], memberObj: MEMBER, ovByDate: plain }),
+        [REST[0]], 'an absence with no chain says nothing about the contract, so the question stands');
 });
 
 test('an RDW day is never asked about — declining overtime is not leave', () => {
     // The dangerous one: asking here invites an admin to charge somebody for giving back overtime.
-    const ov = new Map([['2026-04-27', { type: 'rdw', value: '09:00-17:00' }]]);
-    assert.deepEqual(swapDecisionDates({ dates: ['2026-04-27'], memberObj: MEMBER, ovByDate: ov }), []);
+    const ov = new Map([[REST[1], { type: 'rdw', value: '09:00-17:00' }]]);
+    assert.deepEqual(swapDecisionDates({ dates: [REST[1]], memberObj: MEMBER, ovByDate: ov }), []);
 });
 
 test('a day already carrying a shift override is not asked about — it already counts', () => {
-    const ov = new Map([['2026-04-04', { type: 'shift', value: '06:20-13:35' }]]);
-    assert.deepEqual(swapDecisionDates({ dates: ['2026-04-04'], memberObj: MEMBER, ovByDate: ov }), []);
+    const ov = new Map([[REST[0], { type: 'shift', value: '06:20-13:35' }]]);
+    assert.deepEqual(swapDecisionDates({ dates: [REST[0]], memberObj: MEMBER, ovByDate: ov }), []);
 });
 
 test('no member, or no dates, asks nothing rather than throwing', () => {
@@ -81,8 +96,8 @@ test('no member, or no dates, asks nothing rather than throwing', () => {
 });
 
 test('duplicates collapse and the order is ascending', () => {
-    const out = swapDecisionDates({ dates: ['2026-07-23', '2026-04-04', '2026-04-04'], memberObj: MEMBER, ovByDate: null });
-    assert.deepEqual(out, ['2026-04-04', '2026-07-23']);
+    const out = swapDecisionDates({ dates: [REST[2], REST[0], REST[0]], memberObj: MEMBER, ovByDate: null });
+    assert.deepEqual(out, [REST[0], REST[2]]);
 });
 
 test('a declared swap writes `shift` when there is nothing to carry forward', () => {
@@ -128,19 +143,24 @@ test('a declared swap over a rest-day Other day or Spare turn is recorded as `sh
 
 test('every value it can write is one the Firestore rules accept', () => {
     // The rules validate `replacedType` against a fixed vocabulary; a value outside it is refused at
-    // write time, which would surface as a permission error on somebody's leave booking.
-    const ALLOWED = new Set(['spare_shift', 'shift', 'rdw', 'annual_leave', 'correction', 'sick', 'other', 'allocated', 'overtime', 'swap']);
+    // write time, which would surface as a permission error on somebody's leave booking. Read from the
+    // rules themselves, so a narrowed rule fails here rather than on a booking.
+    const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+    const vocab = /replacedType in \[([^\]]+)\]/.exec(rules.slice(rules.indexOf('match /overrides/')));
+    assert.ok(vocab, 'the replacedType vocabulary was not found in the overrides rules');
+    const ALLOWED = new Set([...vocab[1].matchAll(/'([a-z_]+)'/g)].map(m => m[1]));
+    assert.ok(ALLOWED.has('shift'), 'premise: the vocabulary was read');
     for (const existing of [null, { type: 'shift' }, { type: 'spare_shift' }, { type: 'other' }, { type: 'rdw' }, { type: 'sick' }, { type: 'correction' }, { type: 'annual_leave', replacedType: 'shift' }]) {
         assert.ok(ALLOWED.has(replacedTypeForSwap(existing, 'annual_leave')),
             `replacedTypeForSwap(${JSON.stringify(existing)}) produced a value the rules would refuse`);
     }
 });
 
-test('a range writes an ASKED rest day only when answered swapped — even one holding an absence (review A2)', () => {
+test('a range never writes leave on an ASKED rest day — even one holding an absence (review A2)', () => {
+    // The range card skips rest days and declares no swap (owner, 30 Nov 2026).
     const sick = new Map([[REST[0], { type: 'sick', value: 'SICK' }]]);
     const args = { type: 'annual_leave', dates: [WORKING[0], REST[0], REST[1]], memberObj: MEMBER, ovByDate: sick };
-    assert.deepEqual(rangeWriteDates(args), [WORKING[0]], '"free" (unanswered-as-swapped) writes nothing on the rest days');
-    assert.deepEqual(rangeWriteDates({ ...args, swappedDates: [REST[0]] }), [WORKING[0], REST[0]]);
+    assert.deepEqual(rangeWriteDates(args), [WORKING[0]], 'nothing is written on the rest days');
     assert.deepEqual(rangeWriteDates({ ...args, type: 'sick' }), [WORKING[0], REST[0]],
         'absence is never asked: a rest day already holding one is rewritten as before');
     assert.deepEqual(rangeWriteDates({ ...args, memberObj: null }), []);
@@ -160,15 +180,22 @@ test('Christmas Day and Boxing Day are never asked about from 2026 — the answe
 // about days they had not yet joined for, and "swapped" wrote leave the Calendar never shows and the
 // allowance counted. Such a day is never asked about and never written, and the booking's projection
 // skips it too, so the preview counts what the save writes.
-const JOINER = teamMembers.find(m => m.name === 'K. Jedlinski');
+// An invented joiner, starting 3 Jun 2026 on a week of the main line WORKED on every day before it (so it is the
+// start date, not the pattern, that reads them as rest); the working days after it are FOUND.
 const PRE  = ['2026-05-30', '2026-06-01', '2026-06-02'];
-const POST = ['2026-06-03', '2026-06-04', '2026-06-05'];
+/** @type {any} */ let JOINER = null;
+for (let w = 1; w <= CONFIG.MAIN_ROSTER_WEEKS && !JOINER; w++) {
+    const line = { ...MEMBER, name: 'J. Joiner', currentWeek: w };       // the week with no start date: the pattern alone
+    if (PRE.every(d => /^\d\d:\d\d-/.test(getBaseShift(line, parseISODate(d))))) JOINER = { ...line, startDate: new Date(2026, 5, 3) };
+}
+const POST = find(JOINER, '2026-06-03', false, 3);
 /** A shift recorded before the start date — what a roster import could leave there. */
 const PRE_SHIFT = new Map([[PRE[2], { type: 'shift', value: '06:00-14:00' }]]);
 
 test('premise: the joiner starts on 3 Jun 2026, and the roster reads every day before it as rest', () => {
-    assert.ok(JOINER?.startDate, 'K. Jedlinski must be on the roster with a start date');
-    assert.equal(formatISO(JOINER.startDate), POST[0]);
+    assert.ok(JOINER, 'a week of the main line is worked on every day before the start');
+    assert.equal(POST.length, 3, 'three working days from the start date');
+    for (const d of PRE) assert.ok(!isSunday(d) && d < '2026-06-03', `${d} must be a weekday before the start`);
     for (const d of PRE) assert.ok(isRestShift(getBaseShift(JOINER, parseISODate(d))), `${d} must read as rest`);
     for (const d of POST) assert.ok(!isRestShift(getBaseShift(JOINER, parseISODate(d))), `${d} must be a working day`);
 });
@@ -177,8 +204,8 @@ test('a day before the start date is never asked about', () => {
     assert.deepEqual(swapDecisionDates({ dates: [...PRE, ...POST], memberObj: JOINER, ovByDate: null }), []);
 });
 
-test('a day before the start date is never written — not on a "swapped" answer, nor over a shift recorded there', () => {
-    const args = { type: 'annual_leave', dates: [...PRE, ...POST], memberObj: JOINER, ovByDate: PRE_SHIFT, swappedDates: PRE };
+test('a day before the start date is never written — not even over a shift recorded there', () => {
+    const args = { type: 'annual_leave', dates: [...PRE, ...POST], memberObj: JOINER, ovByDate: PRE_SHIFT };
     assert.deepEqual(rangeWriteDates(args), POST);
     assert.deepEqual(rangeWriteDates({ ...args, type: 'sick' }), POST, 'an absence range writes nothing there either');
 });
@@ -186,7 +213,7 @@ test('a day before the start date is never written — not on a "swapped" answer
 test('the booking projection writes and counts exactly what the range writer writes', () => {
     const dates = [...PRE, ...POST];
     const p = projectAlBooking({ member: JOINER, dates, ovByDate: PRE_SHIFT, swapAnswers: new Map(PRE.map(d => [d, true])) });
-    assert.deepEqual(p.writing, rangeWriteDates({ type: 'annual_leave', dates, memberObj: JOINER, ovByDate: PRE_SHIFT, swappedDates: PRE }));
+    assert.deepEqual(p.writing, rangeWriteDates({ type: 'annual_leave', dates, memberObj: JOINER, ovByDate: PRE_SHIFT }));
     assert.deepEqual(p.consuming, POST, 'the preview and the allowance check count no day before the start');
 });
 

@@ -141,24 +141,20 @@ export function absenceHiddenDates({ dates, memberObj, ovByDate = null }) {
 
 /**
  * Which dates of a RANGE booking are written (`recordRangeOverrides`'s filter). A date this module asks about
- * is written ONLY when declared "swapped" — and the leave card declares none (owner, 30 Nov 2026: the range
- * skips rest days). Every other date is `isWorkingDate`'s (Sundays never; never leave over an absence on a
- * rest day), less for an absence its `absenceHiddenDates`. Never before the start date, for either type.
+ * (`swapDecisionDates`) is NEVER written: the range card skips rest days and declares no swap (owner, 30 Nov
+ * 2026). Every other date is `isWorkingDate`'s (Sundays never; never leave over an absence on a rest day), less
+ * for an absence its `absenceHiddenDates`. Never before the start date, for either type.
  * @param {object} args
  * @param {string} args.type `'annual_leave'` | `'sick'`
  * @param {string[]} args.dates every date in the range
  * @param {import('./roster-data.js').TeamMember|null|undefined} args.memberObj the team-member object; without it nothing is written
  * @param {Map<string, any>} args.ovByDate the member's overrides in play, keyed by date
- * @param {string[]} [args.swappedDates] the dates declared "swapped". NO PRODUCTION CALLER PASSES IT since 30 Nov 2026 (the
- *        range card skips rest days); kept as the writer's contract the tests pin (al-swapped-days.test.mjs), so a
- *        swap declared again is written by the rule it always had. Admin audit, 16 Dec 2026 (D2).
  * @returns {string[]} the dates to write, in the order given
  */
-export function rangeWriteDates({ type, dates, memberObj, ovByDate, swappedDates = [] }) {
+export function rangeWriteDates({ type, dates, memberObj, ovByDate }) {
     if (!memberObj || !Array.isArray(dates)) return [];
-    const swapped = new Set(swappedDates.filter(d => !isSunday(d)));
     const asked = new Set(type === 'annual_leave' ? swapDecisionDates({ dates, memberObj, ovByDate }) : []);
     const hidden = new Set(type === ABSENT.type ? absenceHiddenDates({ dates, memberObj, ovByDate }) : []);
     return dates.filter(d => !isBeforeMemberStart(memberObj, parseISODate(d)) && !hidden.has(d)
-        && (asked.has(d) ? swapped.has(d) : isWorkingDate(memberObj, d, ovByDate) || swapped.has(d)));
+        && !asked.has(d) && isWorkingDate(memberObj, d, ovByDate));
 }

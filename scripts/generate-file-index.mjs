@@ -29,24 +29,22 @@
  *
  * ── RUNNING IT ──────────────────────────────────────────────────────────────────────────────────
  *
- *   npm run generate:file-index     writes the index if anything changed, and names each row
+ *   npm run generate:copies     (`generate:file-index` is the same command) writes the index if anything changed
  *
  * Run it in the SAME COMMIT as a module added, removed or renamed, or any change to a module's exports.
- * `doc-parity.test.mjs` requires every module to have its own row and a current export line, and
- * githooks/pre-commit names this command when either is missing. Importing this module writes nothing;
- * only running it as a script does.
+ * generated-copies.test.mjs (CI) and githooks/pre-commit (the commit, as staged) fail an index that is not
+ * what this would write — so a module with no row, a row for one that has gone, or a stale export line.
+ * Importing this module writes nothing.
  */
-import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { modulePaths, renderExports } from './module-exports.mjs';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const INDEX = 'docs/FILE_INDEX.md';
 
 /** Root files that are deliberately not routed — the same set doc-parity.test.mjs exempts. */
-export const NOT_ROUTED = new Set(['eslint.config.js', 'generate-sri.mjs', 'purify.es.mjs']);
+export const NOT_ROUTED = new Set(['eslint.config.js', 'purify.es.mjs']);
 
 /** Is this a root module the index must row? (Tests and runner configs are routed elsewhere.) @param {string} f */
 export const isRootModule = (f) => /\.m?js$/.test(f) && !NOT_ROUTED.has(f) && !f.includes('.test.') && !f.startsWith('playwright.');
@@ -195,16 +193,20 @@ export function planIndex(index, { rootModules, functionsModules, read, exists }
 }
 
 /**
- * The files git tracks in one folder, or every file there when git cannot say (a tree with no `.git`):
+ * The files git tracks in one folder, or every file there when git cannot say (a tree with no `.git` — the hook's
+ * copy of the commit, which holds the staged files and nothing else):
  * a scratch module nobody committed must not be given a row. @param {string} root @param {string} dir
  */
 function filesIn(root, dir) {
-    try {
-        const out = execFileSync('git', ['ls-files', '--', dir ? `${dir}/` : '.'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-        return out.split('\n').filter(Boolean).map(p => (dir ? p.slice(dir.length + 1) : p)).filter(p => !p.includes('/'));
-    } catch {
-        return existsSync(join(root, dir)) ? readdirSync(join(root, dir)) : [];
+    // Only where `root` is itself a checkout: the pre-commit hook builds the commit in a scratch folder, and git run
+    // there would answer for whatever repository encloses it — or for none.
+    if (existsSync(join(root, '.git'))) {
+        try {
+            const out = execFileSync('git', ['ls-files', '--', dir ? `${dir}/` : '.'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+            return out.split('\n').filter(Boolean).map(p => (dir ? p.slice(dir.length + 1) : p)).filter(p => !p.includes('/'));
+        } catch { /* git cannot say: every file there */ }
     }
+    return existsSync(join(root, dir)) ? readdirSync(join(root, dir)) : [];
 }
 
 /** The repository as it is on disk. @param {string} root */
@@ -227,17 +229,4 @@ export function planFileIndex(index, disk) {
     const rows = planIndex(index, disk);
     const text = renderExports(rows.text, modulePaths(disk), disk.read);
     return { ...rows, text, exportsChanged: text !== rows.text };
-}
-
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-    const current = readFileSync(join(ROOT, INDEX), 'utf8');
-    const { text, added, removed, exportsChanged } = planFileIndex(current, diskOf(ROOT));
-    if (text === current) {
-        console.log(`${INDEX} already has a row for every module, none for a module that has gone, and every export line current.`);
-    } else {
-        writeFileSync(join(ROOT, INDEX), text);
-        for (const a of added) console.log(`  + ${a}  (from its header — improve the words by hand if they need it)`);
-        for (const r of removed) console.log(`  − ${r}  (no longer on disk)`);
-        if (exportsChanged) console.log('  export lines regenerated from the code');
-    }
 }

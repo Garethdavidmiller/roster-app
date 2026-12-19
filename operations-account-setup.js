@@ -35,6 +35,12 @@ function setupFailureLine(status, body) {
     return `Couldn’t set up the accounts: the server answered ${status}. Try again in a few minutes.`;
 }
 
+/** No Firebase user on this device, even after the restore: the sign-in is the cause, never the connection. */
+const SIGN_IN_UNCONFIRMED = 'Your admin sign-in could not be confirmed on this device. Sign out, sign back in, then try again.';
+/** What `loadGaps` throws when there is nobody to ask as — the endpoint is not called (an audit, 18 Dec 2026: it was
+ *  "Not signed in" from account-calls.js, shown as "check your connection"). */
+const NO_ADMIN_HERE = new Error('No Firebase user on this device');
+
 /**
  * Why the AUDIT could not answer, in words that name the cause (an audit, 16 Dec 2026). Every failure said "check your
  * connection", a 403 from a lost admin claim and a 500 included, where the connection was not the cause. A refusal
@@ -43,6 +49,7 @@ function setupFailureLine(status, body) {
  * @param {{ message?: string }|null|undefined} err  what `getAccountSetupGaps` (account-calls.js) threw @returns {string}
  */
 function gapsFailureLine(err) {
+    if (err === NO_ADMIN_HERE) return 'Couldn’t check the accounts — your admin sign-in could not be confirmed on this device. Sign out, sign back in, then try again.';
     const refused = serverRefusal(err);
     if (refused) return `Couldn’t check the accounts: ${isMarkup(refused.reason) ? `the server answered ${refused.status}` : refused.reason.trim().replace(/[.\s]+$/, '')}.`;
     const answered = /^Server responded (5\d\d): ([\s\S]*)$/.exec(String(err?.message ?? ''));
@@ -187,7 +194,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
             // moment while Firebase restores it from IndexedDB, and the first load would report "couldn't
             // check" on a healthy device — the same restore race, and shared helper, as the Set up accounts
             // button.
-            if (!auth.currentUser) await restoreFirstAuthUser();
+            if (!auth.currentUser && !(await restoreFirstAuthUser())) throw NO_ADMIN_HERE;
             gaps = await getAccountSetupGaps();
         } catch (err) {
             if (mine !== asked) return;               // a later check is on its way: it has the last word
@@ -286,7 +293,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                 const authErr = getFirebaseAuthError();
                 const code = authErr ? ` (Firebase error: ${authErr})` : '';
                 console.warn(`[authSetup] Firebase Auth session not found${code}`);
-                throw new Error('Your admin sign-in could not be confirmed on this device. Sign out, sign back in, then try again.');
+                throw new Error(SIGN_IN_UNCONFIRMED);
             }
             // forceRefresh:true fetches a fresh token from Firebase so any recent
             // claim changes are included. The token is short-lived and signed by Firebase.
@@ -344,7 +351,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                     if (/** @type {{ answered?: boolean }} */ (err)?.answered) throw err;
                     const lead = isFetchTimeout(err) ? RUN_UNKNOWN.timeout
                         : err instanceof SyntaxError ? RUN_UNKNOWN.unread : RUN_UNKNOWN.dropped;
-                    throw new Error(`${lead} ${RUN_UNKNOWN.next}`, { cause: err });
+                    throw Object.assign(new Error(`${lead} ${RUN_UNKNOWN.next}`, { cause: err }), { unknown: true });
                 }
             };
 
@@ -437,8 +444,11 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                             } catch (e) {
                                 // Re-enable so a transient/expired-token failure (the dry-run may be
                                 // confirmed >1h later) is retryable — never strand the button on
-                                // "Disabling…".
-                                resultEl.insertAdjacentHTML('beforeend', `<p class="auth-result-error">❌ ${escapeHtml(sentenceOf(e))} Tap Confirm to try again.</p>`);
+                                // "Disabling…". Pressing it again is offered only when nothing ran: after a run
+                                // nobody knows the end of, the line's own next step is to look first, and a
+                                // second instruction to press at once contradicted it (an audit, 18 Dec 2026).
+                                const again = /** @type {{ unknown?: boolean }} */ (e)?.unknown ? '' : ' Press Confirm to try again.';
+                                resultEl.insertAdjacentHTML('beforeend', `<p class="auth-result-error">❌ ${escapeHtml(sentenceOf(e))}${again}</p>`);
                                 confirmBtn.disabled = false;
                                 confirmBtn.textContent = confirmLabel;
                             }

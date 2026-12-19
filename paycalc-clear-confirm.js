@@ -7,14 +7,14 @@
  * page disarms it — a change of payslip and a hidden tab, both the coordinator's (`reset`).
  *
  * Its state is the one `_clearState` object, so the arm, the countdown and the two timers reset together.
- * Admin's two-tap controls are their own code (`TWO_TAP_MIN_MS`); what they share with this one is the
- * minimum gap and the clock it is read on.
+ * Admin's two-tap controls are their own code (two-tap.js); what they share with this one is the minimum
+ * gap, `TWO_TAP_MIN_MS` — imported, so there is one number — and the clock it is read on.
  *
  * ── THE RULES ─────────────────────────────────────────────────────────────────────────────────
  *
  * 1. The first tap ARMS: "Select again to confirm (3)", counting down a second at a time, and disarming
  *    itself after three seconds (e2e/paycalc-entries.spec.js holds the words and the timing).
- * 2. A confirming tap sooner than `CLEAR_CONFIRM_MIN_MS` after arming is the SAME gesture — a double-tap,
+ * 2. A confirming tap sooner than `TWO_TAP_MIN_MS` after arming is the SAME gesture — a double-tap,
  *    which iOS teaches by swallowing a first tap with the keypad up — never a prompt read and answered. It is
  *    ignored, and the button stays armed for a real answer.
  * 3. The gap is measured on `performance.now()`, not `Date.now()`, as Admin's: it is monotonic, so a clock
@@ -26,8 +26,8 @@
  *    runs, so nothing it does can find the button still armed.
  */
 
-/** A confirming tap sooner than this after arming is the same gesture (rule 2). */
-export const CLEAR_CONFIRM_MIN_MS = 500;
+import { TWO_TAP_MIN_MS } from './two-tap.js';
+
 /** How long the button stays armed, counted down a second at a time on its label. */
 const ARMED_SECONDS = 3;
 const IDLE_LABEL = 'Clear all entries';
@@ -67,7 +67,7 @@ export function createClearConfirm(btn, onConfirm) {
 
   btn?.addEventListener('click', () => {
     if (!pending) { arm(); return; }
-    if (performance.now() - armedAt < CLEAR_CONFIRM_MIN_MS) return;   // still the arming tap's gesture
+    if (performance.now() - armedAt < TWO_TAP_MIN_MS) return;   // still the arming tap's gesture
     reset();
     onConfirm();
   });

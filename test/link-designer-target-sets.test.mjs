@@ -116,11 +116,11 @@ describe('canOverwriteTargetSet — whose Save button is this', () => {
 
     test('the creator may; a colleague may not — the whole ask, in one rule', () => {
         assert.equal(canOverwriteTargetSet(set, 'G. Miller'), true);
-        assert.equal(canOverwriteTargetSet(set, 'S. Silva'), false);
+        assert.equal(canOverwriteTargetSet(set, 'S. Siexample'), false);
     });
 
     test('the admin may — same override the design bin already grants', () => {
-        assert.equal(canOverwriteTargetSet(set, 'S. Silva', true), true);
+        assert.equal(canOverwriteTargetSet(set, 'S. Siexample', true), true);
     });
 
     test('no identity means NO — never a default-open answer on an ownership question', () => {
@@ -133,10 +133,10 @@ describe('canOverwriteTargetSet — whose Save button is this', () => {
 describe('targetSetPayload — what a save actually writes', () => {
     test('fresh copies, trimmed name, and the ownership pair as given', () => {
         const table = { name: '  Set B  ', slots: GOOD.slots, spareLines: 4 };
-        const p = targetSetPayload(table, 'G. Miller', 'S. Silva', 'TS');
+        const p = targetSetPayload(table, 'G. Miller', 'S. Siexample', 'TS');
         assert.equal(p.name, 'Set B');
         assert.equal(p.createdBy, 'G. Miller');
-        assert.equal(p.updatedBy, 'S. Silva');
+        assert.equal(p.updatedBy, 'S. Siexample');
         assert.equal(p.updatedAt, 'TS');
         assert.notEqual(p.slots, GOOD.slots);
         assert.notEqual(p.slots[0], GOOD.slots[0]);
@@ -171,10 +171,10 @@ test('sortTargetSets — name order, stable, without mutating the input', () => 
 // it. Both halves are therefore asserted separately AND together, and the negative cases matter as
 // much as the positive: what the sentence must NOT say is the part that shipped wrong.
 describe('describeSetState — whose it is', () => {
-    const SET = { name: 'Set A', createdBy: 'S. Silva' };
+    const SET = { name: 'Set A', createdBy: 'S. Siexample' };
 
     test('the creator owns it, and is told so', () => {
-        const r = describeSetState(SET, { userName: 'S. Silva' });
+        const r = describeSetState(SET, { userName: 'S. Siexample' });
         assert.equal(r.owned, true);
         assert.equal(r.canWrite, true);
         assert.equal(r.canDelete, true);
@@ -186,7 +186,7 @@ describe('describeSetState — whose it is', () => {
         const r = describeSetState(SET, { userName: 'G. Miller', isAdmin: true });
         assert.equal(r.owned, false, 'permission is not ownership');
         assert.equal(r.canWrite, true, 'but the admin can still overwrite');
-        assert.match(r.text, /saved by S\. Silva/);
+        assert.match(r.text, /saved by S\. Siexample/);
         assert.match(r.text, /as the admin/);
         assert.doesNotMatch(r.text, /yours to change/, 'the shipped bug: claiming a colleague\'s set');
         assert.doesNotMatch(r.text, /Only they or the admin can change/,
@@ -194,7 +194,7 @@ describe('describeSetState — whose it is', () => {
     });
 
     test('another designer can neither write nor delete it', () => {
-        const r = describeSetState(SET, { userName: 'M. Robson' });
+        const r = describeSetState(SET, { userName: 'M. Roexample' });
         assert.equal(r.owned, false);
         assert.equal(r.canWrite, false);
         assert.equal(r.canDelete, false);
@@ -237,8 +237,8 @@ describe('describeSetState — where the table is', () => {
     });
 
     test('changed, but not yours: only the branch is offered', () => {
-        const t = describeSetState({ name: 'Set A', createdBy: 'S. Silva' },
-            { userName: 'M. Robson', isLoaded: true, changed: true }).text;
+        const t = describeSetState({ name: 'Set A', createdBy: 'S. Siexample' },
+            { userName: 'M. Roexample', isLoaded: true, changed: true }).text;
         assert.match(t, /Save as new/);
         assert.doesNotMatch(t, /Save changes updates/, 'do not offer a write that will be refused');
         assert.match(t, /theirs untouched/);

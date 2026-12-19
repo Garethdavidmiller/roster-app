@@ -36,7 +36,7 @@ import { rangeSundayCorrections, yearShiftWords, sundayShiftWords, bookingTally 
 import { holdFeedback, fadeFeedback } from './feedback-line.js';
 import { clearedDaysLine, withClearedDays } from './admin-own-write.js';
 import { setStatus } from './status-text.js';
-import { unconfirmedWriteLine, saveFailureMessage, signedOutLine } from './claim-retry.js';
+import { unconfirmedWriteLine, saveFailureMessage, signedOutLine, SIGNED_OUT_CODE } from './claim-retry.js';
 /** A failed read's way back: the Saved Changes card's own ↻ Try again (admin-override-store.js), never a reload, which
  *  re-runs sign-in and every card and throws away what is staged in the week grid. */
 const RETRY_LINE = 'Couldn’t load this member’s saved changes — open Saved Changes and select ↻ Try again.';
@@ -53,6 +53,33 @@ function unreadLine(member, { preview = false } = {}) {
         : loadFailedFor(member) ? RETRY_LINE
             : preview ? "Loading this member’s saved changes…"
             : "Still loading this member’s saved changes — try again in a moment.";
+}
+
+/**
+ * What a range booking's failed save says, by what went wrong. Each sends the reader somewhere different.
+ * @param {unknown} err
+ * @returns {string}
+ */
+function rangeFailureLine(err) {
+    const e = /** @type {{ partialCommit?: boolean, code?: string, message?: string }} */ (err ?? {});
+    // Signed out while a chunk waited (claim-retry.js): held for that account, and earlier chunks may have landed —
+    // the same check either way, said of THIS BOOKING, or of the rest of it once a part landed. Or refused because an
+    // earlier write on this page is unconfirmed, said as it is whether a part landed or not.
+    const unsure = unconfirmedWriteLine(err, 'this booking', 'Saved Changes');
+    if (unsure) return '⚠ ' + (e.partialCommit && e.code === SIGNED_OUT_CODE ? signedOutLine('the rest of this booking', 'Saved Changes') : unsure);
+    // A long range failed mid-way after earlier chunks committed. recordRangeOverrides has already resynced the Saved
+    // Changes list from Firestore, so the admin can see exactly what did land before retrying. A later part REFUSED
+    // because a colleague had changed one of its days is said as that, not as the connection.
+    if (e.partialCommit) return e.code === DELETE_REFUSED
+        ? '⚠ Someone else has changed a day in this range, so it stopped part-way — some days are saved. The saved changes list has been refreshed; check it before trying again.'
+        : '⚠ The connection dropped part-way — some days may already be saved. The saved changes list has been refreshed; check it before trying again.';
+    // The initial saved-changes read never succeeded, so recordRangeOverrides refused to write against an empty cache
+    // (it would duplicate records or erase a worked Sunday).
+    if (e.message === 'cache/load-failed') return `⚠ ${RETRY_LINE}`;
+    if (e.message === 'auth/session-expired') return "⚠ You’ve been signed out — please sign in again.";
+    // Everything else is the week grid's own wording (whole-app check): a refused write (`permission-denied`) is a
+    // sign-in problem, not the connection.
+    return '⚠ ' + saveFailureMessage(err);
 }
 
 /**
@@ -437,30 +464,8 @@ export function createRangeBookingSection(cfg) {
             if (stillHere) cfg.showInChangeAShift?.(member, dates[0]);
         } catch (err) {
             console.error(`[Admin] ${cfg.logLabel} save failed:`, err);
-            const e = /** @type {{ partialCommit?: boolean, code?: string, message?: string, cleared?: any[] }} */ (err ?? {});
             // Whatever is said, a change staged on a day that DID land was cleared, and is named (admin-own-write.js).
-            _say('error', withClearedDays(unconfirmedWriteLine(err, 'this booking', 'Saved Changes')
-                // Signed out while a chunk waited (claim-retry.js): held for that account, and
-                // earlier chunks may have landed — the same check either way. Or refused
-                // because an earlier write on this page is unconfirmed.
-                ? '⚠ ' + (e.partialCommit ? signedOutLine('the rest of this booking', 'Saved Changes') : saveFailureMessage(err))
-                : e.partialCommit
-                // A long range failed mid-way after earlier chunks committed. recordRangeOverrides
-                // has already resynced the Saved-changes list from Firestore, so the admin can see
-                // exactly what did land before retrying. A later part REFUSED because a
-                // colleague had changed one of its days is said as that, not as the connection.
-                ? (e.code === DELETE_REFUSED
-                    ? '⚠ Someone else has changed a day in this range, so it stopped part-way — some days are saved. The saved changes list has been refreshed; check it before trying again.'
-                    : '⚠ The connection dropped part-way — some days may already be saved. The saved changes list has been refreshed; check it before trying again.')
-                : e.message === 'cache/load-failed'
-                    // The initial saved-changes read never succeeded, so recordRangeOverrides refused to
-                    // write against an empty cache (would duplicate overrides / erase a worked Sunday).
-                    ? `⚠ ${RETRY_LINE}`
-                    : e.message === 'auth/session-expired'
-                        ? "⚠ You’ve been signed out — please sign in again."
-                        // Everything else is the week grid's own wording (whole-app check): a refused
-                        // write (`permission-denied`) is a sign-in problem, not the connection.
-                        : '⚠ ' + saveFailureMessage(err), e.cleared ?? []));
+            _say('error', withClearedDays(rangeFailureLine(err), /** @type {{ cleared?: any[] }} */ (err ?? {}).cleared ?? []));
         } finally {
             // Restore the button LABEL only — updatePreview() governs the disabled state, correct for BOTH
             // outcomes (success → range cleared → empty → disabled; error/no-op → range kept → enabled).

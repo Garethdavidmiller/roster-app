@@ -3,8 +3,9 @@
  * — the January pointer, the Year to Date and premium notices, and a joiner's premium.
  *
  * Split by feature out of paycalc.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows these tests sign
- * in as, which are chosen by shape and never written down (payroll-anonymity.test.mjs).
+ * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows chosen by shape.
+ * Some tests still sign in as a long-standing roster row by name; payroll-anonymity.test.mjs keeps any
+ * payroll figure from being written beside one.
  */
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession } from './helpers.js';
@@ -477,7 +478,7 @@ test('paycalc: the premium notice never opens over a card a link opened, and is 
 // FITS THE SMALLEST PHONES (polish, owner 16 Nov 2026). A notice card stops at 80% of the screen
 // (`.notice-lb-content`, shared.css) and scrolls inside itself past that. As first written — three
 // paragraphs and a 31-character button — this one did, on a 360x740 Android phone and on an iPhone SE
-// (375x667, a 533px cap), and "Not now" sat under the card's fade; the button also broke onto a second
+// (375x667, a 533px cap), and its "Not now" (since removed, 9 Dec 2026) sat under the card's fade; the button also broke onto a second
 // line at 360, leaving its arrow alone. Two paragraphs and a short label fit both at 503px, like the
 // notices beside it. Measured on the layout, not the picture: a card part-way through its opening
 // animation is scaled, which a screenshot shows and scrollHeight does not.
@@ -495,7 +496,7 @@ for (const [w, h] of [[360, 740], [375, 667]]) {
             const lines = new Set([...range.getClientRects()].map(r => Math.round(r.top))).size;
             return { need: card.scrollHeight, has: card.clientHeight, lines };
         });
-        expect(fit.need, `the card needs ${fit.need}px and has ${fit.has}px: it would scroll, and "Not now" with it`)
+        expect(fit.need, `the card needs ${fit.need}px and has ${fit.has}px: it would scroll, and its button with it`)
             .toBeLessThanOrEqual(fit.has + 1);
         expect(fit.lines, 'the button keeps to one line').toBe(1);
     });

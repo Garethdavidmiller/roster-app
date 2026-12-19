@@ -5,9 +5,10 @@
     <meta charset="UTF-8">
     <!-- CSP mirrors the firebase.json header so the GitHub Pages mirror (which cannot serve HTTP headers) gets the same policy, and the CSP travels with the HTML through the SW cache. GENERATED: edit the header in firebase.json and run npm run generate:copies, never this line. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/mammoth@1.13.1/; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://firebasestorage.googleapis.com https://europe-west2-myb-roster.cloudfunctions.net https://garethdavidmiller.github.io; img-src 'self' data: https://firebasestorage.googleapis.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
-    <!-- A computer at the GitHub Pages mirror stops here and is told the app has moved (mirror-gate.js); first after the
-         CSP, so it runs before any stylesheet or module. (No satin-early.js since the Calendar's move to Satin only,
-         docs/SATIN_ONLY_PLAN.md 2.11: the page and its splash are drawn in Satin by their own markup and rules.) -->
+    <!-- Every device at the GitHub Pages mirror, closed since 18 Dec 2026, is sent to moved.html (mirror-gate.js);
+         first after the CSP, so it leaves before any stylesheet or module loads. (No satin-early.js since the Calendar's
+         move to Satin only, docs/SATIN_ONLY_PLAN.md 2.11: the page and its splash are drawn in Satin by their own markup
+         and rules.) -->
     <script src="./mirror-gate.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="only light">
@@ -138,7 +139,6 @@
     <link rel="modulepreload" href="./last-error.js">
     <link rel="modulepreload" href="./leave-year.js">
     <link rel="modulepreload" href="./ls.js">
-    <link rel="modulepreload" href="./mirror-move-words.js">
     <link rel="modulepreload" href="./nav-bell.js">
     <link rel="modulepreload" href="./nav-destinations.js">
     <link rel="modulepreload" href="./nav-drawer-lightboxes.js">
@@ -153,6 +153,7 @@
     <link rel="modulepreload" href="./notif.js">
     <link rel="modulepreload" href="./other-day.js">
     <link rel="modulepreload" href="./overflow-hint.js">
+    <link rel="modulepreload" href="./overlay-fade.js">
     <link rel="modulepreload" href="./overlay-focus.js">
     <link rel="modulepreload" href="./overlay-history.js">
     <link rel="modulepreload" href="./overlay-panel-scroll.js">
@@ -298,17 +299,14 @@
                      about seven days of use without a visit. Android shares one storage, so the iPhone
                      lines below say the rest, on that route only. -->
                 <p class="notice-body">The roster works better from your home screen: one tap opens it full screen<span id="installNoticePayLead">, and the pay figures you save in the home screen app are far less likely to be cleared</span>.</p>
-                <p class="notice-body" id="installNoticeMirror" hidden>Add it from the app’s main address, <strong class="nav-path">myb-roster.web.app</strong>: open it with the button below, sign in, and it will show you how.</p>
                 <p class="notice-body" id="installNoticeIos" hidden>Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong> — on iOS&nbsp;26 or later, Share is under <strong>•••</strong>. Already there? Open it from your home screen: notifications work only there.</p>
                 <p class="notice-body" id="installNoticeSafari" hidden>From an email or a chat? Open it in <strong>Safari</strong> first: those apps cannot add it.</p>
                 <p class="notice-body" id="installNoticeMenu" hidden>Open your browser’s menu and look for <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
-                <p class="notice-body" id="installNoticePay" hidden>Your saved Pay Calculator figures stay at this address. If you have any, move them first with 💾&nbsp;<strong>Move Your Pay Data</strong> on the Pay page.</p>
                 <p class="notice-body" id="installNoticeIosStore" hidden>The home screen app keeps its own storage: you sign in there once<span id="installNoticePayIos" hidden>, and Pay Calculator figures saved in this browser stay behind — copy them first with 💾&nbsp;<strong>Move Your Pay Data</strong> on the Pay page</span>.</p>
                 <p class="notice-body" id="installNoticeHave" hidden>Already on your home screen? Open it from there instead.</p>
             </div>
             <div class="notice-actions" id="installNoticeActions" hidden>
                 <button id="installNoticeInstall" class="notice-cta" type="button" hidden>Install the app</button>
-                <a href="https://myb-roster.web.app/" id="installNoticeGo" class="notice-cta" hidden>Open myb-roster.web.app &rarr;</a>
             </div>
         </div>
     </div>
@@ -375,31 +373,6 @@
             </div>
             <div class="notice-actions">
                 <a href="./trains.html" id="timetableSoonNoticeGo" class="notice-cta">Open the Trains page &rarr;</a>
-            </div>
-        </div>
-    </div>
-
-    <!-- One-time notice, on EVERY Calendar load on 16 and 17 December 2026 (no answer marks it seen — owner): the GitHub Pages copy closes at the end of Thursday
-         17 December (owner, 16 Dec 2026; calendar-notices.js). Offered only on garethdavidmiller.github.io, installed or
-         in a browser; from the 18th that address opens no app at all (mirror-gate.js). The title, when it closes and the
-         day after are the reader's day, written as it opens (mirror-move-words.js → mirrorClosingWords): these are the
-         16th's. The pay paragraph only for a member the Pay page prices. -->
-    <div id="moveNoticeLb" class="lb-overlay" role="dialog" aria-labelledby="moveNoticeTitle" aria-modal="true">
-        <div id="moveNoticeContent" class="lb-content notice-lb-content">
-            <button id="moveNoticeClose" class="lb-close" type="button" aria-label="Close">✕</button>
-            <div class="notice-head">
-                <div class="notice-badge">📣 General</div>
-                <div class="lightbox-app-name" id="moveNoticeTitle">This copy of the app closes tomorrow</div>
-                <div class="notice-date">Posted 16 December 2026</div>
-            </div>
-            <div class="notice-main">
-                <p class="notice-body">You are using an old copy of Marylebone Roster at <strong class="notice-address">garethdavidmiller.github.io</strong>. It closes <strong id="moveNoticeWhen">tomorrow, Thursday 17 December</strong>. From <span id="moveNoticeAfter">Friday</span> it will only show a page saying the app has moved.</p>
-                <p class="notice-body">Why: two copies split everyone’s sign-in, settings and notifications between two addresses. From now on the app lives at one.</p>
-                <p class="notice-body">Move now: open <strong class="notice-address">myb-roster.web.app</strong>, sign in, and add it to your home screen. Turn notifications on there in ☰&nbsp;then ⚙️&nbsp;Settings. Then delete this copy from your home screen, so you don’t get each one twice.</p>
-                <p id="moveNoticePay" class="notice-body" hidden><strong>Your Pay Calculator figures don’t move by themselves.</strong> Before you go, open the Pay page here, choose 💾&nbsp;Move Your Pay&nbsp;Data and save a backup, then restore it at <strong class="notice-address">myb-roster.web.app</strong>.</p>
-            </div>
-            <div class="notice-actions">
-                <a href="https://myb-roster.web.app/" id="moveNoticeGo" class="notice-cta">Open myb-roster.web.app &rarr;</a>
             </div>
         </div>
     </div>

@@ -40,6 +40,7 @@ import { unconfirmedWriteLine, failureAdvice, NO_SERVER_CODES as NO_SERVER } fro
 import { emptyCoverage, withMember, withAll, hasAuthorityFor, coversEveryone, replaceMemberSlice, mergeCappedRead } from './admin-override-coverage.js';
 import { ADMIN_YEARS } from './al-allowance-read.js';
 import { retryButtonHtml } from './admin-period-dates.js';
+import { unreadListHtml } from './admin-saved-changes-render.js';
 import { readAllowances, allowanceState, allowanceHeld, whenAllowanceKnown, onAllowanceSettled, scopeKey } from './al-allowance-state.js';
 
 /** @type {any[]} The cache itself. */
@@ -417,7 +418,7 @@ export function asShown(ids) {
  *
  * THIS DEVICE'S OWN UNSENT SAVES GO FIRST: an offline save shows as saved but the transaction reads the
  * SERVER, so a delete "succeeded" and the queued save put the record back. The transaction waits until none
- * of its records has this account's write on its way (`whenOwnWritesSentFor`, claim-retry.js — per record,
+ * of its records has this account's write on its way (`whenOwnWritesSentFor`, firebase-client.js → own-writes.js — per record,
  * because the SDK's whole-queue wait can be held for good by ANOTHER account's leftover write). Still queued
  * at the bound → `unavailable`: `commitChecked` holds a save behind the queue, and a removal is refused.
  * @param {Iterable<string|{id: string}>} items
@@ -585,11 +586,8 @@ async function _loadOverridesInner(opts) {
     // slow, the code's figures are drawn, said to be unchecked, and never trusted by a save (header); a late
     // answer redraws the banners and re-checks a bar already up.
     const figures = readAllowances(ADMIN_SCOPE, { waitMs: 1500, onLate: () => _onAfterLoad() });
-    // Shimmer skeleton — three placeholder rows shaped like the cards being fetched.
-    // role="status" + visually-hidden text keeps it announced for screen readers.
-    if (tableBody) tableBody.innerHTML =
-        '<div role="status"><span class="visually-hidden">Loading saved changes…</span></div>'
-        + '<div class="skeleton-row" aria-hidden="true"></div>'.repeat(3);
+    // The list's loading skeleton, as Saved Changes draws it for a member not yet read.
+    if (tableBody) tableBody.innerHTML = unreadListHtml(false, false);
     try {
         if (everyone) {
             // Fetch CAP+1 (orderBy date DESC) so "genuinely more than CAP exist" is distinguishable from

@@ -55,5 +55,5 @@ test('every served stylesheet parses as rules: no prose escaped from a comment',
         .filter(p => /[;§]/.test(p) && !/^@(import|charset|namespace)\b/.test(p))
         .map(p => `${f}: "${p.slice(0, 90)}…"`));
     assert.deepEqual(bad, [], 'text outside any comment that a browser reads as a broken rule — usually a `*/` inside a comment '
-        + '(a path like `a/*/b`) that ended it early; reword the comment in its source and join again');
+        + '(a path like `a/*/b`) that ended it early; reword that comment');
 });

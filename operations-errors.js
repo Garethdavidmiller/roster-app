@@ -136,6 +136,10 @@ async function initErrorLog(opts = {}) {
         /** Keep the resolve-all button's count in step as individual resolves prune the
          *  snapshot; disable it when nothing unresolved remains shown. Assigned below. */
         let _syncResolveAllBtn = () => {};
+        /** Each open row's own settling, so a "Resolve all shown" that partly failed draws the rows it DID resolve as
+         *  resolved — left open, their own Resolve would re-stamp them (a new 90-day clock), and the group count and
+         *  the chip would disagree. Filled as the rows are drawn. @type {Array<(ok: Set<string>) => void>} */
+        const settleOpenRows = [];
         if (unresolvedShown.length > 0) {
             const bar = document.createElement('div');
             bar.className = 'error-log-toolbar';
@@ -170,6 +174,8 @@ async function initErrorLog(opts = {}) {
                     // reset their 90-day retention clock and inflate the count.
                     const succeeded = count - failedItems.length;
                     unresolvedShown = failedItems;
+                    const ok = new Set(batch.filter((_, i) => results[i].status === 'fulfilled').map(e => e.id));
+                    for (const settle of settleOpenRows) settle(ok);
                     // Chip in step with the pruned snapshot: this path sets its own "✗ N didn't resolve"
                     // button text and so bypasses `_syncResolveAllBtn`, which would leave the header chip on
                     // the pre-resolve count.
@@ -178,7 +184,7 @@ async function initErrorLog(opts = {}) {
                     allBtn.textContent = unknown ? `${failedItems.length} not confirmed` : `✗ ${failedItems.length} didn’t resolve — try again`;
                     if (unknown) bar.append(writeLine(unknown));
                     errStatus.textContent = `${succeeded} resolved, ${failedItems.length} ${unknown ? 'not confirmed' : 'failed'}`;
-                    return;   // leave the list as-is so the admin can retry just the failures
+                    return;   // leave the failed rows waiting, so the admin can retry just them
                 }
                 content.setAttribute('aria-busy', 'true');
                 await initErrorLog(opts);   // in-place refresh — pulls the next batch, no page reload
@@ -360,11 +366,29 @@ async function initErrorLog(opts = {}) {
             actions.appendChild(copyBtn);
 
             if (!err.resolved) {
-                const label = g.count > 1 ? `✓ Resolve all ${g.count}` : '✓ Resolve';
+                const labelFor = (/** @type {number} */ n) => (n > 1 ? `✓ Resolve all ${n}` : '✓ Resolve');
                 const resolveBtn = document.createElement('button');
                 resolveBtn.type = 'button';
                 resolveBtn.className = 'btn-action btn-secondary error-resolve-btn';
-                resolveBtn.textContent = label;
+                resolveBtn.textContent = labelFor(g.count);
+                let rowResolved = false;
+                /** Draw the row resolved where it stands, and take the group's count down now rather than at the
+                 *  next read. Once only, whichever Resolve landed it. */
+                const markResolved = () => {
+                    if (rowResolved) return;
+                    rowResolved = true;
+                    row.classList.add('error-row--resolved');
+                    tile.textContent = '✓';
+                    openCount = Math.max(0, openCount - 1);
+                    if (openLabel) openLabel.textContent = `Waiting on you · ${openCount}`;
+                };
+                settleOpenRows.push(ok => {
+                    if (rowResolved) return;
+                    g.ids = g.ids.filter(id => !ok.has(id));
+                    if (g.ids.length) { resolveBtn.textContent = labelFor(g.ids.length); return; }
+                    markResolved();
+                    resolveBtn.remove();
+                });
                 resolveBtn.addEventListener('click', async () => {
                     // Read BEFORE the button is disabled: disabling a focused control drops the focus to <body>.
                     const hadFocus = document.activeElement === resolveBtn;
@@ -379,11 +403,7 @@ async function initErrorLog(opts = {}) {
                     _syncResolveAllBtn();
                     const failed = results.filter(r => r.status === 'rejected');
                     if (!failed.length) {
-                        row.classList.add('error-row--resolved');
-                        tile.textContent = '✓';
-                        // The group's count, now, rather than at the next read: the row stays where it is.
-                        openCount = Math.max(0, openCount - 1);
-                        if (openLabel) openLabel.textContent = `Waiting on you · ${openCount}`;
+                        markResolved();
                         // Focus moves on BEFORE the button goes — to the next fault still waiting, else to the
                         // list — so a keyboard user carries on from here rather than from the top of the page.
                         if (hadFocus && focusDropped(resolveBtn)) focusAfterResolve(content, row);
@@ -402,7 +422,7 @@ async function initErrorLog(opts = {}) {
                     resolveBtn.disabled = false;
                     if (hadFocus && focusDropped(resolveBtn)) resolveBtn.focus();
                     resolveBtn.textContent = '✗ Failed — try again';
-                    setTimeout(() => { resolveBtn.textContent = g.ids.length > 1 ? `✓ Resolve all ${g.ids.length}` : '✓ Resolve'; }, 3000);
+                    setTimeout(() => { resolveBtn.textContent = labelFor(g.ids.length); }, 3000);
                 });
                 actions.appendChild(resolveBtn);
             }

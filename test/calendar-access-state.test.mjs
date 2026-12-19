@@ -328,6 +328,18 @@ describe('the write has two homes, and neither the coordinator nor the document 
             'a Calendar that has lost access no longer clears the member\'s stored copy');
     });
 
+    // The viewers' `accessDecided` (calendar audit 1-1, 18 Dec 2026): settled by an ANSWER — the grant or a refusal — and
+    // never by the boot's own end, which is 'none' for no answer too; e2e/calendar-access.spec.js runs it ("no connection:
+    // a cold Circular link…"). This holds the half a browser run cannot name: nothing else settles it.
+    test('the document viewers are told at a grant or a refusal, never at the boot\'s own end', () => {
+        const app = code('calendar-app.js');
+        assert.match(app, /^const accessDecided = Promise\.race\(\[calendarAccessReady, new Promise\(r => \{ _answeredNo = \(\) => r\(undefined\); \}\)\]\);$/m,
+            'the viewers\' answer is no longer the grant or the refusal');
+        assert.match(app, /^\s*onRefused: \(\) => \{ clearSnapshot\(\); _answeredNo\(\); \},$/m, 'a refusal no longer tells the viewers');
+        assert.deepEqual([...app.matchAll(/_answeredNo\(\)/g)].length, 2, 'something else settles the viewers\' answer (only a refusal and a boot that threw may)');
+        assert.doesNotMatch(app, /initCalendarAccess\(\{[\s\S]*?\n\}\)\.then\(/, 'the boot\'s own end settles something again — it is no answer as well as a refusal');
+    });
+
     test('neither gate, nor the state, depends on the sign-in code', () => {
         // The gates back the access layer UP: a way round the sign-in must not open them, and they
         // must load in Node without Firebase's auth. So the state imports nothing, the document gate

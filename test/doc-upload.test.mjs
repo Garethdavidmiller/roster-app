@@ -27,10 +27,20 @@ mock.module('../date-format.js', { namedExports: { ..._realDateFormat,
     formatISO: (/** @type {Date} */ d) => (_realISO ? _realDateFormat.formatISO(d) : '2026-11-10'),
 } });
 
-const { isPdfFile, isDocxFile, initDocUploadCard } = await import('../doc-upload.js');
+/** The engine huddle.js's firebase-client.js calls reach — set by each Huddle-card test (below). @type {any} */
+let _huddleEngine = null;
+mock.module('../firebase-client.js', { namedExports: {
+    uploadHuddle: (/** @type {any[]} */ ...a) => _huddleEngine.client.uploadHuddle(...a),
+    getLatestHuddle: () => _huddleEngine.client.getLatestHuddle(),
+    getHuddleFiledOn: (/** @type {string} */ d) => _huddleEngine.client.getHuddleFiledOn(d),
+} });
+
+const { isPdfFile, isDocxFile, initDocUploadCard, docUploadInFlight } = await import('../doc-upload.js');
+const { initHuddleUpload } = await import('../huddle.js');
 const claim = await import('../claim-retry.js');
 const { buildDocumentClient } = await import('../documents-client.js');
 const { resolveUploadCommit } = await import('../upload-commit.js');
+const { collection, query, where, orderBy, limit, applyQuery } = await import('../test-fixtures/firebase-sdk/firebase-firestore.mjs');
 
 /** File-like stub. */
 const f = (/** @type {string} */ type, /** @type {string} */ name) => ({ type, name });
@@ -82,7 +92,7 @@ function el(id) {
     /** @type {any[]} */ let files = [];
     let value = '';
     return {
-        id, max: '', textContent: '', className: '', disabled: false, /** @type {Record<string,string>} */ dataset: {},
+        id, max: '', textContent: '', className: '', disabled: false,
         get files() { return files; }, set files(v) { files = v; },
         get value() { return value; }, set value(v) { value = v; if (v === '') files = []; },
         classList: { add: (/** @type {string} */ c) => classes.add(c), remove: (/** @type {string} */ c) => classes.delete(c), contains: (/** @type {string} */ c) => classes.has(c) },
@@ -101,8 +111,6 @@ function card(cfg) {
     /** @type {Record<string, any>} */ const byId = { d: els.date, f: els.file, l: els.label, b: els.btn, fb: els.feedback };
     /** @type {any} */ (globalThis).document = {
         getElementById: (/** @type {string} */ id) => byId[id] ?? null,
-        // The exact question Operations' busy check asks (operations-app.js `_opsBusy`).
-        querySelector: (/** @type {string} */ sel) => (sel === '[data-uploading]' && els.btn.dataset.uploading ? els.btn : null),
     };
     initDocUploadCard({
         dateId: 'd', fileId: 'f', fileLabelId: 'l', uploadBtnId: 'b', feedbackId: 'fb',
@@ -148,8 +156,15 @@ function engine(opts = {}) {
                 write();
                 for (const [k, d] of staged) store.set(k, d);
             },
-            collection: () => ({}), query: () => ({}), where: () => ({}), orderBy: () => ({}), limit: () => ({}),
-            getDocs: async () => ({ empty: true, docs: [] }), onSnapshot: () => () => {}, serverTimestamp: () => 'TS',
+            // A query is ANSWERED from the store, by the fake SDK's own rules (docs-notifs-1), so "the newest" a receipt
+            // reads is the engine's real latest-document read.
+            collection, query, where, orderBy, limit,
+            getDocs: async (/** @type {any} */ q) => {
+                const rows = [...store.entries()].filter(([k]) => k.startsWith(`${q.col}/`)).map(([k, d]) => [k.slice(q.col.length + 1), d]);
+                const docs = applyQuery(/** @type {any} */ (rows), q.constraints).map(([id, d]) => ({ id, data: () => d }));
+                return { empty: docs.length === 0, docs, metadata: { fromCache: false } };
+            },
+            onSnapshot: () => () => {}, serverTimestamp: () => 'TS',
         },
         getStorageSdk: async () => ({
             storage: {}, ref: (/** @type {any} */ _s, /** @type {string} */ path) => ({ path }),
@@ -159,7 +174,7 @@ function engine(opts = {}) {
         }),
         uploadBytesWithClaimRetry: (/** @type {Function} */ up, /** @type {any} */ r, /** @type {any} */ f, /** @type {any} */ m) => up(r, f, m),
         utils: {
-            isDocxUpload: () => false, uploadMimeType: () => 'application/pdf',
+            isDocxUpload: (/** @type {any} */ f) => /\.docx$/i.test(f.name), uploadMimeType: () => 'application/pdf',
             legacyDocPath: (/** @type {string} */ c, /** @type {string} */ d, /** @type {string} */ t) => `${c}/${d}.${t || 'pdf'}`,
             versionedDocPath: (/** @type {string} */ c, /** @type {string} */ d, /** @type {string} */ id, /** @type {string} */ t) => `${c}/${d}-${id}.${t}`,
         },
@@ -173,7 +188,7 @@ describe('one upload at a time, per card (cal-docs-4, whole-app review 10 Nov 20
     // The admin picks the wrong Circular, presses Upload, notices, and picks the right one. The card
     // used to come back to life at that pick, so a second upload for the same date ran beside the
     // first; whichever COMMITTED last became the live document, both said "uploaded", and the first
-    // to finish dropped `data-uploading` while the other still ran.
+    // to finish ended the card's upload (`docUploadInFlight`) while the other still ran.
 
     beforeEach(() => claim._resetUnconfirmedWrites());
 
@@ -209,10 +224,10 @@ describe('one upload at a time, per card (cal-docs-4, whole-app review 10 Nov 20
         const second = u.els.btn.fire('click');
         await tick();
         assert.equal(u.calls(), 1, 'exactly one upload ran');
-        assert.ok(document.querySelector('[data-uploading]'), 'Operations still sees an upload in flight');
+        assert.equal(docUploadInFlight(), true, 'Operations still sees an upload in flight');
         await u.release();
         await second;
-        assert.equal(document.querySelector('[data-uploading]'), null, 'and stops seeing one when it has answered');
+        assert.equal(docUploadInFlight(), false, 'and stops seeing one when it has answered');
         assert.equal(u.els.feedback.textContent, 'Huddle uploaded for 10 November 2026 — staff can open it from ☰ → Daily Huddle');
     });
 });
@@ -261,7 +276,7 @@ describe('what the admin is told is what the engine decided (cal-docs-12, cal-do
             'a sign-out is worded as one — not as a dropped connection');
         assert.deepEqual(e.deleted, [], 'the file is kept: the write is held for that account and may yet land');
         // What keeps Operations from reloading under it once the button is back (`_opsBusy`).
-        assert.equal(document.querySelector('[data-uploading]'), null, 'the button has come back…');
+        assert.equal(docUploadInFlight(), false, 'the button has come back…');
         assert.equal(claim.hasUnconfirmedWrite(), true, '…and the page still knows a write is unconfirmed');
         // The next upload on this page is refused BEFORE it starts, in the app's one sentence for it.
         await pick(els, pdf('huddle-again.pdf'));
@@ -336,8 +351,9 @@ describe('a receipt says whether staff will be shown the upload', () => {
     // newer issue. Driven through the real recency rule, which is what decides the button.
     test('a back-dated issue tells the ☰ menu the newer one the receipt read, so its button stays', async () => {
         const recency = await import('../newsletter-recency.js');
+        const { noteUploaded } = await import('../doc-dates.js');
         const els = card({ uploadFn: async () => 'url', noun: 'Newsletter', newest: async () => ({ date: '2026-11-14' }),
-            successMsg: CIRCULAR, onUploaded: recency.noteNewsletterUploaded });
+            successMsg: CIRCULAR, onUploaded: (/** @type {string} */ iso) => noteUploaded('newsletter', iso) });
         await pick(els, pdf('newsletter.pdf'));
         els.date.value = '2026-09-01';                           // an old issue, filed for the record —
         await els.date.fire('input');                            // picked, or the card re-defaults it to today
@@ -403,4 +419,220 @@ describe('the upload date is London’s day, whatever the device’s clock is se
             });
         });
     }
+});
+
+// ── A HAND UPLOAD ASKS BEFORE IT REPLACES A HUDDLE ALREADY FILED (docs-notifs-2, 18 Dec 2026) ─────────────────────
+// The flow files the evening Huddle — TOMORROW's plan — under today, and the card offers today. An admin correcting
+// "today's" Huddle that evening replaced the plan staff were about to read, told nothing. The upload is unchanged;
+// the card now ASKS first. Driven through the REAL huddle.js, doc-upload.js and documents-client.js, with fakes only
+// at the Firebase boundary and at the dialog.
+describe('the Huddle card asks before it replaces a Huddle already filed for the date', () => {
+    beforeEach(() => claim._resetUnconfirmedWrites());
+    const FLOW_EVENING = { date: '2026-11-10', storageUrl: 'https://example.invalid/huddles/2026-11-10-flow.pdf', storagePath: 'huddles/2026-11-10-flow.pdf',
+        fileType: 'pdf', uploadedBy: 'power-automate', uploadedAt: { toMillis: () => Date.parse('2026-11-10T19:42:00Z') } };
+
+    /** The real Huddle card on a fake Operations page, over the real engine; `answer` is the admin's reply to each question. */
+    function huddleCard(/** @type {{ filed?: any, answer?: boolean }} */ { filed = null, answer = false } = {}) {
+        _huddleEngine = engine();
+        if (filed) _huddleEngine.store.set(`huddles/${filed.date}`, filed);
+        const els = { date: el('huddleDate'), file: el('huddleFileInput'), label: el('huddleFileName'), btn: el('huddleUploadBtn'), feedback: el('huddleFeedback') };
+        /** @type {Record<string, any>} */ const byId = Object.fromEntries(Object.values(els).map(e => [e.id, e]));
+        /** @type {any} */ (globalThis).document = { getElementById: (/** @type {string} */ id) => byId[id] ?? null, querySelector: () => null };
+        /** @type {any[]} */ const asked = [];
+        initHuddleUpload({ currentUser: 'G. Miller', askToConfirm: async (/** @type {any} */ q) => { asked.push(q); return answer; } });
+        return { els, asked, engine: _huddleEngine };
+    }
+
+    test('the flow’s evening Huddle: the admin is told it is tomorrow’s plan, and Cancel replaces nothing', async (t) => {
+        t.mock.method(console, 'warn', () => {});
+        const { els, asked, engine: e } = huddleCard({ filed: FLOW_EVENING, answer: false });
+        await pick(els, pdf('correction.pdf'));
+        await els.btn.fire('click');
+        assert.equal(asked.length, 1, 'asked once, before anything was sent');
+        assert.equal(asked[0].title, 'Replace the Huddle for 10 November 2026?');
+        assert.equal(asked[0].message, 'The Huddle email delivered a Huddle for this date at 19:42. It arrived after midday, so it is the plan for '
+            + '11 November 2026. Uploading replaces it with your file. If your file is the plan for 11 November 2026, choose that date instead.');
+        assert.equal(asked[0].confirmLabel, 'Replace it');
+        assert.deepEqual(e.uploaded, [], 'no file went up');
+        assert.equal(e.store.get('huddles/2026-11-10'), FLOW_EVENING, 'the flow’s Huddle is untouched');
+        assert.equal(els.feedback.textContent, 'Not uploaded — the Huddle already filed for 10 November 2026 is unchanged.');
+        assert.equal(els.btn.disabled, false, 'Upload is back');
+        assert.equal(els.btn.textContent, 'Upload Huddle');
+        assert.equal(els.file.files.length, 1, 'the file stays picked, so another date is one step');
+        assert.equal(els.file.disabled, false, 'and the card is open again');
+    });
+
+    test('…and Replace it uploads, as an upload always has', async (t) => {
+        t.mock.method(console, 'warn', () => {});
+        const { els, asked, engine: e } = huddleCard({ filed: FLOW_EVENING, answer: true });
+        await pick(els, pdf('correction.pdf'));
+        await els.btn.fire('click');
+        assert.equal(asked.length, 1);
+        assert.equal(e.store.get('huddles/2026-11-10').uploadedBy, 'G. Miller', 'the admin’s file replaced it');
+        assert.deepEqual(e.deleted, ['huddles/2026-11-10-flow.pdf'], 'and the replaced file went, as before');
+        assert.equal(els.feedback.textContent, 'Huddle uploaded for 10 November 2026 — staff can open it from ☰ → Daily Huddle');
+    });
+
+    test('nothing filed for the date: no question', async (t) => {
+        t.mock.method(console, 'warn', () => {});
+        const { els, asked, engine: e } = huddleCard();
+        await pick(els, pdf('huddle.pdf'));
+        await els.btn.fire('click');
+        assert.deepEqual(asked, []);
+        assert.ok(e.store.get('huddles/2026-11-10'), 'uploaded');
+    });
+
+    test('a read that fails is no reason to stop: no question, and the upload goes ahead as before', async (t) => {
+        t.mock.method(console, 'warn', () => {});
+        const { els, asked, engine: e } = huddleCard({ filed: FLOW_EVENING });
+        e.client.getHuddleFiledOn = async () => { throw Object.assign(new Error('offline'), { code: 'unavailable' }); };
+        await pick(els, pdf('huddle.pdf'));
+        await els.btn.fire('click');
+        assert.deepEqual(asked, []);
+        assert.equal(e.store.get('huddles/2026-11-10').uploadedBy, 'G. Miller');
+    });
+});
+
+// docs-notifs-16: the newest Huddle a receipt reads is named by the day it PLANS, as every other reader of the latest
+// Huddle's date names it — the flow's evening Huddle, filed under the 10th, is the 11th's. A back-dated upload told
+// this device's ☰ menu and Operations' row "for 10 Nov", a day early.
+describe('a back-dated Huddle’s receipt names the newest by the day it plans', () => {
+    beforeEach(() => claim._resetUnconfirmedWrites());
+    test('the flow’s evening Huddle is “dated 11 November”, and the ☰ menu is told the 11th', async (t) => {
+        t.mock.method(console, 'warn', () => {});
+        const { docDate } = await import('../doc-dates.js');
+        _huddleEngine = engine();
+        _huddleEngine.store.set('huddles/2026-11-10', { date: '2026-11-10', storageUrl: 'https://example.invalid/f.pdf', fileType: 'pdf',
+            uploadedBy: 'power-automate', uploadedAt: { toMillis: () => Date.parse('2026-11-10T19:42:00Z') } });
+        const els = { date: el('huddleDate'), file: el('huddleFileInput'), label: el('huddleFileName'), btn: el('huddleUploadBtn'), feedback: el('huddleFeedback') };
+        /** @type {Record<string, any>} */ const byId = Object.fromEntries(Object.values(els).map(e => [e.id, e]));
+        /** @type {any} */ (globalThis).document = { getElementById: (/** @type {string} */ id) => byId[id] ?? null, querySelector: () => null };
+        initHuddleUpload({ currentUser: 'G. Miller', askToConfirm: async () => true });
+        await pick(els, pdf('old.pdf'));
+        els.date.value = '2026-11-09';
+        await els.date.fire('input');
+        await els.btn.fire('click');
+        assert.equal(els.feedback.textContent,
+            'Huddle uploaded for 9 November 2026 — but staff are shown the newest one, dated 11 November 2026, so they won’t see this one.');
+        assert.equal(docDate('huddle'), '2026-11-11');
+    });
+});
+
+describe('the card’s replace question, apart from the Huddle (doc-upload.js `replacing`)', () => {
+    beforeEach(() => claim._resetUnconfirmedWrites());
+
+    test('a read that never answers holds the upload three seconds at most, then goes ahead without asking', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        let calls = 0; let asked = 0;
+        const els = card({ uploadFn: async () => { calls++; return 'url'; }, noun: 'Huddle',
+            replacing: { filedOn: () => new Promise(() => {}), question: () => ({ title: 't', message: 'm' }), ask: async () => { asked++; return false; } } });
+        await pick(els, pdf('huddle.pdf'));
+        const done = els.btn.fire('click');
+        for (let i = 0; i < 20; i++) await Promise.resolve();
+        assert.equal(els.btn.textContent, 'Checking…', 'premise: waiting on the read');
+        assert.equal(calls, 0);
+        t.mock.timers.tick(3000);
+        await done;
+        assert.equal(calls, 1);
+        assert.equal(asked, 0);
+    });
+
+    test('while the question is open the card is shut: a second press starts nothing', async () => {
+        /** @type {(v: boolean) => void} */ let reply = () => {};
+        let calls = 0;
+        const els = card({ uploadFn: async () => { calls++; return 'url'; }, noun: 'Huddle',
+            replacing: { filedOn: async () => ({ storageUrl: 'x' }), question: () => ({ title: 't', message: 'm' }),
+                ask: () => new Promise(r => { reply = r; }) } });
+        await pick(els, pdf('huddle.pdf'));
+        const first = els.btn.fire('click');
+        for (let i = 0; i < 20; i++) await tick();
+        await els.btn.fire('click');
+        assert.equal(els.file.disabled, true, 'the picker is shut while the admin decides');
+        reply(true);
+        await first;
+        assert.equal(calls, 1, 'one upload, for the one answer');
+    });
+});
+
+// ── THE WORD HUDDLE'S PATH (docs-notifs-21) ──────────────────────────────────────────────────────────────────────────
+// What a Word Huddle becomes — read in the app, opened as a file, or refused — was tested nowhere: operations-app.test
+// mocks huddle.js away. Driven through the real card, with Mammoth faked on `window` as the CDN script puts it there.
+describe('a Word Huddle: converted, uploaded as a file, or refused', () => {
+    beforeEach(() => claim._resetUnconfirmedWrites());
+    const DOCX = new Uint8Array([0x50, 0x4B, 0x03, 0x04, 0x14, 0x00]);
+    const docx = (/** @type {number} */ size = DOCX.length) => ({ name: 'huddle.docx', type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', size,
+        slice: (/** @type {number} */ a, /** @type {number} */ b) => ({ arrayBuffer: async () => DOCX.slice(a, b).buffer }), arrayBuffer: async () => DOCX.buffer });
+
+    /** The real Huddle card with `mammoth` as given (absent: its script fails to load). */
+    function wordCard(/** @type {any} */ mammoth) {
+        _huddleEngine = engine();
+        const els = { date: el('huddleDate'), file: el('huddleFileInput'), label: el('huddleFileName'), btn: el('huddleUploadBtn'), feedback: el('huddleFeedback') };
+        /** @type {Record<string, any>} */ const byId = Object.fromEntries(Object.values(els).map(e => [e.id, e]));
+        /** @type {any} */ (globalThis).document = { getElementById: (/** @type {string} */ id) => byId[id] ?? null, querySelector: () => null,
+            createElement: () => ({}), head: { appendChild: (/** @type {any} */ sc) => setTimeout(() => sc.onerror()) } };
+        /** @type {any} */ (globalThis).window = mammoth ? { mammoth } : {};
+        /** @type {any} */ (globalThis).mammoth = mammoth;
+        initHuddleUpload({ currentUser: 'G. Miller', askToConfirm: async () => true });
+        return els;
+    }
+    const after = () => { delete (/** @type {any} */ (globalThis)).window; delete (/** @type {any} */ (globalThis)).mammoth; };
+
+    test('converted: the Huddle carries its page', async (t) => {
+        t.after(after);
+        const els = wordCard({ convertToHtml: async () => ({ value: '<p>plan</p>' }) });
+        await pick(els, docx());
+        await els.btn.fire('click');
+        assert.equal(_huddleEngine.store.get('huddles/2026-11-10').htmlContent, '<p>plan</p>');
+    });
+
+    test('over 2 MB: not converted — uploaded to open as a file', async (t) => {
+        t.after(after);
+        let converted = 0;
+        const els = wordCard({ convertToHtml: async () => { converted++; return { value: '<p>x</p>' }; } });
+        await pick(els, docx(2 * 1024 * 1024 + 1));
+        await els.btn.fire('click');
+        assert.equal(converted, 0);
+        const filed = _huddleEngine.store.get('huddles/2026-11-10');
+        assert.ok(filed && !('htmlContent' in filed), 'filed, with no page');
+    });
+
+    test('the converter cannot be reached: uploaded to open as a file, not refused', async (t) => {
+        t.after(after);
+        t.mock.method(console, 'error', () => {});
+        t.mock.method(console, 'warn', () => {});
+        const els = wordCard(null);
+        await pick(els, docx());
+        await els.btn.fire('click');
+        const filed = _huddleEngine.store.get('huddles/2026-11-10');
+        assert.ok(filed && !('htmlContent' in filed));
+        assert.match(els.feedback.textContent, /^Huddle uploaded for/);
+    });
+
+    test('a file the converter cannot read is refused: nothing uploaded, and the card is back', async (t) => {
+        t.after(after);
+        t.mock.method(console, 'error', () => {});
+        const els = wordCard({ convertToHtml: async () => { throw new Error('corrupt'); } });
+        await pick(els, docx());
+        await els.btn.fire('click');
+        assert.equal(els.feedback.textContent, 'Couldn’t read the Word file — make sure it is a valid .docx');
+        assert.deepEqual(_huddleEngine.uploaded, []);
+        assert.equal(els.btn.disabled, false);
+        assert.equal(els.btn.textContent, 'Upload Huddle');
+        assert.equal(els.file.disabled, false);
+    });
+});
+
+describe('a transform that rejects (doc-upload.js, generic)', () => {
+    test('"Upload failed", nothing uploaded, and the card is open again', async (t) => {
+        t.mock.method(console, 'error', () => {});
+        let calls = 0;
+        const els = card({ uploadFn: async () => { calls++; return 'url'; }, transform: async () => { throw new Error('boom'); } });
+        await pick(els, pdf('x.pdf'));
+        await els.btn.fire('click');
+        assert.equal(els.feedback.textContent, 'Upload failed — please try again');
+        assert.equal(calls, 0);
+        assert.equal(els.btn.disabled, false);
+        assert.equal(els.file.disabled, false);
+        assert.equal(docUploadInFlight(), false, 'the card no longer counts an upload in flight');
+    });
 });

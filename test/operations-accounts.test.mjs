@@ -509,6 +509,15 @@ describe('the reset-request queue', () => {
         assert.deepEqual(opened, [true], 'something to action opens the card');
     });
 
+    // A return to the tab REFRESHES the card and never re-opens one the admin closed (operations-app.js's
+    // visibilitychange asks with autoOpen: false). Nothing failed if it did (an audit, 18 Dec 2026).
+    test('a refresh that finds a request leaves the card as the admin left it', async () => {
+        requestsNext = [{ memberName: 'C. Ready', provisioned: true }];
+        await make()({ autoOpen: false });
+        assert.deepEqual(reported, [['resets', 1]], 'premise: the request was found');
+        assert.deepEqual(opened, [], 'a refresh re-opened a card the admin had closed');
+    });
+
     test('a name is escaped, in the text and in the Clear it targets', async () => {
         requestsNext = [{ memberName: 'X" onclick="y', provisioned: true }];
         await make()();

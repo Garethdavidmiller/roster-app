@@ -9,8 +9,81 @@
  */
 import { test, expect } from './fixtures.js';
 import { seedSession, clickInView } from './helpers.js';
-import { teamMembers, getBaseShift, isBankHoliday } from '../roster-data.js';
+import { getBaseShift, isBankHoliday, CONFIG } from '../roster-data.js';
 import { formatISO } from '../date-format.js';
+import { inventedCea, serveInventedMember } from './admin-helpers.js';
+
+// ── AN INVENTED MEMBER, ON A PINNED DAY ─────────────────────────────────────────────────────────
+//
+// Every test here books leave on a Spare day, so each needs a CEA whose BASE shift is Spare on the days it picks.
+// The day is FOUND from the roster rather than written down — a hardcoded date rots the moment a pattern is edited,
+// silently turning it into an ordinary working day — but it is found for an INVENTED member (`inventedCea`, served
+// into the roster file for the one test) from a PINNED today, never a colleague from `teamMembers` on the real clock:
+//   - the page prints the member's name beside the record (admin-helpers.js), and
+//   - a search from the real clock is a time bomb with no fuse visible in the diff. It went off on 19 Sep 2026, when
+//     the first CEA with a Spare day in the next 200 days was Spare on a SUNDAY, where leave costs nothing.
+// Every week of the main line (`currentWeek`) is tried, so some week is Spare soon after TODAY whatever the line's
+// pattern. And the filter encodes every rule the surface obeys, not only the one a test is named after: never a
+// Sunday (`annual_leave` is in `SUNDAY_FORBIDDEN_TYPES`), never a bank holiday.
+const TODAY = new Date('2026-08-27T12:00:00Z');
+
+/** Local midnight of `at`. @param {Date} at */
+const startOf = (at) => { const t = new Date(at); t.setHours(0, 0, 0, 0); return t; };
+/** The picker pages from `at`'s month to `d`'s. @param {Date} at @param {Date} d */
+const pagesAhead = (at, d) => (d.getFullYear() - at.getFullYear()) * 12 + (d.getMonth() - at.getMonth());
+
+/** The first non-Sunday, non-bank-holiday Spare day in the 200 days after TODAY, of some week of the main line.
+ *  @returns {{ who: ReturnType<typeof inventedCea>, iso: string, monthsAhead: number }} */
+function firstSpareDay() {
+    const today = startOf(TODAY);
+    for (let i = 1; i <= 200; i++) {
+        const d = new Date(today); d.setDate(d.getDate() + i);
+        if (d.getDay() === 0 || isBankHoliday(d)) continue;
+        for (let w = 1; w <= CONFIG.MAIN_ROSTER_WEEKS; w++) {
+            if (getBaseShift(inventedCea(w), d) === 'SPARE') return { who: inventedCea(w), iso: formatISO(d), monthsAhead: pagesAhead(today, d) };
+        }
+    }
+    throw new Error('premise: no week of the main line has a non-Sunday Spare day in the 200 days after TODAY');
+}
+
+/** The first Monday-to-Saturday Spare week inside one month, with no bank holiday, in the 200 days after TODAY.
+ *  @returns {{ who: ReturnType<typeof inventedCea>, week: string[], monthsAhead: number }} */
+function nextSpareWeek() {
+    const today = startOf(TODAY);
+    for (let i = 1; i <= 200; i++) {
+        const mon = new Date(today); mon.setDate(mon.getDate() + i);
+        if (mon.getDay() !== 1) continue;
+        const week = Array.from({ length: 6 }, (_, k) => { const d = new Date(mon); d.setDate(d.getDate() + k); return d; });
+        if (week[5].getMonth() !== mon.getMonth() || week.some(d => isBankHoliday(d))) continue;
+        for (let w = 1; w <= CONFIG.MAIN_ROSTER_WEEKS; w++) {
+            if (week.every(d => getBaseShift(inventedCea(w), d) === 'SPARE')) {
+                return { who: inventedCea(w), week: week.map(d => formatISO(d)), monthsAhead: pagesAhead(today, mon) };
+            }
+        }
+    }
+    throw new Error('premise: no week of the main line has a whole Spare week inside one month in the 200 days after TODAY');
+}
+
+/** Open Admin on `who`'s leave card on `today`, with `docs` saved (and the signed-in Firebase user a save needs),
+ *  and turn the picker on `monthsAhead` pages.
+ *  @param {import('@playwright/test').Page} page
+ *  @param {{ who: ReturnType<typeof inventedCea>, monthsAhead: number, docs?: any[], today?: Date }} o */
+async function openLeaveCard(page, { who, monthsAhead, docs, today = TODAY }) {
+    await serveInventedMember(page, who);
+    await page.clock.setFixedTime(today);
+    await seedSession(page, 'G. Miller');
+    if (docs) {
+        await page.addInitScript((rows) => {
+            /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, { authUser: true, docs: rows });
+        }, docs);
+    }
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    await page.locator('#fieldMember').selectOption(who.name);
+    await page.locator('#alToggleHeader').click();
+    await expect(page.locator('#alRangePicker')).toBeVisible();
+    for (let i = 0; i < monthsAhead; i++) { await page.locator('#alRpNext').click(); await page.waitForTimeout(60); }
+}
 
 test('admin: the AL preview names a Spare day and says it costs one day of leave', async ({ page }) => {
     // THE WIRING, not the helper. `spareShiftNote` has its own unit test, and a unit test is exactly
@@ -18,69 +91,12 @@ test('admin: the AL preview names a Spare day and says it costs one day of leave
     // literal inside `admin-al.js`, which imports Firebase, so nothing in Node could render it and
     // nothing did — it shipped ungrammatical from v11.35 to v23.72 and was found by the owner
     // reading it off a phone. This drives the real card and reads the real banner.
-    await seedSession(page, 'G. Miller');
-    await page.goto('/admin.html');
-    await page.waitForSelector('.day-row', { timeout: 10000 });
-
-    // The note renders only for CEA/CES, and only on a day whose BASE shift is SPARE — so the date
-    // is found from the roster rather than written down here, where a pattern edit would silently
-    // turn it into an ordinary working day and leave this test asserting nothing.
     //
-    // ── AND NEVER A SUNDAY, WHICH THIS SEARCH LEARNED THE HARD WAY (v24.10) ─────────────────────
-    //
-    // `annual_leave` is in `SUNDAY_FORBIDDEN_TYPES`, so a Sunday costs no entitlement however the
-    // base roster reads: the preview correctly answers "0 days of Annual Leave … (+ 1 rest day
-    // skipped)" and the assertion below is unsatisfiable. Nothing here excluded one, so the pick
-    // was only ever right by luck — and the luck ran out on 19 Sep 2026, when the first CEA with a
-    // Spare day in the next 200 days became L. Springer on Sunday 18 October.
-    //
-    // A DATE-DRIVEN SEARCH IS A TIME BOMB WITH NO FUSE VISIBLE IN THE DIFF. It is still the right
-    // shape — a hardcoded date rots the moment a pattern is edited, which is what the comment above
-    // is about — but the filter has to encode every rule the surface under test obeys, not just the
-    // one the test is named after. This found it: Chromium and WebKit failed identically, on a
-    // branch that touched neither Admin nor annual leave.
-    const pick = await page.evaluate(async () => {
-        const rd = await import('./roster-data.js');
-        const df = await import('./date-format.js');
-        const today = new Date(); today.setHours(0, 0, 0, 0);
-        for (const m of rd.teamMembers) {
-            if (m.hidden || m.managerOnly) continue;
-            if (m.role !== 'CEA' && m.role !== 'CES') continue;
-            for (let i = 1; i <= 200; i++) {
-                const d = new Date(today); d.setDate(d.getDate() + i);
-                const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-                // `isSunday` takes the ISO STRING, not a Date — handing it a Date makes it a silent
-                // no-op that filters nothing, which is how the first version of this fix "passed".
-                if (df.isSunday(iso)) continue;                     // AL is refused on a Sunday
-                if (rd.getBaseShift(m, d) !== 'SPARE') continue;
-                return {
-                    name: m.name,
-                    iso,
-                    monthsAhead: (d.getFullYear() - today.getFullYear()) * 12 + (d.getMonth() - today.getMonth()),
-                };
-            }
-        }
-        return null;
-    });
-    expect(pick, 'no CEA/CES member has a NON-SUNDAY Spare day in the next 200 days — that is a roster problem, not a copy one')
-        .not.toBeNull();
-    // The filter above has to be seen to have worked. A Sunday reaching here means the day costs no
-    // entitlement and every assertion below is unsatisfiable — which is the failure this test spent
-    // a release reporting as a copy bug.
-    expect(new Date(`${/** @type {any} */ (pick).iso}T12:00:00`).getDay(),
-        `the search returned a Sunday (${/** @type {any} */ (pick).iso}) — AL cannot be booked on one`)
-        .not.toBe(0);
-
-    await page.locator('#fieldMember').selectOption(/** @type {any} */ (pick).name);
-    await page.locator('#alToggleHeader').click();
-    await expect(page.locator('#alRangePicker')).toBeVisible();
-
-    for (let i = 0; i < /** @type {any} */ (pick).monthsAhead; i++) {
-        await page.locator('#alRpNext').click();
-        await page.waitForTimeout(60);
-    }
+    // The note renders only for CEA/CES, and only on a day whose BASE shift is SPARE (`firstSpareDay`, above).
+    const pick = firstSpareDay();
+    await openLeaveCard(page, pick);
     // Twice on the same cell is a one-day range: the first click sets the start, the second the end.
-    const cell = page.locator(`#alRpGrid .rp-day[data-iso="${/** @type {any} */ (pick).iso}"]`);
+    const cell = page.locator(`#alRpGrid .rp-day[data-iso="${pick.iso}"]`);
     await expect(cell, 'the picker did not reach the month holding the Spare day').toHaveCount(1);
     await cell.click();
     await cell.click();
@@ -102,42 +118,12 @@ test('admin: the AL preview names a Spare day and says it costs one day of leave
 // al-entitlement.test.mjs and the booking's week pass in admin-al-projection.test.mjs; this drives the
 // real card, because the preview's total and its Spare line read the projection through admin-al.js.
 test('admin: booking a whole Spare week off previews four days, and says why', async ({ page }) => {
-    await seedSession(page, 'G. Miller');
-    await page.goto('/admin.html');
-    await page.waitForSelector('.day-row', { timeout: 10000 });
-    // A Monday-to-Saturday Spare week, found from the roster for the reason the test above gives, with
-    // no bank holiday in it and inside one month, so one page of the picker holds both ends.
-    const pick = await page.evaluate(async () => {
-        const rd = await import('./roster-data.js');
-        const df = await import('./date-format.js');
-        const today = new Date(); today.setHours(0, 0, 0, 0);
-        const iso = (/** @type {Date} */ d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        for (const m of rd.teamMembers) {
-            if (m.hidden || m.managerOnly || (m.role !== 'CEA' && m.role !== 'CES')) continue;
-            for (let i = 1; i <= 200; i++) {
-                const mon = new Date(today); mon.setDate(mon.getDate() + i);
-                if (mon.getDay() !== 1) continue;
-                const week = Array.from({ length: 6 }, (_, k) => { const d = new Date(mon); d.setDate(d.getDate() + k); return d; });
-                if (week[5].getMonth() !== mon.getMonth()) continue;
-                if (!week.every(d => rd.getBaseShift(m, d) === 'SPARE' && !rd.isBankHoliday(d))) continue;
-                return { name: m.name, from: iso(week[0]), to: iso(week[5]),
-                    monthsAhead: (mon.getFullYear() - today.getFullYear()) * 12 + (mon.getMonth() - today.getMonth()) };
-            }
-        }
-        return null;
-    });
-    expect(pick, 'no CEA/CES member has a whole Spare week inside one month in the next 200 days').not.toBeNull();
-    const p = /** @type {any} */ (pick);
-
-    await page.locator('#fieldMember').selectOption(p.name);
-    await page.locator('#alToggleHeader').click();
-    await expect(page.locator('#alRangePicker')).toBeVisible();
-    for (let i = 0; i < p.monthsAhead; i++) {
-        await page.locator('#alRpNext').click();
-        await page.waitForTimeout(60);
-    }
-    await page.locator(`#alRpGrid .rp-day[data-iso="${p.from}"]`).click();
-    await page.locator(`#alRpGrid .rp-day[data-iso="${p.to}"]`).click();
+    // A Monday-to-Saturday Spare week with no bank holiday in it and inside one month, so one page of the
+    // picker holds both ends (`nextSpareWeek`, above).
+    const p = nextSpareWeek();
+    await openLeaveCard(page, p);
+    await page.locator(`#alRpGrid .rp-day[data-iso="${p.week[0]}"]`).click();
+    await page.locator(`#alRpGrid .rp-day[data-iso="${p.week[5]}"]`).click();
 
     const preview = page.locator('#alPreview');
     await expect(preview).toContainText('4 days of Annual Leave');
@@ -151,41 +137,11 @@ test('admin: booking a whole Spare week off previews four days, and says why', a
 // first, so it takes one of the four and the Saturday stops costing: the balance does not move. The
 // headline said "No days" while the Spare line said "It still uses 1 day", and the receipt said
 // "Recorded 0 days" of a day it had written. All three now say the day is recorded at no cost, and why.
-/** The first CEA or CES Monday-to-Saturday Spare week inside one month in the next 200 days, found from the
- *  roster in Node — never by name, and before the page loads, so saved leave can be seeded into its first
- *  load (a save's receipt needs the session that load establishes). */
-function nextSpareWeek() {
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    const pick = teamMembers.map(m => {
-        if (m.hidden || m.managerOnly || (m.role !== 'CEA' && m.role !== 'CES')) return null;
-        for (let i = 1; i <= 200; i++) {
-            const mon = new Date(today); mon.setDate(mon.getDate() + i);
-            if (mon.getDay() !== 1) continue;
-            const week = Array.from({ length: 6 }, (_, k) => { const d = new Date(mon); d.setDate(d.getDate() + k); return d; });
-            if (week[5].getMonth() !== mon.getMonth()) continue;
-            if (!week.every(d => getBaseShift(m, d) === 'SPARE' && !isBankHoliday(d))) continue;
-            return { name: m.name, week: week.map(d => formatISO(d)),
-                monthsAhead: (mon.getFullYear() - today.getFullYear()) * 12 + (mon.getMonth() - today.getMonth()) };
-        }
-        return null;
-    }).find(Boolean);
-    expect(pick, 'no CEA/CES member has a whole Spare week inside one month in the next 200 days').toBeTruthy();
-    return /** @type {any} */ (pick);
-}
-
-/** Open Admin on `p`'s leave card at its Spare week, with `docs` saved, and pick `from`–`to`.
- *  @param {import('@playwright/test').Page} page @param {any} p @param {any[]} docs @param {string} from @param {string} to */
-async function bookInSpareWeek(page, p, docs, from, to) {
-    await seedSession(page, 'G. Miller');
-    await page.addInitScript((rows) => {
-        /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, { authUser: true, docs: rows });
-    }, docs);
-    await page.goto('/admin.html');
-    await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption(p.name);
-    await page.locator('#alToggleHeader').click();
-    await expect(page.locator('#alRangePicker')).toBeVisible();
-    for (let i = 0; i < p.monthsAhead; i++) { await page.locator('#alRpNext').click(); await page.waitForTimeout(60); }
+/** Open `p`'s leave card with `docs` saved, and pick `from`–`to`.
+ *  @param {import('@playwright/test').Page} page @param {{ who: ReturnType<typeof inventedCea>, monthsAhead: number }} p
+ *  @param {any[]} docs @param {string} from @param {string} to @param {Date} [today] */
+async function bookInSpareWeek(page, p, docs, from, to, today = TODAY) {
+    await openLeaveCard(page, { ...p, docs, today });
     await page.locator(`#alRpGrid .rp-day[data-iso="${from}"]`).click();
     await page.locator(`#alRpGrid .rp-day[data-iso="${to}"]`).click();
 }
@@ -194,7 +150,7 @@ test('admin: booking one day of a Spare week whose four are booked says it costs
     const p = nextSpareWeek();
     // Wednesday to Saturday already booked: four days, the week's whole cost.
     const docs = p.week.slice(2).map((/** @type {string} */ date, /** @type {number} */ i) =>
-        ({ id: `sw${i}`, memberName: p.name, date, type: 'annual_leave', value: 'AL', note: '', source: 'manual' }));
+        ({ id: `sw${i}`, memberName: p.who.name, date, type: 'annual_leave', value: 'AL', note: '', source: 'manual' }));
     await bookInSpareWeek(page, p, docs, p.week[0], p.week[0]);
 
     const preview = page.locator('#alPreview');
@@ -206,7 +162,7 @@ test('admin: booking one day of a Spare week whose four are booked says it costs
 
     await clickInView(page.locator('#alSaveBtn'));
     await expect(page.locator('#alFeedback')).toContainText(
-        `Recorded 1 day of Annual Leave for ${p.name} at no cost — this Spare week’s 4 days were already booked`, { timeout: 10000 });
+        `Recorded 1 day of Annual Leave for ${p.who.name} at no cost — this Spare week’s 4 days were already booked`, { timeout: 10000 });
     await expect(page.locator('#alFeedback')).not.toContainText('Recorded 0 days');
 });
 
@@ -217,14 +173,15 @@ test('admin: a December day that moves a charge out of January says so per year,
     const NY = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'];
     // The page's clock is pinned before New Year, so the week stays ahead of "today" on any run date. It used
     // to skip itself from 28 December 2026 — for ever, with nothing to say this case had stopped being tested.
-    const TODAY = new Date('2026-12-01T09:00:00Z');
-    await page.clock.setFixedTime(TODAY);
-    const m = teamMembers.find(t => !t.hidden && !t.managerOnly && (t.role === 'CEA' || t.role === 'CES')
-        && NY.every(d => getBaseShift(t, new Date(`${d}T12:00:00`)) === 'SPARE'));
-    expect(m, 'premise: a CEA or CES member is Spare over New Year 2026/27').toBeTruthy();
-    const p = { name: /** @type {any} */ (m).name, week: NY, monthsAhead: (2026 - TODAY.getUTCFullYear()) * 12 + (11 - TODAY.getUTCMonth()) };
-    const docs = NY.slice(2).map((date, i) => ({ id: `ny${i}`, memberName: p.name, date, type: 'annual_leave', value: 'AL', note: '', source: 'manual' }));
-    await bookInSpareWeek(page, p, docs, NY[0], NY[0]);
+    const DECEMBER = new Date('2026-12-01T09:00:00Z');
+    let week = 0;
+    for (let w = 1; w <= CONFIG.MAIN_ROSTER_WEEKS && !week; w++) {
+        if (NY.every(d => getBaseShift(inventedCea(w), new Date(`${d}T12:00:00`)) === 'SPARE')) week = w;
+    }
+    expect(week, 'premise: some week of the main line is Spare over New Year 2026/27').toBeGreaterThan(0);
+    const p = { who: inventedCea(week), monthsAhead: 0 };   // the picker opens on December, where the Monday is
+    const docs = NY.slice(2).map((date, i) => ({ id: `ny${i}`, memberName: p.who.name, date, type: 'annual_leave', value: 'AL', note: '', source: 'manual' }));
+    await bookInSpareWeek(page, p, docs, NY[0], NY[0], DECEMBER);
 
     const preview = page.locator('#alPreview');
     await expect(preview).toContainText('1 day of Annual Leave');
@@ -233,7 +190,7 @@ test('admin: a December day that moves a charge out of January says so per year,
 
     await clickInView(page.locator('#alSaveBtn'));
     await expect(page.locator('#alFeedback')).toContainText(
-        `Recorded 1 day of Annual Leave for ${p.name} — 1 day from 2026, 1 day back to 2027`, { timeout: 10000 });
+        `Recorded 1 day of Annual Leave for ${p.who.name} — 1 day from 2026, 1 day back to 2027`, { timeout: 10000 });
     await expect(page.locator('#alFeedback')).not.toContainText('at no cost');
 });
 
@@ -242,7 +199,7 @@ test('admin: a December day that moves a charge out of January says so per year,
 // because the line counted only the days still Spare while the cap counts the whole week.
 test('admin: a partly assigned Spare week booked whole — the Spare line\'s figure is the headline\'s', async ({ page }) => {
     const p = nextSpareWeek();
-    const tue = { id: 'ri1', memberName: p.name, date: p.week[1], type: 'shift', value: '06:00-14:00', note: '', source: 'roster_import' };
+    const tue = { id: 'ri1', memberName: p.who.name, date: p.week[1], type: 'shift', value: '06:00-14:00', note: '', source: 'roster_import' };
     await bookInSpareWeek(page, p, [tue], p.week[0], p.week[5]);
     const preview = page.locator('#alPreview');
     await expect(preview).toContainText('4 days of Annual Leave');
@@ -256,9 +213,9 @@ test('admin: a partly assigned Spare week booked whole — the Spare line\'s fig
 test('admin: one assigned day of a Spare week whose four are booked says why it costs nothing', async ({ page }) => {
     const p = nextSpareWeek();
     const docs = [
-        { id: 'ri1', memberName: p.name, date: p.week[0], type: 'shift', value: '06:00-14:00', note: '', source: 'roster_import' },
+        { id: 'ri1', memberName: p.who.name, date: p.week[0], type: 'shift', value: '06:00-14:00', note: '', source: 'roster_import' },
         ...p.week.slice(2).map((/** @type {string} */ date, /** @type {number} */ i) =>
-            ({ id: `sw${i}`, memberName: p.name, date, type: 'annual_leave', value: 'AL', replacedType: 'shift', note: '', source: 'manual' })),
+            ({ id: `sw${i}`, memberName: p.who.name, date, type: 'annual_leave', value: 'AL', replacedType: 'shift', note: '', source: 'manual' })),
     ];
     await bookInSpareWeek(page, p, docs, p.week[0], p.week[0]);
     const preview = page.locator('#alPreview');
@@ -272,41 +229,10 @@ test('admin: one assigned day of a Spare week whose four are booked says why it 
 // called Spare when one of those days was booked off — "the shift not yet assigned", about a day
 // whose shift had been. The note read the BASE roster; it must read what the Calendar shows.
 test('admin: a Spare day a roster upload has since assigned is not called Spare', async ({ page }) => {
-    await seedSession(page, 'G. Miller');
-    await page.goto('/admin.html');
-    await page.waitForSelector('.day-row', { timeout: 10000 });
-    // Same search as the test above, and for the same reasons (never a Sunday, never a fixed date).
-    const pick = await page.evaluate(async () => {
-        const rd = await import('./roster-data.js');
-        const df = await import('./date-format.js');
-        const today = new Date(); today.setHours(0, 0, 0, 0);
-        for (const m of rd.teamMembers) {
-            if (m.hidden || m.managerOnly || (m.role !== 'CEA' && m.role !== 'CES')) continue;
-            for (let i = 1; i <= 200; i++) {
-                const d = new Date(today); d.setDate(d.getDate() + i);
-                const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-                if (df.isSunday(iso) || rd.getBaseShift(m, d) !== 'SPARE') continue;
-                return { name: m.name, iso, monthsAhead: (d.getFullYear() - today.getFullYear()) * 12 + (d.getMonth() - today.getMonth()) };
-            }
-        }
-        return null;
-    });
-    expect(pick, 'no CEA/CES member has a non-Sunday Spare day in the next 200 days').not.toBeNull();
-    const p = /** @type {any} */ (pick);
-    // The roster upload's write: a real shift over the Spare day. Seeded, then the page reloaded so
-    // the AL card reads it.
-    await page.addInitScript(({ name, iso }) => {
-        /** @type {any} */ (window).__E2E = /** @type {any} */ (window).__E2E || {};
-        /** @type {any} */ (window).__E2E.docs = [{ id: 'ri1', memberName: name, date: iso,
-            value: '06:00-14:00', type: 'shift', source: 'roster_import' }];
-    }, { name: p.name, iso: p.iso });
-    await page.reload();
-    await page.waitForSelector('.day-row', { timeout: 10000 });
-
-    await page.locator('#fieldMember').selectOption(p.name);
-    await page.locator('#alToggleHeader').click();
-    await expect(page.locator('#alRangePicker')).toBeVisible();
-    for (let i = 0; i < p.monthsAhead; i++) { await page.locator('#alRpNext').click(); await page.waitForTimeout(60); }
+    // The same day as the first test, found the same way, with the roster upload's write over it: a real shift.
+    const p = firstSpareDay();
+    await openLeaveCard(page, { ...p, docs: [{ id: 'ri1', memberName: p.who.name, date: p.iso,
+        value: '06:00-14:00', type: 'shift', source: 'roster_import' }] });
     const cell = page.locator(`#alRpGrid .rp-day[data-iso="${p.iso}"]`);
     await cell.click();
     await cell.click();

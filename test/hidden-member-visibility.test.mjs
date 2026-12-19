@@ -18,7 +18,7 @@
  * Refusing too widely is the cheap direction: a current member vanishing from a picker is reported
  * the same morning.
  *
- * ── WHY THIS IS FOUR COPIES AND NOT ONE ────────────────────────────────────────────────────────
+ * ── WHY THIS IS FIVE COPIES AND NOT ONE ────────────────────────────────────────────────────────
  *
  * The rule is written out five times in the served tree: `calendar-member.js`'s own picker (already
  * guarded, in calendar-member.test.mjs), `calendar-team-view.js`'s grade grid (through `hasTeamGradeLine`
@@ -42,7 +42,7 @@
  * `innerHTML` assignment, so the grid a member actually reads can be built here and searched for
  * names that should not be in it.
  *
- * `admin-app.js`'s three are pinned against its source. They sit inside a 1,600-line `init()`
+ * `admin-app.js`'s three are pinned against its source. They sit inside its `init()`
  * behind the session guard, the login overlay and the Firestore client — reachable only by mocking
  * the coordinator's entire import graph, which would test the mocks. Each pin names one site and
  * was verified by deleting the filter it names.
@@ -360,14 +360,14 @@ describe('the row marked as the reader\'s own is the member signed in — never 
             'the picker\'s member was marked as the reader\'s own row');
     });
 
-    test('the staff PIN, or nobody signed in: no row is marked, whoever was chosen last', () => {
+    test('an Other Staff login, or nobody signed in: no row is marked, whoever was chosen last', () => {
         assert.deepEqual(markedRows(second, null), [],
             'a station PC marked the last-chosen colleague as the reader');
     });
 });
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────
-// THE FOUR COPIES SAY THE SAME THING
+// THE FIVE COPIES SAY THE SAME THING
 // ───────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('the copies agree', () => {

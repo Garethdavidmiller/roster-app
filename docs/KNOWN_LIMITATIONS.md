@@ -8,9 +8,9 @@ These are documented decisions, not oversights. Read before filing a bug or sugg
 workaround · the planned fix, or the decision not to fix and whose it was. The reasoning a module
 header already holds is pointed at, not copied.
 
-Every heading here should read as **still true today**. When an item closes, move it to
-`archive/KNOWN_LIMITATIONS.md` (which also holds this file's longer accounts, as of 1 Dec 2026) and keep any
-durable lesson in the module header or contract that owns it, and any decision in `DECISIONS.md`.
+Every heading here should read as **still true today**. When an item closes, delete it (git keeps it;
+this file's longer accounts as of 1 Dec 2026 are `git show 7823f9953:docs/archive/KNOWN_LIMITATIONS.md`) and
+keep any durable lesson in the module header or contract that owns it, and any decision in `DECISIONS.md`.
 `doc-parity.test.mjs` fails on a heading that reads as closed.
 
 ---
@@ -29,10 +29,9 @@ durable lesson in the module header or contract that owns it, and any decision i
   says how to bring it back. Only its retention purge still runs, until about mid-March 2027.
 - **The Link Designer is paused** (owner, 27 Nov 2026): `CONFIG.LINK_DESIGNER_ENABLED`, every
   saved design kept, and since v29.68 its workspace is not downloaded while paused. `LINK_DESIGNER_REFERENCE.md` → Paused.
-- **The Links Selector is open to the New CEA Link page's audience** (owner, 28 Nov 2026; `CONFIG.LINKS_SELECTOR_OPEN`),
-  and the day it draws the new link from, Sunday 17 January 2027, is PROVISIONAL: when the day is set, set
-  `newlink-config.js` → `START_DAY` and `START_DAY_CONFIRMED` — both pages read that one setting (v29.68) — and the
-  pack's copy, `docs/links-26/tooling/link.mjs` → `LINK_STARTS` (`newlink-config.test.mjs` holds them equal).
+- **The Links Selector is open to the New CEA Link page's audience** (owner, 28 Nov 2026; `PAGE_POLICIES.selector`, `auth-policy.js`),
+  and the day it draws the new link from, Sunday 17 January 2027, is PROVISIONAL: what to set when the day is
+  agreed is `MAINTENANCE_CALENDAR.md`'s start-day row.
 
 ## The new design (Satin) is every page's only design; its run-time machinery waits for Part 3
 
@@ -57,13 +56,13 @@ A list with a search box is a fixed 85svh bottom sheet (`.lb-sheet.picker-sheet-
 keyboard height, not seen on a phone). The option, not taken without the owner: grow the sheet to nearly
 full height while the box has focus on a phone.
 
-## The Pages mirror turns devices away by a script, not a wall (v28.81; every device from 18 Dec 2026)
+## The Pages mirror turns devices away by a script, not a wall
 
-`mirror-gate.js` sends a computer, and from 18 Dec 2026 every device, at the mirror to “We’ve moved” (OPERATIONS_REFERENCE.md → "The Pages mirror"). It is
-a courtesy, not access control — nothing at the mirror is secret that the main address protects. **What still opens
-the app there:** until 17 Dec, a touchscreen laptop with a coarse PRIMARY pointer; a browser with scripts off (which cannot run the app either); and, by design, the Pay Calculator through
-`?keep=pay` for a browser holding figures there, which keeps that door open for as long as those figures sit in it.
-**What would close it:** the mirror's retirement, which removes every page.
+Since 18 Dec 2026 `mirror-gate.js` sends every device at the mirror to “We’ve moved” (OPERATIONS_REFERENCE.md →
+"The Pages mirror — closed"). It is a courtesy, not access control — nothing at the mirror is secret that the main
+address protects. **What still opens the app there:** a browser with scripts off (which cannot run the app either);
+and, by design, the Pay Calculator through `?keep=pay` for a browser holding figures there, for as long as those
+figures sit in it. **What would end it:** turning Pages off, which removes every page.
 
 ## Operations reads both reports on every visit, folded or not (audit, 11 Dec 2026)
 
@@ -101,7 +100,7 @@ the next morning. Neither is in `deploy-hosting.yml`, because every release woul
 shard and a WebKit-only flake would keep staff on a stale version. Since 17 Nov 2026 the deploy's
 `safari` job runs every page opening and the signed-in journeys' iPhone half instead (DECISIONS.md → "A
 few Safari tests gate the release"). Merging with `webkit` red and the rest green is designed behaviour
-unless the merge ruleset requires it (OPERATIONS_REFERENCE.md → "The Pages mirror", step 1).
+unless the merge ruleset requires it (OPERATIONS_REFERENCE.md → "Merging to main", step 1).
 
 - **How to read red:** one retry in CI covers the measured flake (`playwright.webkit.mjs`); an engine
   difference fails both attempts, so **a red `webkit` means something**. Different failing names between
@@ -336,8 +335,8 @@ public repository can read it, and GitHub has already served it.
 - **Decision:** scrubbing declined on cost (the same owner decision) — a `filter-repo` rewrite changes
   every SHA on `main`, breaks clones and every commit link in these documents, and cannot recall bytes
   already served. The same reasoning as the base roster's public classification (AUTH_AND_SESSIONS.md → "Public by decision").
-- **What would close it:** making the repository private, which also retires the Pages mirror and so
-  waits for the address migration (OPERATIONS_REFERENCE → "Which address staff are on").
+- **What would close it:** making the repository private, which also ends the Pages mirror and so
+  waits for Pages to be turned off (OPERATIONS_REFERENCE.md → "The Pages mirror — closed").
 
 ### No restore has ever been TESTED — and the portable export is still not set up
 
@@ -422,7 +421,7 @@ GitHub Pages serves no custom headers, so every page carries a `<meta>` CSP mirr
 (`npm run generate:copies` writes them; `e2e/csp.spec.js` proves them), and a `<meta name="robots">` for
 `X-Robots-Tag` (a `robots.txt` cannot work under `/roster-app/`; `sw-asset-check.test.mjs` →
 "every served page carries the noindex meta"). A new page needs both metas; the guards say which is
-missing. **Residual gaps on the mirror only — accepted, and a reason to retire it:**
+missing. **Residual gaps on the mirror only — accepted, and a reason to turn Pages off:**
 
 1. **`frame-ancestors 'none'` cannot be expressed in a `<meta>`**, and Pages sends no
    `X-Frame-Options`, so the mirror can be framed. Storage partitioning bounds it: a third-party frame
@@ -430,7 +429,7 @@ missing. **Residual gaps on the mirror only — accepted, and a reason to retire
 2. **`Cache-Control: no-cache` is not applied** (Pages sends `max-age=600`); the service worker never
    rewrites a cached file and fetches a miss `no-cache` (`service-worker.js`).
 
-Both close when the mirror is retired.
+Both go when Pages is turned off.
 
 ### localStorage session can be forged for UI access (#14)
 
@@ -487,11 +486,11 @@ A max-effort review found no critical, high or security defect. These remain by 
   17px on most loads and 20px on some, on identical code (a visual-baseline flake; a font-load race was
   disproved). Almost every select is now a `select-sheet.js` button; the native-by-decision ones
   (`select-sheet-parity.test.mjs`) carry no tight baseline, so the one-line fix is available and unused.
-- **Analytics dynamic-map values can be forged.** `analytics/activeAccounts`, `analytics/origins` and
+- **Analytics dynamic-map values can be forged.** `analytics/activeAccounts` and
   `analytics/perf_<month>` hold maps rules cannot iterate, so a signed-in member could write a
   plausible false count. The rules validate shape and block key removal, `pv_` counts are int-checked,
-  the App Speed card reads only whole numbers under a million (`perf-stats.js`), and the usage readers
-  take a non-number as zero. Admin-only aggregates; App Check territory.
+  and both cards read only a whole number under a million, anything else as zero (`storedCount`,
+  `usage-stats.js`). Admin-only aggregates; App Check territory.
 - **`passwordSetAt` vs `resetAt` is a two-system stamp, not atomic.** A sub-second interleave of a
   self-set and a reset can momentarily misreport the "migrated" chip; it self-heals. `resetAt` is also a
   CONTROL (AUTH_AND_SESSIONS.md 23; `signedInSinceLastReset`, `firestore.rules`), so every path that
@@ -525,7 +524,7 @@ retirement the Calendar counts only once a signed-in member is granted access (`
 
 **Inherent:** a moved count is a `+1` on today and a `-1` on the day it left, in one write; if the
 original `+1` was lost, the `-1` lands on a day that never had it, so a negative day bucket in
-`activeAccounts` or `origins` is that, not corruption (the card clamps sums at zero). One person on two
+`activeAccounts` is that, not corruption (the card clamps sums at zero). One person on two
 devices counts twice, and cleared browser data counts again; the card's ? panel says so.
 
 ### The App Speed card's "First appears" cannot mean the roster — inherent
@@ -537,14 +536,6 @@ and labels `domReady` "Code loaded".
 - **"First appears" is still the splash** — kept because it separates a slow network from a slow app.
 - **"Usable" is a smaller population:** an open that had to sign in first records none. The smaller total is not fewer opens.
 - **No history before v20.80**, when the metric started.
-
-### Two card-collapse systems — owner decision, not drift-by-accident
-
-The Pay Calculator's cards animate open (`.collapsible-body`, a `max-height` reveal); the other pages'
-shared `.card-collapsible-body` is instant. **Who notices:** anyone moving between pages — the same
-interaction feels different. **Decision:** left as-is until somebody decides; converging either way
-costs something (the `max-height` reveal eases wrongly on short cards; making Pay instant removes a
-nicety on the page used most). Do not converge it in a silent sweep.
 
 ### A deliberate burst of reset requests can still show who asked recently — bounded, still open
 
@@ -627,12 +618,6 @@ payslip would make "N of M entered" and the money disagree. The HPP lump behaves
 
 ## Calendar / roster
 
-### Team View summary chips — considered and declined
-
-A strip of per-week counts ("Working 10 · AL 2 · RDW 1") was declined: the grid is used for individual
-planning, not aggregate analysis, and already reads at a glance. Do not re-add without a specific
-operational use case from Gareth.
-
 ### Override cache is never cleared on member switch
 
 `rosterOverridesCache` (`calendar-overrides.js`, keyed `"memberName|date"`) holds every member's
@@ -689,14 +674,6 @@ which the generated test asks on purpose). **What cannot be closed:**
 a wording nobody has listed. **The fix is the list** — a misread question is added with the reading it
 should have, and the test fails until the reader gives it. Buttons that fix the reading are deferred
 (ROADMAP → Trains page).
-
-### Shift DURATION in the day panel — considered and declined
-
-An external review proposed "9 hours" under `07:00–16:00`. **Declined:** the app has no paid-hours
-model — breaks are not in the data and the calculator works from hours a member ENTERS — so the only
-figure available is the clock difference, which a member would reasonably read as paid. It is not
-hard (`admin-shift-rules.js` computes lengths, midnight included), which is why it is written down.
-**Revisit only** if a real paid-duration rule ever exists in the data.
 
 ### Duplicate Firestore override documents
 
@@ -755,7 +732,7 @@ What it leaves open — the admin's own look at each person before confirming is
 Every dialog traps Tab (the drawer, and every lightbox through `createLightbox`) and is `role="dialog"
 aria-modal="true"`, but a screen reader's browse mode can still reach the page behind it. **Who
 notices:** TalkBack and VoiceOver users alike. **Deferred:** `inert` on background content (used today
-only locally, in `operations-roster-upload.js`, `admin-week-editor.js`, `operations-al-sheet.js` and `calendar-month-head.js`).
+only on in-page regions, never behind a dialog).
 
 ### The drawer does not pull back focus the iPhone keyboard's arrows move out of it
 
@@ -856,31 +833,23 @@ cheap HTML marker was removed — it made every bump touch ~8 files) or per-load
 a self-heal reload (a reload-loop hazard), both in the highest-outage-risk file. Revisit only if a real
 mixed-version incident is seen.
 
-### Dual hosting: web.app is canonical; the github.io mirror opens the app on no device from 18 Dec 2026
+### Dual hosting: web.app is canonical; the github.io mirror still publishes, and opens the app on no device
 
 - **`https://myb-roster.web.app`** (+ `myb-roster.firebaseapp.com`) — Firebase Hosting, **canonical**:
   the URL for any new install and the origin in notification payloads (`STAFF_SITE_URL`).
-- **`https://garethdavidmiller.github.io/roster-app/`** — the GitHub Pages mirror (note the sub-path).
-  Installed users are roughly level between the two (owner, 27 Nov 2026). It serves no redirects and no
-  HTTP headers, so anything leaning on either misses everybody here.
+- **`https://garethdavidmiller.github.io/roster-app/`** — the GitHub Pages mirror (note the sub-path), closed
+  after 17 Dec 2026 but still published: what it serves, and turning Pages off, are OPERATIONS_REFERENCE.md →
+  "The Pages mirror — closed". It serves no redirects and no HTTP headers.
 
-**Why both are safe:** push delivery is origin-independent, and the service worker re-bases a
-notification's target onto its own `registration.scope` (`notificationclick`, `service-worker.js`), so
-each install taps through to its own origin.
+**Its address must stay in the GCP API-key referrer allowlist** until Pages is turned off — dropping it
+silently breaks all Firebase Auth there (task #1 above).
 
-**On the mirror the installed app's identity is the bare origin** (`manifest.json`'s `id` `"/"` resolves
-to `https://garethdavidmiller.github.io/`). Latent while nothing else installable is published there;
-left on purpose — `.claude/rules/pwa.md` says why changing it would cost every install.
-
-**Both origins must stay in the GCP API-key referrer allowlist** until github.io is retired — dropping
-one silently breaks all Firebase Auth there (task #1 above).
-
-**Turning Pages off** (the app stops opening there on 18 Dec 2026; no deadline): remove its allowlist entry,
-turn off Pages, and delete `.github/workflows/deploy-mirror.yml` in the same change (it fails, by design,
-when it cannot read the Pages setting). **Two things are silent if forgotten:** Pay Calculator figures
-are stored per address, so staff must move them with 💾 Move Your Pay Data first (OPERATIONS_REFERENCE.md
-→ "Which address staff are on"); and the New link page's PDFs are served from the mirror ("The new link
-page — three constraints", below).
+**The retired per-address counters — one rules step left.** The Usage card's "Which address staff are on"
+section and its `analytics/origins` counters were retired with the mirror (18 Dec 2026): the app no longer
+writes or reads them. `firestore.rules` holds the `origins` branch open for ONE release, so a device still on
+the previous version is not refused while it updates. **Next:** in a later push, remove that branch and its
+`firestore.rules.test.mjs` cases, then delete the `analytics/origins` document in the console (anonymous
+counts; nothing prunes it now). The devices' `myb_origin_*` flags are left to lapse.
 
 ### ⚠️ The installed PWA masks live-site breakage — verify the URLs, not your phone
 
@@ -1142,7 +1111,7 @@ Running Set up accounts promptly for a new starter is still good practice, but n
 ## The new link page — three constraints
 
 - **Its PDFs are served by the GitHub Pages mirror** (`PACK_BASE`, `newlink-config.js`), because Firebase
-  Hosting serves nothing under `docs/`. Retiring the mirror breaks every pack link; move the files into
+  Hosting serves nothing under `docs/`. Turning Pages off breaks every pack link; move the files into
   a served folder first.
 - **Its audience is written twice.** `newlink-config.js` → `audienceNames()` says who the page is for, and
   `auth-policy.js` → `newlinkAudience` is the gate, because `newlink-boundary.test.mjs` keeps the page's

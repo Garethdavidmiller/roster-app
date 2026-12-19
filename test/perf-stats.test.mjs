@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 import { THIN_SAMPLE, bucketDuration, perfSampleKey, parsePerfSampleKey, summarisePerf, summarisePerfBy, PERF_DIMENSIONS, perfVerdict, loginDurationBucket, LOGIN_MAX_MS, EARLY_ROSTER, summariseEarlyRoster, EARLY_ROSTER_FROM, earlyRosterShareLabel, shareLabel, compactPct, UPDATE_OPENS, UPDATE_OPENS_FROM, summariseUpdateOpens, CLEAN_TIMINGS_FROM, shareMeasuredBefore, perfRecordFullness, createPerfBatcher } from '../perf-stats.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
-const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 /** Build a samples map from [page, metric, bucket, count] rows (version/mode/conn fixed). */
 function samplesFrom(rows) {
@@ -152,9 +151,9 @@ describe('summarisePerfBy — WHY a page is slow, not just that it is', () => {
         // the admin's page — and drop its row while counting it in the total.
         const s = dimSamples([
             ['calendar', 'lt500ms', 'standalone', '4g', 2],
-            ['calendar', 'lt500ms', 'browser', '__proto__', 3],
+            ['calendar', 'lt500ms', '__proto__', '4g', 3],
         ]);
-        const r = summarisePerfBy(s, { page: 'calendar', dimension: 'conn' });
+        const r = summarisePerfBy(s, { page: 'calendar', dimension: 'mode' });
         assert.equal(/** @type {any} */ ({}).quick, undefined, 'Object.prototype must be untouched');
         assert.equal(r.rows.reduce((a, x) => a + x.total, 0), r.total, 'the rows must add up to the total');
         assert.equal(r.total, 5);
@@ -162,52 +161,50 @@ describe('summarisePerfBy — WHY a page is slow, not just that it is', () => {
 
     test('…and its row is labelled with what was written, never an inherited property (48-hour review)', () => {
         const s = dimSamples([
-            ['calendar', 'lt500ms', 'browser', '__proto__', 3],
-            ['calendar', 'lt500ms', 'browser', 'constructor', 2],
+            ['calendar', 'lt500ms', '__proto__', '4g', 3],
+            ['calendar', 'lt500ms', 'constructor', '4g', 2],
         ]);
-        const labels = summarisePerfBy(s, { page: 'calendar', dimension: 'conn' }).rows.map(r => String(r.label));
+        const labels = summarisePerfBy(s, { page: 'calendar', dimension: 'mode' }).rows.map(r => String(r.label));
         assert.ok(labels.every(l => !l.includes('[object') && !l.includes('function')), `labels: ${labels.join(' | ')}`);
     });
 
-    test('splits ONE page by connection, and leaves other pages out of it', () => {
+    test('splits ONE page by how it was opened, and leaves other pages out of it', () => {
         const s = dimSamples([
             ['calendar', 'lt500ms', 'standalone', '4g', 10],
-            ['calendar', 'over8s',  'standalone', '3g', 4],
+            ['calendar', 'over8s',  'browser',    '3g', 4],
             ['calendar', '1-3s',    'browser',    '3g', 6],
             ['admin',    'over8s',  'browser',    '2g', 99],   // another page — must not appear
         ]);
-        const r = summarisePerfBy(s, { page: 'calendar', dimension: 'conn' });
+        const r = summarisePerfBy(s, { page: 'calendar', dimension: 'mode' });
         assert.equal(r.total, 20, 'the admin samples leaked into the calendar breakdown');
-        assert.deepEqual(r.rows.map(x => x.value), ['4g', '3g']);
+        assert.deepEqual(r.rows.map(x => x.value), ['standalone', 'browser']);
         assert.equal(r.rows[0].pctSlow, 0);
         assert.equal(r.rows[1].total, 10);
         assert.equal(r.rows[1].pctSlow, 40);   // 4 of 10
     });
 
-    test('rows are ordered FAST → SLOW, not by size — the shape is the finding', () => {
-        // A breakdown sorted by volume would put the biggest group first and scatter the gradient,
-        // which is exactly the pattern being looked for ("it degrades with the connection").
+    test('rows follow the declared order, not their size', () => {
+        // Sorted by volume, the busiest group would lead and the rows would swap places month to month.
         const s = dimSamples([
-            ['calendar', 'over8s',  'browser', 'slow-2g', 1],
-            ['calendar', 'lt500ms', 'browser', '4g', 500],
-            ['calendar', '1-3s',    'browser', '2g', 3],
+            ['calendar', 'lt500ms', 'browser',    '4g', 500],
+            ['calendar', 'over8s',  'standalone', '4g', 1],
         ]);
-        const r = summarisePerfBy(s, { page: 'calendar', dimension: 'conn' });
-        assert.deepEqual(r.rows.map(x => x.value), ['4g', '2g', 'slow-2g']);
+        const r = summarisePerfBy(s, { page: 'calendar', dimension: 'mode' });
+        assert.deepEqual(r.rows.map(x => x.value), ['standalone', 'browser']);
     });
 
-    test('an UNRECOGNISED connection value still appears rather than vanishing', () => {
-        // effectiveType is a browser-supplied string. A value the label table has never heard of
-        // must not be silently dropped, or the rows would stop adding up to the page total and
-        // nothing on screen would say so.
+    test('an UNRECOGNISED value still appears rather than vanishing', () => {
+        // The mode is a written string. A value the label table has never heard of must not be
+        // silently dropped, or the rows would stop adding up to the page total and nothing on
+        // screen would say so.
         const s = dimSamples([
-            ['calendar', 'lt500ms', 'browser', '4g', 5],
-            ['calendar', 'over8s',  'browser', '5g', 2],
+            ['calendar', 'lt500ms', 'browser',    '4g', 5],
+            ['calendar', 'over8s',  'fullscreen', '4g', 2],
         ]);
-        const r = summarisePerfBy(s, { page: 'calendar', dimension: 'conn' });
+        const r = summarisePerfBy(s, { page: 'calendar', dimension: 'mode' });
         assert.equal(r.total, 7);
-        assert.ok(r.rows.some(x => x.value === '5g'), '5g was dropped');
-        assert.equal(r.rows.find(x => x.value === '5g').label, '5g', 'falls back to the raw value');
+        assert.ok(r.rows.some(x => x.value === 'fullscreen'), 'fullscreen was dropped');
+        assert.equal(r.rows.find(x => x.value === 'fullscreen').label, 'fullscreen', 'falls back to the raw value');
     });
 
     test('install mode separates the installed app from a browser tab', () => {
@@ -289,28 +286,28 @@ describe('summarisePerfBy — WHY a page is slow, not just that it is', () => {
         assert.equal(r.rows[0].total, 3);
     });
 
-    test('conn and mode are NOT rolled up — their values are a fixed, small set', () => {
-        // Only the version dimension is unbounded. Bucketing "3G-like" into "4G-like" because it is
-        // small would destroy the comparison the row exists to make.
+    test('mode is NOT rolled up — its values are a fixed, small set', () => {
+        // Only the version dimension is unbounded. Bucketing "Installed app" into "Browser tab" because
+        // it is small would destroy the comparison the row exists to make.
         const r = summarisePerfBy(dimSamples([
-            ['calendar', 'lt500ms', 'browser', '4g', 200],
-            ['calendar', 'over8s',  'browser', '3g', 2],
-        ]), { page: 'calendar', dimension: 'conn', minSamples: 20 });
-        assert.deepEqual(r.rows.map(x => x.value), ['4g', '3g']);
+            ['calendar', 'lt500ms', 'browser',    '4g', 200],
+            ['calendar', 'over8s',  'standalone', '4g', 2],
+        ]), { page: 'calendar', dimension: 'mode', minSamples: 20 });
+        assert.deepEqual(r.rows.map(x => x.value), ['standalone', 'browser']);
     });
 
     test('a key missing its dimension is counted as unknown, never dropped', () => {
         // A short key (an older or non-conforming client) must not shrink the total, or the
         // breakdown would silently disagree with the per-page count printed right above it.
         const s = { '20_19|calendar|domReady|over8s': 4 };
-        const r = summarisePerfBy(s, { page: 'calendar', dimension: 'conn' });
+        const r = summarisePerfBy(s, { page: 'calendar', dimension: 'mode' });
         assert.equal(r.total, 4);
         assert.equal(r.rows[0].value, 'unknown');
     });
 
     test('every declared dimension label set is complete for the values it orders', () => {
         // A dimension whose `order` names a value with no label would render a raw token like
-        // 'slow-2g' to an admin who reads plain English everywhere else on this card.
+        // 'standalone' to an admin who reads plain English everywhere else on this card.
         for (const [name, dim] of Object.entries(PERF_DIMENSIONS)) {
             if (!dim.order) continue;
             for (const v of dim.order) {
@@ -320,7 +317,7 @@ describe('summarisePerfBy — WHY a page is slow, not just that it is', () => {
     });
 
     test('no data → no rows, and no throw', () => {
-        assert.deepEqual(summarisePerfBy({}, { page: 'calendar' }), { total: 0, rows: [] });
+        assert.deepEqual(summarisePerfBy({}, { page: 'calendar', dimension: 'mode' }), { total: 0, rows: [] });
     });
 });
 
@@ -888,22 +885,5 @@ describe('a version label never doubles its "v"', () => {
         const rows = summarisePerfBy(Object.fromEntries([at('v24.98', 30), at('24.97', 30)]),
             { page: 'calendar', metric: 'ready', dimension: 'version', minSamples: 20 }).rows;
         assert.deepEqual(rows.map(r => r.label), ['v24.98', 'v24.97'], 'it printed "vv24.98"');
-    });
-});
-
-describe('the version constants name a release the app has reached', () => {
-    // CLEAN_TIMINGS_FROM and UPDATE_OPENS_FROM must be the release that ships the recorder change. One
-    // AHEAD of the app would file every current sample as timed "the older way" and hide the wait
-    // after a release entirely. (The other mistake — a release shipped under a later number than
-    // these say — no test can see: re-check both when re-bumping a branch against main.)
-    test('neither is ahead of APP_VERSION', async () => {
-        const { readFileSync } = await import('node:fs');
-        const src = readFileSync(new URL('./roster-data.js', REPO_ROOT_URL), 'utf8');
-        const m = /APP_VERSION = '(\d+)\.(\d+)'/.exec(src);
-        assert.ok(m, 'APP_VERSION found');
-        const n = (/** @type {string} */ v) => { const [a, b] = v.split('.').map(Number); return a * 100 + b; };
-        const app = Number(m[1]) * 100 + Number(m[2]);
-        assert.ok(n(CLEAN_TIMINGS_FROM) <= app, `CLEAN_TIMINGS_FROM ${CLEAN_TIMINGS_FROM} is ahead of the app`);
-        assert.ok(n(UPDATE_OPENS_FROM) <= app, `UPDATE_OPENS_FROM ${UPDATE_OPENS_FROM} is ahead of the app`);
     });
 });

@@ -15,11 +15,14 @@ globalThis.localStorage = /** @type {any} */ ({
     setItem: (/** @type {string} */ k, /** @type {string} */ v) => { store.set(k, String(v)); },
     removeItem: (/** @type {string} */ k) => { store.delete(k); },
 });
-const { recordDocDate, docDate, docDateLabel, checkLatestCircular, noteCircularUploaded, DOC_DATE_KEYS, huddleForDate: huddleForAnyDate, HUDDLE_NEXT_DAY_FROM_HOUR, HUDDLE_FLOW_UPLOADER } = await import('../doc-dates.js');
-const { recordLatestNewsletter } = await import('../newsletter-recency.js');
+const { recordDocDate, docDate, docDateLabel, checkLatest, noteUploaded, DOC_DATE_KEYS, huddleForDate: huddleForAnyDate, HUDDLE_NEXT_DAY_FROM_HOUR, HUDDLE_FLOW_UPLOADER } = await import('../doc-dates.js');
+const { recordLatestNewsletter, newsletterInMenu, NEWSLETTER_LATEST_KEY } = await import('../newsletter-recency.js');
 
 const NOW = new Date(2026, 10, 27, 12);
-beforeEach(() => { store.clear(); recordDocDate('huddle', null); recordDocDate('circular', null); store.clear(); });
+/** @type {Array<'huddle'|'circular'|'newsletter'>} */ const KINDS = ['huddle', 'circular', 'newsletter'];
+/** Where each kind's date is kept on the device. */
+const KEY_OF = { huddle: DOC_DATE_KEYS.huddle, circular: DOC_DATE_KEYS.circular, newsletter: NEWSLETTER_LATEST_KEY };
+beforeEach(() => { store.clear(); for (const k of KINDS) recordDocDate(k, null); store.clear(); });
 
 test('a Huddle is worded for the day it plans, an issue by its own date', () => {
     recordDocDate('huddle', '2026-11-28');
@@ -43,27 +46,62 @@ test('a date this device does not know, or cannot read, is never guessed', () =>
     assert.equal(docDateLabel('huddle', NOW), '', 'not a real date');
 });
 
-test('the Circular check keeps the server\'s answer, and a failed read keeps what the device knew', async () => {
-    await checkLatestCircular({ ready: Promise.resolve(), canRead: () => true, fetchLatest: async () => ({ date: '2026-11-27' }) });
-    assert.equal(store.get(DOC_DATE_KEYS.circular), '2026-11-27');
-    await checkLatestCircular({ ready: Promise.resolve(), canRead: () => true, fetchLatest: async () => { throw new Error('offline'); } });
-    assert.equal(docDate('circular'), '2026-11-27', 'a failed read changed the date');
-    await checkLatestCircular({ ready: Promise.resolve(), canRead: () => false, fetchLatest: async () => ({ date: '2026-12-04' }) });
-    assert.equal(docDate('circular'), '2026-11-27', 'a locked Calendar asked anyway');
-    await checkLatestCircular({ ready: Promise.resolve(), canRead: () => true, fetchLatest: async () => null });
-    assert.equal(docDate('circular'), '', 'the server said there is none');
-});
+// ── ONE STORE, ONE CHECK, ONE UPLOAD RULE FOR ALL THREE KINDS (docs-notifs-15, 18 Dec 2026) ───────────────────────────
+// They were written three times in two modules — two upload rules here byte for byte, the Newsletter's in
+// newsletter-recency.js, two checks with one body — each with its own tests. One parameterised suite now.
+for (const kind of KINDS) {
+    test(`${kind}: the check waits for the session, then keeps the server's answer — "none" included`, async () => {
+        /** @type {(v?: any) => void} */ let open = () => {};
+        const ready = new Promise(r => { open = r; });
+        let reads = 0;
+        const done = checkLatest(kind, { ready, canRead: () => true, fetchLatest: async () => { reads++; return { date: '2026-11-27', storageUrl: 'x' }; } });
+        await new Promise(r => setTimeout(r, 0));
+        assert.equal(reads, 0, 'it read before the page had a session');
+        open();
+        await done;
+        assert.equal(store.get(KEY_OF[kind]), '2026-11-27');
+        assert.equal(docDate(kind), '2026-11-27');
+        await checkLatest(kind, { ready: Promise.resolve(), canRead: () => true, fetchLatest: async () => null });
+        assert.equal(docDate(kind), '', 'the server said there is none');
+    });
 
-// A CIRCULAR UPLOADED ON THIS DEVICE is its ☰ date at once — unless the device knows a later one (the Newsletter's rule).
-test('a Circular uploaded here moves the date forward, never back', () => {
-    noteCircularUploaded('2026-11-27');
-    assert.equal(docDate('circular'), '2026-11-27');
-    noteCircularUploaded('2026-11-20');
-    assert.equal(docDate('circular'), '2026-11-27', 'an older issue filed for the record stood in for the newer one');
-    noteCircularUploaded('2026-12-04');
-    assert.equal(docDate('circular'), '2026-12-04');
-    noteCircularUploaded('not a date');
-    assert.equal(docDate('circular'), '2026-12-04');
+    test(`${kind}: a shut gate asks nothing, and a read that fails or is refused changes nothing — and never rejects`, async (t) => {
+        t.mock.method(console, 'warn', () => {});
+        recordDocDate(kind, '2026-11-27');
+        let reads = 0;
+        await checkLatest(kind, { ready: Promise.resolve(), canRead: () => false, fetchLatest: async () => { reads++; return { date: '2026-12-04' }; } });
+        assert.equal(reads, 0, 'a locked Calendar asked anyway');
+        for (const err of [new Error('offline'), Object.assign(new Error('denied'), { code: 'permission-denied' })]) {
+            await checkLatest(kind, { ready: Promise.resolve(), canRead: () => true, fetchLatest: () => Promise.reject(err) });
+        }
+        // A session that never arrives is a check that never finishes — not one that throws.
+        await checkLatest(kind, { ready: Promise.reject(new Error('no session')), canRead: () => true, fetchLatest: async () => null });
+        assert.equal(docDate(kind), '2026-11-27', 'what the device knew was overwritten');
+    });
+
+    // AN UPLOAD ON THIS DEVICE is its ☰ date at once — unless the device knows a later one.
+    test(`${kind}: an upload here moves the date forward, never back, and an unreadable date changes nothing`, () => {
+        noteUploaded(kind, '2026-11-27');
+        assert.equal(docDate(kind), '2026-11-27', 'after "never heard", the first upload is the latest');
+        noteUploaded(kind, '2026-11-20');
+        assert.equal(docDate(kind), '2026-11-27', 'an older one filed for the record stood in for the newer one');
+        noteUploaded(kind, '2026-12-04');
+        assert.equal(docDate(kind), '2026-12-04');
+        for (const bad of ['not a date', '2026-02-30', '']) noteUploaded(kind, bad);
+        assert.equal(docDate(kind), '2026-12-04', 'an unreadable date replaced the latest');
+        recordDocDate(kind, null);
+        for (const bad of ['not a date', '2026-02-30']) noteUploaded(kind, bad);
+        assert.equal(store.get(KEY_OF[kind]), '', 'an unreadable date replaced "none"');
+        noteUploaded(kind, '2026-11-10');
+        assert.equal(docDate(kind), '2026-11-10', 'after "none", the first upload is the latest');
+    });
+}
+
+test('the Newsletter\'s date is the one its ☰ button reads: an upload shows the button at once', () => {
+    recordDocDate('newsletter', '2026-07-31');
+    assert.equal(newsletterInMenu(new Date(2026, 10, 14, 12)), false, 'premise: an old issue hides the button');
+    noteUploaded('newsletter', '2026-11-10');
+    assert.equal(newsletterInMenu(new Date(2026, 10, 14, 12)), true);
 });
 
 // A HUDDLE THAT ARRIVES AFTER MIDDAY IS TOMORROW'S (owner, 27 Nov 2026). The flow files a Huddle under the
@@ -137,4 +175,24 @@ test('a PDF Huddle opens as a file; a converted one is read in the app; none, or
     assert.equal(huddleOpensAsFile(), true, 'a Word Huddle whose conversion left nothing opens as a file, as the viewer does');
     recordHuddleForm(null);
     assert.equal(huddleOpensAsFile(), false, 'none: the viewer says so');
+});
+
+// ── A HAND UPLOAD ASKS BEFORE IT REPLACES A HUDDLE ALREADY FILED (docs-notifs-2, 18 Dec 2026) ─────────────────────────
+// The words for every kind of Huddle already there; the card that asks them is driven in doc-upload.test.mjs.
+const { huddleReplaceQuestion } = await import('../doc-dates.js');
+test('the replace question says who filed the Huddle there, and when it is tomorrow\'s plan, which day it is for', () => {
+    const filed = (/** @type {unknown} */ uploadedBy, /** @type {unknown} */ uploadedAt) => ({ storageUrl: 'x', uploadedBy, uploadedAt });
+    const ask = (/** @type {any} */ r, user = 'G. Miller') => huddleReplaceQuestion(r, '2026-11-27', user)?.message;
+    assert.equal(huddleReplaceQuestion(filed('G. Miller', 1), '2026-11-27')?.title, 'Replace the Huddle for 27 November 2026?');
+    assert.equal(ask(filed(HUDDLE_FLOW_UPLOADER, utc(2026, 11, 27, 19, 42))), 'The Huddle email delivered a Huddle for this date at 19:42. It arrived after '
+        + 'midday, so it is the plan for 28 November 2026. Uploading replaces it with your file. If your file is the plan for 28 November 2026, choose that date instead.');
+    assert.equal(ask(filed(HUDDLE_FLOW_UPLOADER, utc(2026, 11, 27, 6, 5))), 'The Huddle email delivered a Huddle for this date at 06:05. Uploading replaces it with your file.');
+    assert.equal(ask(filed('G. Miller', utc(2026, 11, 27, 13))), 'You uploaded a Huddle for this date at 13:00. Uploading replaces it with your file.',
+        'the admin\'s own — and by hand is the day chosen, whatever the hour');
+    assert.equal(ask(filed('A. Other', utc(2026, 7, 27, 8))), 'A. Other uploaded a Huddle for this date at 09:00. Uploading replaces it with your file.', 'London time');
+    assert.equal(ask(filed(HUDDLE_FLOW_UPLOADER, undefined)), 'The Huddle email delivered a Huddle for this date. Uploading replaces it with your file.',
+        'no arrival time: no time named, and never guessed to be tomorrow\'s');
+    assert.equal(ask(filed(undefined, undefined)), 'A Huddle is already filed for this date. Uploading replaces it with your file.');
+    assert.equal(huddleReplaceQuestion(null, '2026-11-27'), null, 'nothing filed: nothing to ask');
+    assert.equal(huddleReplaceQuestion({ uploadedBy: 'G. Miller' }, '2026-11-27'), null, 'a record pointing at no file is no Huddle to lose');
 });

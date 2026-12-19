@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * document-url.js — asking the server for a SHORT-LIVED document url, and deciding what a refusal means.
- * Imports `fetch-timeout.js` and nothing else; no Firebase, no DOM.
+ * Imports `fetch-timeout.js` and `function-url.js` and nothing else; no Firebase, no DOM.
  *
  * Its own module because it is a RULE — which server answers mean "carry on the old way" — and
  * `firebase-client.js` cannot be imported by a Node test (it imports the Firebase SDK from gstatic); the same
@@ -16,9 +16,8 @@
  *   · 503 — the IAM grant (`serviceAccountTokenCreator`) is missing. RECOVERY_RUNBOOK.md records it as
  *   granted on the shared runtime account, so this is the exception — but it is the reason the fallback
  *   exists.
- *   · 403 — a session with no bound `name` and no `admin` claim (a leftover staff-PIN session's
- *   `calendarViewer` included): a lapsed token, not an intruder — the document surfaces are already gated on
- *   the client.
+ *   · 403 — a session with no bound `name` and no `admin` claim: a lapsed token, not an intruder — the document
+ *   surfaces are already gated on the client.
  *   · 404 — nothing published yet. The caller's own "no document" branch handles it.
  *   · a timeout, or offline — an offline-first app must never turn a document into a dead button.
  *

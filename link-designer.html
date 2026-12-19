@@ -9,8 +9,8 @@
          carries `satin-early` before the first paint, and with `data-satin-wait` naming the page it waits behind Satin's
          loading sheet (the loading sheet: Satin's shared block, the end of shared-cards.css) instead of showing today's design first. -->
     <script src="./satin-early.js" data-satin-wait="links"></script>
-    <!-- A computer at the GitHub Pages mirror is sent to moved.html (mirror-gate.js); straight after satin-early.js, so it
-         leaves before any stylesheet or module loads. -->
+    <!-- Every device at the GitHub Pages mirror, closed since 18 Dec 2026, is sent to moved.html (mirror-gate.js);
+         straight after satin-early.js, so it leaves before any stylesheet or module loads. -->
     <script src="./mirror-gate.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="only light">
@@ -37,19 +37,15 @@
     <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
     <!--
-      Module preload (v21.75 load-speed pass). link-designer.html carries the DEEPEST static graph in the
-      app — link-designer-boot → link-designer-app → every module below, the whole static graph (written by
-      npm run generate:copies, so no count is written here) — and without these hints the browser
-      discovers them in a WATERFALL: parse a file, THEN fetch what it imports. Measured on a
+      Module preload (v21.75 load-speed pass): every module link-designer-boot.js can load STATICALLY —
+      while the Link Designer is paused (CONFIG.LINK_DESIGNER_ENABLED false) that is the paused card's
+      graph alone, and switched on, the workspace's, the deepest in the app. Without these hints the
+      browser discovers the graph in a WATERFALL: parse a file, THEN fetch what it imports. Measured on a
       throttled phone (4× CPU, 40ms RTT) that was 8–9 sequential discovery rounds; with the hints
       it is one, worth ~120ms on a cold load and repeatable across runs. modulepreload only
       fetches and compiles — execution order is unchanged, so this is a speed-up and not a
-      behaviour change.
-
-      index.html and paycalc.html carried preloads and the other five pages deliberately did not,
-      on the reasoning that those two had the deepest graphs. That stopped being true as the links
-      workspace grew: it is now the largest of the seven. GENERATED from the real transitive graph
-      and the pinned SDK version (scripts/generate-copies.mjs) — never edit it by hand.
+      behaviour change. GENERATED from the real transitive graph and the pinned SDK version
+      (scripts/generate-copies.mjs) — never edit it by hand, and no count is written here.
     -->
     <!-- GENERATED module preloads: npm run generate:copies writes every line down to the END marker, from firebase-client.js and this page's imports. Never edit them by hand. -->
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js" crossorigin>
@@ -98,6 +94,7 @@
     <link rel="modulepreload" href="./notice-archive.js">
     <link rel="modulepreload" href="./notif.js">
     <link rel="modulepreload" href="./other-day.js">
+    <link rel="modulepreload" href="./overlay-fade.js">
     <link rel="modulepreload" href="./overlay-focus.js">
     <link rel="modulepreload" href="./overlay-history.js">
     <link rel="modulepreload" href="./overlay-panel-scroll.js">
@@ -280,10 +277,10 @@
             <button class="dm-menu-btn" id="importDesignBtn" type="button"><span class="dm-menu-ic" aria-hidden="true">⤓</span><span>Import from a spreadsheet</span></button>
             <!-- "Keep only the shortlist" (v25.09, owner): the admin's, while any design saved before the
                  shortlist was settled is left — it moves them all to Recently deleted, and the built-in
-                 shortlist stays read-only. Hidden by inline style, like the bin row below it, because
-                 link-designer-design-library.js (and, for the bin row, link-designer-app.js) shows it by
-                 `style.display` when the sheet opens; `.dm-menu-btn[hidden]` now hides too, so the two can move
-                 to `hidden` together with those lines. The reasoning: link-designer-shortlist.js. -->
+                 shortlist stays read-only. It and the bin row below are toggled by `hidden` when the sheet
+                 opens (link-designer-design-library.js; link-designer-app.js), which needs the
+                 `.dm-menu-btn[hidden]` rule in link-designer.css, because the row's display out-specifies
+                 the attribute. The reasoning: link-designer-shortlist.js. -->
             <button class="dm-menu-btn" id="keepShortlistBtn" type="button" hidden><span class="dm-menu-ic" aria-hidden="true">★</span><span>Keep only the shortlist<small>Designs last saved before <span id="keepShortlistBefore"></span> move to Recently deleted</small></span></button>
             <button class="dm-menu-btn" id="designBinBtn" type="button" hidden><span class="dm-menu-ic" aria-hidden="true">🗑</span><span>Recently deleted</span></button>
             <hr class="dm-menu-rule">

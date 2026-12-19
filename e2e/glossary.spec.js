@@ -7,7 +7,7 @@
  * glossary and leaves the page where it was; the link appears on a panel that uses a word and on no other; and focus is
  * not lost when the link redraws the panel it sits in. The words are glossary.test.mjs's.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, seedSession } from './helpers.js';
 import { GLOSSARY, GLOSSARY_TITLE } from '../glossary.js';
 
@@ -36,11 +36,12 @@ test.describe('the glossary', () => {
     // A page that refuses its reader never builds its own `?` panels, so the glossary builds the panel itself on the
     // first tap (tips-lightbox.js → openGlossary). Pay's refusal is the one such page a member reaches.
     for (const [label, who, url, ready] of /** @type {const} */ ([
-        ['the Pay Calculator, refusing a Dispatcher', 'D. Minto', '/paycalc.html', '#unsupportedGradeBanner'],
+        // An INVENTED Dispatcher: the refusal is the grade's, not any colleague's.
+        ['the Pay Calculator, refusing a Dispatcher', { name: 'Q. Example', rosterType: 'dispatcher', role: 'Dispatcher' }, '/paycalc.html', '#unsupportedGradeBanner'],
     ])) {
         test(`it opens on ${label}`, async ({ page }) => {
             const errors = collectFatalErrors(page);
-            await seedSession(page, who);
+            await seedSession(page, await withInventedMember(page, who));
             await page.goto(url);
             await expect(page.locator(ready)).toBeVisible();
             // On a computer Pay's menu is Satin's rail, always open (Satin only since 2.8).

@@ -7,7 +7,8 @@
  *
  * Owns: the figures this page holds, the shape a stored figure must have, its document id, and how the
  *   leave sheet's log names one a Save set and what its Undo does with it (`allowanceEntry`, `undoAllowanceStep`).
- * Does NOT own: reading them (al-allowance-read.js; al-leave-save.js for the leave sheet's check), or
+ * Does NOT own: reading them (al-allowance-read.js; operations-al-sheet.js and operations-al-save.js for the
+ *   leave sheet), or
  *   what a figure means — al-contract.js applies it, al-entitlement.js explains it.
  *
  * ── WHY A HELD SET, NOT AN ARGUMENT (owner, 30 Nov 2026) ────────────────────────────────────────

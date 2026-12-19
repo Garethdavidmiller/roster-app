@@ -15,6 +15,7 @@ import assert from 'node:assert/strict';
 import {
     formatDayMonth, formatDayMonthYear, formatWeekdayDate,
     formatClock, printedStamp, londonDate, londonClock,
+    formatISO, parseISODate, isSunday, isSameDay,
 } from '../date-format.js';
 
 describe('the month is spelled from the app\'s table, not the engine\'s', () => {
@@ -81,7 +82,7 @@ describe('the three composers', () => {
 });
 
 describe('the provenance stamp', () => {
-    test('one shape for all five printable surfaces', () => {
+    test('one shape for every printable surface', () => {
         const d = new Date(2026, 8, 18, 14, 23);
         assert.equal(printedStamp(d, formatClock(d)), 'Printed Fri 18 September 2026 · 14:23');
     });
@@ -220,4 +221,64 @@ describe('an unusable date does not render as arithmetic', () => {
         assert.match(formatDayMonthYear(new Date(0)), /^(?:1 January 1970|31 December 1969)$/);
         assert.notEqual(formatDayMonthYear(new Date(0)), '—');
     });
+});
+
+// The ISO day and its predicates — moved from roster-data.test.mjs (whole-app review, Dec 2026).
+
+// ---------------------------------------------------------------------------
+// parseISODate
+// ---------------------------------------------------------------------------
+
+test('parseISODate: parses YYYY-MM-DD to the correct local calendar day at noon', () => {
+    const d = parseISODate('2026-03-18');
+    assert.equal(d.getFullYear(), 2026);
+    assert.equal(d.getMonth(), 2);      // March (0-indexed)
+    assert.equal(d.getDate(), 18);
+    assert.equal(d.getHours(), 12);     // noon anchor — the DST/BST off-by-one guard
+});
+
+test('parseISODate: round-trips with formatISO', () => {
+    for (const iso of ['2026-01-01', '2026-03-29', '2026-10-25', '2026-12-31']) {
+        assert.equal(formatISO(parseISODate(iso)), iso, `round-trip failed for ${iso}`);
+    }
+});
+
+// ---------------------------------------------------------------------------
+// isSunday
+// ---------------------------------------------------------------------------
+
+test('isSunday: returns true for a known Sunday', () => {
+    assert.equal(isSunday('2026-06-14'), true);  // June 14 2026 is Sunday
+});
+
+test('isSunday: returns true for another Sunday', () => {
+    assert.equal(isSunday('2026-06-21'), true);  // June 21 2026 is Sunday
+});
+
+test('isSunday: returns false for Monday', () => {
+    assert.equal(isSunday('2026-06-15'), false);  // June 15 2026 is Monday
+});
+
+test('isSunday: returns false for Saturday', () => {
+    assert.equal(isSunday('2026-06-20'), false);  // June 20 2026 is Saturday
+});
+
+test('isSunday: returns false for a mid-week day', () => {
+    assert.equal(isSunday('2026-06-17'), false);  // June 17 2026 is Wednesday
+});
+
+// ---------------------------------------------------------------------------
+// isSameDay
+// ---------------------------------------------------------------------------
+
+test('isSameDay: same date returns true', () => {
+    assert.ok(isSameDay(new Date(2026, 5, 15, 12), new Date(2026, 5, 15, 12)));
+});
+
+test('isSameDay: different dates return false', () => {
+    assert.equal(isSameDay(new Date(2026, 5, 15, 12), new Date(2026, 5, 16, 12)), false);
+});
+
+test('isSameDay: same day different times return true', () => {
+    assert.ok(isSameDay(new Date(2026, 5, 15, 0, 0), new Date(2026, 5, 15, 23, 59)));
 });

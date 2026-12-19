@@ -9,8 +9,8 @@
  * Its sibling, calendar-doc-viewer.js, had 24 Node tests; this module had none, and its lock
  * teardown and generation guard rested on the browser suite alone.
  *
- * A FIRST, FOCUSED SET — not a suite. It drives the real `initHuddleViewer` through its own seams
- * (the gate's `onChange`, the `#huddle` tap, the snapshot callback) and pins two things:
+ * It drives the real `initHuddleViewer` through its own seams (the gate's `onChange`, the `#huddle` tap,
+ * the snapshot callback). It began as two things, and grew a block per later finding (each headed):
  *   · the TEARDOWN: shutting the gate detaches the listener, a snapshot that outlives it delivers
  *     nothing, and an open viewer says "locked" instead of showing the Huddle;
  *   · the GENERATION GUARD: a subscription still waiting for a session must not attach after a lock
@@ -1100,16 +1100,42 @@ describe('calendar audit B1 · a COLD tap on a locked Calendar says what unlocks
         assert.ok(body.innerHTML.includes(READY));
     });
 
-    test('a decision that never comes is not waited on for ever: at its bound the tap is answered', async (t) => {
+    // NO ANSWER IS WAITED ON, NOT TIMED OUT (calendar audit 1-1, 18 Dec 2026). The answer can take the whole access
+    // budget and the silent sign-in's bound after it — 10.5 s — and the viewer's own 8 s bound told a member whose
+    // answer was still coming to sign in. Under the no-connection card there is no answer at all, and the card is the
+    // message: the viewer says nothing, however long, and the grant the connection's return brings finishes the tap.
+    test('an answer that is slow, or never comes, is not cut short: no "Sign in" at 8 s or a minute, and the grant still opens it', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         window.location.hash = '#huddle';
         const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(false), accessDecided: new Promise(() => {}) });
+        const gate = makeGate(false);
+        initHuddleViewer({ authReady: Promise.resolve(), docAccess: gate, accessDecided: new Promise(() => {}) });
         await settle();
-        assert.equal(viewer.classList.contains('visible'), false);
-        t.mock.timers.tick(8000);
+        for (const ms of [8000, 2500, 50_000]) {                 // past the old bound, past the worst decision, a minute
+            t.mock.timers.tick(ms);
+            await settle();
+            assert.equal(viewer.classList.contains('visible'), false, `told to sign in while the answer was still to come (${ms} ms more)`);
+        }
+        gate.set(true);                                          // the connection is back: the grant
         await settle();
-        assert.ok(body.innerHTML.includes(LOCKED), 'still silent once the decision\'s bound had passed');
+        listeners[0].onData(huddle('monday'), false);
+        await settle();
+        assert.ok(body.innerHTML.includes(READY), 'the grant did not finish the cold tap it had waited for');
+    });
+
+    test('a REFUSAL that comes after 10 s is still answered with what unlocks it', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        window.location.hash = '#huddle';
+        const { initHuddleViewer } = await freshViewer();
+        /** @type {(v?: any) => void} */ let decide = () => {};
+        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(false), accessDecided: new Promise(r => { decide = r; }) });
+        await settle();
+        t.mock.timers.tick(10_000);
+        await settle();
+        assert.equal(viewer.classList.contains('visible'), false, 'premise: nothing said before the answer');
+        decide();                                                // the answer, at last: no
+        await settle();
+        assert.ok(body.innerHTML.includes(LOCKED));
     });
 
     test('a COLD tap the reader then repeats on the page is answered once — the decision does not redraw it', async (t) => {
@@ -1128,6 +1154,24 @@ describe('calendar audit B1 · a COLD tap on a locked Calendar says what unlocks
 });
 
 describe('calendar audit B3 · a carried tap is for the sign-in\'s reload alone', () => {
+    test('a carried tap outlives a slow answer: the grant at 10 s still finishes it, counted once', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        tabStore.set(HELD, `${Date.now()}|1`);                    // the sign-in's reload carried it here
+        const { initHuddleViewer } = await freshViewer();
+        const gate = makeGate(false);
+        /** @type {(v?: any) => void} */ let decide = () => {};
+        initHuddleViewer({ authReady: Promise.resolve(), docAccess: gate, accessDecided: new Promise(r => { decide = r; }) });
+        await settle();
+        t.mock.timers.tick(10_000);                              // the old 8 s bound dropped it here
+        await settle();
+        gate.set(true); decide();                                // the member's identity restores
+        await settle();
+        listeners[0].onData(huddle('monday'), false);
+        await settle();
+        assert.ok(body.innerHTML.includes(READY), 'a slow answer dropped the tap the sign-in carried');
+        assert.equal(opens.length, 1);
+    });
+
     test('still locked at the decision — a manual reload — it is dropped without a word, and a later sign-in opens nothing', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         tabStore.set(HELD, `${Date.now()}|1`);                    // an earlier load's unload wrote it down

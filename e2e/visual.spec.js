@@ -35,12 +35,12 @@
 // Content shorter than the viewport just leaves deterministic navy below (which also locks the
 // desktop "voids" we care about). Bump a height here if a page grows past its frame.
 //
-// EXCLUDED — mobile calendar (index.html @390px): its 7-column month grid has fractional column
-// widths (390/7 = 55.71px), which Chromium rasterises with run-to-run sub-pixel variation (a ~1px
-// whole-grid shift → ~12% diff) that no settle-wait or threshold can stabilise — a known limit of
-// pixel-exact diffing on fractional-grid layouts, verified in review (25-run stress: ~60% flake).
-// A flaky baseline is worse than none, so mobile-calendar coverage stays with the geometry-based
-// e2e responsive/calendar specs; the calendar's pixels are still locked at desktop width below.
+// EXCLUDED — the mobile calendar at 390px: its 7-column month grid has fractional column widths
+// (390/7 = 55.71px), which Chromium rasterised with run-to-run sub-pixel variation (a ~1px
+// whole-grid shift → ~12% diff) that no settle-wait or threshold could stabilise (25-run stress:
+// ~60% flake). A flaky baseline is worse than none, so there is no 390px month shot. The 360px and
+// 412px-compact month shots below are kept: they have been stable. The rest of the mobile layout
+// is held by the geometry-based responsive and calendar specs.
 
 import { test, expect } from './fixtures.js';
 import { seedSession, seedMember, openRosterReview, openReference, stubPerfReads, stubUsageReads, usageStats, sheetAction } from './helpers.js';
@@ -103,7 +103,6 @@ test('paycalc result card — with back pay (mobile 390)', async ({ page }) => {
     // No sleeps between the steps (test audit, 7 Nov 2026 — there were 600, 600 and 800ms): each handler
     // below acts as it is called, and the sentinels after them WAIT for the state they build.
     await page.locator('#periodSelect').selectOption(BACK_PAY_PERIOD);
-    await page.evaluate(() => document.getElementById('backPayHeader')?.click());
     // The include tick lives in the result card's green banner, which is not scrolled into view at
     // this size; set it the way the change handler sees it rather than fighting the viewport.
     await page.evaluate(() => {
@@ -226,8 +225,6 @@ const USAGE_FIXTURE = usageStats({
                  { page: 'circular', count: 58 }, { page: 'guide-fip', count: 12 }],
     prevPageCounts: [{ page: 'calendar', count: 1100 }, { page: 'paycalc', count: 388 }],
     monthsHistory: { '2026-06': 29, '2026-07': 31 },
-    origins: [{ origin: 'web', accounts: 22, installed: 17 }, { origin: 'pages', accounts: 9, installed: 9 },
-              { origin: 'other', accounts: 1, installed: 0 }],
 });
 
 test('operations — Usage card, populated (desktop 1280)', async ({ page }) => {
@@ -244,9 +241,10 @@ test('operations — Usage card, populated (desktop 1280)', async ({ page }) => 
     // could quietly be of the empty state. Deliberately NOT a label string: the first version
     // watched for "myb-roster.web.app" and broke the moment v19.26 shortened that label to
     // "web.app" for column alignment. A sentinel should prove the DATA arrived, not police the
-    // copy — so: a distinctive fixture NUMBER, plus the row COUNT, both of which survive rewording.
+    // copy — so: a distinctive fixture NUMBER, plus a fixture-only row by its page id, both of which survive
+    // rewording.
     await expect(card).toContainText('1,284');
-    await expect(card.locator('.usage-origins .usage-bar-row')).toHaveCount(3);
+    await expect(card.locator('.usage-bar-row[data-page="guide-fip"]')).toHaveCount(1);
     // The sign-in figures land in a placeholder (v25.00) — capture them landed, never the dashes.
     await expect(card.locator('.usage-signin')).not.toHaveAttribute('aria-busy', 'true');
     await transitionsDone(card);             // collapse transition + bar widths settle
@@ -321,7 +319,7 @@ test('operations — roster review table, every row state (mobile 390)', async (
     // and `--success-green` at L48.5%, and pixelmatch's per-pixel delta is luminance-dominated, so a
     // hue-only swap at near-equal lightness falls under the 0.15 threshold that exists to absorb
     // anti-aliasing shimmer. Lowering that threshold to catch one rule would trade a real flake risk
-    // across all 16 baselines; reading the computed colour costs nothing and says what is meant.
+    // across every baseline; reading the computed colour costs nothing and says what is meant.
     // The lesson generalises: a visual baseline covers LAYOUT, not semantics.
     //
     // MUST run after the wait above. Read mid-transition (`transition: background var(--dur-med)`),
@@ -727,7 +725,7 @@ test('links — Recently deleted panel (desktop 1280)', async ({ page }) => {
 });
 
 // ── Guide pages (static, auth-free) ────────────────────────────────────────────────────────
-// The four guides don't import shared.css and have no Firebase/fractional-grid, so they baseline
+// The guides don't import shared.css and have no Firebase/fractional-grid, so they baseline
 // cleanly. These lock the layouts touched by Section C (the .chip/.chip-bar hoist into
 // guide-shell.css) and Section D (railcard min-fare + FIP content edits). No prep(): guides need
 // no session/clock — just a viewport, fonts, and layout settle.
@@ -848,7 +846,7 @@ test('overlay — About lightbox (calendar, desktop 1280)', async ({ page }) => 
 
 // THE NAV DRAWER HAD NO PIXEL COVERAGE AT ALL (added v20.06), which is how it drifted into five
 // competing visual treatments before anybody called it cluttered. It is the app's most-shared
-// component — one module rendering on all six pages — so a regression here is a regression
+// component — one module rendering on every app page — so a regression here is a regression
 // everywhere, and none of the other baselines can see it because they are all captured with the
 // drawer CLOSED.
 //
@@ -1185,7 +1183,7 @@ test('links selector — January 2027 (mobile 390)', async ({ page }) => {
 
 test('links selector — February 2027 (desktop 1280)', async ({ page }) => {
     await prep(page, { width: 1280, height: 1300 });
-    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await page.goto('/links-selector.html?proposal=MB-26-V6&line=7');
     await settle(page, '.calendar-grid');
     await page.locator('#nextMonth').click();
     await settle(page, '.calendar-day[data-detail-day="Monday 1 February 2027"]');

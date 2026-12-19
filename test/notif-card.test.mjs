@@ -24,7 +24,7 @@ import assert from 'node:assert/strict';
 
 // ── notif.js, as the card sees it ────────────────────────────────────────────────────────────────
 const env = {
-    supported: true, ios: false, standalone: false, mirror: false, offByChoice: false,
+    supported: true, ios: false, standalone: false, offByChoice: false,
     /** what both reads answer @type {string} */ state: 'off-default',
     peeks: 0, gets: 0, enables: 0, subscribes: 0, disables: 0,
     /** when set, enableNotifications waits on this before answering @type {Promise<void>|null} */ enableHold: null,
@@ -35,7 +35,6 @@ mock.module('../notif.js', { namedExports: {
     notifSupported: () => env.supported,
     isIOS: () => env.ios,
     isStandalonePWA: () => env.standalone,
-    onPagesMirror: () => env.mirror,
     notifOffByChoice: () => env.offByChoice,
     peekNotifState: async () => { env.peeks++; return env.state; },
     getNotifState: async () => { env.gets++; return env.state; },
@@ -107,11 +106,9 @@ function installDom() {
     return kinds;
 }
 
-/** Let every pending promise and zero-delay timer run. */
-const settle = async () => { for (let i = 0; i < 6; i++) await new Promise(r => setTimeout(r, 0)); };
-/** Waits until `done()` holds — the ask limit's timer is real, and a loaded machine runs it late — up to two seconds.
- *  @param {() => boolean} done */
-const until = async (done) => { for (const end = Date.now() + 2000; !done() && Date.now() < end;) { await new Promise(r => setTimeout(r, 10)); await settle(); } };
+/** Let every pending promise run. On `setImmediate`, which the ask-limit tests leave real while they hold
+ *  `setTimeout` in their own hands — so settling never fires the limit, and only `tick` does. */
+const settle = async () => { for (let i = 0; i < 6; i++) await new Promise(r => setImmediate(r)); };
 
 const { initNotificationsCard } = await import('../notif-card.js');
 const { STILL_ASKING_LINE } = await import('../notif-card-core.js');
@@ -128,7 +125,7 @@ const shown = (/** @type {any} */ b) => b.hidden === false;
 
 /** @type {any[]} */ let kinds;
 beforeEach(() => {
-    Object.assign(env, { supported: true, ios: false, standalone: false, mirror: false, offByChoice: false, state: 'off-default',
+    Object.assign(env, { supported: true, ios: false, standalone: false, offByChoice: false, state: 'off-default',
         peeks: 0, gets: 0, enables: 0, subscribes: 0, disables: 0, enableHold: null, enableHangs: false });
     kinds = installDom();
 });
@@ -236,24 +233,35 @@ describe('the session', () => {
     });
 });
 
+// THE ASK LIMIT'S CLOCK IS THE TEST'S (docs-notifs-3, 18 Dec 2026). It was a real 20 ms timer, checked after six
+// event-loop turns: on a loaded machine the turns took longer than the limit, the button was already back, and the
+// premise failed — one run in seven. Each test now holds `setTimeout` and moves it past the limit on purpose.
 describe('a permission question that never settles does not hold the button', () => {
-    test('after the limit, the button is back and the card says the browser is still asking', async () => {
+    const LIMIT = 20;
+    test('after the limit, the button is back and the card says the browser is still asking', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
         env.enableHangs = true;
-        await openCard({ askLimitMs: 20 });
+        await openCard({ askLimitMs: LIMIT });
         els.notifEnableBtn.click();
         await settle();
         assert.equal(els.notifEnableBtn.textContent, 'Turning on…', 'premise: waiting on the browser');
-        await until(() => els.notifEnableBtn.textContent !== 'Turning on…');
+        t.mock.timers.tick(LIMIT - 1);
+        await settle();
+        assert.equal(els.notifEnableBtn.textContent, 'Turning on…', 'not before the limit');
+        t.mock.timers.tick(1);
+        await settle();
         assert.equal(els.notifEnableBtn.textContent, 'Turn on notifications');
         assert.equal(els.notifEnableBtn.disabled, false);
         assert.equal(els.notifStatusMsg.textContent, STILL_ASKING_LINE);
     });
-    test('a tap on the returned button waits on the enable in flight — it never starts a second', async () => {
+    test('a tap on the returned button waits on the enable in flight — it never starts a second', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
         /** @type {() => void} */ let release = () => {};
         env.enableHold = new Promise(r => { release = () => r(); });
-        await openCard({ askLimitMs: 20 });
+        await openCard({ askLimitMs: LIMIT });
         const first = els.notifEnableBtn.click();
-        await until(() => !els.notifEnableBtn.disabled);
+        t.mock.timers.tick(LIMIT);
+        await settle();
         assert.equal(els.notifEnableBtn.disabled, false, 'premise: the button is back past the ask limit');
         const second = els.notifEnableBtn.click();
         assert.equal(env.enables, 1, 'a second tap asked for permission again, alongside the first');
@@ -270,15 +278,39 @@ describe('a permission question that never settles does not hold the button', ()
         await settle();
         assert.equal(env.enables, 2, 'once it has finished, the next tap enables afresh');
     });
-    test('once permission is answered the subscribe is not cut short — its own limits apply', async () => {
+    test('once permission is answered the subscribe is not cut short — its own limits apply', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
         /** @type {() => void} */ let release = () => {};
         env.enableHold = new Promise(r => { release = () => r(); });
-        await openCard({ askLimitMs: 20 });
+        await openCard({ askLimitMs: LIMIT });
         const click = els.notifEnableBtn.click();
         globalThis.Notification.permission = 'granted';
-        await new Promise(r => setTimeout(r, 40));
+        t.mock.timers.tick(LIMIT * 2);
         await settle();
         assert.equal(els.notifEnableBtn.textContent, 'Turning on…', 'a slow subscribe is not "still asking"');
+        release();
+        await click;
+        await settle();
+        assert.deepEqual(lastReport(), ['ok', '✓ On', undefined]);
+    });
+});
+
+// docs-notifs-4: "no read is painted while a button's action is in flight" (the header) — a re-read that lands mid-Enable
+// would put "Turn on notifications" back under the member's finger while the first enable still runs.
+describe('a re-read that lands while Enable is in flight does not repaint the button', () => {
+    test('coming back to the page mid-Enable leaves "Turning on…", disabled, until the enable answers', async () => {
+        /** @type {() => void} */ let release = () => {};
+        env.enableHold = new Promise(r => { release = () => r(); });
+        await openCard();
+        const click = els.notifEnableBtn.click();
+        await settle();
+        env.state = 'off-default';
+        const before = env.peeks;
+        for (const fn of docListeners.visibilitychange ?? []) fn();
+        await settle();
+        assert.ok(env.peeks > before, 'premise: the card did read');
+        assert.equal(els.notifEnableBtn.textContent, 'Turning on…');
+        assert.equal(els.notifEnableBtn.disabled, true);
         release();
         await click;
         await settle();
@@ -305,24 +337,6 @@ describe('after Turn on or Turn off, focus goes to the button the card now shows
         await els.notifEnableBtn.click();
         await settle();
         assert.equal(document.activeElement, elsewhere);
-    });
-});
-
-describe('on the Pages mirror', () => {
-    test('off: no button, and the main address is a link', async () => {
-        env.mirror = true;
-        await openCard();
-        assert.ok(!shown(els.notifEnableBtn) && !shown(els.notifDisableBtn), 'Turn on offered at the address that is closing');
-        assert.equal(els.notifStatusMsg.textContent, 'This is the app’s older address, which will close. Turn notifications on at myb-roster.web.app instead.');
-        const link = els.notifStatusMsg.children?.find((/** @type {any} */ n) => typeof n !== 'string');
-        assert.equal(link?.href, 'https://myb-roster.web.app/');
-        assert.deepEqual(lastReport(), ['n/a', 'Off', undefined]);
-    });
-    test('on: Turn off is still there', async () => {
-        Object.assign(env, { mirror: true, state: 'on' });
-        await openCard();
-        assert.ok(shown(els.notifDisableBtn));
-        assert.deepEqual(lastReport(), ['ok', '✓ On', undefined]);
     });
 });
 

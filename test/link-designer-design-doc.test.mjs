@@ -74,11 +74,11 @@ describe('every shape carries the window (v19.55)', () => {
 
     test('the full round trip — doc → entry → bin → restore → payload — keeps it', () => {
         // The v19.55 route, walked end to end. Every step looked right on its own.
-        const doc = { name: 'Option A', patterns: PATTERNS, window: MOVED, updatedAt: 'T1', updatedBy: 'S. Silva' };
+        const doc = { name: 'Option A', patterns: PATTERNS, window: MOVED, updatedAt: 'T1', updatedBy: 'S. Siexample' };
         const entry    = designFromDoc('d1', doc);
-        const binned   = binEntryFrom(entry, 'M. Robson');
-        const restored = liveEntryFrom(binned, { updatedAt: 'T2', updatedBy: 'M. Robson' });
-        const payload  = docPayload(restored, { updatedBy: 'M. Robson', updatedAt: 'T2' });
+        const binned   = binEntryFrom(entry, 'M. Roexample');
+        const restored = liveEntryFrom(binned, { updatedAt: 'T2', updatedBy: 'M. Roexample' });
+        const payload  = docPayload(restored, { updatedBy: 'M. Roexample', updatedAt: 'T2' });
         assert.equal(payload.window.sun.end, '22:00');
         assert.deepEqual(payload.patterns, entry.patterns);
     });
@@ -122,9 +122,10 @@ describe('canonicalisation on the way IN (the v19.94 defect)', () => {
 // `baselineFromEntry`, `conflictOf`'s own `freshRev`, the store's `liveRev` — so this coercion is
 // defence in depth for them, and a case in link-designer-concurrency.test.mjs cannot see it removed
 // (measured: with the guard replaced by `?? null`, that whole file stays green). But it is NOT
-// defence in depth for everybody. `link-designer-app.js`'s rename path reads the entry with
-// `(d.revision ?? null)` and no guard of its own, so this line is the only thing standing between a
-// corrupt document and the value `store.rename` compares to decide whether our baseline may advance.
+// defence in depth for everybody. A rename of a design that is NOT open reads its baseline from the entry
+// with `(entry.revision ?? null)` and no guard of its own (`renameBaseline`, link-designer-working-state.js),
+// so this line is the only thing standing between a corrupt document and the value `store.rename` compares
+// to decide whether our baseline may advance.
 describe('a revision arriving from Firestore is a number or it is nothing', () => {
     // The shapes a document can actually hold: an older client's string, a boolean somebody wrote,
     // an object, the empty string. Not NaN — that IS a number and the module lets it through, which
@@ -149,13 +150,15 @@ describe('a revision arriving from Firestore is a number or it is nothing', () =
             'zero is a number — the guard must test the TYPE, never the truthiness');
     });
 
-    test('the consumer\'s own expression sees null — `link-designer-app.js` reads `d.revision ?? null`', () => {
-        // Written as the call site writes it, because `??` is exactly what does NOT stop `false`
-        // or `'3'`. The rename path then hands that value to `store.rename` as `preRevision`, where
+    test('the consumer sees null — `renameBaseline`, for a design that is not open, reads `entry.revision ?? null`', async () => {
+        // Through the real consumer (link-designer-working-state.js), because `??` is exactly what does NOT stop
+        // `false` or `'3'`. The rename then hands that value to `store.rename` as `preRevision`, where
         // `liveRev === preRevision` decides whether our baseline may advance over a colleague's save.
+        const { createWorkingState } = await import('../link-designer-working-state.js');
+        const ws = createWorkingState();   // nothing open, so the baseline comes from the entry
         for (const bad of NOT_A_REVISION) {
             const entry = designFromDoc('d1', { name: 'A', revision: bad });
-            assert.equal(entry.revision ?? null, null,
+            assert.equal(ws.renameBaseline('d1', entry).preRevision, null,
                 'the one unguarded consumer would receive a non-number as an exact version identity');
         }
     });
@@ -197,15 +200,15 @@ describe('the working copy is genuinely a copy', () => {
         // Those describe the SAVED document. Holding them on the live copy is how a printed sheet
         // ends up carrying somebody else's "Last saved by" over your unsaved edits.
         const live = workingCopy({ id: 'd1', name: 'A', patterns: PATTERNS, window: MOVED,
-                                   updatedAt: 'T1', updatedBy: 'S. Silva' });
+                                   updatedAt: 'T1', updatedBy: 'S. Siexample' });
         assert.deepEqual(Object.keys(live).sort(), ['id', 'name', 'patterns', 'window']);
     });
 });
 
 describe('the Firestore write payload', () => {
     test('it contains ONLY the keys firestore.rules allows', () => {
-        // The rules pin create/update to hasOnly(['name','patterns','updatedAt','updatedBy']) plus
-        // the window and the optional deleted pair. An extra key does not warn — every save
+        // The rules pin create/update to hasOnly — name, patterns, window, revision, updatedAt, updatedBy and the
+        // optional deleted pair; the store adds `revision`, not this payload. An extra key does not warn — every save
         // permission-denies, on every device, until the rules catch up (and hosting and rules ship
         // from the same push through separate workflows with no ordering guarantee).
         const payload = docPayload({ name: 'A', patterns: PATTERNS, window: MOVED },
@@ -292,8 +295,8 @@ describe('lastSavedLabel — an old save must not read as a recent one', () => {
     });
 
     test('a different year gains the year — proposals get read months later', () => {
-        assert.match(lastSavedLabel('S. Silva', new Date(2025, 11, 3, 9, 0), NOW), /2025/);
-        assert.doesNotMatch(lastSavedLabel('S. Silva', new Date(2026, 0, 3, 9, 0), NOW), /2026/,
+        assert.match(lastSavedLabel('S. Siexample', new Date(2025, 11, 3, 9, 0), NOW), /2025/);
+        assert.doesNotMatch(lastSavedLabel('S. Siexample', new Date(2026, 0, 3, 9, 0), NOW), /2026/,
             'the current year is not worth the width');
     });
 
@@ -316,7 +319,7 @@ describe('lastSavedLabel — an old save must not read as a recent one', () => {
 describe('recordSave — the list entry takes what was WRITTEN', () => {
     test('patterns, window, author and revision all move; a missing stamp keeps the old one', () => {
         const entry = /** @type {any} */ ({ id: 'd1', name: 'A', patterns: { 1: 'old' }, window: 'old-w',
-            updatedBy: 'S. Silva', updatedAt: 'then', revision: 2 });
+            updatedBy: 'S. Siexample', updatedAt: 'then', revision: 2 });
         const landedAt = new Date(2026, 8, 26, 9, 0);
         recordSave(entry, { patterns: { 1: 'new' }, window: 'new-w' }, 'G. Miller', null, 3, landedAt);
         assert.deepEqual(entry, { id: 'd1', name: 'A', patterns: { 1: 'new' }, window: 'new-w',
@@ -383,6 +386,9 @@ describe('isPre26Design — which saved designs were drawn for the 24-line link'
     test('rest days on lines 25–26 are no evidence of a 26-line design', () => {
         const p = lines(24); p['25'] = { sun: 'RD', mon: 'RD', tue: 'RD', wed: 'RD', thu: 'RD', fri: 'RD', sat: 'RD' };
         assert.equal(isPre26Design({ patterns: p, updatedAt: ts(BEFORE) }), true);
+        // OFF is rest too (`isRest`): it counted as drawn work, and kept such a design out of the move (LD2-3).
+        p['26'] = { sun: 'OFF', mon: 'OFF', tue: 'OFF', wed: 'OFF', thu: 'OFF', fri: 'OFF', sat: 'OFF' };
+        assert.equal(isPre26Design({ patterns: p, updatedAt: ts(BEFORE) }), true);
     });
 
     test('a BLANK design is never binned — it says nothing about which link it was for', () => {
@@ -431,6 +437,6 @@ describe('saveWhenWords — the save row and the pill read a date alike', () => 
     test('the save row says it in those words', () => {
         const when = new Date(2026, 11, 3, 9, 5);
         const { date, time } = saveWhenWords(when, NOW);
-        assert.equal(lastSavedLabel('S. Silva', when, NOW), `Last saved by S. Silva · ${date} at ${time}`);
+        assert.equal(lastSavedLabel('S. Siexample', when, NOW), `Last saved by S. Siexample · ${date} at ${time}`);
     });
 });

@@ -211,17 +211,41 @@ describe('doc viewer — a LOCK while a document is loading takes it down (v24.5
 describe('doc viewer — a COLD deep link waits for the access decision before calling itself locked', () => {
     // The viewer is wired before the Calendar decides access, so a notification tap that cold-opens
     // the page finds the gate shut simply because nothing has been decided yet — and told a
-    // signed-in member to enter the staff PIN for the second or two the decision took.
-    test('undecided: "Loading…", not the locked message', async (t) => {
-        // Mock timers (test audit, 7 Nov 2026): a decision that never comes leaves the viewer's own 8s
-        // bound waiting, correctly — on the real clock it held this file open for eight seconds.
+    // signed-in member to unlock it (then with the staff PIN, since retired) for the second or two the decision took.
+    // NO ANSWER IS WAITED ON, NOT TIMED OUT (calendar audit 1-1, 18 Dec 2026): the answer can take 10.5 s (the whole
+    // access budget, then the silent sign-in's bound), and an 8 s bound of the viewer's own told a member whose answer
+    // was still coming to sign in. Under the no-connection card there is no answer at all, and the card is the message.
+    test('unanswered: "Loading…", not the locked message — at 8 s, at a minute — and the grant still finishes the tap', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
+        let fetched = 0;
+        _circularImpl = () => { fetched++; return Promise.resolve(null); };
+        const gate = gateOf(false);
         global.window.location.hash = '#circular';
-        initDocViewer({ authReady: Promise.resolve(), accessDecided: new Promise(() => {}),
-            docAccess: { has: () => false, onChange: () => () => {} } });
+        initDocViewer({ authReady: Promise.resolve(), accessDecided: new Promise(() => {}), docAccess: gate });
         await flush();
-        assert.doesNotMatch(bodyText(), /Sign in to read/, 'a member was told to sign in before access was decided');
-        assert.match(bodyText(), /Loading/);
+        for (const ms of [8000, 2500, 50_000]) {                  // past the old bound, past the worst decision, a minute
+            t.mock.timers.tick(ms);
+            await flush();
+            assert.doesNotMatch(bodyText(), /Sign in to read/, `a member was told to sign in before access was answered (${ms} ms more)`);
+            assert.match(bodyText(), /Loading/);
+        }
+        gate.set(true);                                           // the connection is back: the grant
+        await flush();
+        assert.equal(fetched, 1, 'the grant did not finish the tap it had waited for');
+    });
+
+    test('a REFUSAL that comes after 10 s still says what unlocks it', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        let decide = () => {};
+        global.window.location.hash = '#circular';
+        initDocViewer({ authReady: Promise.resolve(), accessDecided: new Promise(r => { decide = r; }), docAccess: gateOf(false) });
+        await flush();
+        t.mock.timers.tick(10_000);
+        await flush();
+        assert.match(bodyText(), /Loading/, 'premise: nothing decided before the answer');
+        decide();
+        await flush();
+        assert.match(bodyText(), /Sign in to read the Weekly Retail Circular/);
     });
 
     test('decided LOCKED: only now does it say what unlocks it', async () => {
@@ -273,7 +297,7 @@ describe('doc viewer — a COLD deep link waits for the access decision before c
     });
 
     // CLOSED WHILE IT SAID "Loading…", THE TAP IS GIVEN UP (whole-app check, 17 Nov 2026). The held key
-    // survives a close so that the PIN the LOCKED message asks for can finish the tap — but a reader who
+    // survives a close so that the sign-in the LOCKED message asks for can finish the tap — but a reader who
     // closed "Loading…" had been asked for nothing, and the grant a moment later (a signed-in member's
     // identity restoring) opened the viewer again by itself, over whatever they had gone back to.
     test('a waiting tap the reader CLOSED is given up — the grant that follows opens nothing and reads nothing', async () => {
@@ -468,6 +492,10 @@ describe('doc viewer — which URL the member actually opens (v24.19)', () => {
 
     const SIGNED = 'https://storage.googleapis.com/myb-roster.appspot.com/circulars/x.pdf?X-Goog-Expires=900';
     const STORED = 'https://firebasestorage.googleapis.com/v0/b/myb-roster.appspot.com/o/circulars%2Fx.pdf?token=perm';
+    const PATH = 'circulars/2026-09-25-a.pdf';
+    /** What getDocumentUrl answers for the circular the viewer holds: live, and naming that file. */
+    const liveFor = (/** @type {string} */ storagePath) =>
+        ({ url: SIGNED, expiresAt: Date.now() + 10 * 60_000, fileType: 'pdf', storagePath });
 
     /** Open the circular, press its button, and report the url window.open received. */
     async function openedUrl() {
@@ -487,8 +515,8 @@ describe('doc viewer — which URL the member actually opens (v24.19)', () => {
     }
 
     test('with a signed url available, THAT is what opens — not the permanent one', async () => {
-        _circularImpl = () => Promise.resolve({ storageUrl: STORED, fileType: 'pdf' });
-        _signedImpl   = () => Promise.resolve(SIGNED);
+        _circularImpl = () => Promise.resolve({ storageUrl: STORED, fileType: 'pdf', storagePath: PATH });
+        _signedImpl   = () => Promise.resolve(liveFor(PATH));
         assert.equal(await openedUrl(), SIGNED,
             'the viewer fetched a short-lived url and then opened the permanent one anyway — which '
             + 'is the whole change, silently undone');
@@ -503,7 +531,7 @@ describe('doc viewer — which URL the member actually opens (v24.19)', () => {
     });
 
     test('the open is counted against the SIGNED-IN member, never the selected one (v25.00)', async () => {
-        // Nobody signed in (the station PC on the PIN): counted, whatever row is selected — an
+        // Nobody signed in (as on the station PC under the retired staff PIN): counted, whatever row is selected — an
         // admin's included, which is exactly the case that used to drop every staff open there.
         _circularImpl = () => Promise.resolve({ storageUrl: STORED, fileType: 'pdf' });
         _opens.length = 0; _session = null;
@@ -534,10 +562,10 @@ describe('doc viewer — which URL the member actually opens (v24.19)', () => {
         assert.equal(await openedUrl(), STORED, 'a lapsed short-lived url was opened');
     });
 
-    test('a LIVE signed url object opens as the signed url', async () => {
-        _circularImpl = () => Promise.resolve({ storageUrl: STORED, fileType: 'pdf' });
-        _signedImpl   = () => Promise.resolve({ url: SIGNED, expiresAt: Date.now() + 10 * 60_000, fileType: 'pdf' });
-        assert.equal(await openedUrl(), SIGNED);
+    test('a signed answer that names no file is passed over — the server has named it since v24.33', async () => {
+        _circularImpl = () => Promise.resolve({ storageUrl: STORED, fileType: 'pdf', storagePath: PATH });
+        _signedImpl   = () => Promise.resolve({ ...liveFor(PATH), storagePath: null });
+        assert.equal(await openedUrl(), STORED);
     });
 
     test('a signed url for a DIFFERENT upload is passed over — the viewer passes its own path (v24.33)', async () => {
@@ -638,6 +666,22 @@ describe('cal-docs-1 · a tap the lock is holding survives the sign-in\'s reload
         gate.set(true);                                           // a sign-in much later
         await flush();
         assert.equal(fetched, 0, 'a tap given up was finished by a sign-in nobody made for it');
+    });
+
+    test('a carried tap outlives a slow answer: the grant at 10 s still finishes it', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        _tabStore.set(HELD, `${Date.now()}|circular`);           // the sign-in's reload carried it here
+        let fetched = 0;
+        _circularImpl = () => { fetched++; return Promise.resolve(null); };
+        const gate = gateOf(false);
+        let decide = () => {};
+        initDocViewer({ authReady: Promise.resolve(), docAccess: gate, accessDecided: new Promise(r => { decide = r; }) });
+        await flush();
+        t.mock.timers.tick(10_000);                               // the old 8 s bound dropped it here
+        await flush();
+        gate.set(true); decide();
+        await flush();
+        assert.equal(fetched, 1, 'a slow answer dropped the tap the sign-in carried');
     });
 
     test('a FRESH tap on the same document before the decision is answered as a tap of its own', async () => {
@@ -765,8 +809,8 @@ describe('cal-docs-16 · the dialog is named for its document, and its outcome i
 
 // ── THE ☰ MENU LEARNS OF A NEWSLETTER THE VIEWER READ (review, 22 Nov 2026) ─────────────────────────────
 // The menu's Newsletter row follows the latest issue's date, which the Calendar asks once a load — and asks
-// nothing before access, so a page a Newsletter notification opened on the PIN card left the row hidden
-// after the PIN had opened the very issue it was hiding.
+// nothing before access, so a page a Newsletter notification opened on a lock card left the row hidden
+// after the unlock had opened the very issue it was hiding.
 describe('a Newsletter read here is kept for the ☰ menu', () => {
     test('the issue read is recorded; the server\'s "none" is recorded as none', async () => {
         _newsletterImpl = () => Promise.resolve({ date: '2026-11-20', storageUrl: 'https://x/n.pdf', fileType: 'pdf' });
@@ -868,7 +912,8 @@ describe('the guards no test held (calendar audit T3–T5)', () => {
         assert.equal(focused, 0, 'and focus was dragged into it');
     });
 
-    test('T4 · the decision writes nothing into a viewer the LOCK took down and the reader then closed', async () => {
+    test('T4 · the decision writes nothing into a viewer the LOCK took down and the reader then closed', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });   // the hanging read's 8 s deadline, off the real clock
         const gate = gateOf(true);
         let decide = () => {};
         _circularImpl = () => new Promise(() => {});  // still loading when the lock lands

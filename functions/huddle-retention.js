@@ -32,6 +32,25 @@ const HUDDLE_RETENTION_MONTHS = 3;
 const HUDDLE_ORPHAN_MIN_AGE_MS = 24 * 60 * 60 * 1000;
 
 /**
+ * The "YYYY-MM-DD" before which a Huddle is pruned: `months` calendar months before the London date.
+ * The day is clamped to the target month's last day — a bare `setMonth(getMonth() - N)` overflows on a
+ * month-end run (31 May → "31 Feb" → 3 Mar) and deletes Huddles dated 28 Feb–2 Mar three days early.
+ * It takes the LONDON calendar date (`nowInLondon`): Huddle dates are London dates, and a bare
+ * `new Date()` on UTC Cloud Run would put the cutoff a day out during BST (midnight–1am London).
+ * The SAME algorithm as `sixMonthCutoffISO` (storage-utils.js, the browser's 6-month prune), copied
+ * because CommonJS cannot import the browser module; doc-retention.test.mjs holds the two equal (E5).
+ * @param {{year: number, month: number, day: number}} ldn  month 0-based, as `nowInLondon` returns it
+ * @param {number} [months]  HUDDLE_RETENTION_MONTHS; a parameter only so the parity test can ask for 6
+ * @returns {string}
+ */
+function huddleCutoffISO({ year, month, day }, months = HUDDLE_RETENTION_MONTHS) {
+    const tm = month - months;
+    const daysInTargetMonth = new Date(year, tm + 1, 0).getDate();
+    const cutoff = new Date(year, tm, Math.min(day, daysInTargetMonth));
+    return `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, '0')}-${String(cutoff.getDate()).padStart(2, '0')}`;
+}
+
+/**
  * Delete Huddle Firestore docs (and their Storage objects) older than HUDDLE_RETENTION_MONTHS. Each
  * huddle doc's ID is its "YYYY-MM-DD" date and the same value is stored in the `date` field, so a
  * string range query on `date` finds the stale ones (ISO date strings sort lexicographically the same
@@ -46,21 +65,7 @@ const HUDDLE_ORPHAN_MIN_AGE_MS = 24 * 60 * 60 * 1000;
  * @returns {Promise<void>}
  */
 async function pruneOldHuddles(excludeDate, { db, bucket, nowInLondon }) {
-    // Clamp the day to the last valid day of the target month — a bare setMonth(getMonth() - N)
-    // overflows on a month-end run (31 May → 31 Feb → 3 Mar) and over-prunes by a few days.
-    // nowInLondon: huddle dates are London dates, and a bare new Date() on UTC Cloud Run skews the
-    // cutoff by a day during BST (midnight–1am London); the Date below carries the LONDON calendar
-    // date, so the month arithmetic is TZ-independent.
-    // The clamp is the SAME algorithm as storage-utils.js `sixMonthCutoffISO` (the browser 6-month
-    // prune), a deliberate duplicate because CommonJS cannot import the browser ES module: if the
-    // clamp logic changes, update BOTH (E5).
-    const ldn = nowInLondon();
-    const now = new Date(ldn.year, ldn.month, ldn.day);
-    const tm  = now.getMonth() - HUDDLE_RETENTION_MONTHS;
-    const daysInTargetMonth = new Date(now.getFullYear(), tm + 1, 0).getDate();
-    const cutoff = new Date(now.getFullYear(), tm, Math.min(now.getDate(), daysInTargetMonth));
-    const cutoffISO = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, '0')}-${String(cutoff.getDate()).padStart(2, '0')}`;   // "YYYY-MM-DD"
-
+    const cutoffISO = huddleCutoffISO(nowInLondon());
     const stale  = await db.collection('huddles').where('date', '<', cutoffISO).get();
     if (stale.empty) return;
 
@@ -144,4 +149,4 @@ async function sweepHuddleOrphans(bucket, db, date, nowMs) {
     }));
 }
 
-module.exports = { pruneOldHuddles, sweepHuddleOrphans, HUDDLE_ORPHAN_MIN_AGE_MS };
+module.exports = { pruneOldHuddles, sweepHuddleOrphans, huddleCutoffISO, HUDDLE_ORPHAN_MIN_AGE_MS };

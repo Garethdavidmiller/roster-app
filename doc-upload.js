@@ -18,8 +18,13 @@
  * anyway changes nothing, and a second press is ignored. Re-opened by a new pick, an admin who noticed the
  * wrong Circular and picked the right one ran two uploads for one date side by side: both reported success,
  * whichever COMMITTED last became the live document (the wrong file as often as not), the other sat in
- * Storage unreferenced, and the first to finish dropped `data-uploading` — Operations' sign that a reload
- * must wait — while the second still ran.
+ * Storage unreferenced, and the first to finish ended the card's upload — Operations' sign that a reload
+ * must wait (`docUploadInFlight`) — while the second still ran.
+ *
+ * ── A CARD MAY ASK BEFORE IT REPLACES (docs-notifs-2, 18 Dec 2026) ────────────────────────────────
+ * An upload for a date already filed REPLACES that document. A card with `replacing` (the Huddle's — the flow files
+ * documents nobody on the page put there) reads the chosen date first and, when something is filed, asks; Cancel
+ * sends nothing. The read is advisory: one that fails or is slow goes on as before.
  *
  * ── THE UPLOAD IS A WRITE LIKE ANY OTHER (AUTH_AND_SESSIONS 22) ────────────────────────────────
  * It goes through `runGatedWrite` (claim-retry.js): refused while an earlier write on this page is
@@ -32,12 +37,37 @@ import { formatDayMonthYear, londonDate, formatISO, parseISODate } from './date-
 import { sessionReady } from './session.js';
 import { runGatedWrite, unconfirmedWriteLine } from './claim-retry.js';
 
-/** 20 MB — matches functions/index.js MAX_FILE_BYTES and storage.rules request.resource.size, kept in
- *  step by upload-cap-parity.test.mjs, whose header says why a client cap above the rules' costs most. */
-const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+/** THE document upload cap, in MB — the one place it is edited. `npm run generate:copies` writes it into
+ *  storage.rules (the three upload blocks) and functions/index.js (`MAX_FILE_BYTES`), so the browser, Storage and
+ *  the Functions refuse at one size (generate-copies.mjs → upload-cap says what each disagreement cost). */
+export const MAX_UPLOAD_MB = 20;
+const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
 
-/** How long a receipt waits, after its upload, for the read that says whether a newer document hides it. */
+/** The cards with an upload between Upload and its answer, by their button. */
+const _cardsUploading = new Set();
+
+/**
+ * Whether any upload card is between Upload and its answer: Operations holds an update's reload while it is
+ * (operations-app.js `_opsBusy`). It was a `data-uploading` attribute the page looked for in the markup — a
+ * convention two files kept between them, which an edit to either could break unseen (an audit, 18 Dec 2026).
+ * @returns {boolean}
+ */
+export const docUploadInFlight = () => _cardsUploading.size > 0;
+
+/** How long a card waits for an advisory read — whether a document is already filed for the date, and whether a
+ *  newer one hides the upload — before it goes on without the answer. */
 const NEWEST_WAIT_MS = 3000;
+
+/** `p`'s answer, or null once `NEWEST_WAIT_MS` has passed without one. @template T @param {Promise<T>} p
+ *  @returns {Promise<T|null>} */
+async function _within(p) {
+  /** @type {ReturnType<typeof setTimeout>|undefined} */ let timer;
+  try {
+    return await Promise.race([p, new Promise(r => { timer = setTimeout(() => r(null), NEWEST_WAIT_MS); })]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /**
  * The receipt for an upload a NEWER document of its kind hides. Staff are only ever shown the newest of
@@ -52,20 +82,21 @@ function hiddenByNewerLine(noun, date, newest) {
 }
 
 /**
- * The date of a document of this kind filed NEWER than `date`, if the read answers within
- * `NEWEST_WAIT_MS` — otherwise null, and the card's own receipt is given. The same day is not newer:
- * an upload for a date already filed replaces it (the cards' `?` panels say so).
+ * A document of this kind filed NEWER than `date`, if the read answers within `NEWEST_WAIT_MS` — otherwise null, and
+ * the card's own receipt is given. Whether it is newer goes by the date it is FILED under, because that is the order
+ * staff are shown documents in; the same day is not newer: an upload for a date already filed replaces it (the cards'
+ * `?` panels say so). What the receipt and `onUploaded` are told is the day it is FOR (`dayFor`), where a card's kind
+ * has one — the flow's evening Huddle, filed under today, is tomorrow's (docs-notifs-16).
  * @param {string} date  'YYYY-MM-DD', just uploaded
  * @param {Promise<any>|null} newestP  `cfg.newest`'s answer, or null when the card asks nothing
- * @returns {Promise<string|null>}
+ * @returns {Promise<string|null>} 'YYYY-MM-DD'
  */
 async function _newerThan(date, newestP) {
   if (!newestP) return null;
-  /** @type {ReturnType<typeof setTimeout>|undefined} */ let timer;
-  const newest = await Promise.race([newestP, new Promise(r => { timer = setTimeout(() => r(null), NEWEST_WAIT_MS); })]);
-  clearTimeout(timer);
+  const newest = await _within(newestP);
   const d = newest?.date;
-  return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && d > date ? d : null;
+  if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d) || d <= date) return null;
+  return newest.dayFor ?? d;
 }
 
 /** Default accept predicate — PDF. @param {File} f */
@@ -79,6 +110,17 @@ export function isDocxFile(f) {
   return f.name.toLowerCase().endsWith('.docx')
     || f.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 }
+
+/**
+ * How a card asks before it replaces what is filed for its date (`_mayReplace`).
+ * @typedef {{
+ *   filedOn: (date: string) => Promise<any>,
+ *   question: (filed: any, date: string) => ({ title: string, message: string }|null),
+ *   ask: (q: { title: string, message: string, confirmLabel: string, cancelLabel: string }) => Promise<any>,
+ * }} ReplaceCheck
+ *   `filedOn` — the document filed for that date, or null; `question` — what to ask about it, null when nothing;
+ *   `ask` — overlay.js `confirmDialog`: true replaces
+ */
 
 /**
  * Wire one Operations upload card.
@@ -98,7 +140,8 @@ export function isDocxFile(f) {
  *   transform?: (file: File, ctx: { setBtnText: (t: string) => void })
  *               => Promise<{ extraArgs?: any[], abortMsg?: string }>,  // e.g. DOCX→HTML → [htmlContent]
  *   noun?: string,                            // the kind, as the receipt names it ('Circular') — with `newest`
- *   newest?: () => Promise<{ date?: string }|null>,  // the newest of this kind; one dated after the upload hides it
+ *   newest?: () => Promise<{ date?: string, dayFor?: string|null }|null>,  // the newest of this kind by filed date (one filed after the upload hides it); `dayFor` names it
+ *   replacing?: ReplaceCheck,                 // ask before replacing a document already filed for the chosen date
  * }} cfg
  */
 export function initDocUploadCard(cfg) {
@@ -162,9 +205,32 @@ export function initDocUploadCard(cfg) {
   function _setUploading(on) {
     _uploading = on;
     fileInput.disabled = on;
-    // Operations defers an SW-update reload while this is set (operations-app.js `_opsBusy`).
-    if (on) uploadBtn.dataset.uploading = 'true';
-    else delete uploadBtn.dataset.uploading;
+    // Operations defers an SW-update reload while this is set (`docUploadInFlight`).
+    if (on) _cardsUploading.add(uploadBtn);
+    else _cardsUploading.delete(uploadBtn);
+  }
+
+  /**
+   * May this upload replace what is filed for `date`? Asked only by a card with `replacing` (the Huddle's), with the
+   * card already shut. The READ is advisory, as the receipt's is: one that fails or is slow goes on without asking,
+   * and the upload does what it always did. Only the admin's Cancel stops it.
+   * @param {string} date @returns {Promise<boolean>}
+   */
+  async function _mayReplace(date) {
+    const r = cfg.replacing;
+    if (!r) return true;
+    uploadBtn.textContent = 'Checking…';
+    let filed = null;
+    try {
+      await sessionReady;
+      filed = await _within(r.filedOn(date));
+    } catch (err) {
+      console.warn(`[${cfg.logPrefix}] could not read what is filed for ${date}; uploading without asking`, /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? err);
+    }
+    const q = filed ? r.question(filed, date) : null;
+    if (!q) return true;
+    // A dialog that fails to answer is not a yes: nothing is replaced that nobody chose to replace.
+    return (await r.ask({ ...q, confirmLabel: 'Replace it', cancelLabel: 'Cancel' }).catch(() => false)) === true;
   }
 
   fileInput.addEventListener('change', () => {
@@ -180,7 +246,7 @@ export function initDocUploadCard(cfg) {
       return;
     }
     if (!isAccepted(file))            { _reject(rejectTypeMsg); return; }
-    if (file.size > MAX_UPLOAD_BYTES) { _reject('File too large — maximum 20 MB'); return; }
+    if (file.size > MAX_UPLOAD_BYTES) { _reject(`File too large — maximum ${MAX_UPLOAD_MB} MB`); return; }
     /** @type {HTMLElement} */ (fileLabel).textContent = file.name;
     /** @type {HTMLElement} */ (fileLabel).classList.add('visible');
     uploadBtn.disabled = false;
@@ -208,6 +274,16 @@ export function initDocUploadCard(cfg) {
     uploadBtn.disabled = true;
     // In flight until the answer below — every return path, and the finally, opens the card again.
     _setUploading(true);
+    if (!(await _mayReplace(date))) {
+      // Nothing was sent. The file stays picked, so choosing another date and pressing Upload is one step.
+      /** @type {HTMLElement} */ (feedback).textContent =
+        `Not uploaded — the ${cfg.noun || 'document'} already filed for ${formatDayMonthYear(parseISODate(date))} is unchanged.`;
+      /** @type {HTMLElement} */ (feedback).className = 'huddle-feedback';
+      uploadBtn.disabled = false;
+      uploadBtn.textContent = cfg.btnLabel;
+      _setUploading(false);
+      return;
+    }
     // Is a NEWER one of this kind already filed? Asked now, beside the upload, so the receipt need not
     // wait for it; a read that fails or is slow is no answer, and the card's own receipt stands.
     const newestP = cfg.newest ? sessionReady.then(() => cfg.newest?.()).catch(() => null) : null;

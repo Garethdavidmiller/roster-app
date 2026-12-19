@@ -322,7 +322,6 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay .period-controls > .fieldpick .fieldpick-sizer { display: none; }
     body.satinpay #periodSelectTrigger:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
     body.satinpay #periodSelectTrigger::before { content: ''; position: absolute; inset: -10px -4px; }
-    body.satinpay .period-hint { margin: 0; text-align: center; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
     body.satinpay .period-link-note { margin: 8px 0 0; }
     body.satinpay .pm-range { color: var(--text-dark); font-size: var(--type-body); font-weight: 600; }
     body.satinpay .pm-sub { color: var(--text-mid); font-size: var(--type-label); }
@@ -521,15 +520,10 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay #nextBtn { grid-column: 3; }
     body.satinpay #prevBtn::after { content: '‹'; content: '‹' / ''; }
     body.satinpay #nextBtn::after { content: '›'; content: '›' / ''; }
-    body.satinpay #prevBtn::before, body.satinpay #nextBtn::before { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.2; white-space: nowrap; }
-    body.satinpay #prevBtn::before { content: 'Earlier'; }
-    body.satinpay #nextBtn::before { content: 'Later'; }
-    body.satinpay #prevBtn:disabled::before, body.satinpay #nextBtn:disabled::before { color: var(--text-light); }
     body.satinpay .period-link-note { grid-row: 5; }
     body.satinpay .period-meta { grid-row: 6; }
     body.satinpay .save-row { grid-row: 7; }
     body.satinpay .roster-view-link { grid-row: 8; }
-    body.satinpay .period-controls > .sp-sub > .period-hint { align-self: center; }
     body.satinpay .period-controls > .sp-sub { flex-wrap: wrap; row-gap: 4px; column-gap: 10px; }
     body.satinpay .period-controls > .sp-sub, body.satinpay .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden))) { min-height: 0; }
     body.satinpay .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden)))::after { content: 'This pay period'; display: inline-flex; align-items: center; padding-left: 11px; background: radial-gradient(circle at 3.5px 50%, var(--accent-gold) 3.5px, transparent 4px) no-repeat; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
@@ -545,7 +539,6 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay .card-explainer { font-size: var(--type-label); }
     body.satinpay .hpp-mode-text, body.satinpay .bp-mode-text, body.satinpay .bp-mode-opt { font-size: var(--type-body); }
     body.satinpay #prevBtn::before, body.satinpay #nextBtn::before { content: ''; inset: -4px; top: -4px; left: -4px; transform: none; padding: 0; }
-    body.satinpay .period-controls > .sp-sub > .period-hint { display: none; }
     body.satinpay .period-controls > .sp-sub, body.satinpay .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden))) { margin-top: 6px; justify-content: center; }
     body.satinpay .pm-sub-text:not(:empty)::after { content: ' · paid every 4 weeks'; }
     body.satinpay .period-meta { margin: 14px 0 0; padding: 12px 14px 0; border-top: 0; background: white; border-radius: 14px 14px 0 0; box-shadow: inset 1px 0 0 var(--border-light), inset -1px 0 0 var(--border-light), inset 0 1px 0 var(--border-light); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px; align-items: center; }

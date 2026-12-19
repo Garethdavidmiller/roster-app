@@ -3,8 +3,8 @@
  * calendar-access-core.test.mjs — the Calendar access decision, pinned.
  * Run: node scripts/run-tests.mjs test/calendar-access-core.test.mjs   (part of `npm run test:hygiene`)
  *
- * WHY THESE CASES AND NOT A MATRIX. `decideAccess` has two inputs and three outputs, so a full
- * matrix is nine trivially-passing assertions that would all still pass if the function returned
+ * WHY THESE CASES AND NOT A MATRIX. `decideAccess` has two inputs and two outputs, so a full
+ * matrix is a handful of trivially-passing assertions that would all still pass if the function returned
  * `named` for the wrong identity. The cases below are chosen the other way round: each one is a state the
  * SHIPPED app can genuinely be in, and each has a specific wrong answer that would ship a bug.
  *
@@ -33,7 +33,7 @@ describe('decideAccess', () => {
         const { nameToEmail } = await import('../auth-identity.js');
         const s = { name: 'G. Miller' };
         assert.equal(decideAccess({ session: s, firebaseUser: { uid: 'a', isAnonymous: false, email: nameToEmail('G. Miller') } }), 'named');
-        assert.equal(decideAccess({ session: s, firebaseUser: { uid: 'b', isAnonymous: false, email: nameToEmail('S. Silva') } }), 'none',
+        assert.equal(decideAccess({ session: s, firebaseUser: { uid: 'b', isAnonymous: false, email: nameToEmail('S. Siexample') } }), 'none',
             'another tab signed a colleague in: the page must not show G. Miller over their reads');
     });
 
@@ -143,7 +143,7 @@ describe('personalActionsAllowed — a button that says "yours" must mean it', (
         // that is what the member selector is — so this is not an edge case, it is the report.
         for (const type of ['named', 'none']) {
             assert.equal(
-                personalActionsAllowed({ ...OWN, accessType: type, shownMember: 'S. Silva' }), false,
+                personalActionsAllowed({ ...OWN, accessType: type, shownMember: 'S. Siexample' }), false,
                 `${type}: a colleague's day must offer no personal action`);
         }
     });

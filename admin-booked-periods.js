@@ -21,7 +21,7 @@
  */
 
 import { carriedFrom } from './leave-year.js';
-import { computePeriodDeleteIds, withOutrankedManualCopies } from './override-utils.js';
+import { computePeriodDeleteIds, withOutrankedManualCopies, christmasDayName } from './override-utils.js';
 import { isChristmasClosureDate } from './christmas-leave.js';
 import { namedDays } from './admin-period-dates.js';
 import { twoTap, disarmConfirm, focusStillWith } from './two-tap.js';
@@ -63,7 +63,7 @@ export function periodDelete({ overrides, type, memberName, start, end, isRestGa
     const what = type === 'annual_leave' ? `day${listed !== 1 ? 's' : ''} of Annual Leave` : `absence day${listed !== 1 ? 's' : ''}`;
     const one = sundays.length === 1;
     const xmasDays = christmasRow
-        ? datesOf(own, o => o.type === type).map(d => (d.slice(5) === '12-25' ? 'Christmas Day' : 'Boxing Day')).join(' and ') : '';
+        ? datesOf(own, o => o.type === type).map(christmasDayName).join(' and ') : '';
     return { ids, said: (xmasDays ? `✓ Deleted the ${type === 'annual_leave' ? 'leave' : 'absence'} recorded on ${xmasDays} for ${memberName}`
         : `✓ Deleted ${listed} ${what} for ${memberName}`
         + (more > 0 ? `, and ${more} more day${more === 1 ? ' that was' : 's that were'} not counted` : ''))
@@ -507,7 +507,7 @@ export function createBookedPeriods(deps) {
         deps.onRendered?.(boxId);
     }
 
-    /** Choose a box's year as if its chip had been tapped — the Calendar's "View recorded leave"
+    /** Choose a box's year as if its chip had been tapped — the Calendar's "Leave dates"
      *  link names one. Safe with any value: `pickBookedYear` ignores a pinned year the
      *  member has no bookings in, so a link can never open an empty list.
      *  @param {string} boxId @param {string} year */

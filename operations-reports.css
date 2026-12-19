@@ -33,50 +33,6 @@
    since v25.00 (`reportHeading`), so the two reporting cards share one heading rank and one look, and
    each section opens on a heading that draws the divider ABOVE it (`.speed-subhead--rule`). */
 
-/* Stacked fill: the outer band is the share of accounts on this address, the solid inner band the
-   share of THOSE accounts on the installed app. Nesting states the subset relationship that a
-   number beside the bar could only assert. */
-.usage-origin-fill {
-    display: block;
-    height: 100%;
-}
-.usage-origin-installed {
-    display: block;
-    height: 100%;
-}
-/* The addresses' key: a key to the bars above it is read before the notes beneath it, so it is not
-   set in the notes' smaller type. */
-.usage-origin-legend {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    font-size: var(--type-small);
-    color: var(--text-mid);
-}
-.usage-origin-key {
-    flex: none;
-    width: 14px;
-    height: 8px;
-}
-.usage-origin-key--installed { background: var(--primary-blue); }
-/* The installed figure as numbers, in bar order — the stacked bar shows the share, and the
-   count is what says how many people a retired address would strand. */
-.usage-origin-installed-count {
-    max-width: 64ch;
-    font-variant-numeric: tabular-nums;
-}
-
-/* The address key. The bar labels are short so the three bar groups keep one shared label
-   column, which means the full address has to be stated somewhere the reader can actually see it —
-   a `title` tooltip needs a hover and this card is read on a phone. One line per row, in bar order.
-   `word-break: break-word` because the old mirror address is 39 characters and must wrap rather
-   than push the card sideways. */
-.usage-origin-addr {
-    line-height: 1.6;
-    word-break: break-word;
-}
-.usage-origin-addr b { font-weight: 600; }
-
 .usage-signin .usage-note  { margin-bottom: 0; }
 /* The figures are not in yet (v25.00 — the section holds its place from the start). Dimmed by
    COLOUR, never opacity: a fade multiplies contrast (css-tokens.md → "opacity on a group"). */
@@ -590,7 +546,6 @@
     body.satinops .roster-download-pdf .rdp-icon { grid-column: 1; grid-row: 1 / span 2; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); font-size: var(--type-medium); }
     body.satinops .roster-download-pdf .rdp-name { grid-column: 2; grid-row: 1; align-self: end; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; line-height: 1.3; }
     body.satinops .roster-download-pdf .rdp-file { grid-column: 2; grid-row: 2; align-self: start; min-width: 0; overflow-wrap: anywhere; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.4; }
-    body.satinops .roster-download-pdf .rdp-file::before, body.satinops .roster-download-pdf .rdp-file::after { content: none; }
     body.satinops .roster-download-pdf::after { content: '↓'; content: '↓' / ''; grid-column: 3; grid-row: 1 / span 2; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; }
     body.satinops #usageContent, body.satinops #pageSpeedContent { --rep-gap: 10px; }
     body.satinops .speed-subhead { gap: 8px; margin: 14px 0 8px; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; line-height: 1.25; }
@@ -663,16 +618,6 @@
     body.satinops .usage-bar-count { color: var(--primary-blue); font-size: var(--type-label); }
     body.satinops .usage-bar-row[data-count="0"] .usage-bar-label, body.satinops .usage-bar-row[data-count="0"] .usage-bar-count { color: var(--text-mid); font-weight: 400; }
     body.satinops .usage-bar-row[data-count="0"] .usage-bar-label > span[aria-hidden="true"] { opacity: 0.55; }
-    body.satinops .usage-origins .usage-bar-row { --k: var(--primary-blue); }
-    body.satinops .usage-origin-fill { border-radius: var(--radius-pill); background: color-mix(in oklab, var(--primary-blue) 26%, white); }
-    body.satinops .usage-origin-installed { border-radius: var(--radius-pill); background: var(--primary-blue); }
-    body.satinops .usage-origin-legend { gap: 6px; margin: 8px 0 6px; }
-    body.satinops .usage-origin-legend .speed-legend-item { padding: 3px 10px 3px 8px; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-dark); font-size: var(--type-small); font-weight: 600; }
-    body.satinops .usage-origin-key { border-radius: var(--radius-pill); }
-    body.satinops .usage-origin-key--browser { background: color-mix(in oklab, var(--primary-blue) 26%, white); }
-    body.satinops .usage-origin-installed-count { margin: 0 0 6px; color: var(--text-dark); font-size: var(--type-small); }
-    body.satinops .usage-origin-addr { display: grid; gap: 2px; margin: 0 0 8px; padding: 8px 10px; border-radius: 10px; list-style: none; background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-small); }
-    body.satinops .usage-origin-addr b { color: var(--primary-blue); }
     body.satinops .speed-verdict + .speed-bar--overall + .speed-subhead, body.satinops .speed-verdict + .speed-bar--overall + .speed-note { margin-top: 0; }
     body.satinops .speed-verdict + .speed-bar--overall + .speed-subhead--rule { margin-top: 0; }
     body.satinops .speed-verdict--none:has(+ .speed-bar--overall) { padding-bottom: 30px; margin-bottom: 0; }
@@ -762,11 +707,10 @@
         body.satinops :is(.roster-skip-all-btn, .roster-choice-btn, .roster-entry-pill, .roster-entry-flavour, .speed-toggle-btn) { border: 1px solid ButtonText; }
         body.satinops :is(.huddle-row .date-trigger, #rosterUploadForm > .huddle-row > .fieldpick) { border: 1px solid CanvasText; }
         body.satinops :is(.usage-bar-track, .speed-bar, .speed-verdict + .speed-bar--overall) { forced-color-adjust: none; background: Canvas; box-shadow: inset 0 0 0 1px CanvasText; }
-        body.satinops :is(.usage-bar-row .usage-bar-fill, .usage-origin-installed, .usage-origin-key--installed, .speed-seg--good, .speed-dot--good) { forced-color-adjust: none; background: CanvasText; }
-        body.satinops :is(.usage-origin-fill, .usage-origin-key--browser) { forced-color-adjust: none; background-color: Canvas; background-image: repeating-linear-gradient(135deg, CanvasText 0 1px, transparent 1px 4px); }
+        body.satinops :is(.usage-bar-row .usage-bar-fill, .speed-seg--good, .speed-dot--good) { forced-color-adjust: none; background: CanvasText; }
         body.satinops :is(.speed-seg--ok, .speed-dot--ok) { forced-color-adjust: none; background-color: Canvas; background-image: repeating-linear-gradient(135deg, CanvasText 0 2px, transparent 2px 4px); }
         body.satinops :is(.speed-seg--bad, .speed-dot--bad) { forced-color-adjust: none; background-color: Canvas; background-image: repeating-linear-gradient(45deg, CanvasText 0 1.5px, transparent 1.5px 4px), repeating-linear-gradient(135deg, CanvasText 0 1.5px, transparent 1.5px 4px); }
         body.satinops .speed-seg + .speed-seg { box-shadow: inset 2px 0 0 Canvas; }
-        body.satinops :is(.speed-dot, .usage-origin-key) { box-shadow: inset 0 0 0 1px CanvasText; }
+        body.satinops .speed-dot { box-shadow: inset 0 0 0 1px CanvasText; }
     }
 }

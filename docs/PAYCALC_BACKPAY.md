@@ -13,9 +13,10 @@ break are `.claude/rules/paycalc.md`.
 
 **Back-pay lump sum — always backdated to 1 April, paid-in month EXCLUDED (confirmed by Gareth Jul
 2026).** **The award is always backdated to the April period** of the award tax year — Chiltern's
-pay anniversary — computed by `_backdatedFromPNum()` (`paycalc-backpay.js`), the single source for the
-accrual window's lower bound and the award tax year. **Do not re-add a user-facing "backdated from"
-field** — it always resolved to 1 April, so the choice was noise.
+pay anniversary. The award tax year is `viewedAwardTaxYear()` (`paycalc-backpay.js`); the window's lower
+bound is that year's first payslip (`awardWindow`, `paycalc-backpay-accrual.js`), scaled from 1 April
+(`_awardBackdateDate` → `awardWindowFactor`). **Do not re-add a user-facing "backdated from" field** — it
+always resolved to 1 April, so the choice was noise.
 
 ### THE FIRST PERIOD IS A FRACTION
 
@@ -78,10 +79,10 @@ below are in the comments of `prefillBackPay`, `restoreBpState` and `calcBackPay
   the NEW rate; (d) **re-prefill the rate boxes when the award year changes** (`_lastAwardYear`), so one
   year's estimate never lingers under another year's label.
 - **Pure maths:** the per-period arithmetic is `_accrueBackPayPeriod` (pure, unit-tested in
-  `paycalc-periods.test.mjs`) — `calcBackPay` only maps DOM/storage to numbers and renders. Do not
+  `paycalc-backpay.test.mjs`) — `calcBackPay` only maps DOM/storage to numbers and renders. Do not
   re-inline the arithmetic. The empty state renders in the **notice** element; an inverted RATE pair is
   said by the story and the notice ('rate-order'), and an inverted LONDON pair beside a good rate pair
-  shows `#bpOrderWarn` (the lump is then priced without its London part) — never both for one fact; the paid-in notice is past-tense for a payday gone.
+  shows `#bpOrderWarn` (the lump is then priced without its London part) — never both for one fact; the paid-in notice is past-tense once that payslip may be in hand (its cut-off).
 - **Tax-year chip:** the back-pay, HPP AND Year to Date card headers each carry a `.card-year-chip`
   (`#bpYearChip` / `#hppYearChip` / `#ytdYearChip`), set by `paintPayslipHeader` (`paycalc-payslip-header.js`) from the viewed period's
   tax year, in the COMPACT form ("26/27"); the tax-year TABS keep the full "2026/27". **The longest
@@ -92,7 +93,7 @@ below are in the comments of `prefillBackPay`, `restoreBpState` and `calcBackPay
 **The back-pay card says each fact ONCE** (owner's phone-screenshot review), all owned by
 `calcBackPay` (its comments say why at each step):
 1. **A fully confirmed award collapses the two Old→New rate rows into one compact read-only
-   `#bpRatesLine`** ("🔒 On record — hourly rate £A → £B · London Allowance £C → £D per period"). The
+   `#bpRatesLine`** ("🔒 On record — hourly rate £A → £B · London Allowance £C → £D a payslip"). The
    boxes (`#bpRateField`/`#bpLondonField`) stay in the DOM hidden — they remain `calcBackPay`'s value
    store — and SHOW whenever any figure is NOT on record, so hand-completion still works.
 2. The hero basis then reads "N payslips backdated at the rates on record" — the rates are never stated
@@ -111,7 +112,7 @@ estimate come from?" with second-person option labels ("your hours", "your paysl
 
 **The STORY leads the back-pay card** ("lead with the story, not the controls"). `calcBackPay`
 rewrites the `#bpAwardScope` strip on EVERY exit path via the pure `bpStoryHtml()` (exported,
-unit-tested in `paycalc-periods.test.mjs`; its doc comment lists the states), so the £ can never go
+unit-tested in `paycalc-backpay.test.mjs`; its doc comment lists the states), so the £ can never go
 stale. In compute mode the figure is always "roughly £X" — an hours-derived estimate. **Do not re-add
 a static explainer above the story**: the controls below are the mechanics, not the message.
 

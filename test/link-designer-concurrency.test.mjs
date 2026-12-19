@@ -21,7 +21,7 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 /** A Firestore-ish timestamp. */
 const ts = (/** @type {number} */ ms) => ({ toMillis: () => ms, toDate: () => new Date(ms) });
 const ME = 'G. Miller';
-const THEM = 'S. Silva';
+const THEM = 'S. Siexample';
 
 describe('conflictOf — did someone else save while we had the page open?', () => {
     const state = (/** @type {any} */ o = {}) =>
@@ -274,12 +274,12 @@ describe('the design protocol has exactly one owner', () => {
 describe('the revision closes the read-back window', () => {
     const ME = 'G. Miller';
     const state = (o) => ({ currentUser: ME, loadedRevision: null, loadedUpdatedAt: null, baselineUnknown: false, ...o });
-    const doc = (o) => ({ updatedBy: 'S. Silva', updatedAt: { toMillis: () => 5000 }, ...o });
+    const doc = (o) => ({ updatedBy: 'S. Siexample', updatedAt: { toMillis: () => 5000 }, ...o });
 
     // ── MISSING A CONFLICT ─────────────────────────────────────────────────────────────────────
 
     test('THE BUG: a baseline armed from a read-back that caught a COLLEAGUE\'s write', () => {
-        // We committed revision 4. Between our commit and our read-back, S. Silva committed 5 — so
+        // We committed revision 4. Between our commit and our read-back, S. Siexample committed 5 — so
         // a timestamp-armed baseline would hold THEIR revision and our next save would sail through.
         // Armed from what we COMMITTED, the mismatch is visible.
         assert.ok(conflictOf(doc({ revision: 5 }), true, state({ loadedRevision: 4 })),
@@ -410,7 +410,7 @@ describe('baselineFromEntry — selecting a design we LOADED', () => {
         assert.deepEqual(b, { loadedRevision: null, loadedUpdatedAt: null, baselineUnknown: true });
         const synced = { revision: 1_793_588_753_239, updatedBy: ME, updatedAt: ts(5000) };
         assert.equal(conflictOf(synced, true, { ...b, currentUser: ME }), null);
-        assert.ok(conflictOf({ ...synced, updatedBy: 'S. Silva' }, true, { ...b, currentUser: ME }),
+        assert.ok(conflictOf({ ...synced, updatedBy: 'S. Siexample' }, true, { ...b, currentUser: ME }),
             'a colleague\'s save is still caught — by name, the accepted residual of an unknown baseline');
     });
 });

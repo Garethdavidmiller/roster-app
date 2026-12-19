@@ -15,6 +15,7 @@
 
 const { getFirestore } = require('firebase-admin/firestore');
 const { shouldDeleteSubscription, isAllowedPushEndpoint } = require('./push-guards');
+const { NOTIFICATION_FEATURES } = require('./push-notices');
 const { fieldsOf } = require('./caught');
 
 // Module-level flag so setVapidDetails() is only called once per warm instance.
@@ -27,22 +28,13 @@ let _vapidConfigured = false;
 const SEND_TIMEOUT_MS = 10000;
 
 /**
- * HOW LONG A PUSH SERVICE MAY HOLD EACH NOTICE FOR A PHONE THAT IS OFF.
- *
- * web-push's default is FOUR WEEKS, so a phone switched off over a deadline would show "cut-off
- * today" days later. Each feature says how long its words stay true. Keyed by TAG, because the tag
- * is what a payload already carries to the senders; an unknown tag gets a day, never four weeks.
+ * HOW LONG A PUSH SERVICE MAY HOLD EACH NOTICE FOR A PHONE THAT IS OFF — each feature's own `ttlSeconds`
+ * (push-notices.js, where the reason for each sits beside its words; a feature without one cannot load).
+ * Keyed by TAG, because the tag is what a payload already carries to the senders; an unknown tag gets a
+ * day, never web-push's four weeks.
  * @type {Readonly<Record<string, number>>} seconds
  */
-const PUSH_TTL_BY_TAG = Object.freeze({
-    'huddle':         36 * 3600,   // "Latest Daily Huddle": the next day's plan, sent the evening before
-    'circular':       72 * 3600,   // weekly documents: still the latest for days
-    'newsletter':     72 * 3600,
-    'pay-reminder':   12 * 3600,   // "Pay cut-off today"
-    'reset-request':   6 * 3600,   // "N waiting" — a queue depth that is stale within hours
-    'password-reset':  7 * 24 * 3600,   // tells the member something lasting about their account
-    'error-log':      24 * 3600,   // "N new" in the admin's Error Log: still worth reading tomorrow, and the next notice counts what came after
-});
+const PUSH_TTL_BY_TAG = Object.freeze(Object.fromEntries(Object.values(NOTIFICATION_FEATURES).map(f => [f.tag, f.ttlSeconds])));
 const PUSH_TTL_DEFAULT = 24 * 3600;
 
 /**
@@ -216,4 +208,4 @@ async function fanOutPush(payload, logTag) {
 }
 
 
-module.exports = { getWebPush, setupWebPush, sendTargetedPush, fanOutPush, releasePushForOwner, pushSendOptions, PUSH_TTL_BY_TAG };
+module.exports = { getWebPush, setupWebPush, sendTargetedPush, fanOutPush, releasePushForOwner, pushSendOptions };

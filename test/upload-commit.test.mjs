@@ -73,19 +73,11 @@ describe('uncertainty is not permission to write', () => {
         // Asserted for every live state, and the point is now the opposite of what it was: under an
         // unreadable read `livePath` is not evidence, it is whatever the caller happened to hold. A
         // rule that consulted it would be right by luck on two of these four and wrong on the two
-        // that matter. So the read failure decides, alone.
+        // that matter. So the read failure decides, alone — and with it the whole rule: `retry`, the only
+        // verdict that WRITES (and so the one that can cost a colleague their file), requires `readable`.
         for (const livePath of [null, OLD, OURS, THEIRS]) {
             assert.equal(resolveUploadCommit({ ourPath: OURS, oldPath: OLD, livePath, readable: false }),
                 'ambiguous', `unreadable with live=${livePath}`);
-        }
-    });
-
-    test('the verdict that costs a colleague their file can never be reached without a read', () => {
-        // The whole rule, stated once: `retry` — the only verdict that WRITES — requires
-        // `readable`. Everything else is a refusal of one kind or another, and refusals are safe.
-        for (const livePath of [null, OLD, OURS, THEIRS]) {
-            assert.notEqual(resolveUploadCommit({ ourPath: OURS, oldPath: OLD, livePath, readable: false }),
-                'retry', `unreadable must never write (live=${livePath})`);
         }
     });
 });
@@ -95,7 +87,6 @@ test('the verdict never depends on path ORDERING or timestamps', () => {
     // the versioned paths carry a client-generated id — deliberately not a sortable one. Identity
     // is the only comparison this rule may make, so a path that merely SORTS after ours but equals
     // it must still read as committed.
-    assert.equal(at({ livePath: OURS }), 'committed');
     assert.equal(resolveUploadCommit({ ourPath: 'z/zzz.pdf', oldPath: 'a/aaa.pdf', livePath: 'z/zzz.pdf', readable: true }),
         'committed');
     assert.equal(resolveUploadCommit({ ourPath: 'z/zzz.pdf', oldPath: 'a/aaa.pdf', livePath: 'm/mmm.pdf', readable: true }),

@@ -76,7 +76,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     overscroll-behavior: contain;
 }
 /* ── A SCROLLING PANEL SAYS SO ────────────────────────────────────────────────────────────────
-   `.lb-content` caps at 85vh and scrolls, and a heading clipped exactly on the edge reads as a
+   A panel caps at `--modal-max-h` and scrolls, and a heading clipped exactly on the edge reads as a
    rendering fault, not as "there is more".
 
    A mask rather than an overlaid gradient: on a scroll container the mask is applied to the border
@@ -397,7 +397,7 @@ button.lightbox-bug-link {
 }
 
 /* Forced set-password overlay (password-force.js, AUTH_AND_SESSIONS.md → "The forced password overlay"). It reuses the whole
-   login-overlay visual family above — only two elements are its own. */
+   login-overlay visual family (shared-login.css) — only two elements are its own. */
 /* This overlay's subtitle is four lines of PROSE, not the login overlay's one-line "Settings · Sign
    in" — so it follows the v18.89 rule and left-aligns. The title above it stays centred (masthead). */
 #pwForceContent .login-subtitle { text-align: left; text-wrap: var(--wrap-prose); margin-top: 10px; line-height: 1.45; }   /* a paragraph under a two-line title, not a caption tight beneath it */
@@ -704,11 +704,6 @@ button.lightbox-bug-link {
 }
 /* The light-surface ring: gold is ~1.5:1 on the white panel, and invisible on a gold chosen day. */
 .dp-day:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: 50%; }
-.dp-day.dp-today::after { position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%);
-    width: 3px; height: 3px; border-radius: 50%; background: var(--accent-gold);
-}
-/* Today's dot on the chosen day takes the ink, or a gold dot on a gold day would vanish. */
-.dp-day.dp-sel.dp-today::after { background: var(--page-accent-ink); }
 .dp-day.dp-off { cursor: default; }
 /* WEEK MODE (`openDatePicker(…, { week: true })`): Sunday-first, so a week is one grid ROW, drawn as a band — the
    hovered week and the chosen week (Satin's tints), rounded at `dp-wk-first`/`-last`. */
@@ -763,8 +758,8 @@ button.lightbox-bug-link {
 
    1. A SEE-THROUGH CARD. It sits on an OPAQUE --primary-blue base with a top-lit gradient, so it is
       a sheet rather than a lighter patch of the dimmed page. Of the navy-glass family only day
-      detail and AL stay see-through, deliberately: they are a look AT something behind them, while a
-      notice is an interruption (and About describes the app, not anything behind it).
+      detail stays see-through, deliberately: it is a look AT something behind it, while a notice is
+      an interruption (and About describes the app, not anything behind it).
 
    2. NO GROUPING. Space is tight WITHIN a zone and generous BETWEEN zones, with a hairline under
       the header — even spacing with no grouping is what "undesigned" looks like.
@@ -981,9 +976,9 @@ button.lightbox-bug-link {
    System colours only: a `var(--…)` here would paint over the reader's theme. */
 @media (forced-colors: active) { .notice-badge { border: 1px solid CanvasText; } }
 
-/* Focus on the navy sheet: the fallback ring is navy, invisible here. Gold,
-   as in the drawer; the 2px offset puts it on the navy, so it serves the gold CTA too. The ✕ only on
-   the sheet — a white dialog's keeps its navy ring. e2e/pages.spec.js reads each computed ring. */
+/* Gold focus where the ground is still navy — today only inside the two seasonal cards (the Christmas and New
+   Year notices, an owner exception: their ✕, act and links), because the Satin block rings every other control
+   here navy on white. The 2px offset puts it on the navy. e2e/pages.spec.js reads each computed ring. */
 .notice-lb-content .lb-close:focus-visible, #iconLightboxClose:focus-visible, #navNoticesClose:focus-visible,
 #navComingSoonClose:focus-visible, .notice-lb-content .btn-action:focus-visible, .lightbox-bug-link:focus-visible,
 .lightbox-print-btn:focus-visible, .notice-cta:focus-visible, #navNoticesList:focus-visible,

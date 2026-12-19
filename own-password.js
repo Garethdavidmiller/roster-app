@@ -97,7 +97,9 @@ export function buildPasswordClient({ auth, reauthenticateWithCredential, EmailA
      */
     async function changeOwnPassword(memberName, newPassword) {
         const user = ownAccount(memberName);
-        await updatePassword(user, newPassword);   // (A) the password is now genuinely changed
+        // TRIMMED HERE, the one door every surface sets a password through, because sign-in sends the typed value
+        // trimmed (`credentialCandidatesFor`): a pasted trailing space stored would be a password nobody can send.
+        await updatePassword(user, newPassword.trim());   // (A) the password is now genuinely changed
         // (B) record migration — best-effort, must not undo (A), and never awaited here.
         const stamp = trackBackgroundWrite(savePasswordSetAt(memberName)).then(() => true,
             (e) => { console.warn('[Auth] password changed, but passwordSetAt stamp failed:', e); return false; });
@@ -110,10 +112,11 @@ export function buildPasswordClient({ auth, reauthenticateWithCredential, EmailA
 // ── THE SAVE SEQUENCE BOTH SURFACES RUN ─────────────────────────────────
 // Re-authenticate inside a deadline, change the password inside a SEPARATE deadline that may answer "we don't
 // know", and say which stage a failure came from — once, here, Node-tested (password-force.test.mjs); each
-// caller keeps only what the result means on its own screen. password-force.js re-exports the deadline
-// helpers for the sign-in card, which imports `withTimeout` from there.
+// caller keeps only what the result means on its own screen. The sign-in card (login-core.js) imports
+// `withTimeout` from here directly.
 
-/** Ceiling on each password network call — the same 8s budget as sign-in (runNamedSignIn). */
+/** Ceiling on each password network call — 8 s, the same as `AUTH_RESTORE_TIMEOUT_MS` (silent-sign-in.js), the
+ *  sign-in card's "taking longer" moment. */
 export const SAVE_TIMEOUT_MS = 8000;
 
 /**

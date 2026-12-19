@@ -22,11 +22,12 @@
 //   node short-earlies.mjs              combine the committed scan (results/short-earlies-scan.txt) into whole weeks
 //   SCAN=1 node short-earlies.mjs       re-run the 2,250 day-table searches first (about ten minutes on four cores)
 //   MAXDISTINCT=2 node short-earlies.mjs   at most two different weekday tables (default 3)
+import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 
-const HERE = new URL('.', import.meta.url).pathname, SCAN_FILE = `${HERE}results/short-earlies-scan.txt`;
+const HERE = fileURLToPath(new URL('.', import.meta.url)), SCAN_FILE = `${HERE}results/short-earlies-scan.txt`;
 const TODAYS = '06:20-13:35,06:20-13:45,06:20-14:00,06:20-14:20,06:20-14:50,07:15-15:45,08:00-16:30,08:30-16:30,11:00-19:30,12:00-20:00,13:00-21:00,13:30-21:00,13:30-22:00,14:00-22:30,14:30-22:00,14:30-23:25';
 const NINE = '06:20-15:20,07:15-16:15,08:00-17:00,08:30-17:30,11:00-20:00,12:00-21:00,13:00-22:00,13:30-22:30';
 const SHORT = '06:20-13:35|06:20-13:45';

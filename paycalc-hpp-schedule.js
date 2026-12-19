@@ -30,7 +30,7 @@
 export function periodsInTaxYear(ty, periods) {
     if (!ty || !Array.isArray(periods)) return [];
     return periods.filter(p => {
-        const o = p.num - 48;
+        const o = p.num - 48;   // ANCHOR_PNUM (paycalc-calc.js) — written out: this module imports nothing
         return o >= ty.first && o <= ty.last;
     });
 }

@@ -62,7 +62,6 @@ export const ENABLE_FAILED_LINE = 'Couldn’t turn notifications on. Check your 
  * @property {boolean} ios        an iPhone or iPad
  * @property {boolean} android    an Android phone or tablet
  * @property {boolean} installed  running as the installed app
- * @property {boolean} onMirror   on the GitHub Pages mirror
  * @property {string|null} appLabel  the name under the app's icon (`homeScreenLabel`), or null
  */
 
@@ -78,23 +77,14 @@ export const ENABLE_FAILED_LINE = 'Couldn’t turn notifications on. Check your 
  *   (`.nav-path`) and a tail
  * @property {'shown'|'after-install'|'hidden'} kinds  whether the card lists what it sends — never on a
  *   device that cannot get them, and as the installed app's on an iPhone that must install first
- * @property {{ href: string, text: string, tail: string }} [link]  set only with a status that ends in a link:
- *   the status is the text before it, then the link, then `tail`
  */
 
-/** The main address, where the Pages mirror sends a member to turn notifications on — declared in
- *  mirror-move-words.js, which every sign-in page loads without this module. */
-export { MAIN_ADDRESS };
-
-/** What an OFF card on the Pages mirror says, either side of its link to `MAIN_ADDRESS` (`notifCardWords`). */
-const MIRROR_OFF_LEAD = 'This is the app’s older address, which will close. Turn notifications on at ';
-const MIRROR_OFF_TAIL = ' instead.';
 /**
- * The same sentence as plain text, for the drawer's bell info panel when tapped OFF on the mirror
- * (nav-bell.js), which draws text, not links. Built from the card's own two halves, so the bell cannot drift
- * from the card.
+ * What the drawer's bell says when tapped OFF on the GitHub Pages mirror (nav-bell.js), where notifications are
+ * never turned on (notif.js says why). The one page the mirror still opens is the Pay Calculator's way through
+ * (mirror-gate.js), and it has the drawer; Settings never opens there, so this card has no mirror line of its own.
  */
-export const MIRROR_OFF_LINE = MIRROR_OFF_LEAD + MAIN_ADDRESS.text + MIRROR_OFF_TAIL;
+export const MIRROR_OFF_LINE = `This is the app’s older address, which has closed. Turn notifications on at ${MAIN_ADDRESS.text} instead.`;
 
 /**
  * What the card says for this device in this state.
@@ -103,14 +93,14 @@ export const MIRROR_OFF_LINE = MIRROR_OFF_LEAD + MAIN_ADDRESS.text + MIRROR_OFF_
  * app is on its Home Screen, so its chip says "Home Screen first" and the list is the installed app's.
  * Whether installing is the answer is `installNeed`'s (settings-status.js), which the Install card reads too,
  * so the two cannot disagree — and the line here is A POINTER, NOT A SECOND COPY of the steps
- * (owner-approved): the Install card lists the taps on both addresses. Every other device without push says
+ * (owner-approved): the Install card lists the taps. Every other device without push says
  * why and lists nothing.
  * @param {NotifDevice} d
  * @returns {NotifWords}
  */
 export function notifCardWords(d) {
     if (!d.supported || d.state === 'unsupported') {
-        if (installNeed({ ios: d.ios, installed: d.installed, onMirror: d.onMirror }).from) {
+        if (installNeed({ ios: d.ios, installed: d.installed }).steps) {
             const then = d.appLabel
                 ? `Then find ${d.appLabel} (the name under its icon) on your Home Screen, open it and turn notifications on there.`
                 : 'Then open the roster from your Home Screen (find it by the name under its icon) and turn notifications on there.';
@@ -125,20 +115,8 @@ export function notifCardWords(d) {
     }
 
     if (d.state === 'on') {
-        // On the Pages mirror too: a member there can still turn them OFF (owner, 26 Nov 2026).
         return { report: 'ok', chip: '✓ On', button: 'disable', steps: null, kinds: 'shown',
             status: 'Notifications are on for this device — you’ll get each one listed above.' };
-    }
-    if (d.onMirror && d.state !== 'denied') {
-        // ── NOT TURNED ON AT THE ADDRESS THAT IS CLOSING (owner, 26 Nov 2026) ─────────────────────
-        // A subscription made on the Pages mirror belongs to the mirror's origin, which will close; the
-        // member would have to turn them on again at the main address, and get each one twice until they
-        // turned these off. So an OFF card there offers no button and sends them to the main address. `n/a`
-        // to the summary: the move notice and the Install card make that ask, and "Turn on notifications"
-        // would be a to-do this page refuses. A BLOCKED card keeps its steps: where the permission lives is
-        // true on either address.
-        return { report: 'n/a', chip: 'Off', button: null, steps: null, kinds: 'shown',
-            status: MIRROR_OFF_LEAD, link: { ...MAIN_ADDRESS, tail: MIRROR_OFF_TAIL } };
     }
     if (d.state === 'off-lapsed') {
         return { report: 'action', chip: 'Off', button: 'enable', steps: null, kinds: 'shown',

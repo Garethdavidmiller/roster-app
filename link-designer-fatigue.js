@@ -310,6 +310,11 @@ function maxMinutesInAny7Days(seq) {
  */
 export const COVER_DUTY_MINUTES = CONTRACTED_HOURS_PER_WEEK * 60 / SPARE_WORKED_DAYS;
 
+/** The family of the night-shift factors that cannot apply to a link with no nights — named once, because the Design
+ *  checks card rolls those rows up into one line by it (link-designer-analysis.js), and a second spelling silently
+ *  stopped the rollup. A heading, not a verdict: whether a row APPLIES is its `status`. */
+export const NIGHT_FAMILY = 'Night shifts';
+
 /** The assumption in words, written once: the row, the Design checks note and the compare card all say it. */
 export const COVER_DUTY_WORDS = `a quarter of the contracted week (${hmFromHours(COVER_DUTY_MINUTES / 60)})`;
 
@@ -650,9 +655,9 @@ export function assessFatigue(patterns, lines = ROTATING_LINES, { window: win } 
         ['FF14', 'More than 4 consecutive nights in a rotating pattern'],
         ['FF16', 'More than 3 consecutive night shifts over 8h'], ['FF20', 'First night shift'],
     ]) {
-        // FAMILY IS 'Night shifts', not 'Night (not applicable)': the family is a heading, and whether it APPLIES is
+        // FAMILY IS `NIGHT_FAMILY`, not 'Night (not applicable)': the family is a heading, and whether it APPLIES is
         // per-row `status` — a verdict in the name would print an all-clear over rows that turned `present`.
-        add({ code, family: 'Night shifts', title,
+        add({ code, family: NIGHT_FAMILY, title,
             status: nights.length ? 'present' : 'n/a',
             detail: nights.length ? 'A night duty is present, so this factor now needs assessing.' : undefined });
     }

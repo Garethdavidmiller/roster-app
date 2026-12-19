@@ -15,11 +15,12 @@
  * ── WHAT IT IS NOT ─────────────────────────────────────────────────────────────────────────────
  *
  * Not a runtime file, and nothing in the app imports it. The app has no build step, so the lists
- * that live IN the app — the service worker's precache, the auth policy, the nav pills, the
- * analytics ids the Firestore rules allow, the Operations report names, the guide back-arrow
- * allowlist — stay written out where they are, because each is the real contract in its own file.
- * What changes is that `page-contract-parity.test.mjs` checks every one of them against THIS list.
- * It is not a security control either: who may open a page is `auth-policy.js` and the rules.
+ * that live IN the app are written out where they are, because each is the real contract in its own
+ * file. Three are WRITTEN from this list by `npm run generate:copies` — the service worker's precache,
+ * the analytics ids the Firestore rules allow, and the guide back-arrow allowlist; the rest — the auth
+ * policy, the nav pills, the Operations report names — are hand-kept, and `page-contract-parity.test.mjs`
+ * checks each against THIS list. It is not a security control either: who may open a page is
+ * `auth-policy.js` and the rules.
  *
  * ── THE SAFEGUARD THAT KEEPS IT HONEST ─────────────────────────────────────────────────────────
  *
@@ -30,9 +31,9 @@
  *
  * ── ADDING A PAGE ──────────────────────────────────────────────────────────────────────────────
  *
- * Add its entry below; then run `node scripts/run-tests.mjs test/page-contract-parity.test.mjs`, which names every
- * app-side list (service worker, auth policy, nav, rules, reports, guide back-arrow) the page has
- * not joined yet.
+ * Add its entry below and run `npm run generate:copies`, which writes it into the generated lists; then
+ * `node scripts/run-tests.mjs test/page-contract-parity.test.mjs` names every hand-kept list (auth policy,
+ * nav pill, report names) the page has not joined yet.
  */
 import { NAV_GUIDES } from '../nav-destinations.js';
 
@@ -90,12 +91,12 @@ export const APP_PAGES = Object.freeze([
     // name, Link Designer, in v27.10.
     app('link-designer.html', 'links', { coordinator: 'link-designer-app.js', boot: 'link-designer-boot.js', preloads: true, pausedBy: 'LINK_DESIGNER_ENABLED' }),
     app('trains.html', 'trains'),
-    // The new link (the December link until v25.10): the three shortlisted proposals, for the colleagues who will work the new link. An admin
-    // preview from v25.06; open to the normal CEA contract and the managers since v25.60 (newlink-config.js → PHASE).
+    // The new link (the December link until v25.10): the chosen design and the other two shortlisted, for the colleagues who will work the new
+    // link. An admin preview from v25.06; open to the normal CEA contract and the managers since v25.60 (auth-policy.js → PAGE_POLICIES.newlink).
     app('newlink.html', 'newlink'),
-    // The Links Selector (owner, 27 Nov 2026): a proposal drawn as the Calendar draws a month. Not built from cards — it is
+    // The Links Selector (owner, 27 Nov 2026): the new link drawn as the Calendar draws a month. Not built from cards — it is
     // the Calendar's grid, so it loads index.css as well as its own sheet (`alsoCss`). Open to New CEA Link's audience
-    // since v27.28 (CONFIG.LINKS_SELECTOR_OPEN).
+    // since v27.28 (auth-policy.js → PAGE_POLICIES.selector).
     app('links-selector.html', 'selector', { coordinator: 'links-selector-app.js', boot: 'links-selector-boot.js', cards: false, alsoCss: ['index.css'] }),
 ]);
 
@@ -159,7 +160,7 @@ export const RETIRED_REDIRECTS = Object.freeze([
 
 /**
  * Pages that are a MESSAGE, not the app: no drawer, no sign-in, no module — a classic script and two stylesheets.
- * `moved.html` is what a computer at the GitHub Pages mirror is sent to instead of any page (mirror-gate.js; owner,
+ * `moved.html` is what every device at the GitHub Pages mirror is sent to instead of any page (mirror-gate.js; owner,
  * 11 Dec 2026). Being one is a decision, like a redirect.
  * @type {ReadonlyArray<NoticePage>}
  */

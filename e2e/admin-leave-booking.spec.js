@@ -7,19 +7,13 @@
  * pages.spec.js on 3 Nov 2026; the tests that span pages, and the shared drawer, dialogs and sheets,
  * stay there.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, seedSession, seedMember, clickInView, seedMemberSession, isTouchProject, waitForReadsToLand, pastDoubleTap, scaleText } from './helpers.js';
 import { isRestShift } from '../override-utils.js';
 import { teamMembers, getBaseShift, CONFIG } from '../roster-data.js';
 import { fmtPeriodDate } from '../admin-period-dates.js';
 import { inventedCea, serveInventedMember, openAdminOnThisWeek, LEAVE_LIST_DAY, deskAdmin, unfoldBulkBar, drawerAsDialog } from './admin-helpers.js';
 
-// ── THE SAVE RECEIPT (v21.38, external review) ──────────────────────────────────────────────────
-//
-// A count cannot answer "did I change the days I meant to?", and the commonest real mistake on this
-// page — a right-shaped batch against the wrong days — produces a perfectly plausible count. Driven
-// in a browser because the wording is unit-tested but the WIRING is not: whether the days a save
-// actually staged reach the receipt is a different pass over the same state.
 // ── THE AL COUNT ACTUALLY SEES THE OVERRIDES (v21.84) ───────────────────────────────────────────
 //
 // The behavioural half of the wiring audit's AL finding. Handing `countedAlDates`/`alPosition` an
@@ -94,24 +88,26 @@ test('admin: the AL banner counts leave that is already on record', async ({ pag
 
 // ── WHICH YEAR'S ALLOWANCE (v25.18) ─────────────────────────────────────────────────────────────
 // A January leave day may come out of the previous year's allowance (owner, 3 Nov 2026 —
-// leave-year.js). The panel ships switched OFF until the rules that accept the field are deployed;
-// the test seam turns it on, so the real panel is driven while it waits. The
-// rule and the markup are unit-tested; this proves the WIRING — that a tap reaches the save with the
-// right year, and that the figures the panel and the banner read move together.
+// leave-year.js). The choice is switched on (`LEAVE_YEAR_CHOICE`), and the test seam pins it on here, so
+// the test does not depend on that switch. The rule and the markup are unit-tested; this proves the WIRING — that a tap reaches the save with the
+// right year, and that the figures the panel and the banner read move together. The member is invented, on week 3
+// of the main line, whose dates these were chosen against; the save is made by the signed-in admin (`changedBy`).
+const YEAR_MEMBER = inventedCea(3);
 test('admin: a January leave day can be moved to last year\'s allowance, and back', async ({ page }) => {
-    const DAY = '2027-01-05';                        // a worked Tuesday on his line
-    const REC = { memberName: 'G. Miller', date: DAY, type: 'annual_leave', value: 'AL', note: '', source: 'manual' };
+    const DAY = '2027-01-05';                        // a worked Tuesday on this line
+    const REC = { memberName: 'Q. Example', date: DAY, type: 'annual_leave', value: 'AL', note: '', source: 'manual' };
+    await serveInventedMember(page, YEAR_MEMBER);
     await page.clock.setFixedTime(new Date('2026-11-03T09:00:00Z'));
     await seedSession(page, 'G. Miller');
     await page.addInitScript((rec) => {
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         w.__E2E.leaveYearChoice = true;
         w.__E2E.authUser = true;          // a write needs the signed-in Firebase user, as every save test here
-        w.__E2E.docs = [{ id: 'm_2027-01-05_G.%20Miller', ...rec }];
+        w.__E2E.docs = [{ id: 'm_2027-01-05_Q.%20Example', ...rec }];
     }, REC);
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#fieldMember').selectOption(YEAR_MEMBER.name);
     await page.locator('#alToggleHeader').click();
 
     const panel = page.locator('#alLeaveYear');
@@ -139,19 +135,20 @@ test('admin: a January leave day can be moved to last year\'s allowance, and bac
 // leave-year.test.mjs; this drives the real panel and save for the new January, so a copy of the
 // start year anywhere between the two would fail here.
 test('admin: a January 2026 leave day can be moved to 2025\'s allowance', async ({ page }) => {
-    const DAY = '2026-01-05';                        // a worked Monday on his line
-    const REC = { memberName: 'G. Miller', date: DAY, type: 'annual_leave', value: 'AL', note: '', source: 'manual' };
+    const DAY = '2026-01-05';                        // a worked Monday on this line
+    const REC = { memberName: 'Q. Example', date: DAY, type: 'annual_leave', value: 'AL', note: '', source: 'manual' };
+    await serveInventedMember(page, YEAR_MEMBER);
     await page.clock.setFixedTime(new Date('2026-11-15T09:00:00Z'));
     await seedSession(page, 'G. Miller');
     await page.addInitScript((rec) => {
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         w.__E2E.leaveYearChoice = true;
         w.__E2E.authUser = true;
-        w.__E2E.docs = [{ id: 'm_2026-01-05_G.%20Miller', ...rec }];
+        w.__E2E.docs = [{ id: 'm_2026-01-05_Q.%20Example', ...rec }];
     }, REC);
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#fieldMember').selectOption(YEAR_MEMBER.name);
     await page.locator('#alToggleHeader').click();
 
     const panel = page.locator('#alLeaveYear');
@@ -174,19 +171,20 @@ test('admin: a January 2026 leave day can be moved to 2025\'s allowance', async 
 // holding the first state and (rightly, as far as it can tell) refuse. The stale-page refusal,
 // including the colleague who saves in the middle of the move, is unit-tested.
 test('admin: a moved January day moves forward again, recorded as nothing', async ({ page }) => {
-    const MOVED = { memberName: 'G. Miller', date: '2027-01-05', type: 'annual_leave', value: 'AL', note: '',
+    const MOVED = { memberName: 'Q. Example', date: '2027-01-05', type: 'annual_leave', value: 'AL', note: '',
         source: 'manual', leaveYear: 2026 };
+    await serveInventedMember(page, YEAR_MEMBER);
     await page.clock.setFixedTime(new Date('2026-11-03T09:00:00Z'));
     await seedSession(page, 'G. Miller');
     await page.addInitScript((rec) => {
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         w.__E2E.leaveYearChoice = true;
         w.__E2E.authUser = true;
-        w.__E2E.docs = [{ id: 'm_2027-01-05_G.%20Miller', ...rec }];
+        w.__E2E.docs = [{ id: 'm_2027-01-05_Q.%20Example', ...rec }];
     }, MOVED);
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#fieldMember').selectOption(YEAR_MEMBER.name);
     await page.locator('#alToggleHeader').click();
     const panel = page.locator('#alLeaveYear');
     await expect(panel.locator('.ly-figures')).toHaveText('2026: 31 days left · 2027: 32 days left');
@@ -200,19 +198,20 @@ test('admin: a moved January day moves forward again, recorded as nothing', asyn
 });
 
 test('admin: with the switch off, the year panel is not there at all', async ({ page }) => {
+    await serveInventedMember(page, YEAR_MEMBER);
     await page.clock.setFixedTime(new Date('2026-11-03T09:00:00Z'));
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => {
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         w.__E2E.leaveYearChoice = false;   // pinned OFF — the constant is on since v25.19
-        w.__E2E.docs = [{ id: 'm_2027-01-05_G.%20Miller', memberName: 'G. Miller', date: '2027-01-05',
+        w.__E2E.docs = [{ id: 'm_2027-01-05_Q.%20Example', memberName: 'Q. Example', date: '2027-01-05',
             type: 'annual_leave', value: 'AL', note: '', source: 'manual' }];
     });
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#fieldMember').selectOption(YEAR_MEMBER.name);
     await page.locator('#alToggleHeader').click();
-    await expect(page.locator('#alBanner')).toBeVisible();     // the card did load his leave…
+    await expect(page.locator('#alBanner')).toBeVisible();     // the card did load the leave…
     await expect(page.locator('#alLeaveYear')).toBeHidden();   // …and offers no choice
     await expect(page.locator('#alLeaveYear')).toHaveCSS('display', 'none');
 });
@@ -529,19 +528,20 @@ test('admin: the leave picker stops at the first and last months the Calendar sh
 // to spare. Both are invisible to a unit test — and the CSS half is the exact `[hidden]` trap
 // page-visibility-parity.test.mjs catalogues, where the row draws EMPTY and nothing throws.
 test('admin: the leave and absence cards name the person a manager is recording for', async ({ page }) => {
+    await withInventedMember(page, { name: 'R. Forexample-Blexample', currentWeek: 15 });   // invented, as long as the roster's longest name
     await seedSession(page, 'G. Miller');           // admin — can point the cards at anybody
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
     await page.locator('#alToggleHeader').click();
     await page.locator('#sickToggleHeader').click();
 
-    // The LONGEST name on the roster, deliberately: this row is the reason the chip did not go in
+    // A name as LONG as the roster's longest, deliberately: this row is the reason the chip did not go in
     // the header cluster, and a 23-character name is where a width mistake shows up.
-    await page.locator('#fieldMember').selectOption('R. Forrester-Blackstock');
+    await page.locator('#fieldMember').selectOption('R. Forexample-Blexample');
     await expect(page.locator('#alMemberFor')).toBeVisible();
     await expect(page.locator('#sickMemberFor')).toBeVisible();
-    await expect(page.locator('#alMemberForName')).toHaveText('R. Forrester-Blackstock');
-    await expect(page.locator('#sickMemberForName')).toHaveText('R. Forrester-Blackstock');
+    await expect(page.locator('#alMemberForName')).toHaveText('R. Forexample-Blexample');
+    await expect(page.locator('#sickMemberForName')).toHaveText('R. Forexample-Blexample');
 
     // It must FOLLOW the selector. A row that names whoever was selected when the page loaded is
     // worse than none: it is a confident label on the wrong person.
@@ -570,7 +570,8 @@ test('admin: a member\'s locked member field reads as locked, not as broken', as
     // Nothing threw, no axe rule fires on it, and `:disabled` is a state no visual baseline
     // captures — so this measures the computed style, which is the only thing that can see it.
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { authUser: true, docs: [] }; });
-    await seedSession(page, 'L. Springer');   // a plain member: not admin, not manager
+    await withInventedMember(page, { name: 'L. Spexample' });
+    await seedSession(page, 'L. Spexample');   // a plain member: not admin, not manager
     await page.goto('/admin.html');
     const trigger = page.locator('#fieldMemberTrigger');
     await expect(trigger).toBeDisabled();
@@ -597,7 +598,8 @@ test('admin: a member booking their own leave is not told whose leave it is', as
     // Not a cosmetic preference. This member cannot change the selector, so the row could only ever
     // say their own name back to them — and an empty `.card-member-for` (the failure mode if the
     // `[hidden]` rule is ever out-specified) is a gold-edged box with nothing in it.
-    await seedSession(page, 'S. Silva');            // an ordinary CEA: neither admin nor manager
+    await withInventedMember(page, { name: 'S. Siexample', currentWeek: 17 });
+    await seedSession(page, 'S. Siexample');            // an ordinary CEA: neither admin nor manager
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
     await page.locator('#alToggleHeader').click();
@@ -1096,8 +1098,8 @@ test('admin: the existing card deep link still opens that card', async ({ page }
 // Change a Shift's member selection is mirrored into the Annual Leave and Absence pickers by
 // `_setSelectValue`, which sets `option.selected` — no attribute mutated, no event fired. Since
 // v23.36 the name a manager READS is the enhanced trigger, and it kept the previous person:
-// measured as both cards naming "L. Springer" after the page had moved every write path to
-// "A. Hared". A booking then goes to the right member under the wrong name, which is the exact
+// measured as both cards naming "L. Spexample" after the page had moved every write path to
+// "A. Haexample". A booking then goes to the right member under the wrong name, which is the exact
 // failure the "Recording for <name>" row exists to prevent, reached from the other side.
 //
 // `#fieldMember` is asserted too, but it is the weak one: a real user's pick fires `change` on it,

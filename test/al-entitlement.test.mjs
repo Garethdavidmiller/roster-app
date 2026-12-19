@@ -103,28 +103,12 @@ describe('counting too many — the shipped defect', () => {
         const got = countedAlDates({ overrides: [al(WORKED[0]), al(WORKED[0])], member: MEMBER, year: 2026 });
         assert.equal(got.size, 1);
     });
-
-    test('a date the batch is overwriting or deleting is left out, so it cannot be counted twice', () => {
-        const got = countedAlDates({
-            overrides: [al(WORKED[0]), al(WORKED[1]), al(WORKED[2])],
-            member: MEMBER, year: 2026,
-            exclude: new Set([WORKED[0], WORKED[1]]),
-        });
-        assert.deepEqual([...got], [WORKED[2]]);
-    });
 });
 
 describe('counting too few — what a careless fix produces', () => {
     test('an ordinary worked day DOES consume a day', () => {
         const got = countedAlDates({ overrides: [al(WORKED[0])], member: MEMBER, year: 2026 });
         assert.deepEqual([...got], [WORKED[0]], 'the base case must survive every exclusion above');
-    });
-
-    test('with no exclusion set, nothing is excluded', () => {
-        // `exclude` defaults to null. Treating a missing set as "exclude everything" would silently
-        // report a member as having used no leave at all.
-        const got = countedAlDates({ overrides: WORKED.map(al), member: MEMBER, year: 2026 });
-        assert.equal(got.size, WORKED.length);
     });
 
     test('a year given as a number matches the same dates as the string form', () => {
@@ -311,9 +295,11 @@ describe('the chain survives passing through an absence (v21.56)', () => {
         // reclassified as leave. Recording `sick` as what the AL replaced would discard the
         // `shift` underneath it — and `sick` carries no contract information, so the day fell
         // back to the base roster and the leave went free.
+        // The CHAIN, run: the AL's `replacedType` is what the writer carries over the absence (`nextReplacedType`).
+        const absence = { memberName: MEMBER.name, type: 'sick', value: 'SICK', date: RESTED[0], replacedType: 'shift' };
         const m = new Map([[RESTED[0], {
             memberName: MEMBER.name, type: 'annual_leave', value: 'AL',
-            date: RESTED[0], replacedType: 'shift',
+            date: RESTED[0], replacedType: nextReplacedType(absence, 'annual_leave'),
         }]]);
         assert.equal(consumesEntitlement(MEMBER, RESTED[0], m), true);
     });
@@ -692,7 +678,7 @@ describe('winningEntriesOfType', () => {
 
     test('another member\'s overrides are never returned', () => {
         const overrides = [
-            { id: 'x', memberName: 'S. Silva', type: 'annual_leave', date: '2026-06-15', value: 'AL' },
+            { id: 'x', memberName: 'S. Siexample', type: 'annual_leave', date: '2026-06-15', value: 'AL' },
         ];
         assert.deepEqual(winningEntriesOfType(overrides, 'G. Miller', 'annual_leave'), []);
     });
@@ -774,11 +760,6 @@ describe('a January day moved back to last year\'s allowance', () => {
         const overrides = [moved(JAN_REST)];
         assert.equal(countedAlDates({ overrides, member: MEMBER, year: 2026 }).size, 0);
         assert.equal(countedAlDates({ overrides, member: MEMBER, year: 2027 }).size, 0);
-    });
-
-    test('a date being re-accounted is still left out', () => {
-        const overrides = [moved(JAN[0])];
-        assert.equal(countedAlDates({ overrides, member: MEMBER, year: 2026, exclude: new Set([JAN[0]]) }).size, 0);
     });
 });
 
@@ -1032,7 +1013,6 @@ describe('the grade at the time decides a year\'s allowance', () => {
         for (const m of [mk('Dispatcher', [{ role: 'CEA', until: until(2027, 12, 31) }]),
                          mk('Dispatcher', [{ role: 'CEA', until: until(2028, 12, 26) }]), mk('CEA', null)]) {
             assert.ok(isChristmasLeaveDay(m, new Date(2028, 11, 26)), 'premise: due at work on Boxing Day 2028');
-            assert.equal(allowanceForBoxingDay(m, 2028), 2029);
             const onDuty = [{ memberName: m.name, date: '2028-12-26', type: 'rdw', value: '09:00-16:00', source: 'manual' }];
             assert.equal(boxingDayLieuDays(m, 2029, onDuty), 1, `${m.role}: the day is earned`);
             assert.equal(entitlementFor(m, 2029, onDuty), Number(getALEntitlement(m, 2029)) + 1);
@@ -1143,7 +1123,7 @@ describe('a Boxing Day worked in the last navigable year', () => {
         assert.ok(line, `precondition: some main line works Boxing Day ${last}`);
         const m = { name: 'U. Invented', role: 'CEA', rosterType: 'main', currentWeek: line };
         const worked = [{ memberName: m.name, date: `${last}-12-26`, type: 'rdw', value: '06:00-14:00', source: 'manual' }];
-        assert.equal(allowanceForBoxingDay(m, last), last + 1);
+        assert.equal(allowanceForBoxingDay(last), last + 1);
         assert.equal(entitlementFor(m, last + 1, worked), 33);
         assert.equal(entitlementFor(m, last, worked), 32, 'never folded back into the last navigable year');
     });
@@ -1285,7 +1265,7 @@ describe('balanceFace — the figure, its words and its tone', () => {
 });
 
 describe('allowanceSource — where a year\u2019s allowance comes from, answered once', () => {
-    // One answer every surface reads (al-entitlement.js → allowanceSource): the clerks' sheet, a joining year typed into
+    // One answer the module's captions read (al-entitlement.js → allowanceSource): the clerks' sheet, a joining year typed into
     // the member table, the grade's figure, or none. Invented members; the stored figures are cleared after each case.
     const mk = (/** @type {object} */ extra = {}) => ({ name: 'S. Invented', role: 'CEA', rosterType: 'main', currentWeek: 1, ...extra });
     const withSheet = (/** @type {number} */ allowance, /** @type {() => void} */ fn) => {

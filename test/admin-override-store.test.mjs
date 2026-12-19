@@ -684,7 +684,7 @@ describe('5 · withManualDuplicates widens a delete only to what it outranks', (
     test('never another member, another date, or a roster import', async () => {
         const store = await seed([
             manual('mine', 2000),
-            { ...row('other-member', 'S. Silva', '2026-06-16'), createdAt: at(1000) },
+            { ...row('other-member', 'S. Siexample', '2026-06-16'), createdAt: at(1000) },
             { ...row('other-date', 'G. Miller', '2026-06-17'), createdAt: at(1000) },
             { ...row('import', 'G. Miller', '2026-06-16'), source: 'roster_import', createdAt: at(1000) },
         ]);
@@ -967,7 +967,7 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
 
     test('a colleague saved the day since → refused, nothing written, and the refusal is handed the DAY', async () => {
         const store = await seed([]);
-        serverWrite(FIXED, rec({ type: 'annual_leave', value: 'AL', changedBy: 'S. Silva' }));
+        serverWrite(FIXED, rec({ type: 'annual_leave', value: 'AL', changedBy: 'S. Siexample' }));
         await assert.rejects(store.commitChecked(saveDay(), { shownFor: () => null, line }), refused(store));
         assert.equal(_server.get(FIXED)?.type, 'annual_leave', "the colleague's leave was overwritten");
         assert.deepEqual(named, [[DAY]]);
@@ -999,7 +999,7 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
     });
 
     test('what the ROW showed decides — a colleague\'s record a later read put in the cache is still a change', async () => {
-        const theirs = { id: FIXED, ...rec({ type: 'rdw', value: '14:00-22:00', changedBy: 'S. Silva' }), createdAt: { toMillis: () => 2_000 } };
+        const theirs = { id: FIXED, ...rec({ type: 'rdw', value: '14:00-22:00', changedBy: 'S. Siexample' }), createdAt: { toMillis: () => 2_000 } };
         const store = await seed([theirs]);           // the cache holds it now…
         serverWrite(FIXED, { ...theirs });
         await assert.rejects(store.commitChecked(saveDay(), { shownFor: () => null, line }), refused(store), '…but the row was drawn before it, showing nothing');
@@ -1052,9 +1052,9 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
 
     test('a colleague\'s IDENTICAL save is still a colleague\'s — refused, never taken for this one', async () => {
         const store = await seed([]);
-        serverWrite(FIXED, { ...rec({ changedBy: 'S. Silva' }), createdAt: null });
+        serverWrite(FIXED, { ...rec({ changedBy: 'S. Siexample' }), createdAt: null });
         await assert.rejects(store.commitChecked(saveDay(), { shownFor: () => null, line }), refused(store));
-        assert.equal(_server.get(FIXED)?.changedBy, 'S. Silva');
+        assert.equal(_server.get(FIXED)?.changedBy, 'S. Siexample');
     });
 
     test('"already done" needs EVERY day of the save on the server — one of two matching is somebody else\'s write', async () => {
@@ -1105,7 +1105,7 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
 
     test('OFFLINE → a batch, held on the device and unchecked, as every save was before', async () => {
         const store = await seed([]);
-        serverWrite(FIXED, rec({ type: 'annual_leave', value: 'AL', changedBy: 'S. Silva' }));
+        serverWrite(FIXED, rec({ type: 'annual_leave', value: 'AL', changedBy: 'S. Siexample' }));
         const res = await offline(() => store.commitChecked(saveDay(), { shownFor: () => null, line }));
         assert.deepEqual(res, { checked: false, done: false });
         assert.equal(_txRuns, 0, 'a transaction never queues on the device');
@@ -1452,18 +1452,6 @@ describe('the stored allowances ride with every load', () => {
         assert.equal(await waiting, 'loaded');
         await second;
         _allowanceHandler = async () => [];
-    });
-
-    test('the banner’s line about the sheet, in every state', () => {
-        return freshStore().then(({ store }) => {
-            const line = (/** @type {any} */ state, /** @type {boolean} */ held, entitlement = 30) => sheetLine.allowanceSheetLine({ state, held, entitlement });
-            assert.equal(line('loaded', true), null);
-            assert.equal(line('checking', false), 'Checking the allowance on the clerks’ leave sheet…');
-            assert.equal(line('checking', true), 'Checking the allowance on the clerks’ leave sheet again…');
-            assert.equal(line('stale', true), 'Couldn’t check the clerks’ leave sheet again — allowance when last checked: 30 days');
-            assert.equal(line('stale', true, 1), 'Couldn’t check the clerks’ leave sheet again — allowance when last checked: 1 day');
-            assert.equal(line('unchecked', false), 'Couldn’t check the allowance on the clerks’ leave sheet');
-        });
     });
 
     test('a save’s wait does not return at once on a stale figure with a read out: it waits for the read', async () => {

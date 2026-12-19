@@ -238,3 +238,25 @@ test('a stack, which scrolls in its own box, is a named region a keyboard can re
     assert.equal(stacks[0].attrs.role, 'region');
     assert.equal(stacks[0].attrs['aria-label'], 'Technical details');
 });
+
+// A "Resolve all shown" that partly failed returned before touching any row: the rows that DID resolve kept their open
+// styling and their own Resolve — whose press re-stamps `resolvedAt`, a new 90-day clock — and "Waiting on you · 3"
+// stood over a chip saying 1 (operations-2 audit, 18 Dec 2026).
+test('a partly failed "Resolve all shown" draws the rows it resolved as resolved, and leaves only the failure waiting', async () => {
+    refuse.clear();
+    refuse.add('b');
+    try {
+        await load({ errors: [entry('a', 'first fault'), entry('b', 'second fault'), entry('c', 'third fault')] });
+        assert.equal(byClass('error-resolve-btn').length, 3, 'premise: three rows waiting');
+        await byClass('error-resolve-all-btn')[0].click();
+        const rows = byClass('error-row');
+        const resolved = rows.map(r => /\berror-row--resolved\b/.test(r.className));
+        assert.deepEqual(resolved, [true, false, true], 'the two that resolved are drawn resolved; the refused one is not');
+        assert.deepEqual(byClass('error-tile').map(t => t.textContent), ['✓', '🛠️', '✓']);
+        const left = byClass('error-resolve-btn');
+        assert.equal(left.length, 1, 'only the refused row keeps a Resolve to press');
+        assert.ok(all(rows[1]).includes(left[0]), 'and it is the refused row\'s own');
+        assert.equal(byClass('error-group-label--open')[0].textContent, 'Waiting on you · 1', 'the group count agrees with the chip');
+        assert.equal(chip.textContent, '1');
+    } finally { refuse.clear(); }
+});

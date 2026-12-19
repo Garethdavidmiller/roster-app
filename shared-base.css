@@ -344,8 +344,8 @@ html {
 /* CHRISTMAS 2026 — TEMPORARY (owner, 1 Dec 2026: "until December 31st"). A faint tile of plain white trees, stars and snowflakes over
    the navy behind every app page, while festive.js puts `festive` on <html> (1–31 Dec 2026, London). One
    picture written into the CSS (CSP img-src allows data:), so nothing more is downloaded and it works offline.
-   It SCROLLS with the page, never `background-attachment: fixed` (the repaint cost the v16.76 note above
-   records). The shapes are drawn white at 10% (owner's choice of two prototypes: plain shapes over emoji, which go
+   It SCROLLS with the page, never `background-attachment: fixed` (a fixed background repaints the whole
+   page on every scroll). The shapes are drawn white at 10% (owner's choice of two prototypes: plain shapes over emoji, which go
    muddy this faint and differ between iPhone and Android), below every line of text and every card. Each page's own
    `body { background: … }` sets only the colour; this, at (0,1,2), adds the picture over it. Not printed.
    Delete with festive.js after 31 December. */

@@ -23,9 +23,9 @@
  * A FALSE ALARM costs the feature its readership. An admin who is told three people are unprovisioned
  * and finds they are not stops reading the block, and then the real one goes past too.
  *
- * NOT COVERED HERE: the Set up accounts button itself. It is a write, it is well covered
- * server-side, and this file is about the read that was added beside it — the button is pressed
- * here only for the re-audit it runs afterwards.
+ * THE BUTTON is pressed here for what the card SAYS about a run — what it sent, every failure's words,
+ * the leaver Confirm — through the real fetch-timeout.js over a recorded `fetch` (18 Dec 2026: it was a
+ * mock of the whole module, with a hand copy of `serverRefusal`). What the run DOES is covered server-side.
  */
 import { test, describe, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -117,6 +117,7 @@ mock.module('../firebase-client.js', {
         } },
         getAccountSetupGaps: async () => {
             _calls += 1;
+            if (!_signedIn) throw new Error('Not signed in');   // account-calls.js, with no Firebase user
             if (_next instanceof Error) throw _next;
             return _next;
         },
@@ -134,7 +135,7 @@ mock.module('../firebase-client.js', {
 });
 mock.module('../select-sheet.js', { namedExports: { enhanceSelect: () => {} } });
 mock.module('../overlay.js', { namedExports: {
-    confirmDialog: async () => false, confirmWithOption: async () => ({ ok: false }), createLightbox: () => ({}),
+    confirmDialog: async () => false, confirmWithOption: async () => ({ confirmed: false, option: false }), createLightbox: () => ({}),
 } });
 mock.module('../session.js', {
     namedExports: {
@@ -143,27 +144,22 @@ mock.module('../session.js', {
         restoreFirstAuthUser: async () => (_signedIn ? { uid: 'admin' } : null),
     },
 });
-mock.module('../fetch-timeout.js', {
-    namedExports: {
-        fetchWithTimeout: async (/** @type {string} */ _url, /** @type {any} */ init) => {
-            _setupSent.push(JSON.parse(init.body));
-            const reply = Array.isArray(_setupReply) ? _setupReply.shift() : _setupReply;
-            if (reply instanceof Error) throw reply;
-            // `{ status, body }` is a reply the server ANSWERED with an error (5 Dec 2026).
-            if (reply?.status) return { ok: false, status: reply.status, json: async () => JSON.parse(reply.body), text: async () => reply.body };
-            return { ok: true, json: async () => reply, text: async () => '' };
-        },
-        isFetchTimeout: (/** @type {any} */ e) => e?.timedOut === true,
-        // fetch-timeout.js's own rule, word for word (a mocked module cannot hand back its real export): the
-        // audit's failure line names a refusal's reason (16 Dec 2026), so the fake must read one as the page does.
-        serverRefusal: (/** @type {any} */ err) => {
-            const m = /^Server responded (4\d\d): ([\s\S]*)$/.exec(String(err?.message ?? ''));
-            if (!m) return null;
-            let reason = m[2].trim();
-            try { const parsed = JSON.parse(reason); if (parsed && typeof parsed.error === 'string') reason = parsed.error; } catch { /* not JSON */ }
-            return { status: Number(m[1]), reason: reason || `The server refused the request (${m[1]}).` };
-        },
-    },
+/** A request that never answers, until the bound aborts it — what the timeout test hands `fetch`. */
+const HANG = Symbol('hang');
+// THE REAL fetch-timeout.js, over a recorded `fetch` (18 Dec 2026): a mock of the module tested a hand copy of
+// `serverRefusal`, and a timeout `fetchWithTimeout` can never throw.
+globalThis.fetch = /** @type {any} */ (async (/** @type {string} */ _url, /** @type {any} */ init) => {
+    _setupSent.push(JSON.parse(init.body));
+    const reply = Array.isArray(_setupReply) ? _setupReply.shift() : _setupReply;
+    if (reply === HANG) {
+        return new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))));
+    }
+    // A 200 whose body cannot be read is a JSON failure in `r.json()`, not in `fetch`.
+    if (reply instanceof SyntaxError) return { ok: true, status: 200, json: async () => { throw reply; }, text: async () => '' };
+    if (reply instanceof Error) throw reply;
+    // `{ status, body }` is a reply the server ANSWERED with an error (5 Dec 2026).
+    if (reply?.status) return { ok: false, status: reply.status, json: async () => JSON.parse(reply.body), text: async () => reply.body };
+    return { ok: true, status: 200, json: async () => reply, text: async () => '' };
 });
 
 const { initAuthSetup } = await import('../operations-account-setup.js');
@@ -195,8 +191,8 @@ async function wire(response) {
 const CLEAN   = { setUp: [], leavers: [] };
 const REFUSED = { refused: 'no-accounts-visible', setUp: [], leavers: [] };
 const GAPPY   = {
-    setUp: [{ name: 'B. Toth', why: 'no-account' }, { name: 'S. Silva', why: 'claims' }],
-    leavers: ['B. Khalil'],
+    setUp: [{ name: 'B. Toexample', why: 'no-account' }, { name: 'S. Siexample', why: 'claims' }],
+    leavers: ['B. Khexample'],
 };
 
 beforeEach(() => { _calls = 0; _setupSent = []; _claims = { admin: true }; _signedIn = true; _tokenFails = false; });
@@ -262,15 +258,15 @@ describe('and the gaps themselves reach both the card and the strip', () => {
 
     test('the block NAMES people — a count alone cannot be acted on', async () => {
         const { gaps } = await wire(GAPPY);
-        assert.match(gaps.textContent, /B\. Toth/);
-        assert.match(gaps.textContent, /S\. Silva/);
-        assert.match(gaps.textContent, /B\. Khalil/);
+        assert.match(gaps.textContent, /B\. Toexample/);
+        assert.match(gaps.textContent, /S\. Siexample/);
+        assert.match(gaps.textContent, /B\. Khexample/);
     });
 
     test('each name carries WHY, in words rather than the wire value', async () => {
         const { gaps } = await wire(GAPPY);
-        assert.match(gaps.textContent, /B\. Toth \(no account\)/);
-        assert.match(gaps.textContent, /S\. Silva \(wrong permissions\)/);
+        assert.match(gaps.textContent, /B\. Toexample \(no account\)/);
+        assert.match(gaps.textContent, /S\. Siexample \(wrong permissions\)/);
         assert.ok(!/no-account/.test(gaps.textContent), 'the code is for the wire, not for a person');
     });
 
@@ -283,14 +279,14 @@ describe('and the gaps themselves reach both the card and the strip', () => {
     });
 
     test('a leaver alone does not claim anybody needs setting up', async () => {
-        const { gaps, reported } = await wire({ setUp: [], leavers: ['B. Khalil'] });
+        const { gaps, reported } = await wire({ setUp: [], leavers: ['B. Khexample'] });
         assert.ok(!/not set up/.test(gaps.textContent));
         assert.match(gaps.textContent, /can still sign in/);
         assert.deepEqual(reported, [{ setUp: 0, leavers: 1 }]);
     });
 
     test('one of each is singular, two is plural', async () => {
-        const { gaps } = await wire({ setUp: [{ name: 'B. Toth', why: 'disabled' }], leavers: ['B. Khalil'] });
+        const { gaps } = await wire({ setUp: [{ name: 'B. Toexample', why: 'disabled' }], leavers: ['B. Khexample'] });
         assert.match(gaps.textContent, /1 member is not set up/);
         assert.match(gaps.textContent, /1 leaver can still sign in/);
     });
@@ -309,18 +305,18 @@ describe('the members Set up accounts will reset are named, before it is pressed
 
     test('no permissions and a disabled account say what pressing will do to them, by name, each on its own line', async () => {
         const { gaps, reported } = await wire({ setUp: [
-            { name: 'B. Toth', why: 'no-account' }, { name: 'S. Silva', why: 'unstamped' }, { name: 'B. Khalil', why: 'disabled' },
+            { name: 'B. Toexample', why: 'no-account' }, { name: 'S. Siexample', why: 'unstamped' }, { name: 'B. Khexample', why: 'disabled' },
         ], leavers: [] });
-        assert.match(gaps.textContent, /S\. Silva \(no permissions\)/);
-        assert.match(gaps.textContent, /B\. Khalil \(account disabled\)/);
+        assert.match(gaps.textContent, /S\. Siexample \(no permissions\)/);
+        assert.match(gaps.textContent, /B\. Khexample \(account disabled\)/);
         assert.deepEqual(remedies(gaps), ['Press Set up accounts below.',
-            'It will reset the passwords of S. Silva and B. Khalil to their surnames and sign them out — tell them afterwards.']);
+            'It will reset the passwords of S. Siexample and B. Khexample to their surnames and sign them out — tell them afterwards.']);
         assert.deepEqual(reported, [{ setUp: 3, leavers: 0 }], 'the strip counts every gap, reset or not');
     });
 
     test('one member is told in the singular', async () => {
-        const { gaps } = await wire({ setUp: [{ name: 'B. Khalil', why: 'disabled' }], leavers: [] });
-        assert.equal(remedies(gaps)[1], 'It will reset B. Khalil’s password to their surname and sign them out — tell them afterwards.');
+        const { gaps } = await wire({ setUp: [{ name: 'B. Khexample', why: 'disabled' }], leavers: [] });
+        assert.equal(remedies(gaps)[1], 'It will reset B. Khexample’s password to their surname and sign them out — tell them afterwards.');
     });
 
     test('three are listed as a sentence lists them', async () => {
@@ -329,14 +325,14 @@ describe('the members Set up accounts will reset are named, before it is pressed
     });
 
     test('a wrong tier, or no account at all, warns of no reset — neither is put back on a surname by the press', async () => {
-        const { gaps } = await wire({ setUp: [{ name: 'B. Toth', why: 'no-account' }, { name: 'S. Silva', why: 'claims' }], leavers: [] });
+        const { gaps } = await wire({ setUp: [{ name: 'B. Toexample', why: 'no-account' }, { name: 'S. Siexample', why: 'claims' }], leavers: [] });
         assert.deepEqual(remedies(gaps), ['Press Set up accounts below.']);
-        assert.match(gaps.textContent, /S\. Silva \(wrong permissions\)/, 'an older server sends this for no permissions too, and it still reads');
+        assert.match(gaps.textContent, /S\. Siexample \(wrong permissions\)/, 'an older server sends this for no permissions too, and it still reads');
     });
 
     test('a reason this page does not know is shown as the server sent it, and warns of nothing', async () => {
-        const { gaps } = await wire({ setUp: [{ name: 'B. Toth', why: 'something-new' }], leavers: [] });
-        assert.match(gaps.textContent, /B\. Toth \(something-new\)/);
+        const { gaps } = await wire({ setUp: [{ name: 'B. Toexample', why: 'something-new' }], leavers: [] });
+        assert.match(gaps.textContent, /B\. Toexample \(something-new\)/);
         assert.deepEqual(remedies(gaps), ['Press Set up accounts below.']);
     });
 });
@@ -353,25 +349,25 @@ describe('the gap Set up accounts cannot mend says so, with its own remedy', () 
 
     test('it is named in words, and its remedy is the refusal\'s — the press is not offered for it alone', async () => {
         const { gaps, reported } = await wire({ setUp: [
-            { name: 'S. Silva', why: 'other-member' }, { name: 'A. Hared', why: 'other-member' },
+            { name: 'S. Siexample', why: 'other-member' }, { name: 'A. Haexample', why: 'other-member' },
         ], leavers: [] });
-        assert.match(gaps.textContent, /S\. Silva \(account claimed for another member\)/);
+        assert.match(gaps.textContent, /S\. Siexample \(account claimed for another member\)/);
         assert.doesNotMatch(gaps.textContent, /wrong permissions/);
         assert.deepEqual(remedies(gaps), [
-            'S. Silva and A. Hared: the account at that address is claimed for another member, so Set up accounts will not adopt it. Check it in the Firebase console.',
+            'S. Siexample and A. Haexample: the account at that address is claimed for another member, so Set up accounts will not adopt it. Check it in the Firebase console.',
         ]);
         assert.deepEqual(reported, [{ setUp: 2, leavers: 0 }], 'still counted: each is a member who cannot sign in properly');
     });
 
     test('beside a gap the press DOES mend, the press is offered first', async () => {
-        const { gaps } = await wire({ setUp: [{ name: 'B. Toth', why: 'no-account' }, { name: 'S. Silva', why: 'other-member' }], leavers: [] });
+        const { gaps } = await wire({ setUp: [{ name: 'B. Toexample', why: 'no-account' }, { name: 'S. Siexample', why: 'other-member' }], leavers: [] });
         const r = remedies(gaps);
         assert.equal(r[0], 'Press Set up accounts below.');
-        assert.match(r[1], /^S\. Silva: the account at that address is claimed for another member/);
+        assert.match(r[1], /^S\. Siexample: the account at that address is claimed for another member/);
     });
 
     test('a reason no server sends any more reads as itself, never as the PIN account (27 Nov 2026)', async () => {
-        const { gaps } = await wire({ setUp: [{ name: 'B. Toth', why: 'viewer-linked' }], leavers: [] });
+        const { gaps } = await wire({ setUp: [{ name: 'B. Toexample', why: 'viewer-linked' }], leavers: [] });
         assert.doesNotMatch(gaps.textContent, /staff PIN/);
     });
 });
@@ -538,7 +534,14 @@ test('a page without the block still initialises', async () => {
     };
     _next = CLEAN;
     assert.doesNotThrow(() => initAuthSetup({}));
-    for (let i = 0; i < 6; i++) await Promise.resolve();
+    await drain();
+    // …and the button works: it was asserted only not to throw (18 Dec 2026).
+    _setupReply = { created: ['N. Ew'], skipped: [] };
+    await els.authSetupBtn.fire('click');
+    await drain();
+    assert.deepEqual(_setupSent, [{ removeOrphans: false }]);
+    assert.match(els.authSetupResult.textContent, /Created \(1\): N\. Ew/);
+    assert.equal(els.authSetupBtn.textContent, 'Set up accounts');
 });
 
 // ── THE RETIRED STAFF PIN IS NOT ON THE CARD (its server release, Nov 2026) ─────────────────────
@@ -565,12 +568,12 @@ describe('the retired staff PIN lockout is not on the card', () => {
 describe('the audit is asked again on demand', () => {
     test('refresh asks again, and draws the newer answer — a deep link on a page already open', async () => {
         const { gaps, reported, card } = await wire(CLEAN);
-        assert.doesNotMatch(gaps.textContent, /B\. Toth/, 'premise: no gap when the page loaded');
+        assert.doesNotMatch(gaps.textContent, /B\. Toexample/, 'premise: no gap when the page loaded');
         _next = GAPPY;
         await card.refresh();
         await drain();
         assert.equal(_calls, 2, 'the tap asked the server again');
-        assert.match(gaps.textContent, /B\. Toth/);
+        assert.match(gaps.textContent, /B\. Toexample/);
         assert.deepEqual(reported.at(-1), { setUp: 2, leavers: 1 });
     });
 
@@ -582,11 +585,11 @@ describe('the audit is asked again on demand', () => {
         _next = GAPPY;                                     // …and a later one that answers first
         await card.refresh();
         await drain();
-        assert.match(gaps.textContent, /B\. Toth/);
+        assert.match(gaps.textContent, /B\. Toexample/);
         land(CLEAN);                                       // the earlier answer lands after it
         await earlier;
         await drain();
-        assert.match(gaps.textContent, /B\. Toth/, 'an answer from before was painted over the one after');
+        assert.match(gaps.textContent, /B\. Toexample/, 'an answer from before was painted over the one after');
         assert.deepEqual(reported.at(-1), { setUp: 2, leavers: 1 });
         assert.equal(reported.length, 2, 'and the stale answer reported nothing to the strip');
     });
@@ -643,10 +646,15 @@ describe('a run tells the page, and a failed one says why in words', () => {
         }
     });
 
-    test('a timeout points at this card’s own check, not at Account status', async () => {
+    test('a timeout points at this card’s own check, not at Account status', async (t) => {
         await wire(CLEAN);
-        _setupReply = Object.assign(new Error('aborted'), { timedOut: true });
-        await els.authSetupBtn.fire('click');
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        _setupReply = HANG;
+        const pressed = els.authSetupBtn.fire('click');
+        await drain();
+        assert.equal(_setupSent.length, 1, 'premise: the request went');
+        t.mock.timers.tick(130_000);   // the card's own bound (fetchWithTimeout's real timer)
+        await pressed;
         await drain();
         const text = els.authSetupResult.textContent;
         assert.match(text, /account setup may still be running\. Reload the page and read the check at the top of this card before you run it again\./);
@@ -697,8 +705,9 @@ describe('a run nobody knows the end of says it may have run, in words', () => {
         const confirm = confirmButton();
         await confirm.fire('click'); await drain();
         const text = els.authSetupResult.textContent;
-        assert.match(text, /❌ The connection dropped — account setup may still have run\. Reload the page and read the check at the top of this card before you run it again\. Tap Confirm to try again\./);
-        assert.doesNotMatch(text, /Load failed|\.\s*—/);
+        // Its next step is to LOOK, alone: "press Confirm to try again" beside it said the opposite (18 Dec 2026).
+        assert.match(text, /❌ The connection dropped — account setup may still have run\. Reload the page and read the check at the top of this card before you run it again\.<\/p>$/);
+        assert.doesNotMatch(text, /Load failed|\.\s*—|Confirm to try again/);
         assert.equal(confirm.disabled, false);
         assert.equal(confirm.textContent, 'Confirm — disable 1 leaver');
     });
@@ -737,20 +746,25 @@ test('a confirm that fails asks Account status for nothing', async () => {
     await els.authSetupBtn.fire('click'); await drain();
     await confirmButton().fire('click'); await drain();
     assert.equal(runs.length, 1);
-    assert.match(els.authSetupResult.textContent, /❌ Couldn’t set up the accounts: x\. Tap Confirm to try again\./);
+    // Answered, so nothing ran: pressing again is the next step.
+    assert.match(els.authSetupResult.textContent, /❌ Couldn’t set up the accounts: x\. Press Confirm to try again\.<\/p>$/);
 });
 
 describe('a check that could not answer says why, and blames the connection only when it was', () => {
-    for (const [what, err, line] of /** @type {Array<[string, Error, string]>} */ ([
+    for (const [what, err, line] of /** @type {Array<[string, Error|null, string]>} */ ([
         ['a lost admin claim', new Error('Server responded 403: {"error":"Admin only."}'), 'Couldn’t check the accounts: Admin only.'],
         ['a refusal with a page for a body', new Error('Server responded 404: <!doctype html><title>Not Found</title>'), 'Couldn’t check the accounts: the server answered 404.'],
         ['a 500 in a sentence', new Error('Server responded 500: {"error":"Could not list the accounts"}'), 'Couldn’t check the accounts: Could not list the accounts.'],
         ['a 500 with no sentence', new Error('Server responded 500: <html>Internal error</html>'), 'Couldn’t check the accounts: the server answered 500. Try again in a few minutes.'],
         ['a dropped connection', new TypeError('Failed to fetch'), 'Couldn’t check the accounts — check your connection.'],
+        // No Firebase user here at all (18 Dec 2026): it said "check your connection".
+        ['no admin sign-in on this device', null, 'Couldn’t check the accounts — your admin sign-in could not be confirmed on this device. Sign out, sign back in, then try again.'],
     ])) {
         test(what, async () => {
-            const { gaps, reported, withdrawals } = await wire(err);
+            if (!err) _signedIn = false;
+            const { gaps, reported, withdrawals } = await wire(err ?? CLEAN);
             assert.equal(gaps.querySelector('.auth-gap-unknown')?.textContent, line);
+            if (!err) assert.equal(_calls, 0, 'nobody to ask as, so the endpoint is not called');
             assert.deepEqual(reported, [], 'unknown is never a count');
             assert.equal(withdrawals.length, 1);
         });
@@ -765,11 +779,11 @@ test('an earlier check that FAILS after a later one answered draws nothing, and 
     _next = GAPPY;                                            // …and a later one that answers first
     await card.refresh();
     await drain();
-    assert.match(gaps.textContent, /B\. Toth/);
+    assert.match(gaps.textContent, /B\. Toexample/);
     fail(new Error('offline'));                               // the earlier one fails after it
     await earlier;
     await drain();
-    assert.match(gaps.textContent, /B\. Toth/, '"Couldn’t check" was painted over the answer after it');
+    assert.match(gaps.textContent, /B\. Toexample/, '"Couldn’t check" was painted over the answer after it');
     assert.equal(withdrawals.length, 0, 'and the strip lost counts the later check had just given it');
     assert.deepEqual(reported.at(-1), { setUp: 2, leavers: 1 });
 });

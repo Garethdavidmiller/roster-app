@@ -48,7 +48,7 @@
  * Pure — no DOM, no Firebase. Tested by admin-shift-rules.test.mjs.
  */
 
-import { parseOtherValue, isRestShift, isBeforeMemberStart } from './override-utils.js';
+import { parseOtherValue, isRestShift, isBeforeMemberStart, christmasDayName } from './override-utils.js';
 import { CONFIG } from './roster-data.js';
 import { formatISO, parseISODate } from './date-format.js';
 
@@ -183,16 +183,6 @@ export function checkShiftRules({ toSave, isFixedType, resolveShift, baseShiftFo
     });
 
     return { errors, failedDates };
-}
-
-/** Is the ISO date Boxing Day, 26 December, in any year? @param {string} iso @returns {boolean} */
-export function isBoxingDay(iso) { return /^\d{4}-12-26$/.test(iso); }
-
-/** The name of the ISO date if it is Christmas Day or Boxing Day, in any year — days that can never be
- *  a Spare turn, even in a spare week (owner, 19 Nov 2026) — else null.
- *  @param {string} iso @returns {'Christmas Day'|'Boxing Day'|null} */
-export function christmasDayName(iso) {
-    return /^\d{4}-12-25$/.test(iso) ? 'Christmas Day' : isBoxingDay(iso) ? 'Boxing Day' : null;
 }
 
 // ── THE CONFIGURED YEARS ARE THE EDGE OF THE WEEK GRID ─────────────────────────────────────────────

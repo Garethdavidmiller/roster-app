@@ -23,16 +23,15 @@
  * sweep that "fixed" both would break the one that was true, which is exactly the shape of mistake a
  * find-and-replace makes.
  *
- * The tips are SLICED OUT OF THE SOURCE by their `CARD_TIPS` keys rather than imported: they live
- * in a const inside a 1,700-line `init()` behind the session guard. The slice throws if the anchors
- * move, which is the sw-internals.test.mjs / override-utils.test.mjs pattern — re-anchor it, never
- * delete it.
+ * The tips are read from `CARD_TIPS` itself (admin-tips.js, pure data), item by item, so an audience
+ * variant is a field (`adminOnly` / `staffOnly`), not a line of source text.
  */
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CHRISTMAS_LEAVE_FROM_YEAR } from '../christmas-leave.js';
+import { CARD_TIPS } from '../admin-tips.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -40,31 +39,29 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 const read =(/** @type {string} */ p) => readFileSync(new URL(p, REPO_ROOT_URL), 'utf8');
 
 const adminSrc = read('./admin-app.js');
-const tipsSrc = read('./admin-tips.js');   // CARD_TIPS left admin-app.js for its own module
 const adminHtml = read('./admin.html');
 const guide = read('./staff-guide.html');
 
 /**
- * One CARD_TIPS entry's source text, by its key. Throws rather than returning '' — an empty slice
- * would pass every "must not say" assertion below and fail nothing.
- * @param {string} key
+ * Every item of one CARD_TIPS entry, by its key. Throws on a missing or empty entry — an empty list would
+ * pass every "must not say" assertion below and fail nothing.
+ * @param {string} key @returns {Array<{ html: string, adminOnly?: boolean, staffOnly?: boolean }>}
  */
-function tipsBlock(key) {
-    const start = tipsSrc.indexOf(`    '${key}': {`);
-    if (start === -1) {
-        throw new Error(`al-copy-parity: CARD_TIPS['${key}'] not found in admin-tips.js — it has moved `
-            + 'or been renamed. Re-anchor rather than deleting these tests.');
-    }
-    // The next key at the same indentation ends the block; the last one ends at the closing brace.
-    const next = tipsSrc.indexOf(`\n    '`, start + 1);
-    const end = next === -1 ? tipsSrc.indexOf('\n};', start) : next;
-    const block = tipsSrc.slice(start, end === -1 ? undefined : end);
-    if (block.length < 200) throw new Error(`al-copy-parity: CARD_TIPS['${key}'] sliced to ${block.length} chars — the anchors are wrong.`);
-    return block;
+function tipItems(key) {
+    const entry = /** @type {any} */ (CARD_TIPS)[key];
+    const items = entry ? entry.sections.flatMap((/** @type {any} */ sec) => sec.items) : [];
+    if (!items.length) throw new Error(`al-copy-parity: CARD_TIPS['${key}'] not found in admin-tips.js, or empty`);
+    return items;
+}
+/** One entry's words — its title, headings and every item — one item per line. @param {string} key */
+function tipsText(key) {
+    const entry = /** @type {any} */ (CARD_TIPS)[key];
+    return [entry.title, ...entry.sections.map((/** @type {any} */ sec) => sec.heading ?? ''),
+        ...tipItems(key).map(i => i.html)].join('\n');
 }
 
 describe('Annual Leave copy states the rule the save follows', () => {
-    const al = tipsBlock('annual-leave');
+    const al = tipsText('annual-leave');
 
     test('the Record Annual Leave tips teach no rest-day question — the retired one, or any', () => {
         assert.equal(/swapped working day|Yes, swapped|asked about/i.test(al), false,
@@ -72,13 +69,12 @@ describe('Annual Leave copy states the rule the save follows', () => {
     });
 
     test('and they say a rest day is SKIPPED, and where leave on one that counts is recorded — both audiences', () => {
-        // Guard on the guard: the slice must actually hold both variants, or a match could pass on one line while
-        // the other still taught the old rule.
-        assert.match(al, /adminOnly:\s*true/, 'the admin variant is missing from the slice');
-        assert.match(al, /staffOnly:\s*true/, 'the self-service variant is missing from the slice');
-        const lines = al.split('\n').filter(l => /adminOnly:\s*true|staffOnly:\s*true/.test(l));
-        assert.equal(lines.length, 2, 'expected exactly the two audience variants');
-        for (const line of lines) {
+        // Guard on the guard: both variants must be there, or a match could pass on one while the other still
+        // taught the old rule.
+        const variants = tipItems('annual-leave').filter(i => i.adminOnly || i.staffOnly);
+        assert.equal(variants.filter(i => i.adminOnly).length, 1, 'expected exactly one admin variant');
+        assert.equal(variants.filter(i => i.staffOnly).length, 1, 'expected exactly one self-service variant');
+        for (const line of variants.map(i => i.html)) {
             assert.match(line, /rest day<\/strong> in the range is skipped/i, `this variant does not say a rest day is skipped:\n  ${line.trim()}`);
             assert.match(line, /Change a Shift/, `this variant does not say where leave on a rest day is recorded:\n  ${line.trim()}`);
         }
@@ -100,7 +96,7 @@ describe('Annual Leave copy states the rule the save follows', () => {
     });
 
     test('the Change a Shift tips teach the warning and its one answer', () => {
-        const grid = tipsBlock('change-shift');
+        const grid = tipsText('change-shift');
         assert.match(grid, /AL on a rest day<\/strong> — the row warns that leave there uses a leave day/);
         assert.match(grid, /Use a leave day/);
         assert.match(grid, /until you do, that day is not saved/);
@@ -185,7 +181,7 @@ describe('the Staff Guide states the Christmas leave rule the calendar follows',
 });
 
 describe('ABSENCE copy is the one that still skips, and must not be swept with the rest', () => {
-    const sick = tipsBlock('sick-days');
+    const sick = tipsText('sick-days');
 
     test('the Record Absence tips still say rest days are skipped automatically', () => {
         // CLAUDE.md: the swap question is never wired to the Absence card. Being off sick on a rest
@@ -218,7 +214,7 @@ describe('ABSENCE copy is the one that still skips, and must not be swept with t
 // to "whatever the roster originally said", and a manager reading that expected the pattern back.
 describe('Saved Changes says what a deleted day shows afterwards', () => {
     test('the roster upload\'s entry for the day, else the usual pattern', () => {
-        const del = tipsBlock('saved-changes').split('\n').find(l => l.includes('(Delete)'));
+        const del = tipsText('saved-changes').split('\n').find(l => l.includes('(Delete)'));
         assert.ok(del, 'the Saved Changes delete tip is no longer in this block');
         assert.doesNotMatch(del, /originally said/, 'promises the original roster back, which an upload\'s entry overrides');
         assert.match(del, /roster PDF upload/);

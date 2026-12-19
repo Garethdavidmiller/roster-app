@@ -413,7 +413,7 @@ describe('the reader (scripts/xlsx-read.mjs)', () => {
 
     test('the XML scanner reads only from where it stands: a `<` it cannot read is refused, never skipped', () => {
         for (const xml of ['<a><!-- never closed</a>', '<a><?never closed</a>', '<a><![CDATA[never closed</a>',
-            '<!DOCTYPE a><a/>', '<a>one < two</a>', '<a>x</a><']) {
+            '<!DOCTYPE a><a/>', '<a>one < two</a>', '<a>x</a><', '<a>&#x110000;</a>', '<a b="&#99999999999;"/>']) {
             assert.throws(() => parseXml(xml), /malformed XML/, xml);
         }
         // What it can read, it still reads: a declaration, a comment and CDATA, each closed.

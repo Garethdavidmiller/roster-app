@@ -30,7 +30,7 @@
 
 import { getPatternShift, isChristmasRD, isWorkedShift, getBaseShift, shiftBadgeParts } from './roster-data.js';
 import { formatISO, parseISODate } from './date-format.js';
-import { resolveEffectiveShift, isOverrideDisplaySuppressed, winnersByDate, isChristmasOrBoxingDay } from './override-utils.js';
+import { resolveEffectiveShift, isOverrideDisplaySuppressed, winnersByDate, isChristmasOrBoxingDay, christmasDayName } from './override-utils.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** The first Christmas these rules apply to. Earlier years keep showing Rest, as they always did. */
@@ -99,13 +99,11 @@ export function isUncountedChristmasLeave(shift, dateStr, christmasLeave) {
  * The allowance a day in lieu for working Boxing Day `year` goes to when December leave does not need it: the
  * NEXT year's (owner, 15 Nov 2026; the clerk: valid for a year — in its own year it could be taken only in
  * the last days of December). Where it IS spent is `boxingDayLieuYear`. The surfaces that word a worked
- * Boxing Day name both years. The same for every grade (owner, 29 Nov 2026); `_member` is still taken so
- * callers need not change if a per-person rule returns.
- * @param {TeamMember|null|undefined} _member  teamMembers entry
+ * Boxing Day name both years. The same for every grade (owner, 29 Nov 2026), so it asks for no member.
  * @param {number|string} year  the Boxing Day's year
  * @returns {number}  the allowance year
  */
-export function allowanceForBoxingDay(_member, year) {
+export function allowanceForBoxingDay(year) {
     return Number(year) + 1;
 }
 
@@ -243,6 +241,14 @@ export function christmasLeaveByYear({ member, overrides, thisYear }) {
 }
 
 /**
+ * The day panel's line for 25 or 26 December when the day is due at work — the Calendar's (calendar-al-lightbox.js) and
+ * the Links Selector's (links-selector-app.js), one sentence so the two pages explain the rule alike.
+ * @param {'Christmas Day'|'Boxing Day'} dayName
+ * @returns {string}
+ */
+export const christmasDueLine = (dayName) => `${dayName}: due at work, so this is annual leave. It does not come off the allowance.`;
+
+/**
  * The words for a member's Christmas leave days, or null when there are none — one phrasing for every surface
  * that lists them. Not "free", and not "not counted" either (counted against what?): the reader's question is
  * whether it came off their allowance, so the line says that, in the day panel's own words. Each day's name
@@ -253,7 +259,7 @@ export function christmasLeaveByYear({ member, overrides, thisYear }) {
  */
 export function christmasLeaveLine(dates) {
     const names = (dates || [])
-        .map(d => d.endsWith('-12-25') ? 'Christmas\u00a0Day' : d.endsWith('-12-26') ? 'Boxing\u00a0Day' : null)
+        .map(d => christmasDayName(d)?.replace(' ', '\u00a0'))   // each name kept on one line
         .filter(Boolean);
     if (!names.length) return null;
     return `${names.join(' and ')}: annual leave that does not come off the allowance`;

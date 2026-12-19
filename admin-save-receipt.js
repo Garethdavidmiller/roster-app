@@ -22,7 +22,7 @@
  */
 
 import { isChristmasClosureDate } from './christmas-leave.js';
-import { parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
+import { parseOtherValue, OTHER_FLAVOURS, christmasDayName } from './override-utils.js';
 
 /**
  * A day's shift in the words the receipt and the preview say it in: "Rest day", "Annual Leave",
@@ -65,7 +65,7 @@ export function changeWords(before, after) {
  */
 export function hiddenAbsenceWords(before, after, date = '') {
     if (after === 'AL' && isChristmasClosureDate(date)) {
-        return `${date.endsWith('-12-25') ? 'Christmas Day' : 'Boxing Day'} — the absence is saved, but the Calendar shows Christmas leave here, not an absence`;
+        return `${christmasDayName(date)} — the absence is saved, but the Calendar shows Christmas leave here, not an absence`;
     }
     const shown = before === after ? dayWords(after) : changeWords(before, after);
     return `${shown}; the absence is saved, but the Calendar doesn’t show an absence on a rest day`;
@@ -85,7 +85,7 @@ export function hiddenAbsenceWords(before, after, date = '') {
  */
 export function leftAloneWords(date, kept, fromRange = false) {
     const remove = fromRange ? 'to remove it, select AL on that day in Change a Shift' : 'to remove it, select AL on this day again';
-    const xmas = isChristmasClosureDate(date) ? (date.endsWith('-12-25') ? 'Christmas Day' : 'Boxing Day') : '';
+    const xmas = isChristmasClosureDate(date) ? christmasDayName(date) : '';
     if (xmas) return kept
         ? `${xmas} — the leave already recorded here stays, and is never counted (${remove})`
         : `${xmas}, never counted: nothing to record`;

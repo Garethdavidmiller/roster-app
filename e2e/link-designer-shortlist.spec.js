@@ -39,7 +39,7 @@ async function openWith(page, who, docs) {
 
 const twoOlder = [
     { id: 'old1', name: 'Closing Time — copy', patterns: {}, updatedAt: OLD, updatedBy: 'G. Miller' },
-    { id: 'old2', name: 'Option B', patterns: {}, updatedAt: OLD, updatedBy: 'S. Silva' },
+    { id: 'old2', name: 'Option B', patterns: {}, updatedAt: OLD, updatedBy: 'S. Siexample' },
 ];
 
 test('links: the admin keeps only the shortlist — the older designs go to Recently deleted, and nothing is created', async ({ page }) => {
@@ -50,7 +50,7 @@ test('links: the admin keeps only the shortlist — the older designs go to Rece
     const msg = keepDialog(page).locator('.dialog-message');
     await expect(msg).toContainText('Balanced V6, Level Crossing and Middle Ground stay in the list as they are now — built in and read-only.');
     await expect(msg).toContainText('• Closing Time — copy (last saved by you)');
-    await expect(msg).toContainText('• Option B (last saved by S. Silva)');
+    await expect(msg).toContainText('• Option B (last saved by S. Siexample)');
     expect(await writes(page), 'nothing is written before the confirm').toEqual([]);
     await clickDialogConfirm(page);
 
@@ -78,7 +78,7 @@ test('links: the admin keeps only the shortlist — the older designs go to Rece
 test('links: a design saved since 2 Nov 2026 is not one of the older ones, and stays', async ({ page }) => {
     await openWith(page, 'G. Miller', [
         twoOlder[0],
-        { id: 'new1', name: 'Even Step — tweaked', patterns: {}, updatedAt: Date.now(), updatedBy: 'M. Robson' },
+        { id: 'new1', name: 'Even Step — tweaked', patterns: {}, updatedAt: Date.now(), updatedBy: 'M. Roexample' },
     ]);
     await sheetAction(page, 'keepShortlistBtn');
     const msg = keepDialog(page).locator('.dialog-message');
@@ -95,7 +95,7 @@ test('links: a design saved since 2 Nov 2026 is not one of the older ones, and s
 // UNSAVED WORK IS LOST ONLY IF THE OPEN DESIGN MOVES (links-design-10). The press replaces the working
 // copy only when the open design is one of the older ones, and the dialog said "your unsaved changes …
 // will be lost" whenever anything was unsaved — about a recent design that stays, edits and all.
-const recentOne = { id: 'new1', name: 'Even Step — tweaked', patterns: {}, updatedAt: Date.now(), updatedBy: 'M. Robson' };
+const recentOne = { id: 'new1', name: 'Even Step — tweaked', patterns: {}, updatedAt: Date.now(), updatedBy: 'M. Roexample' };
 /** Paint one cell, so the open design has unsaved work. @param {import('@playwright/test').Page} page */
 async function editOpenDesign(page) {
     await page.locator('#brushBar .brush-chip').nth(2).click();
@@ -140,8 +140,8 @@ test('links: cancelling Keep only the shortlist writes nothing and moves nothing
 test('links: a designer who is not the admin is not offered Keep only the shortlist', async ({ page }) => {
     // The real designer list has been the owner alone since 9 Nov 2026, so the seat this test needs — a designer with
     // no admin claim — is given here rather than borrowed from CONFIG.LINKS_DESIGNERS.
-    await withLinksDesigners(page, ['G. Miller', 'S. Silva']);
-    await openWith(page, 'S. Silva', twoOlder);
+    await withLinksDesigners(page, ['G. Miller', 'S. Siexample']);
+    await openWith(page, 'S. Siexample', twoOlder);
     await openDesignSheet(page);
     await expect(page.locator('#keepShortlistBtn')).toBeHidden();
     await expect(proposalOptions(page)).toHaveCount(PROPOSALS.length);

@@ -6,10 +6,11 @@
  *
  * ── WHERE EACH DATE COMES FROM ───────────────────────────────────────────────────────────────────
  * Nothing here reads the server on its own. The Newsletter's date is newsletter-recency.js's (which decides
- * whether the row shows at all; this only words it), the Huddle's is what the Calendar's Huddle listener
- * delivers (calendar-huddle-viewer.js), and the Circular's what the Calendar's once-a-load check reads
- * (`checkLatestCircular`), so every page's drawer shows the dates the Calendar last heard. A date this device
- * has never heard is never guessed.
+ * whether the row shows at all; this only words it). The Huddle's and the Circular's are recorded by whichever of
+ * three readers heard last: the Calendar (its Huddle listener, calendar-huddle-viewer.js, and its once-a-load
+ * `checkLatest`), the ☰ menu's own read when a row is tapped (nav-latest-doc.js), and Operations' status
+ * rows (operations-status-chips.js) — so every page's drawer shows the latest date this device has heard. A date
+ * this device has never heard is never guessed.
  *
  * ── WHAT A DATE MEANS ────────────────────────────────────────────────────────────────────────────
  * A Huddle's date is the day it plans ("for Sat 28 Nov"); a Circular's or Newsletter's is its issue date
@@ -30,8 +31,8 @@
  * doc-dates.test.mjs.
  */
 import { lsGet, lsSet } from './ls.js';
-import { latestNewsletterDate, announceDocDates } from './newsletter-recency.js';
-import { formatWeekdayDate } from './date-format.js';
+import { latestNewsletterDate, recordLatestNewsletter, announceDocDates } from './newsletter-recency.js';
+import { formatWeekdayDate, formatDayMonthYear, parseISODate, londonClock } from './date-format.js';
 
 /** Where this device keeps each latest date ('' once the server has said there is none). Device-level:
  *  the documents are the same whoever is signed in. */
@@ -40,42 +41,45 @@ export const DOC_DATE_KEYS = Object.freeze({ huddle: 'myb_huddle_latest', circul
 /** This page's copies, for a device whose storage refuses them. @type {Record<string, string>} */
 const _memo = {};
 
+/** @typedef {'huddle'|'circular'|'newsletter'} DocKind */
+
 /**
- * Keep the latest Huddle's or Circular's date as the server gave it.
- * @param {'huddle'|'circular'} kind @param {unknown} issueDate 'YYYY-MM-DD', or null when there is none
+ * Keep the latest date of a kind as the server gave it. The Newsletter's is newsletter-recency.js's store, which
+ * the ☰ button's six-week rule reads; the other two are kept here.
+ * @param {DocKind} kind @param {unknown} issueDate 'YYYY-MM-DD', or null when there is none
  */
 export function recordDocDate(kind, issueDate) {
+    if (kind === 'newsletter') { recordLatestNewsletter(issueDate); return; }
     const value = typeof issueDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(issueDate) ? issueDate : '';
     _memo[kind] = value;
     lsSet(DOC_DATE_KEYS[kind], value);
     announceDocDates();
 }
 
-/**
- * This device has just uploaded a Circular (Operations): the latest is now at least this one, so it is kept unless
- * the device already knows a later one — an older issue filed for the record must not stand in for a newer one. The
- * Newsletter's twin (`noteNewsletterUploaded`, newsletter-recency.js); the card hands over the newest date it knows.
- * @param {string} issueDate 'YYYY-MM-DD'
- */
-export function noteCircularUploaded(issueDate) {
-    if (typeof issueDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(issueDate)) return;
-    const known = docDate('circular');
-    if (known && known >= issueDate) return;   // ISO dates order as strings
-    recordDocDate('circular', issueDate);
+/** Is this a real 'YYYY-MM-DD' date — 2026-02-30 is not? @param {unknown} iso @returns {iso is string} */
+function _isRealIso(iso) {
+    if (typeof iso !== 'string') return false;
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+    if (!m) return false;
+    const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    return d.toISOString().slice(0, 10) === iso;
 }
 
 /**
- * This device has just uploaded a Huddle BY HAND (Operations): its own date, the day it is for — a hand upload names its
- * own day (`huddleForDate`, below) — kept unless the device already knows a later one, the Circular's rule above. Before
- * this an upload left the date the Calendar last heard, so Operations' row (operations-status-chips.js) and the ☰ menu
- * on that page named the Huddle before the one just filed.
- * @param {string} date 'YYYY-MM-DD'
+ * This device has just uploaded a document of this kind (Operations): the latest is now at least this one, so it is
+ * kept unless the device already knows a later one — an older issue filed for the record must not stand in for a
+ * newer one. The card hands over the newest date it knows (doc-upload.js `onUploaded`): a hand-uploaded Huddle's own
+ * day, which is the day it is for (`huddleForDate`, below), or the newer one its receipt has just read. Before this an
+ * upload left the date the Calendar last heard, so Operations' row (operations-status-chips.js) and the ☰ menu on that
+ * page named the document before the one just filed. ONE rule for the three kinds (docs-notifs-15): it was written
+ * three times, in two modules.
+ * @param {DocKind} kind @param {string} date 'YYYY-MM-DD'
  */
-export function noteHuddleUploaded(date) {
-    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
-    const known = docDate('huddle');
-    if (known && known >= date) return;
-    recordDocDate('huddle', date);
+export function noteUploaded(kind, date) {
+    if (!_isRealIso(date)) return;
+    const known = docDate(kind);
+    if (_isRealIso(known) && known >= date) return;   // ISO dates order as strings
+    recordDocDate(kind, date);
 }
 
 /** 12:00 London time: a Huddle arriving from this hour on is the next day's (owner, 27 Nov 2026). */
@@ -84,6 +88,13 @@ export const HUDDLE_NEXT_DAY_FROM_HOUR = 12;
 /** The `uploadedBy` the Power Automate flow writes (functions/huddle-ingest.js) — the only uploads whose date
  *  is the day they arrived rather than the day chosen (doc-dates.test.mjs pins the two equal). */
 export const HUDDLE_FLOW_UPLOADER = 'power-automate';
+
+/** An arrival time as milliseconds — a Firestore Timestamp, a Date or a number; NaN for anything else (a write still
+ *  pending carries none). @param {unknown} at @returns {number} */
+function _millis(at) {
+    const a = /** @type {any} */ (at);
+    return typeof a?.toMillis === 'function' ? a.toMillis() : a instanceof Date ? a.getTime() : typeof a === 'number' ? a : NaN;
+}
 
 /**
  * The day a Huddle is FOR, from the date it is filed under, when it arrived and who put it up ("A HUDDLE THE
@@ -96,8 +107,7 @@ export const HUDDLE_FLOW_UPLOADER = 'power-automate';
 export function huddleForDate(date, uploadedAt, uploadedBy) {
     if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
     if (uploadedBy !== HUDDLE_FLOW_UPLOADER) return date;   // by hand, or not known: the day chosen
-    const at = /** @type {any} */ (uploadedAt);
-    const ms = typeof at?.toMillis === 'function' ? at.toMillis() : at instanceof Date ? at.getTime() : typeof at === 'number' ? at : NaN;
+    const ms = _millis(uploadedAt);
     if (!Number.isFinite(ms)) return date;
     const parts = new Intl.DateTimeFormat('en-GB', {
         timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23',
@@ -107,6 +117,42 @@ export function huddleForDate(date, uploadedAt, uploadedBy) {
     const [y, m, d] = date.split('-').map(Number);
     const next = new Date(Date.UTC(y, m - 1, d + 1));
     return next.toISOString().slice(0, 10);
+}
+
+/**
+ * ── A HAND UPLOAD ASKS BEFORE IT REPLACES A HUDDLE ALREADY FILED (docs-notifs-2, 18 Dec 2026) ──────────────────────
+ * A Huddle is filed under its date, and an upload for that date REPLACES whatever is there — the whole record and
+ * its file. The trap is the evening: the flow files the next day's plan under TODAY (above), and Operations' card
+ * offers today, so an admin correcting "today's" Huddle at 20:00 silently replaced the plan staff were about to read
+ * for tomorrow — no warning, a receipt saying all was well, and no notification (an update is not a new Huddle). The
+ * card now reads the date first (`getHuddleFiledOn`) and, when a Huddle is there, asks with these words. What the
+ * upload DOES is unchanged: the admin chooses.
+ *
+ * The question for replacing `record`, filed under `date`; null when nothing there holds a file.
+ * @param {{ storageUrl?: unknown, uploadedAt?: unknown, uploadedBy?: unknown }|null|undefined} record
+ * @param {string} date 'YYYY-MM-DD', the date chosen on the card
+ * @param {string|null} [currentUser] the admin uploading, so their own earlier upload reads "You uploaded"
+ * @returns {{ title: string, message: string }|null}
+ */
+export function huddleReplaceQuestion(record, date, currentUser = null) {
+    if (!record || typeof record.storageUrl !== 'string' || !record.storageUrl) return null;
+    const words = (/** @type {string} */ iso) => formatDayMonthYear(parseISODate(iso));
+    const ms = _millis(record.uploadedAt);
+    const when = Number.isFinite(ms) ? ` at ${londonClock(ms)}` : '';
+    const by = typeof record.uploadedBy === 'string' ? record.uploadedBy.trim() : '';
+    const who = by === HUDDLE_FLOW_UPLOADER ? `The Huddle email delivered a Huddle for this date${when}.`
+        : by && by === currentUser ? `You uploaded a Huddle for this date${when}.`
+        : by ? `${by} uploaded a Huddle for this date${when}.`
+        : 'A Huddle is already filed for this date.';
+    const forDay = huddleForDate(date, record.uploadedAt, record.uploadedBy);
+    const tomorrows = forDay && forDay !== date
+        ? ` It arrived after midday, so it is the plan for ${words(forDay)}.`
+        : '';
+    const instead = tomorrows ? ` If your file is the plan for ${words(/** @type {string} */ (forDay))}, choose that date instead.` : '';
+    return {
+        title: `Replace the Huddle for ${words(date)}?`,
+        message: `${who}${tomorrows} Uploading replaces it with your file.${instead}`,
+    };
 }
 
 /** The latest date this device knows for a kind, or '' when none. @param {'huddle'|'circular'|'newsletter'} kind @returns {string} */
@@ -159,17 +205,25 @@ export function docDateLabel(kind, now = new Date()) {
 }
 
 /**
- * Ask the server for the latest Circular's date and keep it — the Newsletter check's twin. Waits for `ready`,
- * asks nothing while the documents are shut, and never rejects: a failed read keeps what the device knew.
+ * Ask the server for the latest date of a kind and keep it — the Calendar's once-a-load check, for the Newsletter (whose
+ * date decides whether its ☰ button shows at all, newsletter-recency.js) and the Circular. Waits for `ready` (the
+ * page's session), asks nothing while `canRead()` says the documents are shut, and never rejects: a refused or failed
+ * read leaves this device's answer as it was. One check for every kind (docs-notifs-15).
+ * @param {DocKind} kind
  * @param {{ ready: Promise<any>, canRead: () => boolean, fetchLatest: () => Promise<any> }} deps
+ *   fetchLatest — the latest document's data, or null when none has been uploaded (firebase-client.js `getLatest…`,
+ *   the same read the ☰ row opens)
+ * @returns {Promise<void>}
  */
-export async function checkLatestCircular({ ready, canRead, fetchLatest }) {
+export async function checkLatest(kind, { ready, canRead, fetchLatest }) {
     try {
         await ready;
         if (!canRead()) return;
         const latest = await fetchLatest();
-        recordDocDate('circular', latest?.date ?? null);
+        recordDocDate(kind, latest?.date ?? null);
     } catch (err) {
-        console.warn('[circular] could not check the latest issue; the ☰ menu keeps the date this device knew', /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? err);
+        // Kept as it was: a read that could not answer says nothing about the document. Offline this is the normal
+        // path (latestIn refuses an empty cache), so it is a warning for a developer, not an error.
+        console.warn(`[${kind}] could not check the latest; the ☰ menu keeps the date this device knew`, /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? err);
     }
 }

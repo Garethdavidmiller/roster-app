@@ -4,7 +4,7 @@
  * under it says: '' when it can act.
  *
  * Owns: the one rule for when the bulk bar's Apply is greyed out, and the words that say why.
- * Does NOT own: the bar, the ticking or the applying (admin-week-editor.js), nor which types a Sunday
+ * Does NOT own: the bar, the ticking or the applying (admin-bulk-bar.js; the rows are admin-week-editor.js's), nor which types a Sunday
  *   refuses — that is `SUNDAY_FORBIDDEN_TYPES` (override-utils.js), consulted here and never restated.
  *
  * Apply is greyed out until it can do something, with the reason in the line under it — Save changes' own

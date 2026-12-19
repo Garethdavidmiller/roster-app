@@ -11,20 +11,20 @@
  * 1. **An edit marks the design DIRTY** (`setWindow`): the window is part of the proposal, saved, compared and printed
  *    with it.
  * 2. **An invalid pair is REFUSED, never coerced** — a coerced window prints as one the designer chose. The refusal is
- *    written AFTER `paint()`, which clears the status line.
+ *    written AFTER `paint()`, which clears the status line; a valid pair, changed or not, clears it.
  * 3. **A box commits on BLUR as well as `change`.** Setting `.value` from `input` resets WebKit's change baseline
  *    (admin-week-editor.js), and `change` never fired on an iPhone. `commit` is idempotent.
+ * 4. **A phone's numeric keypad has no colon**, so a time is shaped as typed and settled when the box is left
+ *    (clock-input.js) — "240" is 02:40. **Only a whole time is taken**: what clock-input.js leaves unfinished after an
+ *    edit ("6:30" from Delete at the front of 16:30) is refused by `windowEditRefusal`, never read as 06:30.
+ * 5. **The settled time is written back even when it matches the stored one**, without marking the design dirty — "130"
+ *    over a stored 01:30 still read 13:0 after the box was left — and an earlier refusal is cleared: the pair is valid.
  * 6. **A ROW commits when focus LEAVES ITS PAIR, not each box** (`leavesPair`): a pair is one answer, so moving a row
  *    past its own other end (07:15–12:00 to 13:00–23:25) takes the start first and is a backwards pair for a moment.
  *    Committed per box, the 13:00 was refused and thrown away. Moving within the pair settles the box left (rule 4),
  *    nothing more. So the BLUR decides, by its `relatedTarget`: a `change` fired by leaving the box runs first, with
  *    focus on nothing yet (measured in Chromium and WebKit), and does nothing. Only a `change` with focus still in the
  *    box — Enter — commits there and then: an explicit "take this".
- * 4. **A phone's numeric keypad has no colon**, so a time is shaped as typed and settled when the box is left
- *    (clock-input.js) — "240" is 02:40. **Only a whole time is taken**: what clock-input.js leaves unfinished after an
- *    edit ("6:30" from Delete at the front of 16:30) is refused by `windowEditRefusal`, never read as 06:30.
- * 5. **The settled time is written back even when it matches the stored one**, without marking the design dirty — "130"
- *    over a stored 01:30 still read 13:0 after the box was left.
  *
  * Tested through its listeners by link-designer-window-editor.test.mjs, and end to end in e2e/link-designer.spec.js.
  */
@@ -104,6 +104,7 @@ export function createWindowEditor({ getDesign, setWindow }) {
             // write the settled time back, and mark nothing dirty — rule 5 (external review of v26.87).
             if (els[row].start) els[row].start.value = start;
             if (els[row].end)   els[row].end.value   = end;
+            if (status) status.textContent = '';   // a refusal must not outlive the problem it reported (rule 2)
             return;
         }
         next[row] = candidate;

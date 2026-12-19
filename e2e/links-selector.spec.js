@@ -1,20 +1,27 @@
 // @ts-check
 /**
- * e2e/links-selector.spec.js — the Links Selector (links-selector.html): a proposal drawn as the Calendar draws a month.
+ * e2e/links-selector.spec.js — the Links Selector (links-selector.html): the new link drawn as the Calendar draws a month.
  *
  * What only a browser can show: the page admits New CEA Link's audience and refuses everybody else; the month is the
- * Calendar's grid with the proposal's days in it, blank before the link starts; the two pickers, the month buttons and
+ * Calendar's grid with the new link's days in it, blank before the link starts; the week picker, the month buttons and
  * the swipe move it; the address and this device keep the choice; and a day opens its panel. The rules themselves —
  * which line a date falls on, Christmas, a choice that names nothing — are links-selector-core.test.mjs.
  */
-import { test, expect, appTab, chooseNewLink } from './fixtures.js';
+import { test, expect, appTab, withOtherStaff } from './fixtures.js';
 import { collectFatalErrors, seedSession, scaleText } from './helpers.js';
 import { CONFIG, teamMembers, getBaseShift } from '../roster-data.js';
 import { isChristmasLeaveDay } from '../christmas-leave.js';
-import { proposalById, proposalDisplayName } from '../link-designer-proposals.js';
-import { dayOn, proposalsAtoZ } from '../links-selector-core.js';
-// links-selector-app.js → WELCOME_KEY (the coordinator is not importable outside a page); the first-visit test fails if the two part.
-const WELCOME_KEY = 'myb_links_selector_welcome_seen';
+import { PROPOSALS, proposalDisplayName } from '../link-designer-proposals.js';
+import { dayOn } from '../links-selector-core.js';
+import { chosenProposal } from '../newlink-config.js';
+import { SELECTOR_CHOICE, SELECTOR_WELCOME_SEEN as WELCOME_KEY } from '../storage-keys.js';
+
+/** The new link, as the page reads it (newlink-config.js → CHOSEN), its name and its address code. */
+const WON = chosenProposal();
+const NAME = proposalDisplayName(WON);
+const CODE = WON.code;
+/** A proposal that is not the new link: a link to it was most likely sent before the vote. */
+const OTHER = /** @type {import('../link-designer-proposals.js').Proposal} */ (PROPOSALS.find(p => p !== WON));
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 
@@ -26,52 +33,52 @@ test.describe('links selector', () => {
         await page.addInitScript((key) => localStorage.setItem(key, '1'), WELCOME_KEY);
     });
 
-    test('the admin sees January 2027: blank before the 17th, the proposal\'s days after it', async ({ page }) => {
+    test('the admin sees January 2027: blank before the 17th, the new link\'s days after it', async ({ page }) => {
         const errors = collectFatalErrors(page);
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=7`);
         await expect(page.locator('.month-year')).toHaveText('January 2027');
         await expect(page.locator('.week-info-text')).toHaveText('Weeks 7–9');
-        await expect(page.locator('#selectorNote')).toContainText('A proposal, not your roster');
+        await expect(page.locator('#selectorNote')).toContainText('The new link, not on your roster yet.');
+        await expect(page.locator('#selectorChosenName')).toHaveText(NAME);
         // 1 to 16 January: a date and nothing else
         await expect(page.locator('.calendar-day.selector-blank')).toHaveCount(16);
         await expect(page.locator('.calendar-day.selector-blank .shift-badge')).toHaveCount(0);
         // and no month before the link draws today's ring, so the key does not name it
         await expect(page.locator('#selectorLegendToday')).toBeHidden();
-        // 17 to 31 January: the proposal's own days, cell for cell
-        const lc = /** @type {any} */ (proposalById('proposal:LC-26-T10'));
+        // 17 to 31 January: the new link's own days, cell for cell
         const days = page.locator('.calendar-day[role="button"]');
         await expect(days).toHaveCount(15);
         for (let d = 17; d <= 31; d++) {
-            const want = /** @type {any} */ (dayOn(lc, 7, new Date(2027, 0, d)));
+            const want = /** @type {any} */ (dayOn(WON, 7, new Date(2027, 0, d)));
             await expect(days.nth(d - 17)).toHaveAttribute('data-detail-shift-value', want.shift);
             await expect(days.nth(d - 17)).toHaveAttribute('data-detail-week', `Week ${want.line}`);
         }
         expect(errors).toEqual([]);
     });
 
-    test('the pickers list the proposals A to Z and all 26 lines, and a choice is kept in the address and on this device', async ({ page }) => {
+    test('the new link is named, the week picker lists all 26 lines, and a week is kept in the address and on this device', async ({ page }) => {
         await seedSession(page, ADMIN);
         await page.goto('/links-selector.html');
-        const proposals = page.locator('#selectorProposal option');
-        await expect(proposals).toHaveText(['Balanced V6', 'Level Crossing', 'Middle Ground']);
+        await expect(page.locator('#selectorChosenLabel')).toHaveText('The new link');
+        await expect(page.locator('#selectorChosenName')).toHaveText(NAME);
+        await expect(page.locator('#selectorControls .fieldpick')).toHaveCount(1);   // the week's picker alone: nothing else to choose
         await expect(page.locator('#selectorLine option')).toHaveCount(26);
         await expect(page.locator('#selectorLine option').first()).toHaveText('Week 1 · cover week');
-        await expect(page).toHaveURL(/\?proposal=MB-26-V6&line=1&month=2027-01$/);
+        await expect(page).toHaveURL(new RegExp(`\\?proposal=${CODE}&line=1&month=2027-01$`));
         await page.locator('#selectorLine').selectOption('12');
-        await expect(page).toHaveURL(/\?proposal=MB-26-V6&line=12&month=2027-01$/);
+        await expect(page).toHaveURL(new RegExp(`\\?proposal=${CODE}&line=12&month=2027-01$`));
         await expect(page.locator('.week-info-text')).toHaveText('Weeks 12–14');
-        await page.locator('#selectorProposal').selectOption('proposal:MG-26-T8');
-        await expect(page).toHaveURL(/\?proposal=MG-26-T8&line=12&month=2027-01$/);
+        // this device keeps the week, and nothing else
+        expect(JSON.parse(await page.evaluate((k) => localStorage.getItem(k) || '{}', SELECTOR_CHOICE))).toEqual({ line: 12 });
         // a fresh visit with no address of its own reopens where this device left it
         await page.goto('/links-selector.html');
-        await expect(page.locator('#selectorProposal')).toHaveValue('proposal:MG-26-T8');
         await expect(page.locator('#selectorLine')).toHaveValue('12');
     });
 
     test('Next, Prev and the swipe change the month; Start goes back to January 2027', async ({ page }) => {
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=3');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=3`);
         // the Calendar's end-of-range button: faded and aria-disabled, never `disabled`, which would drop its focus
         await expect(page.locator('#prevMonth')).toHaveAttribute('aria-disabled', 'true');
         await page.locator('#prevMonth').focus();
@@ -108,39 +115,34 @@ test.describe('links selector', () => {
         await expect(page).toHaveURL(/[?&]month=2027-01$/);
     });
 
-    // THE MONTH TRAVELS WITH THE ADDRESS (review, 30 Nov 2026): "Balanced v6", week 5, Compare all, moved to February 2027,
-    // then the address reopened — it showed January. The proposal, week and view were right, so the wrong month was easy
+    // THE MONTH TRAVELS WITH THE ADDRESS (review, 30 Nov 2026): "Balanced v6", week 5, a side-by-side view, moved to February
+    // 2027, then the address reopened — it showed January. The proposal, week and view were right, so the wrong month was easy
     // to miss, and colleagues send these links to talk about a particular run of shifts. What a wrong answer costs is the
     // wrong DAYS under the right name, so the check is the dates and shifts drawn, not only the heading.
     test('a shared address reopens on the month it was sent from: the same dates and the same shifts', async ({ page }) => {
         const errors = collectFatalErrors(page);
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=LC-26-T10&line=1');
-        // through the real sheets, as a colleague chooses: each closes with a Back of its own, which the address outlives
-        await page.locator('#selectorProposalTrigger').click();
-        await page.locator('.picker-sheet .picker-opt[data-value="proposal:MB-26-V6"]').click();
-        await expect(page).toHaveURL(/\?proposal=MB-26-V6&line=1&month=2027-01$/);
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=1`);
+        // through the real sheet, as a colleague chooses: it closes with a Back of its own, which the address outlives
         await page.locator('#selectorLineTrigger').click();
         await page.locator('.picker-sheet .picker-opt[data-value="5"]').click();
-        await expect(page).toHaveURL(/\?proposal=MB-26-V6&line=5&month=2027-01$/);
-        await page.locator('#selectorViewCompare').click();
+        await expect(page).toHaveURL(new RegExp(`\\?proposal=${CODE}&line=5&month=2027-01$`));
+        await page.locator('#selectorViewMine').click();
         await expect(page.locator('.cmp-table')).toBeVisible();
         await page.locator('#nextMonth').click();
         await expect(page.locator('.month-year')).toHaveText('February 2027');
-        await expect(page).toHaveURL(/\?proposal=MB-26-V6&line=5&view=compare&month=2027-02$/);
+        await expect(page).toHaveURL(new RegExp(`\\?proposal=${CODE}&line=5&view=mine&month=2027-02$`));
         /** Every date row of the table, as its date and each column's cell. @param {import('@playwright/test').Page} p */
         const drawn = (p) => p.locator('.cmp-table tbody:not(.cmp-totals) tr:not(.cmp-week):not(.cmp-before)').evaluateAll(rows =>
             rows.map(r => [r.querySelector('th')?.textContent?.trim(), ...[...r.querySelectorAll('td')].map(td => td.textContent?.trim())]));
         const sent = await drawn(page);
         expect(sent, 'premise: every day of February drawn').toHaveLength(28);
         expect(sent[0][0], 'premise: the first row is 1 February').toMatch(/\b1\b/);
-        // what each proposal gives on those days, from the rules themselves, so the table is checked against its source
-        for (const [i, p] of proposalsAtoZ().entries()) {
-            for (const d of [1, 7, 14, 28]) {
-                const want = /** @type {any} */ (dayOn(p, 5, new Date(2027, 1, d)));
-                const text = want.shift === 'RD' ? '–' : want.shift === 'SPARE' ? '📋 Spare' : want.shift;
-                expect(sent[d - 1][i + 1], `${proposalDisplayName(p)}, ${d} February`).toContain(text);
-            }
+        // what the new link gives on those days, from the rules themselves, so the table is checked against its source
+        for (const d of [1, 7, 14, 28]) {
+            const want = /** @type {any} */ (dayOn(WON, 5, new Date(2027, 1, d)));
+            const text = want.shift === 'RD' ? '–' : want.shift === 'SPARE' ? '📋 Spare' : want.shift;
+            expect(sent[d - 1][2], `${NAME}, ${d} February`).toContain(text);
         }
         const address = page.url();
         // a reload keeps the month…
@@ -151,8 +153,7 @@ test.describe('links selector', () => {
         const tab = await appTab(page.context());
         await tab.goto(address);
         await expect(tab.locator('.month-year')).toHaveText('February 2027');
-        await expect(tab.locator('#selectorViewCompare')).toHaveAttribute('aria-pressed', 'true');
-        await expect(tab.locator('#selectorProposal')).toHaveValue('proposal:MB-26-V6');
+        await expect(tab.locator('#selectorViewMine')).toHaveAttribute('aria-pressed', 'true');
         await expect(tab.locator('#selectorLine')).toHaveValue('5');
         expect(await drawn(tab)).toEqual(sent);
         await tab.close();
@@ -161,10 +162,9 @@ test.describe('links selector', () => {
 
     test('the address follows the month by every way it moves — the keys, Today, a Year month opened — and opens on it day by day', async ({ page }) => {
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=LC-26-T10&line=7&month=2027-06');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=7&month=2027-06`);
         await expect(page.locator('.month-year')).toHaveText('June 2027');
-        const mb = /** @type {any} */ (proposalById('proposal:LC-26-T10'));
-        const want = /** @type {any} */ (dayOn(mb, 7, new Date(2027, 5, 15)));
+        const want = /** @type {any} */ (dayOn(WON, 7, new Date(2027, 5, 15)));
         await expect(page.locator('.calendar-day[data-detail-day="Tuesday 15 June 2027"]')).toHaveAttribute('data-detail-shift-value', want.shift);
         await page.locator('body').press('ArrowRight');
         await expect(page.locator('.month-year')).toHaveText('July 2027');
@@ -183,55 +183,55 @@ test.describe('links selector', () => {
         await expect(page.locator('.month-year')).toHaveText('January 2027');
         await expect(page).toHaveURL(/[?&]month=2027-01$/);
         // the Year view keeps the month it will return to; a reload of it is the same year
-        await page.goto('/links-selector.html?proposal=LC-26-T10&line=7&view=year&month=2028-03');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=7&view=year&month=2028-03`);
         await expect(page.locator('.yr-title')).toHaveText('2028');
         await expect(page).toHaveURL(/[?&]view=year&month=2028-03$/);
         await page.locator('.yr-open[data-month="4"]').click();
         await expect(page.locator('.month-year')).toHaveText('May 2028');
-        await expect(page).toHaveURL(/\?proposal=LC-26-T10&line=7&month=2028-05$/);
+        await expect(page).toHaveURL(new RegExp(`\\?proposal=${CODE}&line=7&month=2028-05$`));
     });
 
     test('an address with no month opens as it always has, and one the page cannot show falls back to it — said nowhere, never an error', async ({ page }) => {
         const errors = collectFatalErrors(page);
         await seedSession(page, ADMIN);
-        for (const query of ['?proposal=MB-26-V6&line=5&view=compare', '?proposal=MB-26-V6&line=5&view=compare&month=2029-01',
-            '?proposal=MB-26-V6&line=5&view=compare&month=2026-12', '?proposal=MB-26-V6&line=5&view=compare&month=2027-13',
-            '?proposal=MB-26-V6&line=5&view=compare&month=February']) {
+        for (const query of [`?proposal=${CODE}&line=5&view=mine`, `?proposal=${CODE}&line=5&view=mine&month=2029-01`,
+            `?proposal=${CODE}&line=5&view=mine&month=2026-12`, `?proposal=${CODE}&line=5&view=mine&month=2027-13`,
+            `?proposal=${CODE}&line=5&view=mine&month=February`]) {
             await page.goto(`/links-selector.html${query}`);
             // before the link starts (the suite's clock, 27 November 2026), today's month is its first: January 2027
             await expect(page.locator('.month-year'), query).toHaveText('January 2027');
             await expect(page.locator('.cmp-table'), query).toBeVisible();
             await expect(page.locator('#selectorLinkNote'), query).toBeHidden();
             // and the address is put right at once, so a link copied now names the month on screen
-            await expect(page, query).toHaveURL(/\?proposal=MB-26-V6&line=5&view=compare&month=2027-01$/);
+            await expect(page, query).toHaveURL(new RegExp(`\\?proposal=${CODE}&line=5&view=mine&month=2027-01$`));
         }
         expect(errors).toEqual([]);
     });
 
-    test('a day opens its panel: the date, the line, the proposal and the shift', async ({ page }) => {
+    test('a day opens its panel: the date, the line, the new link and the shift', async ({ page }) => {
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=2');
-        const mb = /** @type {any} */ (proposalById('proposal:MB-26-V6'));
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=2`);
+        const mb = WON;
         const want = /** @type {any} */ (dayOn(mb, 2, new Date(2027, 0, 18)));
         await page.locator('.calendar-day[data-detail-day="Monday 18 January 2027"]').click();
         const panel = page.locator('#dayDetailLightbox');
         await expect(panel).toBeVisible();
         await expect(page.locator('#dayDetailDate')).toHaveText('Monday 18 January 2027');
         await expect(page.locator('#dayDetailWeek')).toHaveText(`Week ${want.line}`);
-        await expect(page.locator('#dayDetailWho')).toHaveText('Balanced V6');
-        await expect(panel).toContainText('A proposal, not your roster.');
+        await expect(page.locator('#dayDetailWho')).toHaveText(NAME);
+        await expect(panel).toContainText('The new link, not on your roster yet.');
         await page.locator('#dayDetailClose').click();
         await expect(panel).toBeHidden();
     });
 
     test('Christmas 2027: a day the proposal has you working is annual leave that is never counted', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2027-12-01T09:00:00Z'));
-        const mb = /** @type {any} */ (proposalById('proposal:MB-26-V6'));
+        const mb = WON;
         // a start line that has Saturday 25 December 2027 as a worked day
         const line = Array.from({ length: 26 }, (_, i) => i + 1).find(l => /** @type {any} */ (dayOn(mb, l, new Date(2027, 11, 25))).christmasLeave);
         expect(line, 'some line works Christmas Day 2027').toBeTruthy();
         await seedSession(page, ADMIN);
-        await page.goto(`/links-selector.html?proposal=MB-26-V6&line=${line}`);
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=${line}`);
         await expect(page.locator('.month-year')).toHaveText('December 2027');
         const xmas = page.locator('.calendar-day[data-detail-day="Saturday 25 December 2027"]');
         await expect(xmas).toHaveAttribute('data-detail-shift-value', 'AL');
@@ -241,7 +241,7 @@ test.describe('links selector', () => {
 
     test('the keyboard is the Calendar\'s: arrows walk the days, PgDn changes month, Enter opens a day, T comes back', async ({ page }) => {
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=2');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=2`);
         await expect(page.locator('#selectorStartDate')).toHaveText('17 Jan');
         // ← → change the month while no day has focus
         await page.locator('.sp-page-head .sp-door-title').click();
@@ -278,7 +278,7 @@ test.describe('links selector', () => {
     test('a spare day in a cover week says what a cover week is', async ({ page }) => {
         await seedSession(page, ADMIN);
         // line 1 is a cover week in every proposal, so the start week is spare from Monday to Saturday
-        await page.goto('/links-selector.html?proposal=LC-26-T10&line=1');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=1`);
         await expect(page.locator('#selectorLine option').first()).toHaveText('Week 1 · cover week');
         await page.locator('.calendar-day[data-detail-day="Tuesday 19 January 2027"]').click();
         await expect(page.locator('#dayDetailShiftWords')).toHaveText('Spare day');
@@ -292,7 +292,7 @@ test.describe('links selector', () => {
     test('the key follows the month, by the Calendar\'s own rule — on a press and after a swipe', async ({ page }) => {
         await seedSession(page, ADMIN);
         // line 1: a cover week from the start, so January has spare days and blank ones
-        await page.goto('/links-selector.html?proposal=LC-26-T10&line=1');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=1`);
         const shown = (/** @type {string} */ id) => page.locator(`#${id}`);
         await expect(shown('selectorLegendBlank')).toBeVisible();
         await expect(shown('legend-spare')).toBeVisible();
@@ -301,8 +301,7 @@ test.describe('links selector', () => {
         // February: no blank days, and lines 3 to 7 hold no cover week (lines 1, 6, 11, 16, 21 are the cover weeks)
         await page.locator('#nextMonth').click();
         await expect(page.locator('.month-year')).toHaveText('February 2027');
-        const lc = /** @type {any} */ (proposalById('proposal:LC-26-T10'));
-        const febSpare = Array.from({ length: 28 }, (_, i) => /** @type {any} */ (dayOn(lc, 1, new Date(2027, 1, i + 1))).shift).includes('SPARE');
+        const febSpare = Array.from({ length: 28 }, (_, i) => /** @type {any} */ (dayOn(WON, 1, new Date(2027, 1, i + 1))).shift).includes('SPARE');
         await expect(shown('selectorLegendBlank')).toBeHidden();
         await expect(shown('legend-spare')).toBeVisible({ visible: febSpare });
         // Easter Sunday 2027 is 28 March: its key shows in March only
@@ -330,10 +329,10 @@ test.describe('links selector', () => {
 
     test('in December the key names Christmas, and Christmas leave on a line that works it', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2027-12-01T09:00:00Z'));
-        const mb = /** @type {any} */ (proposalById('proposal:MB-26-V6'));
+        const mb = WON;
         const line = Array.from({ length: 26 }, (_, i) => i + 1).find(l => /** @type {any} */ (dayOn(mb, l, new Date(2027, 11, 25))).christmasLeave);
         await seedSession(page, ADMIN);
-        await page.goto(`/links-selector.html?proposal=MB-26-V6&line=${line}`);
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=${line}`);
         await expect(page.locator('.month-year')).toHaveText('December 2027');
         await expect(page.locator('#legend-christmas')).toBeVisible();
         await expect(page.locator('#legend-al')).toBeVisible();
@@ -341,10 +340,10 @@ test.describe('links selector', () => {
     });
 
     test('open: a colleague on a normal CEA contract is admitted and offered it in the drawer', async ({ page }) => {
-        // CONFIG.LINKS_SELECTOR_OPEN (owner, 28 Nov 2026): New CEA Link's audience, not the admin alone
+        // New CEA Link's audience (owner, 28 Nov 2026), not the admin alone
         const colleague = /** @type {string} */ (teamMembers.find(m => m.role === 'CEA' && !m.hidden && !m.bilingualContract && !CONFIG.ADMIN_NAMES.includes(m.name))?.name);
         await seedSession(page, colleague);
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=3');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=3`);
         await expect(page.locator('#selectorNotForYou')).toHaveCount(0);
         await expect(page.locator('.calendar-day[role="button"]').first()).toBeVisible();
         await page.goto('/admin.html');
@@ -382,21 +381,21 @@ test.describe('links selector', () => {
         await page.goto('/links-selector.html?proposal=XX-99&line=4#top');
         const note = page.locator('#selectorLinkNote');
         await expect(note).toBeVisible();
-        await expect(note).toHaveText('The address you opened names a proposal that isn’t on the shortlist, so this shows Balanced V6.');
+        await expect(note).toHaveText(`The address you opened names another proposal. ${NAME} was chosen as the new link, so this shows it.`);
         // the address is put right at once, so a link copied now is the view on screen; the hash is the page's, not ours
-        await expect(page).toHaveURL(/\?proposal=MB-26-V6&line=4&month=2027-01#top$/);
+        await expect(page).toHaveURL(new RegExp(`\\?proposal=${CODE}&line=4&month=2027-01#top$`));
         await page.locator('#selectorLine').selectOption('9');
         await expect(note).toBeHidden();
-        await expect(page).toHaveURL(/\?proposal=MB-26-V6&line=9&month=2027-01#top$/);
+        await expect(page).toHaveURL(new RegExp(`\\?proposal=${CODE}&line=9&month=2027-01#top$`));
         // a good link says nothing
-        await page.goto('/links-selector.html?proposal=LC-26-T10&line=2');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=2`);
         await expect(note).toBeHidden();
     });
 
     test('a Sunday shift says it is overtime; a Sunday rest day says nothing', async ({ page }) => {
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=2');
-        const mb = /** @type {any} */ (proposalById('proposal:MB-26-V6'));
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=2`);
+        const mb = WON;
         // the premise, from the proposal itself: on line 2 the 31st is a worked Sunday and the 24th a rest day
         expect(/** @type {any} */ (dayOn(mb, 2, new Date(2027, 0, 31))).shift).toMatch(/^\d\d:\d\d-/);
         expect(/** @type {any} */ (dayOn(mb, 2, new Date(2027, 0, 24))).shift).toBe('RD');
@@ -421,18 +420,17 @@ test.describe('links selector', () => {
         await expect(page.locator('#selectorLegendToday')).toBeHidden();
     });
 
-    test('on paper it says which proposal and line it shows', async ({ page }) => {
+    test('on paper it says which design and line it shows', async ({ page }) => {
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=LC-26-T10&line=5');
-        const lc = /** @type {any} */ (proposalById('proposal:LC-26-T10'));
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=5`);
         await page.emulateMedia({ media: 'print' });
         // The words the page writes for paper (#selectorPrintChoice), which are never shown themselves: the printed
-        // masthead reads them (satin-common.js → printDocument) — the proposal its title, the reference and week beneath.
-        await expect(page.locator('#selectorPrintChoice')).toContainText(`Level Crossing (${lc.ref}) · starting in week 5 · a proposal, not a roster`);
+        // masthead reads them (satin-common.js → printDocument) — the design its title, the reference and week beneath.
+        await expect(page.locator('#selectorPrintChoice')).toContainText(`${NAME} (${WON.ref}) · starting in week 5 · the new link, not on your roster yet`);
         await expect(page.locator('#selectorPrintHead')).toBeHidden();
         await expect(page.locator('.pr-mast')).toBeVisible();
-        await expect(page.locator('.pr-mast .pr-title')).toHaveText('Level Crossing');
-        await expect(page.locator('.pr-mast .pr-sub')).toContainText(`${lc.ref}`);
+        await expect(page.locator('.pr-mast .pr-title')).toHaveText(NAME);
+        await expect(page.locator('.pr-mast .pr-sub')).toContainText(`${WON.ref}`);
         await expect(page.locator('.pr-mast .pr-sub')).toContainText('starting in week 5');
         await expect(page.locator('#selectorNote')).toBeHidden();
     });
@@ -442,13 +440,16 @@ test.describe('links selector', () => {
         await seedSession(page, bilingual);
         await page.goto('/links-selector.html');
         await expect(page.locator('#selectorNotForYou')).toContainText('doesn’t apply to your contract');
-        await expect(page.locator('#selectorNotForYou')).not.toContainText('yet');
-        // New CEA Link is not theirs either, so the card offers no way there
-        await expect(page.locator('#selectorNotForYouNewlink')).toHaveCount(0);
+        // the refusal itself never promises "not open to you yet" (the page's own words below it say the link is "not on your
+        // roster yet", which is true for everyone)
+        await expect(page.locator('#selectorNotForYou .role-card-title')).not.toContainText('yet');
+        await expect(page.locator('#selectorNotForYou .role-card-why')).not.toContainText('yet');
+        // New CEA Link is not theirs either, so About offers no way there
+        await expect(page.locator('#selectorNewlinkLink')).toHaveCount(0);
     });
     test('Next is the faded end at December 2028, and stays there', async ({ page }) => {
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=1');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=1`);
         for (let n = 0; n < 23; n++) await page.locator('#nextMonth').click();
         await expect(page.locator('.month-year')).toHaveText('December 2028');
         await expect(page.locator('#nextMonth')).toHaveAttribute('aria-disabled', 'true');
@@ -461,16 +462,16 @@ test.describe('links selector', () => {
     test('a cover week\'s Sunday, and Boxing Day due at work, each say what they are', async ({ page }) => {
         await seedSession(page, ADMIN);
         // line 1 is a cover week in every proposal: its Sunday is the start day itself
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=1');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=1`);
         await page.locator('.calendar-day[data-detail-day="Sunday 17 January 2027"]').click();
         await expect(page.locator('#selectorCoverLine')).toHaveText('The Sunday of a cover week. Its four shifts fall between Monday and Saturday.');
         await page.locator('#dayDetailClose').click();
         // Boxing Day 2028, on a line that has it at work — found from the proposal itself
-        const mb = /** @type {any} */ (proposalById('proposal:MB-26-V6'));
+        const mb = WON;
         let line = 0;
         for (let l = 1; l <= 26 && !line; l++) if (/** @type {any} */ (dayOn(mb, l, new Date(2028, 11, 26))).christmasLeave) line = l;
         expect(line, 'some line has Boxing Day 2028 at work').toBeGreaterThan(0);
-        await page.goto(`/links-selector.html?proposal=MB-26-V6&line=${line}`);
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=${line}`);
         for (let n = 0; n < 23; n++) await page.locator('#nextMonth').click();
         await page.locator('.calendar-day[data-detail-day="Tuesday 26 December 2028"]').click();
         await expect(page.locator('#dayDetailChristmas')).toHaveText('Boxing Day: due at work, so this is annual leave. It does not come off the allowance.');
@@ -478,7 +479,7 @@ test.describe('links selector', () => {
 
     test('coming back to the app with a day open: closing it gives the keyboard back to that day', async ({ page }) => {
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=2');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=2`);
         const day = page.locator('.calendar-day[data-detail-day="Monday 25 January 2027"]');
         await day.focus();
         await page.keyboard.press('Enter');
@@ -504,38 +505,38 @@ test.describe('links selector', () => {
         });
         await expect(page.locator('.calendar-day[data-detail-day="Tuesday 26 January 2027"]')).toBeFocused();
     });
-    test('the two pages lead to each other, each opening the other on the proposal in hand', async ({ page }) => {
+    test('the two pages lead to each other, each opening the other on the new link', async ({ page }) => {
         await seedSession(page, ADMIN);
-        // New CEA Link → the Links Selector: on the top card, and under the proposal whose weeks are shown
+        // New CEA Link → the Links Selector: on the top card, and under the new link's own weeks — never under the other
+        // two, which the Selector does not show (18 Dec 2026)
         await page.goto('/newlink.html');
         await expect(page.locator('#nlStatus .nl-onward')).toHaveAttribute('href', './links-selector.html');
-        const row = page.locator('.nl-weeks-one.is-chosen .nl-onward');
-        await expect(row).toContainText('See it as a calendar');
-        const mg = page.locator('.nl-weeks-one[data-weeks="proposal:MG-26-T8"] .nl-onward');
-        await expect(mg).toHaveAttribute('href', './links-selector.html?proposal=MG-26-T8');
-        await page.goto('/links-selector.html?proposal=MG-26-T8');
-        await expect(page.locator('#selectorProposal')).toHaveValue('proposal:MG-26-T8');
-        // …and back: the way out names the proposal shown, and follows the picker
+        const own = page.locator(`.nl-weeks-one[data-weeks="${WON.id}"] .nl-onward`);
+        await expect(own).toContainText('See it as a calendar');
+        await expect(own).toHaveAttribute('href', `./links-selector.html?proposal=${CODE}`);
+        await expect(page.locator(`.nl-weeks-one[data-weeks="${OTHER.id}"] .nl-onward`)).toHaveCount(0);
+        await page.goto(`/links-selector.html?proposal=${CODE}`);
+        await expect(page.locator('#selectorLinkNote')).toBeHidden();
+        // …and back: the way out opens the new link's weeks
         const onward = page.locator('#selectorOnward');
-        await expect(onward).toHaveAttribute('href', './newlink.html?weeks=MG-26-T8');
-        await page.locator('#selectorProposal').selectOption('proposal:LC-26-T10');
-        await expect(onward).toHaveAttribute('href', './newlink.html?weeks=LC-26-T10');
+        await expect(onward).toHaveAttribute('href', `./newlink.html?weeks=${CODE}`);
+        await expect(page.locator('#selectorOnwardWords')).toHaveText('Read about the new link');
         await onward.click();
-        await expect(page).toHaveURL(/newlink\.html\?weeks=LC-26-T10$/);
-        // New CEA Link opens on that proposal's weeks, its card open and in view
-        await expect(page.locator('.nl-weeks-one.is-chosen')).toHaveAttribute('data-weeks', 'proposal:LC-26-T10');
+        await expect(page).toHaveURL(new RegExp(`newlink\\.html\\?weeks=${CODE}$`));
+        // New CEA Link opens on those weeks, its card open and in view
+        await expect(page.locator('.nl-weeks-one.is-chosen')).toHaveAttribute('data-weeks', WON.id);
         await expect(page.locator('#nlWeeksCard')).toBeInViewport();
     });
 
     test('a New CEA Link address that names no proposal opens the page as it always does', async ({ page }) => {
         await seedSession(page, ADMIN);
         await page.goto('/newlink.html?weeks=ZZ-99');
-        await expect(page.locator('.nl-weeks-one.is-chosen')).toHaveAttribute('data-weeks', 'proposal:MB-26-V6');
+        await expect(page.locator('.nl-weeks-one.is-chosen')).toHaveAttribute('data-weeks', WON.id);
         await expect(page.locator('#nlStatusCard')).toBeInViewport();
     });
     test('the month\'s name opens the Calendar\'s month picker, with this page\'s two years', async ({ page }) => {
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=3');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=3`);
         await expect(page.locator('.month-year')).toHaveText('January 2027');
         await expect(page.locator('.month-year')).toHaveAttribute('role', 'button');
         await page.locator('.month-year').click();
@@ -560,62 +561,10 @@ test.describe('links selector', () => {
         await expect(page.locator('.month-year')).toHaveText('July 2028');
     });
 
-    // ⚖️ COMPARE (owner, 28 Nov 2026: "Do 2, not as the default view"): every proposal side by side, the same month from the
-    // same week. Organised by what a wrong answer costs: opened by itself, it is the default view the owner said it must not
-    // be; a column that disagrees with that proposal's own month shows a colleague a rota that is not the one on offer; and
-    // a table wider than the phone hides a proposal off the edge.
-    test('Compare all: never by itself, every proposal side by side — each column that proposal\'s own month — and Month goes back', async ({ page }) => {
-        const errors = collectFatalErrors(page);
-        await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
-        await expect(page.locator('#selectorViewMonth')).toHaveAttribute('aria-pressed', 'true');
-        await expect(page.locator('#selectorViewCompare')).toHaveAttribute('aria-pressed', 'false');
-        await expect(page.locator('.cmp-table')).toHaveCount(0);
-        await page.locator('#selectorViewCompare').click();
-        await expect(page.locator('#selectorViewCompare')).toHaveAttribute('aria-pressed', 'true');
-        await expect(page.locator('.cmp-table')).toBeVisible();
-        await expect(page).toHaveURL(/[?&]view=compare\b/);
-        await expect(page.locator('#selectorNote')).toContainText('Proposals, not your roster');
-        // A column per proposal, A to Z, the chosen one in the page's colour
-        const names = proposalsAtoZ().map(proposalDisplayName);
-        await expect(page.locator('.cmp-table thead th.cmp-col')).toHaveText(names);
-        await expect(page.locator('.cmp-table thead th.cmp-chosen')).toHaveText(proposalDisplayName(/** @type {any} */ (proposalById('proposal:LC-26-T10'))));
-        // 1–16 January folded into one row; then every date from the 17th, each cell that proposal's own day
-        await expect(page.locator('.cmp-before')).toHaveCount(1);
-        const rows = page.locator('.cmp-table tbody:not(.cmp-totals) tr:not(.cmp-week):not(.cmp-before)');
-        await expect(rows).toHaveCount(15);
-        for (const [i, p] of proposalsAtoZ().entries()) {
-            for (const d of [17, 18, 24, 31]) {
-                const want = /** @type {any} */ (dayOn(p, 7, new Date(2027, 0, d)));
-                const cell = rows.nth(d - 17).locator('td').nth(i);
-                const text = want.shift === 'RD' ? '–' : want.shift === 'SPARE' ? '📋 Spare' : want.shift;
-                await expect(cell, `${proposalDisplayName(p)}, ${d} January`).toContainText(text);
-            }
-        }
-        // The month moves as the month does, and the key names what any column has
-        await page.locator('#nextMonth').click();
-        await expect(page.locator('.month-year')).toHaveText('February 2027');
-        await expect(page.locator('.cmp-before')).toHaveCount(0);
-        await expect(page.locator('.cmp-table tbody:not(.cmp-totals) tr:not(.cmp-week)')).toHaveCount(28);
-        // A reload keeps it (the address), but this device never does: the stored choice names no view
-        await page.reload();
-        await expect(page.locator('.cmp-table')).toBeVisible();
-        const stored = await page.evaluate(() => localStorage.getItem('myb_links_selector_choice'));
-        expect(JSON.parse(stored || '{}')).toEqual({ proposal: 'LC-26-T10', line: 7 });
-        await page.goto('/links-selector.html');
-        await expect(page.locator('.calendar-grid')).toBeVisible();
-        await expect(page.locator('.cmp-table')).toHaveCount(0);
-        await page.locator('#selectorViewCompare').click();
-        await page.locator('#selectorViewMonth').click();
-        await expect(page.locator('.calendar-grid')).toBeVisible();
-        await expect(page).not.toHaveURL(/view=/);
-        expect(errors).toEqual([]);
-    });
-
-    test('Compare fits a 320px phone: no proposal off the edge, no time broken at its dash', async ({ page }) => {
+    test('With mine fits a 320px phone: no column off the edge, no time broken at its dash', async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 640 });
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=2&view=compare');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=2&view=mine`);
         await page.locator('#nextMonth').click();   // February: a full month of times
         await expect(page.locator('.cmp-table')).toBeVisible();
         // A TIME IS READ BY ITS LINES OF TEXT, not its box: `.cmp-time` is a block, which reports one box however many
@@ -638,11 +587,10 @@ test.describe('links selector', () => {
         expect(fit.page, 'the page scrolls sideways').toBeLessThanOrEqual(0);
         expect(fit.table, 'the table runs past its card').toBeLessThanOrEqual(0.5);
         expect(fit.times, 'premise: February has times to draw').toBeGreaterThan(20);
-        expect(fit.stacked, 'premise: at 320px the times stack, start over end').toBeGreaterThan(0);
         expect(fit.split, 'half a time wrapped onto two lines').toBe(0);
         expect(fit.brokenAtDash, 'a time broken at its dash').toBe(0);
         // and every view control is on the screen
-        for (const id of ['#selectorViewMonth', '#selectorViewCompare', '#selectorStartBtn']) {
+        for (const id of ['#selectorViewMonth', '#selectorViewMine', '#selectorStartBtn']) {
             const box = /** @type {any} */ (await page.locator(id).boundingBox());
             expect(box.x + box.width, `${id} off the edge`).toBeLessThanOrEqual(320);
         }
@@ -650,19 +598,19 @@ test.describe('links selector', () => {
 
     // THE CONTROLS FIT A NARROW PHONE (29 Nov 2026 polish): under a screen-width rule a phone's larger text at 412px ran
     // "With my roster" 49px off the page, and at 320px the proposal picker cut "Middle Ground" short. Since the move to Satin
-    // only (v29.19) the proposal is a labelled row of its own and the views are the bar along the foot of the screen.
+    // only (v29.19) the new link's name is a labelled row of its own and the views are the bar along the foot of the screen.
     for (const [width, k] of /** @type {const} */ ([[320, 1], [412, 1.3]])) {
-        test(`the controls fit a ${width}px phone${k > 1 ? ' with larger text' : ''}: every view on screen, the proposal named whole`, async ({ page }) => {
+        test(`the controls fit a ${width}px phone${k > 1 ? ' with larger text' : ''}: every view on screen, the new link named whole`, async ({ page }) => {
             await page.setViewportSize({ width, height: 800 });
             await seedSession(page, ADMIN);
-            await page.goto('/links-selector.html?proposal=MG-26-T8&line=4');
+            await page.goto(`/links-selector.html?proposal=${CODE}&line=4`);
             await expect(page.locator('.month-year')).toHaveText('January 2027');
             if (k > 1) await scaleText(page, k);
             const fit = await page.evaluate(() => {
-                const face = /** @type {HTMLElement} */ (document.querySelector('#selectorControls .fieldpick-face'));
+                const face = /** @type {HTMLElement} */ (document.querySelector('#selectorChosenName'));
                 const views = [...document.querySelectorAll('#selectorBar button:not([hidden])')];
-                // A WORD BROKEN, read by its own lines: Satin's face wraps rather than overflows, so its widths always
-                // agree (the audit of 15 Dec 2026) — "Middle Ground" over two lines is fine, "Midd / le" is not.
+                // A WORD BROKEN, read by its own lines: the name wraps rather than overflows, so its widths always
+                // agree (the audit of 15 Dec 2026) — a name over two lines is fine, "Balan / ced" is not.
                 const text = /** @type {Text} */ ([...face.childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()));
                 let cut = 0;
                 for (const m of (text?.textContent ?? '').matchAll(/\S+/g)) {
@@ -676,9 +624,9 @@ test.describe('links selector', () => {
                     words: views.filter(b => [...b.querySelectorAll('span:not(.btn-ico)')].some(s => s.scrollWidth > s.clientWidth + 1)).map(b => b.id),
                     edge: document.documentElement.clientWidth };
             });
-            expect(fit.name, 'premise: the longest proposal name is the one shown').toBe('Middle Ground');
+            expect(fit.name, 'premise: the new link is the one named').toBe(NAME);
             expect(fit.page, 'the page scrolls sideways').toBeLessThanOrEqual(0);
-            expect(fit.cut, 'a word of the proposal\'s name is broken across lines').toBe(0);
+            expect(fit.cut, 'a word of the new link\'s name is broken across lines').toBe(0);
             expect(fit.right, 'a view runs past the screen').toBeLessThanOrEqual(fit.edge);
             expect(fit.words, 'a view\'s word is cut short').toEqual([]);
             // …and the totals keep their date on one line: "from 17 / January" broke at 320px.
@@ -687,39 +635,40 @@ test.describe('links selector', () => {
     }
 
     // 👤 COMPARE WITH MINE (owner, 28 Nov 2026: "Do 5 … as a button and not the default option. Clear labelling."): the
-    // reader's own roster today beside the chosen proposal. What a wrong answer costs: a "today" column that is not what the
+    // reader's own roster today beside the new link. What a wrong answer costs: a "today" column that is not what the
     // Calendar draws teaches a colleague a false trade-off; one that reads as a proposal, or a proposal as their roster, is
     // the confusion the whole page guards against.
-    test('Compare with mine: your roster today, as the Calendar draws it, beside the chosen proposal — labelled, and never by itself', async ({ page }) => {
+    test('With mine: your roster today, as the Calendar draws it, beside the new link — labelled, and never by itself', async ({ page }) => {
         const errors = collectFatalErrors(page);
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=MG-26-T8&line=4');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=4`);
         await expect(page.locator('#selectorViewMine')).toBeVisible();
         await expect(page.locator('#selectorViewMine')).toHaveAttribute('aria-pressed', 'false');
         await page.locator('#selectorViewMine').click();
         await expect(page.locator('#selectorViewMine')).toHaveAttribute('aria-pressed', 'true');
         await expect(page).toHaveURL(/[?&]view=mine\b/);
-        await expect(page.locator('#selectorNote')).toContainText('Your roster beside a proposal.');
+        await expect(page.locator('#selectorNote')).toContainText('Your roster beside the new link.');
+        // the key's dashed swatch: the table folds the days before the start into one row, drawing no roster in them
+        await expect(page.locator('#selectorLegendBlank .legend-text')).toHaveText('Before the new link');
         await expect(page.locator('#selectorNote')).toContainText('without leave or changed shifts');
-        // Two columns, labelled: yours first, in the Calendar's gold; the proposal in the page's colour
-        await expect(page.locator('.cmp-table thead th.cmp-col')).toHaveText(['Your roster today', proposalDisplayName(/** @type {any} */ (proposalById('proposal:MG-26-T8')))]);
+        // Two columns, labelled: yours first, in the Calendar's gold; the new link in the page's colour
+        await expect(page.locator('.cmp-table thead th.cmp-col')).toHaveText(['Your roster today', NAME]);
         await expect(page.locator('.cmp-table thead th.cmp-mine')).toHaveText('Your roster today');
         await expect(page.locator('.cmp-table thead th.cmp-chosen')).toHaveCount(1);
         // February 2027, day by day: the left column is the Calendar's base day for the signed-in member
         await page.locator('#nextMonth').click();
         await expect(page.locator('.month-year')).toHaveText('February 2027');
         const me = /** @type {any} */ (teamMembers.find(m => m.name === ADMIN));
-        const mg = /** @type {any} */ (proposalById('proposal:MG-26-T8'));
         const rows = page.locator('.cmp-table tbody:not(.cmp-totals) tr:not(.cmp-week)');
         await expect(rows).toHaveCount(28);
         const text = (/** @type {string} */ shift) => shift === 'RD' || shift === 'OFF' ? '–' : shift === 'SPARE' ? '📋 Spare' : shift === 'AL' ? '🏖️ AL' : shift;
         for (const d of [1, 5, 9, 14, 20, 27]) {
             const date = new Date(2027, 1, d);
             await expect(rows.nth(d - 1).locator('td').nth(0), `yours, ${d} February`).toContainText(text(getBaseShift(me, date)));
-            await expect(rows.nth(d - 1).locator('td').nth(1), `the proposal, ${d} February`).toContainText(text(/** @type {any} */ (dayOn(mg, 4, date)).shift));
+            await expect(rows.nth(d - 1).locator('td').nth(1), `the new link, ${d} February`).toContainText(text(/** @type {any} */ (dayOn(WON, 4, date)).shift));
         }
         // Not the default: a fresh visit opens on the month, and the stored choice names no view
-        expect(JSON.parse(await page.evaluate(() => localStorage.getItem('myb_links_selector_choice') || '{}'))).toEqual({ proposal: 'MG-26-T8', line: 4 });
+        expect(JSON.parse(await page.evaluate((k) => localStorage.getItem(k) || '{}', SELECTOR_CHOICE))).toEqual({ line: 4 });
         await page.goto('/links-selector.html');
         await expect(page.locator('.calendar-grid')).toBeVisible();
         await expect(page.locator('#selectorViewMonth')).toHaveAttribute('aria-pressed', 'true');
@@ -728,13 +677,13 @@ test.describe('links selector', () => {
 
     test('Christmas 2027 beside your roster: each side by its own rule — your Christmas leave from your pattern, the proposal\'s from its own', async ({ page }) => {
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=1&view=mine');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=1&view=mine`);
         await page.locator('.month-year').click();
         await page.locator('#monthJumpMonth').selectOption('11');
         await page.locator('#monthJumpConfirm').click();
         await expect(page.locator('.month-year')).toHaveText('December 2027');
         const me = /** @type {any} */ (teamMembers.find(m => m.name === ADMIN));
-        const v6 = /** @type {any} */ (proposalById('proposal:MB-26-V6'));
+        const v6 = WON;
         const row = (/** @type {number} */ d) => page.locator('.cmp-table tbody:not(.cmp-totals) tr:not(.cmp-week)').nth(d - 1);
         for (const d of [25, 27]) {
             const date = new Date(2027, 11, d);
@@ -747,13 +696,15 @@ test.describe('links selector', () => {
         }
     });
 
-    // 📆 YEAR (owner, 28 Nov 2026: "do exactly the same with year view"): the proposal's whole year, a small month at a time.
+    // 📆 YEAR (owner, 28 Nov 2026: "do exactly the same with year view"): the new link's whole year, a small month at a time.
     // What a wrong answer costs: a coloured square that is not that day's kind shows a false rhythm, and a year view that opened
     // by itself would be the default view the owner said it must not be.
-    test('Year: never by itself; twelve small months, each day the proposal\'s own; Next is a year; a month\'s name opens it', async ({ page }) => {
+    test('Year: never by itself; twelve small months, each day the new link\'s own; Next is a year; a month\'s name opens it', async ({ page }) => {
         const errors = collectFatalErrors(page);
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=7`);
+        // the Month draws the admin's own roster in the days before the start, and its key says so
+        await expect(page.locator('#selectorLegendBlank .legend-text')).toHaveText('Your roster, before the new link');
         await expect(page.locator('#selectorViewYear')).toHaveAttribute('aria-pressed', 'false');
         await expect(page.locator('.yr-months')).toHaveCount(0);
         await page.locator('#selectorViewYear').click();
@@ -763,17 +714,19 @@ test.describe('links selector', () => {
         await expect(page).toHaveTitle(/^2027 — Links Selector/);
         await expect(page.locator('.yr-month')).toHaveCount(12);
         await expect(page.locator('#selectorNote')).toContainText('The whole year, each day coloured by what it is');
+        // the Year's days before the start carry their date alone, so the key names no roster (the audit of 18 Dec 2026)
+        await expect(page.locator('#selectorLegendBlank')).toBeVisible();
+        await expect(page.locator('#selectorLegendBlank .legend-text')).toHaveText('Before the new link');
         await expect(page.locator('#prevMonth')).toHaveAttribute('aria-label', 'Prev year');
         await expect(page.locator('#prevMonth')).toHaveAttribute('aria-disabled', 'true');
         // Every day of three months: the kind of day the proposal gives, by its colour class and its spoken words
-        const lc = /** @type {any} */ (proposalById('proposal:LC-26-T10'));
         const kind = (/** @type {string} */ s) => s === 'RD' || s === 'OFF' ? 'tv-rest' : s === 'SPARE' ? 'tv-spare' : s === 'AL' ? 'tv-al' : null;
         for (const m of [0, 6, 11]) {
             const days = page.locator('.yr-month').nth(m).locator('.yr-day');
             const n = new Date(2027, m + 1, 0).getDate();
             await expect(days).toHaveCount(n);
             for (let d = 1; d <= n; d += 3) {
-                const want = /** @type {any} */ (dayOn(lc, 7, new Date(2027, m, d)));
+                const want = /** @type {any} */ (dayOn(WON, 7, new Date(2027, m, d)));
                 const cell = days.nth(d - 1);
                 if (want.blank) { await expect(cell).toHaveClass(/yr-blank/); continue; }
                 const k = kind(want.shift);
@@ -793,9 +746,9 @@ test.describe('links selector', () => {
         expect(errors).toEqual([]);
     });
 
-    test('Compare says what a cell cannot: Sunday shifts are overtime, and what a cover week is — only in a month that has them', async ({ page }) => {
+    test('With mine says what a cell cannot: Sunday shifts are overtime, and what a cover week is — only in a month that has them', async ({ page }) => {
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=5&view=compare');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=5&view=mine`);
         await expect(page.locator('.cmp-foot')).toHaveText(/Sunday shifts are overtime\..*Spare is a cover week: four shifts between Monday and Saturday/);
         // A Sunday cell says so aloud too, where the eye has the note
         const sundayWorked = page.locator('.cmp-table tbody tr', { has: page.locator('th', { hasText: /^Sun/ }) }).locator('td[aria-label*="overtime"]');
@@ -808,7 +761,7 @@ test.describe('links selector', () => {
     test('Totals: under the month, each count is the grid\'s own days; January counts from the 17th; the week chosen is named', async ({ page }) => {
         const errors = collectFatalErrors(page);
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=7`);
         const totals = page.locator('.sel-totals');
         await expect(totals.locator('.sel-totals-head')).toHaveText('January in total, from 17 January · starting on Week 7');
         await page.locator('#nextMonth').click();
@@ -838,27 +791,24 @@ test.describe('links selector', () => {
         expect(errors).toEqual([]);
     });
 
-    test('Totals side by side: a row per count, a number per column, each the column\'s own month; and under the Year', async ({ page }) => {
+    test('Totals side by side: a row per count, a number per column, the new link\'s its own month\'s; and under the Year', async ({ page }) => {
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=1&view=compare');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=1&view=mine`);
         await page.locator('#nextMonth').click();
         const block = page.locator('tbody.cmp-totals');
         await expect(block.locator('.cmp-week')).toHaveText('February in total');
         const names = await block.locator('th.cmp-total-name').allInnerTexts();
         expect(names.map(n => n.replace(/^\P{L}+/u, '').trim()).slice(0, 2)).toEqual(['Earlies', 'Lates']);
-        // Each column's numbers are what that proposal's own month says: open it, read its line, compare.
+        // The new link's numbers are what its own month says: open it, read its line, compare.
         const tableEarlies = await block.locator('tr.cmp-total--early td').allInnerTexts();
-        for (const [i, p] of proposalsAtoZ().entries()) {
-            const tab = await appTab(page.context());   // under the suite's routes, as the test's own page is
-            await tab.goto(`/links-selector.html?proposal=${p.code}&line=1`);
-            await tab.locator('#nextMonth').click();
-            await expect(tab.locator('.month-year')).toHaveText('February 2027');
-            const early = (await tab.locator('.sel-total--early').innerText()).match(/\d+/)?.[0];
-            expect(tableEarlies[i], `${proposalDisplayName(p)}: the table and its month disagree`).toBe(early);
-            await tab.close();
-        }
+        const tab = await appTab(page.context());   // under the suite's routes, as the test's own page is
+        await tab.goto(`/links-selector.html?proposal=${CODE}&line=1`);
+        await tab.locator('#nextMonth').click();
+        await expect(tab.locator('.month-year')).toHaveText('February 2027');
+        const early = (await tab.locator('.sel-total--early').innerText()).match(/\d+/)?.[0];
+        expect(tableEarlies[1], `${NAME}: the table and its month disagree`).toBe(early);
+        await tab.close();
         // Beside your roster, BOTH columns count the same days — from the 17th in January — so neither has the longer month.
-        await page.locator('#selectorViewMine').click();
         await page.locator('#prevMonth').click();
         await expect(page.locator('.month-year')).toHaveText('January 2027');
         await expect(block.locator('.cmp-week')).toHaveText('January in total, from 17 January');
@@ -877,7 +827,7 @@ test.describe('links selector', () => {
     test('A manager is never offered "With my roster": a manager\'s row is a login, not a roster', async ({ page }) => {
         const manager = /** @type {string} */ (teamMembers.find(m => m.managerOnly && CONFIG.MANAGER_NAMES.includes(m.name))?.name);
         await seedSession(page, manager);
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=1&view=mine');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=1&view=mine`);
         await expect(page.locator('.calendar-grid')).toBeVisible();
         await expect(page.locator('#selectorViewMine')).toBeHidden();
         await expect(page.locator('#selectorViewMonth')).toHaveAttribute('aria-pressed', 'true');
@@ -890,10 +840,10 @@ test.describe('links selector', () => {
             .every(d => (getBaseShift(m, new Date(2027, 0, d)) === 'SPARE') === (d < 17 && getBaseShift(m, new Date(2027, 0, d)) === 'SPARE'))
             && Array.from({ length: 16 }, (_, i) => getBaseShift(m, new Date(2027, 0, i + 1))).includes('SPARE')));
         expect(me, 'premise: a member whose only spare days in January 2027 come before the 17th').toBeTruthy();
-        const v6 = /** @type {any} */ (proposalById('proposal:MB-26-V6'));
+        const v6 = WON;
         expect(Array.from({ length: 15 }, (_, i) => /** @type {any} */ (dayOn(v6, 2, new Date(2027, 0, 17 + i))).shift)).not.toContain('SPARE');
         await seedSession(page, me.name);
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=2&view=mine');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=2&view=mine`);
         await expect(page.locator('.month-year')).toHaveText('January 2027');
         await expect(page.locator('.cmp-table tbody:not(.cmp-totals) td', { hasText: 'Spare' })).toHaveCount(0);
         await expect(page.locator('#legend-spare')).toBeHidden();
@@ -902,13 +852,13 @@ test.describe('links selector', () => {
     test('Year: no today ring on a day before the link starts; the Today key follows the year, not the month left behind', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2027-01-10T09:00:00Z'));
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=1&view=year');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=1&view=year`);
         await expect(page.locator('.yr-title')).toHaveText('2027');
         await expect(page.locator('.yr-today')).toHaveCount(0);
         await expect(page.locator('#selectorLegendToday')).toBeHidden();
         // In March, leave the Month view on January, then open the Year: today's ring is on March, and the key says so.
         await page.clock.setFixedTime(new Date('2027-03-10T09:00:00Z'));
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=1');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=1`);
         await expect(page.locator('.month-year')).toHaveText('March 2027');
         await page.locator('#prevMonth').click();
         await page.locator('#prevMonth').click();
@@ -920,7 +870,7 @@ test.describe('links selector', () => {
 
     test('Year: a swipe re-stamps the printed heading, and ← → keep the keyboard on the same month\'s name', async ({ page }) => {
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=1&view=year');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=1&view=year`);
         await expect(page.locator('#selectorPrintChoice')).toContainText('the year 2027');
         // In sight: since the move to Satin only (v29.19) the page's head and note put a phone's fold above the month's middle.
         await page.locator('#calendarDisplay').scrollIntoViewIfNeeded();
@@ -964,7 +914,7 @@ test.describe('links selector — the first visit', () => {
         const panel = page.locator('#tipsLightbox');
         await expect(panel).toBeVisible();
         await expect(page.locator('#tipsLbTitle')).toHaveText('How to read the Links Selector');
-        await expect(panel).toContainText('A proposal, not your roster.');
+        await expect(panel).toContainText('Not on your roster yet.');
         await expect(panel).toContainText('Sunday 17 January 2027 (date not final)');
         expect(await page.evaluate((key) => localStorage.getItem(key), WELCOME_KEY)).toBe('1');
         await page.locator('#tipsLightboxClose').click();
@@ -990,78 +940,80 @@ test.describe('links selector — the first visit', () => {
     });
 });
 
-// ONCE ONE IS CHOSEN, THE PAGE SHOWS THAT ONE ALONE (owner, 6 Dec 2026: "Winner only"). CHOSEN is one line in
-// newlink-config.js; the browser is served a copy with it set (`chooseNewLink`, fixtures.js — every other test is served
-// nothing chosen), so the page is driven through its real coordinator — once for EACH of the three, as the vote could name any.
-test.describe('links selector — once one is chosen', () => {
-    const choose = chooseNewLink;
+// THE NEW LINK ALONE (owner, 6 Dec 2026: "Winner only"): its name where a proposal picker stood before the vote, no Compare
+// all, and a link sent before the vote — another proposal, Compare all — opens the new link and says so.
+test.describe('links selector — the new link alone', () => {
     test.beforeEach(async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-12-08T09:00:00Z'));
         await page.addInitScript((key) => localStorage.setItem(key, '1'), WELCOME_KEY);
     });
 
-    for (const won of proposalsAtoZ()) {
-        const name = proposalDisplayName(won);
-        const other = /** @type {any} */ (proposalsAtoZ().find(p => p !== won));
-        test(`${name} chosen: its name in the picker's place, no Compare all, and a link to another opens it, said`, async ({ page }) => {
-            const errors = collectFatalErrors(page);
-            await choose(page, name);
-            await seedSession(page, ADMIN);
-            // a link sent before the vote: another proposal, Compare all, a week and a month
-            await page.goto(`/links-selector.html?proposal=${other.code}&line=7&view=compare&month=2027-02`);
-            await expect(page.locator('#selectorChosenName')).toHaveText(name);
-            // labelled for what it is — a bare name read as the next proposal along (6 Dec 2026) — by the row's own label,
-            // which names nothing hidden: it has left the select it labelled
-            await expect(page.locator('#selectorChosenLabel')).toHaveText('The new link');
-            await expect(page.locator('#selectorChosenLabel')).not.toHaveAttribute('for', /./);
-            await expect(page.locator('.control-group', { has: page.locator('#selectorChosenName') }).locator('label'), 'one row: what it is, then its name')
-                .toHaveText('The new link');
-            // and every word that would have said "proposal" says the new link, the With mine button's spoken name included
-            await expect(page.locator('#selectorViewMine')).toHaveAttribute('aria-label', 'With mine: my roster beside the new link');
-            await expect(page.locator('#selectorProposalTrigger')).toHaveCount(0);   // the picker is never built: nothing to choose
-            await expect(page.locator('#selectorControls .fieldpick')).toHaveCount(1);   // the week's picker alone
-            await expect(page.locator('#selectorViewCompare')).toBeHidden();
-            await expect(page.locator('#selectorViewMonth')).toHaveAttribute('aria-pressed', 'true');
-            await expect(page.locator('#selectorLinkNote')).toHaveText(`The address you opened names another proposal. ${name} was chosen as the new link, so this shows it. It shows the month, not the view the address asked for.`);
-            await expect(page.locator('#selectorNote')).toContainText('The new link, not on your roster yet.');
-            await expect(page.locator('#selectorNote')).not.toContainText(/proposal/i);
-            await expect(page).toHaveURL(new RegExp(`\\?proposal=${won.code}&line=7&month=2027-02$`));
-            // the month is the chosen one's, cell for cell, from week 7
-            const want = /** @type {any} */ (dayOn(won, 7, new Date(2027, 1, 1)));
-            await expect(page.locator('.calendar-day[data-detail-day="Monday 1 February 2027"]')).toHaveAttribute('data-detail-shift-value', want.shift);
-            // its day panel, printout, About and ? panel all say the same
-            await page.locator('.calendar-day[data-detail-day="Monday 1 February 2027"]').click();
-            await expect(page.locator('#dayDetailWho')).toHaveText(name);
-            await expect(page.locator('#selectorDayNote')).toHaveText('The new link, not on your roster yet.');
-            await page.locator('#dayDetailClose').click();
-            await expect(page.locator('#selectorPrintChoice')).toContainText(`${name} (${won.ref}) · starting in week 7 · the new link, not on your roster yet`);
-            await expect(page.locator('#selectorOnwardWords')).toHaveText('Read about the new link');
-            await expect(page.locator('#selectorOnward')).toHaveAttribute('href', `./newlink.html?weeks=${encodeURIComponent(won.code)}`);
-            await expect(page.locator('#selectorTipCompare')).toHaveCount(0);
-            await expect(page.locator('#selectorNewlinkWords')).toHaveText('Read about the new link on New CEA Link');
-            await page.locator('#selectorNoteBox .btn-card-tips').click();
-            const tips = page.locator('#tipsLightbox');
-            await expect(tips).toContainText(`The new CEA link, ${name}, drawn on dates`);
-            await expect(tips).not.toContainText(/Compare all|Choose a proposal/);
-            await page.locator('#tipsLightboxClose').click();
-            // a device that kept another proposal opens the chosen one too, with nothing said (it is not a link)
-            await page.evaluate((code) => localStorage.setItem('myb_links_selector_choice', JSON.stringify({ proposal: code, line: 4 })), other.code);
-            await page.goto('/links-selector.html');
-            await expect(page.locator('#selectorChosenName')).toHaveText(name);
-            await expect(page).toHaveURL(new RegExp(`\\?proposal=${won.code}&line=4&month=`));
-            await expect(page.locator('#selectorLinkNote')).toBeHidden();
-            expect(errors).toEqual([]);
-        });
-    }
-
-    test('nothing chosen: the page is as it was — three to pick, Compare all, "a proposal"', async ({ page }) => {
+    test('a link sent before the vote opens the new link, said; and every word speaks of the new link', async ({ page }) => {
+        const errors = collectFatalErrors(page);
         await seedSession(page, ADMIN);
+        // a link sent before the vote: another proposal, Compare all, a week and a month
+        await page.goto(`/links-selector.html?proposal=${OTHER.code}&line=7&view=compare&month=2027-02`);
+        await expect(page.locator('#selectorChosenName')).toHaveText(NAME);
+        // labelled for what it is — a bare name read as the next proposal along (6 Dec 2026)
+        await expect(page.locator('.control-group', { has: page.locator('#selectorChosenName') }).locator('label'), 'one row: what it is, then its name')
+            .toHaveText('The new link');
+        await expect(page.locator('#selectorViewMine')).toHaveAttribute('aria-label', 'With mine: my roster beside the new link');
+        await expect(page.locator('#selectorBar .selector-view-btn')).toHaveCount(3);   // Month, Year, With mine: no Compare all
+        await expect(page.locator('#selectorViewMonth')).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('#selectorLinkNote')).toHaveText(`The address you opened names another proposal. ${NAME} was chosen as the new link, so this shows it. It shows the month, not the view the address asked for.`);
+        await expect(page.locator('#selectorNote')).toContainText('The new link, not on your roster yet.');
+        await expect(page.locator('#selectorNote')).not.toContainText(/proposal/i);
+        await expect(page).toHaveURL(new RegExp(`\\?proposal=${CODE}&line=7&month=2027-02$`));
+        // the month is the new link's, cell for cell, from week 7
+        const want = /** @type {any} */ (dayOn(WON, 7, new Date(2027, 1, 1)));
+        await expect(page.locator('.calendar-day[data-detail-day="Monday 1 February 2027"]')).toHaveAttribute('data-detail-shift-value', want.shift);
+        // its day panel, printout, About and ? panel all say the same
+        await page.locator('.calendar-day[data-detail-day="Monday 1 February 2027"]').click();
+        await expect(page.locator('#dayDetailWho')).toHaveText(NAME);
+        await expect(page.locator('#selectorDayNote')).toHaveText('The new link, not on your roster yet.');
+        await page.locator('#dayDetailClose').click();
+        await expect(page.locator('#selectorPrintChoice')).toContainText(`${NAME} (${WON.ref}) · starting in week 7 · the new link, not on your roster yet`);
+        await expect(page.locator('#selectorNewlinkWords')).toHaveText('Read about the new link on New CEA Link');
+        await page.locator('#selectorNoteBox .btn-card-tips').click();
+        const tips = page.locator('#tipsLightbox');
+        await expect(tips).toContainText(`The new CEA link, ${NAME}, drawn on dates`);
+        await expect(tips).not.toContainText(/Compare all|Choose a proposal/);
+        await page.locator('#tipsLightboxClose').click();
+        // a device that kept another proposal before the vote opens the new link too, with nothing said (it is not a link)
+        await page.evaluate(([k, code]) => localStorage.setItem(k, JSON.stringify({ proposal: code, line: 4 })), [SELECTOR_CHOICE, OTHER.code]);
         await page.goto('/links-selector.html');
-        await expect(page.locator('#selectorChosenName')).toHaveCount(0);
-        await expect(page.locator('#selectorProposal option')).toHaveCount(3);
-        await expect(page.locator('#selectorViewCompare')).toBeVisible();
-        await expect(page.locator('#selectorNote')).toContainText('A proposal, not your roster.');
-        await expect(page.locator('#selectorOnwardWords')).toHaveText('Read about each proposal');
+        await expect(page.locator('#selectorChosenName')).toHaveText(NAME);
+        await expect(page).toHaveURL(new RegExp(`\\?proposal=${CODE}&line=4&month=`));
+        await expect(page.locator('#selectorLinkNote')).toBeHidden();
+        expect(errors).toEqual([]);
+    });
+
+    // THE YEAR'S KEY ASKS OF THE FIRST MONTH IT DRAWS (the audit of 18 Dec 2026): it asked of January, right only because the
+    // provisional start is in January. Served a start on the 1st of a later month — a Sunday, 1 August 2027 — the Year draws
+    // August to December, no day of them before the start, and the key must not name a day it does not draw.
+    test('the Year\'s key names days before the start only where the Year draws one', async ({ page }) => {
+        await page.route('**/newlink-config.js', async route => {
+            const res = await route.fetch();
+            const body = (await res.text()).replace(/export const START_DAY = '[^']+';/, "export const START_DAY = '2027-08-01';");
+            await route.fulfill({ response: res, body, contentType: 'text/javascript' });
+        });
+        await seedSession(page, ADMIN);
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=3&view=year&month=2027-08`);
+        await expect(page.locator('.yr-title')).toHaveText('2027');
+        await expect(page.locator('.yr-month')).toHaveCount(5);
+        await expect(page.locator('.yr-blank')).toHaveCount(0);
+        await expect(page.locator('#selectorLegendBlank')).toBeHidden();
+    });
+
+    test('an Other Staff login is told the page is for the CEA roster, and offered no way to New CEA Link', async ({ page }) => {
+        const name = 'Z. Visitor';
+        await withOtherStaff(page, name);
+        await seedSession(page, name);
+        await page.goto('/links-selector.html');
+        await expect(page.locator('#selectorNotForYou .role-card-title')).toHaveText('The Links Selector is for the CEA roster');
+        await expect(page.locator('#selectorNotForYou')).toContainText('It shows the new rota for colleagues on a normal CEA contract.');
+        await expect(page.locator('#selectorNewlinkLink')).toHaveCount(0);
+        await expect(page.locator('.calendar-day')).toHaveCount(0);
     });
 });
 
@@ -1084,7 +1036,7 @@ test.describe('links selector — paper, High Contrast and the edges', () => {
     test('the printed Year marks today, as its key promises, and prints Christmas leave in leave\'s colour', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2027-03-10T09:00:00Z'));
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=3&view=year&month=2027-03');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=3&view=year&month=2027-03`);
         await expect(page.locator('.yr-day.yr-today')).toHaveCount(1);
         await page.emulateMedia({ media: 'print' });
         await expect(page.locator('#selectorLegendToday')).toBeVisible();
@@ -1099,24 +1051,22 @@ test.describe('links selector — paper, High Contrast and the edges', () => {
         expect(await chroma(page, ground), 'Christmas leave prints teal, as its key').toBeGreaterThan(20);
     });
 
-    for (const view of ['compare', 'mine']) {
-        test(`printed ${view === 'compare' ? 'Compare' : 'With mine'} marks today's date, as its key promises`, async ({ page }) => {
-            await page.clock.setFixedTime(new Date('2027-01-20T09:00:00Z'));
-            await seedSession(page, ADMIN);
-            await page.goto(`/links-selector.html?proposal=MB-26-V6&line=2&view=${view}&month=2027-01`);
-            await expect(page.locator('th.cmp-today')).toHaveCount(1);
-            await page.emulateMedia({ media: 'print' });
-            await expect(page.locator('#selectorLegendToday')).toBeVisible();
-            const edge = await page.locator('th.cmp-today').evaluate(e => { const c = getComputedStyle(e); return { w: parseFloat(c.borderLeftWidth), colour: c.borderLeftColor }; });
-            expect(edge.w, 'today\'s date carries a printed edge').toBeGreaterThanOrEqual(1.9);
-            expect(await chroma(page, edge.colour), 'in gold').toBeGreaterThan(80);
-        });
-    }
+    test('printed With mine marks today\'s date, as its key promises', async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2027-01-20T09:00:00Z'));
+        await seedSession(page, ADMIN);
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=2&view=mine&month=2027-01`);
+        await expect(page.locator('th.cmp-today')).toHaveCount(1);
+        await page.emulateMedia({ media: 'print' });
+        await expect(page.locator('#selectorLegendToday')).toBeVisible();
+        const edge = await page.locator('th.cmp-today').evaluate(e => { const c = getComputedStyle(e); return { w: parseFloat(c.borderLeftWidth), colour: c.borderLeftColor }; });
+        expect(edge.w, 'today\'s date carries a printed edge').toBeGreaterThanOrEqual(1.9);
+        expect(await chroma(page, edge.colour), 'in gold').toBeGreaterThan(80);
+    });
 
-    test('on paper the reader\'s own days before the link are as quiet as on screen — never as loud as the proposal\'s', async ({ page }) => {
+    test('on paper the reader\'s own days before the link are as quiet as on screen — never as loud as the new link\'s', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=7`);
         await expect(page.locator('.selector-was-time').first(), 'premise: the admin has a roster to show before the 17th').toBeVisible();
         await page.emulateMedia({ media: 'print' });
         const sizes = await page.evaluate(() => ({
@@ -1131,7 +1081,7 @@ test.describe('links selector — paper, High Contrast and the edges', () => {
     test('in High Contrast the chosen column, your own column and today stay told apart', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2027-01-20T09:00:00Z'));
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=2&view=mine&month=2027-01');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=2&view=mine&month=2027-01`);
         await expect(page.locator('th.cmp-mine')).toHaveCount(1);
         await page.emulateMedia({ forcedColors: 'active' });
         const marks = await page.evaluate(() => {
@@ -1151,7 +1101,7 @@ test.describe('links selector — paper, High Contrast and the edges', () => {
         await page.setViewportSize({ width: 320, height: 700 });
         await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=7`);
         await expect(page.locator('.sel-totals')).toBeVisible();
         const over = await page.evaluate(() => {
             const t = /** @type {Element} */ (document.querySelector('.sel-totals')).getBoundingClientRect();
@@ -1167,7 +1117,7 @@ test.describe('links selector — paper, High Contrast and the edges', () => {
         page.on('pageerror', e => failures.push(e.message));
         await page.route('**/satin-common.js', route => route.abort());
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=7`);
         await expect(page.locator('.calendar-grid')).toBeVisible();
         for (const id of ['#prevMonth', '#nextMonth', '#selectorStartBtn', '#selectorViewYear']) await expect(page.locator(id), id).toBeVisible();
         await page.locator('#nextMonth').click();
@@ -1182,7 +1132,6 @@ test.describe('links selector — paper, High Contrast and the edges', () => {
         await page.goto('/links-selector.html');
         await expect(page.locator('#selectorNotForYou')).toBeVisible();
         await expect(page.locator('#selectorNewlinkLink'), 'About offers no way to a second refusal').toHaveCount(0);
-        await expect(page.locator('#selectorNotForYouNewlink')).toHaveCount(0);
         await expect(page.locator('#selectorLinkNote')).toHaveCount(0);
         // the landmark names what it holds: the card, not a month
         await expect(page.locator('#calendarDisplay')).toHaveAttribute('aria-label', /doesn’t apply to your contract/);
@@ -1191,7 +1140,7 @@ test.describe('links selector — paper, High Contrast and the edges', () => {
     test('back in the app, the keyboard stays on the day before the start it was on', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=7`);
         await page.locator('.calendar-day.selector-blank[data-blank-day="5"]').focus();
         await page.evaluate(() => {
             Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
@@ -1205,7 +1154,7 @@ test.describe('links selector — paper, High Contrast and the edges', () => {
     test('printing from the browser stamps the time it is printed, not the last redraw\'s', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2027-03-10T09:00:00Z'));
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=3');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=3`);
         await expect(page.locator('.pr-mast')).toBeAttached();
         await page.clock.setFixedTime(new Date('2027-03-10T09:40:00Z'));
         // Read in the same turn as the event, as the browser takes its snapshot: no frame for the masthead to catch up in.
@@ -1219,7 +1168,7 @@ test.describe('links selector — paper, High Contrast and the edges', () => {
     test('Start says it goes to the month, and opening a month from the Year puts the keyboard in its grid', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2027-03-10T09:00:00Z'));
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=3&view=year&month=2027-03');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=3&view=year&month=2027-03`);
         await expect(page.locator('#selectorStartBtn')).toHaveAttribute('aria-label', /go to the month the new link starts$/);
         await page.locator('.yr-open[data-month="5"]').click();
         await expect(page.locator('.month-year')).toHaveText('June 2027');
@@ -1229,7 +1178,7 @@ test.describe('links selector — paper, High Contrast and the edges', () => {
     test('a view the address asked for but cannot have is said; a change of view keeps the note, a new choice clears it', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=4&view=weeks');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=4&view=weeks`);
         const note = page.locator('#selectorLinkNote');
         await expect(note).toHaveText('The address you opened asks for a view that isn’t here for you, so this shows the month.');
         await page.locator('#selectorViewYear').click();
@@ -1239,19 +1188,17 @@ test.describe('links selector — paper, High Contrast and the edges', () => {
         await expect(note).toBeHidden();
     });
 
-    test('With mine\'s heading names whose weeks they are: the proposal\'s, not yours', async ({ page }) => {
+    test('With mine\'s heading names whose weeks they are: the new link\'s, not yours', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=2&view=mine&month=2027-02');
-        await expect(page.locator('.week-info-text')).toHaveText(/^Balanced V6 weeks \d/);
-        await page.locator('#selectorViewCompare').click();
-        await expect(page.locator('.week-info-text'), 'Compare\'s columns all run on them').toHaveText(/^Weeks \d/);
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=2&view=mine&month=2027-02`);
+        await expect(page.locator('.week-info-text')).toHaveText(new RegExp(`^${NAME} weeks \\d`));
     });
 
     test('a page left open past midnight moves today with the date', async ({ page }) => {
         await page.clock.install({ time: new Date('2027-03-10T23:59:00') });
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=3&month=2027-03');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=3&month=2027-03`);
         await expect(page.locator('.calendar-day.today')).toHaveAttribute('data-detail-day', /^Wednesday 10 March/);
         await page.clock.runFor(2 * 60 * 1000);
         await expect(page.locator('.calendar-day.today')).toHaveAttribute('data-detail-day', /^Thursday 11 March/);
@@ -1261,7 +1208,7 @@ test.describe('links selector — paper, High Contrast and the edges', () => {
         await page.setViewportSize({ width: 375, height: 720 });
         await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
         await seedSession(page, ADMIN);
-        await page.goto('/links-selector.html?proposal=MB-26-V6&line=3');
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=3`);
         const bar = page.locator('#selectorBar');
         await expect(bar).toBeVisible();
         const box = /** @type {{ y: number, height: number }} */ (await bar.boundingBox());

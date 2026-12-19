@@ -1,8 +1,8 @@
 // @ts-check
 // FIP Travel Guide — country finder, open-on-jump and print preparation.
 //
-// Three jobs, all progressive enhancement (CSP blocks inline scripts, so this is a `defer`-loaded external
-// file; with JS off every country is visible):
+// Three jobs, all progressive enhancement (CSP blocks inline scripts, so this is an external module, deferred
+// like every module and run after guide-chips.js in document order; with JS off every country is visible):
 //   1. Country finder: a search box live-filters the country cards AND the country jump list by country name
 //      or operator/train text.
 //   2. Open-on-jump: a bare anchor-scroll to a native <details> leaves it COLLAPSED, so we open the target on
@@ -13,6 +13,11 @@
 //
 // THE CHIP BAR IS NOT THIS FILE'S: it is guide-chips.js's, as on every other guide, loaded before this one.
 // Nothing here needs its internals — a chip jumps to a section heading, never to a country.
+//
+// THE FINDER FOLDS AS THE DRAWER'S SEARCH DOES, with its `foldWords` (guide-search.js), so "obb", "mav" and
+// "krakow" typed on a UK keyboard find their operator or city, and "cie" does not match the middle of "Société".
+
+import { foldWords } from './guide-search.js';
 
 /** decodeURIComponent that never throws — a malformed hash (e.g. a lone "%") would otherwise raise an
  *  uncaught URIError on load / hashchange. Falls back to the raw string (which matches no id → no-op). */
@@ -42,22 +47,6 @@ var countryCards = Array.prototype.slice.call(document.querySelectorAll('[id^="c
 // The country jump list's chips (in card order, not A–Z), kept in lockstep with their target card's visibility.
 var jumpChips = Array.prototype.slice.call(document.querySelectorAll('.country-jump a[href^="#country-"]'));
 
-/**
- * The WORDS of a text, accents folded — the way the drawer's cross-guide search reads it (guide-search.js
- * `tokeniseText`), so "obb", "mav" and "krakow" typed on a UK keyboard find their operator or city, and "cie"
- * does not match the middle of "Société".
- * A stroke or a ligature is part of its letter, so NFKD cannot take it off ("Łódź", "København"). The same
- * table as guide-search.js's WHOLE_LETTERS, kept inside this function so guide-search.test.mjs can run it
- * beside the drawer's.
- * @param {string} s @returns {string[]}
- */
-function foldWords(s) {
-    /** @type {Record<string, string>} */
-    var whole = { 'ł': 'l', 'đ': 'd', 'ø': 'o', 'æ': 'ae', 'œ': 'oe', 'ß': 'ss' };
-    return (s || '').toLowerCase().replace(/[łđøæœß]/g, function (c) { return whole[c]; })
-        .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
-        .split(/[^a-z0-9]+/).filter(Boolean);
-}
 // Each card's words, read once: the cards are static, and the filter runs on every keystroke.
 // WITHOUT ITS "✓ Checked" LINE (guides audit, 16 Dec 2026). Every card ends "✓ Checked <Mon> <Year> against Rail
 // Staff Travel", so "rail", "staff", "travel", "checked" and the month each matched every card, and a reader who

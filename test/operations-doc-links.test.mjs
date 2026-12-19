@@ -390,6 +390,19 @@ describe('runFailure — "nothing was changed" only where the endpoint said so',
             'Couldn’t check the links — check your connection and try again.');
     });
 
+    // A check the server ANSWERED blames the server, not the connection (an audit, 18 Dec 2026).
+    test('a check the server answered with a 5xx names the server, never the connection', async () => {
+        // Through requestLinkRotation, so the error is the one the card really catches.
+        const fetchFn = /** @type {any} */ (async () => ({ ok: false, status: 500, text: async () => '{"error":"Could not list the files"}' }));
+        const err = await requestLinkRotation({ rotate: false, getToken: async () => 't', fetchFn }).then(() => null, (/** @type {any} */ e) => e);
+        assert.equal(checkFailure(err), 'Couldn’t check the links: Could not list the files. Try again in a few minutes.');
+        assert.equal(checkFailure(answered(503, '{"error":"Couldn’t read the documents, so nothing was changed","changed":false}')),
+            'Couldn’t check the links: the server couldn’t read the documents. Try again in a minute.');
+        for (const body of ['', '<html><body>Bad gateway</body></html>']) {
+            assert.equal(checkFailure(answered(502, body)), 'Couldn’t check the links: the server answered 502. Try again in a few minutes.', body);
+        }
+    });
+
     test('a platform page is not read out as a reason — its status is', () => {
         const page = answered(404, '<html><head><title>404 Page not found</title></head><body>Not Found</body></html>');
         assert.equal(checkFailure(page), 'Couldn’t check the links: the server answered 404');

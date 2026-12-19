@@ -15,6 +15,7 @@
  */
 import { test, expect, appTab } from './fixtures.js';
 import { seedCalendarMember, seedSession } from './helpers.js';
+import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 
 const PHONE = { width: 375, height: 812 };
 const DESK = { width: 1280, height: 800 };
@@ -27,7 +28,7 @@ const OPEN = 'matrix(1, 0, 0, 1, 0, 0)';
  */
 /** @type {Picker[]} */
 const PICKERS = [
-    // The Calendar is Satin only since 2.11 (`satin`), so its own pickers are held to its day sheet in Satin.
+    // Every page is Satin only (SATIN_ONLY_PLAN.md), so every picker is held to the Calendar's day sheet in Satin.
     {
         name: 'the month picker',
         panel: '#monthJumpCard', overlay: '#monthJumpOverlay', grab: '#monthJumpGrab', close: '#monthJumpCancel', opener: '.month-year',
@@ -36,9 +37,8 @@ const PICKERS = [
             await page.goto('/');
             await expect(page.locator('.calendar-day').first()).toBeVisible();
         },
-        satin: true,
     },
-    // A dropdown list is the shared layer's, Satin only since its move (2.10, `satin`): the Calendar's, as staff see it.
+    // A dropdown list is the shared layer's: the Calendar's, as staff see it.
     {
         name: 'a dropdown list',
         panel: '.picker-sheet', overlay: '.picker-sheet-overlay', grab: '.picker-sheet .lb-sheet-grab', close: '.picker-sheet .lb-close',
@@ -48,10 +48,8 @@ const PICKERS = [
             await page.goto('/');
             await expect(page.locator('#teamMemberSelectTrigger')).toBeVisible();
         },
-        satin: true,
     },
-    // Admin's week picker. Admin is Satin only since 2.9 (`satin`), so it is held to the Calendar's day sheet in Satin, as the
-    // Links Selector's sheets below are.
+    // Admin's week picker.
     {
         name: 'the date picker',
         panel: '.dp-content', overlay: '#datePickerLightbox', grab: '#datePickerLightbox .lb-sheet-grab', close: '.dp-close', opener: '#weekNavLabel',
@@ -60,20 +58,19 @@ const PICKERS = [
             await page.goto('/admin.html');
             await page.waitForSelector('.day-row', { timeout: 10000 });
         },
-        satin: true,
     },
     // The Links Selector draws the Calendar's month picker and day panel from its own copy of the markup, and both
-    // are the Calendar's sheets there too. It is Satin only since v29.19 (`satin`), so it is held to the Calendar in Satin. Its month opens on January 2027, the link's first month.
+    // are the Calendar's sheets there too. Its month opens on January 2027, the link's first month.
     {
         name: 'the Links Selector\'s month picker',
         panel: '#monthJumpCard', overlay: '#monthJumpOverlay', grab: '#monthJumpGrab', close: '#monthJumpCancel', opener: '.month-year',
-        go: openLinksSelector, satin: true,
+        go: openLinksSelector,
     },
     {
         name: 'the Links Selector\'s day panel',
         panel: '#dayDetailContent', overlay: '#dayDetailLightbox', grab: '#dayDetailGrab', close: '#dayDetailClose',
         opener: '.calendar-day[role="button"][data-detail-day^="Sunday 17"]',
-        go: openLinksSelector, satin: true,
+        go: openLinksSelector,
     },
 ];
 
@@ -90,9 +87,9 @@ async function deskVeil(page) {
 
 /** The Links Selector, signed in, past its first visit's ? panel. @param {import('@playwright/test').Page} page */
 async function openLinksSelector(page) {
-    await page.addInitScript(() => localStorage.setItem('myb_links_selector_welcome_seen', '1'));
+    await page.addInitScript((k) => localStorage.setItem(k, '1'), SELECTOR_WELCOME_SEEN);
     await seedSession(page, 'G. Miller');
-    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await page.goto('/links-selector.html?proposal=MB-26-V6&line=7');
     await expect(page.locator('.month-year')).toHaveText('January 2027');
 }
 
@@ -171,8 +168,8 @@ for (const p of PICKERS) {
         });
 
         test('at 1280px it is the centred dialog it was, with no handle and the blurred backdrop', async ({ page, context }) => {
-            // A page that is Satin only wears the Calendar's backdrop in Satin, read off the Calendar's own day panel.
-            const veil = p.satin ? await deskVeil(await appTab(context)) : 'blur(6px)';
+            // Every page wears the Calendar's backdrop in Satin, read off the Calendar's own day panel.
+            const veil = await deskVeil(await appTab(context));
             await openAt(page, p, DESK);
             const g = await page.locator(p.panel).evaluate(el => {
                 const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
@@ -246,9 +243,8 @@ for (const p of PICKERS) {
         test('under reduced motion it appears and goes without sliding', async ({ page }) => {
             await page.emulateMedia({ reducedMotion: 'reduce' });
             await openAt(page, p, PHONE);
-            // Satin's reduced motion is 0.01ms, not 0 (a transition that never runs fires no transitionend); either is no slide.
-            if (p.satin) expect(await page.locator(p.panel).evaluate(el => parseFloat(getComputedStyle(el).transitionDuration))).toBeLessThan(0.001);
-            else await expect(page.locator(p.panel)).toHaveCSS('transition-duration', '0s');
+            // Satin's reduced motion is 0.01ms, not 0 (a transition that never runs fires no transitionend): no slide.
+            expect(await page.locator(p.panel).evaluate(el => parseFloat(getComputedStyle(el).transitionDuration))).toBeLessThan(0.001);
         });
     });
 }

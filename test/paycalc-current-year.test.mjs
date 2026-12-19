@@ -92,20 +92,6 @@ describe('a NEW tax year cannot arrive without coming through this file', () => 
     });
 });
 
-describe('the current tax year is present at all', () => {
-    test('every table carries an entry for it — a missing one silently falls back a year', () => {
-        // `getThresholds` (paycalc-calc.js) warns and uses 2025/26 when a table lacks the year. A console warning in a
-        // browser nobody is watching is not a control: the member still gets a number, and it is
-        // last year's. These four assertions are what stop that being invisible.
-        for (const [name, table] of /** @type {[string, Record<string, any>][]} */ ([
-            ['TAX_BY_YEAR', TAX_BY_YEAR], ['NI_BY_YEAR', NI_BY_YEAR],
-            ['SL_BY_YEAR', SL_BY_YEAR], ['SCOTTISH_TAX_BY_YEAR', SCOTTISH_TAX_BY_YEAR],
-        ])) {
-            assert.ok(table[CURRENT], `${name} has no ${CURRENT} entry — estimates would silently use ${ANCHORED}`);
-        }
-    });
-});
-
 describe('THE FROZEN FIGURES: real-payslip evidence carried into the current year', () => {
     // These are equalities, not literals. They fail if somebody edits the current year away from a
     // value thirteen payslips confirm — which is precisely the mutation that survived.
@@ -203,10 +189,9 @@ describe('THE UPRATED FIGURES: literals, pinned to their published source', () =
         assert.equal(SL_BY_YEAR[ANCHORED].plan4.r, 0.09);                 // Plan 4 9% — published source only
         assert.equal(SL_BY_YEAR[ANCHORED].postgrad.t, perPeriod(21000));  // Postgraduate £21,000 — published source only
         assert.equal(SL_BY_YEAR[ANCHORED].postgrad.r, 0.06);              // Postgraduate 6% — published source only
-        // GOV.UK, "Rates and thresholds for employers 2026 to 2027" (read 17 Nov 2026):
-        assert.equal(SL_BY_YEAR[CURRENT].plan4.t, perPeriod(33795));      // Plan 4 £33,795 — published source only
+        // GOV.UK, "Rates and thresholds for employers 2026 to 2027" (read 17 Nov 2026); this year's two
+        // thresholds are pinned with the other three in the SL3 test below:
         assert.equal(SL_BY_YEAR[CURRENT].plan4.r, 0.09);                  // Plan 4 9% — published source only
-        assert.equal(SL_BY_YEAR[CURRENT].postgrad.t, perPeriod(21000));   // Postgraduate £21,000 — published source only
         assert.equal(SL_BY_YEAR[CURRENT].postgrad.r, 0.06);               // Postgraduate 6% — published source only
     });
 

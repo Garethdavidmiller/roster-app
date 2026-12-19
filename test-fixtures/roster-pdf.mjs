@@ -48,7 +48,7 @@ export const DATES = ['2026-08-30', '2026-08-31', '2026-09-01', '2026-09-02', '2
  * Deliberate properties, each one a case the pipeline has to survive:
  *   · G. Miller's SUNDAY is physically EMPTY — the blank-cell contract, and the exact cell whose
  *     visual collapse used to shift a whole row onto the wrong days.
- *   · S. Silva works all seven, so a shifted claim would land in no empty cell and the phase-1
+ *   · S. Siexample works all seven, so a shifted claim would land in no empty cell and the phase-1
  *     witness alone could not refuse it. That is why phase 2 exists.
  *   · `Vacant` is a row with a name and no cells; the print-date line is page furniture. Both must
  *     survive extraction without becoming a member.
@@ -56,7 +56,7 @@ export const DATES = ['2026-08-30', '2026-08-31', '2026-09-01', '2026-09-02', '2
 export const ROSTER_FIXTURE = [
     ['Sunday', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
     ['G. Miller', '', 'RD', '06:20-14:20', '06:20-14:20', 'RD', '07:00-16:00', '07:00-15:00'],
-    ['S. Silva', '08:00-16:00', 'RD', 'RD', '08:00-16:00', '08:00-16:00', '08:00-16:00', '08:00-16:00'],
+    ['S. Siexample', '08:00-16:00', 'RD', 'RD', '08:00-16:00', '08:00-16:00', '08:00-16:00', '08:00-16:00'],
     ['Vacant', '', '', '', '', '', '', ''],
     ['Print Date: 27/08/2026', '', '09:52', 'Page 1 of 2', '', '', '', ''],
 ];

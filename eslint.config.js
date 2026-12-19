@@ -1,18 +1,17 @@
 import js from '@eslint/js';
 import globals from 'globals';
 import { CEILING, CAPS, SCOPE } from './scripts/complexity-caps.mjs';
+import { classicScripts } from './scripts/classic-scripts.mjs';
 
 // Files that never run in a page: Node (the Cloud Functions, the scripts, this config, the Node-side
 // test fixtures) and the service worker, whose globals are a worker's. They used to inherit the
 // browser's globals with everyone else, so `status`, `name`, `event` or `document` in one of them
-// linted clean and failed only in production, as a ReferenceError — and the worker is not
-// type-checked (whole-app check, 10 November 2026; the Functions are, since 25 November 2026).
-const NOT_A_PAGE = ['functions/**', 'scripts/**', 'test-fixtures/**/*.mjs', 'generate-sri.mjs',
-    'eslint.config.js', 'service-worker.js'];
+// linted clean and failed only in production, as a ReferenceError (whole-app check, 10 November 2026).
+const NOT_A_PAGE = ['functions/**', 'scripts/**', 'test-fixtures/**/*.mjs', 'eslint.config.js', 'service-worker.js'];
 
 // The page scripts loaded by a plain `<script src … defer>` — classic SCRIPTS, where an `import` or
-// `export` is a fatal SyntaxError. lint-scope.test.mjs reads the pages and fails on one not listed.
-const CLASSIC_SCRIPTS = ['fip-guide.js', 'guide-back.js', 'guide-chips.js', 'legacy-redirect.js', 'splash-watchdog.js', 'satin-early.js', 'mirror-gate.js'];
+// `export` is a fatal SyntaxError. Read from the pages (scripts/classic-scripts.mjs), so none can be left off.
+const CLASSIC_SCRIPTS = classicScripts();
 
 export default [
     // Global ignores — applies to all subsequent config entries.
@@ -61,6 +60,23 @@ export default [
     {
         files: CLASSIC_SCRIPTS,
         languageOptions: { sourceType: 'script' },
+    },
+    // ONE PRICING PIPELINE (Pay Calculator). A payslip is priced through `pricePayslip` (paycalc-calc.js), never
+    // by its steps: a copy re-inlined in a caller agrees with it on the day it is written and drifts on the next
+    // deduction rule, so the year so far and the result card stopped agreeing. And the coordinator prices nothing —
+    // the page is priced by paycalc-calculate.js's one pass. Held here at commit, in place of a source scan.
+    {
+        files: ['*.js'],
+        ignores: ['paycalc-calc.js', 'paycalc-app.js'],
+        rules: { 'no-restricted-imports': ['error', { paths: [{ name: './paycalc-calc.js',
+            importNames: ['computeTax', 'computeNI', 'computeSL', 'takeHomePay'],
+            message: 'Price a payslip through pricePayslip (paycalc-calc.js), never by its steps.' }] }] },
+    },
+    {
+        files: ['paycalc-app.js'],
+        rules: { 'no-restricted-imports': ['error', { paths: [{ name: './paycalc-calc.js',
+            importNames: ['pricePayslip', 'computeTax', 'computeNI', 'computeSL', 'takeHomePay'],
+            message: 'The coordinator prices nothing: the page is priced by paycalc-calculate.js\'s one pass.' }] }] },
     },
     // mammoth is not an ES module import: huddle.js injects the CDN <script> (SRI-pinned) when a
     // Word Huddle is first converted, and reads the global it defines.
@@ -124,7 +140,15 @@ export default [
         rules: { 'no-unused-vars': 'off' },
     },
     {
-        files: ['scripts/**/*.mjs', 'generate-sri.mjs', 'eslint.config.js'],
+        // …EXCEPT A DEAD IMPORT OR BINDING IN AN e2e SPEC (e2e audit, Dec 2026): four specs carried imports nothing
+        // read, and one a roster lookup it never used. Partial harness returns stay allowed — arguments, the rest
+        // of a destructured object, array holes — and `_` marks a binding kept on purpose.
+        files: ['e2e/**/*.js', 'e2e/**/*.mjs'],
+        rules: { 'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true,
+            destructuredArrayIgnorePattern: '.', varsIgnorePattern: '^_' }] },
+    },
+    {
+        files: ['scripts/**/*.mjs', 'eslint.config.js'],
         languageOptions: {
             ecmaVersion: 'latest',
             sourceType: 'module',

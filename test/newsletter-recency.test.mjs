@@ -25,7 +25,7 @@ globalThis.localStorage = /** @type {any} */ ({
 
 const {
     NEWSLETTER_RECENT_DAYS, NEWSLETTER_LATEST_KEY, isRecentIssue, newsletterInMenu,
-    recordLatestNewsletter, noteNewsletterUploaded, checkLatestNewsletter,
+    recordLatestNewsletter,
 } = await import('../newsletter-recency.js');
 
 /** Noon local time, so no test depends on the hour it runs at. */
@@ -115,58 +115,5 @@ test('a device whose storage refuses it still shows the button it has just been 
     assert.equal(newsletterInMenu(day('2026-11-14')), false);
 });
 
-test('an upload from this device counts at once, and an older one never stands in for a newer', () => {
-    recordLatestNewsletter('2026-07-31');
-    noteNewsletterUploaded('2026-11-10');
-    assert.equal(store.get(NEWSLETTER_LATEST_KEY), '2026-11-10', 'the new issue is the latest');
-    assert.equal(newsletterInMenu(day('2026-11-14')), true);
-    noteNewsletterUploaded('2026-06-30');
-    assert.equal(store.get(NEWSLETTER_LATEST_KEY), '2026-11-10', 'a back issue filed for the record replaced the latest');
-    noteNewsletterUploaded('not a date');
-    assert.equal(store.get(NEWSLETTER_LATEST_KEY), '2026-11-10', 'an unreadable date replaced the latest');
-    recordLatestNewsletter(null);
-    noteNewsletterUploaded('not a date');
-    assert.equal(store.get(NEWSLETTER_LATEST_KEY), '', 'an unreadable date replaced "none"');
-    noteNewsletterUploaded('2026-11-10');
-    assert.equal(store.get(NEWSLETTER_LATEST_KEY), '2026-11-10', 'after "none", the first upload is the latest');
-});
-
-test('the check waits for the session, then keeps the latest issue’s date', async () => {
-    recordLatestNewsletter('2026-07-31');
-    /** @type {(v?: any) => void} */ let open = () => {};
-    const ready = new Promise(r => { open = r; });
-    let reads = 0;
-    const done = checkLatestNewsletter({ ready, canRead: () => true, fetchLatest: async () => { reads++; return { date: '2026-11-10', storageUrl: 'x' }; } });
-    await new Promise(r => setTimeout(r, 0));
-    assert.equal(reads, 0, 'it read before the page had a session');
-    open();
-    await done;
-    assert.equal(reads, 1);
-    assert.equal(store.get(NEWSLETTER_LATEST_KEY), '2026-11-10');
-});
-
-test('the check asks NOTHING while the documents are shut (a locked Calendar)', async () => {
-    recordLatestNewsletter('2026-11-10');
-    let reads = 0;
-    await checkLatestNewsletter({ ready: Promise.resolve(), canRead: () => false, fetchLatest: async () => { reads++; return null; } });
-    assert.equal(reads, 0, 'a shut gate was read through');
-    assert.equal(store.get(NEWSLETTER_LATEST_KEY), '2026-11-10', 'and what the device knew is untouched');
-});
-
-test('the server saying none have been uploaded hides the button', async () => {
-    recordLatestNewsletter('2026-11-10');
-    await checkLatestNewsletter({ ready: Promise.resolve(), canRead: () => true, fetchLatest: async () => null });
-    assert.equal(store.get(NEWSLETTER_LATEST_KEY), '');
-    assert.equal(newsletterInMenu(day('2026-11-14')), false);
-});
-
-test('a read that fails or is refused changes nothing, and the check never rejects', async () => {
-    recordLatestNewsletter('2026-11-10');
-    for (const err of [new Error('offline'), Object.assign(new Error('denied'), { code: 'permission-denied' })]) {
-        await checkLatestNewsletter({ ready: Promise.resolve(), canRead: () => true, fetchLatest: () => Promise.reject(err) });
-        assert.equal(store.get(NEWSLETTER_LATEST_KEY), '2026-11-10', `${err.message}: the device's answer was overwritten`);
-    }
-    // A session that never arrives is a check that never finishes — not one that throws.
-    await checkLatestNewsletter({ ready: Promise.reject(new Error('no session')), canRead: () => true, fetchLatest: async () => null });
-    assert.equal(store.get(NEWSLETTER_LATEST_KEY), '2026-11-10');
-});
+// The upload rule and the server check went to doc-dates.js on 18 Dec 2026 (`noteUploaded`, `checkLatest` — one of
+// each for the three kinds, docs-notifs-15), and their tests with them, to doc-dates.test.mjs's one suite over the three.

@@ -19,6 +19,7 @@ import assert from 'node:assert/strict';
 import { resetQuestion, resetFailure, resetOutcome, LOST_PHONE, endpointSentence, isMarkup } from '../operations-reset.js';
 import { FETCH_TIMEOUT_CODE } from '../fetch-timeout.js';
 import { buildAccountCalls } from '../account-calls.js';
+import { createRowLedger, paintReset } from '../operations-account-row.js';
 
 const NAME = 'A. Member';
 const LANDED = Object.freeze({ success: true, revoked: true, stamped: true, notified: true });
@@ -92,6 +93,13 @@ test('a reset whose admin sign-in could not be renewed was never sent: Retry, an
         assert.equal(note?.title, 'The reset wasn’t sent', 'a bare Retry gave the admin no reason');
         assert.match(note?.message ?? '', new RegExp(`nothing was sent and ${NAME.replace('.', '\\.')}’s password has not changed`));
         assert.equal(err.cause, offline, 'the renewal\'s own error is kept, for the console');
+        // …and the button it tells the admin to press is the one the row draws for a Retry (a review, 18 Dec 2026: it
+        // said "press Retry" beside a button that reads "Try again").
+        const ledger = createRowLedger();
+        ledger.setSaid(NAME, { reset: 'retry' });
+        const btn = /** @type {any} */ ({ textContent: '', disabled: true, setAttribute() {} });
+        paintReset(btn, NAME, ledger);
+        assert.ok(note?.message.endsWith(`then press ${btn.textContent}.`), `names the row's button, "${btn.textContent}"`);
     } finally { globalThis.fetch = realFetch; }
 });
 

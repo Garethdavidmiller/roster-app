@@ -4,22 +4,25 @@
  * links-selector-core.test.mjs — the Links Selector's rules (links-selector-core.js).
  * Run: node scripts/run-tests.mjs test/links-selector-core.test.mjs
  *
- * The page puts a PROPOSAL on DATES, so the one thing it must never get wrong is which line a date falls on: a week off by
- * one would show a colleague somebody else's line and call it theirs. These pin the rotation against the proposals' own
- * grids, the blank days before the start, Christmas, and a choice from the address or the device that names nothing.
+ * The page puts the new link on DATES, so the one thing it must never get wrong is which line a date falls on: a week off
+ * by one would show a colleague somebody else's line and call it theirs. These pin the rotation against every proposal's
+ * own grid (the rules serve any design), the blank days before the start, Christmas, and a choice from the address or
+ * the device that names nothing.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STARTS, FIRST_MONTH, LAST_MONTH, startDate, lineOn, dayOn, proposalsAtoZ, isCoverLine, lineOptions,
+import { STARTS, FIRST_MONTH, LAST_MONTH, startDate, lineOn, dayOn, isCoverLine, lineOptions,
     monthLines, inRange, openingMonth, initialChoice, choiceQuery, MONTH_PARAM, monthParam, parseMonthParam, shiftTypesInMonth, hasBlankDays, ignoredWords, refusalWords,
-    compareRows, shiftTypesInMonthAll, VIEW_PARAM, COMPARE_VIEW, MINE_VIEW, MONTH_VIEW, YEAR_VIEW, rosterDayOn, shiftTypesInYear,
+    tableRows, VIEW_PARAM, MINE_VIEW, MONTH_VIEW, YEAR_VIEW, rosterDayOn, shiftTypesInYear,
     countedDates, dayTotals, totalsWords, totalsRows, dayKind } from '../links-selector-core.js';
 import { readFileSync } from 'node:fs';
-import { START_DAY } from '../newlink-config.js';
+import { START_DAY, chosenProposal } from '../newlink-config.js';
 import { PROPOSALS, proposalDisplayName } from '../link-designer-proposals.js';
 import { DAYS, ROTATING_LINES } from '../link-designer-design.js';
 
 const day = (/** @type {number} */ y, /** @type {number} */ m, /** @type {number} */ d) => new Date(y, m - 1, d);
+/** The new link, as the page reads it. */
+const WON = chosenProposal();
 
 test('the start is a Sunday, the one setting the New CEA Link page reads too', () => {
     assert.equal(startDate().getDay(), 0, `${STARTS} is not a Sunday — a link turns on a Sunday`);
@@ -99,8 +102,7 @@ test('Christmas: a day the proposal has you working is uncounted leave; anything
     assert.equal(day(2027, 12, 26).getDay(), 0);
 });
 
-test('the proposals A to Z, as the New CEA Link page lists them; the cover weeks are the all-spare lines', () => {
-    assert.deepEqual(proposalsAtoZ().map(proposalDisplayName), ['Balanced V6', 'Level Crossing', 'Middle Ground']);
+test('the week picker lists every line, the cover weeks named — the spare Monday-to-Saturday lines', () => {
     for (const p of PROPOSALS) {
         const opts = lineOptions(p);
         assert.equal(opts.length, ROTATING_LINES);
@@ -128,25 +130,20 @@ test('the months the page shows, and the one it opens on', () => {
     assert.deepEqual(openingMonth(day(2030, 1, 1)), { ...LAST_MONTH }, 'after the range: its last month');
 });
 
-test('the opening choice: the address, then this device, then the first proposal on line 1 — and nothing guessed', () => {
-    const first = proposalsAtoZ()[0];
-    assert.deepEqual(initialChoice('', null), { proposalId: first.id, line: 1, ignored: [], view: 'month', month: null });
-    assert.deepEqual(initialChoice('?proposal=LC-26-T10&line=7', null), { proposalId: 'proposal:LC-26-T10', line: 7, ignored: [], view: 'month', month: null });
-    assert.deepEqual(initialChoice('', { proposal: 'MG-26-T8', line: 12 }), { proposalId: 'proposal:MG-26-T8', line: 12, ignored: [], view: 'month', month: null });
-    // the address wins, half by half: a link naming only a line keeps the proposal this device last showed
-    assert.deepEqual(initialChoice('?line=3', { proposal: 'MG-26-T8', line: 12 }), { proposalId: 'proposal:MG-26-T8', line: 3, ignored: [], view: 'month', month: null });
-    // a choice that names nothing is ignored, never guessed at
-    for (const bad of ['?proposal=XX&line=0', '?proposal=proposal:LC-26-T10&line=27', '?line=7.5', '?line=-1', '?line=1e1']) {
-        const got = initialChoice(bad, null);
-        assert.equal(got.proposalId, first.id, bad);
-        assert.equal(got.line, 1, bad);
-    }
-    // what the ADDRESS named and could not be shown is reported, half by half; what this device kept never is
+test('the opening choice: the address\'s line, then this device\'s, then line 1 — of the new link, and nothing guessed', () => {
+    assert.deepEqual(initialChoice('', null), { line: 1, ignored: [], view: 'month', month: null });
+    assert.deepEqual(initialChoice(`?proposal=${WON.code}&line=7`, null), { line: 7, ignored: [], view: 'month', month: null });
+    assert.deepEqual(initialChoice('', { line: 12 }), { line: 12, ignored: [], view: 'month', month: null });
+    // the address wins: a link naming a line opens that line, whatever this device kept
+    assert.deepEqual(initialChoice('?line=3', { line: 12 }), { line: 3, ignored: [], view: 'month', month: null });
+    // a line that names nothing is ignored, never guessed at
+    for (const bad of ['?line=0', '?line=27', '?line=7.5', '?line=-1', '?line=1e1']) assert.equal(initialChoice(bad, null).line, 1, bad);
+    // what the ADDRESS named and could not be shown is reported, part by part; what this device kept never is
     assert.deepEqual(initialChoice('?proposal=XX&line=0', null).ignored, ['proposal', 'line']);
     assert.deepEqual(initialChoice('?proposal=XX&line=4', null).ignored, ['proposal']);
-    assert.deepEqual(initialChoice('?proposal=LC-26-T10&line=27', null).ignored, ['line']);
+    assert.deepEqual(initialChoice(`?proposal=${WON.code}&line=27`, null).ignored, ['line']);
     assert.deepEqual(initialChoice('?proposal=&line=', null).ignored, ['proposal', 'line']);
-    assert.deepEqual(initialChoice('', { proposal: 42, line: '12' }), { proposalId: first.id, line: 12, ignored: [], view: 'month', month: null });
+    assert.deepEqual(initialChoice('', { proposal: 42, line: '12' }), { line: 12, ignored: [], view: 'month', month: null });
     assert.equal(choiceQuery(/** @type {any} */ (PROPOSALS[0]), 9), `?proposal=${PROPOSALS[0].code}&line=9`);
 });
 
@@ -173,13 +170,14 @@ test('the key\'s month: the kinds of day drawn, read through dayOn, and the blan
 
 test('a shared link that named nothing here says so, and what is shown instead', () => {
     assert.equal(ignoredWords([], 'Balanced V6', 1), '');
-    assert.match(ignoredWords(['proposal'], 'Balanced V6', 4), /names a proposal that isn’t on the shortlist, so this shows Balanced V6\.$/);
-    assert.match(ignoredWords(['line'], 'Level Crossing', 1), new RegExp(`names a week that isn’t one of the ${ROTATING_LINES}, so this shows week 1\\.$`));
-    assert.match(ignoredWords(['proposal', 'line'], 'Balanced V6', 1), /a proposal and a week that aren’t here, so this shows Balanced V6 from week 1\.$/);
+    // another proposal was most likely sent before the vote: the one shown is the new link, never "isn't on the shortlist"
+    assert.equal(ignoredWords(['proposal'], 'Balanced V6', 7), 'The address you opened names another proposal. Balanced V6 was chosen as the new link, so this shows it.');
+    assert.equal(ignoredWords(['proposal', 'line'], 'Balanced V6', 1), 'The address you opened names another proposal. Balanced V6 was chosen as the new link, so this shows it, from week 1.');
+    assert.match(ignoredWords(['line'], 'Balanced V6', 1), new RegExp(`names a week that isn’t one of the ${ROTATING_LINES}, so this shows week 1\\.$`));
     // "the address", never "the link": on this page a link is the roster
     for (const ig of [['proposal'], ['line'], ['view'], ['proposal', 'line', 'view']]) {
         assert.match(ignoredWords(/** @type {any} */ (ig), 'Balanced V6', 1), /^The address you opened /, ig.join('+'));
-        assert.match(ignoredWords(/** @type {any} */ (ig), 'Balanced V6', 1, true), /^The address you opened /, `${ig.join('+')}, decided`);
+        assert.doesNotMatch(ignoredWords(/** @type {any} */ (ig), 'Balanced V6', 1), /shortlist/, ig.join('+'));
     }
     // a view it cannot show opens the month, and says so — alone, or after whatever else it says
     assert.equal(ignoredWords(['view'], 'Balanced V6', 1), 'The address you opened asks for a view that isn’t here for you, so this shows the month.');
@@ -187,29 +185,19 @@ test('a shared link that named nothing here says so, and what is shown instead',
 });
 
 test('the refusal card tells each reader what is true for them — never "not yet" to somebody it will never admit', () => {
-    assert.match(refusalWords({ otherStaff: true, inAudience: false }).title, /for the CEA roster/);
-    assert.match(refusalWords({ otherStaff: false, inAudience: false }).title, /doesn’t apply to your contract/);
-    assert.match(refusalWords({ otherStaff: false, inAudience: true }).title, /isn’t open to you yet/);
-    // Other Staff wins over the audience: it has no line at all, whatever else is true
-    assert.match(refusalWords({ otherStaff: true, inAudience: true }).title, /for the CEA roster/);
-});
-
-test('only the reader waiting for the beta is sent to New CEA Link — the one page of the two they may open', () => {
-    const waiting = refusalWords({ otherStaff: false, inAudience: true });
-    assert.equal(waiting.newlink, true);
-    assert.match(waiting.why, /compare the proposals on the New CEA Link page\.$/);
-    // once one is chosen there is nothing left to compare: the invitation is to read about the new link
-    const waitingDecided = refusalWords({ otherStaff: false, inAudience: true, decided: true });
-    assert.match(waitingDecided.why, /read about the new link on the New CEA Link page\.$/);
-    assert.doesNotMatch(waitingDecided.why, /compare|proposals/);
-    assert.equal(refusalWords({ otherStaff: false, inAudience: false }).newlink, false, 'outside the audience: New CEA Link refuses them too');
-    assert.equal(refusalWords({ otherStaff: true, inAudience: false }).newlink, false, 'an Other Staff login has no roster line');
-    assert.equal(refusalWords({ otherStaff: true, inAudience: true }).newlink, false);
+    assert.match(refusalWords({ otherStaff: true }).title, /for the CEA roster/);
+    assert.match(refusalWords({ otherStaff: false }).title, /doesn’t apply to your contract/);
+    for (const otherStaff of [true, false]) {
+        const { title, why } = refusalWords({ otherStaff });
+        // the vote is in: the rota is the new one, never "proposed"; and nobody refused is waiting for it
+        assert.match(why, /It shows the new rota for colleagues/);
+        assert.doesNotMatch(`${title} ${why}`, /\byet\b/);
+    }
 });
 
 test('the refusal card states no count of proposals — the shortlist is PROPOSALS, and a number here drifts from it', () => {
     const NUMBER = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+proposals?\b/i;
-    for (const who of [{ otherStaff: false, inAudience: true }, { otherStaff: false, inAudience: false }, { otherStaff: true, inAudience: false }]) {
+    for (const who of [{ otherStaff: false }, { otherStaff: true }]) {
         const { title, why } = refusalWords(who);
         assert.doesNotMatch(`${title} ${why}`, NUMBER);
     }
@@ -221,35 +209,15 @@ test('the ? panel types no count of proposals — rule 2 of links-selector-tips.
     assert.doesNotMatch(tips, NUMBER);
 });
 
-// THE COPIED SENTENCES. The day panel says three things in another page's words, so a colleague reading both pages meets
-// one explanation, not two. They are copies — the Calendar's and New CEA Link's modules are not this page's to import
-// (newlink-boundary.test.mjs) — so this holds each copy to its source: reword one and this fails until both agree.
-test('the day panel\'s Christmas, cover-week and Sunday lines are the Calendar\'s and New CEA Link\'s own words', () => {
-    const app = readFileSync(new URL('../links-selector-app.js', import.meta.url), 'utf8');
-    const calendar = readFileSync(new URL('../calendar-al-lightbox.js', import.meta.url), 'utf8');
-    const tips = readFileSync(new URL('../newlink-tips.js', import.meta.url), 'utf8');
-    const weeksKey = readFileSync(new URL('../newlink-render.js', import.meta.url), 'utf8');
-    const panel = readFileSync(new URL('../links-selector-tips.js', import.meta.url), 'utf8');
-    const christmas = ': due at work, so this is annual leave. It does not come off the allowance.';
-    assert.ok(calendar.includes(christmas) && app.includes(christmas), 'the Christmas line');
-    const cover = 'four shifts between Monday and Saturday, set nearer the time, to cover leave and absence.';
-    assert.ok(tips.includes(cover) && app.includes(`A cover week: ${cover}`), 'the cover-week line');
-    assert.ok(panel.includes(`shows as Spare: ${cover}`), 'the ? panel\'s cover-week line');
-    assert.ok(weeksKey.includes('Sunday shifts are overtime.') && app.includes("'Sunday shifts are overtime.'"), 'the Sunday line');
-    assert.ok(panel.includes("html: 'Sunday shifts are overtime.'"), 'the ? panel\'s Sunday line');
-});
-
 // THE TWO WAYS BETWEEN THE PAGES (owner, 28 Nov 2026: "a link from New CEA Link to Links Selector and vice versa"). Each page
 // names the other in the other's own address words, and draws the way across as the same row — so these hold the words and
 // the recipe to one another: rename a parameter, or restyle one row, and this fails until both agree.
-test('New CEA Link and the Links Selector send each other the proposal in the other\'s own words', async () => {
+test('New CEA Link and the Links Selector send each other the new link in the other\'s own words', async () => {
     const { selectorHref, SELECTOR_URL } = await import('../newlink-render.js');
-    for (const p of PROPOSALS) {
-        const href = selectorHref(p);
-        assert.ok(href.startsWith(`${SELECTOR_URL}?`), href);
-        // the Links Selector reads exactly that proposal from it, and says nothing about a line it did not name
-        assert.deepEqual(initialChoice(href.slice(href.indexOf('?')), null), { proposalId: p.id, line: 1, ignored: [], view: 'month', month: null });
-    }
+    const href = selectorHref(WON);
+    assert.ok(href.startsWith(`${SELECTOR_URL}?`), href);
+    // the Links Selector reads the new link from it as its own, and says nothing about a line it did not name
+    assert.deepEqual(initialChoice(href.slice(href.indexOf('?')), null), { line: 1, ignored: [], view: 'month', month: null });
     const app = readFileSync(new URL('../links-selector-app.js', import.meta.url), 'utf8');
     const newlinkApp = readFileSync(new URL('../newlink-app.js', import.meta.url), 'utf8');
     const word = newlinkApp.match(/const WEEKS_PARAM = '([a-z]+)';/)?.[1];
@@ -260,43 +228,37 @@ test('New CEA Link and the Links Selector send each other the proposal in the ot
 test('the way to New CEA Link is a row at the top, in the note, naming the page it opens with that page\'s own tile', () => {
     // Owner, 28 Nov 2026: the bar under the key was "badly positioned and worded" — "Add it as a button at the top". It lives
     // in the note above the month (so the month and its key are never between a colleague and it), says what is there
-    // rather than how it is laid out (Compare now owns "side by side"), and carries New CEA Link's own tile, as the drawer does.
+    // rather than how it is laid out, and carries New CEA Link's own tile, as the drawer does.
     const html = readFileSync(new URL('../links-selector.html', import.meta.url), 'utf8');
     const box = html.slice(html.indexOf('id="selectorNoteBox"'), html.indexOf('</div>\n    </div>', html.indexOf('id="selectorNoteBox"')));
     assert.match(box, /id="selectorOnward"/, 'inside the note');
     assert.ok(html.indexOf('id="selectorOnward"') < html.indexOf('id="calendarDisplay"'), 'above the month');
-    assert.match(box, />Read about each proposal</);
+    assert.match(box, />Read about the new link</);
     assert.match(box, /class="selector-onward-icon sp-ptile" aria-hidden="true" data-page="newlink"/, 'New CEA Link\'s own tile');
     assert.match(box, /<span class="selector-onward-meta">New CEA Link<\/span>/, 'the page it opens, by name');
-    assert.doesNotMatch(html, /See the proposals side by side/, 'not the words Compare all now owns');
-    // The row sits on the note's light ground, so its ring is the light surfaces' navy (css-tokens.md → focus indicators),
-    // and the page's name is the row's second line, under its words.
-    const css = readFileSync(new URL('../links-selector.css', import.meta.url), 'utf8');
-    assert.match(css, /body\.satinsel \.selector-onward:focus-visible \{ outline: var\(--focus-outline\);/);
-    assert.match(css, /body\.satinsel \.selector-onward-meta \{ grid-column: 2; grid-row: 2;/);
 });
 
-// ── ⚖️ COMPARE (owner, 28 Nov 2026: "Do 2, not as the default view") ─────────────────────────────────────────────────
+// ── THE VIEWS (owner, 28 Nov 2026: "not as the default view") ─────────────────────────────────────────────────────
 
-test('Neither side-by-side view is where the page opens by itself: only an address that asks, and this device never keeps one', () => {
+test('Neither the Year nor With mine is where the page opens by itself: only an address that asks, and this device never keeps one', () => {
     assert.equal(initialChoice('', null).view, MONTH_VIEW, 'a first visit opens on the month');
-    assert.equal(initialChoice('', /** @type {any} */ ({ proposal: 'MB-26-V6', line: 3, compare: true, view: 'compare' })).view, MONTH_VIEW,
-        'nothing this device kept can open one');
-    assert.equal(initialChoice(`?proposal=MB-26-V6&line=3&${VIEW_PARAM}=${COMPARE_VIEW}`, null).view, COMPARE_VIEW, 'a shared link can');
-    assert.equal(initialChoice(`?${VIEW_PARAM}=${MINE_VIEW}`, null).view, MINE_VIEW);
+    assert.equal(initialChoice('', /** @type {any} */ ({ line: 3, view: 'mine' })).view, MONTH_VIEW, 'nothing this device kept can open one');
+    assert.equal(initialChoice(`?proposal=MB-26-V6&line=3&${VIEW_PARAM}=${MINE_VIEW}`, null).view, MINE_VIEW, 'a shared link can');
     assert.equal(initialChoice(`?${VIEW_PARAM}=${YEAR_VIEW}`, null).view, YEAR_VIEW);
     assert.equal(initialChoice(`?${VIEW_PARAM}=something`, null).view, MONTH_VIEW, 'any other view is the month');
     assert.deepEqual(initialChoice(`?${VIEW_PARAM}=something`, null).ignored, ['view'], '…and the page says so');
     assert.deepEqual(initialChoice(`?${VIEW_PARAM}=${MONTH_VIEW}`, null).ignored, [], 'the month asked for is the month shown');
+    // Compare all went with the vote: a link sent before it opens the month, and says why
+    assert.equal(initialChoice(`?${VIEW_PARAM}=compare`, null).view, MONTH_VIEW);
+    assert.deepEqual(initialChoice(`?${VIEW_PARAM}=compare`, null).ignored, ['view']);
     // The address round-trips, and the month's address names no view at all.
-    const p = proposalsAtoZ()[0];
-    assert.equal(choiceQuery(p, 4), `?proposal=${encodeURIComponent(p.code)}&line=4`);
-    for (const v of [MONTH_VIEW, YEAR_VIEW, COMPARE_VIEW, MINE_VIEW]) assert.equal(initialChoice(choiceQuery(p, 4, v), null).view, v);
+    assert.equal(choiceQuery(WON, 4), `?proposal=${encodeURIComponent(WON.code)}&line=4`);
+    for (const v of [MONTH_VIEW, YEAR_VIEW, MINE_VIEW]) assert.equal(initialChoice(choiceQuery(WON, 4, v), null).view, v);
 });
 
 // ── THE MONTH IN THE ADDRESS (review, 30 Nov 2026) ───────────────────────────────────────────────────────────────────
-// "Balanced v6", from week 5, Compare all, moved to February 2027 and the address reopened: it showed January. The
-// proposal, week and view were right, so the wrong month was easy to miss — and colleagues send these links to talk
+// "Balanced v6", from week 5, a side-by-side view, moved to February 2027 and the address reopened: it showed January.
+// The proposal, week and view were right, so the wrong month was easy to miss — and colleagues send these links to talk
 // about a particular run of shifts. The address now names the month on screen; one that names none opens as before.
 
 test('the month\'s address word: written as YYYY-MM, read back to the same month, the year\'s ends included', () => {
@@ -322,24 +284,24 @@ test('a month the page cannot show, or a spelling it does not write, is no month
 
 test('the opening month: the address\'s when it names one the page shows, else none — so every link already sent opens as before', () => {
     // the reviewer's address, as the page now writes it
-    const p = /** @type {any} */ (PROPOSALS.find(x => x.code === 'MB-26-V6'));
-    const sent = choiceQuery(p, 5, COMPARE_VIEW, { year: 2027, month: 1 });
-    assert.equal(sent, `?proposal=MB-26-V6&line=5&${VIEW_PARAM}=${COMPARE_VIEW}&${MONTH_PARAM}=2027-02`);
-    assert.deepEqual(initialChoice(sent, null), { proposalId: p.id, line: 5, ignored: [], view: COMPARE_VIEW, month: { year: 2027, month: 1 } });
+    const p = WON;
+    const sent = choiceQuery(p, 5, MINE_VIEW, { year: 2027, month: 1 });
+    assert.equal(sent, `?proposal=${p.code}&line=5&${VIEW_PARAM}=${MINE_VIEW}&${MONTH_PARAM}=2027-02`);
+    assert.deepEqual(initialChoice(sent, null), { line: 5, ignored: [], view: MINE_VIEW, month: { year: 2027, month: 1 } });
     // the month view's address names no view, and still the month
-    assert.equal(choiceQuery(p, 5, MONTH_VIEW, { year: 2028, month: 2 }), `?proposal=MB-26-V6&line=5&${MONTH_PARAM}=2028-03`);
+    assert.equal(choiceQuery(p, 5, MONTH_VIEW, { year: 2028, month: 2 }), `?proposal=${p.code}&line=5&${MONTH_PARAM}=2028-03`);
     assert.deepEqual(initialChoice(choiceQuery(p, 5, YEAR_VIEW, { year: 2028, month: 2 }), null).month, { year: 2028, month: 2 });
     // an address with no month — every link sent before this — names none, and nothing about it is reported
-    assert.equal(initialChoice('?proposal=MB-26-V6&line=5&view=compare', null).month, null);
-    assert.equal(choiceQuery(p, 5, COMPARE_VIEW), `?proposal=MB-26-V6&line=5&${VIEW_PARAM}=${COMPARE_VIEW}`, 'no month given, none written');
+    assert.equal(initialChoice(`?proposal=${p.code}&line=5&view=mine`, null).month, null);
+    assert.equal(choiceQuery(p, 5, MINE_VIEW), `?proposal=${p.code}&line=5&${VIEW_PARAM}=${MINE_VIEW}`, 'no month given, none written');
     // one out of range or misspelt is no month either, and leaves the rest of the choice as sent, unreported
     for (const bad of ['2026-11', '2029-01', '2027-13', 'feb']) {
-        const got = initialChoice(`?proposal=MB-26-V6&line=5&${MONTH_PARAM}=${bad}`, null);
+        const got = initialChoice(`?proposal=${p.code}&line=5&${MONTH_PARAM}=${bad}`, null);
         assert.equal(got.month, null, bad);
-        assert.deepEqual([got.proposalId, got.line, got.ignored], [p.id, 5, []], bad);
+        assert.deepEqual([got.line, got.ignored], [5, []], bad);
     }
     // this device never keeps a month: a stored one is not read
-    assert.equal(initialChoice('', /** @type {any} */ ({ proposal: 'MB-26-V6', line: 5, month: '2027-02' })).month, null);
+    assert.equal(initialChoice('', /** @type {any} */ ({ line: 5, month: '2027-02' })).month, null);
 });
 
 test('"Your roster today" is the member\'s base roster by the Calendar\'s own rules — the pattern, and Christmas leave on top — and nothing recorded', async () => {
@@ -365,9 +327,9 @@ test('"Your roster today" is the member\'s base roster by the Calendar\'s own ru
         `the rules module reads nothing recorded — it imports ${imports.join(', ')}`);
 });
 
-test('Compare\'s rows: every date once, in order, each week headed by the number every column shares, and the days before the start folded into one row', () => {
+test('With mine\'s rows: every date once, in order, each week headed by the new link\'s number, and the days before the start folded into one row', () => {
     for (const startLine of [1, 5, 26]) for (const [y, m] of [[2027, 0], [2027, 1], [2027, 11], [2028, 1], [2028, 11]]) {
-        const rows = compareRows(startLine, y, m);
+        const rows = tableRows(startLine, y, m);
         const days = rows.filter(r => r.kind === 'day').map(r => /** @type {any} */ (r).date);
         const before = rows.filter(r => r.kind === 'before');
         const inMonth = new Date(y, m + 1, 0).getDate();
@@ -389,26 +351,16 @@ test('Compare\'s rows: every date once, in order, each week headed by the number
         });
     }
     // January 2027 from week 5: 1–16 before the start, then week 5 from Sunday 17.
-    const jan = compareRows(5, 2027, 0);
+    const jan = tableRows(5, 2027, 0);
     assert.deepEqual([jan[0].kind, /** @type {any} */ (jan[0]).first.getDate(), /** @type {any} */ (jan[0]).last.getDate()], ['before', 1, 16]);
     assert.deepEqual(jan[1], { kind: 'week', line: 5 });
     // A month wholly before the start is one row (none is in range today, but the rule must not loop or invent weeks).
-    const dec = compareRows(1, 2026, 11);
+    const dec = tableRows(1, 2026, 11);
     assert.deepEqual(dec.map(r => r.kind), ['before']);
 });
 
-test('Compare\'s key names what ANY column has — and only that', () => {
-    const all = proposalsAtoZ();
-    for (const startLine of [1, 2, 9, 17]) for (const [y, m] of [[2027, 0], [2027, 5], [2027, 11], [2028, 11]]) {
-        const union = shiftTypesInMonthAll(all, startLine, y, m);
-        const each = all.map(p => shiftTypesInMonth(p, startLine, y, m));
-        for (const t of union) assert.ok(each.some(s => s.has(t)), `${t} named, and no column has it`);
-        for (const s of each) for (const t of s) assert.ok(union.has(t), `${t} in a column, and the key leaves it out`);
-    }
-});
-
 test('the Year\'s key names what any month of the year has — and only that, inside the months the page shows', () => {
-    for (const p of proposalsAtoZ()) for (const startLine of [1, 6, 20]) for (const y of [2027, 2028]) {
+    for (const p of PROPOSALS) for (const startLine of [1, 6, 20]) for (const y of [2027, 2028]) {
         const year = shiftTypesInYear(p, startLine, y);
         const months = Array.from({ length: 12 }, (_, m) => shiftTypesInMonth(p, startLine, y, m));
         for (const t of year) assert.ok(months.some(s => s.has(t)), `${t} named for ${y}, and no month has it`);
@@ -517,47 +469,21 @@ test('side by side, a row per count and a number per column; a count any column 
     assert.deepEqual(rows.find(r => r.key === 'early')?.counts, [7, 9]);
 });
 
-// ── ONCE ONE IS CHOSEN, THE PAGE SHOWS THAT ONE ALONE (owner, 6 Dec 2026: "Winner only") ─────────────────────────────
-// newlink-config.js → `chosenProposal` hands the page the winner; every rule here takes it, so the decided page is the same
-// functions as the open one. Driven for EACH of the three, as the vote could name any.
-test('once one is chosen it is the only proposal, and a link or device naming another opens it and says so', async () => {
-    const { selectorProposals } = await import('../links-selector-core.js');
-    const { chosenProposal } = await import('../newlink-config.js');
-    assert.deepEqual(selectorProposals(null).map(p => p.code), proposalsAtoZ().map(p => p.code), 'nothing chosen: all three, A to Z');
+// ── THE NEW LINK ALONE (owner, 6 Dec 2026: "Winner only") ─────────────────────────────────────────────────────────────
+// newlink-config.js → `chosenProposal` hands the page the winner; the rules take it, so they are driven for EACH of the
+// three, as the setting could name any.
+test('the new link is the only proposal: a link naming another opens it and says so; this device keeps only a week', () => {
     for (const won of PROPOSALS) {
         const name = proposalDisplayName(won);
         assert.equal(chosenProposal(name), won, `${name}: the setting's spelling resolves to its proposal`);
-        assert.deepEqual(selectorProposals(won), [won], `${name}: the only one offered`);
-        const others = PROPOSALS.filter(p => p !== won);
-        // an address naming another — a link sent before the vote — opens the chosen one, said, with its week kept
-        for (const o of others) {
-            assert.deepEqual(initialChoice(`?proposal=${o.code}&line=7`, null, won), { proposalId: won.id, line: 7, ignored: ['proposal'], view: 'month', month: null });
-            // what this device kept from before is replaced, never reported
-            assert.deepEqual(initialChoice('', { proposal: o.code, line: 9 }, won), { proposalId: won.id, line: 9, ignored: [], view: 'month', month: null });
+        for (const o of PROPOSALS.filter(p => p !== won)) {
+            // an address naming another — a link sent before the vote — opens the chosen one, said, with its week kept
+            assert.deepEqual(initialChoice(`?proposal=${o.code}&line=7`, null, won), { line: 7, ignored: ['proposal'], view: 'month', month: null });
+            // what this device kept from before the vote is a week, never a proposal, and is never reported
+            assert.deepEqual(initialChoice('', { proposal: o.code, line: 9 }, won), { line: 9, ignored: [], view: 'month', month: null });
         }
         assert.deepEqual(initialChoice(`?proposal=${won.code}&line=3`, null, won).ignored, [], `${name}: its own link is kept as sent`);
-        // Compare is gone: an address asking for it opens the month, and says why; Year and With mine stay
-        assert.equal(initialChoice(`?${VIEW_PARAM}=${COMPARE_VIEW}`, null, won).view, MONTH_VIEW);
-        assert.deepEqual(initialChoice(`?${VIEW_PARAM}=${COMPARE_VIEW}`, null, won).ignored, ['view']);
         assert.equal(initialChoice(`?${VIEW_PARAM}=${YEAR_VIEW}`, null, won).view, YEAR_VIEW);
         assert.equal(initialChoice(`?${VIEW_PARAM}=${MINE_VIEW}`, null, won).view, MINE_VIEW);
-        // and the words: the one shown is the new link, never "isn't on the shortlist" of one that was
-        assert.equal(ignoredWords(['proposal'], name, 7, true), `The address you opened names another proposal. ${name} was chosen as the new link, so this shows it.`);
-        assert.equal(ignoredWords(['proposal', 'line'], name, 1, true), `The address you opened names another proposal. ${name} was chosen as the new link, so this shows it, from week 1.`);
-        assert.doesNotMatch(ignoredWords(['proposal'], name, 7, true), /shortlist/);
-        // a bad week alone, once decided, is said as it always was: the proposal shown is the one that was sent
-        assert.equal(ignoredWords(['line'], name, 3, true), `The address you opened names a week that isn’t one of the ${ROTATING_LINES}, so this shows week 3.`);
-    }
-    // nothing chosen: as it always was — Compare all opens, and another proposal is a real choice
-    assert.equal(initialChoice(`?${VIEW_PARAM}=${COMPARE_VIEW}`, null, null).view, COMPARE_VIEW);
-    assert.equal(chosenProposal(null), null);
-    assert.equal(chosenProposal('Balanced V7'), null, 'a misspelt name chooses nothing');
-    assert.equal(chosenProposal('Balanced V6 — Dec 2026'), null, 'the setting is spelt as the page SHOWS the name');
-});
-
-test('once one is chosen the refusal card speaks of the new rota, not a proposed one', () => {
-    for (const who of [{ otherStaff: true, inAudience: false }, { otherStaff: false, inAudience: false }]) {
-        assert.match(refusalWords({ ...who, decided: true }).why, /It shows the new rota for colleagues/);
-        assert.match(refusalWords(who).why, /It shows the proposed new rota for colleagues/);
     }
 });

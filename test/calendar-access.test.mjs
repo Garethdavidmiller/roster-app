@@ -149,6 +149,7 @@ mock.module('../session.js', {
             dispatchAuth(silentReauthSucceeds ? { type: 'NAMED', member: name }
                 : silentNoAnswer ? { type: 'TRANSIENT', error: silentNoAnswerCode }
                 : { type: 'NONE', error: 'auth/invalid-credential' });
+            silentAnswers++;
             return silentReauthSucceeds;
         },
     },
@@ -158,6 +159,9 @@ mock.module('../session.js', {
  *  the migrated one, which is the whole difference between "signed back in with nothing typed" and
  *  "shown a sign-in card". */
 let silentReauthSucceeds = false;
+/** How many silent attempts have ANSWERED, ever — so a test on mocked timers can wait for a try to settle before it
+ *  moves the clock on, rather than guessing how much real time that takes. */
+let silentAnswers = 0;
 /** The silent attempt never reached an answer — the signal dropped (owner, 12 Dec 2026). */
 let silentNoAnswer = false;
 /** …and the code it failed with. */
@@ -373,10 +377,19 @@ beforeEach(async () => {
     sessionValue = null;
     currentUser = null;
     loginBusy = false;
+    formLoadFails = false;
     // Then reset the module's access state and let it settle. `handleAccessLost` on a test that
-    // ended `named` routes through the (async) sign-in front door, and its mount would
-    // otherwise land in the NEXT test's `loginMounts` after that test had reset them.
+    // ended granted routes through the (async) sign-in front door, and its mount would
+    // otherwise land in the NEXT test after that test had reset `loginMounts` — and take the slot from
+    // whatever card that test had put up. WAITED FOR, not drained by a count of turns: under load a
+    // lazy import outlasted six turns, and the late card failed four different tests here (calendar
+    // audit, 18 Dec 2026; 5 runs in 10 with ten copies of this file at once). A page still granted wears
+    // `calendar-unlocked` (only `grant` adds it, only `handleAccessLost` takes it off), so that is
+    // exactly when a card is owed.
+    const owed = !!globalThis.document?.body?.classList?.contains?.('calendar-unlocked');
+    const mountsBefore = loginMounts.length;
     handleAccessLost();
+    if (owed) await waitFor(() => loginMounts.length > mountsBefore, 'the previous test\'s sign-in card');
     await drainTurns();
     ops = [];
     currentUser = null;
@@ -406,7 +419,7 @@ beforeEach(async () => {
 // ── MUST BE THE FIRST TEST IN THIS FILE ─────────────────────────────────────────────────────────
 //
 // `calendarAccessReady` and `calendarAuthReady` are module-level promises that resolve ONCE, for the
-// lifetime of the import. `beforeEach` can reset `_accessType`, but nothing can un-resolve a
+// lifetime of the import. `beforeEach` can reset `_grantedAs`, but nothing can un-resolve a
 // promise — so any test that grants access ahead of this one leaves both already settled and the
 // distinction unobservable. Hence the position, and hence the guard assertion below, which fails
 // loudly rather than passing vacuously if this ever stops being first.
@@ -470,7 +483,6 @@ describe('initCalendarAccess', () => {
         assert.equal(loginMounts[0].host, lastPanel(), 'the front door is not the inline sign-in card');
     });
 
-
     test('nothing at all → locked, and the workspace is NEVER started', async () => {
         let started = 0;
         const type = await initCalendarAccess({ onGranted: () => { started++; } });
@@ -480,9 +492,8 @@ describe('initCalendarAccess', () => {
 
     // ── THE FRONT DOOR IS SIGN-IN FIRST (v23.19, owner decision) ────────────────────────────────
     //
-    // Most people opening the app are staff with a password; the PIN is for the shared PC and for
-    // visiting or agency staff. So a browser holding NOTHING gets the member sign-in card, and the
-    // PIN is one tap behind it — not the other way round, as it was from v20.12 to v23.18.
+    // A browser holding NOTHING gets the member sign-in card. From v20.12 to v23.18 it got the staff
+    // PIN's card first; since the PIN's retirement (23 Nov 2026) the sign-in is the only way in.
 
     test('nothing at all → the SIGN-IN card, mounted inline, with no other way in', async () => {
         await initCalendarAccess({ onGranted: () => {} });
@@ -493,10 +504,6 @@ describe('initCalendarAccess', () => {
         // "Use the staff PIN instead" went with the PIN (owner, 23 Nov 2026).
         assert.equal(m.alternative ?? null, null, `the front door offers another way in: ${JSON.stringify(m.alternative)}`);
     });
-
-
-
-
 
     // A `#staff-pin` bookmark or address from before the retirement is HARMLESS: nothing reads it.
     test('`#staff-pin` in the address changes nothing — the front door, or a member\'s own grant', async () => {
@@ -513,7 +520,6 @@ describe('initCalendarAccess', () => {
             'the hash moved the address or reloaded the page');
     });
 
-
     test('the front door keeps whatever is up until the sign-in card is READY', async () => {
         // v23.19 mounted the empty slot first and fetched the module second — a blank navy page for
         // as long as the fetch took. The slot must not be emptied before the card can fill it.
@@ -527,9 +533,6 @@ describe('initCalendarAccess', () => {
         assert.equal(skeleton._removed, true);
         assert.ok(lastPanelHtml().includes('SIGN-IN CARD'));
     });
-
-
-
 
     test('an ANONYMOUS identity is locked out — the old bootstrap grants nothing', async () => {
         currentUser = { uid: 'anon', isAnonymous: true };
@@ -548,7 +551,6 @@ describe('initCalendarAccess', () => {
             assert.deepEqual(ops.filter(o => o.startsWith('reconcile:')), ['reconcile:{}'], JSON.stringify(held));
         }
     });
-
 
     test('a member with a SESSION but no identity gets their own sign-in card', async () => {
         // The lost-identity case, which is not always a race: on an iPhone the identity's IndexedDB
@@ -673,7 +675,6 @@ describe('initCalendarAccess', () => {
         });
     });
 
-
     test('the member card offers no way to the staff PIN — "Sign out and use the staff PIN" went with it', async () => {
         sessionValue = { name: 'A. Person' };
         await initCalendarAccess({ onGranted: () => {} });
@@ -682,7 +683,6 @@ describe('initCalendarAccess', () => {
         assert.ok(html.includes('calLockWho'), 'premise: the member card is up');
         assert.ok(!html.includes('calLockPinInstead') && !/staff PIN/i.test(html), 'the member card still leads to the staff PIN');
     });
-
 
     test('the silent re-establishment GRANTS when it works — and NO sign-in surface is ever shown', async () => {
         // `ensureNamedSession` with no password tries only the surname default, so for anyone who has
@@ -749,7 +749,7 @@ describe('initCalendarAccess', () => {
         const { nameToEmail } = await import('../auth-identity.js');
         assert.equal(await initCalendarAccess({ onGranted: () => {} }), 'none');
         sessionValue = { name: 'G. Miller' };
-        emitAuth({ uid: 'uid-silva', isAnonymous: false, email: nameToEmail('S. Silva') });
+        emitAuth({ uid: 'uid-siexample', isAnonymous: false, email: nameToEmail('S. Siexample') });
         await new Promise(r => setTimeout(r, 0));
         assert.equal(getAccessType(), 'none', 'a colleague\'s late account was granted under G. Miller\'s session');
         emitAuth({ uid: 'uid-miller', isAnonymous: false, email: nameToEmail('G. Miller') });
@@ -852,13 +852,6 @@ describe('initCalendarAccess', () => {
 
 describe('handleAccessLost', () => {
 
-
-
-
-
-
-
-
     test('losing access mid-session drops back to locked rather than looping on retry', async () => {
         // A Firestore `permission-denied` after the Calendar is open means the session expired, not
         // that the network is poor. Left as a sync-chip retry it is a loop the member cannot win.
@@ -868,7 +861,6 @@ describe('handleAccessLost', () => {
         handleAccessLost();
         assert.equal(getAccessType(), 'none');
     });
-
 
     test('a MEMBER losing access gets their own card (CALENDAR_DATA.md 11)', async () => {
         // Until v23.19 this path showed the PIN card to everyone; the way back in is the member's own.
@@ -911,7 +903,6 @@ describe('handleAccessLost', () => {
     });
 });
 
-
 describe('a visitor with nothing is locked — there is no open, anonymous Calendar', () => {
     // Until v24.34 a `CALENDAR_PIN_ACCESS` switch could turn this path into an ungated Calendar on
     // an anonymous session. The rules had long since stopped letting that session read anything, so
@@ -942,7 +933,7 @@ describe('a visitor with nothing is locked — there is no open, anonymous Calen
             assert.equal(settled, null, 'not yet — the bound has not elapsed');
             t.mock.timers.tick(6500);                    // the reconcile bound fires
             for (let i = 0; i < 8; i++) await Promise.resolve();
-            t.mock.timers.tick(6000);                    // firstAuthUser's own ceiling, if reached
+            t.mock.timers.tick(6000);                    // past what is left of the one budget (`currentUserAfterBoot`)
             await p;
             assert.equal(settled, 'none', 'the decision must resolve despite the hung reconcile');
         } finally {
@@ -1043,11 +1034,6 @@ describe('the cards themselves', () => {
             });
     });
 
-
-
-
-
-
     // THE FRONT DOOR ALWAYS LEAVES A WAY FORWARD (rule 3 of calendar-lock-cards.js). When the sign-in
     // form's module cannot load, it fell back to the PIN card, which needed nothing fetched. With the
     // PIN gone, it says what happened and offers a reload — never an empty slot, and never a PIN.
@@ -1142,7 +1128,6 @@ describe('the one access state: a grant writes it, a loss shuts it first', () =>
             'a held document would have opened over a card about to be taken away');
     });
 
-
     test('`getAccessType` reads `none` the moment the state shuts, before anybody calls this module', async () => {
         await grantMember();
         assert.equal(getAccessType(), 'named');
@@ -1157,7 +1142,6 @@ describe('the one access state: a grant writes it, a loss shuts it first', () =>
         handleAccessLost();
         assert.equal(hasCalendarAccess(), false, 'handleAccessLost left a gate open because it had no card to show');
     });
-
 
     test('a MEMBER\'s card is still owed, and their own, after a refused read has ALREADY shut the state', async () => {
         sessionValue = { name: 'G. Miller' };
@@ -1278,7 +1262,6 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         assert.deepEqual(seen, [], 'the page was rebuilt in place AND reloaded');
         assert.equal(getAccessType(), 'none');
     });
-
 
     // A SILENT ATTEMPT STILL OUT AT THE CARD'S BOUND HAS HAD NO ANSWER (owner, 12 Dec 2026, on a train): the card says
     // the connection is the problem and asks for no password, where it used to be the come-back card's "Sign in".
@@ -1630,19 +1613,27 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         // setTimeout is mocked.
         const { getAuthSnapshot } = await import('../auth-state.js');
         const answered = () => getAuthSnapshot().status === 'degraded';
-        for (const end = Date.now() + 2000; !answered() && Date.now() < end;) await new Promise(r => setImmediate(r));
+        for (const end = Date.now() + 60_000; !answered() && Date.now() < end;) await new Promise(r => setImmediate(r));
         assert.ok(answered(), 'premise: the boot\'s attempt answered "no connection" before its bound');
         t.mock.timers.tick(4000); await flush();
         assert.equal(await boot, 'none');
         assert.equal(lockCardId(), 'calendarNoConnection');
         const tries = () => ops.filter(o => o === 'ensureNamedSession:G. Miller').length;
         const before = tries();
-        // A second at a time, so a try that settles a little late is waited for rather than raced (it was flaky).
+        const answersBefore = silentAnswers - before;   // the boot's own attempt has answered (above)
+        // A second at a time, and the clock moves on only once every try that has started has ANSWERED (and its
+        // microtasks have run, which is where the card schedules its next): the card's next wait starts when a try
+        // settles, so a clock moved under a try still out counted that try's real time as the card's wait. It was made
+        // safe by a 25 ms allowance of real time, which load outlasted ("the second wait was 32s": calendar audit,
+        // 18 Dec 2026). Waited for on real time (setTimeout is the mocked one), up to a minute, so no load can fail it.
+        const idle = async () => {
+            const answered = () => silentAnswers - answersBefore >= tries();
+            for (const end = Date.now() + 60_000; !answered() && Date.now() < end;) await new Promise(r => setImmediate(r));
+            assert.ok(answered(), 'a quiet try never answered');
+            await flush();
+        };
         /** @param {() => boolean} done @param {number} seconds */
-        // Each simulated second also gets a little REAL time: a grant's first module load is disk I/O, which no count of
-        // setImmediates is sure to outlast (it was flaky on that alone). Only setTimeout is mocked, so Date is real.
-        const settle = async (done) => { const end = Date.now() + 25; await flush(); while (!done() && Date.now() < end) await new Promise(r => setImmediate(r)); };
-        const until = async (done, seconds) => { for (let i = 0; i < seconds && !done(); i++) { t.mock.timers.tick(1000); await settle(done); } };
+        const until = async (done, seconds) => { for (let i = 0; i < seconds && !done(); i++) { t.mock.timers.tick(1000); await flush(); await idle(); } };
         // The first wait began when the card mounted, part-way through the boot's own tick, so only its upper bound is
         // observable here; the gap between the card's own tries is measured exactly.
         await until(() => tries() > before, NO_CONNECTION_RETRY_MS[0] / 1000 + 1);
@@ -1650,10 +1641,9 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         assert.equal(document.getElementById('calNoConnTitle')?.textContent, 'No connection', 'a quiet try said "Still"');
         let waited = 0;
         const first = tries();
-        for (; waited < NO_CONNECTION_RETRY_MS[1] / 1000 + 5 && tries() === first; waited++) { t.mock.timers.tick(1000); await settle(() => tries() !== first); }
+        for (; waited < NO_CONNECTION_RETRY_MS[1] / 1000 + 5 && tries() === first; waited++) { t.mock.timers.tick(1000); await flush(); await idle(); }
         assert.equal(tries(), first + 1, 'the card stopped trying after one quiet try');
-        assert.ok(waited >= NO_CONNECTION_RETRY_MS[1] / 1000 - 1 && waited <= NO_CONNECTION_RETRY_MS[1] / 1000 + 1,
-            `the second wait was ${waited}s, not the longer ${NO_CONNECTION_RETRY_MS[1] / 1000}s`);
+        assert.equal(waited, NO_CONNECTION_RETRY_MS[1] / 1000, `the second wait was ${waited}s, not the longer ${NO_CONNECTION_RETRY_MS[1] / 1000}s`);
         silentNoAnswer = false; silentReauthSucceeds = true;  // the signal is back
         await until(() => getAccessType() === 'named', NO_CONNECTION_RETRY_MS[2] / 1000 + 5);
         assert.equal(getAccessType(), 'named', 'the next quiet try did not grant');

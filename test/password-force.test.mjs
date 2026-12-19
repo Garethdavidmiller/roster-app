@@ -11,8 +11,8 @@
  *   · `flagOn`     — the kill switch. If it leaked, turning the feature off wouldn't turn it off.
  *   · `occasion`   — a confirmed sign-in or an ordinary open, and nothing else. Without it a member is ambushed
  *                    mid-task on an ordinary page load (the v14.77 "Fix 4" defect).
- *   · `authStatus` — must be exactly 'named'. An anonymous (calendar) or soft-failed (paycalc)
- *                    identity cannot call updatePassword, so showing a HARD BLOCK to one traps the
+ *   · `authStatus` — must be exactly 'named'. An anonymous (no live producer, still answered) or soft-failed
+ *                    (paycalc) identity cannot call updatePassword, so showing a HARD BLOCK to one traps the
  *                    member with no way through. This is the lockout case.
  *   · `!migrated`  — nothing to compel once they've set their own password.
  *
@@ -299,7 +299,7 @@ describe('runPasswordSave', () => {
         assert.equal((await r.settled).status, 'ok');
     });
 
-    test('one deadline for both surfaces, and it is the sign-in\'s 8 seconds', () => {
+    test('one deadline for both surfaces: 8 seconds, the sign-in card\'s "taking longer" moment', () => {
         assert.equal(SAVE_TIMEOUT_MS, 8000);
         for (const f of ['password-force.js', 'settings-password-card.js']) {
             assert.doesNotMatch(readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8'), /SAVE_TIMEOUT_MS\s*=/, `${f} declares its own deadline again`);

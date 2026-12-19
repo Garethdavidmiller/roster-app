@@ -100,10 +100,13 @@ function _orAfter(p, ms) {
  *   before (calendar-access.js → `finishSignIn`), which carries it.
  *   Defaults to always-open. authReady — resolves once a Firebase session exists.
  *   Awaited before the document read (AUTH_AND_SESSIONS.md → "The two-phase load (E1)"). Defaults to already-resolved.
- *   accessDecided — settles once the Calendar has decided access, granted or locked. This viewer
- *   is wired BEFORE that decision, so a cold deep link finds the gate shut only because nothing is
- *   decided yet; until this settles a shut gate reads "Loading…", not "sign in", which told
- *   a signed-in member to sign in for the second their identity took to restore.
+ *   accessDecided — settles at the Calendar's first ANSWER on access: a grant, or a refusal. This viewer
+ *   is wired BEFORE that answer, so a cold deep link finds the gate shut only because nothing is
+ *   answered yet; until this settles a shut gate reads "Loading…", not "sign in", which told
+ *   a signed-in member to sign in for the second their identity took to restore. NO ANSWER never settles
+ *   it (CALENDAR_DATA.md 11: the no-connection card is the message, and the grant finishes the tap), so this
+ *   viewer puts no time limit of its own on it — the 8 s one it had told a member whose decision took its full
+ *   10.5 s to sign in (calendar audit 1-1, 18 Dec 2026).
  */
 export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise.resolve()), accessDecided = /** @type {Promise<any>} */ (Promise.resolve()), docAccess = { has: () => true, onChange: () => () => {} } } = {}) {
     const overlay  = /** @type {HTMLElement|null} */ (document.getElementById('docViewer'));
@@ -136,8 +139,8 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
      *  @type {string|null}
      */
     let _pendingKey = null;
-    /** Whether access has been decided — see `accessDecided`. Bounded, so a decision that never
-     *  settles cannot leave a tap on "Loading…" for good. */
+    /** Whether access has been ANSWERED — see `accessDecided`. Not bounded: while there is no answer a tap
+     *  waits on "Loading…" for the grant, never told to sign in. */
     let _decided = false;
     let _waitingSeq = -1;
     /** A tap the sign-in's reload carried, while it waits on the decision — see "A CARRIED TAP" below. @type {string|null} */
@@ -357,9 +360,9 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
     // So a carried tap is HELD, not shown, until the decision: granted, it opens; still locked, it is dropped without
     // a word, and the reader is not met by a "Sign in" message for a tap made on an earlier load (calendar audit B3).
     // A tap made on THIS load — a cold deep link — is answered as before.
-    // The decision settles: a tap still held on "Loading…" (same open, not closed or superseded)
+    // The answer comes: a tap still held on "Loading…" (same open, not closed or superseded)
     // now says what unlocks it. A grant got there first through `onChange` and cleared the key.
-    _orAfter(accessDecided, DOC_FETCH_TIMEOUT_MS).catch(() => {}).then(() => {
+    Promise.resolve(accessDecided).catch(() => {}).then(() => {
         _decided = true;
         if (_carried && _pendingKey === _carried && !docAccess.has()) _pendingKey = null;   // not a sign-in's reload
         _carried = null;

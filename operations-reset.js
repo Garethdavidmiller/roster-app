@@ -142,7 +142,7 @@ export function resetFailure(name, err) {
     if (err?.code === RESET_NOT_SENT) {
         return { retry: true, note: {
             title: 'The reset wasn’t sent',
-            message: `This device couldn’t renew your admin sign-in — usually because there is no signal — so nothing was sent and ${name}’s password has not changed.\n\nCheck the connection, then press Retry.`,
+            message: `This device couldn’t renew your admin sign-in — usually because there is no signal — so nothing was sent and ${name}’s password has not changed.\n\nCheck the connection, then press Try again.`,
         } };
     }
     if (isFetchTimeout(err?.cause)) {

@@ -20,11 +20,9 @@ paths:
 **This is the authoritative contract for the roster PDF import.** `CLAUDE.md` keeps the pipeline in
 four lines and points here.
 
-> **The `paths:` list is deliberately BELT AND BRACES, and the duplicates are not an oversight.**
-> Whether the matcher reads a path or a basename has never been exercised for a `functions/` file
-> here, and getting it wrong is SILENT: the contract simply never loads. Both spellings are listed so
-> one of them matches either way. **The real safety net is not the glob**: each of these modules
-> names this file in its own header.
+> **The `paths:` globs are not the safety net.** Whether the matcher reads a `functions/` file by its
+> path or its basename has never been exercised here, and a miss is SILENT: the contract simply never
+> loads. So each of these modules names this file in its own header.
 
 Request/response format and the review pipeline: **`docs/OPERATIONS_REFERENCE.md`**. What the
 geometry gate still cannot see: **`docs/KNOWN_LIMITATIONS.md`**.

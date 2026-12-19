@@ -189,29 +189,37 @@ jobs:
           git archive --format=tar HEAD | tar -x -C _site
 
       # The mirror is where most staff are, so a file missing from it is a broken app for most staff.
-      # Every path the service worker precaches must be in the artifact — the same five lists, and
-      # the same reading of them, as sw-asset-check.test.mjs's ghost-entry check. workflow-hygiene.test.mjs
-      # runs this script against the tree, so a reading the deploy would fail on fails CI first.
+      # Every path the service worker lists must be in the artifact. The lists are read as TEXT, not by
+      # running the worker: this job can mint a deploy credential, so it runs none of the repository's
+      # code. A list that SPREADS another (`...APP_FILES`, the generated app files) holds no quoted
+      # names of its own, so every list a spread names must be read too, or the step refuses.
+      # workflow-hygiene.test.mjs runs this script against the tree, and against a tree missing a module.
       - name: Every precached file is in the site
         run: |
           set -euo pipefail
           node - <<'EOF'
           const { readFileSync, existsSync } = require('node:fs');
           const sw = readFileSync('_site/service-worker.js', 'utf8');
-          const missing = [];
+          const LISTS = ['APP_FILES', 'MANAGED_FILES', 'CORE_ASSETS', 'SUPPLEMENTARY_ASSETS', 'FONT_ASSETS', 'ICON_ASSETS', 'IMAGE_ASSETS'];
+          const missing = [], empty = [];
           let seen = 0;
-          for (const name of ['MANAGED_FILES', 'CORE_ASSETS', 'SUPPLEMENTARY_ASSETS', 'FONT_ASSETS', 'ICON_ASSETS', 'IMAGE_ASSETS']) {
-            // Comments are not entries: stripped as sw-asset-check.test.mjs strips them (the [^:] keeps a
-            // URL's //). An apostrophe in a comment once paired with the next quote and failed the deploy.
+          for (const name of LISTS) {
+            const before = seen;
+            // Comments are not entries (the [^:] keeps a URL's //). An apostrophe in a comment once
+            // paired with the next quote and failed the deploy.
             const raw = (sw.match(new RegExp(`const ${name}\\s*=\\s*\\[([\\s\\S]*?)\\];`)) || [])[1] || '';
             const body = raw.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:])\/\/[^\n]*/g, '$1 ');
+            for (const s of body.matchAll(/\.\.\.([A-Za-z_$][\w$]*)/g)) {
+              if (!LISTS.includes(s[1])) { console.error(`::error::${name} spreads ${s[1]}, which this check does not read.`); process.exit(1); }
+            }
             for (const m of body.matchAll(/['"]([^'"]+)['"]/g)) {
               if (m[1].startsWith('http')) continue;
               seen++;
               if (!existsSync('_site/' + m[1].replace(/^\.\//, ''))) missing.push(`${name}: ${m[1]}`);
             }
+            if (seen === before && !/\.\.\./.test(body)) empty.push(name);
           }
-          if (seen < 20) { console.error(`::error::Read only ${seen} precached paths — the lists have stopped parsing.`); process.exit(1); }
+          if (empty.length) { console.error(`::error::Read no paths from ${empty.join(', ')} — the lists have stopped parsing.`); process.exit(1); }
           if (missing.length) { console.error('::error::Precached files missing from the site:\n  ' + missing.join('\n  ')); process.exit(1); }
           console.log(`All ${seen} precached paths are in the site.`);
           EOF

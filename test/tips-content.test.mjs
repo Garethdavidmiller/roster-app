@@ -355,11 +355,11 @@ describe('the pay reminder is promised only to the grades it is sent to, everywh
         /** @type {string[]} */ const lines = [STILL_ASKING_LINE, ENABLE_FAILED_LINE, MIRROR_OFF_LINE];
         let pointsAtList = 0;
         for (const state of /** @type {const} */ (['on', 'off-default', 'off-lapsed', 'denied', 'unsupported']))
-            for (const offByChoice of [false, true]) for (const onMirror of [false, true]) for (const installed of [false, true])
+            for (const offByChoice of [false, true]) for (const installed of [false, true])
                 for (const [ios, android] of [[true, false], [false, true], [false, false]]) {
                     const w = /** @type {any} */ (notifCardWords({ supported: state !== 'unsupported', state, offByChoice, ios, android,
-                        installed, onMirror, appLabel: 'Home Label' }));
-                    const said = [w.status, w.steps?.text, w.steps?.lead, w.steps?.route, w.steps?.tail, w.link?.text, w.link?.tail]
+                        installed, appLabel: 'Home Label' }));
+                    const said = [w.status, w.steps?.text, w.steps?.lead, w.steps?.route, w.steps?.tail]
                         .filter(Boolean).join(' ');
                     lines.push(said);
                     if (/listed above/.test(said)) pointsAtList++;
@@ -579,11 +579,29 @@ describe('link-designer-tips.js — the ? panels describe the page as drawn', ()
         const card = src('link-designer-analysis.js');
         const tip = words(CARD_TIPS, 'link-designer-checks');
         for (const [drawn, said] of [['<strong>Hours a week</strong>', 'Hours a week'], ['Company limits <span', 'Company limits'],
-            ['Fatigue factors <span', 'Fatigue factors'], ['For comparison — today\'s link', 'For comparison — today\'s link']]) {
+            ['Fatigue factors <span', 'Fatigue factors'], ['For comparison — today\'s link', 'For comparison — today’s link']]) {
             assert.ok(card.includes(drawn), `link-designer-analysis.js no longer draws "${said}" — re-read the checks tip`);
             assert.ok(tip.includes(said), `the checks tip does not explain "${said}"`);
         }
         assert.match(tip, /not pass\/fail limits/, 'the ORR factors are explained as factors present, never pass or fail');
+    });
+
+    // A BUTTON QUOTED BY NAME IS A BUTTON ON THE PAGE (LD2-12, whole-app check, Dec 2026): the tips and the staffing
+    // table's provenance note send the reader to buttons by their labels, typed by hand. Relabel one and the words
+    // pointed at nothing, and only a test checking the note against its own literal noticed.
+    test('every button label the tips and the provenance note quote is a button in link-designer.html', async () => {
+        const { CARD_TIPS } = await import('../link-designer-tips.js');
+        const { targetProvenanceNote } = await import('../link-designer-target-hours.js');
+        const buttons = [...src('link-designer.html').matchAll(/<button\b[^>]*>([^<]+)<\/button>/g)].map(m => m[1].trim());
+        const isButton = (/** @type {string} */ label) => buttons.some(b => b === label || b.endsWith(` ${label}`));
+        const tipHtml = Object.values(CARD_TIPS).flatMap((/** @type {any} */ t) => t.sections)
+            .flatMap((/** @type {any} */ sec) => sec.items.map((/** @type {any} */ i) => i.html)).join(' ');
+        // A tip names a button by its face, glyph and all: ↺ for a reset, + for an add.
+        const fromTips = [...tipHtml.matchAll(/<strong>([↺+] [^<]+)<\/strong>/g)].map(m => m[1]);
+        const note = /** @type {string} */ (targetProvenanceNote({ fromMemory: true, differsFromDefault: true, setName: 'X' }));
+        const fromNote = [...note.matchAll(/“([^”]+)”/g)].map(m => m[1]).filter(q => q !== 'X');
+        assert.ok(fromTips.length >= 3 && fromNote.length >= 2, `premise: the quoted labels were found (${fromTips} | ${fromNote})`);
+        for (const label of [...fromTips, ...fromNote]) assert.ok(isButton(label), `“${label}” is quoted, and no button says it`);
     });
 
     // A CELL COUNTS EVERYONE ON AT ANY POINT IN ITS HOUR (links-analysis-1, routed to link-designer-tips.js): the
@@ -668,8 +686,7 @@ for (const { js, html, noCardHeading } of PAGES) {
         // Visible copy uses ’ and “ ”, and a straight quote had drifted into four of these modules (36
         // apostrophes and 4 double quotes) because nothing looked. Read as the lightbox shows it, tags
         // stripped, so an attribute's own quotes (an href) are not counted.
-        // link-designer-tips.js is left out of both checks below only because another session owns the Link Designer.
-        if (js !== 'link-designer-tips.js') test(`no tip in ${js} shows a straight apostrophe or double quote`, () => {
+        test(`no tip in ${js} shows a straight apostrophe or double quote`, () => {
             const straight = [];
             for (const [key, v] of Object.entries(tips)) {
                 const texts = [v.title, ...v.sections.flatMap((/** @type {any} */ s) => [s.heading ?? '', ...s.items.map((/** @type {any} */ i) => i.html)])];
@@ -684,7 +701,7 @@ for (const { js, html, noCardHeading } of PAGES) {
         // the title; the card's header carries the emoji. And the title is the card's heading, so the
         // panel a reader opens is named as the card they opened it from ("Weekly Roster upload" was not).
         // Team Week View has no card, so no h2 to match: its title is the view's own name, checked with no emoji below.
-        if (js !== 'link-designer-tips.js' && !noCardHeading) test(`every panel title in ${js} is its card's heading, with no emoji`, () => {
+        if (!noCardHeading) test(`every panel title in ${js} is its card's heading, with no emoji`, () => {
             const page = readFileSync(html, 'utf8');
             const wrong = [];
             for (const m of page.matchAll(/class="[^"]*btn-card-tips[^"]*"[^>]*data-card="([^"]+)"/g)) {

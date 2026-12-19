@@ -9,7 +9,7 @@ name: Are Firestore backups actually being taken?
 #
 # NOTHING ANYWHERE RECORDED THAT ANY OF THEM WERE. Every later reference in that runbook is
 # conditional — "if PITR is on", "with PITR on" — and this repo DOES mark completions when they
-# happen (CLAUDE.md: "A2 complete: the old SA JSON key ... have both been deleted"). So the restore
+# happen (the retired deploy key is recorded in RECOVERY_RUNBOOK.md → "The deploy identity"). So the restore
 # playbooks are written against snapshots that may not be being taken, and until now the only way
 # to find out was for a person to run one command and remember the answer.
 #

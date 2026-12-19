@@ -59,9 +59,10 @@ export { isIOS, isStandalone as isStandalonePWA };
 
 /**
  * True on the GitHub Pages mirror (`garethdavidmiller.github.io/roster-app/`) rather than the main address.
- * Matched on the host alone: nothing else the app is served from ends in `github.io`. Many staff still open
- * the app there (CLAUDE.md → Project identity); what it changes is only where an INSTALL comes from — never
- * the mirror, which would pin a member to the address the app is moving off. One copy, as `isStandalonePWA`.
+ * Matched on the host alone: nothing else the app is served from ends in `github.io`. The mirror closed at the
+ * end of 17 Dec 2026 (mirror-move-words.js); it still serves `paycalc.html?keep=pay`, so this still decides —
+ * never an install or a subscription there, which would pin a member to the address the app has moved off. One
+ * copy, as `isStandalonePWA`.
  * @returns {boolean}
  */
 export function onPagesMirror() {
@@ -301,7 +302,7 @@ function _announce(state) {
 async function _enableNotifications(beforeSubscribe) {
     if (!notifSupported()) return 'unsupported';
     // NEVER TURNED ON AT THE PAGES MIRROR (owner, 26 Nov 2026). A subscription made there belongs to the
-    // mirror's origin, which will close, and a member who also turns them on at the main address gets every
+    // mirror's origin, which has closed, and a member who also turns them on at the main address gets every
     // broadcast twice (`fanOutPush` sends to both records). Refused HERE, at the one function every turn-on
     // goes through, so no caller can reopen it. 'off-default' — off, nothing changed — which every caller
     // reads as needing no failure message. Before the permission request, so the browser is never asked (nor
@@ -354,6 +355,9 @@ async function _disableNotifications() {
     return Notification.permission === 'denied' ? 'denied' : 'off-default';
 }
 
+/** How much longer sign-out waits, past `releaseDevicePush`'s time box, for the browser to NAME its subscription. */
+const SUB_LOOKUP_GRACE_MS = 1000;
+
 /**
  * On SIGN-OUT, while still signed in: delete this device's `pushSubscriptions` record. Its `owner` is the
  * signed-in uid, and TARGETED notices (a reset request naming a colleague, "the admin reset your password")
@@ -382,9 +386,10 @@ export async function releaseDevicePush(timeoutMs = 1500) {
     /** @type {PushSubscription|null} */
     let sub = null;
     let released = false;
+    // The lookup on its own: local to the browser, no network, so it may be waited on past the time box (below).
+    const found = (async () => (await swReady()).pushManager.getSubscription())();
     const work = (async () => {
-        const reg = await swReady();
-        sub = await reg.pushManager.getSubscription();
+        sub = await found;
         if (!sub) { released = true; return; }
         try {
             await deletePushSubscription(sub.endpoint);
@@ -399,6 +404,16 @@ export async function releaseDevicePush(timeoutMs = 1500) {
     let timer;
     await Promise.race([work, new Promise(r => { timer = setTimeout(r, timeoutMs); })]);
     clearTimeout(timer);
+    // THE TIME BOX EXPIRED BEFORE THE BROWSER NAMED THE SUBSCRIPTION (a service worker slow to wake): nothing is in
+    // hand to drop, and the page is about to leave, taking the still-running lookup with it. So wait for the lookup
+    // alone, a little longer — it needs no network — and drop what it names, below. (`work` awaits `found` first,
+    // so `sub` is set by the time this wait ends.)
+    if (!sub && !released) {
+        /** @type {ReturnType<typeof setTimeout>|undefined} */
+        let t1;
+        await Promise.race([found.catch(() => null), new Promise(r => { t1 = setTimeout(r, SUB_LOOKUP_GRACE_MS); })]);
+        clearTimeout(t1);
+    }
     // THE TIME BOX EXPIRED WITH A SUBSCRIPTION IN HAND AND ITS RECORD NOT CONFIRMED GONE. Walking away would
     // leave the record owned by the person signing out AND the browser subscribed — on a slow network the
     // departing member's targeted notices would keep arriving on a device they had left. A delete still in

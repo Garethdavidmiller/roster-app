@@ -3,10 +3,10 @@
  * paycalc-backpay-state.test.mjs — the back-pay card's figure decisions (v19.93).
  * Run: node scripts/run-tests.mjs test/paycalc-backpay-state.test.mjs   (part of `npm run test:hygiene`)
  *
- * `paycalc-backpay.js` was the only module in the paycalc family with no test file of its own, and
- * four of its ten exports were untested — including `calcBackPay`, which produces the lump sum. The
- * per-period accrual was covered; the ASSEMBLY around it was not, and the assembly is where all five
- * of its recorded defects live.
+ * These are the PURE decisions `calcBackPay` and its loaders make about the card's figures — which box
+ * holds what, which figures are on record and lock, which payslip the lump lands on, and whether another
+ * tab's save comes first. The assembly that calls them is driven end to end in paycalc-backpay.test.mjs;
+ * here each rule is pinned on its own, because the assembly is where all five recorded defects lived.
  *
  * There is one describe block per defect, because they are not variations on a theme — they are five
  * different ways for a money figure to come out wrong with nothing on screen to say so. Money code
@@ -135,11 +135,13 @@ describe('authoritative rate figures', () => {
         assert.deepEqual(auth, { oldRate: null, newRateInput: null, oldLondon: null, newLondon: null });
     });
 
-    test('a missing award or tax year locks nothing, rather than throwing', () => {
-        for (const [ty, aw] of [[null, null], [TY_SETTLED, null], [null, AWARD], [undefined, undefined]]) {
-            const auth = resolveAuthoritativeRates(ty, aw);
-            assert.equal(Object.values(auth).filter(v => v != null).length <= 2, true);
-        }
+    test('a missing award or tax year never throws, and locks only what is on record', () => {
+        const NONE = { oldRate: null, newRateInput: null, oldLondon: null, newLondon: null };
+        assert.deepEqual(resolveAuthoritativeRates(null, null), NONE);
+        assert.deepEqual(resolveAuthoritativeRates(undefined, undefined), NONE);
+        // The tax year alone records the London pair; the award alone, the hourly pair.
+        assert.deepEqual(resolveAuthoritativeRates(TY_SETTLED, null), { ...NONE, oldLondon: 276.16, newLondon: 286.10 });
+        assert.deepEqual(resolveAuthoritativeRates(null, AWARD), { ...NONE, oldRate: 20.74, newRateInput: 21.49 });
     });
 
     test('allRatesOnRecord is true only when all four are, and false on an empty set', () => {

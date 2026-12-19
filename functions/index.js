@@ -5,8 +5,8 @@
  *
  * One endpoint is defined here — parseRosterPDF: the weekly roster PDF → each person's shifts for review; it
  * writes nothing (the admin approves and the browser writes). EXECUTED by index-endpoints.test.mjs;
- * roster-prompt-parity.test.mjs reads its PDF-path prompt (`buildPdfPrompt`) from this file. Contract:
- * .claude/rules/roster-import.md.
+ * roster-prompt-parity.test.mjs reads the PDF-path prompt from roster-prompt.js, and this file only to prove
+ * it holds no second copy. Contract: .claude/rules/roster-import.md.
  *
  * Every other endpoint comes from a domain builder (documents.js, auth-endpoints.js, overtime-purge.js) given the
  * shared infrastructure here, so no domain owns a second copy of a guarded literal.
@@ -58,10 +58,10 @@ const VAPID_PRIVATE_KEY  = defineSecret('VAPID_PRIVATE_KEY');
 const VAPID_PUBLIC_KEY = 'BDycpNlvciF7kfUv3yxSQ0iRzWdi3BDZipNf-vk7QYaOSsbbIgb5FRSW9GrJlZJlmThoyQrbK0t9sd3hEdmhgSg';
 
 // Staff-facing URL — change here when the domain changes, push payloads update automatically.
-// CANONICAL: Firebase Hosting at the bare web.app origin (no sub-path); the GitHub Pages mirror still
-// serves the app. This only sets the payload's path + hash: each device's service worker discards the
-// origin and re-bases the page onto its OWN registration scope (notificationclick, service-worker.js),
-// so a tap lands on whichever origin the app was installed from.
+// CANONICAL: Firebase Hosting at the bare web.app origin (no sub-path). The GitHub Pages mirror closed
+// after 17 Dec 2026 (mirror-gate.js). This only sets the payload's path + hash: each device's service
+// worker discards the origin and re-bases the page onto its OWN registration scope (notificationclick,
+// service-worker.js), so a tap lands on whichever origin the app was installed from.
 // No trailing slash: the payloads (push-notices.js `hashPath`, pay-reminder.js) append `/#huddle` and `/paycalc.html`.
 const STAFF_SITE_URL = 'https://myb-roster.web.app';
 
@@ -78,9 +78,10 @@ const ADMIN_FUNCTION_ORIGINS = [
 
 // Upload size caps — named once, for both HTTP handlers.
 const MAX_RAW_BODY_BYTES   = 28 * 1024 * 1024; // base64 request-body cap (bypasses JSON limit)
-const MAX_FILE_BYTES       = 20 * 1024 * 1024; // decoded file cap — MUST match storage.rules request.resource.size
-                                               // (the roster upload form stops lower, at 10 MB, for the
-                                               // phone's memory: operations-roster-upload.js says why)
+const MAX_FILE_BYTES       = 20 * 1024 * 1024; // decoded file cap — GENERATED from doc-upload.js MAX_UPLOAD_MB
+                                               // (npm run generate:copies), as are storage.rules' three caps.
+                                               // The roster upload form stops lower, for the phone's memory
+                                               // (operations-roster-upload.js → MAX_ROSTER_PDF_MB says why)
 const MAX_HUDDLE_HTML_CHARS = 200_000;         // converted-DOCX htmlContent cap (ingest path — Admin SDK,
                                                // bypasses rules; intentionally STRICTER than the browser
                                                // manual-upload cap of 250000 in firestore.rules huddles block)
@@ -231,7 +232,7 @@ exports.parseRosterPDF = onRequest(
             return;
         }
         if (pdfBuffer.length > MAX_FILE_BYTES) {
-            res.status(413).json({ error: 'File exceeds 20 MB limit' });
+            res.status(413).json({ error: `File exceeds ${MAX_FILE_BYTES / (1024 * 1024)} MB limit` });
             return;
         }
 

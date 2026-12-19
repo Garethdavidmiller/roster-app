@@ -1,10 +1,10 @@
 // @lane hygiene
 // audit-deps-script.test.mjs — scripts/audit-functions-deps.sh, RUN against canned npm reports.
 //
-// The script exists to tell "npm audit found a high-severity advisory" from "npm audit could not run",
-// and workflow-hygiene.test.mjs pins its wiring statically, because the real thing needs npm and the
-// network. A fake `npm` that prints a canned report needs neither, so the verdicts themselves are
-// checked here — including the one that read `.metadata.vulnerabilities.critical // 0`: a report with
+// The script exists to tell "npm audit found a high-severity advisory" from "npm audit could not run";
+// workflow-hygiene.test.mjs pins that both callers use it, with their policy. A fake `npm` that prints a
+// canned report needs neither npm nor the network, so every verdict is checked here by RUNNING it (these
+// replaced five regex reads of the script's text, 18 Dec 2026) — including the one that read `.metadata.vulnerabilities.critical // 0`: a report with
 // `metadata` but no `metadata.vulnerabilities` printed "critical=0 high=0" and exited 0 with a
 // critical advisory in its own list (whole-app check, 10 November 2026). Part of test:hygiene; skips
 // where bash or jq is missing.
@@ -29,14 +29,16 @@ const COUNTS = (/** @type {number} */ critical, /** @type {number} */ high) =>
 
 /**
  * Run the script with `npm` replaced by one that prints `report`; `policy` is AUDIT_UNKNOWN_IS_FAILURE.
- * @param {any} t @param {unknown} report @param {string | null} policy
+ * @param {any} t @param {unknown} report @param {string | null} policy @param {{ brokenJq?: boolean }} [opts]
  */
-function audit(t, report, policy) {
+function audit(t, report, policy, { brokenJq = false } = {}) {
     const dir = mkdtempSync(join(tmpdir(), 'audit-deps-script-'));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     writeFileSync(join(dir, 'report.json'), typeof report === 'string' ? report : JSON.stringify(report));
     writeFileSync(join(dir, 'npm'), `#!/usr/bin/env bash\nif [ "$1" = "--version" ]; then echo 10.9.0; exit 0; fi\ncat '${join(dir, 'report.json')}'\n`);
     chmodSync(join(dir, 'npm'), 0o755);
+    // A jq that is on the PATH and does not run — the case `command -v` would have passed.
+    if (brokenJq) { writeFileSync(join(dir, 'jq'), '#!/usr/bin/env bash\nexit 127\n'); chmodSync(join(dir, 'jq'), 0o755); }
     const env = { ...process.env, PATH: `${dir}${delimiter}${process.env.PATH}` };
     if (policy === null) delete env.AUDIT_UNKNOWN_IS_FAILURE; else env.AUDIT_UNKNOWN_IS_FAILURE = policy;
     const r = spawnSync('bash', [SCRIPT], { encoding: 'utf8', env });
@@ -64,6 +66,26 @@ test('an audit that could not run warns for the deploy and fails the weekly run,
     const weekly = audit(t, outage, '1');
     assert.equal(weekly.status, 1);
     assert.match(weekly.out, /::error title=Dependency audit did NOT run/);
+});
+
+test('an empty or non-JSON answer is an audit that did not run, never a clean one', { skip }, (t) => {
+    for (const report of ['', 'npm ERR! network request failed\n', '<html>503</html>']) {
+        assert.equal(audit(t, report, '0').status, 0, `deploy, ${JSON.stringify(report)}`);
+        const weekly = audit(t, report, '1');
+        assert.equal(weekly.status, 1, `weekly, ${JSON.stringify(report)}`);
+        assert.match(weekly.out, /did NOT run/);
+    }
+});
+
+test('a missing or broken tool blames the runner, and stops (exit 2), under both policies', { skip }, (t) => {
+    // Neither policy softens it: the unknown policy is about npm being unreachable, not our own toolchain. A broken
+    // jq used to land in the unknown branch, so the deploy warned and proceeded for ever, blaming npm.
+    const clean = { vulnerabilities: {}, metadata: { vulnerabilities: COUNTS(0, 0) } };
+    for (const policy of ['0', '1']) {
+        const r = audit(t, clean, policy, { brokenJq: true });
+        assert.equal(r.status, 2, `policy ${policy}: ${r.out}`);
+        assert.match(r.out, /jq is missing or not working/);
+    }
 });
 
 test('a report whose counts cannot be read is a FAILURE — never zero', { skip }, (t) => {

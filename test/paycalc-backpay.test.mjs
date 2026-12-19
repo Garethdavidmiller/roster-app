@@ -183,7 +183,8 @@ const { SK, periodKey, bpKey } = await import('../paycalc-migrations.js');
 const { getPeriods, CONFIG: PERIOD_CONFIG, payslipPeriodNum } = await import('../paycalc-periods.js');
 const { awardRatesFor, awardFromForYear } = await import('../paycalc-calc.js');
 const { resolveAuthoritativeRates } = await import('../paycalc-backpay-state.js');
-const { calcBackPay, prefillBackPay, restoreBpState, raiseByPercent, syncBackPayForViewedYear, bpState, runCalcBackPay } = await import('../paycalc-backpay.js');
+const { calcBackPay, prefillBackPay, restoreBpState, syncBackPayForViewedYear, bpState, runCalcBackPay, applyBpRisePct, raiseByPercent, bpStoryHtml } =
+    await import('../paycalc-backpay.js');
 const { _accrueBackPayPeriod, awardWindowFactor, _awardBackdateDate, paidInPeriodNum, awardWindow } =
     await import('../paycalc-backpay-accrual.js');
 const { getEffectiveContr, getProRateFactor } = await import('../paycalc-settings.js');
@@ -537,13 +538,11 @@ describe('manual mode returns what the member typed, and nothing else', () => {
     });
 
     test('a typed figure with no payslip to put it on is reported as landing nowhere', () => {
-        // The manual branch has its own copy of the paid-in gate, and it is the branch where the
-        // figure is a real number the member typed rather than something the app computed — so a
-        // gate that stopped reading would put a stated £ on whatever payslip is open.
-        // With the radios one group, as the page's (16 Dec 2026): no payslip means none in the member's
-        // hand, so "Enter the amount from your payslip" is closed and the card falls back to working it
-        // out — the manual branch's own "Select which payslip" line cannot be reached from the page. What
-        // matters is unchanged: nothing is handed back for no payslip.
+        // The manual branch is where the figure is a real number the member typed rather than something
+        // the app computed, so a gate that stopped reading would put a stated £ on whatever payslip is open.
+        // No payslip means none in the member's hand, so "Enter the amount from your payslip" is closed and
+        // the card falls back to working it out: that gate (`_payslipExists`) is the ONLY one — the manual
+        // branch relies on it for its paid-in payslip, and lost its own unreachable copy (audit paycalc-1-6).
         openCard({ mode: 'manual', paidIn: null });
         els.backPayPeriod.options.length = 0;
         els.bpManualAmt.value = '1,234.56';
@@ -588,14 +587,10 @@ describe('a year flagged as accepted opens with its own offered percentage, or n
             for (const id of ['oldRate', 'newRateInput', 'oldLondon', 'newLondon', 'bpRisePct']) els[id].value = '';
             prefillBackPay();
             assert.equal(els.bpRisePct.value, '', 'no percentage is on record for this year, so none may be offered');
-            // …and what the coordinator's "Pay rise %" step would then do with whatever was offered.
-            const pct = parseFloat(els.bpRisePct.value);
-            if (pct > 0) {
-                els.newRateInput.value = raiseByPercent(parseFloat(els.oldRate.value), pct).toFixed(2);
-                els.newLondon.value = raiseByPercent(parseFloat(els.oldLondon.value), pct).toFixed(2);
-            }
-            const out = calcBackPay();
-            assert.equal(out.bpAmount, 0, 'a lump was priced from a rise nobody has announced');
+            // …and what the coordinator's own "Pay rise %" step then does with whatever was offered — the
+            // exported function it runs, which re-prices the card and adopts the answer (bpState).
+            applyBpRisePct();
+            assert.equal(bpState().amount, 0, 'a lump was priced from a rise nobody has announced');
             assert.doesNotMatch(els.bpAwardScope.innerHTML, /Yours is roughly/);
         } finally {
             delete TY.rateUnconfirmed;
@@ -832,8 +827,8 @@ describe('a member who started after the award\'s window is told so, not "your p
 
 // ── THE ROLE AT THE TIME (owner, 16 Nov 2026) ─────────────────────────────────────────────────────
 // The page admits a member by the grade held on the days it shows, so a member can reach this card
-// whose award months were all under a role with no rates. `awardRatesFor` answers CEA's for a grade it
-// does not know, so the card used to price a manager's "back pay" at the CEA award — a guess.
+// whose award months were all under a role with no rates. The card once priced a manager's "back pay" at
+// the CEA award — a guess. `awardGrade` now refuses (and `awardRatesFor` answers null for an unknown grade).
 describe('an award whose months were all under a role with no rates is refused, never priced as CEA\'s', () => {
     test('no lump, nothing offered for the take-home, and the card says why', () => {
         openCard();
@@ -1047,6 +1042,8 @@ describe('the notice\'s tense follows the payslip in the member\'s hand, as the 
         openCard();
         calcBackPay();
         assert.match(els.backPayNotice.innerHTML, /was taxed in full on that payslip/);
+        assert.match(els.bpAwardScope.innerHTML, /was paid from .* arrived as one lump sum/,
+            'the story above the notice still spoke in the future tense on the payday clock');
     });
 
     test('typed from the payslip: the same', (t) => {
@@ -1056,6 +1053,7 @@ describe('the notice\'s tense follows the payslip in the member\'s hand, as the 
         const out = calcBackPay();
         assert.equal(out.bpAmount, 600, 'premise: the payslip is in hand, so the typed figure is the lump');
         assert.match(els.backPayNotice.innerHTML, /was taxed in full on that payslip/);
+        assert.match(els.bpAwardScope.innerHTML, /Yours was <span class="bp-story-amt">£600\.00<\/span>, from your payslip/);
     });
 
     test('before the cut-off it is still to come', (t) => {
@@ -1063,6 +1061,7 @@ describe('the notice\'s tense follows the payslip in the member\'s hand, as the 
         openCard();
         calcBackPay();
         assert.match(els.backPayNotice.innerHTML, /come off the lump sum like any pay/);
+        assert.match(els.bpAwardScope.innerHTML, /is paid from .* arrives as one lump sum/);
     });
 });
 
@@ -1162,7 +1161,6 @@ describe('the lump\'s non-premium share is the card\'s lump to the penny, with n
 // AN AWARD ANNOUNCED BUT NOT YET ON A PAYSLIP (M12, M13, M16, M17). Nothing reaches this path while no year
 // carries `rateUnconfirmed`, so these are written now, against a year flagged for the case (restored), rather
 // than on the day staff first see it (docs/PAYCALC_REFERENCE.md → "When the NEXT award is announced").
-const { applyBpRisePct } = await import('../paycalc-backpay.js');
 describe('a year flagged as accepted is priced as an ESTIMATE, from figures the member can correct', () => {
     /** Run `fn` with the 2026/27 award flagged as accepted and not yet paid. @param {() => void} fn */
     const flagged = (fn) => { TY.rateUnconfirmed = true; try { fn(); } finally { delete TY.rateUnconfirmed; } };
@@ -1196,4 +1194,271 @@ describe('a year flagged as accepted is priced as an ESTIMATE, from figures the 
         assert.equal(els.newRateInput.value, '21.10', 'the member’s correction was overwritten');
         assert.equal(els.newLondon.value, '280.80', 'a box still holding the auto figure follows the new %');
     }));
+});
+
+// ════════════════════════════════════════════════════════════════════════════════════════════════
+// THE PURE RULES UNDER THE ASSEMBLY — moved here from paycalc-periods.test.mjs (paycalc-3-12), so a reader
+// of paycalc-backpay.js or paycalc-backpay-accrual.js finds their tests beside the assembly's.
+// ════════════════════════════════════════════════════════════════════════════════════════════════
+
+// ─────────────────────────────────────────────────────────────────────────────
+// paycalc-backpay.js — raiseByPercent (the "Pay rise %" shortcut maths)
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('raiseByPercent', () => {
+    test('applies a 3.6% rise to the CEA hourly rate', () => {
+        assert.ok(Math.abs(raiseByPercent(20.74, 3.6) - 21.48664) < 1e-5);
+    });
+
+    test('applies a 3.6% rise to the London Allowance', () => {
+        assert.ok(Math.abs(raiseByPercent(276.16, 3.6) - 286.101760) < 1e-4);
+    });
+
+    test('rounds (via caller .toFixed) to the expected CES new rate', () => {
+        assert.equal(raiseByPercent(21.81, 3.6).toFixed(2), '22.60');
+    });
+
+    test('returns 0 when the old value is missing or non-positive', () => {
+        assert.equal(raiseByPercent(0, 3.6), 0);
+        assert.equal(raiseByPercent(-5, 3.6), 0);
+        assert.equal(raiseByPercent(NaN, 3.6), 0);
+    });
+
+    test('returns 0 when the percentage is missing or non-positive', () => {
+        assert.equal(raiseByPercent(20.74, 0), 0);
+        assert.equal(raiseByPercent(20.74, -1), 0);
+        assert.equal(raiseByPercent(20.74, NaN), 0);
+    });
+
+    test('a small percentage still returns a positive scaled value', () => {
+        assert.ok(raiseByPercent(100, 0.5) > 100);
+        assert.ok(Math.abs(raiseByPercent(100, 0.5) - 100.5) < 1e-9); // 1.005 is not exact in FP
+    });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// THE AWARD WINDOW — the first period is a FRACTION (v21.79, VAL-PAY-001 settled)
+// ─────────────────────────────────────────────────────────────────────────────
+//
+// The defect these pin was found by comparing the card against a real payslip rather than by any
+// test: the app estimated £977.69 where payroll paid £821.68, 19% high. A period is 28 days of
+// SHIFTS paid six days after its cut-off, so the first period of a tax year covers work done
+// largely in MARCH — and the award is backdated to 1 April. The accrual counted that period whole.
+//
+// The London Allowance is what makes this checkable to the penny, and it is the reason these cases
+// lead with it: its uplift is a flat per-period amount with no hours in it, so it isolates the
+// WINDOW from the hours, the caps and the multipliers. Everything else in the lump is entangled
+// with what the member happened to work.
+describe('awardWindowFactor — how much of a period the award actually covers', () => {
+    // The REAL 2026/27 grid, from getPeriods(): p50 paid 10 Apr covers shifts 8 Mar – 4 Apr, and
+    // p51 paid 8 May covers 5 Apr – 2 May. Written out rather than derived so the case still
+    // describes a concrete payslip if the anchor ever moves.
+    const APRIL_1  = _awardBackdateDate({ label: '2026/27' });
+    const P50 = { start: new Date(2026, 2, 8, 12), cutoff: new Date(2026, 3, 4, 12) };
+    const P51 = { start: new Date(2026, 3, 5, 12), cutoff: new Date(2026, 4, 2, 12) };
+    const P49 = { start: new Date(2026, 1, 8, 12), cutoff: new Date(2026, 2, 7, 12) };
+
+    test('the backdate is 1 April of the award year, at noon', () => {
+        // Noon because every period date is noon: a midnight date would make the day count off by
+        // a fraction across the March DST change, which is the exact period this is used on.
+        assert.equal(APRIL_1.getFullYear(), 2026);
+        assert.equal(APRIL_1.getMonth(), 3);
+        assert.equal(APRIL_1.getDate(), 1);
+        assert.equal(APRIL_1.getHours(), 12);
+    });
+
+    test('the FIRST period counts only its days on or after 1 April', () => {
+        // 1–4 April inclusive = 4 days of 28. This is the whole defect in one number.
+        assert.equal(awardWindowFactor(P50, APRIL_1, 28), 4 / 28);
+    });
+
+    test('...and that number reproduces the real payslip exactly', () => {
+        // The London arrears inside the 28 Aug 2026 payslip's £327.28 line are £41.18 — that line
+        // carries the new £286.10 rate plus the arrears, with no separate itemisation. Four whole
+        // periods plus this fraction, at the £9.94 uplift:
+        const uplift = 286.10 - 276.16;
+        const total  = (4 + awardWindowFactor(P50, APRIL_1, 28)) * uplift;
+        assert.equal(Math.round(total * 100) / 100, 41.18);
+    });
+
+    test('every LATER period counts whole — the fraction is a one-off, not a taper', () => {
+        assert.equal(awardWindowFactor(P51, APRIL_1, 28), 1);
+    });
+
+    test('a period wholly before the award counts nothing', () => {
+        assert.equal(awardWindowFactor(P49, APRIL_1, 28), 0);
+    });
+
+    test('no backdate in hand changes nothing', () => {
+        // Fails towards the OLD behaviour on purpose: a malformed tax-year label must not silently
+        // zero somebody's entire lump, which is what a 0 default would do.
+        assert.equal(awardWindowFactor(P50, null, 28), 1);
+        assert.equal(awardWindowFactor(null, APRIL_1, 28), 1);
+        assert.equal(_awardBackdateDate({ label: 'nonsense' }), null);
+        assert.equal(awardWindowFactor(P50, _awardBackdateDate({}), 28), 1);
+    });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// paycalc-backpay-accrual.js — _accrueBackPayPeriod (pure per-period back-pay arithmetic)
+// ─────────────────────────────────────────────────────────────────────────────
+describe('_accrueBackPayPeriod', () => {
+    // Real 2025/26 CEA award figures: rate £20.06 → £20.74, London £267.08 → £276.16.
+    const RATE_DIFF   = 20.74 - 20.06;   // 0.68/hr
+    const LONDON_DIFF = 276.16 - 267.08; // 9.08/period
+    const approx = (actual, expected, msg, tol = 1e-9) =>
+        assert.ok(Math.abs(actual - expected) <= tol, `${msg}: got ${actual}, want ${expected}`);
+    const base = { effContr: 140, proRateFactor: 1, rateDiff: RATE_DIFF, londonDiff: LONDON_DIFF };
+
+    test('contracted-only period (no hours entered): contracted + London in the lump, none accrues HPP', () => {
+        const { backPay, varPay } = _accrueBackPayPeriod({ ...base, hours: {} });
+        approx(backPay, 140 * RATE_DIFF + LONDON_DIFF, 'backPay'); // £104.28 — matches the rendered rows
+        approx(varPay, 0, 'varPay excludes contracted basic AND London (London does not accrue HPP, v17.23)');
+    });
+
+    test('premium buckets scale by their multipliers (RDW 1.25 · Sun 1.5 · Boxing 3.0)', () => {
+        const { backPay, varPay } = _accrueBackPayPeriod({
+            ...base, hours: { rdwHrs: 8, sunHrs: 8, boxHrs: 8 },
+        });
+        const premium = 8 * RATE_DIFF * 1.25 + 8 * RATE_DIFF * 1.5 + 8 * RATE_DIFF * 3;
+        approx(backPay, 140 * RATE_DIFF + premium + LONDON_DIFF, 'backPay');
+        approx(varPay, premium, 'varPay = premiums only (excludes London — London does not accrue HPP)');
+    });
+
+    test('windowFactor scales the WHOLE period — premiums included — and defaults to 1', () => {
+        // Premiums are scaled too, deliberately. Payroll paid the part-week's premiums in full, but
+        // hours here are stored per PERIOD with nothing finer to apportion, so this approximates by
+        // a few pounds on one period a year rather than inventing a weekly split from period
+        // totals. The default of 1 is what makes every existing case above still describe the
+        // ordinary period.
+        const hours = { rdwHrs: 8, sunHrs: 8 };
+        const full = _accrueBackPayPeriod({ ...base, hours });
+        const part = _accrueBackPayPeriod({ ...base, hours, windowFactor: 4 / 28 });
+        approx(part.backPay, full.backPay * (4 / 28), 'backPay scales');
+        approx(part.varPay,  full.varPay  * (4 / 28), 'varPay scales with it, so HPP cannot inherit the old figure');
+        approx(_accrueBackPayPeriod({ ...base, hours }).backPay, full.backPay, 'omitted → unchanged');
+    });
+
+    test('Saturday hours cap at contracted; BH caps at the remaining normal hours', () => {
+        // 150 Sat hours on a 140h contract → capped 140, leaving 0 normal hours, so BH caps to 0.
+        const { backPay } = _accrueBackPayPeriod({ ...base, hours: { satHrs: 150, bhHrs: 10 } });
+        approx(backPay, 140 * RATE_DIFF + 140 * RATE_DIFF * 0.25 + LONDON_DIFF, 'sat capped, bh squeezed out');
+    });
+
+    test('peer-training days add to backPay (2h/day at basic) but NOT to varPay', () => {
+        const withPeer = _accrueBackPayPeriod({ ...base, peer: 2, hours: {} });
+        const without  = _accrueBackPayPeriod({ ...base, hours: {} });
+        approx(withPeer.backPay - without.backPay, 2 * 2 * RATE_DIFF, 'peer adds 2h/day of rate diff');
+        approx(withPeer.varPay, without.varPay, 'varPay unchanged by peer');
+    });
+
+    test('pre-start period (effContr 0, factor 0) accrues nothing', () => {
+        const { backPay, varPay } = _accrueBackPayPeriod({
+            effContr: 0, proRateFactor: 0, rateDiff: RATE_DIFF, londonDiff: LONDON_DIFF, hours: {},
+        });
+        assert.equal(backPay, 0);
+        assert.equal(varPay, 0);
+    });
+
+    test('London-only award (no rate change): the lump is pro-rated London arrears, but NONE of it accrues HPP', () => {
+        const { backPay, varPay } = _accrueBackPayPeriod({
+            effContr: 70, proRateFactor: 0.5, rateDiff: 0, londonDiff: LONDON_DIFF, hours: { rdwHrs: 8 },
+        });
+        approx(backPay, LONDON_DIFF * 0.5, 'rateDiff 0 zeroes every hours bucket; only London arrears remain');
+        approx(varPay, 0, 'varPay = 0 — London does not accrue HPP');
+    });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// paycalc-backpay-accrual.js — paidInPeriodNum (which payslip carries a decided award's lump)
+// ─────────────────────────────────────────────────────────────────────────────
+describe('paidInPeriodNum', () => {
+    // Real 2026/27 paydays: P53 = 3 Jul, P54 = 31 Jul, P55 = 28 Aug, P56 = 25 Sep.
+    const periods = [
+        { num: 53, payday: new Date(2026, 6,  3) },
+        { num: 54, payday: new Date(2026, 6, 31) },
+        { num: 55, payday: new Date(2026, 7, 28) },
+        { num: 56, payday: new Date(2026, 8, 25) },
+    ];
+
+    test('the lump lands on the FIRST payslip on/after the award date', () => {
+        assert.equal(paidInPeriodNum(periods, new Date(2026, 7, 28)), 55); // award 28 Aug → the 28 Aug payslip
+    });
+
+    test('a payday exactly ON the award date qualifies (>= boundary)', () => {
+        assert.equal(paidInPeriodNum(periods, new Date(2026, 6, 31)), 54);
+    });
+
+    test('an award-date MOVE moves the paid-in payslip (31 Jul → 28 Aug regression, v18.11/v18.12)', () => {
+        // The bug: the 3.6% award was deferred from the 31 Jul (P54) to the 28 Aug (P55) payslip, but a
+        // paid-in saved as P54 lingered and the "green box" stayed on 31 Jul. The derivation MUST track
+        // the award date — P54 when the award is 31 Jul, P55 when it moves to 28 Aug.
+        assert.equal(paidInPeriodNum(periods, new Date(2026, 6, 31)), 54);
+        assert.equal(paidInPeriodNum(periods, new Date(2026, 7, 28)), 55);
+    });
+
+    test('undecided award (no date) → null (the selector stays visible for a manual pick)', () => {
+        assert.equal(paidInPeriodNum(periods, null), null);
+        assert.equal(paidInPeriodNum(periods, undefined), null);
+    });
+
+    test('no payslip on/after the date → null (never guesses)', () => {
+        assert.equal(paidInPeriodNum(periods, new Date(2030, 0, 1)), null);
+    });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// paycalc-backpay.js — bpStoryHtml (the plain-English story strip, v18.39)
+// ─────────────────────────────────────────────────────────────────────────────
+describe('bpStoryHtml', () => {
+    // The real current case: the 2026/27 award, decided (paid from the 28 Aug 2026 payslip),
+    // viewed before that payday.
+    const decided = {
+        label: '2026/27', fromDate: new Date(2026, 7, 28),
+        payday: new Date(2026, 7, 28), pNum: 20,
+        now: new Date(2026, 6, 22),
+    };
+
+    test('decided future award, computed: payslip date-first, April year, "roughly £"', () => {
+        const h = bpStoryHtml({ ...decided, amount: 460.12, state: 'computed' });
+        assert.match(h, /2026\/27 pay award/);
+        assert.match(h, /28 August 2026 payslip<\/strong> \(P20\)/); // date-first payslip identity
+        assert.match(h, /1 April 2026/);                          // April derives from the label
+        assert.match(h, /is paid from/);                          // future tense (payday ahead)
+        assert.match(h, /roughly .*£460\.12/);                    // computed = estimate framing
+    });
+
+    test('decided PAST award reads in the past tense', () => {
+        const h = bpStoryHtml({
+            label: '2025/26', fromDate: new Date(2025, 9, 24),
+            payday: new Date(2025, 9, 24), pNum: 28,
+            amount: 535.37, state: 'computed', now: new Date(2026, 6, 22),
+        });
+        assert.match(h, /was paid from/);
+        assert.match(h, /arrived as one lump sum/);
+        assert.match(h, /1 April 2025/);
+    });
+
+    test('undecided award: no payslip named, future-facts sentence', () => {
+        const h = bpStoryHtml({ label: '2027/28', fromDate: null, payday: null, pNum: 0, amount: 0, state: 'no-figures' });
+        assert.match(h, /hasn’t been paid yet/);
+        assert.match(h, /1 April 2027/);
+        assert.ok(!/\(P\d/.test(h), 'no P-number without a payslip');
+    });
+
+    test('manual mode: exact figure (no "roughly"), tense-aware; empty manual prompts for it', () => {
+        const future = bpStoryHtml({ ...decided, amount: 535.37, state: 'manual' });
+        assert.match(future, /£535\.37/);
+        assert.ok(!/roughly/.test(future), 'a payslip figure is exact, not an estimate');
+        assert.match(future, /You’ve entered/, 'future payslip → present-tense entry, not "was"');
+        const pastSlip = bpStoryHtml({ ...decided, payday: new Date(2026, 5, 5), amount: 535.37, state: 'manual' });
+        assert.match(pastSlip, /Yours was/, 'past payslip → past tense');
+        assert.match(bpStoryHtml({ ...decided, amount: 0, state: 'manual-empty' }), /Enter your figure/);
+    });
+
+    test('empty accrual window says so; no-figures state is the award facts alone', () => {
+        assert.match(bpStoryHtml({ ...decided, amount: 0, state: 'empty-window' }), /Nothing to backdate/);
+        const bare = bpStoryHtml({ ...decided, amount: 0, state: 'no-figures' });
+        assert.ok(!/£/.test(bare), 'no amount sentence without figures');
+    });
 });

@@ -10,6 +10,8 @@
  * class.
  */
 
+import { storedCount } from './usage-stats.js';
+
 /**
  * Bucket a duration in milliseconds into one of the five coarse latency buckets, fast→slow: `lt500ms`,
  * `500ms-1s`, `1-3s`, `3-8s`, `over8s` (ids are Firestore-map-key-safe: no `.`, `|`, `<`). Null for a
@@ -102,18 +104,13 @@ function _withPct(g) {
 /** What a written page id looks like — see `summarisePerf`. */
 const PAGE_ID_TOKEN = /^[a-z][a-z0-9-]{0,39}$/;
 
-/** No real month holds more opens than this under ONE key (one version, page, timing, band, mode and
- *  connection) at one depot — the busiest key measured is a few thousand. */
-const PERF_COUNT_MAX = 1_000_000;
-
 /**
- * A stored count, or 0 for anything a real counter could not hold. The VALUES are written by any signed-in
- * session and the rules cannot check them (firestore.rules → perf_); `Number()` reads `true` as 1, `"7"` as 7
- * and 1e308 as a count (two summed to "∞ page opens"). A counter only ever holds a whole number.
+ * A stored sample count, or 0 for anything a real counter could not hold — the one reading of a forgeable counter
+ * (`storedCount`, usage-stats.js), and never below zero: a speed counter only ever goes up.
  * @param {unknown} raw @returns {number}
  */
 function _count(raw) {
-    return typeof raw === 'number' && Number.isInteger(raw) && raw > 0 && raw <= PERF_COUNT_MAX ? raw : 0;
+    return Math.max(0, storedCount(raw));
 }
 
 /**
@@ -152,23 +149,12 @@ export function summarisePerf(samples, { metric = 'domReady' } = {}) {
 
 // ── WHY a page is slow, not just THAT it is ── Every sample carries VERSION, PWA MODE and CONNECTION class
 // (`perfSampleKey`); breaking a page down by them distinguishes fixes of very different cost (vendoring the
-// SDK, trimming the network before first paint, bisecting a release). Read-side only: no new privacy surface.
+// SDK, bisecting a release). Read-side only: no new privacy surface. The card breaks down by version and by
+// mode; the CONNECTION stays in every key (operations-speed.js header) but has no reader, so it has no
+// labels here — a breakdown by it would start by declaring them.
 
 /** The dimensions a breakdown can group by, and how each renders for a non-technical reader. */
 export const PERF_DIMENSIONS = {
-    conn: {
-        label: 'By connection',
-        /**
-         * `navigator.connection.effectiveType` reports how the network BEHAVES, not the radio — a 4G phone in
-         * a basement reports `3g` — so the labels say "-like".
-         */
-        labels: {
-            '4g': '4G-like', '3g': '3G-like', '2g': '2G-like', 'slow-2g': 'Very slow',
-            unknown: 'Not reported',
-        },
-        /** Fast → slow, so the rows read like the bars do. Unknown last: it is not a speed. */
-        order: ['4g', '3g', '2g', 'slow-2g', 'unknown'],
-    },
     mode: {
         label: 'By how it was opened',
         labels: { standalone: 'Installed app', browser: 'Browser tab' },
@@ -186,11 +172,11 @@ export const PERF_DIMENSIONS = {
  * page"). Same three bands and row shape, so one bar builder renders both. **Rows carry their own `total` and
  * the card must show it**: four samples can read 100% slow and mean nothing.
  * @param {Record<string, number>} samples raw `analytics/perf_<month>.samples`
- * @param {{ page: string, metric?: string, dimension?: 'conn'|'mode'|'version', minSamples?: number, splitAt?: string }} opts
+ * @param {{ page: string, metric?: string, dimension: 'mode'|'version', minSamples?: number, splitAt?: string }} opts
  *   `minSamples` and `splitAt` only affect `version` — see `_bucketVersions`.
  * @returns {{ total: number, rows: Array<{ value: string, label: string, afterSplit?: boolean } & ReturnType<typeof _withPct>> }}
  */
-export function summarisePerfBy(samples, { page, metric = 'domReady', dimension = 'conn', minSamples = 0, splitAt = '' }) {
+export function summarisePerfBy(samples, { page, metric = 'domReady', dimension, minSamples = 0, splitAt = '' }) {
     const dim = PERF_DIMENSIONS[dimension];
     // NO PROTOTYPE: the dimension value comes from a sample KEY any signed-in session can write, and
     // `…|__proto__` landed on Object.prototype, dropping its row while still counting in `total`.
@@ -216,8 +202,8 @@ export function summarisePerfBy(samples, { page, metric = 'domReady', dimension 
     const keys = Object.keys(groups);
     const order = /** @type {string[]|null} */ (dim.order);
     const ordered = order
-        // Declared order first (fast→slow), then anything unrecognised, so a new effectiveType
-        // value appears rather than vanishing.
+        // Declared order first, then anything unrecognised, so a value the table has never heard of
+        // appears rather than vanishing.
         ? [...order.filter(k => keys.includes(k)), ...keys.filter(k => !order.includes(k)).sort()]
         : keys.sort(_compareVersionsDesc);
     return {

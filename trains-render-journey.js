@@ -14,7 +14,7 @@
 
 import { trainRoute } from './trains-routes.js';
 import { escapeHtml as esc } from './html-utils.js';
-import { JOURNEY_PLANNER_URL, dateWords, serviceMinutes, viaWords, railwayToday, inSmallHours, smallHoursNow } from './trains-change.js';
+import { JOURNEY_PLANNER_URL, dateWords, serviceMinutes, viaWords, railwayToday, inSmallHours, smallHoursNow, clockOf } from './trains-change.js';
 import { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from './trains-data.js';
 import { questionText, parseQuestion, NAMED_DAYS, DATE_TYPED } from './trains-question.js';
 import { isoDate, dayWord, christmasTrain } from './trains-journey.js';
@@ -260,10 +260,7 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
     // The station's own card, a press away — what "Jump to a station" did, for the station asked about.
     const card = cat(html`<button type="button" class="tr-head tr-head--plain tr-jr-card" data-station="${crs}"><span class="tr-head-text">`,
         html`<span class="tr-head-lead">All trains to and from ${whole(name)}</span></span><span class="tr-head-go" aria-hidden="true">›</span></button>`);
-    const choose = others.length
-        ? html`<div class="tr-picks tr-jr-others"><p class="tr-picks-label">Or did you mean</p>${others.map(c =>
-            html`<button type="button" class="tr-pick" data-journey="${c}">${stations[c] ?? c}</button>`)}</div>`
-        : '';
+    const choose = others.length ? stationChips('Or did you mean', others, stations) : '';
     const sched = (/** @type {import('./trains-journey.js').JourneyDay} */ day) => refOf(day) ? ''
         : html`<p class="card-explainer tr-note">Scheduled means Chiltern’s published time, not live running: on the day a train can still be late or cancelled.</p>`;
     // The overview's own Christmas line (`renderFurtherChanges`), under the date it is about — said once.
@@ -295,7 +292,7 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
     const reading = what ? html`<p class="card-explainer tr-note tr-reading"><span class="tr-reading-what">${what}</span> ${how}</p>` : '';
     // A TIME TO LEAVE AT, ALREADY GONE TODAY (owner, 15 Dec 2026): "Oxford 10:00" asked at 14:00 is answered with today's 10:06
     // and 10:40 — it can be a question about the timetable — but said to have left, with how to ask for the next from now.
-    const nowMinutes = serviceMinutes(`${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`);
+    const nowMinutes = serviceMinutes(clockOf(now));
     const leftCount = asked === 'time' && !deadline && !j.arriveAfter && !gone && tonight
         ? j.trains.filter(t => t.dep && serviceMinutes(t.dep) < nowMinutes).length : 0;
     // Its own class, not `.tr-reading`: a question can have both lines, and each is found by its own.

@@ -15,45 +15,18 @@
  *
  * Mostly NOT covered here (deliberate): the DOM wiring of attempt() itself (reading form values, button
  * text, the lockout, the in-place vs reload onSuccess) is exercised by the Playwright suite
- * (e2e/auth.spec.js). The exception is the last block, which mounts the real card on a minimal fake
- * DOM for what a browser test cannot time reliably: a change of person WHILE a sign-in is in flight. The load-bearing contract — "commit the local session ONLY
- * after auth genuinely resolves, time-boxed" — lives entirely in runNamedSignIn and is fully
- * exercised below.
+ * (e2e/auth.spec.js). The exception is the last block, which mounts the real card — its own markup
+ * (login-markup.js), in a real DOM (test/fake-dom.mjs) — for what a browser test cannot time reliably: a
+ * change of person WHILE a sign-in is in flight. Because the DOM is real, an id the code reads that the
+ * markup no longer has fails here too, not only in Playwright. The load-bearing contract — "commit the
+ * local session ONLY after auth genuinely resolves, time-boxed" — lives entirely in runNamedSignIn and is
+ * fully exercised below.
  */
 import { test, describe, beforeEach, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mock } from 'node:test';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
-
-/** A minimal element for the card's block at the end of this file — only what initLoginOverlay touches. */
-class FakeEl {
-    /** @param {string} [id] */
-    constructor(id = '') {
-        this.id = id; this.value = ''; this.disabled = false; this.hidden = false; this.type = '';
-        this.textContent = ''; this.className = ''; this._html = '';
-        /** @type {any[]} */ this.options = [];
-        /** @type {Map<string, string>} */ this._attrs = new Map();
-        /** @type {Record<string, Function[]>} */ this._on = {};
-        /** @type {Set<string>} */ const cls = new Set();
-        this.classList = {
-            add: (/** @type {string} */ c) => { cls.add(c); },
-            remove: (/** @type {string} */ c) => { cls.delete(c); },
-            contains: (/** @type {string} */ c) => cls.has(c),
-            toggle: (/** @type {string} */ c, /** @type {boolean} */ on) => { if (on ?? !cls.has(c)) cls.add(c); else cls.delete(c); },
-        };
-    }
-    set innerHTML(v) { this._html = v; if (v === '') this.options = []; }
-    get innerHTML() { return this._html; }
-    /** @param {any} child */ appendChild(child) { this.options.push(child); return child; }
-    remove() {}
-    /** @param {string} k @param {any} v */ setAttribute(k, v) { this._attrs.set(k, String(v)); }
-    /** @param {string} k */ getAttribute(k) { return this._attrs.get(k) ?? null; }
-    /** @param {string} k */ removeAttribute(k) { this._attrs.delete(k); }
-    /** @param {string} type @param {Function} fn */ addEventListener(type, fn) { (this._on[type] ??= []).push(fn); }
-    /** @param {any} e */ dispatchEvent(e) { for (const fn of this._on[e.type] ?? []) fn(e); return true; }
-    focus() { /** @type {any} */ (globalThis).document.activeElement = this; }
-    get isConnected() { return true; }
-}
+import { domFrom, installDom } from './fake-dom.mjs';
 
 // A fake of the Firebase SDK behind firebase-client.js — just what session.js calls on a TYPED
 // sign-in. Each control is a code the SDK call rejects with, or 'ok'.
@@ -108,14 +81,14 @@ mock.module('../overlay.js', { namedExports: { lockBodyScroll: () => {}, unlockB
 // The sign-in pickers go through the app's own sheet (v23.49). Its own behaviour is covered by
 // select-sheet.test.mjs (the rules), the parity suite (the wiring) and e2e/auth.spec.js (a real click
 // on a real row, which is the only place the z-index defect this shipped with could ever have been
-// seen), so here it is a stand-in: a trigger per select, named `<id>Trigger` as the real one is, whose
-// repaint copies `disabled` across — the one property of the real paint the card's block below reads.
-/** @type {Map<string, any>} */
-const triggers = new Map();
-mock.module('../select-sheet.js', { namedExports: { enhanceSelect: (/** @type {any} */ select) => {
-    const t = new FakeEl(`${select.id}Trigger`);
-    triggers.set(t.id, t);
-    const paint = () => { t.disabled = !!select.disabled; };
+// seen), so here it is a stand-in: a trigger button beside each select, named `<id>Trigger` as the real one is,
+// whose repaint copies `disabled` across — the one property of the real paint the card's block below reads.
+mock.module('../select-sheet.js', { namedExports: { enhanceSelect: (/** @type {HTMLSelectElement} */ select) => {
+    const t = select.ownerDocument.createElement('button');
+    t.type = 'button';
+    t.id = `${select.id}Trigger`;
+    select.parentNode?.insertBefore(t, select.nextSibling);
+    const paint = () => { t.disabled = select.disabled; };
     paint();
     return paint;
 } } });
@@ -362,7 +335,7 @@ describe('signInDeps → runNamedSignIn: the real sign-in path, classified (sess
     const releaseSettles = async (/** @type {number} */ want) => { for (let i = 0; i < 50 && releases < want; i++) await new Promise(r => setTimeout(r, 2)); };
     test('…but a failed sign-in by ANOTHER member clears the session this device held, and releases its push record', async () => {
         releases = 0;
-        holdSession('S. Silva');
+        holdSession('S. Siexample');
         signInCode = 'auth/invalid-credential';
         assert.equal((await attempt()).kind, 'credential', 'premise: the sign-in failed');
         assert.equal(store.has('myb_admin_session'), false, 'somebody else\'s session survived a failed sign-in on their device');
@@ -509,57 +482,42 @@ describe('the sign-in card — a sign-in in flight belongs to the person it was 
     const grade = CONFIG.GRADE_ORDER.find((/** @type {string} */ g) => getMembersForGrade(g).length >= 2);
     const [A, B] = getMembersForGrade(grade).map((/** @type {any} */ m) => m.name);
 
-    /** @type {any} */ let savedDocument;
     /** @type {any} */ let savedWindow;
-    /** @type {any} */ let savedOption;
+    /** Puts back the globals the last mounted card's DOM replaced. @type {(() => void)|null} */
+    let restoreDom = null;
     before(() => {
         // The lock's 30-second timer is FAKED, so no test waits it out (or leaves it holding the run
         // open); the waits below are on `setImmediate`, which is left real.
         mock.timers.enable({ apis: ['setTimeout'] });
-        savedDocument = /** @type {any} */ (globalThis).document;
         savedWindow = /** @type {any} */ (globalThis).window;
-        savedOption = /** @type {any} */ (globalThis).Option;
     });
     after(() => {
         mock.timers.reset();
-        /** @type {any} */ (globalThis).document = savedDocument;
+        restoreDom?.();
         /** @type {any} */ (globalThis).window = savedWindow;
-        /** @type {any} */ (globalThis).Option = savedOption;
     });
     beforeEach(() => {
         signInCode = 'auth/invalid-credential'; signOutCode = 'ok'; signInGate = null; onAnnounce = null;
-        fakeAuth.currentUser = null; store.clear(); triggers.clear();
+        fakeAuth.currentUser = null; store.clear();
     });
 
-    /** Mount a fresh inline card and hand back its controls. @param {string} [presetName] @param {(name: string) => void} [onSuccess]
-     *  @param {string} [pageLabel] */
+    /** Mount a fresh inline card — login-overlay.js's own, drawn from login-markup.js in a real DOM, so every id
+     *  the code reads must be in the markup — and hand back its controls.
+     *  @param {string} [presetName] @param {(name: string) => void} [onSuccess] @param {string} [pageLabel] */
     function mount(presetName = '', onSuccess = () => {}, pageLabel = 'Settings') {
-        /** @type {Map<string, any>} */ const els = new Map();
-        // The notice line is in EVERY card since the staff PIN was retired (23 Nov 2026): the inline one too.
-        const absent = new Set(['#loginAbout', '.login-about-link', '#loginFootnote', '#loginAlternative', '#loginAlternativeHint']);
-        const overlay = new FakeEl('loginOverlay');
-        /** @type {any} */ (overlay).querySelector = (/** @type {string} */ sel) => {
-            if (absent.has(sel)) return null;
-            if (sel.endsWith('Trigger')) return triggers.get(sel.slice(1)) ?? null;
-            const key = sel === 'a.login-back' ? '.login-back' : sel;
-            if (!els.has(key)) els.set(key, new FakeEl(key.replace(/^[#.]/, '')));
-            return els.get(key);
-        };
-        /** @type {any} */ (globalThis).document = {
-            activeElement: null,
-            getElementById: () => null,
-            createElement: () => overlay,
-        };
-        /** @type {any} */ (globalThis).window = {};
-        /** @type {any} */ (globalThis).Option = class { constructor(/** @type {string} */ text, /** @type {string} */ value) { this.textContent = text; this.value = value; } };
-        initLoginOverlay({ pageLabel, onSuccess, host: /** @type {any} */ ({ appendChild() {} }), presetName });
-        const $ = (/** @type {string} */ sel) => /** @type {any} */ (overlay).querySelector(sel);
+        restoreDom?.();
+        const { document, window } = domFrom('<main id="cardHost"></main>');
+        restoreDom = installDom(document, window);
+        /** @type {any} */ (globalThis).window = window;
+        initLoginOverlay({ pageLabel, onSuccess, host: document.getElementById('cardHost'), presetName });
+        const overlay = /** @type {HTMLElement} */ (document.getElementById('loginOverlay'));
+        const $ = (/** @type {string} */ sel) => /** @type {any} */ (overlay.querySelector(sel));
         return {
-            notice: $('#loginNotice'), html: () => /** @type {any} */ (overlay).innerHTML,
+            notice: $('#loginNotice'), html: () => overlay.innerHTML,
             grade: $('#loginGrade'), name: $('#loginName'), password: $('#loginPassword'), submit: $('#loginSubmit'),
             error: $('#loginError'), reset: $('#loginResetRequest'), status: $('#loginStatus'),
-            gradeTrigger: () => triggers.get('loginGradeTrigger'), nameTrigger: () => triggers.get('loginNameTrigger'),
-            send: () => $('#loginForm').dispatchEvent({ type: 'submit', preventDefault() {} }),
+            gradeTrigger: () => $('#loginGradeTrigger'), nameTrigger: () => $('#loginNameTrigger'),
+            send: () => $('#loginForm').dispatchEvent(new Event('submit', { cancelable: true })),
         };
     }
     /** Let an attempt run to the end: its awaits are promise jobs, and `setImmediate` comes after them. @param {any} card */
@@ -577,7 +535,7 @@ describe('the sign-in card — a sign-in in flight belongs to the person it was 
     // ── A GRADE NOBODY HOLDS IS NOT OFFERED (owner, 23 Nov 2026) ───────────────────────────────────────
     // "Other Staff" is in CONFIG.GRADE_ORDER before anybody holds it; offered, it led to an empty name list.
     test('the grade picker offers only grades somebody holds — Other Staff appears with its first login', () => {
-        const offered = () => mount().grade.options.map((/** @type {any} */ o) => o.value).filter(Boolean);
+        const offered = () => [...mount().grade.options].map((/** @type {any} */ o) => o.value).filter(Boolean);
         assert.deepEqual(offered(), CONFIG.GRADE_ORDER.filter((/** @type {string} */ g) => getMembersForGrade(g).length > 0));
         // Take the real Other Staff rows out for the length of the test, so the empty grade is tested
         // whoever holds it today, then put back an invented one.
@@ -592,6 +550,17 @@ describe('the sign-in card — a sign-in in flight belongs to the person it was 
             if (teamMembers.includes(/** @type {any} */ (row))) teamMembers.splice(teamMembers.indexOf(/** @type {any} */ (row)), 1);
             teamMembers.push(...real);
         }
+    });
+
+    test('a remembered grade nobody holds any more is not restored — the card starts at the grade', () => {
+        const real = teamMembers.filter(m => m.role === 'Other Staff');
+        for (const m of real) teamMembers.splice(teamMembers.indexOf(m), 1);
+        try {
+            store.set('myb_login_grade', 'Other Staff');   // saved when Other Staff still had a login
+            const card = mount();
+            assert.equal(card.grade.value, '', 'a grade the picker does not offer was restored');
+            assert.equal(card.name.disabled, true, 'an empty name list was offered');
+        } finally { teamMembers.push(...real); }
     });
 
     // ── THE CALENDAR'S OWN CARD: a notice line, and no second way in ───────────────────────────────────
@@ -923,7 +892,7 @@ describe('the sign-in card — a sign-in in flight belongs to the person it was 
         card.password.value = 'wrong-2-for-A';
         card.send();
         card.name.value = B;
-        card.name.dispatchEvent({ type: 'change' });
+        card.name.dispatchEvent(new Event('change'));
         card.password.value = 'what-B-typed';
         release();
         await settle(card);
@@ -934,7 +903,7 @@ describe('the sign-in card — a sign-in in flight belongs to the person it was 
         assert.equal(card.submit.textContent, 'Sign in →');
         // …and it was A's third failure all the same: back to A, the lock is theirs.
         card.name.value = A;
-        card.name.dispatchEvent({ type: 'change' });
+        card.name.dispatchEvent(new Event('change'));
         assert.equal(card.submit.textContent, 'Try again in 30 seconds', 'the failure was dropped rather than counted for A');
         assert.equal(card.submit.disabled, true);
     });
@@ -947,13 +916,13 @@ describe('the sign-in card — a sign-in in flight belongs to the person it was 
         for (let i = 0; i < 3; i++) { card.password.value = `wrong-${i}-for-B`; card.send(); await settle(card); }
         assert.equal(card.submit.textContent, 'Try again in 30 seconds', 'premise: B is locked');
         card.name.value = A;
-        card.name.dispatchEvent({ type: 'change' });
+        card.name.dispatchEvent(new Event('change'));
         assert.equal(card.submit.textContent, 'Sign in →', 'premise: the lock is B’s alone');
         const release = hold();
         card.password.value = 'wrong-for-A';
         card.send();
         card.name.value = B;   // back to B, mid-flight (a pick from a sheet already closing)
-        card.name.dispatchEvent({ type: 'change' });
+        card.name.dispatchEvent(new Event('change'));
         release();
         await settle(card);
         assert.equal(card.submit.textContent, 'Try again in 30 seconds', 'B was offered a sign-in inside their own lock');
@@ -963,7 +932,7 @@ describe('the sign-in card — a sign-in in flight belongs to the person it was 
     test('"Choose your name first." sends the caret to the name picker’s trigger, as the grade line does', async () => {
         const card = mount();
         card.grade.value = grade;
-        card.grade.dispatchEvent({ type: 'change' });
+        card.grade.dispatchEvent(new Event('change'));
         card.submit.focus();   // where a tap on the button leaves it
         card.password.value = 'anything-at-all';
         card.send();

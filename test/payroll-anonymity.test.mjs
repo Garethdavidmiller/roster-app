@@ -371,7 +371,7 @@ describe('no roster name sits beside a LEAVE FIGURE — an allowance, a joining 
             // A date is not a leave figure, in any of the forms the tree writes one.
             "// Q. Example's allowance is provisional until the 14 Nov 2026 copy of the workbook (§5).",
             "{ memberName: 'Q. Example', date: '2026-12-05', type: 'annual_leave', value: 'AL' }",
-            "assert.equal(allowanceForBoxingDay(m, 2026), 2027, 'Q. Example');",
+            "assert.equal(allowanceForBoxingDay(2026), 2027, 'Q. Example');",
             // A figure with no name, and a name with no leave term.
             'assert.equal(getALEntitlement({ role: \'CEA\', rosterType: \'main\' }), 32);',
             "assert.equal(roleOn(byName('Q. Example'), new Date(2026, 10, 22)), 'CEA');",

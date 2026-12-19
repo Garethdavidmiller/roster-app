@@ -6,7 +6,7 @@
  *   remembering which record that was (`drawnRecords` — what a staged removal is compared with), and
  *   keeping the five things that depend on a row's current type in step with it — the RDW warning,
  *   the Spare submenu mode (Spare pressed at once on a Spare-only day, admin-day-pills.js), the
- *   swapped-day question, the rest-day Shift hint, and the overwrite badge. And a row's staged state AS DATA: `isStagedRow`
+ *   rest-day warning ("Use a leave day", `_syncAlSwap`), the rest-day Shift hint, and the overwrite badge. And a row's staged state AS DATA: `isStagedRow`
  *   (the one test of "is this row staged?") and the reading and putting back of a week's staged rows
  *   that a kept draft is made of (`readWeekDraft` / `applyWeekDraft`, unsaved-draft.js).
  * Does NOT own: which rows exist, which week is shown, the bulk bar, the draft's storage, or any save.
@@ -57,8 +57,8 @@ export function drawnRecords(grid) {
 }
 
 /**
- * date → the saved record each row of `grid` was drawn from, or null for a row drawn from nothing
- *: what a day a save WRITES is compared with (`commitChecked`, admin-override-store.js). A
+ * date → the saved record each row of `grid` was drawn from, or null for a row drawn from nothing:
+ * what a day a save WRITES is compared with (`commitChecked`, admin-override-store.js). A
  * date with no row is absent, so "this row showed nothing" and "not on screen" stay different answers.
  * @param {HTMLElement|null} grid
  * @returns {Map<string, any>}

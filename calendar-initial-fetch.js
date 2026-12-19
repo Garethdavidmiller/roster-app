@@ -10,7 +10,7 @@
 
 import { _initialFetchInProgress, setInitialFetchInProgress, addFetchedMonths, releaseFirstLoadMonths, releaseStaleMonths, oweRecheck, monthKey, fetchOverridesForRange, fetchOverridesForRangeFromCache, issueReadTicket, answerStillWanted, hasOverrideAccess } from './calendar-overrides.js';
 import { isAccessFailure } from './claim-retry.js';
-import { noteKnowledge, knowledgeOf } from './calendar-data-state.js';
+import { noteKnowledge, knowledgeOf, STALE_MONTH_MS } from './calendar-data-state.js';
 import { getDisplayMonth, getDisplayYear } from './calendar-state.js';
 import { formatISO } from './date-format.js';
 /** @typedef {import('./calendar-overrides.js').ReadTicket} ReadTicket */
@@ -597,8 +597,7 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
   // another page of this app — Admin, where a shift may have just been changed — and this page's in-memory
   // copy cannot see a write made there. Released only past ten minutes, a shift changed at 09:02 and Back at
   // 09:03 drew the old shift, called "As rostered", until 09:10. In-flight months and the initial fetch's
-  // keep releaseStaleMonths's protection.
-  const STALE_MONTH_MS = 10 * 60_000;
+  // keep releaseStaleMonths's protection. (STALE_MONTH_MS is calendar-data-state.js's.)
   // Team View RE-READS here rather than repainting: `renderTeamView` is a cache repaint, so released months
   // were never asked for again and invariant 18 held for the month grid only. The month grid's own render
   // already re-reads what it is missing.

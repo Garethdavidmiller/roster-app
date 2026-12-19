@@ -25,20 +25,17 @@ test('admin: saving reports the DAYS it changed, not just how many', async ({ pa
     // ── THIS TEST NAVIGATES TO A FIXED WEEK, AND IT HAS TO (v24.19) ────────────────────────────
     //
     // It needs a CLEAN multi-day save: it bulk-applies ANNUAL LEAVE to Mon–Fri and asserts the
-    // receipt names the days it changed. Since v23.75, annual leave on a base REST DAY is asked
-    // about rather than defaulted — "say whether this rest day was a swapped working day" — and the
-    // save REFUSES until every affected day is answered. That rule is correct, and it is not what
-    // this test is about.
+    // receipt names the days it changed. Annual leave on a base REST DAY is warned about rather than
+    // defaulted — the rest-day warning, with its one answer "Use a leave day" (owner, 30 Nov 2026) — and
+    // the save REFUSES the day until it is accepted. That rule is correct, and it is not what this
+    // test is about.
     //
     // Whether Mon–Fri contains a rest day depends on where the default member's rotation sits in
     // the week the page opens on, and the page opened on TODAY's week. So this test passed or
     // failed according to the date it was run on, with nothing in it saying so. It went red on
     // 20 Sep 2026 — on main, on both engines, and on the retry — having never been touched.
     //
-    // NOT `page.clock.setFixedTime`, which is how the rest of this suite pins time: freezing the
-    // clock here stops the week grid rendering at all (`.day-row` never appears), so the page never
-    // gets as far as the thing under test. Driving the app's OWN week navigation is both closer to
-    // what a user does and immune to that.
+    // So it drives the app's OWN week navigation to a fixed week, as a user would.
     //
     // The week is one where the dropdown's first member — L. Springer, which is what a fresh
     // profile selects — works all five days. If the roster data ever moves under this, the failure
@@ -251,7 +248,7 @@ test('admin: a save that is waiting for the server says so, and the notice clear
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
     // The same fixed, all-working week the receipt test uses, and for the same reason: annual leave on
-    // a rest day is asked about and refused until answered, which is not what this test is about.
+    // a rest day is warned about and refused until accepted, which is not what this test is about.
     await page.locator('#fieldDate').evaluate((el) => {
         /** @type {HTMLInputElement} */ (el).value = '2027-01-11';
         el.dispatchEvent(new Event('change', { bubbles: true }));
@@ -1064,7 +1061,7 @@ test('admin: clearing a staged day withdraws the over-allowance question that wa
     expect(await writtenDays(page)).toEqual([]);
 });
 
-// The two other own writes, each through its own card: a Recorded dates delete (admin-app.js) and a
+// The two other own writes, each through its own card: a Recorded dates delete (admin-period-delete.js) and a
 // leave-year move (admin-leave-year.js). The cleared day is named on the card's line, not in its toast.
 test('admin: a Recorded dates delete over a day with a staged edit clears that edit and names it on the card', async ({ page }) => {
     await openWeekWithMondayLeave(page);

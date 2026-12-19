@@ -93,9 +93,9 @@ describe('a box filled key by key, and settled only when it is left', () => {
 });
 
 describe('isClockTime — the guard TEXT boxes need and `<input type="time">` gave for free', () => {
-    // Two places in the app type times into text: the roster review's entry control and Overtime's
-    // custom-hours row. Both refused `type="time"` on a measurement (12-hour rendering from the OS
-    // against 24-hour badges), and the price is that nothing in the browser validates any more.
+    // Three screens type times into text (clock-input.js's header names them). Each refused `type="time"`
+    // on a measurement (12-hour rendering from the OS against 24-hour badges), and the price is that
+    // nothing in the browser validates any more.
     // The expensive direction is ACCEPTING nonsense: `29:00` reaches every duration helper
     // downstream and is read as a real shift, silently.
     it('a real time is accepted at both ends of the day', () => {
@@ -118,8 +118,9 @@ describe('isClockTime — the guard TEXT boxes need and `<input type="time">` ga
 
 // ── AN EDIT IS NOT A NEW TIME TYPED SHORT (external review of v26.79) ───────────────────────────────
 // An admin opened 22:30, deleted the last 0 and left the box: "22:3", the digits 223, which the
-// dropped-zero reading settled as 02:23 — a valid time, so it saved. These drive a box the way the
-// pages do: `shapeClockBox` on every input event, `settleClockBox` when the box is left.
+// dropped-zero reading settled as 02:23 — a valid time, so it saved. These drive the rules beneath the
+// pages' wiring: `shapeClockBox` on every input event, `settleClockBox` when the box is left (a page calls
+// them through `shapeClockBoxInPlace` and `readClockBox`).
 describe('a box remembers whether its digits are what is left of a time', () => {
     /** A box as the page has it, holding `value`, and a key pressed into it. */
     const box = (value = '') => ({ value });

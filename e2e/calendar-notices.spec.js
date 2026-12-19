@@ -7,10 +7,9 @@
  * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
  * calendar-access.spec.js.
  */
-import { test, expect, chooseNewLink } from './fixtures.js';
+import { test, expect } from './fixtures.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
-import { collectFatalErrors, seedSession, seedMember, seedCalendarMember, seedMemberSession, isTouchProject, clearNoticeFlags, waitForOverlayAtRest, asMirror } from './helpers.js';
-import { CALENDAR_NOTICE_FLAGS } from './notice-flags.js';
+import { collectFatalErrors, seedSession, seedMember, seedCalendarMember, seedMemberSession, isTouchProject, clearNoticeFlags, waitForOverlayAtRest } from './helpers.js';
 import { openMenu } from './admin-helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
@@ -145,7 +144,7 @@ const INSTALL_NOTICE_DAY = new Date('2026-10-22T09:00:00Z');   // its posting da
 const ANDROID_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.36';
 const IPHONE_UA  = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 
-/** A member's phone browser whose earlier loads answered the timetable and Year to Date notices. */
+/** A member's phone browser whose earlier loads answered every notice but the install notice (the seeders' flags). */
 async function memberDueTheInstallNotice(page) {
     await page.clock.setFixedTime(INSTALL_NOTICE_DAY);
     await seedSession(page, 'G. Miller');
@@ -176,7 +175,7 @@ test.describe('install notice — in an Android browser', () => {
         const notice = page.locator('#installNoticeLb');
         await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
         await expect(page.locator('#installNoticeInstall')).toBeVisible();
-        for (const id of ['#installNoticeMenu', '#installNoticeIos', '#installNoticeMirror', '#installNoticeGo', '#installNoticeHave',
+        for (const id of ['#installNoticeMenu', '#installNoticeIos', '#installNoticeHave',
                           '#installNoticeSafari', '#installNoticeIosStore']) {
             await expect(page.locator(id), `${id} is another browser's answer`).toBeHidden();
         }
@@ -258,7 +257,6 @@ test.describe('install notice — on an iPhone', () => {
         const pay = page.locator('#installNoticePayIos');
         await expect(pay).toBeVisible();
         await expect(pay).toContainText('Move Your Pay Data');
-        await expect(page.locator('#installNoticePay'), 'the mirror\'s line, which says the figures stay at an ADDRESS').toBeHidden();
         await expect(notice).not.toContainText('your saved pay figures are far less likely');
         // THE WHOLE CARD FITS — no line under the fade, and the ✕ is not the only way out that can be seen.
         // scrollHeight against clientHeight, never a screenshot: a card caught mid-animation is scaled.
@@ -319,7 +317,7 @@ test('install notice: never on a desktop — and not flagged there, so the membe
 // sign-in reaches the gate, that the link really lands them ON the New link page (which turns away
 // anybody the notice should not have told), and that on a real phone the order holds across reloads.
 // Who it is for, every name on the roster, and the dates are pinned there.
-const NEWLINK_NOTICE_DAY = new Date('2026-12-08T09:00:00Z');   // the day after the result notice's posting; offered for two weeks
+const NEWLINK_NOTICE_DAY = new Date('2026-12-08T09:00:00Z');   // the result notice's first day; offered for two weeks
 /** Somebody on the roster who fits — found, not named, so a leaver cannot break a test (newlink.spec.js's rule),
  *  and never on a role list, which would reach the page by that list instead. @param {string} what
  *  @param {(m: any) => boolean} fits @returns {string} */
@@ -333,7 +331,6 @@ const NEWLINK_COLLEAGUE = rosterSomeone('CEA on a normal contract', m => m.role 
 const NOT_NEWLINK       = rosterSomeone('CEA on a bilingual contract', m => m.role === 'CEA' && m.bilingualContract);
 
 test('New link notice: a colleague the page is for is told the result, and its link opens its weeks (v25.61; the result, 7 Dec 2026)', async ({ page }) => {
-    chooseNewLink(page, 'Balanced V6');   // the page its link opens, as it ships once the result is in
     const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(NEWLINK_NOTICE_DAY);
     await seedSession(page, NEWLINK_COLLEAGUE);
@@ -456,7 +453,7 @@ test('on a phone, the New link notice comes the load after the install notice �
 // What calendar-notices.test.mjs cannot see: the order holding on a real page across real reloads, each flag surviving a
 // reload exactly as a dismissal leaves it. Who waits for what, and every date, are pinned there. Both sessions are seeded
 // WITHOUT the seeders' notice flags, as in the order tests above: here the flags are the subject.
-const TIMETABLE_NOTICE_DAY = new Date('2026-12-05T09:00:00Z');   // before the New link result notice (7 Dec 2026); the timetable notice is offered to 12 December
+const TIMETABLE_NOTICE_DAY = new Date('2026-12-05T09:00:00Z');   // before the New link result notice (8 Dec 2026); the timetable notice is offered to 12 December
 const TIMETABLE_FINAL_WEEK = new Date('2026-12-07T09:00:00Z');   // inside its final week, from Sunday 6 December
 
 /** Sign the New link colleague in on this device and open the Calendar, with no notice answered yet. */
@@ -501,7 +498,7 @@ test('from 16 November the timetable notice comes after the install notice, and 
     test.setTimeout(90_000);
     const errors = collectFatalErrors(page);
     await colleagueWithNoNoticesAnswered(page, TIMETABLE_NOTICE_DAY);
-    // The New link result notice is not due until 7 Dec 2026, and nothing New link is ahead of the timetable notice any more.
+    // The New link result notice is not due until 8 Dec 2026, and nothing New link is ahead of the timetable notice any more.
     await answerInOrder(page, [...(isTouchProject(info) ? [['#installNoticeLb', '#installNoticeClose']] : []),
                                ['#timetableSoonNoticeLb', '#timetableSoonNoticeClose'],
                                ['#teamNoticeLb', '#teamNoticeClose'],
@@ -627,43 +624,6 @@ for (const [width, height] of [[360, 740], [375, 667]]) {
         expect(await page.evaluate(() => localStorage.getItem('myb_notice_timetable_launch_2026_done'))).toBe('1');
         expect(errors).toHaveLength(0);
     });
-
-    // The GitHub Pages copy closes at the end of Thursday 17 December (owner, 16 Dec 2026): on the mirror only, on EVERY
-    // Calendar load on the 16th and the 17th ("The app notice must appear every calendar open today for those affected").
-    // Its order, its audience and its days are block 15 of calendar-notices.test.mjs; here, the real page on the mirror,
-    // the clock pinned to each day: the day's title names the dialog, the pay line shows for a CEA, nothing runs off the
-    // side of the phone, the link to the main address can be scrolled to, and once closed it is back on the next load.
-    for (const [iso, title, when] of /** @type {const} */ ([
-        ['2026-12-16T09:00:00Z', 'This copy of the app closes tomorrow', 'tomorrow, Thursday 17 December'],
-        ['2026-12-17T09:00:00Z', 'This copy of the app closes today', 'at the end of today, Thursday 17 December']])) {
-        test(`Pages copy closing on ${iso.slice(0, 10)}: on the mirror, "${title}", the pay line, on a ${width}x${height} phone`, async ({ page }) => {
-            const errors = collectFatalErrors(page);
-            await page.setViewportSize({ width, height });
-            await page.clock.setFixedTime(new Date(iso));
-            await asMirror(page);
-            await seedMemberSession(page);
-            await clearNoticeFlags(page, ['myb_notice_mirror_closes_17dec_2026_done']);
-            await page.goto('/');
-            const notice = page.locator('#moveNoticeLb');
-            await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-            await expect(page.getByRole('dialog', { name: title })).toBeVisible();
-            await expect(page.locator('#moveNoticeWhen')).toHaveText(when);
-            await expect(page.locator('#moveNoticePay')).toBeVisible();
-            await expect(page.locator('#moveNoticePay')).toContainText('Your Pay Calculator figures don’t move by themselves.');
-            await waitForOverlayAtRest(page.locator('#moveNoticeContent'));
-            const across = await page.locator('#moveNoticeContent').evaluate(el => el.scrollWidth - el.clientWidth);
-            expect(across, 'nothing runs off the side').toBeLessThanOrEqual(0);
-            const go = page.locator('#moveNoticeGo');
-            await go.scrollIntoViewIfNeeded();
-            await expect(go, 'the link to the main address, after scrolling the notice').toBeInViewport();
-            await page.locator('#moveNoticeClose').click();
-            await expect(notice).not.toHaveClass(/\bopen\b/);
-            expect(await page.evaluate(() => localStorage.getItem('myb_notice_mirror_closes_17dec_2026_done')), 'closing marks nothing seen').toBeNull();
-            await page.reload();
-            await expect(notice, 'the next Calendar load opens it again').toHaveClass(/\bopen\b/, { timeout: 15_000 });
-            expect(errors).toHaveLength(0);
-        });
-    }
 }
 
 // ── The Links Selector notice: what the page is, with a link to it, 28 November – 11 December (owner, 28 Nov 2026) ──
@@ -919,7 +879,7 @@ for (const [width, height] of [[360, 740], [375, 667], [390, 844]]) {
     });
 }
 
-// ── History notices five to eight: nearly closed (10), rebuilt (12), twice the size (14), West Hampstead (16 Dec) ──
+// ── History notices five to twelve: nearly closed (10 Dec) to A Christmas Carol (24 Dec), one every other day ──
 // Who, the order and the words are calendar-notices.test.mjs blocks 24 and 25. Here: each opens once the one before is
 // answered, its photo really loads from the app's own origin, the card fits, and its article opens in a new page.
 for (const [prefix, day, title, href] of /** @type {const} */ ([

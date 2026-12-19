@@ -11,9 +11,8 @@
 // one moves, because a moved fingerprint means the cells changed and a printout that has been in a
 // room no longer matches its name. Pass --check to do that and nothing else.
 //
-// SEARCHED proposals (none in the folder since the 29 Sep 2026 withdrawals) are rebuilt from the committed candidates
-// in `results/`, so they depend on those files and not on a re-run of the annealer, which would take hours and is not
-// deterministic across Node versions in the way the candidates are.
+// Every 26-line design ships as a grid (SUPPLIED). The SEARCHED list, rebuilt by the 24-line tooling's final.mjs, never
+// had a 26-line entry and was deleted in the whole-app check (Dec 2026); the families withdrawn from it are in HISTORY.md.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, existsSync, readdirSync, copyFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -174,22 +173,6 @@ export const RETIRED_CODES = {
     'SGR-26-C1': 'Second Gear Refined C1', 'SGR-26-C2': 'Second Gear Refined C2', 'FDF-26-C1': 'Five-Day Flow',
 };
 
-/** The searched proposals: `final.mjs` picks from the committed candidates. */
-// The By the Book family (BB-24-D7 · 0f14abce, EF-24-E21 · 0cf19f56, B2-24-G21 · 02f3c005) was WITHDRAWN on 29 Sep 2026
-// (owner). Its candidates stay in results/ and final.mjs keeps its code; to rebuild one, restore its entry here and its
-// strap, family and date in fresh.mjs from git history. Unlisted, a full run cannot ship them back into the folder.
-// The Same Turns family (ST-24-B7 · d15e1b74, QT-24-Q34 · 70cf9874, Q2-24-W21 · 7ea671d5) was withdrawn the same way
-// the same day: its entries were { ST: results/best-{A,B}-*.json }, { QT: results/best-{Q,R}-*.json }, { Q2: results/best-W-*.json }.
-// The Pinned Turns family (PT-24-P34 · dae6292e, P2-24-N13 · 33a78cbe) was withdrawn the same way on 30 Sep 2026 (owner):
-// its entries were { PT: results/best-RP-*.json, OTHER_MODE results/best-P-13.json } and { P2: results/best-RN-*.json,
-// OTHER_MODE results/best-N-7.json }. Both grids are kept unchanged in test-fixtures/link-designer-designs/ for the Link Designer compare tests.
-// Quiet Friday (QF-26-C1 · daf8f3c9), the 217-day what-if, was WITHDRAWN on 3 Oct 2026 (owner: "we can remove Quiet
-// Friday from the proposals"), and DELETED on 6 Nov 2026 with its tables and start (SUPPLIED, above).
-export const SEARCHED = [];   // the 26-line link ships every design as a grid (SUPPLIED): searched rotas are built first and then supplied
-
-const expand = g => { const [dir, pat] = [g.slice(0, g.lastIndexOf('/')), g.slice(g.lastIndexOf('/') + 1)];
-    const re = new RegExp('^' + pat.replace(/[.]/g, '\\.').replace(/\*/g, '.*') + '$');
-    return readdirSync(dir).filter(f => re.test(f)).sort().map(f => `${dir}/${f}`); };
 
 const checkOnly = process.argv.includes('--check');
 const only = process.argv.find(a => a.startsWith('--only='))?.slice(7);
@@ -202,11 +185,9 @@ const shipFiles = (base, fp, json, imp, dir = 'proposals') => { if (!ship) retur
     if (!PACK_DIRS.includes(dir)) throw new Error(`${base}: ${dir} is not one of the pack's folders (report-data.mjs PACK_DIRS)`);
     copyFileSync(`${base}-${fp}.pdf`, `../${dir}/${base}-${fp}.pdf`); copyFileSync(json, `../${dir}/${base}.json`); copyFileSync(imp, `../${dir}/${base}-import.txt`); };
 let failed = 0, done = 0;
-// THE SHIPPED CELLS, FINGERPRINTED (25 Sep 2026). --check printed "ok" for every SEARCHED proposal after
-// counting its candidate files and fingerprinting nothing, while this file's header and the README said it
-// checked every fingerprint. The searched sheet's cells are the ones shipped beside its PDF
-// (`<Name>-<CODE>.json`), so that is what is fingerprinted — for the supplied designs too, whose SOURCE grid
-// is checked above it. Re-deriving a searched pick needs final.mjs, which renders; a full run does that.
+// THE SHIPPED CELLS, FINGERPRINTED (25 Sep 2026). --check once printed "ok" for a proposal after fingerprinting
+// nothing. The cells that matter are the ones shipped beside its PDF (`<Name>-<CODE>.json`), so that is what is
+// fingerprinted, as well as the SOURCE grid checked above it.
 // Since 4 Nov 2026 a design ships into its own folder (`dir:`), so the shipped PDF is looked for in every one of the pack's
 // folders and must be in the one its entry names, once: a design left behind in proposals/ when it moved would otherwise
 // print twice, under two folders, and pass.
@@ -265,19 +246,6 @@ for (const s of SUPPLIED) {
     process.stdout.write(`render ${s.code} … `);
     execFileSync('node', ['supplied.mjs', s.file, s.name, s.strap, s.code], { stdio: 'inherit' });
     shipFiles(`${s.name.replace(/ /g, '-')}-${s.code}`, s.fp, 'supplied.json', 'supplied-import.txt', s.dir);
-    done++;
-}
-for (const t of SEARCHED) {
-    if (only && !t.proposal.startsWith(only)) continue;
-    const files = t.globs.flatMap(expand);
-    if (!files.length) { console.log(`skip ${t.proposal} — no candidates`); continue; }
-    if (checkOnly) { if (checkShipped(t.proposal, t.fp)) { console.log(`ok   ${t.proposal}  ${t.fp} (shipped JSON; ${files.length} candidates on disk)`); done++; } continue; }
-    process.stdout.write(`render ${t.proposal} … `);
-    // final.mjs is the 24-line tooling's and was never copied here (SEARCHED has been empty since); a SEARCHED entry
-    // needs it back from docs/links-24/tooling, removed 7 Nov 2026 (`git checkout 924b9dbc -- docs/links-24`).
-    execFileSync('node', ['final.mjs', ...files], { stdio: 'inherit', env: { ...process.env, PROPOSAL: t.proposal, ...(t.env ?? {}) } });
-    const pdf = readdirSync('.').find(f => f.endsWith(`-${t.fp}.pdf`)); if (!pdf) throw new Error(`${t.proposal}: no PDF ending -${t.fp}.pdf was written — did the pick change?`);
-    shipFiles(pdf.slice(0, -`-${t.fp}.pdf`.length), t.fp, 'proposal.json', 'proposal-import.txt');
     done++;
 }
 // THE BASES (9 Nov 2026, fresh.mjs): designs out of the pack that the deck builders still start from by name. Each grid is held

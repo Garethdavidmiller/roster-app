@@ -5,7 +5,7 @@
  * whether a copy may be READ, and that a write keeps only what it should.
  * Run with: node scripts/run-tests.mjs test/calendar-snapshot.test.mjs
  *
- * The page-level behaviour (painted at once, labelled, never for the PIN, written by a live read) is
+ * The page-level behaviour (painted at once, labelled, never for somebody else, written by a live read) is
  * pinned in e2e/calendar-access.spec.js; this file covers the refusals one by one, because each is a
  * way a member's shifts could be shown to somebody else or shown after they should have gone.
  */
@@ -35,7 +35,7 @@ beforeEach(() => store.clear());
 
 describe('writing the copy', () => {
     test('keeps the member\'s own rows, trimmed to what a paint needs', () => {
-        snap.saveSnapshotMonths('G. Miller', { '2026-10': [rec('G. Miller', '2026-10-06'), rec('S. Boyle', '2026-10-07')] }, NOW);
+        snap.saveSnapshotMonths('G. Miller', { '2026-10': [rec('G. Miller', '2026-10-06'), rec('S. Boyexample', '2026-10-07')] }, NOW);
         const s = stored();
         assert.equal(s.member, 'G. Miller');
         assert.deepEqual(s.months['2026-10'].days, {
@@ -76,7 +76,7 @@ describe('writing the copy', () => {
     });
 
     test('a write for a different member REPLACES the copy rather than merging into it', () => {
-        snap.saveSnapshotMonths('S. Boyle', { '2026-11': [rec('S. Boyle', '2026-11-03')] }, NOW);
+        snap.saveSnapshotMonths('S. Boyexample', { '2026-11': [rec('S. Boyexample', '2026-11-03')] }, NOW);
         snap.saveSnapshotMonths('G. Miller', { '2026-10': [] }, NOW);
         assert.equal(stored().member, 'G. Miller');
         assert.deepEqual(Object.keys(stored().months), ['2026-10']);
@@ -116,7 +116,7 @@ describe('reading the copy — each refusal', () => {
     });
 
     test('anybody else gets nothing — and the copy is DELETED', () => {
-        assert.equal(snap.readSnapshot('S. Boyle', NOW), null);
+        assert.equal(snap.readSnapshot('S. Boyexample', NOW), null);
         assert.equal(store.has(CALENDAR_SNAPSHOT), false);
     });
 
@@ -197,7 +197,7 @@ describe('the leave balance — the same copy, the same rules', () => {
         assert.equal(stored().leave['2026'].stats.taken, 9);
     });
 
-    test('it dies with the session: clearSnapshot — every sign-out, PIN grant and lost grant — deletes it', () => {
+    test('it dies with the session: clearSnapshot — every sign-out, refusal and lost grant — deletes it', () => {
         snap.saveLeaveBalance(OWN, 2026, STATS, NOW);
         snap.clearSnapshot();
         assert.equal(snap.readLeaveBalance(OWN, 2026, NOW), null);

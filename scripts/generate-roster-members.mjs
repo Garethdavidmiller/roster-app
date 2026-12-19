@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @ts-check
 /**
  * generate-roster-members.mjs — derive functions/roster-members.json from roster-data.js.
  *
@@ -10,26 +11,18 @@
  * None of it comes from a request body (B4). This script generates it from teamMembers and CONFIG in
  * roster-data.js so the two stay in sync — and a Functions deploy is what puts a change into effect.
  *
- * Run after adding or removing a staff member:
- *   node scripts/generate-roster-members.mjs
- *
- * Verified in CI by sw-asset-check.test.mjs — a mismatch fails the test suite. That test compares
- * the committed file with `buildRosterMembers()` FIELD BY FIELD, so a field added here is guarded
- * the moment it exists. Until Oct 2026 the test restated a list of fields instead, and two were
- * missing from it, so a change to either reached the server with every suite green (whole-app review, I4).
- *
- * Importing this module writes nothing; only running it as a script does.
+ * Written by `npm run generate:copies` (`generate:roster-members` is the same command) — run it after
+ * adding or removing a staff member. generated-copies.test.mjs (CI) and githooks/pre-commit (the commit,
+ * as staged) fail a committed file that is not, byte for byte, what `buildRosterMembers()` writes, so a
+ * field added here is guarded the moment it exists. Until Oct 2026 a test restated a list of fields
+ * instead, and two were missing from it, so a change to either reached the server with every suite green
+ * (whole-app review, I4). sw-asset-check.test.mjs keeps an independent reading of the rules the lists follow.
  */
 import { teamMembers, CONFIG, signInMembers } from '../roster-data.js';
-import { writeFileSync } from 'node:fs';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { dirname, join } from 'node:path';
-
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /**
- * The whole of functions/roster-members.json, as this script would write it.
- * @returns {Record<string, unknown>}
+ * The whole of functions/roster-members.json, as this script would write it (its shape inferred from the
+ * object below, so a field read by name is checked).
  */
 export function buildRosterMembers() {
     // activeMembers is every member who can sign in: the sign-in's own grade groups, in the same order
@@ -46,7 +39,7 @@ export function buildRosterMembers() {
         // B4: server-owned role/roster lists. setupRosterAuth reads THESE (not the client payload) so a
         // tampered client can't self-promote a claim tier or create/keep a rogue account. Single source:
         // roster-data.js CONFIG + teamMembers. Regenerate + commit whenever those change (CI-enforced by
-        // sw-asset-check.test.mjs).
+        // generated-copies.test.mjs).
         activeMembers,
         roles: {
             admin:    CONFIG.ADMIN_NAMES,
@@ -69,16 +62,4 @@ export function buildRosterMembers() {
 /** @param {Date} d */
 function isoDate(d) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-    const roster = buildRosterMembers();
-    const dest = join(ROOT, 'functions', 'roster-members.json');
-    writeFileSync(dest, JSON.stringify(roster, null, 4) + '\n');
-
-    console.log(`Written: functions/roster-members.json`);
-    console.log(`  CEA: ${roster.cea.length} members`);
-    console.log(`  CES: ${roster.ces.length} members`);
-    console.log(`  Dispatcher: ${roster.dispatcher.length} members`);
-    console.log(`  activeMembers: ${roster.activeMembers.length} · admin: ${roster.roles.admin.length} · manager: ${roster.roles.manager.length} · designer: ${roster.roles.designer.length}`);
 }

@@ -68,7 +68,7 @@ body{margin:0;background:white;font-family:Inter,Arial,sans-serif;width:${W}px}
 .sw.tip{width:0;height:0;border-radius:0;border-top:11px solid transparent;border-bottom:11px solid transparent;border-left:20px solid #1E7B4B}
 </style>${rows.map(r => `<div class="row">${r.map(cell).join('')}${bars(r)}</div>`).join('')}<div class="key">${key}</div>`;
 const tmp = OUT.replace(/\.png$/, '.html'); writeFileSync(tmp, html);
-const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: W, height: 500 }, deviceScaleFactor: 2 });
+const b = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM } : {}); const pg = await b.newPage({ viewport: { width: W, height: 500 }, deviceScaleFactor: 2 });
 await pg.goto('file://' + tmp); await pg.evaluate(() => document.fonts.ready);
 const h = await pg.evaluate(() => document.body.scrollHeight); await pg.setViewportSize({ width: W, height: h });
 await pg.screenshot({ path: OUT, fullPage: true }); await b.close();

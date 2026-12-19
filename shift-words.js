@@ -27,7 +27,8 @@ import { parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
  * @returns {string}
  */
 export function shiftWords(shift, member, derivedRdw, alwaysTime = false) {
-    if (shift === 'RD' || shift === 'OFF') return 'Rest day';
+    // An empty value is a rest day, as `shiftBadgeParts` (the badge beside these words) reads it.
+    if (!shift || shift === 'RD' || shift === 'OFF') return 'Rest day';
     if (shift === 'SPARE') return 'Spare day';
     if (shift === 'AL')    return 'Annual Leave';
     if (shift === 'SICK')  return 'Absent';
@@ -81,6 +82,17 @@ export function splitShiftLine(text) {
     const m = /\s(\d{1,2}:\d{2}-\d{1,2}:\d{2})$/.exec(text || '');
     return m ? { words: (text || '').slice(0, m.index), time: m[1] } : { words: text || '', time: '' };
 }
+
+/**
+ * WHAT A COVER WEEK IS, after its own lead-in ("A cover week: …", "Spare is a cover week: …") — one sentence for every
+ * surface that explains a cover week's spare day: the Links Selector's day panel, its table's foot and its ? panel, and
+ * New CEA Link's weeks panel. One constant, so the pages cannot drift into two explanations of one thing.
+ */
+export const COVER_WEEK_WORDS = 'four shifts between Monday and Saturday, set nearer the time, to cover leave and absence.';
+
+/** What a Sunday shift is, said wherever one is drawn: the Links Selector's day panel, table foot and ? panel, and New
+ *  CEA Link's weeks key. (CLAUDE.md → "Sundays are non-contracted".) */
+export const SUNDAY_OVERTIME_WORDS = 'Sunday shifts are overtime.';
 
 /** The full words for leave on a Christmas day that is never counted — the day cell's name, tooltip and panel, Team
  *  Week View's cell, and the Links Selector (links-selector-render.js), which draws a proposal's Christmas the Calendar's way. */

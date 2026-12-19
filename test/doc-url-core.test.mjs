@@ -185,7 +185,7 @@ describe('request-helpers: one body reader and one bearer parser for every endpo
     const H = require('./functions/request-helpers.js');
 
     test('every shape the runtime hands over reads as the same object', () => {
-        const want = { member: 'L. Springer' };
+        const want = { member: 'L. Spexample' };
         const json = JSON.stringify(want);
         // The last: JSON sent as a form, which the runtime parses into one key holding the whole text.
         for (const [body, rawBody] of [[want, undefined], [Buffer.from(json), undefined], [json, undefined],

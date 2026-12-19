@@ -11,6 +11,7 @@ import { runDesignChecks, ROTATING_LINES, DEFAULT_MAX_RUN } from '../link-design
 import { generatePatterns, generateLink } from '../link-designer-generate.js';
 import { buildRosterTargets } from '../link-designer-seed.js';
 import { buildDefaultTargets } from '../link-designer-default-targets.js';
+import { weeklyRoster, bilingualRoster } from '../roster-cycle-data.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -214,28 +215,8 @@ describe('blockRuns — how many weeks in a row on much the same shift', () => {
             const p = rota([...times.slice(s), ...times.slice(0, s)]);
             assert.equal(scoreOrder(p, Object.keys(p)).longestBlock, 3, `numbered from line ${s + 1}`);
         }
-        // …and on seeded random rotations, every cyclic renumbering gives one figure.
-        let seed = 26;
-        const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-        const T = ['06:20-14:20', '07:15-15:45', '08:30-17:00', '09:30-18:00', '11:00-19:30', '13:30-22:00', '15:25-23:55', 'SP'];
-        for (let i = 0; i < 60; i++) {
-            const base = Array.from({ length: 12 }, () => T[Math.floor(rnd() * T.length)]);
-            const seen = new Set();
-            for (let s = 0; s < base.length; s++) {
-                const p = rota([...base.slice(s), ...base.slice(0, s)]);
-                seen.add(scoreOrder(p, Object.keys(p)).longestBlock);
-            }
-            assert.equal(seen.size, 1, `${base.join(' ')} reads ${[...seen].join(' or ')}`);
-        }
-    });
-
-    test('a gradual drift is measured as the stretches it holds, not as one block', () => {
-        // 06:00 → 12:00 → 06:00 in 90-minute steps: no single step is over two hours, so the
-        // optimiser's walk has no boundary to start at. The longest stretch within 2h of its own
-        // first week is the four around the peak: 10:30, 12:00, 10:30, 09:00.
-        const p = rota(['06:00-14:00', '07:30-15:30', '09:00-17:00', '10:30-18:30', '12:00-20:00',
-            '10:30-18:30', '09:00-17:00', '07:30-15:30']);
-        assert.equal(scoreOrder(p, Object.keys(p)).longestBlock, 4);
+        // Seeded random rotations, every cyclic renumbering: the partition test below, which holds the whole
+        // partition AND its longest block (the reported figure) to one answer.
     });
 
     test('the optimiser charges the block the figure names — a block that starts mid-wave included', () => {
@@ -275,13 +256,15 @@ describe('blockRuns — how many weeks in a row on much the same shift', () => {
         assert.ok(differedBefore > 40, 'premise: the rotations tried are not all one shift');
     });
 
-    test('a gradual drift is charged as the stretches it holds, not as one long block', () => {
+    test('a gradual drift is measured and charged as the stretches it holds, not as one long block', () => {
         // 06:00 → 12:00 → 06:00 in 90-minute steps: no step over two hours, so the old walk had nowhere
-        // to start and charged all eight weeks as one block.
+        // to start and charged all eight weeks as one block. The longest stretch within 2h of its own
+        // first week is the four around the peak: 10:30, 12:00, 10:30, 09:00.
         const p = rota(['06:00-14:00', '07:30-15:30', '09:00-17:00', '10:30-18:30', '12:00-20:00',
             '10:30-18:30', '09:00-17:00', '07:30-15:30']);
         const b = blockRuns(p, Object.keys(p));
         assert.equal(b[0], 4, 'the four round the peak');
+        assert.equal(scoreOrder(p, Object.keys(p)).longestBlock, 4, 'the figure reported is the one charged');
         assert.equal(b.reduce((x, y) => x + y, 0), 8, 'every week in exactly one block');
     });
 
@@ -292,8 +275,13 @@ describe('blockRuns — how many weeks in a row on much the same shift', () => {
         assert.equal(blockExcess([3, 2, 1], 3), 0);
     });
 
-    test('the default target is the live roster\'s own figure', () => {
-        assert.equal(DEFAULT_BLOCK_TARGET, 3);
+    test('the default target is the live roster\'s own figure, measured rather than restated', () => {
+        // The claim beside the constant, held to the roster itself: the day the main line's longest block moves, the
+        // default is worth reconsidering, and this says so. The bilingual line stays within it.
+        const inOrder = (/** @type {Record<string, any>} */ r) => Object.keys(r).sort((a, b) => Number(a) - Number(b));
+        assert.equal(blockRuns(weeklyRoster, inOrder(weeklyRoster))[0], DEFAULT_BLOCK_TARGET,
+            'the main roster\'s longest block is not DEFAULT_BLOCK_TARGET: the "measured from the live roster" claim is stale');
+        assert.ok(blockRuns(bilingualRoster, inOrder(bilingualRoster))[0] <= DEFAULT_BLOCK_TARGET);
     });
 
     test('the RAW generated design blocks badly — the reorder is what fixes it, not the generator', () => {

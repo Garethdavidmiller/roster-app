@@ -13,9 +13,14 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'module';
-import { isCutoffDate, teamMembers, getBaseShift } from '../roster-data.js';
+import { isCutoffDate, teamMembers, getBaseShift, CONFIG } from '../roster-data.js';
 // Pure, like roster-data.js: the breaker the "consistently shifted read" block hands its rows to.
 import { assessRosterAlignment } from '../roster-alignment.js';
+import { serveInventedRows, inventedRow } from '../test-fixtures/invented-members.mjs';
+
+// The colleagues here are INVENTED (test-fixtures/invented-members.mjs); the two the shifted-read cases look up on the
+// roster are served on it, each on a main-line week.
+serveInventedRows(teamMembers, [inventedRow({ name: 'S. Siexample', currentWeek: 17 }), inventedRow({ name: 'M. Roexample', currentWeek: 4 })]);
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -29,7 +34,6 @@ const {
     headerToDayIndex,
     mapColumnHeadersToDates,
     buildSafeEntries,
-    isPhysicallyBlank,
     applyColumnScanCrossCheck,
     normaliseScanValue,
     parseStrictIsoDate,
@@ -38,9 +42,11 @@ const {
     nameToPassword,
     fileSignatureMatches,
 } = require('./functions/roster-parse-helpers.js');
-const { NOTIFICATION_FEATURES, buildPushPayload } = require('./functions/push-notices.js');
-// The account rules, the reset-request queue's rules and the push transport guards left
-// roster-parse-helpers.js for modules of their own (25 Nov 2026); their tests stayed here.
+// A blank cell's own rules have one home (nothing re-exports them).
+const { isPhysicallyBlank } = require('./functions/cell-day-rules.js');
+// The account rules and the reset-request queue's rules left roster-parse-helpers.js for modules of their own
+// (25 Nov 2026); their tests stayed here. The push payload builder's and the push guards' went to
+// push-notices.test.mjs (18 Dec 2026), so the notification rules load with a file about notifications.
 const {
     parseSetupActionFlags,
     resolveRosterAuthConfig,
@@ -50,7 +56,6 @@ const {
     summariseSignIns,
 } = require('./functions/account-rules.js');
 const { shouldRecordResetRequest, buildResetRequestNotice, shouldNotifyAdmin } = require('./functions/reset-request-rules.js');
-const { shouldDeleteSubscription, isAllowedPushEndpoint } = require('./functions/push-guards.js');
 const { applySundayScanCorrections, settleDisputedSundays } = require('./functions/roster-sunday-repair.js');
 const { blankCellMeaning, isBlankReading, printsNothing } = require('./functions/cell-day-rules.js');
 const { applyGeometryWitness } = require('./functions/roster-geometry.js');
@@ -832,7 +837,7 @@ describe('buildSafeEntries', () => {
 
     test('shift values are normalised', () => {
         const entries = buildSafeEntries(
-            [{ memberName: 'L. Springer', Mon: '0530-1130', Sun: 'RD', Tue: 'RD', Wed: 'RD', Thu: 'RD', Fri: 'RD', Sat: 'RD' }],
+            [{ memberName: 'L. Spexample', Mon: '0530-1130', Sun: 'RD', Tue: 'RD', Wed: 'RD', Thu: 'RD', Fri: 'RD', Sat: 'RD' }],
             HEADERS, DATES,
         );
         assert.equal(entries[0].shifts['2026-03-30'], '05:30-11:30');
@@ -852,7 +857,7 @@ describe('buildSafeEntries', () => {
     // Only a SUNDAY does now; the full rule is pinned in the "MISSING CELLS" block further down.
     test('a missing SUNDAY key defaults to RD — a missing weekday does not', () => {
         const entries = buildSafeEntries(
-            [{ memberName: 'N. Tuck', Mon: 'AL' }], // all other days omitted
+            [{ memberName: 'N. Tuexample', Mon: 'AL' }], // all other days omitted
             HEADERS, DATES,
         );
         assert.equal(entries[0].shifts['2026-03-29'], 'RD'); // Sun missing → RD
@@ -868,7 +873,7 @@ describe('buildSafeEntries', () => {
     });
     test('all 7 dates present in shifts', () => {
         const entries = buildSafeEntries(
-            [{ memberName: 'A. Hared', Sun: 'RD', Mon: 'RD', Tue: 'RD', Wed: 'RD', Thu: 'RD', Fri: 'RD', Sat: 'RD' }],
+            [{ memberName: 'A. Haexample', Sun: 'RD', Mon: 'RD', Tue: 'RD', Wed: 'RD', Thu: 'RD', Fri: 'RD', Sat: 'RD' }],
             HEADERS, DATES,
         );
         assert.equal(Object.keys(entries[0].shifts).length, 7);
@@ -987,7 +992,7 @@ describe('applySundayScanCorrections', () => {
     });
     test('no change when member not in sundayScan', () => {
         const entries = [{ memberName: 'G. Miller', shifts: { [SUN_DATE]: '06:00-14:00' } }];
-        applySundayScanCorrections(entries, { 'L. Springer': 'blank' }, true, DATES);
+        applySundayScanCorrections(entries, { 'L. Spexample': 'blank' }, true, DATES);
         assert.equal(entries[0].shifts[SUN_DATE], '06:00-14:00');
     });
     test('null sundayScan is handled gracefully', () => {
@@ -1344,8 +1349,8 @@ describe('a consistently shifted read — all three channels agreeing on the sam
     // ── THE REAL ROSTERS (v22.19) ───────────────────────────────────────────────────────────────
 
     test('a genuinely worked Sunday with NO RDW marker saves as an ordinary worked Sunday', () => {
-        // Twelve of these on the CEA sheet alone — J. Haque 10:30-19:00, M. Okeke 11:25-23:25,
-        // M. Robson 07:15-15:45 … none marked. v22.16 would have sent every one to review.
+        // Twelve of these on the CEA sheet alone — J. Haexample 10:30-19:00, M. Okexample 11:25-23:25,
+        // M. Roexample 07:15-15:45 … none marked. v22.16 would have sent every one to review.
         for (const t of ['10:30-19:00', '11:25-23:25', '07:15-15:45', '14:30-23:25']) {
             const week = { ...TRUE_WEEK, Sun: t };
             const shifts = pipeline(week, { 'G. Miller': t }, colScanOf(['G. Miller', week]));
@@ -1413,7 +1418,7 @@ describe('a consistently shifted read — all three channels agreeing on the sam
         // the server hands over (test audit, 7 Nov 2026). The breaker scores a read against the base
         // roster, so the made-up week this used before could never trip it: the test claimed the
         // breaker and never called it, and a breaker that refused nothing left it green.
-        const members = ['G. Miller', 'S. Silva', 'M. Robson'];
+        const members = ['G. Miller', 'S. Siexample', 'M. Roexample'];
         const leftRead = Object.fromEntries(members.map(name => {
             const member = teamMembers.find(m => m.name === name);
             return [name, Object.fromEntries(HEADERS.map((h, i) => {
@@ -1483,14 +1488,14 @@ describe('nameToEmail', () => {
     test('G. Miller', () => {
         assert.equal(nameToEmail('G. Miller'), 'g.miller@myb-roster.local');
     });
-    test('N. Tuck', () => {
-        assert.equal(nameToEmail('N. Tuck'), 'n.tuck@myb-roster.local');
+    test('N. Tuexample', () => {
+        assert.equal(nameToEmail('N. Tuexample'), 'n.tuexample@myb-roster.local');
     });
-    test('C. Francisco-Charles', () => {
-        assert.equal(nameToEmail('C. Francisco-Charles'), 'c.franciscocharles@myb-roster.local');
+    test('C. Frexample-Chexample', () => {
+        assert.equal(nameToEmail('C. Frexample-Chexample'), 'c.frexamplechexample@myb-roster.local');
     });
-    test('F. Mohamed', () => {
-        assert.equal(nameToEmail('F. Mohamed'), 'f.mohamed@myb-roster.local');
+    test('F. Moexample', () => {
+        assert.equal(nameToEmail('F. Moexample'), 'f.moexample@myb-roster.local');
     });
 });
 
@@ -1500,14 +1505,14 @@ describe('nameToPassword', () => {
     test('G. Miller → miller', () => {
         assert.equal(nameToPassword('G. Miller'), 'miller');
     });
-    test('short surname padded to 6 chars: N. Tuck → tucktu', () => {
-        assert.equal(nameToPassword('N. Tuck'), 'tucktu');
+    test('short surname padded to 6 chars: N. Exam → examex', () => {
+        assert.equal(nameToPassword('N. Exam'), 'examex');
     });
-    test('long surname unchanged: C. Francisco-Charles', () => {
-        assert.equal(nameToPassword('C. Francisco-Charles'), 'franciscocharles');
+    test('long surname unchanged: C. Example-Sample', () => {
+        assert.equal(nameToPassword('C. Example-Sample'), 'examplesample');
     });
     test('hyphen removed from surname', () => {
-        assert.equal(nameToPassword('R. Forrester-Blackstock'), 'forresterblackstock');
+        assert.equal(nameToPassword('R. Sample-Example'), 'sampleexample');
     });
     test('result always ≥ 6 chars', () => {
         // "Li" would be 2 chars — padded
@@ -1521,139 +1526,21 @@ describe('nameToPassword', () => {
 // isPayCutoffDay() uses UTC arithmetic (Cloud Run timezone-safe);
 // isCutoffDate() derives from getPaydaysAndCutoffs() via a Set lookup.
 
-describe('isPayCutoffDay agrees with isCutoffDate over full 2026 calendar year', () => {
-    test('all dates Jan–Dec 2026 agree', () => {
+describe('isPayCutoffDay agrees with isCutoffDate over every year the app navigates', () => {
+    test(`every date ${CONFIG.MIN_YEAR}–${CONFIG.MAX_YEAR} agrees`, () => {
         const mismatches = [];
-        for (let month = 0; month < 12; month++) {
-            const daysInMonth = new Date(2026, month + 1, 0).getDate();
-            for (let day = 1; day <= daysInMonth; day++) {
-                const d = new Date(2026, month, day);
+        for (let year = CONFIG.MIN_YEAR; year <= CONFIG.MAX_YEAR; year++) {
+            for (let d = new Date(year, 0, 1); d.getFullYear() === year; d = new Date(year, d.getMonth(), d.getDate() + 1)) {
                 const fromHelper = isPayCutoffDay(d);
                 const fromRoster = isCutoffDate(d);
                 if (fromHelper !== fromRoster) {
-                    const iso = `${2026}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                    const iso = `${year}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
                     mismatches.push(`${iso}: isPayCutoffDay=${fromHelper} isCutoffDate=${fromRoster}`);
                 }
             }
         }
+        assert.ok(CONFIG.MAX_YEAR > CONFIG.MIN_YEAR, 'premise: the year range is read');
         assert.deepEqual(mismatches, [], `Implementations disagree on ${mismatches.length} date(s):\n${mismatches.join('\n')}`);
-    });
-});
-
-// ── buildPushPayload (notification design language) ───────────────────────────
-describe('buildPushPayload', () => {
-    const BASE = 'https://myb-roster.web.app';
-
-    test('huddle: "📋 Latest Daily Huddle", huddle tag, scope-relative #huddle deep link', () => {
-        const p = buildPushPayload({ feature: 'huddle', body: 'The plan for the day ahead. Tap to read it.', baseUrl: BASE });
-        assert.equal(p.title, '📋 Latest Daily Huddle');
-        assert.equal(p.tag, 'huddle');
-        assert.equal(p.url, `${BASE}/#huddle`);
-        assert.equal(p.body, 'The plan for the day ahead. Tap to read it.');
-    });
-
-    test('circular and newsletter use their feature emoji + "Latest" headline, in the full document name', () => {
-        const c = buildPushPayload({ feature: 'circular', body: 'x', baseUrl: BASE });
-        assert.equal(c.title, '📰 Latest Weekly Retail Circular');
-        assert.equal(c.url, `${BASE}/#circular`);
-        const n = buildPushPayload({ feature: 'newsletter', body: 'x', baseUrl: BASE });
-        assert.equal(n.title, '🗞️ Latest Marylebone Newsletter');
-        assert.equal(n.url, `${BASE}/#newsletter`);
-    });
-
-    test('pay (event): caller-supplied headline + url, pay-reminder tag', () => {
-        const p = buildPushPayload({
-            feature: 'pay',
-            headline: 'Pay cut-off today — payday Friday',
-            body: 'Shifts up to today are paid on 28 March. Tap to open the Pay Calculator.',
-            url: `${BASE}/paycalc.html?payday=2026-03-28`,
-        });
-        assert.equal(p.title, '💷 Pay cut-off today — payday Friday');
-        assert.equal(p.tag, 'pay-reminder');
-        assert.equal(p.url, `${BASE}/paycalc.html?payday=2026-03-28`);
-    });
-
-    test('unknown feature throws', () => {
-        assert.throws(() => buildPushPayload({ feature: 'bogus', body: 'x', baseUrl: BASE }), /Unknown notification feature/);
-    });
-
-    test('event feature without headline/url throws (no silent bad payload)', () => {
-        assert.throws(() => buildPushPayload({ feature: 'pay', body: 'x', baseUrl: BASE }), /No headline/);
-    });
-
-    test('a hash-path feature with no baseUrl throws — it never builds "undefined/#huddle" (import-server-8)', () => {
-        const hashed = Object.entries(NOTIFICATION_FEATURES).filter(([, f]) => f.hashPath).map(([k]) => k);
-        assert.ok(hashed.length >= 3, 'premise: the document features deep-link by hash path');
-        for (const feature of hashed) {
-            assert.throws(() => buildPushPayload({ feature, body: 'x' }), /No url for notification feature/, feature);
-            assert.throws(() => buildPushPayload({ feature, body: 'x', baseUrl: '' }), /No url/, `${feature}, empty base`);
-        }
-        assert.equal(buildPushPayload({ feature: 'passwordReset', body: 'x', url: `${BASE}/trains.html` }).url, `${BASE}/trains.html`,
-            'an explicit url still needs no base');
-    });
-
-    test('enforces the length budgets: an over-long caller headline/body is clipped with an ellipsis', () => {
-        const longHead = 'Payday Friday and a great many extra words that run well past the forty character title budget';
-        const longBody = 'Open the Pay Calculator to estimate your pay for this period and also read a lot of additional text far beyond the eighty character body budget line';
-        const p = buildPushPayload({
-            feature: 'pay', headline: longHead, body: longBody, url: `${BASE}/paycalc.html`,
-        });
-        assert.ok(p.title.length <= 40, `title clipped to budget (was ${p.title.length})`);
-        assert.ok(p.body.length <= 80, `body clipped to budget (was ${p.body.length})`);
-        assert.ok(p.title.endsWith('…') && p.body.endsWith('…'), 'clipped text ends with an ellipsis');
-        assert.ok(p.title.startsWith('💷'), 'the leading feature emoji is preserved through the clip');
-    });
-
-    test('within-budget headline/body are returned unchanged (no spurious ellipsis)', () => {
-        const p = buildPushPayload({ feature: 'huddle', body: 'The plan for the day ahead. Tap to read it.', baseUrl: BASE });
-        assert.equal(p.title, '📋 Latest Daily Huddle');
-        assert.equal(p.body, 'The plan for the day ahead. Tap to read it.');
-    });
-
-    test('design-language invariants hold for every feature: one leading emoji, no exclamation, title within budget', () => {
-        for (const [key, f] of Object.entries(NOTIFICATION_FEATURES)) {
-            const title = f.defaultHeadline ? `${f.emoji} ${f.defaultHeadline}` : `${f.emoji} Pay cut-off today — payday Friday`;
-            assert.ok(title.startsWith(f.emoji), `${key} title must lead with its feature emoji`);
-            assert.ok(!title.includes('!'), `${key} title must not use an exclamation mark`);
-            assert.ok(title.length <= 40, `${key} title "${title}" exceeds the 40-char budget (${title.length})`);
-            assert.ok(typeof f.tag === 'string' && f.tag.length > 0, `${key} must have a stable tag`);
-        }
-    });
-});
-
-// ── isAllowedPushEndpoint (v24.48, external audit F4) ────────────────────────────────────────────
-describe('isAllowedPushEndpoint — the server sends only to a real push service', () => {
-    test('every browser family the staff use is allowed', () => {
-        for (const ep of [
-            'https://fcm.googleapis.com/fcm/send/abc:def',
-            'https://updates.push.services.mozilla.com/wpush/v2/gAAA',
-            'https://web.push.apple.com/QGuQ',
-            'https://wns2-db5p.notify.windows.com/w/?token=BQYA',
-            'https://android.googleapis.com/gcm/send/abc',
-        ]) assert.equal(isAllowedPushEndpoint(ep), true, ep);
-    });
-    test('a lookalike host, a loopback or private address, a plain-http URL, credentials or a port are refused', () => {
-        for (const ep of [
-            'https://fcm.googleapis.com.evil.example/x', 'https://evilfcm.googleapis.com/x', 'https://googleapis.com/x',
-            'https://127.0.0.1:8443/audit-only', 'https://localhost/x', 'https://10.0.0.5/x', 'https://169.254.169.254/latest',
-            'http://fcm.googleapis.com/fcm/send/x', 'https://user:pw@fcm.googleapis.com/x', 'https://fcm.googleapis.com:8443/x',
-            '', 'not a url', null, undefined, 42, 'https://fcm.googleapis.com/' + 'a'.repeat(3000),
-        ]) assert.equal(isAllowedPushEndpoint(ep), false, String(ep));
-    });
-});
-
-// ── shouldDeleteSubscription (fan-out dead-subscription decision, v16.15/v16.81) ──────────────
-describe('shouldDeleteSubscription', () => {
-    test('deletes on 410 Gone and 404 Not Found (genuinely dead endpoints)', () => {
-        assert.equal(shouldDeleteSubscription(410), true);
-        assert.equal(shouldDeleteSubscription(404), true);
-    });
-    test('does NOT delete on 401 — a VAPID-auth misconfig would wipe the whole collection', () => {
-        assert.equal(shouldDeleteSubscription(401), false);
-    });
-    test('does NOT delete on transient/server errors (5xx, 429, network) or missing status', () => {
-        for (const code of [500, 502, 503, 429, 400, 403, undefined, null, 0, NaN])
-            assert.equal(shouldDeleteSubscription(code), false, `status ${code} must be kept`);
     });
 });
 
@@ -1765,26 +1652,26 @@ describe('parseSetupActionFlags', () => {
 
 describe('resolveRosterAuthConfig', () => {
     const GOOD = {
-        activeMembers: ['G. Miller', 'A. Staff', 'S. Silva', 'S. Stewart'],
-        roles: { admin: ['G. Miller'], manager: ['S. Stewart'], designer: ['G. Miller', 'S. Silva'] },
+        activeMembers: ['G. Miller', 'A. Staff', 'S. Siexample', 'S. Stewart'],
+        roles: { admin: ['G. Miller'], manager: ['S. Stewart'], designer: ['G. Miller', 'S. Siexample'] },
     };
     test('valid config returns the lists + a deduped processMembers union', () => {
         const r = resolveRosterAuthConfig(GOOD);
         assert.equal(r.error, undefined);
         assert.deepEqual(r.admin, ['G. Miller']);
         assert.deepEqual(r.manager, ['S. Stewart']);
-        assert.deepEqual(r.designer, ['G. Miller', 'S. Silva']);
+        assert.deepEqual(r.designer, ['G. Miller', 'S. Siexample']);
         // processMembers = union(active, admin, manager, designer), deduped, no duplicates.
-        assert.deepEqual([...r.processMembers].sort(), ['A. Staff', 'G. Miller', 'S. Silva', 'S. Stewart']);
+        assert.deepEqual([...r.processMembers].sort(), ['A. Staff', 'G. Miller', 'S. Siexample', 'S. Stewart']);
     });
     test('a role-holder MISSING from activeMembers is still unioned in (lockout guard)', () => {
         const r = resolveRosterAuthConfig({
             activeMembers: ['A. Staff'],
-            roles: { admin: ['G. Miller'], manager: [], designer: ['S. Silva'] },
+            roles: { admin: ['G. Miller'], manager: [], designer: ['S. Siexample'] },
         });
         assert.equal(r.error, undefined);
         assert.ok(r.processMembers.includes('G. Miller'), 'admin unioned in even if absent from activeMembers');
-        assert.ok(r.processMembers.includes('S. Silva'), 'designer unioned in too');
+        assert.ok(r.processMembers.includes('S. Siexample'), 'designer unioned in too');
     });
     test('a MANAGER missing from activeMembers is unioned in as well', () => {
         // The case above passes `manager: []`, so dropping `...manager` from the union left this suite
@@ -1836,9 +1723,9 @@ describe('claimsForTier', () => {
         assert.deepEqual(claimsForTier('G. Miller', sets(['G. Miller'], [], ['G. Miller'])),
             { name: 'G. Miller', member: 'G. Miller', admin: true, linksDesigner: true });
     });
-    test('an ordinary designer (S. Silva) → { name, member, linksDesigner } (no admin/manager)', () => {
-        assert.deepEqual(claimsForTier('S. Silva', sets([], [], ['S. Silva'])),
-            { name: 'S. Silva', member: 'S. Silva', linksDesigner: true });
+    test('an ordinary designer (S. Siexample) → { name, member, linksDesigner } (no admin/manager)', () => {
+        assert.deepEqual(claimsForTier('S. Siexample', sets([], [], ['S. Siexample'])),
+            { name: 'S. Siexample', member: 'S. Siexample', linksDesigner: true });
     });
     test('`member` is the roster name itself, so one person\'s claim is never read as another\'s', () => {
         for (const n of ['A. Staff', 'G. Miller', 'S. Stewart']) {
@@ -2290,12 +2177,12 @@ describe('applyColumnScanCrossCheck coverage stats', () => {
     test('a member with <5 signalled days does not count as checked (partial)', () => {
         const entries = [
             { memberName: 'G. Miller',   shifts: shiftsOf(ROW) },
-            { memberName: 'L. Springer', shifts: shiftsOf(ROW) },
+            { memberName: 'L. Spexample', shifts: shiftsOf(ROW) },
         ];
-        // Full coverage for Miller; only 2 columns carry Springer.
+        // Full coverage for Miller; only 2 columns carry Spexample.
         const scan = Object.fromEntries(HEADERS.map((h, i) => {
             const col = { 'G. Miller': ROW[i] === 'RD' ? 'blank' : ROW[i] };
-            if (h === 'Mon' || h === 'Thu') col['L. Springer'] = ROW[i];
+            if (h === 'Mon' || h === 'Thu') col['L. Spexample'] = ROW[i];
             return [h, col];
         }));
         const st = applyColumnScanCrossCheck(entries, scan, HEADERS, DATES);
@@ -2350,23 +2237,23 @@ describe('shouldRecordResetRequest', () => {
 // two must agree — the endpoint feeds both from the same resetRequests count.
 describe('buildResetRequestNotice', () => {
     test('a single waiting request names the member and does not mention others', () => {
-        const n = buildResetRequestNotice('S. Silva', 1);
+        const n = buildResetRequestNotice('S. Siexample', 1);
         assert.equal(n.headline, 'Reset requests — 1 waiting');
-        assert.equal(n.body, 'S. Silva asked for a password reset.');
+        assert.equal(n.body, 'S. Siexample asked for a password reset.');
         assert.ok(!/other/.test(n.body));
     });
 
     test('the headline carries the queue depth, because the tag makes each push REPLACE the last', () => {
-        assert.equal(buildResetRequestNotice('S. Silva', 3).headline, 'Reset requests — 3 waiting');
-        assert.equal(buildResetRequestNotice('S. Silva', 12).headline, 'Reset requests — 12 waiting');
+        assert.equal(buildResetRequestNotice('S. Siexample', 3).headline, 'Reset requests — 3 waiting');
+        assert.equal(buildResetRequestNotice('S. Siexample', 12).headline, 'Reset requests — 12 waiting');
     });
 
     test('names the member who just asked, and counts the OTHERS (not the total) in the body', () => {
         // ONE wording for any count (owner, 26 Nov 2026): the single request's sentence, then the others.
-        assert.equal(buildResetRequestNotice('S. Silva', 2).body,
-                     'S. Silva asked for a password reset. 1 other waiting.');
-        assert.equal(buildResetRequestNotice('S. Silva', 4).body,
-                     'S. Silva asked for a password reset. 3 others waiting.');
+        assert.equal(buildResetRequestNotice('S. Siexample', 2).body,
+                     'S. Siexample asked for a password reset. 1 other waiting.');
+        assert.equal(buildResetRequestNotice('S. Siexample', 4).body,
+                     'S. Siexample asked for a password reset. 3 others waiting.');
     });
 
     // Fail SAFE, never throw: this runs inside the public endpoint's success path, and the caller
@@ -2374,14 +2261,14 @@ describe('buildResetRequestNotice', () => {
     // "NaN waiting" — and certainly not an exception that loses the notification.
     test('coerces junk, zero and negative counts to a single waiting request', () => {
         for (const bad of [0, -5, NaN, null, undefined, 'lots', {}]) {
-            const n = buildResetRequestNotice('S. Silva', /** @type {any} */ (bad));
+            const n = buildResetRequestNotice('S. Siexample', /** @type {any} */ (bad));
             assert.equal(n.headline, 'Reset requests — 1 waiting', `${String(bad)} → 1`);
             assert.ok(!/NaN|undefined|null/.test(n.headline + n.body));
         }
     });
 
     test('a fractional count is floored rather than rendered with a decimal point', () => {
-        assert.equal(buildResetRequestNotice('S. Silva', 2.7).headline, 'Reset requests — 2 waiting');
+        assert.equal(buildResetRequestNotice('S. Siexample', 2.7).headline, 'Reset requests — 2 waiting');
     });
 
     // The design language's truncation budgets (.claude/rules/notifications.md): title <= ~40 chars
@@ -2399,7 +2286,7 @@ describe('buildResetRequestNotice', () => {
     // Tone rules, asserted rather than trusted: calm and factual, no exclamation, exactly one emoji
     // and it leads the TITLE (never the body).
     test('follows the notification tone rules', () => {
-        const n = buildResetRequestNotice('S. Silva', 2);
+        const n = buildResetRequestNotice('S. Siexample', 2);
         assert.ok(!/!/.test(n.headline + n.body), 'no exclamation marks');
         assert.ok(!/\p{Extended_Pictographic}/u.test(n.headline + n.body),
                   'the emoji is added by buildPushPayload, never baked into the text');
@@ -2686,11 +2573,11 @@ describe('a physically blank weekday never becomes a rest day', () => {
 
     /** Drive the real server sequence, in the order index.js runs it. */
     function pipeline(parsedRow, colVals) {
-        const safe = buildSafeEntries([{ memberName: 'S. Horsman', ...parsedRow }], HEADERS, DATES);
+        const safe = buildSafeEntries([{ memberName: 'S. Hoexample', ...parsedRow }], HEADERS, DATES);
         const columnScan = {};
-        HEADERS.forEach((h, i) => { columnScan[h] = { 'S. Horsman': colVals[i] }; });
+        HEADERS.forEach((h, i) => { columnScan[h] = { 'S. Hoexample': colVals[i] }; });
         applyColumnScanCrossCheck(safe, columnScan, HEADERS, DATES);
-        applySundayScanCorrections(safe, { 'S. Horsman': colVals[0] }, true, DATES);
+        applySundayScanCorrections(safe, { 'S. Hoexample': colVals[0] }, true, DATES);
         return safe[0].shifts;
     }
     const unreadable = (shifts, dates) =>
@@ -2735,7 +2622,7 @@ describe('a physically blank weekday never becomes a rest day', () => {
         // would have put an unreadable Sunday on every member of every such upload.
         const H6 = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
         const safe = buildSafeEntries(
-            [{ memberName: 'S. Horsman', Mon: 'RD', Tue: 'RD', Wed: 'RD', Thu: 'RD', Fri: 'RD', Sat: 'RD' }],
+            [{ memberName: 'S. Hoexample', Mon: 'RD', Tue: 'RD', Wed: 'RD', Thu: 'RD', Fri: 'RD', Sat: 'RD' }],
             H6, DATES);
         assert.equal(safe[0].shifts[SUN], 'RD',
             'no Sunday column means not rostered on Sunday — not an unreadable cell');
@@ -2762,7 +2649,7 @@ describe('a physically blank weekday never becomes a rest day', () => {
         assert.equal(isPhysicallyBlank('–'), false);
         for (const t of ['', ' - ', '–', '—']) assert.equal(printsNothing(t), true, `${JSON.stringify(t)} prints nothing`);
         for (const t of ['--', 'RD', '- | CEA 1']) assert.equal(printsNothing(t), false, `${JSON.stringify(t)} is printed text`);
-        const s = buildSafeEntries([{ memberName: 'S. Horsman', Sun: '-', Mon: '-', Tue: 'EMPTY', Wed: 'RD', Thu: 'RD', Fri: 'RD', Sat: 'RD' }],
+        const s = buildSafeEntries([{ memberName: 'S. Hoexample', Sun: '-', Mon: '-', Tue: 'EMPTY', Wed: 'RD', Thu: 'RD', Fri: 'RD', Sat: 'RD' }],
             HEADERS, DATES)[0].shifts;
         assert.equal(s[SUN], 'RD', 'a dashed Sunday is the rest day a blank Sunday is');
         assert.match(s[DATES[1]], /^UNKNOWN\|no Monday cell was read/, 'a dashed Monday is the question a blank Monday is');
@@ -2789,9 +2676,9 @@ describe('a physically blank weekday never becomes a rest day', () => {
  */
 describe('summariseAccountGaps', () => {
     const CFG = {
-        processMembers: ['G. Miller', 'S. Silva', 'B. Toth'],
+        processMembers: ['G. Miller', 'S. Siexample', 'B. Toexample'],
         adminSet:    new Set(['G. Miller']),
-        managerSet:  new Set(['S. Silva']),
+        managerSet:  new Set(['S. Siexample']),
         designerSet: new Set(['G. Miller']),
     };
     /** An account in exactly the state Set up accounts would leave it in. */
@@ -2806,32 +2693,32 @@ describe('summariseAccountGaps', () => {
 
     describe('missing a real gap — silent, and nothing else in the app can see it', () => {
         test('a member with no account at all', () => {
-            const users = allGood().filter(u => u.displayName !== 'B. Toth');
+            const users = allGood().filter(u => u.displayName !== 'B. Toexample');
             const gaps = summariseAccountGaps(users, CFG);
-            assert.deepEqual(gaps.setUp, [{ name: 'B. Toth', why: 'no-account' }]);
+            assert.deepEqual(gaps.setUp, [{ name: 'B. Toexample', why: 'no-account' }]);
         });
 
         test('a member whose account exists but is DISABLED', () => {
             // The returning-secondment case: still on the roster, cannot sign in, and the Account
             // status table renders their row exactly like everybody else's.
-            const users = allGood().map(u => u.displayName === 'B. Toth' ? { ...u, disabled: true } : u);
+            const users = allGood().map(u => u.displayName === 'B. Toexample' ? { ...u, disabled: true } : u);
             assert.deepEqual(summariseAccountGaps(users, CFG).setUp,
-                [{ name: 'B. Toth', why: 'disabled' }]);
+                [{ name: 'B. Toexample', why: 'disabled' }]);
         });
 
         test('a manager whose claim was never applied', () => {
             // Signs in, sees every page, and every write on somebody else's behalf permission-denies.
             const users = allGood().map(u =>
-                u.displayName === 'S. Silva' ? { ...u, customClaims: { name: 'S. Silva' } } : u);
+                u.displayName === 'S. Siexample' ? { ...u, customClaims: { name: 'S. Siexample' } } : u);
             assert.deepEqual(summariseAccountGaps(users, CFG).setUp,
-                [{ name: 'S. Silva', why: 'claims' }]);
+                [{ name: 'S. Siexample', why: 'claims' }]);
         });
 
         test('a member DEMOTED in roster-data but still carrying the old claim', () => {
             const users = allGood().map(u =>
-                u.displayName === 'B. Toth' ? { ...u, customClaims: { name: 'B. Toth', manager: true } } : u);
+                u.displayName === 'B. Toexample' ? { ...u, customClaims: { name: 'B. Toexample', manager: true } } : u);
             assert.deepEqual(summariseAccountGaps(users, CFG).setUp,
-                [{ name: 'B. Toth', why: 'claims' }]);
+                [{ name: 'B. Toexample', why: 'claims' }]);
         });
 
         test('a designer claim that was never applied', () => {
@@ -2849,9 +2736,9 @@ describe('summariseAccountGaps', () => {
             // run before the rules can require `member` — without it, the strip is clean and the
             // second release would lock the whole station out.
             const users = allGood().map(u =>
-                u.displayName === 'B. Toth' ? { ...u, customClaims: { name: 'B. Toth' } } : u);
+                u.displayName === 'B. Toexample' ? { ...u, customClaims: { name: 'B. Toexample' } } : u);
             assert.deepEqual(summariseAccountGaps(users, CFG).setUp,
-                [{ name: 'B. Toth', why: 'claims' }]);
+                [{ name: 'B. Toexample', why: 'claims' }]);
         });
 
         test('an account with NO claim at all is `unstamped`, not `claims` — Set up accounts takes it BACK', () => {
@@ -2860,27 +2747,15 @@ describe('summariseAccountGaps', () => {
             // ends every session and removes any other way in (`mustReclaim`), and the admin is the
             // person who has to tell the member — so the audit names it apart (sign-in audit).
             for (const customClaims of [undefined, null, {}]) {
-                const users = allGood().map(u => u.displayName === 'B. Toth' ? { ...u, customClaims } : u);
-                assert.deepEqual(summariseAccountGaps(users, CFG).setUp, [{ name: 'B. Toth', why: 'unstamped' }],
+                const users = allGood().map(u => u.displayName === 'B. Toexample' ? { ...u, customClaims } : u);
+                assert.deepEqual(summariseAccountGaps(users, CFG).setUp, [{ name: 'B. Toexample', why: 'unstamped' }],
                     `customClaims ${JSON.stringify(customClaims)}`);
             }
         });
 
         test('a DISABLED account with no claim is `unstamped` too: the take-back comes first, as it does in Set up accounts', () => {
-            const users = allGood().map(u => u.displayName === 'B. Toth' ? { ...u, disabled: true, customClaims: {} } : u);
-            assert.deepEqual(summariseAccountGaps(users, CFG).setUp, [{ name: 'B. Toth', why: 'unstamped' }]);
-        });
-
-        test('`unstamped` is exactly mustReclaim\'s test — the audit names what the button will take back', () => {
-            // Two copies of one predicate, because member-identity.js requires this file and a require
-            // back would be a cycle. Pinned to each other instead.
-            const { mustReclaim } = require('./functions/member-identity.js');
-            for (const customClaims of [undefined, null, {}, { name: 'B. Toth' }, { admin: true }, { stamped: true },
-                { name: 'B. Toth', member: 'B. Toth' }]) {
-                const users = allGood().map(u => u.displayName === 'B. Toth' ? { ...u, customClaims } : u);
-                const why = summariseAccountGaps(users, CFG).setUp.find(g => g.name === 'B. Toth')?.why;
-                assert.equal(why === 'unstamped', mustReclaim({ customClaims }), `${JSON.stringify(customClaims)} read as ${why}`);
-            }
+            const users = allGood().map(u => u.displayName === 'B. Toexample' ? { ...u, disabled: true, customClaims: {} } : u);
+            assert.deepEqual(summariseAccountGaps(users, CFG).setUp, [{ name: 'B. Toexample', why: 'unstamped' }]);
         });
 
         // TWO THAT SET UP ACCOUNTS REFUSES (review D3, Nov 2026). Both came back as `claims` — "wrong
@@ -2888,43 +2763,43 @@ describe('summariseAccountGaps', () => {
         // the reason the button gives, asked in the button's order (functions/auth-endpoints.js).
         test('a `member` claim that names somebody else is `other-member` — the button will not adopt it', () => {
             const { claimedByAnotherMember } = require('./functions/member-identity.js');
-            const claims = { name: 'B. Toth', member: 'G. Miller' };
-            assert.equal(claimedByAnotherMember({ email: nameToEmail('B. Toth'), customClaims: claims }), 'G. Miller', 'premise: the button refuses it');
-            const users = allGood().map(u => u.displayName === 'B. Toth' ? { ...u, customClaims: claims } : u);
+            const claims = { name: 'B. Toexample', member: 'G. Miller' };
+            assert.equal(claimedByAnotherMember({ email: nameToEmail('B. Toexample'), customClaims: claims }), 'G. Miller', 'premise: the button refuses it');
+            const users = allGood().map(u => u.displayName === 'B. Toexample' ? { ...u, customClaims: claims } : u);
             assert.deepEqual(summariseAccountGaps(users, CFG).setUp,
-                [{ name: 'B. Toth', why: 'other-member' }]);
+                [{ name: 'B. Toexample', why: 'other-member' }]);
         });
 
         test('a renamed member whose claim still derives this address is NOT `other-member`', () => {
-            const users = allGood().map(u => u.displayName === 'B. Toth'
-                ? { ...u, customClaims: { ...u.customClaims, name: 'B Toth', member: 'B Toth' } } : u);
+            const users = allGood().map(u => u.displayName === 'B. Toexample'
+                ? { ...u, customClaims: { ...u.customClaims, name: 'B Toexample', member: 'B Toexample' } } : u);
             assert.notEqual(summariseAccountGaps(users, CFG).setUp[0]?.why, 'other-member');
         });
 
         test('a leaver whose account is still enabled', () => {
             const users = [...allGood(), {
-                email: 'b.khalil@myb-roster.local', displayName: 'B. Khalil', disabled: false,
-                customClaims: { name: 'B. Khalil' },
+                email: 'b.khexample@myb-roster.local', displayName: 'B. Khexample', disabled: false,
+                customClaims: { name: 'B. Khexample' },
             }];
             const gaps = summariseAccountGaps(users, CFG);
             assert.deepEqual(gaps.setUp, []);
-            assert.deepEqual(gaps.leavers, ['B. Khalil']);
+            assert.deepEqual(gaps.leavers, ['B. Khexample']);
         });
 
         test('a leaver who renamed the account after a current member is listed by its address', () => {
             const users = [...allGood(), {
-                email: 'b.khalil@myb-roster.local', displayName: 'G. Miller', disabled: false, customClaims: {},
+                email: 'b.khexample@myb-roster.local', displayName: 'G. Miller', disabled: false, customClaims: {},
             }];
-            assert.deepEqual(summariseAccountGaps(users, CFG).leavers, ['b.khalil@myb-roster.local'],
+            assert.deepEqual(summariseAccountGaps(users, CFG).leavers, ['b.khexample@myb-roster.local'],
                 'a name the account chose for itself, beside a current member\'s, would be read as that member');
         });
 
         test('several gaps of different kinds are all reported', () => {
-            const users = [provisioned('G. Miller'), { ...provisioned('S. Silva'), disabled: true }];
+            const users = [provisioned('G. Miller'), { ...provisioned('S. Siexample'), disabled: true }];
             const gaps = summariseAccountGaps(users, CFG);
             assert.deepEqual(gaps.setUp, [
-                { name: 'S. Silva', why: 'disabled' },
-                { name: 'B. Toth',  why: 'no-account' },
+                { name: 'S. Siexample', why: 'disabled' },
+                { name: 'B. Toexample',  why: 'no-account' },
             ]);
         });
     });
@@ -2994,13 +2869,13 @@ describe('summariseAccountGaps', () => {
             // Grouping is BY REMEDY: everything in setUp is fixed by pressing Set up accounts;
             // leavers needs the separate, confirmed disable sweep. A single total would tell the
             // admin how many problems there are and not which button to press.
-            const users = [provisioned('G. Miller'), provisioned('S. Silva'), {
-                email: 'b.khalil@myb-roster.local', displayName: 'B. Khalil', disabled: false,
+            const users = [provisioned('G. Miller'), provisioned('S. Siexample'), {
+                email: 'b.khexample@myb-roster.local', displayName: 'B. Khexample', disabled: false,
                 customClaims: {},
             }];
             const gaps = summariseAccountGaps(users, CFG);
-            assert.deepEqual(gaps.setUp, [{ name: 'B. Toth', why: 'no-account' }]);
-            assert.deepEqual(gaps.leavers, ['B. Khalil']);
+            assert.deepEqual(gaps.setUp, [{ name: 'B. Toexample', why: 'no-account' }]);
+            assert.deepEqual(gaps.leavers, ['B. Khexample']);
         });
     });
 });

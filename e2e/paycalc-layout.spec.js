@@ -3,12 +3,13 @@
  * buttons, motion and print, and the desktop audit (PAY1–PAY12).
  *
  * Split by feature out of paycalc.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows these tests sign
- * in as, which are chosen by shape and never written down (payroll-anonymity.test.mjs).
+ * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows chosen by shape.
+ * Some tests still sign in as a long-standing roster row by name; payroll-anonymity.test.mjs keeps any
+ * payroll figure from being written beside one.
  */
 import { test, expect } from './fixtures.js';
 import { seedSession, seedMember, isTouchProject, scaleText, clippedText, clickInView } from './helpers.js';
-import { PT_QUIET, AUDIT_DAY, payPageReady, openReturning } from './paycalc-helpers.js';
+import { PT_QUIET, AUDIT_DAY, payPageReady, openReturning, DISPATCHER, STEADY_CES } from './paycalc-helpers.js';
 import { sheetFiles } from '../scripts/app-pages.mjs';
 
 // ── THE STYLESHEET, READ LINE BY LINE (whole-app check, 10 Nov 2026) ─────────────────────────────
@@ -117,7 +118,7 @@ test('paycalc: a back-pay rate locked from the record reads as a fixed value, an
     // editable, padlock and all, and brightened with the 4px glow when Tab reached them.
     test.skip(isTouchProject(info), 'a keyboard');
     await page.clock.setFixedTime(new Date('2026-10-22T09:00:00Z'));
-    await seedSession(page, 'F. Mohamed');
+    await seedSession(page, STEADY_CES);
     await page.addInitScript(() => localStorage.setItem('myb_pc_ns_migrated', '1'));
     await page.goto('/paycalc.html?payday=2025-11-21');
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
@@ -788,7 +789,7 @@ test('paycalc: the period band\'s small print is never under the small step, on 
         i.style.fontSize = 'var(--type-small)';
         const small = parseFloat(getComputedStyle(i).fontSize);
         i.remove();
-        return { small, sizes: ['#saveStatus', '#clearBtn', '#rosterViewLink', '.period-hint', '#rosterDaysToggle', '#periodBadge']
+        return { small, sizes: ['#saveStatus', '#clearBtn', '#rosterViewLink', '#rosterDaysToggle', '#periodBadge']
             .map(sel => parseFloat(getComputedStyle(/** @type {Element} */ (document.querySelector(sel))).fontSize)) };
     });
     expect(m.small, 'premise: the small step is read').toBeGreaterThan(0);
@@ -1087,7 +1088,7 @@ test('paycalc: a setting\'s picker shows its whole answer at larger text', async
 test('paycalc: the refusal stands on the canvas alone, never as a card on the sheet', async ({ page }) => {
     // B12. On a computer the refusal card sat on the page's sheet, flush to its top edge: a card on a card.
     await page.setViewportSize({ width: 1366, height: 800 });
-    await seedSession(page, 'D. Minto');
+    await seedSession(page, DISPATCHER);
     await page.addInitScript(PT_QUIET);
     await page.goto('/paycalc.html');
     await expect(page.locator('#unsupportedGradeBanner')).toBeVisible();

@@ -120,6 +120,9 @@ const { _hasStagedEdits, buildWeekGridInto, renderWeekGrid, updateSaveBtn, initW
     = await import('../admin-week-editor.js');
 const { rosteredWords } = await import('../admin-week-row-state.js');
 const { teamMembers, getBaseShift, getShiftBadge } = await import('../roster-data.js');
+// An INVENTED colleague on fixed pattern 3, the training pattern (a bare TRG Mon–Fri) — test-fixtures/invented-members.mjs.
+const { serveInventedRows, inventedRow } = await import('../test-fixtures/invented-members.mjs');
+serveInventedRows(teamMembers, [inventedRow({ name: 'M. Caexample', rosterType: 'fixed', currentWeek: 3 })]);
 const { formatISO } = await import('../date-format.js');
 const { isChristmasLeaveDay } = await import('../christmas-leave.js');
 
@@ -196,8 +199,8 @@ describe('staged work is noticed in BOTH directions', () => {
 });
 
 describe('the Save button counts the same rows _hasStagedEdits does', () => {
-    // The header says `_hasStagedEdits` "mirrors updateSaveBtn's save/delete counts". Two functions
-    // that must agree, in one file, with nothing checking that they do — and a divergence is
+    // `_hasStagedEdits` and `updateSaveBtn` must count the same rows. Two functions that must
+    // agree, in one file, with nothing else checking that they do — and a divergence is
     // invisible: the Save button would enable over work the refresh guard does not protect, or the
     // guard would hold a week whose Save is greyed out.
     function saveEnabledFor(rows) {
@@ -487,12 +490,12 @@ describe('the "Base roster" column says what the day WAS', () => {
     });
 
     test('a training day\'s RDW warning names the day in words, never the raw code (6 Nov 2026 review)', () => {
-        // M. Campbell's base is a bare TRG Mon–Fri from 21 Sep to 6 Nov 2026. Ticking RDW on an Other
+        // M. Caexample's base is a bare TRG Mon–Fri (fixed pattern 3). Ticking RDW on an Other
         // day there showed "Originally rostered TRG this day".
         const MON = '2026-10-05';
-        assert.equal(getBaseShift(teamMembers.find(m => m.name === 'M. Campbell'), new Date(MON + 'T12:00:00')), 'TRG',
+        assert.equal(getBaseShift(teamMembers.find(m => m.name === 'M. Caexample'), new Date(MON + 'T12:00:00')), 'TRG',
             'premise: a training day on her base roster');
-        const row = buildWeek('M. Campbell', MON).find(r => r.dataset.date === MON);
+        const row = buildWeek('M. Caexample', MON).find(r => r.dataset.date === MON);
         assert.ok(row, `no row was built for ${MON}`);
         assert.match(row.innerHTML, /Originally rostered Training this day/);
         assert.doesNotMatch(row.innerHTML, /rostered TRG/);
@@ -625,11 +628,11 @@ describe('the "Base roster" column says what the day WAS', () => {
     // Leave saved over a rest day the pattern does not have names the pattern's day as the Base roster column does.
     // Every day that was not a time read "Spare day" — the training pattern's Training days included (5 Dec 2026).
     test('leave saved over a rest day names the pattern’s Training day, not a Spare day', () => {
-        const campbell = teamMembers.find(m => m.name === 'M. Campbell');
-        assert.equal(getBaseShift(campbell, new Date(2026, 8, 22)), 'TRG', 'premise: Tue 22 Sep 2026 is a Training day on her pattern');
-        _dateMap = new Map([['2026-09-22', { memberName: 'M. Campbell', date: '2026-09-22', type: 'annual_leave', value: 'AL', replacedType: 'correction' }]]);
+        const caexample = teamMembers.find(m => m.name === 'M. Caexample');
+        assert.equal(getBaseShift(caexample, new Date(2026, 8, 22)), 'TRG', 'premise: Tue 22 Sep 2026 is a Training day on her pattern');
+        _dateMap = new Map([['2026-09-22', { memberName: 'M. Caexample', date: '2026-09-22', type: 'annual_leave', value: 'AL', replacedType: 'correction' }]]);
         try {
-            const tue = buildWeek('M. Campbell', '2026-09-22').slice(1).find(r => r.dataset.date === '2026-09-22');
+            const tue = buildWeek('M. Caexample', '2026-09-22').slice(1).find(r => r.dataset.date === '2026-09-22');
             assert.match(tue.innerHTML,
                 /class="free-leave-note">This leave was saved over a rest day, not the Training day on the pattern, so it uses none of the allowance</);
         } finally { _dateMap = new Map(); }
@@ -687,35 +690,35 @@ function liveRow({ alSwapAsk = '', spareChipOn = false } = {}) {
     return { r, swapBox, start, end };
 }
 
-describe('the swapped-day question follows the row on every path (review A6)', () => {
-    test('BULK-applied leave on an asked rest day shows the question — Save refuses until it is answered', () => {
+describe('the rest-day warning ("Use a leave day") follows the row on every path (review A6)', () => {
+    test('BULK-applied leave on a warned rest day shows the warning — Save refuses until it is accepted', () => {
         const { r, swapBox } = liveRow({ alSwapAsk: '1' });
         _activateRow(r, null, [], null, null, 'annual_leave');   // the bulk path calls exactly this
         assert.equal(swapBox.hidden, false);
     });
 
-    test('another type, or a day not asked about, hides it and CLEARS the answer', () => {
+    test('another type, or a day not warned about, hides it and CLEARS the acceptance', () => {
         const { r, swapBox } = liveRow({ alSwapAsk: '1' });
         _activateRow(r, null, [], null, null, 'annual_leave');
         r.dataset.alSwap = 'yes';
         _activateRow(r, null, [], null, null, 'shift');
         assert.equal(swapBox.hidden, true);
-        assert.equal(r.dataset.alSwap, undefined, 'a stale "Yes, swapped — uses a leave day" would charge the next pick');
+        assert.equal(r.dataset.alSwap, undefined, 'a stale "Use a leave day" would charge the next pick');
         const plain = liveRow({ alSwapAsk: '' });
         _activateRow(plain.r, null, [], null, null, 'annual_leave');
         assert.equal(plain.swapBox.hidden, true);
     });
 
-    test('un-selecting the row (pill, checkbox, bulk deselect) hides it and clears the answer', () => {
+    test('un-selecting the row (pill, checkbox, bulk deselect) hides it and clears the acceptance', () => {
         const { r, swapBox } = liveRow({ alSwapAsk: '1' });
         _activateRow(r, null, [], null, null, 'annual_leave');
-        r.dataset.alSwap = 'no';
+        r.dataset.alSwap = 'yes';   // accepted: the only answer the page can set
         _deactivateRow(r, null, [], null, null);
         assert.equal(swapBox.hidden, true);
         assert.equal(r.dataset.alSwap, undefined);
     });
 
-    test('a saved, untouched row is not being booked, so it is not asked', () => {
+    test('a saved, untouched row is not being booked, so it is not warned', () => {
         const { r, swapBox } = liveRow({ alSwapAsk: '1' });
         r.classList.add('prefilled-existing');
         _activateRow(r, null, [], null, null, 'annual_leave');

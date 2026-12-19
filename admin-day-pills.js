@@ -15,7 +15,9 @@
  * Does NOT own: the sentences in the row that say why (they are part of the row's markup, in
  *   `buildWeekGridInto`), what an enabled pill does, or the backstops at Save (`checkDayRules`,
  *   admin-shift-rules.js, and the single-row save's collector, `collectWeekRows` in admin-week-collect.js).
- * It works from the row element alone, like admin-week-row-state.js, and needs nothing from the editor.
+ * It works from the row element, its date and its member, like admin-week-row-state.js, and needs nothing from
+ * the editor. It works out the day's three facts ITSELF (Sunday, 25 or 26 December, before the start date) from
+ * the date and the member, so a caller hands it what the row IS and cannot hand it a fact worked out wrong.
  *
  * ── SPARE ON A SUNDAY: THE OTHER PILL OFFERS SPARE ALONE (owner decision, Nov 2026) ──────────────
  *    (except where the Sunday is ALSO Christmas Day or Boxing Day — never a Spare turn, owner 19 Nov
@@ -31,19 +33,23 @@
  * ── 25 AND 26 DECEMBER, ANY WEEKDAY: NO OTHER PILL (owner, 19 and 21 Nov 2026) ─────────────────────
  *
  * Neither day can be a Spare day or an Other day, so nothing is left under Other on either, weekday or
- * Sunday, and the pill itself is turned off with the reason. The day is named by `christmas`, which the
- * caller passes as `christmasDayName` for every row, so the Sunday branch below never sees either day.
+ * Sunday, and the pill itself is turned off with the reason. The day is named by `christmasDayName`, asked for
+ * every row before the Sunday branch below, so that branch never sees either day.
  */
 
 import { pillName } from './admin-shift-types.js';
+import { isBeforeMemberStart, christmasDayName } from './override-utils.js';
+import { isSunday, parseISODate } from './date-format.js';
 
 /**
  * Turn off what `row`'s day cannot take, and say why on each control turned off.
  * @param {HTMLElement} row a `.day-row` as `buildWeekGridInto` draws it
- * @param {{ sunday: boolean, beforeStart: boolean, christmas?: string|null }} day
- *   `christmas` names the day when it is Christmas Day or Boxing Day (`christmasDayName`), else null.
+ * @param {{ dateISO: string, member: import('./roster-data.js').TeamMember }} day the row's date and member
  */
-export function restrictDayPills(row, { sunday, beforeStart, christmas = null }) {
+export function restrictDayPills(row, { dateISO, member }) {
+    const sunday = isSunday(dateISO);
+    const beforeStart = isBeforeMemberStart(member, parseISODate(dateISO));
+    const christmas = christmasDayName(dateISO);
     /**
      * Disabled buttons drop out of the tab order, so the reason goes in the accessible name — and in a line
      * in the row, for sighted readers (never a `title`, a hover surface no phone shows). THE NAME STARTS WITH

@@ -12,9 +12,9 @@
  *    manual upload converts in the browser with the jsdelivr build `huddle.js` injects. One
  *    document, two converters: a version gap means the same .docx renders differently depending
  *    on which door it came through, and a security fix applied to one side leaves the other open
- *    (1.12.2's prototype-pollution fix was exactly that shape). The URL's other copies — the one
- *    `generate-sri.mjs` hashes and the CSP folder — are written from huddle.js by
- *    `npm run generate:copies` (3 Dec 2026), so they are no longer compared here.
+ *    (1.12.2's prototype-pollution fix was exactly that shape). Since 18 Dec 2026 there is ONE pin,
+ *    functions/package.json's: `npm run generate:copies` writes huddle.js's URL and the CSP folder from
+ *    it (generated-copies.test.mjs holds them current), so nothing here compares two copies any more.
  *  - PDFJS-DIST reads the roster grid in the Cloud Function and in the root test/tooling tree.
  *    The root copy was a caret range while the function's was exact, so a fresh root install
  *    could test the geometry code against a pdf.js the deploy never runs.
@@ -42,14 +42,6 @@ const FN_LOCK   = json('./functions/package-lock.json');
 
 const EXACT = /^\d+\.\d+\.\d+$/;
 
-/**
- * Every `mammoth@X.Y.Z/` CDN version written in a source file.
- * @param {string} f
- */
-function cdnVersions(f) {
-    return [...read(f).matchAll(/cdn\.jsdelivr\.net\/npm\/mammoth@([^/'"\s]+)\//g)].map(m => m[1]);
-}
-
 describe('mammoth — one converter version on both sides of the network', () => {
     const server = FN_PKG.dependencies?.mammoth;
 
@@ -58,22 +50,14 @@ describe('mammoth — one converter version on both sides of the network', () =>
             `functions/package.json mammoth is "${server}" — pin it exactly, or the two converters can drift on a fresh install`);
     });
 
-    test('huddle.js loads the same mammoth version the Cloud Function runs', () => {
-        const browser = cdnVersions('./huddle.js');
-        assert.equal(browser.length, 1, `expected one mammoth CDN URL in huddle.js, found ${browser.length}`);
-        assert.equal(browser[0], server,
-            `huddle.js loads mammoth@${browser[0]} but functions/package.json runs ${server} — bump both, then run \`npm run generate:copies\` and \`node generate-sri.mjs --apply\``);
-    });
-
     test('the functions lockfile resolves the pinned version', () => {
         assert.equal(FN_LOCK.packages?.['node_modules/mammoth']?.version, server,
             'functions/package-lock.json is stale — run `npm install --package-lock-only` in functions/');
     });
 
-    // THE CONTENT SECURITY POLICY NAMES THE VERSION TOO (review, 17 Nov 2026): `script-src` allows the converter's own
-    // folder, `…/npm/mammoth@<version>/`, so a version moved in huddle.js alone is refused by the browser. That copy,
-    // and the URL generate-sri.mjs hashes, are WRITTEN from huddle.js by `npm run generate:copies` (scripts/
-    // generate-copies.mjs → mammoth-version) and checked by generated-copies.test.mjs, so they are not compared here.
+    // huddle.js's URL and the CSP's `script-src` folder (`…/npm/mammoth@<version>/`) are WRITTEN from this pin by
+    // `npm run generate:copies` (scripts/generate-copies.mjs → mammoth-version) and held current by
+    // generated-copies.test.mjs. A move then needs `node scripts/generate-sri.mjs --apply` for the new integrity.
 });
 
 describe('pdfjs-dist — the geometry reader is tested on the version it runs on', () => {
@@ -178,17 +162,13 @@ describe('firebase — the rules tests run the SDK the app loads', () => {
     // The app loads the Firebase web SDK from gstatic (firebase-client.js), which no package manager
     // sees; the rules tests drive the emulator with the npm `firebase` package, pinned exactly in
     // v25.34 so it would not drift to a release the app had not adopted. Dependabot's weekly bundle
-    // was still free to move it (6 Nov 2026 review) and nothing compared the two, so the rules could
-    // be proved against one SDK while staff ran another. dependabot.yml now leaves it alone, and this
-    // fails the moment either copy moves without the other.
+    // was still free to move it (6 Nov 2026 review). Since 18 Dec 2026 that pin is THE ONE: `npm run
+    // generate:copies` writes firebase-client.js's URLs, the worker's FIREBASE_SDK_VERSION and every page's
+    // preloads from it (generated-copies.test.mjs holds them current), so the app cannot load another SDK.
     const root = ROOT_PKG.devDependencies?.firebase;
-    const gstatic = [...new Set([...read('./firebase-client.js').matchAll(/gstatic\.com\/firebasejs\/(\d+\.\d+\.\d+)\//g)].map(m => m[1]))];
 
-    test('firebase-client.js loads ONE SDK version, and package.json pins the same one exactly', () => {
-        assert.equal(gstatic.length, 1, `firebase-client.js loads ${gstatic.length} SDK versions (${gstatic.join(', ')})`);
+    test('package.json pins firebase exactly', () => {
         assert.match(String(root), EXACT, `package.json firebase is "${root}" — pin it exactly, or a fresh install tests the rules on a newer SDK`);
-        assert.equal(root, gstatic[0],
-            `package.json pins firebase ${root} but firebase-client.js loads ${gstatic[0]} — move both together (and FIREBASE_SDK_VERSION in service-worker.js)`);
     });
 
     test('the lockfile resolves that version', () => {
@@ -218,7 +198,7 @@ describe('DOMPurify — the vendored sanitiser is the release it says it is', ()
     // the one third-party runtime library nothing pinned: its version is written by hand in four
     // places and its bytes were checked by nothing, so an upgrade that missed one, a format-on-save
     // pass over the bundle or a stray edit left every suite green (whole-app check, 10 November 2026).
-    // Upgrading is the recipe in generate-sri.mjs's header; it ends by recording both values here.
+    // Upgrading is the recipe in scripts/generate-sri.mjs's header; it ends by recording both values here.
     const PURIFY = {
         version: '3.5.1',
         sha256: '93611772c280c1e35625cf677af96766095bc4e99a34f1fbd3019d57546866c3',
@@ -228,7 +208,7 @@ describe('DOMPurify — the vendored sanitiser is the release it says it is', ()
 
     test('the banner, the version property, the viewer and the file index all name one version', () => {
         const [first, banner] = src.split('\n');
-        assert.match(first, /^\/\/ @ts-nocheck/, 'the local first line is gone — put it back (generate-sri.mjs says why)');
+        assert.match(first, /^\/\/ @ts-nocheck/, 'the local first line is gone — put it back (scripts/generate-sri.mjs says why)');
         assert.match(banner, new RegExp(`@license DOMPurify ${v} `), 'the bundle\'s banner names another version');
         assert.match(src, new RegExp(`DOMPurify\\.version = "${v}";`), 'DOMPurify.version names another version');
         assert.match(read('./calendar-huddle-viewer.js'), new RegExp(`purify\\.es\\.mjs \\(v${v}\\)`),
@@ -240,7 +220,7 @@ describe('DOMPurify — the vendored sanitiser is the release it says it is', ()
     test('and its bytes are exactly the recorded release', () => {
         const sha = createHash('sha256').update(readFileSync(new URL('./purify.es.mjs', REPO_ROOT_URL))).digest('hex');
         assert.equal(sha, PURIFY.sha256,
-            'purify.es.mjs is not the file recorded here. If this is an UPGRADE, follow generate-sri.mjs\'s '
+            'purify.es.mjs is not the file recorded here. If this is an UPGRADE, follow scripts/generate-sri.mjs\'s '
             + 'recipe and record the new version and sha256 above; if it is not, the sanitiser was edited.');
     });
 });

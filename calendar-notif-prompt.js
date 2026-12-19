@@ -29,7 +29,7 @@
  * The coordinator wires this BEFORE install-prompt.js, which hides this strip when it shows its own — one ask
  * at a time, install first. That precedence is install-prompt.js's to argue.
  */
-import { notifSupported, getNotifState, enableNotifications, onPagesMirror } from './notif.js';
+import { notifSupported, getNotifState, enableNotifications } from './notif.js';
 import { lsGet, lsSet } from './ls.js';
 import { installNoticeHasTheVisit } from './install-prompt.js';
 import { NOTIF_PROMPT_DONE } from './storage-keys.js';
@@ -88,11 +88,6 @@ export function initNotifPrompt({ authReady, getAccessType }) {
 
     if (Notification.permission === 'denied') return;
     if (lsGet(NOTIF_PROMPT_DONE)) return;
-    // NOT ON THE PAGES MIRROR (owner, 26 Nov 2026). A subscription made there belongs to an address that will
-    // close; the move notice sends the member to the main address, where this strip asks instead (another
-    // origin, with its own storage, so nothing is flagged here). The renewal above still runs on the mirror:
-    // a device already subscribed there keeps working until the member turns it off.
-    if (onPagesMirror()) return;
 
     const prompt     = document.getElementById('notifPrompt');
     const enableBtn  = document.getElementById('notifPromptEnable');

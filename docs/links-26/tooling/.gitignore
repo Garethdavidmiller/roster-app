@@ -20,9 +20,6 @@ seed*.json
 *-s[0-9]*.json
 best-so-far.json
 *-optimised.json
-# A driver's run SUMMARY is the same class: wl4-run.mjs rewrites this on every run, and the
-# figures that matter end up in the proposal's own meta beside its PDF.
-wl4-results.json
 
 # Python bytecode from the deck builders importing second-nature-decks.py
 __pycache__/
@@ -33,4 +30,3 @@ __pycache__/
 # discarded from the pack, and their decks are the bases shortlist-decks.py and relay-decks.py build from (fresh.mjs
 # BASES). So Second Nature's alone are ignored, by name, and a base added here later is not silently left out of a commit
 deck-template/Second-Nature-for-*.pptx
-links-26-shortlist.html

@@ -19,7 +19,7 @@
 
 import { projectAnnualLeaveOverage, getBaseShift } from './roster-data.js';
 import { parseISODate, isSunday } from './date-format.js';
-import { isRestShift, isBeforeMemberStart, nextLeaveYear, shouldReplaceOverride } from './override-utils.js';
+import { isRestShift, isBeforeMemberStart, nextLeaveYear, shouldReplaceOverride, christmasDayName } from './override-utils.js';
 import { WORKED_OVERRIDE_TYPES } from './admin-shift-types.js';
 import { swapDecisionDates, restDayLeaveDates, rangeWriteDates, absenceHiddenDates, replacedTypeOnWrite } from './al-swapped-days.js';
 import { consumesEntitlement, countedAlDates, entitlementFor, isWorkingDate, winningEntriesOfType, lowersAllowance,
@@ -327,8 +327,7 @@ export function projectAbsenceRange({ member, memberName, overrides, ovByDate = 
  * @param {string[]} dates ISO dates, ascending @param {'leave'|'absent'} [as] @returns {string}
  */
 export function lieuGoesWords(dates, as = 'leave') {
-    const name = (/** @type {string} */ d) => d.endsWith('-12-25') ? 'Christmas Day' : d.endsWith('-12-26') ? 'Boxing Day'
-        : parseISODate(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+    const name = (/** @type {string} */ d) => christmasDayName(d) ?? parseISODate(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
     const names = dates.map(name);
     const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] ?? '');
     return dates.length > 1
@@ -486,4 +485,24 @@ export function projectAlOverage({ member, memberName, overrides, consuming, aft
         }
     }
     return unchecked;
+}
+
+/**
+ * The over-allowance answer for a booking `projectAlBooking` has projected: its `consuming` days, costed against
+ * the overrides as the save leaves them (`overridesAfterSave` of its `writes`, each with the day it replaced).
+ * The leave card's ONE composition (admin-al.js `overageFor`), held here so its tests run the composition the
+ * card runs rather than a copy of it: leave over a worked Boxing Day takes back its day in lieu, so the same
+ * booking can fit before the save and not after.
+ * @param {object} args
+ * @param {import('./roster-data.js').TeamMember|null|undefined} args.member the team-member object
+ * @param {string} args.memberName the name the records are filed under, and the message's
+ * @param {Array<any>} args.overrides every override the page holds — the picture BEFORE the save
+ * @param {{ consuming: string[], writes: any[] }} args.projection `projectAlBooking`'s answer for the booking
+ * @param {boolean} [args.figuresUnchecked] as `projectAlOverage`
+ * @param {boolean} [args.figuresLastChecked] as `projectAlOverage`
+ * @returns {ReturnType<typeof projectAlOverage>}
+ */
+export function bookingOverage({ member, memberName, overrides, projection, figuresUnchecked = false, figuresLastChecked = false }) {
+    return projectAlOverage({ member, memberName, overrides, consuming: projection.consuming,
+        after: overridesAfterSave(overrides, { memberName, writes: projection.writes }), figuresUnchecked, figuresLastChecked });
 }

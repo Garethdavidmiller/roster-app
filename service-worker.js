@@ -6,7 +6,7 @@
 //   Anything under docs/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '29.72';
+const APP_VERSION = '29.73';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -67,7 +67,7 @@ async function matchNewestManagedCache(request, opts) {
 
 // The Firebase SDK's own cache (pwa.md): NOT the app cache, so an app bump never refetches it. The
 // constant is WRITTEN from firebase-client.js's imports: move the SDK there, then npm run generate:copies.
-const FIREBASE_SDK_VERSION = '13.4.0'; // GENERATED from firebase-client.js by npm run generate:copies
+const FIREBASE_SDK_VERSION = '13.4.0'; // GENERATED from package.json's firebase pin by npm run generate:copies
 const SDK_CACHE_NAME = `myb-roster-sdk-v${FIREBASE_SDK_VERSION}`;
 const SDK_URL_PREFIX = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}/`;
 const SDK_ASSETS = ['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js', 'firebase-storage.js']
@@ -309,6 +309,7 @@ const APP_FILES = [
     'operations-usage.js',
     'other-day.js',
     'overflow-hint.js',
+    'overlay-fade.js',
     'overlay-focus.js',
     'overlay-history.js',
     'overlay-panel-scroll.js',
@@ -481,7 +482,7 @@ const SUPPLEMENTARY_ASSETS = [
     // Do NOT write a quoted string in a comment here: the ghost-entry check parses quoted paths.
     "./links.html",
     "./overtime.html",
-    // What a computer at the Pages mirror is sent to instead of the app (mirror-gate.js, v28.81).
+    // What every device at the Pages mirror is sent to instead of the app (mirror-gate.js, v28.81).
     "./moved.html",
     "./mirror-moved.css",
     "./legacy-redirect.js",
@@ -746,33 +747,34 @@ self.addEventListener("fetch", event => {
         // Only applies to document (navigation) requests — JS/CSS get Response.error() on failure.
         // A NAVIGATION, not just a page path (the outer `isDoc`): a page fetched by a script gets no offline page.
         const isNavigation = event.request.destination === 'document';
+        // [path segment, the page that stands in for it offline, the name the offline page gives it].
         const PAGE_FALLBACKS = [
-            ['paycalc',    './paycalc.html',    'Pay Calculator hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['operations', './operations.html', 'Operations hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['settings',   './settings.html',   'Settings hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['link-designer', './link-designer.html', 'The Link Designer hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['trains',     './trains.html',     'Trains hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['newlink',    './newlink.html',    'New CEA Link hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['links-selector', './links-selector.html', 'The Links Selector hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['admin',      './admin.html',       'Admin hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
+            ['paycalc',    './paycalc.html',    'Pay Calculator'],
+            ['operations', './operations.html', 'Operations'],
+            ['settings',   './settings.html',   'Settings'],
+            ['link-designer', './link-designer.html', 'The Link Designer'],
+            ['trains',     './trains.html',     'Trains'],
+            ['newlink',    './newlink.html',    'New CEA Link'],
+            ['links-selector', './links-selector.html', 'The Links Selector'],
+            ['admin',      './admin.html',       'Admin'],
             // The guides fall back to THEMSELVES (Nov 2026, owner): through the default, a guide the warm-up
             // had not reached was answered with the Calendar at the race. A stub falls back to its page.
-            ['staff-guide',    './staff-guide.html',    'The Staff &amp; Admin Guide hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['paycalc-guide',  './paycalc-guide.html',  'The Pay Calculator Guide hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['railcard-guide', './railcard-guide.html', 'The Railcard Guide hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['rangers-guide',  './rangers-guide.html',  'The Rangers &amp; Rovers Guide hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['fip-guide',      './fip-guide.html',      'The FIP Travel Guide hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['guide',          './staff-guide.html',    'The Staff &amp; Admin Guide hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['fip',            './fip-guide.html',      'The FIP Travel Guide hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['links',          './link-designer.html',  'The Link Designer hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['moved',          './moved.html',          'This page hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
-            ['overtime',       './index.html',          'The Calendar hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
+            ['staff-guide',    './staff-guide.html',    'The Staff &amp; Admin Guide'],
+            ['paycalc-guide',  './paycalc-guide.html',  'The Pay Calculator Guide'],
+            ['railcard-guide', './railcard-guide.html', 'The Railcard Guide'],
+            ['rangers-guide',  './rangers-guide.html',  'The Rangers &amp; Rovers Guide'],
+            ['fip-guide',      './fip-guide.html',      'The FIP Travel Guide'],
+            ['guide',          './staff-guide.html',    'The Staff &amp; Admin Guide'],
+            ['fip',            './fip-guide.html',      'The FIP Travel Guide'],
+            ['links',          './link-designer.html',  'The Link Designer'],
+            ['moved',          './moved.html',          'This page'],
+            ['overtime',       './index.html',          'The Calendar'],
         ];
         // Match the page by its exact path segment, not a substring — path.includes('admin') would mis-route
         // a future '/admin-report.html' to the wrong fallback (the class of the historical /admin-app.js MIME bug).
         const match      = isNavigation && PAGE_FALLBACKS.find(([seg]) => path.endsWith(`/${seg}.html`));
         const fallback   = match ? match[1] : (isNavigation ? './index.html' : null);
-        const offlineMsg = match ? match[2] : 'The Calendar hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.';
+        const offlineMsg = `${match ? match[2] : 'The Calendar'} hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.`;
         // This version's cache first, then the newest older one (never caches.match — pwa.md); iOS can
         // evict ALL Cache Storage, so a synthesised page is the floor. ignoreSearch: navigations are
         // stored under the bare path. Every lookup is caught, so broken storage still reaches the floor.
@@ -913,11 +915,12 @@ self.addEventListener("fetch", event => {
             // (matchNewestManagedCache) — a bad response to a <script type=module> would stick the splash.
             const net = await network;
             return (net && net.ok ? net : null) || (await matchNewestManagedCache(event.request)) || Response.error();
-        })().catch(() => caches.match(event.request).catch(() => null)
+        })().catch(() => matchNewestManagedCache(event.request)
             .then(r => r || fetch(event.request).catch(() => Response.error()))));
         // A rejected respondWith for a <script type=module> breaks the module graph and sticks the
-        // splash, so a broken Cache Storage must degrade: the backstop's own lookup is caught, and it
-        // ends with a real network attempt (an online device with wedged storage still gets its modules).
+        // splash, so a broken Cache Storage must degrade: the backstop's lookup cannot reject (and, like
+        // every fallback here, is never the oldest-first caches.match), and it ends with a real network
+        // attempt (an online device with wedged storage still gets its modules).
     } else {
         // Cache-first: icons/fonts/manifest from THIS version's cache, then the newest older one — never a bare
         // caches.match(), the OLDEST release's copy (manifest.json is precached in each); a miss is fetched `no-cache`.
@@ -935,7 +938,7 @@ self.addEventListener("fetch", event => {
                     }))
                 // As the other branches: on broken storage or an offline miss, degrade (the lookup
                 // guarded, then a network attempt) — never a rejected respondWith.
-                .catch(() => caches.match(event.request).catch(() => null)
+                .catch(() => matchNewestManagedCache(event.request)
                     .then(r => r || fetch(event.request).catch(() => Response.error())))
         );
     }
@@ -969,9 +972,9 @@ self.addEventListener("push", event => {
     try { if (event.data) Object.assign(data, event.data.json()); } catch (_) {}
 
     const url = data.url || "./";
-    // Prefer explicit tag from payload; infer from the URL for legacy payloads; else a neutral tag
-    // (NOT 'huddle') so an unidentified push never replaces/mislabels a real Huddle notification.
-    const tag = data.tag || (url.includes('paycalc') ? 'pay-reminder' : 'update');
+    // buildPushPayload always sets a tag; a push without one gets a neutral tag (NOT 'huddle'), so an
+    // unidentified push never replaces or mislabels a real Huddle notification.
+    const tag = data.tag || 'update';
 
     event.waitUntil(
         self.registration.showNotification(data.title, {

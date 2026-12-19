@@ -162,6 +162,7 @@
 // Nov 2026): by its most common weekday duty, which can tie, and by three or more weekday closers, which cannot; a design the
 // two disagree on stops the sheet. No new measure joins the sheets' tables or the league: the audit's suggestions await the owner.
 //   node shortlist-sheet.mjs        → ../links-26-shortlist.pdf and ../links-26-other-designs.pdf (each .html stays in tooling/, gitignored)
+import { fileURLToPath } from 'node:url';
 import { readFileSync, writeFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -176,7 +177,7 @@ import { kindBlocks, blockText } from './blocks.mjs';
 import { sheetFiles } from '../../../scripts/app-pages.mjs';   // shared.css is seven files (STYLESHEET_PARTS)
 
 const ROOT = new URL('../../../', import.meta.url).href.replace(/\/$/, '');
-const OUT = new URL('../links-26-shortlist.pdf', import.meta.url).pathname, OUT_OTHERS = new URL('../links-26-other-designs.pdf', import.meta.url).pathname;
+const OUT = fileURLToPath(new URL('../links-26-shortlist.pdf', import.meta.url)), OUT_OTHERS = fileURLToPath(new URL('../links-26-other-designs.pdf', import.meta.url));
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], MS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const timed = s => /^\d\d:\d\d-\d\d:\d\d$/.test(s), m = s => +s.slice(0, 2) * 60 + +s.slice(3, 5), mins = s => (m(s.slice(6)) - m(s) + 1440) % 1440;
 const hm = x => `${Math.floor(x / 60)}h\u00a0${String(Math.round(x % 60)).padStart(2, '0')}m`;   // no-break space: a figure never splits across a line
@@ -488,7 +489,7 @@ claim('Middle Ground’s costs: the fewest early finishes before 14:00, clearly;
 // fit by days and the 55-hour cover week; the one weighted before it is OLD_READINGS=1. Both are run here over the range
 // league.mjs itself uses (REF_IN_RANGE: the proposals, today's link and Familiar Nine), and read, never typed.
 const runLeague = old => { const tmp = mkdtempSync(`${tmpdir()}/league-`);
-  execFileSync('node', [new URL('./league.mjs', import.meta.url).pathname], { env: { ...process.env, REF_IN_RANGE: '1', OLD_READINGS: old ? '1' : '0', JSON: `${tmp}/league.json` }, stdio: 'ignore' });
+  execFileSync('node', [fileURLToPath(new URL('./league.mjs', import.meta.url))], { env: { ...process.env, REF_IN_RANGE: '1', OLD_READINGS: old ? '1' : '0', JSON: `${tmp}/league.json` }, stdio: 'ignore' });
   const j = JSON.parse(readFileSync(`${tmp}/league.json`, 'utf8')); rmSync(tmp, { recursive: true });
   if (j.oldReadings !== old || !j.refInRange || (!old && j.reading !== 'closing')) throw new Error(`league.mjs wrote ${j.oldReadings ? 'the old weighting' : `the ${j.reading} league`}${j.refInRange ? '' : ' without today in the range'}, not what was asked`);
   return j; };
@@ -854,13 +855,13 @@ ${STYLE}</head><body>
 // AND 8PX CLEAR OF IT (5 Nov 2026, the looks review): "not over the footer" let a last line sit 3.5pt above its rule, which
 // printed as text on the line. BOTH SHEETS (7 Nov 2026): the other designs' sheet is held to the same, on the same page
 const CLEAR = 8;
-const b = await chromium.launch(); const pg = await b.newPage();
+const b = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM } : {}); const pg = await b.newPage();
 // each sheet is a list of layouts, tried in order, and the first that fits is printed: the shortlist has one, the other designs'
 // sheet one page and then two (OTHER_LAYOUTS, above)
 for (const [docs, name, out] of [[[html], 'links-26-shortlist.html', OUT], [OTHER_LAYOUTS.map(othersHtmlOf), 'links-26-other-designs.html', OUT_OTHERS]]) {
   let over = [];
   for (const doc of docs) {
-    const htmlOut = new URL(name, import.meta.url).pathname; writeFileSync(htmlOut, longDates(tidy(doc)));   // beside the tooling, gitignored
+    const htmlOut = fileURLToPath(new URL(name, import.meta.url)); writeFileSync(htmlOut, longDates(tidy(doc)));   // beside the tooling, gitignored
     await pg.emulateMedia({ media: null }); await pg.setViewportSize({ width: 1280, height: 720 });   // each sheet loads as on a fresh page
     await pg.goto('file://' + htmlOut); await pg.evaluate(() => document.fonts.ready);
     await pg.emulateMedia({ media: 'print' }); await pg.setViewportSize({ width: 711, height: 1100 });

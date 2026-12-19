@@ -6,12 +6,12 @@
  * Two exports at two moments, and the split is the point: `captureInstallOffer` runs at page START, before
  * the sign-in wait, because Chromium fires `beforeinstallprompt` once and early; `initDeviceCard` runs once
  * the cards are wired, after sign-in, and adopts whatever was caught. WHEN installing is a to-do rather than
- * an offer, and where from, is `installNeed` (settings-status.js), which a Node test holds; this module wires
+ * an offer is `installNeed` (settings-status.js), which a Node test holds; this module wires
  * it. Behaviour-tested in e2e/settings.spec.js.
  */
 
 import { getSession } from './session.js';
-import { isIOS, isStandalonePWA, onPagesMirror } from './notif.js';
+import { isIOS, isStandalonePWA } from './notif.js';
 import { installNeed } from './settings-status.js';
 
 /**
@@ -21,8 +21,6 @@ import { installNeed } from './settings-status.js';
 export function captureInstallOffer() {
     /** @type {{ event: any, onChange: null | (() => void) }} */
     const offer = { event: null, onChange: null };
-    // The Pages mirror is refused below; leave Chrome's own infobar alone there.
-    if (onPagesMirror()) return offer;
     window.addEventListener('beforeinstallprompt', (e) => {
         // Chrome's own mini-infobar is suppressed only for a member ALREADY signed in, for whom the Device
         // card is about to offer the install instead; for a signed-out visitor that would take Chrome's offer
@@ -57,19 +55,16 @@ export function initDeviceCard(/** @type {(state: import('./settings-status.js')
     // summary on "Checking…" for ever by never reporting at all.
     if (!row || !btn || !steps) { report('n/a'); return; }
 
-    // Already installed, or the Pages mirror — refused for the calendar strip's reasons: nothing to install,
-    // and installing FROM the mirror would pin a member to the address being left. (An iPhone there is sent
-    // to the main address instead, below.)
+    // Already installed: nothing to install.
     const installed = isStandalonePWA();
-    const onMirror  = onPagesMirror();
 
     // **The report is synchronous and definite, and that is load-bearing.** The summary waits on every card
     // it speaks for, so a state that only arrived with `beforeinstallprompt` would leave a browser that never
     // fires it on "Checking your settings…" for ever.
-    const need = installNeed({ ios: isIOS(), installed, onMirror });
+    const need = installNeed({ ios: isIOS(), installed });
     report(need.state, need.chip);
 
-    if (need.from) {
+    if (need.steps) {
         btn.hidden   = true;         // WebKit fires no event, so there is nothing to press
         const iosLine = document.getElementById('installNoteIos');   // …and here installing is what notifications need
         if (iosLine) iosLine.hidden = false;
@@ -77,9 +72,6 @@ export function initDeviceCard(/** @type {(state: import('./settings-status.js')
         // …starting with the figures, where there are any: the Home Screen app keeps its own storage.
         const payStep = document.getElementById('installStepPay');
         if (payStep) payStep.hidden = !holdsPayFigures;
-        const fromHere = document.getElementById('installStepSafari'), fromMain = document.getElementById('installStepMain');
-        if (fromHere) fromHere.hidden = need.from !== 'here';           // …and, on the mirror, at the
-        if (fromMain) fromMain.hidden = need.from !== 'main-address';   // address it is added from
         row.hidden   = false;
     }
 
@@ -87,7 +79,7 @@ export function initDeviceCard(/** @type {(state: import('./settings-status.js')
     let deferred = null;
     // The offer is captured at page start (`captureInstallOffer`), since it may already have fired.
     const adopt = () => {
-        if (installed || onMirror || !offer.event) return;
+        if (installed || !offer.event) return;
         deferred = offer.event;
         offer.event = null;          // single-use, like the prompt it holds
         row.hidden = false;          // …but still 'n/a': an offer, not a to-do

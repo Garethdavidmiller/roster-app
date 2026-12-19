@@ -354,7 +354,7 @@ test('passwordStepMayBeDue: a sign-in marker, or no note of the member\'s own pa
 });
 
 test('a load whose identity is not a named member is never compelled — whatever the marker says', async () => {
-    for (const status of ['none', 'viewer', 'anonymous', 'initialising']) {
+    for (const status of ['signedOut', 'degraded', 'anonymous', 'initialising']) {
         doc.activeElement = null;
         authStatus = status;
         const r = await Promise.race([initPasswordForce('G. Miller'), new Promise(res => setTimeout(() => res('opened'), 200))]);

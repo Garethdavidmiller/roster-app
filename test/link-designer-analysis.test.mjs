@@ -38,7 +38,7 @@ function fullPatterns() {
 }
 
 /**
- * A design whose longest worked run sits BETWEEN the owner's design target (7) and Chiltern's
+ * A design whose longest worked run sits BETWEEN the owner's design target (`DEFAULT_MAX_RUN`) and Chiltern's
  * company limit (13) — the band where the panel reports the same figure amber in one section and
  * green in the other. Nine consecutive worked days, then two rest days.
  *
@@ -238,10 +238,9 @@ test('the panel emits no class family the guard above does not police', () => {
     assert.deepEqual(stray, [], `class family not covered by CLASS_PREFIXES: ${stray.join(', ')}`);
 });
 
-// The rollup depends on link-designer-analysis.js's NIGHT_FAMILY matching the `family` string
-// link-designer-fatigue.js stamps. A mismatch fails SILENTLY — the rollup simply stops matching and seven
-// near-identical rows print instead — so it is asserted behaviourally rather than by comparing two
-// string literals (v19.52).
+// The rollup reads the factors' family by `NIGHT_FAMILY`, the one name link-designer-fatigue.js both stamps and exports
+// (18 Dec 2026; two spellings once stopped the rollup silently — v19.52). What is left to prove is the rendering: one
+// row while no night is drawn, and every factor on its own once one is.
 test('the night-shift factors roll up to one row, and lose the rollup when a night appears', () => {
     const nightless = fullPatterns();
     resetDom();
@@ -515,8 +514,8 @@ test('nothing the panel renders presents the Hidden standard as current', () => 
 });
 
 // ── THE SAME NUMBER, TWO STATUSES — EACH ROW STATES ITS OWN THRESHOLD (v20.00) ──────────────────
-// On a design between 8 and 13 consecutive days the panel reports the identical figure twice: amber
-// on "Longest run" (against the owner's design target of 7) and green in the hard-limit section
+// On a design over the design target and up to 13 consecutive days the panel reports the identical figure
+// twice: amber on "Longest run" (against the owner's design target, `DEFAULT_MAX_RUN`) and green in the hard-limit section
 // (against Chiltern's 13). That is correct and useful — they are different questions — but only
 // while each row says which figure it was measured against. Unlabelled it reads as the panel
 // contradicting itself, which is exactly the FF13 defect of v19.48 (a hardcoded green tick directly
@@ -532,7 +531,7 @@ test('a run between the design target and the company limit labels both threshol
     assert.match(text, /consecutive days worked/, 'the hard-limit row did not render');
 
     assert.match(text, /design target/i,
-        'the amber run row does not say the 7 is a design AIM rather than a limit, so it reads as a ' +
+        'the amber run row does not say the target is a design AIM rather than a limit, so it reads as a ' +
         'contradiction of the green row below it');
     assert.match(text, /limit of 13|13 consecutive/i,
         'the hard-limit row does not state the figure it was measured against');
@@ -931,11 +930,10 @@ describe('the design-checks triage block', () => {
         initLinksAnalysis({ getDesign: () => ({ patterns }) }).renderDesignChecks();
         const block = els.checksContent.innerHTML.split('check-section-head')[0];
         // The ORR's factors are quoted guidance, not this app's opinion, and the block must say so.
-        if (/fatigue factor/.test(block)) {
-            assert.match(block, /ORR fatigue factor/,
-                'a fatigue line in the triage does not attribute the factors to the ORR — the '
-                + 'sections below carry that attribution and the summary above them must not drop it');
-        }
+        assert.match(block, /fatigue factor/, 'premise: this design puts a fatigue line in the triage, or there is nothing to check');
+        assert.match(block, /ORR fatigue factor/,
+            'a fatigue line in the triage does not attribute the factors to the ORR — the '
+            + 'sections below carry that attribution and the summary above them must not drop it');
     });
 });
 
@@ -1149,7 +1147,11 @@ test('a lone SPARE day marks the hours row and the strip partial, and says why',
 // ── ONE UNREADABLE CELL ON A READABLE LINE (Dec 2026) ───────────────────────────────────────────
 // `complete` counted only whole unreadable lines, so one bad cell beside readable times left the row ticking green
 // over its own line "the real figure is higher". Through the real renderers, as the lone spare day above.
-test('one unreadable cell on a readable line takes the tick away in the row and the strip, and says why', () => {
+// …AND A PARTIAL FIGURE ON THE CONTRACT IS NOT A SURPLUS (4 Dec 2026), on the same design: within the half-hour
+// tolerance the tick is withheld because the figure is PARTIAL, not because of the gap. The row took the `off < 0`
+// test anyway, so exactly 35h read "0h 00m a week over contract … remove or shorten duties", and the triage block
+// listed "0h 00m a week over the 35-hour contract" under Worth discussing.
+test('one unreadable cell on a readable line takes the tick away, says why, and never calls the 35h a surplus', () => {
     const good = { sun: 'RD', mon: '09:00-16:00', tue: '09:00-16:00', wed: '09:00-16:00', thu: '09:00-16:00', fri: '09:00-16:00', sat: 'RD' };
     const patterns = /** @type {Record<string, any>} */ ({});
     for (let i = 1; i <= ROTATING_LINES; i++) patterns[String(i)] = good;
@@ -1161,6 +1163,11 @@ test('one unreadable cell on a readable line takes the tick away in the row and 
     assert.match(html, /Hours a week<\/strong> — 35h 00m [^<]*<strong>\(partial\)<\/strong>/, 'premise: the readable duties land on the contract');
     assert.doesNotMatch(html.split('Hours a week')[0].slice(-260), /check-good/, 'the row still ticks over a figure it calls too low');
     assert.match(html, /1 worked cell from Monday to Saturday could not be read as a time and added no hours — the real figure is higher/);
+    const words = html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+    assert.doesNotMatch(words, /over contract|over the 35-hour contract|remove or shorten/, 'a zero gap is stated as a surplus');
+    assert.doesNotMatch(words, /short of contract|short of the 35-hour contract/, 'a zero gap is stated as a shortfall');
+    assert.match(words, /On contract as far as it can be measured, but the figure is partial\./, 'the row does not say why the tick is withheld');
+    assert.match(words, /Hours a week is partial — some Monday to Saturday days added no hours yet/, 'the triage block lost the partial hours line');
     a.renderSummary();
     assert.match(els.linksSummary.innerHTML, /a week \(partial\)/, 'the strip does not say the figure is partial');
     // The chip's own gate, on the one fixture that can tell it apart: the average is ON the contract, so only
@@ -1231,27 +1238,6 @@ test('FF2 states the opening from the design\'s window, and claims "unavoidable"
     assert.match(late, /The staffed window opens at 07:30 Monday to Saturday, so these starts come before the opening/);
     assert.doesNotMatch(late, /Unavoidable on this link/);
     assert.match(render({ monSat: { start: '06:00', end: '23:55' }, sun: { start: '07:15', end: '23:25' } }), /opens at 06:00 Monday/);
-});
-
-// ── A PARTIAL FIGURE ON THE CONTRACT IS NOT A SURPLUS (4 Dec 2026) ─────────────────────
-// Within the half-hour tolerance the tick is withheld because the figure is PARTIAL, not because of the gap. The
-// row took the `off < 0` test anyway, so exactly 35h read "0h 00m a week over contract … remove or shorten duties",
-// and the triage block listed "0h 00m a week over the 35-hour contract" under Worth discussing. Through the real
-// renderer, with readable duties landing on 35h exactly and one Saturday nobody can read.
-test('a partial figure of exactly 35h says it is partial — never "over contract", in the row or the triage', () => {
-    const good = { sun: 'RD', mon: '09:00-16:00', tue: '09:00-16:00', wed: '09:00-16:00', thu: '09:00-16:00', fri: '09:00-16:00', sat: 'RD' };
-    const patterns = /** @type {Record<string, any>} */ ({});
-    for (let i = 1; i <= ROTATING_LINES; i++) patterns[String(i)] = good;
-    patterns['1'] = { ...good, sat: '7am-3pm' };
-    resetDom();
-    initLinksAnalysis({ getDesign: () => ({ patterns }) }).renderDesignChecks();
-    const html = els.checksContent.innerHTML;
-    assert.match(html, /Hours a week<\/strong> — 35h 00m [^<]*<strong>\(partial\)<\/strong>/, 'premise: the readable duties land on the contract, partially');
-    const words = html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
-    assert.doesNotMatch(words, /over contract|over the 35-hour contract|remove or shorten/, 'a zero gap is stated as a surplus');
-    assert.doesNotMatch(words, /short of contract|short of the 35-hour contract/, 'a zero gap is stated as a shortfall');
-    assert.match(words, /On contract as far as it can be measured, but the figure is partial\./, 'the row does not say why the tick is withheld');
-    assert.match(words, /Hours a week is partial — some Monday to Saturday days added no hours yet/, 'the triage block lost the partial hours line');
 });
 
 // ── A PARTIAL FIGURE BELOW THE CONTRACT IS A FLOOR, NOT A SHORTFALL (5 Dec 2026) ────────────────

@@ -62,8 +62,9 @@
 // (HISTORY.md → "one of today's times"). The weight is unchanged. FAM_SUNDAY=1 counts the Sunday duties as before, to
 // rebuild the main league's figures of 31 Oct to 3 Nov 2026; OLD_READINGS=1 counts them too, because that league is kept
 // as it was read. The JSON says which (`famSunday`).
+import { fileURLToPath } from 'node:url';
 import fs from 'fs';
-const R = new URL('../../', import.meta.url).pathname;   // docs/
+const R = fileURLToPath(new URL('../../', import.meta.url));   // docs/
 const M24 = await import(R + 'links-26/tooling/reference-24/report-data.mjs'), M26 = await import(R + 'links-26/tooling/report-data.mjs');
 const { scoreOrder } = await import(new URL('../../../link-designer-adjacency.js', import.meta.url).href);
 const { leave, leaveRuns } = await import(R + 'links-26/tooling/leave.mjs');

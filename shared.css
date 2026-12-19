@@ -288,7 +288,6 @@
     --correction-text: oklch(45.0% 0.1970 40.3deg); /* darkened v13.50: 63.1% L → 45% L for WCAG AA 4.5:1 on orange-light */
 
     /* ── Admin row / nav state backgrounds ──────────────────────── */
-    --row-selected-bg:        oklch(95.1% 0.0138 248.0deg);
     --week-current-bg:        color-mix(in oklch, var(--accent-gold) 22%, white); /* today's gold, as the Calendar marks today (was a light blue) */
 
     /* ── Neutral palette ──────────────────────────────────────────
@@ -313,7 +312,7 @@
 
     /* ── Surface scale — three-surface model ─────────────────────
        Depth comes from three layers, deepest first:
-         canvas → the brand navy page background (body)
+         canvas → the brand navy page background (body: var(--primary-blue))
          card   → barely-tinted off-white cards that lift off the canvas
          sunken → a more visibly cool-tinted off-white for RECESSED
                   elements inside cards (form fields, wells).
@@ -323,7 +322,6 @@
        hue AND lightness from the enabled tint, so they read as inert.
        Always set field fills with 'background-color' (longhand) — the
        'background' shorthand wipes a select's arrow (background-image). */
-    --surface-canvas:    var(--primary-blue);
     --surface:           oklch(98% 0.004 250deg); /* barely-tinted card; focus rules use 'white' not this */
     --surface-sunken:    oklch(96.3% 0.006 250deg);
     --field-bg:          var(--surface-sunken);
@@ -411,6 +409,11 @@
        and leave-confirm bars, Pay's take-home bar), which sits above the page the way a card does. They
        carried three different hand-rolled shadows before this (v28.25). */
     --shadow-up: 0 -1px 2px rgba(0,22,48,0.14), 0 -6px 20px rgba(0,22,48,0.16);
+    /* A bar that holds its place while the page scrolls under it, STUCK (Satin §6.10): a hairline and
+       a soft navy shadow below it, or above it for a bar pinned to the foot. One recipe, four bars
+       (Admin's week, Trains' grid heads, New CEA Link's tabs; the Link Designer's save row upward). */
+    --shadow-stuck:    0 1px 0 var(--border-light), 0 6px 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent);
+    --shadow-stuck-up: 0 -1px 0 var(--border-light), 0 -6px 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent);
     /* ── Overlay sizing ───────────────────────────────────────────
        TWO sizes, ONE viewport cap, ONE idiom. Pick a size when adding an overlay; do not invent a
        new width (five widths and three caps once meant nothing). The third, --modal-compact (300px: About,
@@ -536,9 +539,8 @@
 }
 
 /* Reduced motion: neutralise the button press so scale(var(--press-scale))
-   collapses to scale(1). Scoped to the one token rather than a global
-   transition-killer, which would interfere with the lightbox's
-   transitionend-driven close. */
+   collapses to scale(1). The Satin block's global rule (shared-cards.css) shortens every transition
+   to 0.01ms on top, which still fires the lightbox's `transitionend` (css-tokens.md → Motion). */
 @media (prefers-reduced-motion: reduce) {
     :root { --press-scale: 1; }
 }

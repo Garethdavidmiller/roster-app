@@ -25,7 +25,7 @@
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { NAV_PAGES, PILL_GATES, visiblePills } from '../nav-destinations.js';
-import { navGatesFor, requirePage, linkDesignerEnabled, PAGE_POLICIES, selectorRoles, requirePageAuth, rolesFor } from '../auth-policy.js';
+import { navGatesFor, requirePage, linkDesignerEnabled, PAGE_POLICIES } from '../auth-policy.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
 
 const g = /** @type {any} */ (globalThis);
@@ -125,9 +125,8 @@ for (const paused of [true, false]) {
             assert.equal(drawn(designer).includes('links'), !paused, 'a link designer sees the Link Designer exactly while it is on');
             assert.ok(!drawn(plain).includes('links'), 'never a member who is not a designer');
             assert.ok(!drawn(plain).includes('newlink'), 'a Dispatcher is not the new link\'s audience');
-            // The Links Selector is OPEN (CONFIG.LINKS_SELECTOR_OPEN, owner, 28 Nov 2026): its pill is drawn exactly where the
-            // New CEA Link page's is — the admin and a manager have both, a Dispatcher neither.
-            assert.equal(CONFIG.LINKS_SELECTOR_OPEN, true, 'the Links Selector is back to the admin\'s beta — this line and the two below move with it');
+            // The Links Selector's pill is drawn exactly where the New CEA Link page's is (owner, 28 Nov 2026) — the admin and
+            // a manager have both, a Dispatcher neither.
             for (const member of [admin, manager, designer, plain]) {
                 assert.equal(drawn(member).includes('selector'), drawn(member).includes('newlink'), `${member}: the Links Selector's pill and New CEA Link's disagree`);
             }
@@ -161,16 +160,11 @@ describe('visiblePills — the one filter', () => {
     });
 });
 
-test('the Links Selector\'s switch: admin alone now, and once open exactly the New CEA Link page\'s audience', () => {
-    // The policy is fixed when auth-policy.js loads, so the OPEN state is asked of `selectorRoles` — the function the policy
-    // itself is built from — rather than by flipping CONFIG under a module that has already read it.
-    assert.deepEqual(PAGE_POLICIES.selector.role, selectorRoles(CONFIG.LINKS_SELECTOR_OPEN === true), 'the policy is not selectorRoles');
-    assert.deepEqual(selectorRoles(false), ['admin']);
-    assert.equal(selectorRoles(true), PAGE_POLICIES.newlink.role, 'open, it must be the New link page\'s own list, not a copy');
-    // and through the real decision, for every name on the roster: opened, it admits exactly whom the New link page admits
-    const open = { requireNamed: true, role: selectorRoles(true) };
+test('the Links Selector admits exactly the New CEA Link page\'s audience', () => {
+    assert.equal(PAGE_POLICIES.selector.role, PAGE_POLICIES.newlink.role, 'it must be the New link page\'s own list, not a copy');
+    // and through the real decision, for every name on the roster
     for (const member of everyone()) {
         const snapshot = { status: 'named', member };
-        assert.equal(requirePageAuth(snapshot, open, rolesFor(member)).decision, requirePage(snapshot, 'newlink').decision, member);
+        assert.equal(requirePage(snapshot, 'selector').decision, requirePage(snapshot, 'newlink').decision, member);
     }
 });

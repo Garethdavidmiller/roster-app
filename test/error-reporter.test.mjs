@@ -1,6 +1,6 @@
 // @lane hygiene
 /**
- * Tests for the Error Log noise filters in error-reporter.js.
+ * Tests for the Error Log noise filters (`shouldReport`, client-errors.js) that error-reporter.js applies.
  * Run: node scripts/run-tests.mjs test/error-reporter.test.mjs   (part of `npm run test:hygiene`)
  *
  * WHY THIS FILE EXISTS — the filters shipped untested for six versions (v13.31 → v19.19), and this

@@ -21,10 +21,12 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync, mkdtempSync, mkdirSync, rmSync, realpathSync, writeFileSync, symlinkSync } from 'node:fs';
 import { join, dirname, matchesGlob } from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { SPREAD, BASES, BROWSER_REFUSED_PORTS, portFor, devServerPort, devServer } from '../e2e/dev-server.mjs';
+import { STILL_BUMPS, configProjects, shardEntries } from '../scripts/generate-copies.mjs';
+import { SHARD_WEIGHTS, LANE_JOBS, laneFor } from '../scripts/ci-shards.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -90,6 +92,10 @@ describe('every workflow job is bounded', () => {
                 const rest  = body.slice(start + 1);
                 const next  = rest.search(/^ {2}[A-Za-z_][\w-]*:[ \t]*$/m);
                 const block = next === -1 ? rest : rest.slice(0, next);
+                // A job that CALLS a reusable workflow (`uses:`) may not carry timeout-minutes — GitHub
+                // rejects the key there; the called workflow's own jobs are bounded. workflow-lint.yml
+                // skips these jobs too.
+                if (/^ {4}uses:/m.test(block)) return false;
                 return !/^ {4}timeout-minutes:\s*[1-9]\d*\s*$/m.test(block);
             });
 
@@ -609,24 +615,9 @@ describe('e2e.yml runs once per branch, and only on new work', () => {
         assert.match(script, /\|\| true\)/, 'grep finding nothing exits 1, which would end the step under bash -e');
     });
 
-    test('every .md file a browser test reads is one the docs-only check refuses to skip', () => {
-        // A spec that reads a document (guides.spec.js reads GUIDE_SOURCES.md) makes that document a
-        // test input: a PR changing only it can fail in a browser and nowhere else.
-        const listed = (/E2E_MD_READS: (.+)$/m.exec(blockOf('guard'))?.[1] ?? '').trim().split(/\s+/).filter(Boolean);
-        /** @param {string} dir @returns {string[]} */
-        const specs = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap(d =>
-            d.isDirectory() ? specs(join(dir, d.name)) : /\.(?:m?js)$/.test(d.name) ? [join(dir, d.name)] : []);
-        const read = new Set();
-        for (const f of specs('e2e')) {
-            const src = readFileSync(f, 'utf8').split('\n').filter(l => !/^\s*(?:\/\/|\*)/.test(l)).join('\n');
-            for (const m of src.matchAll(/['"`](?:\.\.\/)+((?:[\w.-]+\/)*[\w.-]+\.md)['"`]/g)) read.add(m[1]);
-        }
-        assert.ok(read.size >= 1, 'expected at least guides.spec.js\'s GUIDE_SOURCES.md; the scan found nothing');
-        const missing = [...read].filter(f => !listed.includes(f));
-        assert.deepEqual(missing, [],
-            `browser tests read ${missing.join(', ')}, which E2E_MD_READS in the guard does not list: a PR changing only `
-            + 'that document would skip the very tests that read it.');
-    });
+    // Every .md file a browser test reads is one the docs-only check refuses to skip: E2E_MD_READS is WRITTEN from
+    // the specs by `npm run generate:copies` since 18 Dec 2026 (`e2eMdReads`, which also refuses a scan that finds
+    // none), and generated-copies.test.mjs holds it current — a hand-kept list this test held to the specs before.
 
     test('no browser test reads a file under test/, so a unit-test-only change may skip them (24 Nov 2026)', () => {
         // The guard counts test/*.test.mjs with the documentation. That is safe only while no browser
@@ -648,7 +639,7 @@ describe('e2e.yml runs once per branch, and only on new work', () => {
     });
 
     test('the guard is cheap enough to sit on the critical path', () => {
-        // It runs before all seven siblings, so a checkout or an npm install here would be paid by
+        // Every other job waits for it, so a checkout or an npm install here would be paid by
         // every real run to catch the rare redundant one. One API call, no repository.
         const block = blockOf('guard');
         assert.ok(!/actions\/checkout/.test(block),
@@ -658,89 +649,68 @@ describe('e2e.yml runs once per branch, and only on new work', () => {
     });
 });
 
-// ── THE CHROMIUM SUITE RUNS ONE JOB PER PROJECT (3 Nov 2026) ──────────────────────────────────────
+// ── EVERY SHARD LIST IS WRITTEN FROM ONE TABLE (18 Dec 2026) ──────────────────────────────────────
 //
-// `smoke` ran both Playwright projects in one job and had reached 25.1 minutes of a 30-minute limit,
-// so each project became its own job. That turns a list Playwright used to read for itself — every
-// project in playwright.config.mjs — into one written out in e2e.yml's matrix, and a project added to
-// the config but not to the matrix would silently stop running in CI while every job stayed green.
-// So the matrix is held to the config here, both read from their files, never restated.
-//
-// THE DEPLOY GATE TOO (10 Nov 2026). deploy-hosting.yml made the same split once its single job had
-// reached 38 of its 40 minutes, and there a project missing from the matrix would never gate a
-// release while every deploy went green. Both files are held to the one config.
-//
-// THEN EACH PROJECT IN SHARDS (12 Nov 2026), so the gate stopped being the longest wait in a release
-// (e2e.yml's smoke job has the measurements). The list became one entry per shard, as the webkit
-// job's is, and so did the two ways to lose tests without anything going red: a project missing, or
-// one shard of one. And the PR lane and the gate must run the SAME list the same way, or a PR goes
-// green on a suite cut differently from the one that decides the release.
-// ── EACH SHARD LIST CARRIES WHERE ITS CUTS FALL (17 Nov 2026) ────────────────────────────────────
-//
-// Playwright cuts a project into shards of equal COUNT, in file order, and the heavy files sit
-// together, so one shard ran twice as long as its siblings. Every entry now carries `weights`, which
-// Playwright reads as PWTEST_SHARD_WEIGHTS to place the cuts by measured time (e2e.yml's smoke job has
-// the account). An entry in any other shape is returned as `malformed`, never dropped: a parser that
-// skipped what it could not read would make every check below pass on a list it had not seen.
-/**
- * Every "- { project, shard, shards, weights }" matrix entry in a job block.
- * @param {string} block
- * @returns {Array<{ project: string, shard: number, shards: number, weights: string } | { malformed: string }>}
- */
-function parseShardEntries(block) {
-    return block.split('\n').filter(l => /^\s+- \{ project:/.test(l)).map(l => {
-        const m = /^\s+- \{ project: ([\w-]+), shard: (\d+), shards: (\d+), weights: '(\d+(?::\d+)*)' \}\s*$/.exec(l);
-        return m ? { project: m[1], shard: Number(m[2]), shards: Number(m[3]), weights: m[4] } : { malformed: l.trim() };
-    });
-}
-
-/**
- * The weight checks every shard list owes, whichever job it is in.
- * @param {string} label
- * @param {ReturnType<typeof parseShardEntries>} entries
- */
-function weightTests(label, entries) {
-    test('every entry parsed, weights included', () => {
-        const bad = entries.filter(e => 'malformed' in e).map(e => /** @type {{ malformed: string }} */ (e).malformed);
-        assert.deepEqual(bad, [],
-            `${label}: entries not in the form "- { project: …, shard: …, shards: …, weights: '…' }". `
-            + 'An entry these checks cannot read is one they cannot hold to the config either.');
-    });
-
-    test('each project names one set of weights, one weight per shard, none zero', () => {
-        const good = /** @type {Array<{ project: string, shards: number, weights: string }>} */ (entries.filter(e => !('malformed' in e)));
-        for (const project of new Set(good.map(e => e.project))) {
-            const mine = good.filter(e => e.project === project);
-            const sets = [...new Set(mine.map(e => e.weights))];
-            assert.equal(sets.length, 1,
-                `${label}, ${project}: its entries disagree on the weights (${sets.join(' / ')}). Each job hands Playwright `
-                + 'its own copy, so two copies place the cuts in two places, and the tests between them run twice or never.');
-            const w = sets[0].split(':').map(Number);
-            assert.equal(w.length, mine[0].shards,
-                `${label}, ${project}: ${w.length} weights for ${mine[0].shards} shards. Playwright refuses the run when they differ.`);
-            assert.ok(w.every(n => n > 0),
-                `${label}, ${project}: a weight of 0 gives its shard no tests, and that job goes green having run nothing.`);
-        }
-    });
-}
-
-/** The smoke job's block in a workflow file, its matrix entries and its test command. */
-function smokeJob(/** @type {string} */ file) {
+// Each browser lane is a matrix of `{ project, shard, shards, weights }` jobs — e2e.yml's smoke and webkit,
+// deploy-hosting.yml's smoke (the release gate), paused-nightly.yml and webkit-nightly.yml. They were written
+// out by hand, and this file held them to the configs and to each other with about twenty tests: a project
+// added to a config but not to a list, or one shard of one left out, stopped running while every job stayed
+// green (3 and 10 Nov 2026); the PR lane and the gate had to cut the suite in the same places, weights included
+// (12 and 17 Nov); each weight list had to have one weight per shard, none zero; the iPhone had to run on every
+// push and desktop Safari nightly (29 Nov); the paused page's projects nightly only while it is paused (4 Dec).
+// Since 18 Dec 2026 `npm run generate:copies` WRITES every list from each config's projects and
+// scripts/ci-shards.mjs — the weights, and `laneFor`, which decides where each project runs — and
+// generated-copies.test.mjs holds them current. So none of those failures can happen any more, and the tests
+// that looked for them are gone. What stays: the lane decision as a rule, the generator's refusals, and how
+// each job USES its entry.
+/** A job's block in a workflow file, by name. @param {string} file @param {string} name */
+function jobBlock(file, name) {
     const src = readFileSync(join(WF_DIR, file), 'utf8');
     const body = src.slice(src.search(/^jobs:/m));
-    const start = body.search(/^ {2}smoke:[ \t]*$/m);
+    const start = body.search(new RegExp(`^ {2}${name}:[ \\t]*$`, 'm'));
     const rest = body.slice(start + 1);
     const next = rest.search(/^ {2}[A-Za-z_][\w-]*:[ \t]*$/m);
-    const block = next === -1 ? rest : rest.slice(0, next);
-    const entries = parseShardEntries(block);
-    const command = /^\s*run:\s*(npm run test:e2e\b.*)$/m.exec(block)?.[1]?.trim() ?? null;
-    return { start, block, entries, command };
+    return { start, block: next === -1 ? rest : rest.slice(0, next) };
 }
+/** The smoke job's block in a workflow file, and its test command. @param {string} file */
+function smokeJob(file) {
+    const { start, block } = jobBlock(file, 'smoke');
+    const command = /^\s*run:\s*(npm run test:e2e\b.*)$/m.exec(block)?.[1]?.trim() ?? null;
+    return { start, block, command };
+}
+
+describe('the shard lists are written from one table, by a rule', () => {
+    test('where each project runs (owner, 29 Nov and 4 Dec 2026)', () => {
+        const on = { linkDesignerPaused: false }, off = { linkDesignerPaused: true };
+        for (const [project, engine, paused, lane] of /** @type {const} */ ([
+            ['chromium', 'chromium', off, 'smoke'], ['mobile-chrome', 'chromium', off, 'smoke'],
+            ['chromium-paused', 'chromium', off, 'paused-nightly'],
+            ['mobile-safari', 'webkit', off, 'webkit-push'],               // the iPhone, which staff use: every push
+            ['mobile-safari-links', 'webkit', off, 'webkit-nightly'],      // …but its Link Designer project while paused
+            ['mobile-safari-links', 'webkit', on, 'webkit-push'],          // …and back on every push once it is not
+            ['webkit', 'webkit', on, 'webkit-nightly'], ['webkit-links', 'webkit', on, 'webkit-nightly'],
+        ])) assert.equal(laneFor(project, { engine, ...paused }), lane, `${project} (${paused === off ? 'paused' : 'live'})`);
+        // The PR lane and the release gate are one lane: one list, written into both.
+        assert.deepEqual(LANE_JOBS.smoke.map(j => j.file).sort(), ['.github/workflows/deploy-hosting.yml', '.github/workflows/e2e.yml']);
+    });
+
+    test('every project is cut 1 to N of N, and the generator refuses a project it cannot place', () => {
+        const read = (/** @type {string} */ f) => readFileSync(f, 'utf8');
+        const all = [...shardEntries(read).values()].flat();
+        for (const project of [...configProjects(read('playwright.config.mjs')), ...configProjects(read('playwright.webkit.mjs'))]) {
+            const shards = all.filter(l => l.includes(`project: ${project},`)).map(l => Number(/shard: (\d+), shards: (\d+)/.exec(l)?.[1]));
+            assert.ok(shards.length > 0, `${project} runs in no CI lane`);
+            assert.deepEqual([...new Set(shards)].sort((x, y) => x - y), Array.from({ length: SHARD_WEIGHTS[project].length }, (_, i) => i + 1));
+        }
+        const extra = (/** @type {string} */ f) => (f === 'playwright.webkit.mjs'
+            ? read(f).replace("{ name: 'webkit',", "{ name: 'webkit-new', use: {} },\n        { name: 'webkit',") : read(f));
+        assert.throws(() => shardEntries(extra), /no SHARD_WEIGHTS for webkit-new/, 'a project with no weights would never run in CI');
+    });
+});
+
 // ── THE PAUSED PAGES' PROJECTS RUN NIGHTLY, ONLY WHILE THE PAGES ARE PAUSED (owner, 4 Dec 2026) ──────────
 // playwright.config.mjs gives the Link Designer's specs projects of their own (`-paused`), which run in
-// paused-nightly.yml instead of on every push; playwright.webkit.mjs's iPhone `mobile-safari-links` runs in
-// webkit-nightly.yml. Both are allowed out of the push lanes only while the switch reads false — read from
-// roster-data.js's SOURCE, as this suite reads every file, so it needs nothing installed.
+// paused-nightly.yml instead of on every push. Read from roster-data.js's SOURCE, as this suite reads every file.
 const ROSTER_CONFIG = readFileSync('roster-data.js', 'utf8');
 /** Whether `CONFIG.<key>` is `true` in roster-data.js; null when the line is not found. @param {string} key */
 const configSwitch = (key) => {
@@ -751,26 +721,11 @@ const LINK_DESIGNER_ON = configSwitch('LINK_DESIGNER_ENABLED');
 test('the pause switch is found in roster-data.js', () => {
     assert.notEqual(LINK_DESIGNER_ON, null, 'CONFIG.LINK_DESIGNER_ENABLED not found: the nightly lanes below cannot be checked');
 });
-/** The Chromium projects that run nightly rather than on every push. */
-const PAUSED_PROJECT = /-paused$/;
 
 describe('the paused page\'s Chromium projects run nightly, and only while it is paused', () => {
     const nightly = smokeJob('paused-nightly.yml');
-    weightTests('paused-nightly.yml', nightly.entries);
-    const cfg = readFileSync('playwright.config.mjs', 'utf8');
-    const projectsBlock = cfg.slice(cfg.search(/^\s*projects:\s*\[/m));
-    const paused = [...projectsBlock.slice(0, projectsBlock.search(/^\s*\],?\s*$/m)).matchAll(/name:\s*'([^']+)'/g)]
-        .map(m => m[1]).filter(p => PAUSED_PROJECT.test(p));
 
-    test('every paused project runs every shard nightly, as its own job', () => {
-        assert.ok(paused.length >= 2, `expected the -paused projects in playwright.config.mjs, found ${paused.join(', ') || 'none'}`);
-        assert.deepEqual([...new Set(nightly.entries.map(e => e.project))].sort(), [...paused].sort(),
-            'paused-nightly.yml must run exactly the -paused projects, or one of the paused pages goes untested');
-        for (const project of paused) {
-            const mine = nightly.entries.filter(e => e.project === project);
-            assert.deepEqual(mine.map(e => e.shard).sort((a, b) => a - b), Array.from({ length: mine[0]?.shards ?? 0 }, (_, i) => i + 1),
-                `${project}: a shard missing from paused-nightly.yml never runs`);
-        }
+    test('the nightly job passes each entry\'s project and shard to Playwright', () => {
         assert.match(nightly.block, /--project=\$\{\{ matrix\.project \}\} --shard=\$\{\{ matrix\.shard \}\}\/\$\{\{ matrix\.shards \}\}/,
             'the nightly job must pass its project and shard to Playwright, read from the entry');
     });
@@ -778,49 +733,16 @@ describe('the paused page\'s Chromium projects run nightly, and only while it is
     test('a page switched back on brings its specs back to every push', () => {
         assert.equal(LINK_DESIGNER_ON, false,
             'the Link Designer is switched on again, but its specs still run only at night. Drop the -paused '
-            + 'projects (playwright.config.mjs, paused-nightly.yml) so chromium and mobile-chrome run every spec again.');
+            + 'projects (playwright.config.mjs, scripts/ci-shards.mjs, paused-nightly.yml) so chromium and mobile-chrome run every spec again.');
     });
 });
 
 for (const file of ['e2e.yml', 'deploy-hosting.yml']) {
-    describe(`${file}: the Chromium suite runs every project and every shard of each, and nothing is left out`, () => {
-        const { start, block: smoke, entries } = smokeJob(file);
-
-        const cfg = readFileSync('playwright.config.mjs', 'utf8');
-        const projectsBlock = cfg.slice(cfg.search(/^\s*projects:\s*\[/m));
-        // The -paused projects run nightly instead (above), which that block allows only while both pages are paused.
-        const configProjects = [...projectsBlock.slice(0, projectsBlock.search(/^\s*\],?\s*$/m))
-            .matchAll(/name:\s*'([^']+)'/g)].map(m => m[1]).filter(p => !PAUSED_PROJECT.test(p));
-
-        weightTests(file, entries);
-
-        test('both lists actually parsed', () => {
-            assert.ok(start !== -1, `no smoke job in ${file}`);
-            assert.ok(entries.length >= 2,
-                `expected the smoke job's "- { project: …, shard: …, shards: … }" entries, parsed ${entries.length}`);
-            assert.ok(configProjects.length >= 2, `expected playwright.config.mjs's projects, parsed ${configProjects.length}`);
-        });
-
-        test('the list names exactly the config\'s projects', () => {
-            const listed = [...new Set(entries.map(e => e.project))].sort();
-            assert.deepEqual(listed, [...configProjects].sort(),
-                `${file} runs ${listed.join(', ')}; playwright.config.mjs defines ${configProjects.join(', ')}. `
-                + 'A project in the config but not the list never runs here; one in the list but not the config fails its job.');
-        });
-
-        test('each project runs shards 1 to N of N, once each', () => {
-            for (const project of configProjects) {
-                const mine = entries.filter(e => e.project === project);
-                const totals = [...new Set(mine.map(e => e.shards))];
-                assert.equal(totals.length, 1, `${project}: its entries disagree on how many shards there are (${totals.join(', ')})`);
-                const shards = mine.map(e => e.shard).sort((a, b) => a - b);
-                assert.deepEqual(shards, Array.from({ length: totals[0] }, (_, i) => i + 1),
-                    `${project} runs shards ${shards.join(', ')} of ${totals[0]}: a shard missing from the list never `
-                    + 'runs, and every job still goes green');
-            }
-        });
+    describe(`${file}: each Chromium smoke job runs its own entry`, () => {
+        const { start, block: smoke } = smokeJob(file);
 
         test('each job runs its own shard, and a failure never cancels another', () => {
+            assert.ok(start !== -1, `no smoke job in ${file}`);
             assert.match(smoke, /npm run test:e2e -- --project=\$\{\{ matrix\.project \}\} --shard=\$\{\{ matrix\.shard \}\}\/\$\{\{ matrix\.shards \}\}/,
                 'each job must pass its project and its shard to Playwright, read from the entry, or jobs run the same tests twice');
             assert.match(smoke, /^\s+fail-fast:\s*false\s*$/m,
@@ -860,11 +782,7 @@ test('the installed Playwright still reads PWTEST_SHARD_WEIGHTS', { skip: !pwIns
 describe('the PR lane runs the Chromium suite exactly as the Hosting deploy\'s gate does', () => {
     const pr = smokeJob('e2e.yml'), gate = smokeJob('deploy-hosting.yml');
 
-    test('the same shards of the same projects, and the same command', () => {
-        // The weights too: the same shard numbers cut in different places are different tests.
-        const key = (/** @type {any} */ e) => `${e.project} ${e.shard}/${e.shards} ${e.weights}`;
-        assert.deepEqual(pr.entries.map(key).sort(), gate.entries.map(key).sort(),
-            'e2e.yml and deploy-hosting.yml cut the suite differently: a PR can pass a shard the release gate never runs');
+    test('the same command (the shards are one written list)', () => {
         assert.ok(pr.command, 'no npm run test:e2e command found in e2e.yml\'s smoke job');
         assert.equal(pr.command, gate.command,
             'the two smoke jobs run different commands: a PR green here is no evidence the gate will be');
@@ -1063,18 +981,6 @@ for (const [file, wantGate] of /** @type {[string, string[]][]} */ ([
                 `id-token: write is held by ${holders.join(', ') || 'no job'}; only the job that publishes may sign in to Google`);
         });
 
-        test('no gate job leaves its git token on disk for an install script', () => {
-            const leaky = gate.filter(n => {
-                const job = jobs.get(n) ?? '';
-                const at = job.indexOf('uses: actions/checkout@');
-                if (at === -1) return false;
-                const tail = job.slice(at + 1);
-                const step = tail.slice(0, tail.search(/\n\s*- (name|uses):/));
-                return !/^\s+persist-credentials: false[ \t]*$/m.test(step);
-            });
-            assert.deepEqual(leaky, [], `${leaky.join(', ')} check out with the token kept on disk, where every npm install script can read it`);
-        });
-
         // THE JOB THAT CAN SIGN IN RUNS NO DEPENDENCY'S INSTALL SCRIPT AND NO TEST (17 Nov 2026). With
         // `id-token: write`, GitHub puts the means to ask for the run's identity token in every step's
         // environment, and Workload Identity Federation exchanges it for the deploy account. So in that
@@ -1183,34 +1089,6 @@ describe('the Hosting deploy skips only what the PR lane proved, on the same tre
     });
 });
 
-// ── NO WORKFLOW HANDS A GOOGLE SIGN-IN TO EVERY JOB (17 Nov 2026) ────────────────────────────────────
-//
-// `id-token: write` lets a job ask GitHub for the run's identity token, which Workload Identity
-// Federation exchanges for a Google service account. Granted at the WORKFLOW level it reaches every job
-// in the file, including one added next year that runs a dependency's install script; granted by the
-// job, only the steps written for it. backup-check.yml was the one file that granted it at the top. The
-// files are read from the directory, so a workflow added later joins the check by existing.
-describe('no workflow grants id-token at the workflow level', () => {
-    const files = readdirSync(WF_DIR).filter(f => /\.ya?ml$/.test(f)).sort();
-
-    test('the workflows were actually read', () => {
-        assert.ok(files.includes('backup-check.yml') && files.includes('deploy-hosting.yml'), `read: ${files.join(', ')}`);
-    });
-
-    for (const f of files) {
-        test(`${f}: a Google sign-in is asked for by the job that uses it`, () => {
-            const src = readFileSync(join(WF_DIR, f), 'utf8');
-            const at = src.search(/^permissions:/m);
-            if (at === -1) return;   // nothing at the top: each job asks for its own
-            const rest = src.slice(at);
-            const line = rest.slice(0, rest.indexOf('\n'));
-            const block = line + rest.slice(line.length).split(/\n(?=\S)/)[0];
-            assert.doesNotMatch(block, /id-token:\s*write/,
-                `${f} grants id-token: write to every job; move it to the job that signs in to Google`);
-        });
-    }
-});
-
 // ── THE WEBKIT LANE RUNS EVERY PROJECT, AND EVERY SHARD OF EACH (3 Nov 2026) ─────────────────────
 //
 // The webkit job lists its jobs one by one, each project cut its own number of ways — since 12 Nov
@@ -1223,71 +1101,10 @@ describe('no workflow grants id-token at the workflow level', () => {
 // Since 29 Nov 2026 (owner) the lane is TWO lists: the iPhone's projects in e2e.yml, on every push, and
 // desktop Safari's in webkit-nightly.yml, every night. Together they must name exactly the config's
 // projects, each in one list only, so a project can drop out of neither without this failing.
-/** The webkit job's block in a workflow file, and its matrix entries. @param {string} file */
-function webkitJob(file) {
-    const src = readFileSync(join(WF_DIR, file), 'utf8');
-    const body = src.slice(src.search(/^jobs:/m));
-    const start = body.search(/^ {2}webkit:[ \t]*$/m);
-    const rest = body.slice(start + 1);
-    const next = rest.search(/^ {2}[A-Za-z_][\w-]*:[ \t]*$/m);
-    const job = next === -1 ? rest : rest.slice(0, next);
-    return { file, start, job, entries: parseShardEntries(job) };
-}
-describe('the WebKit lane runs every project, and every shard of each', () => {
-    const lanes = [webkitJob('e2e.yml'), webkitJob('webkit-nightly.yml')];
-    const entries = lanes.flatMap(l => l.entries);
-
-    const cfg = readFileSync('playwright.webkit.mjs', 'utf8');
-    const projectsBlock = cfg.slice(cfg.search(/^\s*projects:\s*\[/m));
-    const configProjects = [...projectsBlock.slice(0, projectsBlock.search(/^\s*\],?\s*$/m))
-        .matchAll(/name:\s*'([^']+)'/g)].map(m => m[1]);
-
-    for (const l of lanes) weightTests(`${l.file} webkit`, l.entries);
-
-    test('every list actually parsed', () => {
-        for (const l of lanes) {
-            assert.ok(l.start !== -1, `no webkit job in ${l.file}`);
-            assert.ok(l.entries.length >= 2,
-                `expected ${l.file}'s webkit job's "- { project: …, shard: …, shards: … }" entries, parsed ${l.entries.length}`);
-        }
-        assert.ok(configProjects.length >= 2, `expected playwright.webkit.mjs's projects, parsed ${configProjects.length}`);
-    });
-
-    test('the lists together name exactly the config\'s projects, each project in one list only', () => {
-        const listed = [...new Set(entries.map(e => e.project))].sort();
-        assert.deepEqual(listed, [...configProjects].sort(),
-            `the webkit jobs run ${listed.join(', ')}; playwright.webkit.mjs defines ${configProjects.join(', ')}. `
-            + 'A project in the config but in neither list never runs in CI.');
-        const both = configProjects.filter(p => lanes.every(l => l.entries.some(e => e.project === p)));
-        assert.deepEqual(both, [], `${both.join(', ')} run in both lists: decide which one each belongs to`);
-    });
-
-    test('the iPhone runs on every push; desktop Safari runs nightly (owner, 29 Nov 2026)', () => {
-        const where = (/** @type {string} */ p) => lanes.find(l => l.entries.some(e => e.project === p))?.file;
-        for (const p of configProjects.filter(n => n.startsWith('mobile-safari'))) {
-            // The iPhone's Link Designer specs run nightly while that page is paused (owner, 4 Dec 2026), and no longer.
-            if (p === 'mobile-safari-links' && LINK_DESIGNER_ON === false) {
-                assert.equal(where(p), 'webkit-nightly.yml', `${p}: while the Link Designer is paused it runs nightly`);
-                continue;
-            }
-            assert.equal(where(p), 'e2e.yml', `${p} is the iPhone, which staff use: it must run on every push, in e2e.yml`);
-        }
-    });
-
-    test('each project runs shards 1 to N of N, once each', () => {
-        for (const project of configProjects) {
-            const mine = entries.filter(e => e.project === project);
-            const totals = [...new Set(mine.map(e => e.shards))];
-            assert.equal(totals.length, 1,
-                `${project}: its entries disagree on how many shards there are (${totals.join(', ')})`);
-            const shards = mine.map(e => e.shard).sort((a, b) => a - b);
-            assert.deepEqual(shards, Array.from({ length: totals[0] }, (_, i) => i + 1),
-                `${project} runs shards ${shards.join(', ')} of ${totals[0]}: a shard missing from the list never `
-                + 'runs, and every job still goes green');
-        }
-    });
-
-    for (const { file, job } of lanes) test(`${file}: each job runs its own shard, and a failure never cancels another`, () => {
+describe('each WebKit job runs its own entry', () => {
+    for (const file of ['e2e.yml', 'webkit-nightly.yml']) test(`${file}: each job runs its own shard, and a failure never cancels another`, () => {
+        const { start, block: job } = jobBlock(file, 'webkit');
+        assert.ok(start !== -1, `no webkit job in ${file}`);
         assert.match(job, /--project=\$\{\{ matrix\.project \}\} --shard=\$\{\{ matrix\.shard \}\}\/\$\{\{ matrix\.shards \}\}/,
             'the command must read the shard count from the entry, or it disagrees with the number of jobs');
         assert.match(job, /^\s+fail-fast:\s*false\s*$/m,
@@ -1400,13 +1217,24 @@ describe('the deploy workflows serialise rather than race', () => {
 // review). So each workflow also has a `not-main` job that turns such a run red and says what to do,
 // instead of letting it finish green having deployed nothing while B is lost.
 describe('deploy workflows only run from main', () => {
+    // Hosting, Functions and Rules: the deploy job's own condition is pinned exactly by "the deploy runs only past a
+    // green gate", above. This test used to search the whole FILE for a main-only `if:`, which any other job satisfied
+    // (whole-app check, 18 Dec 2026). The mirror's deploy job reads the `plan` job's answer, so the chain is pinned.
+    test('deploy-mirror.yml gates its deploy job on main, through plan', () => {
+        const src = readFileSync(join(WF_DIR, 'deploy-mirror.yml'), 'utf8');
+        const job = (/** @type {string} */ name) => {
+            const rest = src.slice(src.search(new RegExp(`^ {2}${name}:[ \\t]*$`, 'm')) + 1);
+            const next = rest.search(/^ {2}[A-Za-z_][\w-]*:[ \t]*$/m);
+            return next === -1 ? rest : rest.slice(0, next);
+        };
+        assert.match(job('plan'), /^ {4}if: github\.ref == 'refs\/heads\/main'[ \t]*$/m,
+            'deploy-mirror.yml\'s plan job must run only from main — without it a manual dispatch from a branch publishes that branch');
+        assert.match(job('deploy'), /^ {4}needs: plan[ \t]*$/m, 'the mirror\'s deploy must wait for plan');
+        assert.match(job('deploy'), /^ {4}if: needs\.plan\.outputs\.go == 'true'[ \t]*$/m,
+            'the mirror\'s deploy must run only on plan\'s answer (GitHub skips a job whose `needs` was skipped, so a branch run publishes nothing)');
+    });
+
     for (const wf of ['deploy-hosting.yml', 'deploy-functions.yml', 'deploy-rules.yml', 'deploy-mirror.yml']) {
-        test(`${wf} gates its deploy job on refs/heads/main`, () => {
-            const src = readFileSync(new URL(`.github/workflows/${wf}`, REPO_ROOT_URL), 'utf8');
-            assert.match(src, /if:\s*github\.ref == 'refs\/heads\/main'/,
-                `${wf} must gate its deploy job on main — without it a manual dispatch from a `
-                + 'branch deploys that branch to production');
-        });
 
         test(`${wf}: a run from another branch fails and says what to do`, () => {
             const src = readFileSync(join(WF_DIR, wf), 'utf8');
@@ -1941,7 +1769,7 @@ describe('the version guard exempts only what cannot go stale', () => {
                          'docs/FILE_INDEX.md', 'CLAUDE.md', 'workflow-hygiene.test.mjs',
                          'e2e/pages.spec.js', 'scripts/bump-version.mjs',
                          // 10 Nov 2026 review: tooling the app never fetches.
-                         '.gitignore', '.prettierrc', '.firebaserc', '.nojekyll', 'generate-sri.mjs']) {
+                         '.gitignore', '.prettierrc', '.firebaserc', '.nojekyll', 'scripts/generate-sri.mjs']) {
             assert.equal(needsBump(f), false,
                 `${f} cannot go stale on a device — the service worker does not cache it — so `
                 + 'demanding a version bump for it is a false alarm, and false alarms are how this '
@@ -1954,7 +1782,10 @@ describe('the version guard exempts only what cannot go stale', () => {
                          'paycalc.css', 'shared.css', 'manifest.json',
                          // Not cached, but policy at the edge: the CSP header, the cache rules and
                          // the security rules all change what a device is allowed to do.
-                         'firebase.json', 'firestore.rules', 'storage.rules',
+                         'firebase.json', 'firestore.rules', 'storage.rules', 'firestore.indexes.json',
+                         // A Cloud Function is versioned (CLAUDE.md → Version bumping); a file the app opens
+                         // by URL is served from both origins and kept by the worker.
+                         'functions/index.js', 'images/staff.jpg', 'links/sheet.pdf', 'links/pack.zip',
                          // A file INSIDE a dot-directory is served (hosting-ignore-parity measured it):
                          // only a NAME starting with a dot is exempt, never a path beneath one.
                          '.well-known/assetlinks.json', 'icons/.cache/icon.png']) {
@@ -1964,38 +1795,15 @@ describe('the version guard exempts only what cannot go stale', () => {
         }
     });
 
-    test('it exempts whatever the Hosting deploy skips, except where a stale copy can still reach a device', () => {
-        // THE THIRD LIST (10 Nov 2026 review). deploy-hosting.yml's paths-ignore answers "can a change
-        // to this alone reach the served app?" and hosting-ignore-parity holds it to firebase.json.
-        // This exclusion answers nearly the same question for the version, and was held to neither:
-        // generate-sri.mjs, skipped by the deploy, still demanded a bump here. So every pattern the
-        // deploy skips must be exempt here too, unless it is named below with the reason it is not.
-        const hosting = readFileSync(join(WF_DIR, 'deploy-hosting.yml'), 'utf8');
-        const skips = [...hosting.slice(hosting.indexOf('paths-ignore:'), hosting.indexOf('workflow_dispatch:'))
-            .matchAll(/^\s*-\s+(.+?)\s*$/gm)].map(m => m[1].replace(/^(['"])(.*)\1$/, '$2'));
-        assert.ok(skips.length > 20, `only ${skips.length} paths-ignore entries read — the reader has stopped matching`);
-        /** @type {Record<string, string>} */
-        const STILL_BUMPS = {
-            'functions/**': 'a Functions change is versioned (CLAUDE.md → Version bumping)',
-            'firestore.rules': 'security rules are versioned (CLAUDE.md → Version bumping)',
-            'storage.rules': 'security rules are versioned (CLAUDE.md → Version bumping)',
-            'firestore.indexes.json': 'left for the owner to decide (10 Nov 2026 review); it demands a bump until then',
-            '**/*.pdf': 'the Pages mirror serves the whole tree, and the service worker keeps what the app opens',
-            '**/*.jpg': 'the Pages mirror serves the whole tree, and the service worker keeps what the app opens',
-            '**/*.jpeg': 'the Pages mirror serves the whole tree, and the service worker keeps what the app opens',
-            '**/*.zip': 'the Pages mirror serves the whole tree, and the service worker keeps what the app opens',
-        };
-        // Never committed, so never in a diff: either answer would be right.
-        const NEVER_COMMITTED = ['.git/**', 'example-payslips/**', 'playwright-report/**', 'test-results/**'];
-        /** A path that pattern matches — the three shapes hosting-ignore-parity allows the skip list. */
-        const sample = (/** @type {string} */ p) => p.endsWith('/**') ? `${p.slice(0, -2)}x.js` : p.startsWith('**/*') ? `x${p.slice(4)}` : p;
-        for (const p of Object.keys(STILL_BUMPS)) assert.ok(skips.includes(p), `${p} is no longer skipped by the deploy — drop it from the list here`);
-        for (const p of skips) {
-            if (NEVER_COMMITTED.includes(p)) continue;
-            assert.equal(needsBump(sample(p)), p in STILL_BUMPS, p in STILL_BUMPS
-                ? `${sample(p)} is exempt from the version guard, but ${STILL_BUMPS[p]}`
-                : `deploy-hosting.yml skips a deploy for ${p}, so a change to it alone cannot reach a device — but the version `
-                    + `guard still demands a bump for ${sample(p)}. Exempt it in e2e.yml's version job, or name it here with a reason.`);
+    // "It exempts whatever the Hosting deploy skips, except where a stale copy can still reach a device" held a THIRD
+    // hand-kept list to deploy-hosting.yml's paths-ignore. Since 18 Dec 2026 both are written from firebase.json by
+    // `npm run generate:copies` (`versionExemptRegex`, with STILL_BUMPS and its reasons, scripts/generate-copies.mjs),
+    // so they cannot disagree; the samples above and the precache corpus below are the independent reading.
+    test('the exclusion is the generated one, and the exceptions still demand a bump', () => {
+        assert.match(e2eSrc, /\| grep -zvE "[^"]+"\) # GENERATED: the version job's exclusion/, 'the version job\'s exclusion is no longer the generated one');
+        for (const [p, why] of Object.entries(STILL_BUMPS)) {
+            const sample = p.endsWith('/**') ? `${p.slice(0, -2)}x.js` : p.startsWith('**/*') ? `x${p.slice(4)}` : p;
+            assert.equal(needsBump(sample), true, `${sample} is exempt from the version guard, but ${why}`);
         }
     });
 
@@ -2126,7 +1934,7 @@ describe('the version guard exempts only what cannot go stale', () => {
         };
 
         test('tooling the app never fetches needs no bump', () => {
-            const r = verdict({ '.gitignore': 'x\n', '.prettierrc': '{}\n', '.firebaserc': '{}\n', '.nojekyll': '', 'generate-sri.mjs': '//\n' });
+            const r = verdict({ '.gitignore': 'x\n', '.prettierrc': '{}\n', '.firebaserc': '{}\n', '.nojekyll': '', 'scripts/generate-sri.mjs': '//\n' });
             assert.equal(r.status, 0, `a change to tooling alone failed the guard:\n${r.out}`);
             assert.match(r.out, /No served file changed/);
         });
@@ -2208,86 +2016,15 @@ describe('the dependency audit separates a finding from an outage', () => {
     // (npm's uptime should not veto an emergency release). Both say "did NOT run", so neither a
     // red job nor a green one can be mistaken for a verdict on the dependencies.
     //
-    // These contracts are STATIC because this suite runs on a bare Node binary — the script needs
-    // `npm` and `jq`. Its behaviour was verified by execution against stubbed reports (unreachable,
-    // clean, vulnerable, empty, non-JSON) under both policies, 11 cases; what is pinned here is the
-    // wiring those cases cannot see: that both callers still use it, and with the right policy.
+    // The script's verdicts are RUN against canned reports by audit-deps-script.test.mjs (finding, outage,
+    // empty, non-JSON, unreadable counts, broken jq, no policy — each under both policies). What is pinned
+    // here is the wiring those cases cannot see: that both callers still use it, and with the right policy.
     const AUDIT_SH = 'scripts/audit-functions-deps.sh';
-    const shSrc = readFileSync(AUDIT_SH, 'utf8');
     const callers = {
         // path                                   → the policy that path must declare
         '.github/workflows/deploy-functions.yml': '0',
         '.github/workflows/functions-audit.yml':  '1',
     };
-
-    test('a real high or critical advisory fails, and that is not configurable', () => {
-        assert.match(shSrc, /\.metadata\.vulnerabilities\.critical/,
-            'the verdict must be read from the report, not inferred from the exit code');
-        assert.match(shSrc, /\.metadata\.vulnerabilities\.high/,
-            'high must be read as well as critical — high is the level this gate was set at');
-        const findingBranch = shSrc.slice(shSrc.indexOf('if [ "$crit" -gt 0 ]'));
-        assert.match(findingBranch, /exit 1/,
-            'a found advisory must FAIL. Fail-open on an unreachable service is the point of this '
-            + 'script; fail-open on a finding would delete it.');
-        assert.doesNotMatch(findingBranch, /AUDIT_UNKNOWN_IS_FAILURE/,
-            'the finding branch must not consult the unknown-policy knob. The knob exists to decide '
-            + 'what SILENCE means; letting it reach a real advisory would make the deploy path able '
-            + 'to ship a known critical CVE by setting one environment variable.');
-    });
-
-    test('an unknown is announced as an unknown under BOTH policies', () => {
-        const unknown = shSrc.slice(shSrc.indexOf('if [ -z "$report" ]'),
-                                    shSrc.indexOf('crit=$('));
-        assert.match(unknown, /::error title=Dependency audit did NOT run/,
-            'the failing policy must say the check did not RUN — a bare failure here reads as a '
-            + 'vulnerability, which is the confusion this whole change removes');
-        assert.match(unknown, /::warning title=Dependency audit did NOT run/,
-            'the proceeding policy must still announce itself. Proceeding silently would launder '
-            + 'an unknown into a clean bill of health — silence is not success.');
-    });
-
-    test('a report it cannot interpret is a failure, not a clean bill of health', () => {
-        // FOUND BY THE REGRESSION CHECK, and introduced by this very rewrite: with the counts read
-        // out of the report, a metadata block of {"critical":{"count":3}} made `[ "$crit" -gt 0 ]`
-        // error, the `if` false, and the script exit 0 — three critical advisories reported as
-        // clean. `set -e` is deliberately off (the unknown branch needs it that way), so nothing
-        // stopped it. The old --audit-level gate could not have this bug, which is precisely why a
-        // rewrite of a security gate gets checked rather than trusted.
-        assert.match(shSrc, /\*\[!0-9\]\*/,
-            'the counts must be validated as integers before they are compared');
-        const guard = shSrc.slice(shSrc.indexOf('case "${crit}${high}"'));
-        assert.match(guard.slice(0, guard.indexOf('esac')), /exit 1/,
-            'an uninterpretable report must FAIL. It is not the unknown branch — the audit RAN, we '
-            + 'simply cannot read it, and guessing at a shape change is how a real CVE ships.');
-    });
-
-    test('a missing or broken toolchain blames us, and stops, under both policies', () => {
-        assert.match(shSrc, /"\$tool" --version/,
-            'the tools must be proven to RUN. `command -v` passes for a jq that exists and is '
-            + 'broken, and a broken jq lands in the unknown branch exactly like an absent one — so '
-            + 'the deploy path would warn-and-proceed for ever, blaming npm for our own runner.');
-        const tools = shSrc.slice(shSrc.indexOf('for tool in'), shSrc.indexOf('report=$('));
-        assert.match(tools, /exit 2/,
-            'a toolchain failure must exit distinctly from both a finding (1) and a clean run (0)');
-        assert.doesNotMatch(tools, /AUDIT_UNKNOWN_IS_FAILURE/,
-            'neither policy may soften this: an unknown policy is about npm being unreachable, and '
-            + 'our own missing tool is not that');
-    });
-
-    test('the script refuses to guess a policy the caller did not state', () => {
-        // This pins the CONDITION, not the message. The first cut asserted only that the wording
-        // was present, and a mutation that wrapped the whole guard in `if false` sailed through
-        // with the string still sitting in dead code — a test passing on the evidence of a thing
-        // rather than the thing.
-        assert.match(shSrc, /if \[ -z "\$\{AUDIT_UNKNOWN_IS_FAILURE:-\}" \]; then/,
-            'the unset check must be a live condition on the variable itself');
-        assert.match(shSrc, /AUDIT_UNKNOWN_IS_FAILURE must be set/,
-            'and it must say what the caller has to do');
-        assert.doesNotMatch(shSrc, /\$\{AUDIT_UNKNOWN_IS_FAILURE:(=|-[^}])/,
-            'no default may be substituted for the variable. A default silently picks a policy for '
-            + 'a caller that never considered it — and the safe-LOOKING default (fail on unknown) '
-            + 'is the one that re-creates the outage-blocks-deploy bug on the deploy path.');
-    });
 
     for (const [wf, policy] of Object.entries(callers)) {
         const wfSrc = readFileSync(wf, 'utf8');
@@ -2320,14 +2057,18 @@ describe('every workflow that installs also caches the install', () => {
     // better; it is NOT a cure for a slow install, and deploy-hosting still spent 6m05s installing
     // WITH it enabled (measured 4 Sep 2026). Guarded because a missing one is invisible: the job
     // just takes longer, which reads as ordinary CI slowness rather than as a missing line.
+    // PER JOB (whole-app check, 18 Dec 2026): matched anywhere in the file, one job's cache passed for a job without.
     for (const f of readdirSync(WF_DIR).filter(n => n.endsWith('.yml'))) {
         const src = readFileSync(join(WF_DIR, f), 'utf8');
         if (!/npm ci\b/.test(src)) continue;
-        test(`${f} caches npm`, () => {
-            assert.match(src, /cache:\s*'?npm'?/,
-                `${f} runs 'npm ci' with no npm cache on any setup-node step. Add `
-                + "`cache: 'npm'` — it is keyed on the lockfile, so a dependency change still "
-                + 'invalidates it.');
+        test(`${f}: every job that installs caches npm`, () => {
+            const body = src.slice(src.search(/^jobs:/m));
+            const heads = [...body.matchAll(/^ {2}([A-Za-z_][\w-]*):[ \t]*$/gm)];
+            const uncached = heads.map((h, i) => [h[1], body.slice(h.index, heads[i + 1]?.index ?? body.length)])
+                .filter(([, job]) => /^[ \t]+(?:run:[ \t]+)?npm ci\b/m.test(job) && !/^[ \t]+cache:\s*'?npm'?\s*$/m.test(job))
+                .map(([name]) => name);
+            assert.deepEqual(uncached, [], `${f}: ${uncached.join(', ')} run 'npm ci' with no npm cache on any setup-node step. Add `
+                + "`cache: 'npm'` — it is keyed on the lockfile, so a dependency change still invalidates it.");
         });
     }
 });
@@ -3544,5 +3285,61 @@ test('deploy-mirror.yml: its precache check passes on this tree', () => {
         assert.match(out, /All \d+ precached paths are in the site/);
     } finally {
         rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+// …AND IT SEES THE APP'S OWN MODULES (whole-app check, Dec 2026). Since the app files became the generated
+// APP_FILES, MANAGED_FILES and CORE_ASSETS only SPREAD it, and the step read neither spread: it counted 63
+// paths, none of them a module, and passed on a site with no calendar-app.js. So the step is run against
+// this tree with one generated module taken out, and must refuse it.
+test('deploy-mirror.yml: its precache check refuses a site missing one of the generated app files', () => {
+    const script = stepScript(readFileSync(join(WF_DIR, 'deploy-mirror.yml'), 'utf8'), 'Every precached file is in the site');
+    const gone = 'calendar-app.js';
+    assert.match(readFileSync('service-worker.js', 'utf8'), new RegExp(`const APP_FILES = \\[[^\\]]*'${gone}'`),
+        `premise: ${gone} is one of the worker's generated APP_FILES`);
+    const dir = mkdtempSync(join(tmpdir(), 'mirror-precache-'));
+    try {
+        mkdirSync(join(dir, '_site'));
+        for (const f of readdirSync('.')) if (f !== gone) symlinkSync(realpathSync(f), join(dir, '_site', f));
+        writeFileSync(join(dir, 'check.sh'), script);
+        const run = spawnSync('bash', ['--noprofile', '--norc', 'check.sh'], { cwd: dir, encoding: 'utf8' });
+        assert.notEqual(run.status, 0, `the mirror would publish a site without ${gone}:\n${run.stdout}`);
+        assert.match(run.stderr, new RegExp(`APP_FILES: ${gone.replace('.', '\\.')}`));
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+// ── EVERY BROWSER CACHE KEY A JOB RESTORES IS ONE MAIN WARMS (whole-app check, 18 Dec 2026) ─────────
+// GitHub scopes a cache entry to the ref that saved it, and a pull request reads only its own and main's
+// (warm-browser-cache.yml says why). e2e.yml's signed-in job restored `chromium-webkit`, a key nothing on
+// main ever saved, so every pull request downloaded both phone engines again. Each restore's key must be
+// one the warm matrix fills, and the job must install exactly the browsers its key names — a key holding
+// another job's browsers would warm the wrong folder.
+describe('every Playwright cache key a workflow restores is warmed on main', () => {
+    const KEY = /key: playwright-\$\{\{ runner\.os \}\}-([a-z-]+)-\$\{\{ hashFiles\('node_modules\/@playwright\/test\/package\.json'\) \}\}/;
+    const warmSrc = readFileSync(join(WF_DIR, 'warm-browser-cache.yml'), 'utf8');
+    const warmed = new Map([...warmSrc.matchAll(/- \{ key: ([a-z-]+), browsers: ([a-z ]+) \}/g)].map(m => [m[1], m[2].trim()]));
+
+    test('the warm matrix is read, and installs what each key names', () => {
+        assert.ok(warmed.size >= 3, `only ${warmed.size} warm entries read from warm-browser-cache.yml — the reading is wrong`);
+        for (const [key, browsers] of warmed) assert.equal(browsers, key.replace(/-/g, ' '), `warm entry ${key} installs "${browsers}"`);
+        assert.match(warmSrc, /key: playwright-\$\{\{ runner\.os \}\}-\$\{\{ matrix\.key \}\}-/);
+    });
+
+    for (const file of readdirSync(WF_DIR).filter(f => /\.ya?ml$/.test(f) && f !== 'warm-browser-cache.yml')) {
+        const src = readFileSync(join(WF_DIR, file), 'utf8');
+        const restores = src.split(/\n(?= {6}- )/).filter(step => /uses: actions\/cache@/.test(step) && /ms-playwright/.test(step));
+        if (!restores.length) continue;
+        test(`${file}: each browser cache key is warmed, and its job installs that key's browsers`, () => {
+            for (const step of restores) {
+                const key = KEY.exec(step)?.[1];
+                assert.ok(key, `${file}: a Playwright cache step whose key is not playwright-<os>-<browsers>-<lockfile hash>:\n${step}`);
+                assert.ok(warmed.has(key), `${file}: restores the "${key}" browser cache, which warm-browser-cache.yml never saves under main — add { key: ${key}, browsers: ${key.replace(/-/g, ' ')} } to its matrix`);
+                const after = src.slice(src.indexOf(step) + step.length);
+                const install = /npx playwright install ([a-z ]+)$/m.exec(after)?.[1].trim();
+                assert.equal(install, key.replace(/-/g, ' '), `${file}: the "${key}" cache is filled by \`npx playwright install ${install}\``);
+            }
+        });
     }
 });

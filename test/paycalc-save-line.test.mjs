@@ -13,8 +13,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { createSaveLine, saveStatusWords } from '../paycalc-save-line.js';
+import { createSaveLine, saveStatusWords, settingsReread } from '../paycalc-save-line.js';
 
 const NOT_SAVED = '⚠ Not saved — try again';
 const NOT_CLEARED = "⚠ Couldn’t clear this payslip — its saved entries are still there. Try again";
@@ -204,11 +203,13 @@ describe('saveStatusWords — what the status line says about a payslip', () => 
         assert.match(w.text, /Couldn’t read this payslip’s saved entries/);
     });
 
-    test('entries, or a pension of the payslip\'s own, are "saved"; the default pension alone is not', () => {
+    test('entries are "Entries saved"; a pension of the payslip\'s own alone is saved, but not an entry', () => {
         const yes = { text: '✓ Entries saved for this payslip', cls: 'saved' };
+        const pension = { text: '✓ Pension saved for this payslip', cls: 'saved' };
         assert.deepEqual(saveStatusWords({ failure: null, saved: saved({ satH: 3 }), defaultPension: DEF }), yes);
-        assert.deepEqual(saveStatusWords({ failure: null, saved: saved({ pension: 0 }), defaultPension: DEF }), yes, 'a £0 opt-out is an entry');
-        assert.deepEqual(saveStatusWords({ failure: null, saved: saved({ pension: 147.37 }), defaultPension: DEF }), yes);
+        assert.deepEqual(saveStatusWords({ failure: null, saved: saved({ satH: 3, pension: 0 }), defaultPension: DEF }), yes);
+        assert.deepEqual(saveStatusWords({ failure: null, saved: saved({ pension: 0 }), defaultPension: DEF }), pension, 'a £0 opt-out alone');
+        assert.deepEqual(saveStatusWords({ failure: null, saved: saved({ pension: 147.37 }), defaultPension: DEF }), pension);
         assert.equal(saveStatusWords({ failure: null, saved: saved({ pension: 147.364 }), defaultPension: DEF }).cls, 'unsaved',
             'within half a penny of the default is the default');
     });
@@ -227,26 +228,29 @@ describe('saveStatusWords — what the status line says about a payslip', () => 
 
 // ── A READ FROM ANOTHER TAB NEVER RELOADS OVER THE LINE (5 Dec 2026) ─────────────────────────────
 // paycalc-app.js's settings `storage` listener re-runs the whole payslip load (`onPeriodChange`). While this
-// line is up the typed figures are on screen only, so that load threw them away, line and all. The listener
-// lives inside the coordinator's init() and cannot be reached without a page, so this pins its guard by its
-// source, as paycalc-notice-order.test.mjs pins its order; the behaviour is e2e/paycalc-saving.spec.js's
-// ("a setting changed in another tab never reloads over figures still under \"Not saved\"").
+// line is up the typed figures are on screen only, so that load threw them away, line and all. The decision is
+// `settingsReread`, which the listener asks; its wiring is e2e/paycalc-saving.spec.js's ("a tax code changed in
+// another tab is read here…" and "a setting changed in another tab never reloads over figures still under
+// \"Not saved\""). It replaced two scans of the listener's source text.
 describe('another tab\'s setting is not read over a "Not saved" line', () => {
-    const app = readFileSync(new URL('../paycalc-app.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
-    const listeners = app.split("window.addEventListener('storage'").slice(1);
-    // `loadSettings(` with any arguments: the shell fix of 16 Dec 2026 routes ONE listener on the key and
-    // calls `loadSettings({ again: true })`, its guard now the condition in front of that call.
-    const settingsRead = listeners.filter(body => /loadSettings\(/.test(body.slice(0, body.indexOf('});'))));
+    const watched = ['myb_pc_x_code', 'myb_pc_x_ytd_pay_2026_27'];
+    const ask = (/** @type {Partial<{ key: string|null, unread: boolean, lineText: string|null }>} */ o) =>
+        settingsReread({ key: 'myb_pc_x_code', watched, unread: false, lineText: null, ...o });
 
-    test('exactly one storage listener reads the settings and reloads the payslip', () => {
-        assert.equal(settingsRead.length, 1, 'expected one settings `storage` listener in paycalc-app.js');
-        assert.match(settingsRead[0].slice(0, settingsRead[0].indexOf('});')), /onPeriodChange\(\)/);
+    test('a watched key, or another tab\'s clear(), re-reads the settings', () => {
+        assert.equal(ask({}), true);
+        assert.equal(ask({ key: 'myb_pc_x_ytd_pay_2026_27' }), true);
+        assert.equal(ask({ key: null }), true, 'clear() names no key');
     });
 
-    test('its early return stands aside while the line holds text, as it does while anything is unread', () => {
-        const body = settingsRead[0].slice(0, settingsRead[0].indexOf('});'));
-        const guard = body.split('\n').find(l => /unreadNow\(\)/.test(l)) ?? '';
-        assert.match(guard, /_line\.text/, 'the settings read reloads over figures still under "Not saved"');
+    test('a key the page does not watch re-reads nothing', () => {
+        assert.equal(ask({ key: 'myb_pc_x_p60' }), false);
+    });
+
+    test('it stands aside while the line holds text, as it does while anything is unread', () => {
+        assert.equal(ask({ lineText: NOT_SAVED }), false, 'the settings read reloads over figures still under "Not saved"');
+        assert.equal(ask({ key: null, lineText: NOT_SAVED }), false);
+        assert.equal(ask({ unread: true }), false, 'Try again is the only read while anything is unread');
     });
 
     test('the line holds text for as long as the failure stands, and none once a write lands', () => {

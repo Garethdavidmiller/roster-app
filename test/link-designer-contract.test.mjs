@@ -206,7 +206,7 @@ describe('the generator refuses to underpay', () => {
 
     test('THE LIVE SEED IS REFUSED AT the current rotation, which is the point of the feature', () => {
         // Not a fixture — the real roster's own duties. They pay 16 working lines exactly 35h, and
-        // the December 2026 link widens to 24. The same work over more lines cannot reach contract,
+        // the December 2026 link widens to `ROTATING_LINES`. The same work over more lines cannot reach contract,
         // and until v20.98 the generator produced that design without hesitating.
         const seed = buildRosterTargets();
         const r = generateLink({ slots: seed.slots, spareLines: seed.spareLines, lines: ROTATING_LINES });

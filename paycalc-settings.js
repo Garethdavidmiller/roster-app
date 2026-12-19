@@ -13,14 +13,13 @@
  * Do not edit here for: pay maths, period date maths, roster pre-fill.
  */
 
-import { GRADES, taxYearForPeriod, calcProRateFactor, getPensionForPeriod, getRateForPeriod, isPreAwardPeriod, awardRatesFor, awardFromForYear } from './paycalc-calc.js';
+import { GRADES, taxYearForPeriod, calcProRateFactor, getPensionForPeriod, getRateForPeriod, isPreAwardPeriod, awardRatesFor, awardFromForYear, lastPNumOf } from './paycalc-calc.js';
 import { CONFIG, getPeriods, currentPeriodNum, periodByNum, viewedPeriod, todaysPeriodNum, visiblePeriods, appendPayslipOptions, offerRecordedPayslip } from './paycalc-periods.js';
 import { SK, periodKey, ytdPayKey, ytdTaxKey, pcPrefix, readSavedPeriod, parseSavedPeriod } from './paycalc-migrations.js';
-import { gradeForRole } from './roster-data.js';
 import { byDays, gradeSplitLine, windowGrade } from './paycalc-grade.js';
 import { awardWindow } from './paycalc-backpay-accrual.js';
 import {
-  getGradeSetting, gradeDaysFor, getContr, getLoggedMember, renderGradePrompt,
+  getGradeSetting, gradeDaysFor, getContr, getLoggedMember,
   saveGradeSetting, loadGradeSetting, isPeriodPriced, unpricedLineFor, gradeSettingRead,
 } from './paycalc-grade-setting.js';
 import { lsGet, lsSet, lsSetVerified, lsGetChecked } from './ls.js';
@@ -36,11 +35,9 @@ import {
 /** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 
-// `gradeForRole` — which pay grade a member's ROLE is, or null when this app has no confirmed
-// rates for it. It lives in roster-data.js (the Calendar asks it too); re-exported for this module's readers.
-export { gradeForRole };
-// The grade setting lives in paycalc-grade-setting.js; re-exported for its readers here.
-export { getGradeSetting, getLoggedMember, renderGradePrompt, isPeriodPriced, unpricedLineFor };
+// The grade setting lives in paycalc-grade-setting.js; these three are re-exported for the page modules
+// that read them from here.
+export { getLoggedMember, isPeriodPriced, unpricedLineFor };
 
 /**
  * Effective contracted hours for the period, pro-rated if the logged-in member started mid-period.
@@ -490,7 +487,7 @@ export function saveSettings() {
   // the card SAYS so (paycalc-unread.js rule 4). Nor while anything else is unread: the write gate would
   // refuse every write below (paycalc-store.js), and this says which part, in the line a read that works
   // takes down.
-  const _held = _settingsRead ? unreadNow() : 'settings';
+  const _held = settingsRead() ? unreadNow() : 'settings';   // the grade's reads too (`gradeSettingRead`)
   if (_held) { reportSettingsWrite(false, notSavedWhileUnread(_held)); return false; }
   let ok = true;
   /** @param {string} k @param {string} v */
@@ -705,7 +702,7 @@ export function paintSettingsForYear(ty, p) {
   /** @type {HTMLElement} */ (document.getElementById('setupBannerBody')).innerHTML =
     `We’ve filled in the usual defaults — <strong>check your grade and tax code</strong> in <a href="#settingsCard" class="setup-settings-link"><span aria-hidden="true">⚙️</span> Your Settings</a>, then select <strong>Save settings</strong>. You can add your hours with <strong>Fill from calendar</strong>. Your tax code and student loan apply to every payslip, your pension is kept per payslip, and your grade follows the roster by date unless you choose one — you’ll be asked to check them again when a new tax year starts.`;
   /** @type {HTMLElement} */ (document.getElementById('setupBanner')).classList.remove('hidden');
-  if (_settingsPrompted.has(ty.label) || 48 + ty.last < todaysPeriodNum()) return;
+  if (_settingsPrompted.has(ty.label) || lastPNumOf(ty) < todaysPeriodNum()) return;
   _settingsPrompted.add(ty.label);
   if (!lsGet(SK.setup)) return;
   setSettingsCardOpen(true);

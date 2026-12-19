@@ -49,9 +49,9 @@
 
 'use strict';
 
-const { BLANK_CELL_TOKEN, reviewLabel, headerToDayIndex } = require('./roster-parse-helpers');
+const { reviewLabel, headerToDayIndex } = require('./roster-parse-helpers');
 const { weekEndingsOnPage } = require('./roster-week-heading');
-const { printsNothing, DAY_LABELS } = require('./cell-day-rules');
+const { BLANK_CELL_TOKEN, printsNothing, DAY_LABELS } = require('./cell-day-rules');
 const { fieldsOf } = require('./caught');
 
 /** Nine vertical rules: NAME + seven days. Anything else is not the roster grid. */

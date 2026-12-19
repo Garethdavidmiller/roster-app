@@ -356,6 +356,7 @@ export const uploadNewsletter        = _docs.uploadNewsletter;
 export const getLatestCircular       = _docs.getLatestCircular;
 export const getLatestNewsletter     = _docs.getLatestNewsletter;
 export const getLatestHuddle         = _docs.getLatestHuddle;
+export const getHuddleFiledOn        = _docs.getHuddleFiledOn;
 export const subscribeToLatestHuddle = _docs.subscribeToLatestHuddle;
 
 // ---- Push Notification Subscriptions ----
@@ -672,7 +673,6 @@ export const getClientErrors     = _analytics.getClientErrors;
 export const resolveClientError  = _analytics.resolveClientError;
 export const recordPageView      = _analytics.recordPageView;
 export const recordActiveAccount = _analytics.recordActiveAccount;
-export const recordOriginUse     = _analytics.recordOriginUse;
 export const recordPerfSample    = _analytics.recordPerfSample;
 export const getPerfStats        = _analytics.getPerfStats;
 export const getUsageStats       = _analytics.getUsageStats;

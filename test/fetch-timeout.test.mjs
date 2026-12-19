@@ -281,7 +281,8 @@ describe('the deadline covers reading the body', () => {
 // ── …and so is the CALLER's signal (Nov 2026) ────────────────────────────────────────────────────
 // The caller's listener was removed when the headers arrived, so a cancel while the body was still
 // arriving did nothing: the read finished and the caller was handed a success for a request it had
-// cancelled — Overtime's `cancelled` branch, written for exactly this, could not be reached.
+// cancelled — a caller's `cancelled` branch (the archived Overtime page had one), written for exactly
+// this, could not be reached.
 describe('a caller cancel during the body read', () => {
     /** Headers at once; the body finishes after `ms` unless the request's signal aborts it first. */
     function slowBodyFetch(ms) {
@@ -329,8 +330,8 @@ describe('a caller cancel during the body read', () => {
 // ── A REFUSAL IS AN ANSWER, NOT A RETRY (whole-app review, Oct 2026) ────────────────────────────
 describe('serverRefusal', () => {
     test('a 4xx carries the server\'s own sentence', () => {
-        const e = new Error('Server responded 404: {"error":"No Firebase account for \\"B. Toth\\" — run Set up accounts first"}');
-        assert.deepEqual(serverRefusal(e), { status: 404, reason: 'No Firebase account for "B. Toth" — run Set up accounts first' });
+        const e = new Error('Server responded 404: {"error":"No Firebase account for \\"B. Toexample\\" — run Set up accounts first"}');
+        assert.deepEqual(serverRefusal(e), { status: 404, reason: 'No Firebase account for "B. Toexample" — run Set up accounts first' });
     });
     test('a body that is not JSON is the reason itself', () => {
         assert.deepEqual(serverRefusal(new Error('Server responded 403: Forbidden')), { status: 403, reason: 'Forbidden' });

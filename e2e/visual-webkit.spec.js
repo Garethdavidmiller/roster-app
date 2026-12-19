@@ -5,7 +5,7 @@
  * ── WHY, IN ONE SENTENCE ────────────────────────────────────────────────────────────────────────
  *
  * iOS BEHAVIOUR is well proven here and iOS APPEARANCE was not proven at all: `npm run test:webkit`
- * runs the whole smoke suite under this engine, while every one of the 45 pixel baselines is
+ * runs the whole smoke suite under this engine, while every other pixel baseline is
  * Chromium's. A Safari-only rendering difference — a control sized differently, a flex line
  * breaking where Blink does not, a font metric moving a row — had nothing looking at it, in an app
  * whose staff are half on iPhones.
@@ -20,14 +20,13 @@
  * ── AND ONE THAT IS DELIBERATELY ABSENT ─────────────────────────────────────────────────────────
  *
  * **The mobile Calendar month grid is NOT here, and its absence is the point.** `visual.spec.js`
- * excludes it from the Chromium lane for a measured reason: at 390px the seven columns are
- * 390/7 = 55.71px, and a fractional grid rasterises with run-to-run sub-pixel variation that
- * shifts the whole frame ~1px — a 25-run stress put it at ~60% flake, which no threshold fixes.
- * Nothing about a second engine repairs that; if anything WebKit's text rasterisation is the less
- * byte-stable of the two on this container. **A flaky baseline is worse than none**, so the month
- * grid's pixels stay locked at desktop width in the Chromium lane, and its mobile layout stays
- * covered by the geometry assertions in the responsive and calendar specs — which is where a
- * fractional-grid surface belongs.
+ * has no 390px month shot for a measured reason: at 390px the seven columns are 390/7 = 55.71px,
+ * and that grid rasterised with run-to-run sub-pixel variation that shifted the whole frame ~1px —
+ * a 25-run stress put it at ~60% flake, which no threshold fixes. Nothing about a second engine
+ * repairs that; if anything WebKit's text rasterisation is the less byte-stable of the two on this
+ * container. **A flaky baseline is worse than none**, so the Chromium lane keeps only the month
+ * shots that have proved stable (360px and 412px compact), and the mobile layout is otherwise held
+ * by the geometry assertions in the responsive and calendar specs.
  *
  * The Calendar IS represented here, by the surface a member actually reads a day from: the day
  * detail panel. That is a fixed-width overlay, so it has none of the grid's instability.

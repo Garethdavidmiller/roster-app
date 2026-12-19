@@ -438,7 +438,7 @@ describe('ingestHuddle — the refusals, and that a refusal writes NOTHING', () 
         }
     });
 
-    test('a secret stored with a trailing newline still admits its real caller (it is trimmed, as the PIN is)', async () => {
+    test('a secret stored with a trailing newline still admits its real caller (it is trimmed)', async () => {
         const b = build({ huddleSecret: 'huddle-secret\n' });
         const out = await ingest(b.eps, {});
         assert.equal(out.code, 200);
@@ -554,13 +554,6 @@ describe('ingestHuddle — the happy path, executed to its side effects', () => 
     });
 });
 
-// ── A BIG .docx MUST NOT TAKE THE INGEST DOWN (functions-core-3, whole-app check 10 Nov 2026) ───
-//
-// The ingest accepts files up to 20 MB and declared no memory, so it ran on the platform default
-// (256 MiB). Measured on its own sequence: converting a 10 MB .docx peaks near 240 MB, a 19 MB one
-// near 350 MB, before the Storage and Firestore clients — and the HTML that comes out of anything
-// that size is millions of characters, far over the cap, and thrown away. A killed instance writes
-// nothing, notifies nobody, and staff keep reading yesterday's Huddle.
 // Firestore runs the record transaction again after a commit whose ANSWER was lost, and that attempt
 // reads the record the first one wrote. If Operations → Document links ran in between, the record's link
 // had been moved onto a new key and the first key taken away; setting the record again put the first
@@ -652,6 +645,13 @@ describe('ingestHuddle — a commit that landed is finished, even when every ans
     });
 });
 
+// ── A BIG .docx MUST NOT TAKE THE INGEST DOWN (functions-core-3, whole-app check 10 Nov 2026) ───
+//
+// The ingest accepts files up to 20 MB and declared no memory, so it ran on the platform default
+// (256 MiB). Measured on its own sequence: converting a 10 MB .docx peaks near 240 MB, a 19 MB one
+// near 350 MB, before the Storage and Firestore clients — and the HTML that comes out of anything
+// that size is millions of characters, far over the cap, and thrown away. A killed instance writes
+// nothing, notifies nobody, and staff keep reading yesterday's Huddle.
 describe('a large .docx Huddle is stored without a conversion whose HTML could never be kept', () => {
     const mammothPath = require.resolve('mammoth', { paths: [fnDir] });
     /** A file that passes the .docx signature check, of exactly `bytes` bytes. */
@@ -751,6 +751,23 @@ describe('the retention sweep — the upload it was called about is never its ow
         assert.ok(b.store.has('huddles/2026-04-01'), 'the excluded date survives');
         assert.ok(!b.store.has('huddles/2026-03-02'), 'the other stale date does not');
         assert.ok(b.deleted.includes('huddles/2026-03-02-aa.pdf'));
+    });
+
+    test('an ingest on 31 May keeps the Huddles of 28 Feb–2 Mar — the month-end clamp, through the endpoint', async () => {
+        // Three months before 31 May is "31 Feb". Unclamped, JS rolls it to 3 Mar and the sweep deletes
+        // three days of current Huddles, document and file. The cutoff is 28 Feb: only 27 Feb goes.
+        const day = (/** @type {string} */ d) => ({ [`huddles/${d}`]: { date: d, storagePath: `huddles/${d}-aa.pdf` } });
+        const b = build({
+            seed: { ...day('2026-02-27'), ...day('2026-02-28'), ...day('2026-03-01'), ...day('2026-03-02') },
+            objects: ['huddles/2026-02-27-aa.pdf', 'huddles/2026-02-28-aa.pdf', 'huddles/2026-03-01-aa.pdf', 'huddles/2026-03-02-aa.pdf'],
+        });
+        b.setNow({ year: 2026, month: 4, day: 31 });                 // Sun 31 May 2026, London
+        assert.equal((await ingest(b.eps, { date: '2026-05-31' })).code, 200);
+        assert.ok(!b.store.has('huddles/2026-02-27'), 'the day before the cutoff is swept');
+        for (const kept of ['2026-02-28', '2026-03-01', '2026-03-02']) {
+            assert.ok(b.store.has(`huddles/${kept}`), `${kept} was pruned three months early`);
+            assert.ok(!b.deleted.includes(`huddles/${kept}-aa.pdf`), `${kept}'s file was deleted`);
+        }
     });
 });
 
@@ -1148,10 +1165,6 @@ describe('the pay reminder reaches only a member\'s OWN account (whole-app revie
 });
 
 describe('push-copy — every notification the app sends fits the design language', () => {
-    // The REAL transport's TTL table, loaded apart from the stub build() puts in its place.
-    delete require.cache[pushPath];
-    const { PUSH_TTL_BY_TAG } = require('./functions/push.js');
-    delete require.cache[pushPath];
     const SITE = 'https://myb-roster.web.app';
     const { PASSWORD_RESET_BODY, buildPushPayload } = require('./functions/push-notices.js');
     const { buildResetRequestNotice } = require('./functions/reset-request-rules.js');
@@ -1208,14 +1221,13 @@ describe('push-copy — every notification the app sends fits the design languag
         const { NOTIFICATION_FEATURES } = require('./functions/push-notices.js');
         const known = new Set(Object.values(NOTIFICATION_FEATURES).map((/** @type {any} */ f) => f.tag));
         assert.deepEqual([...new Set(all.map(n => n.payload.tag))].sort(), [...known].sort(), 'every notifying feature is in the table, and nothing else');
-        for (const { kind, payload: { title, body, tag } } of all) {
+        for (const { kind, payload: { title, body } } of all) {
             assert.ok(title.length <= 40, `${kind}: title "${title}" is ${title.length} characters`);
             assert.ok(body.length <= 80, `${kind}: body "${body}" is ${body.length} characters`);
             assert.ok(!title.includes('…') && !body.includes('…'), `${kind}: the builder clipped "${title}" / "${body}"`);
             assert.ok(!/!/.test(title + body), `${kind}: an exclamation mark`);
             assert.ok(!/\p{Extended_Pictographic}/u.test(body), `${kind}: an emoji in the body "${body}"`);
             assert.ok(!(title + body).includes("'"), `${kind}: a straight apostrophe in "${title}" / "${body}" — staff copy uses ’`);
-            assert.ok(Object.hasOwn(PUSH_TTL_BY_TAG, tag), `${kind}: tag "${tag}" has no TTL in PUSH_TTL_BY_TAG`);
         }
     });
 
@@ -1541,7 +1553,7 @@ describe('getDocumentUrl — it signs the kind it was asked for, and says nothin
             + 'logging for some other reason, and prove nothing about the name');
         for (const line of signed) {
             assert.doesNotMatch(line, /G\. Miller/,
-                `the signing log names the member: "${line}". Log the DOOR (member / admin / pin), `
+                `the signing log names the member: "${line}". Log the DOOR (member / admin), `
                 + 'never the person — see the comment beside that line in functions/documents.js.');
         }
     });

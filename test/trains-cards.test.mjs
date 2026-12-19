@@ -1,31 +1,38 @@
 // @lane unit
 /**
- * trains-cards.test.mjs — Find a train as the page keeps it (trains-cards.js → `renderLookup`), on a real parsed page
- * (fake-dom.mjs) with the clock pinned: the answer left on screen as the minutes pass is the answer a fresh question
- * would get, and what its reader opened or focused survives the minute's redraw.
+ * trains-cards.test.mjs — Find a train as the page keeps it, on the REAL page: trains.html's own markup parsed (fake-dom.mjs),
+ * the real coordinator (trains-app.js) started on it with only its sign-in and app chrome mocked, and the clock pinned. The
+ * answer left on screen as the minutes pass is the answer a fresh question would get, and what its reader opened or focused
+ * survives the minute's redraw.
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/trains-cards.test.mjs
  *
- * The rules each answer is built from are trains-journey.test.mjs's; the browser's own wiring (the minute's tick, the
- * chips' focus on a touch screen) is e2e/trains.spec.js → "the Trains audit of 15 December".
+ * The minute is the coordinator's own (trains-app.js → `onEachMinute`, `turnIfNewDay`): the test runs the callback the page
+ * scheduled, never a copy of it (Trains check, 18 Dec 2026 — a hand copy here proved its own ordering, not the page's). A
+ * question is typed into the box and Entered, as a reader does. The rules each answer is built from are
+ * trains-journey.test.mjs's; the browser's own layer (focus on a touch screen, real timers) is e2e/trains.spec.js.
  *
  * The guards, each proven by putting its line back as it was (scripts/mutate.mjs):
  *   - the answer's key takes the minute by the same rule as `lookupFollowsClock` (`followsClock`): the old condition,
  *     without an unclear question, left "Which did you mean?" up after one reading had moved on;
- *   - `setAnswer` puts back an opened "Where it stops" by its train, and the focus on it, or on the answer's first line.
+ *   - `setAnswer` puts back an opened "Where it stops" by its train, and the focus on it, or on the answer's first line;
+ *   - the minute redraws the lookup only after asking whether the day has turned (`turnIfNewDay`), and then on today's kind.
  */
-import { test, describe, beforeEach } from 'node:test';
+import { test, describe, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { domFrom, installDom } from './fake-dom.mjs';
 
 /** The very same node — asserted without printing either: a failure that formats a DOM node prints the whole page.
  *  @param {unknown} actual @param {unknown} expected @param {string} [message] */
 const isNode = (actual, expected, message) => assert.ok(actual === expected, message ?? 'not the node expected');
 
-const { document, window } = domFrom(`<input id="trLookupInput"><div id="trLookupResult"></div><p id="trLookupStatus"></p>
-    <input id="trStationInput"><div id="trStationPicks"></div><div id="trStation"></div><span id="trStationTitle"></span>
-    <span id="trStationHint"></span><span id="trStationLines"></span><div id="trStationPicker"></div><button id="trStationChange"></button>
-    <div id="trStationDir"></div>`);
+// The page's own markup, its scripts inert.
+const PAGE = readFileSync(new URL('../trains.html', import.meta.url), 'utf8');
+const { document, window } = domFrom(PAGE.slice(PAGE.indexOf('>', PAGE.indexOf('<body')) + 1, PAGE.lastIndexOf('</body>')));
 installDom(document, window);
+/** @type {any} */ (globalThis).window = window;
+/** @type {any} */ (globalThis).history = { state: null, pushState() {}, replaceState() {}, back() {} };
+Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
 // Focus, as a browser keeps it: linkedom has none. What is focused, while it is still on the page; otherwise <body>.
 /** @type {HTMLElement|null} */ let focused = null;
 Object.defineProperty(document, 'activeElement', { configurable: true, get: () => (focused?.isConnected ? focused : document.body) });
@@ -33,30 +40,51 @@ Object.defineProperty(document, 'activeElement', { configurable: true, get: () =
 
 let NOW = 0;
 Date.now = () => NOW;
+/** The page's minute: the callback trains-app.js last scheduled for the next minute (`onEachMinute`). */
+let minute = () => {};
+const realSetTimeout = globalThis.setTimeout;
+/** @type {any} */ (globalThis).setTimeout = (/** @type {() => void} */ fn, /** @type {number} */ ms, /** @type {any[]} */ ...rest) =>
+    ms >= 1000 ? ((minute = fn), 0) : realSetTimeout(fn, ms, ...rest);
+
+// The sign-in and the app's chrome: the page starts as it does for a signed-in member.
+const noop = () => {};
+mock.module('../session.js', { namedExports: { getSession: () => ({ name: 'A Member' }), sessionReady: Promise.resolve(true),
+    reconcileExpiredIdentity: () => Promise.resolve(), ACCESS_DECISION_BUDGET_MS: 1 } });
+mock.module('../page-session.js', { namedExports: { signOutAndLeave: noop } });
+mock.module('../page-start.js', { namedExports: { startPage: (/** @type {{ run: (m: string) => void }} */ o) => { o.run('A Member'); return true; } } });
+mock.module('../login-core.js', { namedExports: { SHARED_SCREEN: '' } });
+mock.module('../auth-policy.js', { namedExports: { navGatesFor: () => ({}) } });
+mock.module('../nav-panel.js', { namedExports: { initNavPanel: noop } });
+mock.module('../overlay.js', { namedExports: { initCardCollapse: () => ({ setOpen: noop }) } });
+mock.module('../card-collapse.js', { namedExports: { openCard: noop } });
+mock.module('../about-lightbox.js', { namedExports: { initAboutLightbox: () => null, wireHeaderLogo: noop } });
+mock.module('../tips-lightbox.js', { namedExports: { initTipsLightbox: noop } });
+mock.module('../sw-register.js', { namedExports: { registerServiceWorker: noop } });
+mock.module('../perf-reporter.js', { namedExports: { markPageReady: noop } });
+mock.module('../satin-dress-cards.js', { namedExports: { startSatinPage: noop } });
+
 const cards = await import('../trains-cards.js');
-const { dayKindOf } = await import('../trains-journey.js');
-const { railwayToday, londonNow } = await import('../trains-change.js');
 const { parseQuestion } = await import('../trains-question.js');
 
 const box = /** @type {HTMLInputElement} */ (document.getElementById('trLookupInput'));
 const res = /** @type {HTMLElement} */ (document.getElementById('trLookupResult'));
-/** @type {import('../trains-cards.js').PageState} */
+/** A page state for the cards called directly (the station box, `focusAnswer`). @type {import('../trains-cards.js').PageState} */
 const state = { day: 'SX', view: 'changes', station: null, sdir: 'dep', grid: 'dec', allHeads: false, allTrains: false, showTrains: false, pickerOpen: true, gridCol: null };
 
-/** The day the page last drew for: the railway day and the calendar date (trains-app.js → `dayDrawn`). */
-const dayNow = () => `${railwayToday().toDateString()} · ${londonNow().toDateString()}`;
-let drawn = '';
-/** The clock at a UTC instant, and the day tab on its railway day's kind, as the page opens. @param {string} iso */
-const at = (iso) => { NOW = Date.parse(iso); state.day = dayKindOf(railwayToday(londonNow())); drawn = dayNow(); };
-/** Ask afresh, as Enter does. @param {string} q */
-const ask = (q) => { box.value = ''; cards.renderLookup(state); box.value = q; cards.renderLookup(state, { submit: true }); return res.innerHTML; };
-/** The page's minute (trains-app.js → `onEachMinute`): a day that has turned redraws the whole page, on today's kind of
- *  day (`turnIfNewDay`); otherwise the lookup is redrawn only when it follows the clock. */
-const tick = () => {
-    NOW += 60_000;
-    if (dayNow() !== drawn) { drawn = dayNow(); state.day = dayKindOf(railwayToday(londonNow())); cards.renderLookup(state); return; }
-    if (cards.lookupFollowsClock()) cards.renderLookup(state);
+/** The clock at a UTC instant, and the page come back to it (`visibilitychange`), drawn for that day. @param {string} iso */
+const at = (iso) => { NOW = Date.parse(iso); document.dispatchEvent(new window.Event('visibilitychange')); };
+NOW = Date.parse('2026-12-15T09:00:00Z');
+(await import('../trains-app.js')).init();
+/** Ask afresh: the box cleared and Entered, then the question typed and Entered. @param {string} q */
+const ask = (q) => {
+    for (const value of ['', q]) {
+        box.value = value;
+        box.dispatchEvent(Object.assign(new window.Event('keydown'), { key: 'Enter' }));
+    }
+    return res.innerHTML;
 };
+/** A minute passes, and the page's own minute runs. */
+const tick = () => { NOW += 60_000; minute(); };
 
 describe('the answer left on screen is the answer asked now', () => {
     /**
@@ -149,8 +177,7 @@ describe('what the reader opened, and where their focus was, survive the minute'
         ask('aylesbury');
         assert.equal(cards.focusAnswer(), true);
         isNode(document.activeElement, res.firstElementChild);
-        box.value = '';
-        cards.renderLookup(state);
+        ask('');
         assert.equal(cards.focusAnswer(), false);
     });
 });

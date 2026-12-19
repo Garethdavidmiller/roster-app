@@ -19,18 +19,14 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
 import { teamMembers, getBaseShift, getPatternShift, isWorkedShift, getBankHolidays, isBankHoliday } from '../roster-data.js';
 import { formatISO } from '../date-format.js';
-import { projectAlBooking, projectAlOverage, overridesAfterSave, lieuGoesWords, rangeSundayCorrections, projectAbsenceRange, yearShiftWords, alsoNote, sundayShiftWords,
+import { projectAlBooking, projectAlOverage, bookingOverage, overridesAfterSave, lieuGoesWords, rangeSundayCorrections, projectAbsenceRange, yearShiftWords, alsoNote, sundayShiftWords,
     rangeSkippedDays } from '../admin-al-projection.js';
 import { consumesEntitlement, countedAlDates, entitlementFor, allowanceYearsReached } from '../al-entitlement.js';
 import { isRestShift } from '../override-utils.js';
 import { planAlWeekSave, planAlDelete } from '../admin-al-week-save.js';
-
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
-const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 // An INVENTED member on fixed pattern 1, the Mon–Fri 12:00–19:00 line: every weekend is a rest day and every weekday is
 // worked, which makes "working day" and "rest day" unambiguous without any override at all.
@@ -41,19 +37,15 @@ const SUN = '2026-06-14';   // Sunday — never holds AL
 const NO_OV = new Map();
 
 /**
- * The over-allowance answer for a booking, composed as the range card composes it (admin-al.js `overageFor`):
- * the projection, the overrides as the save leaves them (`overridesAfterSave` of the projection's `writes`),
- * then the check. `projectAlOverage` reads only that after picture, so a test that hands it anything else
- * tests a path no surface takes.
+ * The over-allowance answer for a booking, through the range card's own composition (`bookingOverage`, which
+ * admin-al.js `overageFor` calls): the projection, the overrides as the save leaves them, then the check.
  * @param {{ member: any, overrides: any[], dates: string[], swapAnswers?: Map<string, boolean>|null, memberName?: string,
  *           figuresUnchecked?: boolean, figuresLastChecked?: boolean }} args
  * @returns {any}
  */
 function overageOfBooking({ member, overrides, dates, swapAnswers = null, memberName = member.name, ...flags }) {
     const ovByDate = new Map(overrides.filter(o => o.memberName === member.name).map(o => [o.date, o]));
-    const p = projectAlBooking({ member, dates, ovByDate, swapAnswers });
-    return projectAlOverage({ member, memberName, overrides, consuming: p.consuming,
-        after: overridesAfterSave(overrides, { memberName: member.name, writes: p.writes }), ...flags });
+    return bookingOverage({ member, memberName, overrides, projection: projectAlBooking({ member, dates, ovByDate, swapAnswers }), ...flags });
 }
 
 // ── THE TWO SURFACES' RULES (owner, 30 Nov 2026) ─────────────────────────────────────────────────
@@ -109,9 +101,8 @@ describe('projectAlBooking — a declared swap reaches every layer', () => {
     test('WRITING is every day the save will touch, and a FREE answer is not one of them', () => {
         // Added by the v23.82 regression sweep, which found this half of the contract unasserted:
         // making `writing.push` conditional on the day having been ASKED left all eleven tests
-        // green. Nothing in production reads `writing` today — it is declared output and a count —
-        // so that was a contract gap rather than a live defect, and the cheap moment to close it is
-        // before somebody builds on it.
+        // green. `counts.writing` decides whether the range card's Save writes anything
+        // (admin-range-booking.js `_plan`), so a wrong count there is a save that does or does not happen.
         //
         // WRITTEN AND CHARGED ARE TWO QUESTIONS, and the three answers here are all different.
         // MON is contracted: written, and it costs a day. SAT is a base rest day answered "no swap",
@@ -496,13 +487,10 @@ describe('the day in lieu reaches the over-entitlement warning (v25.37)', () => 
     // that one day AND the worked Boxing Day: the leave on 26 Dec is free, but it replaces the work
     // that earned the 33rd day, so the save ends one over. Costed against the allowance before the
     // save, the preview called 26 Dec "recorded at no cost", no bar appeared, and the member was −1
-    // afterwards. These run the range card's own composition — projectAlBooking, then
-    // overridesAfterSave of what it writes, then projectAlOverage.
+    // afterwards. These run the range card's own composition, `bookingOverage`.
     const rangeCard = (/** @type {any[]} */ overrides, /** @type {string[]} */ dates) => {
-        const ovByDate = new Map(overrides.map(o => [o.date, o]));
-        const proj = projectAlBooking({ member: cea, dates, ovByDate });
-        return { proj, overage: projectAlOverage({ member: cea, memberName: cea.name, overrides, consuming: proj.consuming,
-            after: overridesAfterSave(overrides, { memberName: cea.name, writes: proj.writing.map(date => ({ date, type: 'annual_leave', value: 'AL' })) }) }) };
+        const proj = projectAlBooking({ member: cea, dates, ovByDate: new Map(overrides.map(o => [o.date, o])) });
+        return { proj, overage: bookingOverage({ member: cea, memberName: cea.name, overrides, projection: proj }) };
     };
 
     test('the preview names a worked Boxing Day the leave replaces, and does not call it free', () => {
@@ -533,18 +521,6 @@ describe('the day in lieu reaches the over-entitlement warning (v25.37)', () => 
 
     test('booking the one day left WITHOUT touching Boxing Day still fits', () => {
         assert.equal(rangeCard([...recorded, worked], [used[32]]).overage, null);
-    });
-
-    test('the range card hands the warning the allowance after the save', () => {
-        // The wiring, not the helper: without `after` the range card costs against the allowance as it
-        // was, and everything above stays green while the page misses the day.
-        const src = readFileSync(new URL('./admin-al.js', REPO_ROOT_URL), 'utf8');
-        const call = src.slice(src.indexOf('projectAlOverage({'), src.indexOf('});', src.indexOf('projectAlOverage({')));
-        // Since 21 Nov 2026 the writes are the projection's own (`writes`, with each day's swap), so the
-        // after picture records what each day replaced exactly as the save will.
-        assert.match(call, /after:\s*overridesAfterSave\(getAllOverrides\(\),[\s\S]*\bwrites\b/,
-            'admin-al.js must pass `after: overridesAfterSave(getAllOverrides(), { … writes })` to projectAlOverage');
-        assert.match(src, /const \{[^}]*\bwrites\b[^}]*\} = projectAlBooking\(/, '…and `writes` must be the projection\'s');
     });
 });
 

@@ -157,12 +157,15 @@ describe('uploadMimeType — the explicit Content-Type map', () => {
 // below are the ones that were about to become three copies of a security fallback.
 describe('resolveDocumentOpenUrl — the signed url, the stored one, and the .docx wrap', () => {
 
-    const SIGNED = 'https://storage.googleapis.com/myb-roster.appspot.com/huddles/x.pdf?X-Goog-Expires=900';
+    const SIGNED_URL = 'https://storage.googleapis.com/myb-roster.appspot.com/huddles/x.pdf?X-Goog-Expires=900';
     const STORED = 'https://firebasestorage.googleapis.com/v0/b/myb-roster.appspot.com/o/huddles%2Fx.pdf?token=abc';
+    const PATH = 'huddles/x.pdf';
+    /** A live signed answer for the document held (`storagePath: PATH`). */
+    const SIGNED = { url: SIGNED_URL, expiresAt: Infinity, fileType: null, storagePath: PATH };
 
     test('a signed url wins when there is one', () => {
-        const r = resolveDocumentOpenUrl({ signed: SIGNED, stored: STORED, fileType: 'pdf' });
-        assert.equal(r.url, SIGNED);
+        const r = resolveDocumentOpenUrl({ signed: SIGNED, stored: STORED, fileType: 'pdf', storagePath: PATH });
+        assert.equal(r.url, SIGNED_URL);
         assert.equal(r.signed, true, 'the caller must be able to tell which url it got');
     });
 
@@ -171,7 +174,7 @@ describe('resolveDocumentOpenUrl — the signed url, the stored one, and the .do
     // anything is published, and can simply time out. A member must open the document in every one
     // of them, exactly as they did before the endpoint existed.
     test('no signed url falls back to the stored one, for every way of having none', () => {
-        for (const signed of [null, undefined, '']) {
+        for (const signed of [null, undefined, '', SIGNED_URL]) {   // a bare url string is not an answer
             const r = resolveDocumentOpenUrl({ signed, stored: STORED, fileType: 'pdf' });
             assert.equal(r.url, STORED, `signed=${JSON.stringify(signed)} did not fall back`);
             assert.equal(r.signed, false);
@@ -184,7 +187,7 @@ describe('resolveDocumentOpenUrl — the signed url, the stored one, and the .do
         // would make the new path the one way to bypass a control the old path always had.
         for (const bad of ['https://evil.example.com/x.pdf', 'http://storage.googleapis.com/myb-roster.appspot.com/h/x.pdf',
             'javascript:alert(1)', 'https://storage.googleapis.com/someone-elses-bucket/x.pdf', 42, {}]) {
-            const r = resolveDocumentOpenUrl({ signed: /** @type {any} */ (bad), stored: STORED, fileType: 'pdf' });
+            const r = resolveDocumentOpenUrl({ signed: { ...SIGNED, url: /** @type {any} */ (bad) }, stored: STORED, fileType: 'pdf', storagePath: PATH });
             assert.equal(r.url, STORED, `${JSON.stringify(bad)} was opened as a signed url`);
             assert.equal(r.signed, false);
         }
@@ -199,18 +202,18 @@ describe('resolveDocumentOpenUrl — the signed url, the stored one, and the .do
     test('a .docx is wrapped for the Office viewer — whichever url was chosen', () => {
         // The wrap is applied AFTER the choice, which is what makes the cutover invisible to a
         // reader: a signed .docx reaches Microsoft the same way a stored one always did.
-        const a = resolveDocumentOpenUrl({ signed: SIGNED, stored: STORED, fileType: 'docx' });
+        const a = resolveDocumentOpenUrl({ signed: SIGNED, stored: STORED, fileType: 'docx', storagePath: PATH });
         const b = resolveDocumentOpenUrl({ signed: null,   stored: STORED, fileType: 'docx' });
         assert.ok(a.url.startsWith('https://view.officeapps.live.com/'), 'signed .docx was not wrapped');
         assert.ok(b.url.startsWith('https://view.officeapps.live.com/'), 'stored .docx was not wrapped');
-        assert.ok(a.url.includes(encodeURIComponent(SIGNED)), 'the wrapped url is not the signed one');
+        assert.ok(a.url.includes(encodeURIComponent(SIGNED_URL)), 'the wrapped url is not the signed one');
         assert.equal(a.signed, true, 'wrapping must not lose which url it was');
     });
 
     test('a PDF is never wrapped, and an unknown fileType is treated as one', () => {
         for (const fileType of ['pdf', null, undefined, '', 'PDF', 'doc']) {
-            const r = resolveDocumentOpenUrl({ signed: SIGNED, stored: STORED, fileType });
-            assert.equal(r.url, SIGNED, `fileType=${JSON.stringify(fileType)} was wrapped`);
+            const r = resolveDocumentOpenUrl({ signed: SIGNED, stored: STORED, fileType, storagePath: PATH });
+            assert.equal(r.url, SIGNED_URL, `fileType=${JSON.stringify(fileType)} was wrapped`);
         }
     });
 });
@@ -220,22 +223,23 @@ describe('resolveDocumentOpenUrl — resolved at the tap, not at the mint', () =
     const SIGNED_URL = 'https://storage.googleapis.com/myb-roster.appspot.com/huddles/x.docx?X-Goog-Expires=900';
     const STORED = 'https://firebasestorage.googleapis.com/v0/b/myb-roster.appspot.com/o/huddles%2Fx.pdf?token=abc';
     const NOW = Date.UTC(2026, 8, 25, 12, 0);
-    const minted = (/** @type {number} */ msLeft, fileType = 'pdf') => ({ url: SIGNED_URL, expiresAt: NOW + msLeft, fileType });
+    const PATH = 'huddles/x.docx';
+    const minted = (/** @type {number} */ msLeft, fileType = 'pdf') => ({ url: SIGNED_URL, expiresAt: NOW + msLeft, fileType, storagePath: PATH });
 
     test('a live signed url is used', () => {
-        const r = resolveDocumentOpenUrl({ signed: minted(10 * 60_000), stored: STORED, fileType: 'pdf' }, NOW);
+        const r = resolveDocumentOpenUrl({ signed: minted(10 * 60_000), stored: STORED, fileType: 'pdf', storagePath: PATH }, NOW);
         assert.equal(r.signed, true);
         assert.equal(r.url, SIGNED_URL);
     });
 
     test('a LAPSED one falls back to the stored url — the member who came back after 20 minutes', () => {
-        const r = resolveDocumentOpenUrl({ signed: minted(-5 * 60_000), stored: STORED, fileType: 'pdf' }, NOW);
+        const r = resolveDocumentOpenUrl({ signed: minted(-5 * 60_000), stored: STORED, fileType: 'pdf', storagePath: PATH }, NOW);
         assert.equal(r.signed, false);
         assert.equal(r.url, STORED);
     });
 
     test('one within the margin falls back too — the Office viewer fetches AFTER the tap', () => {
-        const r = resolveDocumentOpenUrl({ signed: minted(SIGNED_URL_MARGIN_MS - 1), stored: STORED, fileType: 'pdf' }, NOW);
+        const r = resolveDocumentOpenUrl({ signed: minted(SIGNED_URL_MARGIN_MS - 1), stored: STORED, fileType: 'pdf', storagePath: PATH }, NOW);
         assert.equal(r.signed, false);
         assert.ok(SIGNED_URL_MARGIN_MS >= 30_000, 'too small a margin to cover the viewer\'s own fetch');
     });
@@ -243,12 +247,12 @@ describe('resolveDocumentOpenUrl — resolved at the tap, not at the mint', () =
     test('the SERVER\'s file type wraps a signed url — the client may be holding an older document', () => {
         // The client's copy is a PDF; the server signed the latest, a .docx. Opening a .docx directly
         // downloads it, so the wrap must follow the file actually signed.
-        const r = resolveDocumentOpenUrl({ signed: minted(10 * 60_000, 'docx'), stored: STORED, fileType: 'pdf' }, NOW);
+        const r = resolveDocumentOpenUrl({ signed: minted(10 * 60_000, 'docx'), stored: STORED, fileType: 'pdf', storagePath: PATH }, NOW);
         assert.equal(r.url, officeViewerUrl(SIGNED_URL));
     });
 
     test('…and the document\'s own type wraps the stored url it falls back to', () => {
-        const r = resolveDocumentOpenUrl({ signed: minted(-1, 'docx'), stored: STORED, fileType: 'pdf' }, NOW);
+        const r = resolveDocumentOpenUrl({ signed: minted(-1, 'docx'), stored: STORED, fileType: 'pdf', storagePath: PATH }, NOW);
         assert.equal(r.url, STORED, 'a stored PDF must not be sent to the Office viewer because a lapsed signed one was a .docx');
     });
 });
@@ -282,11 +286,13 @@ describe('resolveDocumentOpenUrl — the same FILE, not merely the latest of the
         assert.equal(r?.signed, false);
     });
 
-    test('a server from before v24.33 names no file and is trusted as before — either deploy order works', () => {
-        for (const storagePath of [null, undefined]) {
+    test('a signed answer that names no file is passed over — the server has named it since v24.33', () => {
+        // Until 18 Dec 2026 such an answer was trusted, so a server from before v24.33 could deploy
+        // after its client; that window closed in October, and a nameless answer could be any file.
+        for (const storagePath of [null, undefined, '']) {
             const r = resolveDocumentOpenUrl({ signed: signedFor(storagePath), stored: STORED,
                 fileType: 'pdf', storagePath: 'huddles/a.pdf' }, NOW);
-            assert.equal(r?.signed, true, `storagePath=${String(storagePath)} was refused`);
+            assert.equal(r?.signed, false, `storagePath=${String(storagePath)} was trusted`);
         }
     });
 

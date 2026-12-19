@@ -15,7 +15,7 @@ const rec = (/** @type {string} */ id, /** @type {object} */ o = {}) => ({ id, p
 
 describe('groupClientErrors: one row a fault', () => {
     test('the same page and message are one fault, its first entry the row, every id carried', () => {
-        const g = groupClientErrors([rec('a'), rec('b', { memberName: 'A. Hared' }), rec('c')]);
+        const g = groupClientErrors([rec('a'), rec('b', { memberName: 'A. Haexample' }), rec('c')]);
         assert.equal(g.length, 1);
         assert.equal(g[0].first.id, 'a', 'the newest entry (first in order) is the representative');
         assert.deepEqual(g[0].ids, ['a', 'b', 'c'], 'resolving the row resolves every copy');
@@ -84,10 +84,11 @@ describe('isMidLoadUpdateError: the browsers\' words for a script that could not
     }
 });
 
+// The map is built from the menu (NAV_PAGES), so a page cannot be missing from it; these are the cases the menu does
+// not spell: the Calendar's root and file, a mirror path, a file the menu does not list, and an Object key.
 describe('errorPageId: a record names a FILE, the menu an id', () => {
-    for (const [file, id] of [['index.html', 'calendar'], ['', 'calendar'], ['admin.html', 'admin'], ['paycalc.html', 'paycalc'],
-        ['link-designer.html', 'links'], ['links-selector.html', 'selector'], ['newlink.html', 'newlink'], ['trains.html', 'trains'],
-        ['settings.html', 'settings'], ['operations.html', 'operations'], ['/roster-app/admin.html', 'admin'], ['staff-guide.html', null]]) {
+    for (const [file, id] of [['index.html', 'calendar'], ['', 'calendar'], ['admin.html', 'admin'], ['link-designer.html', 'links'],
+        ['links-selector.html', 'selector'], ['/roster-app/admin.html', 'admin'], ['staff-guide.html', null], ['constructor', null]]) {
         test(`${JSON.stringify(file)} → ${id}`, () => assert.equal(errorPageId(file), id));
     }
 });

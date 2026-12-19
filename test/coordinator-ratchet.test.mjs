@@ -41,8 +41,8 @@
  *
  * ── WHAT A GOOD RESPONSE LOOKS LIKE WHEN THIS FAILS ────────────────────────────────────────────
  *
- * Written down because the caps are now nearly all tight — eleven of thirteen modules sit within a
- * hundred lines — so this guard has stopped being an occasional event and become a routine one. The
+ * Written down because the caps are now nearly all tight — most modules sit within a hundred lines
+ * of theirs — so this guard has stopped being an occasional event and become a routine one. The
  * risk that creates is not over-extraction. It is that raising a cap becomes the quickest way past a
  * red test, and the ratchet quietly turns into a log of the sizes files happened to reach.
  *

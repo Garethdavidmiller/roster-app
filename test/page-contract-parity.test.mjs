@@ -109,8 +109,8 @@ test('each app page\'s declared stylesheet, coordinator and boot shim are real a
 
 test('the page list itself is not empty or accidentally filtered to nothing', () => {
     // Guard the guard: every assertion below is "X contains Y", all of which pass vacuously over an
-    // empty list. The six app pages are calendar, admin, paycalc, operations, settings, links —
-    // plus overtime.
+    // empty list. The app pages are scripts/app-pages.mjs's (nine today); fewer than six means the list
+    // was filtered by mistake.
     assert.ok(APP_PAGES.length >= 6, `expected at least six app pages, found ${APP_PAGES.join(', ') || 'none'}`);
     assert.ok(APP_PAGES.includes('index.html'), 'the calendar must be in the list');
 });
@@ -379,9 +379,7 @@ test('every app page and its assets are registered in the service worker', () =>
 test('every app page has an auth-policy entry, so none falls back to the fail-closed default', () => {
     // `requirePage` fails closed on an unknown page name — safe, but it means a missing entry looks
     // like "admin required" rather than like a mistake, and the page is simply unreachable.
-    const policy = read('./auth-policy.js');
-    const pageIds = APP_PAGES.map(pageIdOf);
-    const missing = pageIds.filter(id => !new RegExp(`^\\s{4}${id}:\\s*\\{`, 'm').test(policy));
+    const missing = APP_PAGES.map(pageIdOf).filter(id => !Object.hasOwn(PAGE_POLICIES, id));
     assert.deepEqual(missing, [], 'page ids with no PAGE_POLICIES entry');
 });
 
@@ -419,7 +417,7 @@ function sessionStepSource() {
 // ── The after-auth wiring: the calls whose failure is INVISIBLE ────────────────────────────────
 //
 // Three writers run once per page from its coordinator, and all three are fire-and-forget writes to
-// Firestore collections whose rules require `request.auth != null`. Called before an identity
+// Firestore collections whose rules ask for a claim (AUTH_AND_SESSIONS.md 9). Called before an identity
 // exists, every write is silently rejected — so the ERROR LOG LOOKS HEALTHY BECAUSE IT IS BROKEN,
 // the Usage card simply under-reports, and the latency samples thin out. None of those failures
 // raises anything, appears in the UI, or turns a test red. CLAUDE.md gives `initErrorReporter` its
@@ -613,7 +611,7 @@ test('no page asks for the staff PIN or keeps a PIN viewer — it is retired (ow
 // ── TRAINS SIGNS A LEFTOVER PIN SESSION OUT BEFORE ITS SIGN-IN (owner, 23 Nov 2026) ──────────────────────
 // Until the retirement a browser with no member was asked `holdsStaffPin` here and kept a PIN session. Now
 // the teardown runs as the page starts and the start-up's `beforeCard` WAITS for it — within a budget — so the
-// sign-in is offered only after it, and its card says the PIN is retired once the teardown has signed one out.
+// sign-in is offered only after it.
 // That the card waits for a promise `beforeCard` returns is page-start.test.mjs's.
 test('Trains: the signed-out branch tears a leftover PIN session down, then offers the sign-in', () => {
     const code = codeOf('trains-app.js');
@@ -889,7 +887,7 @@ test('every guide has a chip bar, driven by the one shared script, whose chips a
      * header. ONE script drives every bar, guide-chips.js, loaded once: twice would bind every chip
      * twice — two scrolls, two focus moves, two observers writing the margins.
      *
-     * The FIP guide also loads its own page script, AFTER the shared one (Nov 2026). That script used
+     * The FIP guide also loads its own page script, a module, AFTER the shared one (Nov 2026). That script used
      * to carry its own copy of the bar, held to this one by four exact strings; it now carries none,
      * and the second half of this check keeps it so — a copy that came back would bind every chip
      * twice on that page.
@@ -905,8 +903,9 @@ test('every guide has a chip bar, driven by the one shared script, whose chips a
 
         const own = PAGE_SCRIPT[/** @type {keyof typeof PAGE_SCRIPT} */ (file)];
         const expected = own ? ['./guide-chips.js', own] : ['./guide-chips.js'];
-        const scripts = [...html.matchAll(/<script src="(\.\/[^"]+)" defer><\/script>/g)].map(m => m[1])
-            .filter(src => src !== './guide-back.js');
+        // Deferred classic scripts and modules run in one queue, in document order, so both kinds are read.
+        const scripts = [...html.matchAll(/<script (?:src="(\.\/[^"]+)" defer|type="module" src="(\.\/[^"]+)")><\/script>/g)]
+            .map(m => m[1] ?? m[2]).filter(src => src !== './guide-back.js' && src !== './guide-print.js');
         assert.deepEqual(scripts, expected,
             `${file} must load ${expected.join(' and then ')}, once each; it loads ${JSON.stringify(scripts)}`);
 
@@ -948,7 +947,7 @@ test('the chip bar is written once: the FIP guide\'s script keeps no copy, and t
      *
      * Two things keep it one. fip-guide.js must not grow the bar back: the calls only the bar makes are
      * named here. And guide-chips.js keeps its names off `window`: a classic script's top-level `var`
-     * and `function` are globals shared with every other classic script, and the FIP guide loads two.
+     * and `function` are globals shared with every other classic script, and every guide loads three.
      */
     const fip = read('./fip-guide.js').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
     for (const bar of ["'.chip-bar'", "'scrollend'", 'scrollMarginTop', 'ResizeObserver']) {
@@ -1124,7 +1123,7 @@ test('a page that warns on unload also asks before a drawer or About-panel link 
 });
 
 test('every page with a named sign-in follows it with guardNamedSession', () => {
-    // The Calendar (the staff PIN) and the Pay Calculator (a SOFT policy that never asks for a login)
+    // The Calendar (its own access gate, calendar-access.js) and the Pay Calculator (a SOFT policy that never asks for a login)
     // are the two deliberate exceptions — their own headers say why. Everybody else re-asks for a
     // sign-in when their own session cannot be confirmed AND when it goes later.
     const EXEMPT = new Set(['calendar-app.js', 'paycalc-app.js']);
@@ -1283,24 +1282,10 @@ test('every page with a busy check holds an update while a write is unconfirmed'
 // password save is on its way…"), not a read of `const _busy = …` (settings review, Nov 2026): that regex
 // passed on a page whose busy check was right and whose password write was never counted at all.
 
-test('Operations: an update waits for the Annual Leave sheet card; a notification tap waits only for its UNSAVED answers', () => {
-    // The card's answer is a long read, so an UPDATE holds while it is running or on screen
-    // (`alSheetBusy`). A notification TAP is the reader's own choice: it is held only by what leaving
-    // would lose — answers or confirmations not yet saved, or a Save or an Undo running
-    // (`alSheetUnsaved`, Phase 2b) — never by an answer merely on screen, which asked "this one has
-    // unsaved changes" of a check that had none (review, 14 Nov 2026). The browser tests read the
-    // card's own hold and the tap's answer; this pins which of the two each registration consults.
-    const src = codeOf('operations-app.js');
-    const reg = swRegistrationProps(src) ?? {};
-    assert.match(reg.beforeReload ?? '', /alSheetBusy\(\)/, 'the update reload no longer waits for the leave sheet card');
-    assert.doesNotMatch(reg.isBusy ?? '', /alSheetBusy/, 'a notification tap is held by an answer merely on screen again');
-    // Sign-out asks the page's ONE question, which covers this card's answers and roster work alike (Operations
-    // audit, 16 Dec 2026); test/operations-app.test.mjs drives each way off the page through it.
-    assert.match(src, /beforeSignOut:\s*askBeforeSignOut\(workUnsaved\)/, 'sign-out no longer asks the page’s one question about unsaved work');
-    // WHAT the one question covers is driven, not read: test/operations-app.test.mjs puts each card's work — the leave
-    // sheet's answers, roster work, a work email in each state it reports (unsaved-work.js) — through every way off the
-    // page. A regex on its body pinned the hand-kept list the email editor was missing from (an outside audit of v29.65).
-});
+// Operations' own holds — an update waits for the Annual Leave sheet card (`alSheetBusy`), a notification tap only for
+// its UNSAVED answers, and sign-out asks the page's one question — are DRIVEN by test/operations-app.test.mjs through the
+// real `init()` and the recorded `registerServiceWorker` / `askBeforeSignOut` seams (an audit, 18 Dec 2026: the regex
+// here added only the obligation to keep a function's name, and each of its three assertions was already mutation-red there).
 
 // ── A MESSAGE BOX THAT HIDES WHILE EMPTY IS NEVER ITS OWN LIVE REGION (review, 11 Nov 2026) ──────────
 // Each box is display:none while empty, which takes it out of the accessibility tree, and a region only

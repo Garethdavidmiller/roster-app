@@ -22,7 +22,7 @@
         "test",
         "purify.es.mjs",
         "pdfjs",
-        "generate-sri.mjs",
+        "eslint.config.js",
         "scripts",
         "functions",
         "test-fixtures/**/*.mjs",
@@ -30,12 +30,6 @@
         "e2e",
         "experiments",
         "docs",
-        "playwright.config.mjs",
-        "playwright.csp.mjs",
-        "playwright.visual.mjs",
-        "playwright.offline.mjs",
-        "playwright.webkit.mjs",
-        "playwright.visual-webkit.mjs",
-        "playwright.live.mjs"
+        "playwright*.mjs"
     ]
 }

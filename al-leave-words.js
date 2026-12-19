@@ -30,6 +30,7 @@
 import { formatWeekdayDate, formatDayMonthYear, NO_DATE, parseISODate } from './date-format.js';
 import { londonDayOf } from './al-leave-file.js';
 import { parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
+import { USE_A_LEAVE_DAY } from './admin-week-collect.js';
 
 /** "Tue 24 February 2026" — every date on the card carries its year, because the sheet runs into the next. @param {string} iso */
 export const dayLabel = iso => formatWeekdayDate(parseISODate(iso), true);
@@ -425,14 +426,14 @@ export function ageWords({ saved, ageDays, maxAge }) {
 }
 
 // ── THE SAVE (Phase 2b) ─────────────────────────────────────────────────────────────────────────
-// What the Save says (operations-al-save.js). The answer that records leave on a rest day is the week grid's
+// What the Save says (operations-al-save.js). The answer that records leave on a rest day IS the week grid's
 // own “Use a leave day” (`USE_A_LEAVE_DAY`, admin-week-collect.js), so it reads the same everywhere; the
 // sheet keeps its question and second answer, which the range card and week grid lack. A refusal says why and
 // what to do; nothing says the admin is wrong, nor anything about a colleague but that a day changed.
 
 /** The Save's fixed lines. */
 export const SAVE_WORDS = Object.freeze({
-    swapped: 'Use a leave day',
+    swapped: USE_A_LEAVE_DAY,
     free: 'Rest day — nothing recorded',
     // The answers to "was it leave?" over an absence (al-leave-plan.js → ABSENCE_ANSWERS).
     leave: 'Yes, leave — uses a leave day',
@@ -822,7 +823,7 @@ export const undoConfirmWords = (n, r = 0, a = 0, s = 0, al = 0) => {
     return `This ${what} — except any that somebody has changed since.`;
 };
 
-/** "C. Specimen, Tue 3 Mar 2026" for a "Name|date" key. @param {string} key */
+/** "C. Specimen, Tue 3 March 2026" for a "Name|date" key. @param {string} key */
 const keyWords = key => { const [name, date] = key.split('|'); return `${name}, ${dayLabel(date)}`; };
 
 /**

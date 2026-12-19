@@ -36,8 +36,8 @@
     width: 100%;
 }
 
-/* Overlay, not a card — --radius-xl with the other compact dialogs.
-
+/* The sign-in card's shell (corner, padding, ground) is the Satin block's, at `--radius-panel`
+   (shared-cards.css → THE POP-UPS), and these join it there:
    `.cal-lock-card` (the Calendar's lock-slot cards) JOINS this recipe rather than carrying a
    parallel one: it is the same moment — "not available to you yet; do this one thing" — and written
    separately it drifted on every axis at once (as `#pwForceContent` joined before it).

@@ -4,7 +4,7 @@
  * Split out of pages.spec.js on 3 Nov 2026, test for test and unchanged: the tests that span
  * pages, and the shared drawer, dialogs and sheets, stay there.
  */
-import { test, expect, isoDaysAgo, withOtherStaff } from './fixtures.js';
+import { test, expect, isoDaysAgo, withOtherStaff, withInventedMember } from './fixtures.js';
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
 import AxeBuilder from '@axe-core/playwright';
 import { collectFatalErrors, seedSession, seedMember, openRosterReview, stubPerfReads, perfSamples, stubUsageReads, usageStats, ROSTER_REVIEW_DATES, ROSTER_REVIEW_PARSE, isTouchProject, pastDoubleTap,
@@ -653,10 +653,10 @@ for (const width of [375, 1280]) {
         await page.setViewportSize({ width, height: 1000 });
         await page.addInitScript(() => {
             window.__E2E = { docs: [
-                { id: 'A. Hared',       requestedAt: Date.now() - 4 * 60_000,    count: 1, provisioned: true },
-                { id: 'N. Bedingfield', requestedAt: Date.now() - 26 * 3600_000, count: 1, provisioned: false },
-                { id: 'K. Jedlinski',   requestedAt: Date.now() - 90 * 60_000,   count: 4, provisioned: true },
-                { id: 'O. Mylla',       requestedAt: Date.now() - 30 * 60_000,   count: 1, provisioned: true, disabled: true },
+                { id: 'A. Haexample',       requestedAt: Date.now() - 4 * 60_000,    count: 1, provisioned: true },
+                { id: 'N. Beexample', requestedAt: Date.now() - 26 * 3600_000, count: 1, provisioned: false },
+                { id: 'K. Jeexample',   requestedAt: Date.now() - 90 * 60_000,   count: 4, provisioned: true },
+                { id: 'O. Myexample',       requestedAt: Date.now() - 30 * 60_000,   count: 1, provisioned: true, disabled: true },
             ] };
         });
         await seedSession(page, 'G. Miller');
@@ -669,12 +669,12 @@ for (const width of [375, 1280]) {
         await expect(page.locator('.rr-row').first()).toBeVisible();
         // An unprovisioned account needs Set up accounts, not Reset — different remedy, stated. So does
         // a DISABLED one (a reset is refused for it), and it is named as disabled, not as missing.
-        await expect(rows.filter({ hasText: 'N. Bedingfield' }).locator('.rr-remedy--setup'))
+        await expect(rows.filter({ hasText: 'N. Beexample' }).locator('.rr-remedy--setup'))
             .toHaveText('No account yet — run Set up accounts');
-        await expect(rows.filter({ hasText: 'O. Mylla' }).locator('.rr-remedy--setup'))
+        await expect(rows.filter({ hasText: 'O. Myexample' }).locator('.rr-remedy--setup'))
             .toHaveText('Account disabled — run Set up accounts');
-        await expect(rows.filter({ hasText: 'K. Jedlinski' }).locator('.rr-remedy')).toHaveText('Reset below in Account status');
-        await expect(page.locator('.rr-row', { hasText: 'K. Jedlinski' })).toContainText('asked 4 times');
+        await expect(rows.filter({ hasText: 'K. Jeexample' }).locator('.rr-remedy')).toHaveText('Reset below in Account status');
+        await expect(page.locator('.rr-row', { hasText: 'K. Jeexample' })).toContainText('asked 4 times');
 
         // No row may overflow its own box — the failure mode that shipped. Checked per flex child,
         // because the PAGE reports no overflow when a flex item overflows internally.
@@ -691,7 +691,7 @@ for (const width of [375, 1280]) {
 // as a negative age — "-90s ago" (Nov 2026 review). The Error Log's rows use the same formatter.
 test('operations reset requests: a request stamped ahead of this device\'s clock reads "just now"', async ({ page }) => {
     await page.addInitScript(() => {
-        /** @type {any} */ (window).__E2E = { docs: [{ id: 'A. Hared', requestedAt: Date.now() + 90_000, count: 1, provisioned: true }] };
+        /** @type {any} */ (window).__E2E = { docs: [{ id: 'A. Haexample', requestedAt: Date.now() + 90_000, count: 1, provisioned: true }] };
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
@@ -701,8 +701,8 @@ test('operations reset requests: a request stamped ahead of this device\'s clock
 });
 
 // ── OPERATIONS: the reset-request push deep link (v18.95) ──────────────────────────────────────
-// The admin's notification opens operations.html#reset-requests. Operations has nine collapsed
-// cards, so landing on the page alone would still leave them hunting for the one it was about.
+// The admin's notification opens operations.html#reset-requests. Operations' cards start collapsed,
+// so landing on the page alone would still leave them hunting for the one it was about.
 test('operations #reset-requests deep link opens and scrolls to the queue card', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     // Deliberately seeded EMPTY: with rows the card auto-opens anyway, so an empty queue is the only
@@ -756,7 +756,7 @@ test('operations: a reset-request tap on an OPEN page re-reads the queue, and a 
     await expect(page.locator('#resetRequestsContent')).toContainText('No outstanding requests');
 
     await page.evaluate(() => {
-        /** @type {any} */ (window).__E2E.docs = [{ id: 'A. Hared', requestedAt: Date.now(), count: 1, provisioned: true }];
+        /** @type {any} */ (window).__E2E.docs = [{ id: 'A. Haexample', requestedAt: Date.now(), count: 1, provisioned: true }];
         location.hash = '#reset-requests';
     });
     await expect(page.locator('.rr-row')).toHaveCount(1);
@@ -764,7 +764,7 @@ test('operations: a reset-request tap on an OPEN page re-reads the queue, and a 
     await expect.poll(() => page.evaluate(() => location.hash)).toBe('');
 
     await page.evaluate(() => {
-        /** @type {any} */ (window).__E2E.docs.push({ id: 'K. Jedlinski', requestedAt: Date.now(), count: 1, provisioned: true });
+        /** @type {any} */ (window).__E2E.docs.push({ id: 'K. Jeexample', requestedAt: Date.now(), count: 1, provisioned: true });
         location.hash = '#reset-requests';
     });
     await expect(page.locator('.rr-row')).toHaveCount(2);
@@ -782,7 +782,7 @@ test('operations: an Error Log tap on an OPEN page re-reads the log, and a secon
     await expect(page.locator('#errorLogContent')).toContainText('No errors recorded');
 
     const logged = (/** @type {string} */ id, /** @type {string} */ message) =>
-        ({ id, memberName: 'A. Hared', page: 'admin', message, appVersion: '26.04', resolved: false, timestamp: Date.now() });
+        ({ id, memberName: 'A. Haexample', page: 'admin', message, appVersion: '26.04', resolved: false, timestamp: Date.now() });
     await page.evaluate((row) => {
         /** @type {any} */ (window).__E2E.docs = [row];
         location.hash = '#error-log';
@@ -802,7 +802,7 @@ test('operations: an Error Log tap on an OPEN page re-reads the log, and a secon
 // REMOVED at v22.37: 'the typed value is not hidden under the Show button'. It measured that the
 // New Password field reserved enough padding-right for the `Show` button overlaid on it — a real
 // hazard, and one that cannot arise any more, because there is no overlaid button. The reveal is
-// now a labelled checkbox BELOW the three fields ('Show passwords reveals all THREE fields' above),
+// now a labelled checkbox BELOW the three fields ('Show passwords reveals all THREE fields', e2e/settings.spec.js),
 // which is both the accessibility fix and the end of that whole class of collision.
 
 // ── OPERATIONS: exact unique-account sign-in counts on the Usage card (v18.96) ──────────────────
@@ -911,8 +911,7 @@ test('operations usage: every section is a heading one rank under the card, at A
     await expect(card.locator('.usage-signin')).not.toHaveAttribute('aria-busy', 'true');
     const h3 = await card.locator('h3').allTextContents();
     expect(h3.map(t => t.replace(/^\P{L}+/u, ''))).toEqual([
-        'Roster in use — member-devices', 'Accounts that have signed in', 'Which address staff are on',
-        'Page popularity — November 2026']);
+        'Roster in use — member-devices', 'Accounts that have signed in', 'Page popularity — November 2026']);
     await expect(card.locator('h4')).toHaveText(/Documents & guides — opens/);
     await expect(card.locator('p.usage-section-label')).toHaveCount(0);
     const size = (/** @type {string} */ sel) => card.locator(sel).first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
@@ -926,11 +925,11 @@ test('operations usage: every section is a heading one rank under the card, at A
         const prev = /** @type {Element} */ (h.previousElementSibling || h.parentElement?.previousElementSibling);
         return h.getBoundingClientRect().top - prev.getBoundingClientRect().bottom;
     }));
-    expect(gaps.length).toBe(3);
+    expect(gaps.length).toBe(2);
     for (const g of gaps) expect(g).toBeGreaterThanOrEqual(16);
-    const wrappers = await card.evaluate(root => [...root.querySelectorAll('.usage-signin, .usage-origins')]
+    const wrappers = await card.evaluate(root => [...root.querySelectorAll('.usage-signin')]
         .map(w => getComputedStyle(w).borderTopWidth + ' ' + getComputedStyle(w).borderBottomWidth));
-    expect(wrappers).toEqual(['0px 0px', '0px 0px']);
+    expect(wrappers).toEqual(['0px 0px']);
 });
 
 test('operations usage: last month\'s figure sits beside this month\'s, named by its month', async ({ page }) => {
@@ -966,51 +965,20 @@ test('operations usage: a page open to staff that nobody has opened yet is liste
     await expect(card.locator('.usage-bar-row', { hasText: 'Links Selector' })).toHaveCount(0);
 });
 
-test('operations usage: the installed app is a number per address, and each legend swatch keeps its own label', async ({ page }) => {
-    const card = await openUsageCard(page);
-    await expect(card.locator('.usage-origin-installed-count'))
-        .toHaveText('From the installed app: 9 of 24 on GitHub Pages, 17 of 22 on web.app, 0 of 1 elsewhere');
-    const items = card.locator('.usage-origin-legend > .speed-legend-item');
-    await expect(items).toHaveCount(2);
-    for (const i of [0, 1]) await expect(items.nth(i).locator('.usage-origin-key')).toHaveCount(1);
-    // The swatch sits nearer its own words than the previous item's — the pairing the loose siblings lost.
-    const [own, toPrev] = await card.locator('.usage-origin-legend').evaluate(lg => {
-        const [a, b] = [...lg.querySelectorAll('.speed-legend-item')];
-        const key = /** @type {Element} */ (b.querySelector('.usage-origin-key')).getBoundingClientRect();
-        const r = document.createRange(); r.selectNodeContents(b); r.setStartAfter(/** @type {Node} */ (b.firstChild));
-        return [r.getBoundingClientRect().left - key.right, a.getBoundingClientRect().top === b.getBoundingClientRect().top
-            ? key.left - a.getBoundingClientRect().right : Infinity];
-    });
-    expect(own).toBeLessThan(toPrev);
-});
-
-// ── AN ADDRESS NAMED LIKE A BUILT-IN (routed from pwa, Nov 2026) ─────────────────────────────────
-// Addresses are keys any signed-in session can write. A lookup that walks the prototype took
-// "constructor" for a known address — the Object function — and printed "undefined" for its label, in
-// the bars, the installed-app line and the key. The card asks its table for its OWN entries only.
-// (summariseOrigins now files an unknown label under 'other' before it gets here; the card does not
-// depend on that.)
-test('operations usage: an address named like a built-in is "elsewhere", never "undefined"', async ({ page }) => {
-    const card = await openUsageCard(page, { usage: usageStats({ origins: [
-        { origin: 'web', accounts: 20, installed: 15 }, { origin: 'constructor', accounts: 3, installed: 1 }] }) });
-    const origins = card.locator('.usage-origins');
-    await expect(origins).toContainText('elsewhere');
-    await expect(origins).not.toContainText('undefined');
-});
-
 test('operations usage: the sign-in section holds its place while the figures load', async ({ page }) => {
-    // It used to arrive a second or more after the rest of the card, ABOVE two sections the admin may
-    // already be reading, and push them down the screen.
+    // It used to arrive a second or more after the rest of the card, ABOVE a section the admin may
+    // already be reading, and push it down the screen.
     const card = await openUsageCard(page, { holdSignIn: true });
     const signin = card.locator('.usage-signin');
     await expect(signin).toHaveAttribute('aria-busy', 'true');
     await expect(signin.locator('.usage-stat-num')).toHaveText(['—', '—', '—']);
-    const before = await card.locator('.usage-origins h3').boundingBox();
+    const below = card.locator('h3', { hasText: 'Page popularity' });
+    const before = await below.boundingBox();
     await page.evaluate(() => /** @type {any} */ (window).__landSignIn());
     await expect(signin).not.toHaveAttribute('aria-busy', 'true');
     await expect(signin.locator('.usage-stat-num')).toHaveText(['28', '19', '5']);
     await expect(signin).toContainText('41 staff accounts');
-    const after = await card.locator('.usage-origins h3').boundingBox();
+    const after = await below.boundingBox();
     expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeLessThanOrEqual(1);
 });
 
@@ -1056,8 +1024,8 @@ test('operations reset requests: clearing two rows quickly leaves neither behind
         window.__E2E = {
             docsDelayMs: 400,        // hold every read open long enough to overlap the second Clear
             docs: [
-                { id: 'A. Hared',     requestedAt: Date.now() - 60_000, count: 1, provisioned: true },
-                { id: 'K. Jedlinski', requestedAt: Date.now() - 90_000, count: 1, provisioned: true },
+                { id: 'A. Haexample',     requestedAt: Date.now() - 60_000, count: 1, provisioned: true },
+                { id: 'K. Jeexample', requestedAt: Date.now() - 90_000, count: 1, provisioned: true },
             ],
         };
     });
@@ -1073,10 +1041,10 @@ test('operations reset requests: clearing two rows quickly leaves neither behind
     // stable", then "detached from the DOM, retrying" — and on WebKit under CI load it never lands
     // at all, timing out at 30s having never exercised the concurrency this test exists for. Keyed
     // by `data-member` rather than by index, because after the first Clear the indices have moved.
-    await page.locator('.btn-rr-clear[data-member="A. Hared"]').click();
+    await page.locator('.btn-rr-clear[data-member="A. Haexample"]').click();
     await page.evaluate(() => {
         /** @type {HTMLButtonElement|null} */
-        (document.querySelector('.btn-rr-clear[data-member="K. Jedlinski"]'))?.click();
+        (document.querySelector('.btn-rr-clear[data-member="K. Jeexample"]'))?.click();
     });
 
     // Both deletes happened, so the card must end up empty. With the dropped-refresh behaviour the
@@ -1100,14 +1068,14 @@ for (const [code, line, staysOff] of [
             window.__E2E = {
                 failDeleteCode: c,
                 docs: [
-                    { id: 'A. Hared',     requestedAt: Date.now() - 60_000, count: 1, provisioned: true },
-                    { id: 'K. Jedlinski', requestedAt: Date.now() - 90_000, count: 1, provisioned: true },
+                    { id: 'A. Haexample',     requestedAt: Date.now() - 60_000, count: 1, provisioned: true },
+                    { id: 'K. Jeexample', requestedAt: Date.now() - 90_000, count: 1, provisioned: true },
                 ],
             };
         }, code);
         await seedSession(page, 'G. Miller');
         await page.goto('/operations.html');
-        const btn = page.locator('.btn-rr-clear[data-member="A. Hared"]');
+        const btn = page.locator('.btn-rr-clear[data-member="A. Haexample"]');
         await btn.click();
         await expect(page.locator('.rr-row .rr-error')).toHaveText(line);
         await expect(page.locator('.rr-row')).toHaveCount(2);
@@ -1117,7 +1085,7 @@ for (const [code, line, staysOff] of [
         // THE GATE: after an unknown outcome the next write is refused before it is sent — which
         // is what proves the delete went through writeWithClaimRetry and not the ungated retry.
         await page.evaluate(() => { window.__E2E.failDeleteCode = null; });
-        await page.locator('.btn-rr-clear[data-member="K. Jedlinski"]').click();
+        await page.locator('.btn-rr-clear[data-member="K. Jeexample"]').click();
         await expect(page.locator('.rr-row .rr-error').nth(1)).toHaveText(/earlier change on this page was not confirmed/);
         await expect(page.locator('.rr-row')).toHaveCount(2);
     });
@@ -1361,10 +1329,11 @@ test('operations account status: after a work email is saved and removed, focus 
 });
 
 test('operations account status: a work-email Remove of unknown outcome says so, and stays off', async ({ page }) => {
+    await withInventedMember(page, { name: 'A. Haexample', currentWeek: 2 });   // invented, on the roster Account status lists
     await page.addInitScript(() => {
         const w = /** @type {any} */ (window);
         w.__E2E = { authUser: true, failDeleteCode: 'auth/signed-out-during-request', docs: [],
-            docsByPath: { staffContact: [{ id: 'A. Hared', memberName: 'A. Hared', workEmail: 'a.hared@chilternrailways.co.uk' }], passwordStatus: [], resetRequests: [] } };
+            docsByPath: { staffContact: [{ id: 'A. Haexample', memberName: 'A. Haexample', workEmail: 'a.haexample@chilternrailways.co.uk' }], passwordStatus: [], resetRequests: [] } };
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
@@ -1381,12 +1350,13 @@ test('operations account status: a work-email Remove of unknown outcome says so,
 // Admin (v24.21) and Settings (v24.38) say when a write is waiting on the server; Operations' saves sat
 // on a bare "Saving…" or a silently disabled button. And Remove's "Confirm?" timer (now Admin's shared two-tap), armed
 // by the first tap, went on running through the delete and turned "Removing…" back into "Remove".
-const ACCT_EMAIL_ROWS = { staffContact: [{ id: 'A. Hared', memberName: 'A. Hared', workEmail: 'a.hared@chilternrailways.co.uk' }], passwordStatus: [], resetRequests: [] };
+const ACCT_EMAIL_ROWS = { staffContact: [{ id: 'A. Haexample', memberName: 'A. Haexample', workEmail: 'a.haexample@chilternrailways.co.uk' }], passwordStatus: [], resetRequests: [] };
 
 // AN EDIT, NOT A LOCAL PART (edit-sequence tests, 25 Nov 2026). The form opens a saved address whole, and the box
 // adds the domain when it is left without an "@". With the "@" deleted that made
-// "a.haredchilternrailways.co.uk@chilternrailways.co.uk" — a valid Chiltern address, so Save took it.
+// "a.haexamplechilternrailways.co.uk@chilternrailways.co.uk" — a valid Chiltern address, so Save took it.
 test('operations account status: deleting the @ from a saved email is refused, never completed with the domain again', async ({ page }) => {
+    await withInventedMember(page, { name: 'A. Haexample', currentWeek: 2 });
     await page.addInitScript((byPath) => {
         /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsByPath: byPath };
     }, ACCT_EMAIL_ROWS);
@@ -1397,18 +1367,19 @@ test('operations account status: deleting the @ from a saved email is refused, n
     const row = page.locator('.acct-row').filter({ has: page.locator('.email-set-btn--remove') }).first();
     await row.locator('.email-set-btn').first().click();
     const input = row.locator('.email-set-form input');
-    await expect(input).toHaveValue('a.hared@chilternrailways.co.uk');
+    await expect(input).toHaveValue('a.haexample@chilternrailways.co.uk');
     await input.press('End');
     for (let i = 0; i < 'chilternrailways.co.uk'.length; i++) await input.press('ArrowLeft');
     await input.press('Backspace');
-    await expect(input).toHaveValue('a.haredchilternrailways.co.uk');
+    await expect(input).toHaveValue('a.haexamplechilternrailways.co.uk');
     await row.locator('.email-set-save').click();
-    await expect(input, 'the domain is not added a second time').toHaveValue('a.haredchilternrailways.co.uk');
+    await expect(input, 'the domain is not added a second time').toHaveValue('a.haexamplechilternrailways.co.uk');
     await expect(row.locator('.email-set-error')).toHaveText('Please enter a valid email address');
     await expect(row.locator('.email-set-form'), 'nothing was saved').toHaveCount(1);
 });
 
 test('operations account status: a Remove waiting on the server says so, and keeps saying "Removing…"', async ({ page }) => {
+    await withInventedMember(page, { name: 'A. Haexample', currentWeek: 2 });
     await page.clock.install();
     await page.addInitScript((byPath) => {
         /** @type {any} */ (window).__E2E = { slowSaveMs: 300, failDeleteCode: 'unavailable', deleteDelayMs: 5000, docs: [], docsByPath: byPath };
@@ -1457,11 +1428,11 @@ test('operations account status: an email Save waiting on the server says so', a
 test('operations reset requests: a Clear waiting on the server says so', async ({ page }) => {
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = { slowSaveMs: 200, failDeleteCode: 'unavailable', deleteDelayMs: 1500,
-            docs: [{ id: 'A. Hared', requestedAt: Date.now() - 60_000, count: 1, provisioned: true }] };
+            docs: [{ id: 'A. Haexample', requestedAt: Date.now() - 60_000, count: 1, provisioned: true }] };
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await page.locator('.btn-rr-clear[data-member="A. Hared"]').click();
+    await page.locator('.btn-rr-clear[data-member="A. Haexample"]').click();
     await expect(page.locator('#slowSaveNotice')).toBeVisible();
     await expect(page.locator('.rr-row .rr-error')).toHaveText(/Couldn.t clear/);
     await expect(page.locator('#slowSaveNotice')).toBeHidden();
@@ -1477,6 +1448,7 @@ const nameMismatches = async (page) => (await new AxeBuilder({ page }).include('
     .withRules(['label-content-name-mismatch']).analyze()).violations.flatMap(v => v.nodes.map(n => n.target.join(' ')));
 
 test('operations account status: every row button\'s name holds its visible words, in every state', async ({ page }) => {
+    await withInventedMember(page, { name: 'A. Haexample', currentWeek: 2 });
     await page.addInitScript((byPath) => {
         /** @type {any} */ (window).__E2E = { authUser: true, docs: [], failDeleteCode: 'unavailable', deleteDelayMs: 60_000, docsByPath: byPath };
     }, ACCT_EMAIL_ROWS);
@@ -1653,13 +1625,14 @@ test('operations: every file input\'s name begins with the words of its visible 
 });
 
 test('operations account status: a failed Remove leaves the open edit form its own error line', async ({ page }) => {
+    await withInventedMember(page, { name: 'A. Haexample', currentWeek: 2 });
     // 48-hour review, Nov 2026. The Remove failure cleared the FIRST error line in the row — with the
     // edit form open, that was the form's — so the form's own save failure then wrote to a detached
     // element and the admin saw nothing at all.
     await page.addInitScript(() => {
         const w = /** @type {any} */ (window);
         w.__E2E = { authUser: true, failDeleteCode: 'unavailable', failSetCode: 'unavailable', docs: [],
-            docsByPath: { staffContact: [{ id: 'A. Hared', memberName: 'A. Hared', workEmail: 'a.hared@chilternrailways.co.uk' }], passwordStatus: [], resetRequests: [] } };
+            docsByPath: { staffContact: [{ id: 'A. Haexample', memberName: 'A. Haexample', workEmail: 'a.haexample@chilternrailways.co.uk' }], passwordStatus: [], resetRequests: [] } };
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
@@ -1682,15 +1655,15 @@ test('operations reset requests: a Clear that fails AFTER the list was redrawn r
     await page.addInitScript(() => {
         window.__E2E = {
             failDeleteCode: 'auth/signed-out-during-request', deleteDelayMs: 800,
-            docs: [{ id: 'A. Hared', requestedAt: Date.now() - 60_000, count: 1, provisioned: true }],
+            docs: [{ id: 'A. Haexample', requestedAt: Date.now() - 60_000, count: 1, provisioned: true }],
         };
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await page.locator('.btn-rr-clear[data-member="A. Hared"]').click();
+    await page.locator('.btn-rr-clear[data-member="A. Haexample"]').click();
     await page.evaluate(() => { location.hash = '#reset-requests'; });   // the redraw, mid-delete
     await expect(page.locator('.rr-row .rr-error')).toHaveText(/signed out before this clear was confirmed/);
-    await expect(page.locator('.btn-rr-clear[data-member="A. Hared"]'), 'an unknown outcome keeps Clear off on the live row too').toBeDisabled();
+    await expect(page.locator('.btn-rr-clear[data-member="A. Haexample"]'), 'an unknown outcome keeps Clear off on the live row too').toBeDisabled();
 });
 
 // ── The Needs-attention strip must not survive its own card (v23.36) ────────────────────────────
@@ -1709,7 +1682,7 @@ test('operations reset requests: a Clear that fails AFTER the list was redrawn r
 // This is the only level that can see it — `operations-attention.js`'s unit tests are of the pure
 // decision, and it was never the decision that was wrong.
 const ATTN_ERRS = [
-    { id: 'e1', memberName: 'A. Hared', page: 'calendar', message: 'boom one', appVersion: '23.36', resolved: false, timestamp: Date.now() - 60_000 },
+    { id: 'e1', memberName: 'A. Haexample', page: 'calendar', message: 'boom one', appVersion: '23.36', resolved: false, timestamp: Date.now() - 60_000 },
 ];
 
 test('operations attention: resolving every error clears the strip, not just the chip', async ({ page }) => {
@@ -1795,7 +1768,7 @@ async function stubErrorLog(page, rows, { truncated = false, resolvedTruncated =
             // `resolvedTruncated` is left out unless a test sets it: an older reader does not send it.
             errorLog: () => ({ truncated, ...(resolvedTruncated === undefined ? {} : { resolvedTruncated }),
                 errors: w.__E2E.errorRows.map((/** @type {any} */ r, /** @type {number} */ i) => ({
-                    memberName: 'A. Hared', page: 'calendar', appVersion: '25.64', resolved: false, ...r,
+                    memberName: 'A. Haexample', page: 'calendar', appVersion: '25.64', resolved: false, ...r,
                     timestamp: ts(Date.now() - (i + 1) * 60_000) })) }) };
     }, { rows, truncated, resolvedTruncated });
     // Through helpers.js's one analytics-client.js route, so it composes with the Usage and App Speed stubs.
@@ -1876,7 +1849,7 @@ test('operations error log: a keyboard Resolve moves the focus to the next Resol
     await page.keyboard.press('Enter');
     await expect(rows.nth(1)).toHaveClass(/error-row--resolved/);
     await expect(page.locator('#errorLogContent'), 'nothing left waiting: the list itself').toBeFocused();
-    await expect(page.locator('#errorLogContent [role="status"]').first()).toHaveText('Error from A. Hared marked resolved');
+    await expect(page.locator('#errorLogContent [role="status"]').first()).toHaveText('Error from A. Haexample marked resolved');
 });
 
 // ── RETURNING TO THE TAB READS THE ERROR LOG AGAIN (owner's call, 16 Dec 2026 — O3) ─────────────────────────
@@ -2087,7 +2060,7 @@ for (const [label, rows, said] of /** @type {const} */ ([
 // next load showed the fault again. Different faults stay apart, and so does a resolved one that came back.
 test('operations error log: the same fault from three people is one row, and its Resolve resolves all three', async ({ page }) => {
     await stubErrorLog(page, [
-        { id: 'w1', message: "Cannot read properties of undefined (reading 'week')", page: 'admin.html', memberName: 'A. Hared' },
+        { id: 'w1', message: "Cannot read properties of undefined (reading 'week')", page: 'admin.html', memberName: 'A. Haexample' },
         { id: 'w2', message: "Cannot read properties of undefined (reading 'week')", page: 'admin.html', memberName: 'G. Miller' },
         { id: 'other', message: 'a different fault', page: 'admin.html' },
         { id: 'w3', message: "Cannot read properties of undefined (reading 'week')", page: 'admin.html', memberName: 'unknown' },
@@ -2140,14 +2113,14 @@ test('operations error log: Copy details leaves out the member the error happene
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html#error-log');
     const row = page.locator('.error-row').first();
-    await expect(row.locator('.error-member'), 'premise: the row names the member').toHaveText('A. Hared');
+    await expect(row.locator('.error-member'), 'premise: the row names the member').toHaveText('A. Haexample');
     await row.locator('.error-copy-btn').click();
     await expect(row.locator('.error-copy-btn')).toHaveText('✓ Copied');
     const copied = await page.evaluate(() => /** @type {any} */ (window).__copied.join('\n'));
     expect(copied).toContain('Error: boom one');
     expect(copied).toContain('Page:        calendar');
     expect(copied).toContain('App version: 25.64');
-    expect(copied).not.toContain('A. Hared');
+    expect(copied).not.toContain('A. Haexample');
     expect(copied).not.toMatch(/Member/);
 });
 
@@ -2182,7 +2155,7 @@ test('operations: a refused reset names the server\'s reason and offers no Try a
     });
     await page.route('**/resetMemberPassword', route => route.fulfill({
         status: 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
-        body: JSON.stringify({ error: 'No Firebase account for "B. Toth" — run Set up accounts first' }),
+        body: JSON.stringify({ error: 'No Firebase account for "B. Toexample" — run Set up accounts first' }),
     }));
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
@@ -2502,8 +2475,9 @@ test('operations: a reset whose server never answers is not reported as a failur
     await expect(dialog).toContainText('Couldn’t confirm the reset');
     await expect(dialog).toContainText(String(name));
     await expect(dialog).toContainText('may still have gone through');
-    // …and the button does not describe an outcome nobody knows. "Try again" is the failure
-    // affordance and belongs only to a request that provably did not land.
+    // …and the button does not describe an outcome nobody knows. A dropped connection or a 5xx with no
+    // sentence is just as unknown and DOES offer "Try again" (owner, 16 Dec 2026 — operations-reset.js
+    // `resetFailure`); only the timeout leaves the button on "Reset".
     await expect(row.locator('.btn-acct-reset')).toHaveText('Reset');
     await expect(row.locator('.btn-acct-reset')).not.toHaveText('Try again');
 });
@@ -2814,17 +2788,19 @@ test('operations: a not-chosen conflict value is struck through, badge or time',
 });
 
 test('operations: every row type recedes when it is set aside', async ({ page }) => {
+    await withInventedMember(page, { name: 'L. Spexample' });   // invented colleagues the review reads off the roster
+    await withInventedMember(page, { name: 'A. Haexample', currentWeek: 2 });
     await page.setViewportSize({ width: 390, height: 900 });
     await seedSession(page, 'G. Miller');
     // A refused read un-ticks everything, so all five row types are set aside at once — DIFF,
     // CONFLICT (the seeded manual override) and UNREADABLE all present in one capture.
     await openRosterReview(page, {
         weekEnding: '2026-08-08', rosterType: 'cea', dates: ROSTER_REVIEW_DATES,
-        geometryRefused: ['G. Miller', 'L. Springer', 'A. Hared'],
+        geometryRefused: ['G. Miller', 'L. Spexample', 'A. Haexample'],
         parsed: [
             { memberName: 'G. Miller',   shifts: { '2026-08-03': '06:00-14:00', '2026-08-04': '13:00-21:00', '2026-08-05': 'UNKNOWN|XZ9' } },
-            { memberName: 'L. Springer', shifts: { '2026-08-03': 'RD' } },
-            { memberName: 'A. Hared',    shifts: { '2026-08-06': 'SPARE' } },
+            { memberName: 'L. Spexample', shifts: { '2026-08-03': 'RD' } },
+            { memberName: 'A. Haexample',    shifts: { '2026-08-06': 'SPARE' } },
         ],
     });
     await expect(page.locator('.roster-blocked').first()).toBeVisible();
@@ -2846,11 +2822,6 @@ test('operations: every row type recedes when it is set aside', async ({ page })
         .toHaveLength(1);
 });
 
-// ── Roster review: resolving a flagged cell (v19.32, CI-gated) ────────────────────────────────
-// The visual baseline covers this table's COMPOSITION but is opt-in and not a CI gate, so the
-// feature's WIRING is asserted here where every branch runs it. What only a real browser proves is
-// that the pick reaches the save collector — the rules themselves are unit-tested in
-// operations-roster-upload.test.mjs, and duplicating them here would be a second, weaker copy.
 // v24.39 (external review): a sign-out while the FIRST batch waits used to be read as "nothing
 // committed", leaving the review open to apply again with fresh ids beside a batch that may still
 // land. It is ambiguous, so the review closes as a partial one does.
@@ -3043,7 +3014,7 @@ test('operations: a refused roster Save keeps a skipped person skipped, and Rest
 // A ROSTER REVIEW ON SCREEN ASKS BEFORE EVERY WAY OFF THE PAGE (owner's call, 16 Dec 2026 — O1 of the audit). Only the
 // leave sheet's answers were asked about, so the drawer, the header logo, sign-out and closing the tab each threw away
 // a review the admin had spent minutes ticking, without a word. One question now covers both cards
-// (operations-app.js → workUnsaved, which asks operations-roster-upload.js → rosterUploadBusy), and each way off asks
+// (unsaved-work.js → workAtRisk, which operations-app.js has ask operations-roster-upload.js → rosterUploadWork), and each way off asks
 // it ONCE: a second wiring opened two dialogs, which `.dialog-message` matching twice would fail.
 test('operations: a roster review on screen asks before the drawer, the logo, sign-out and the tab take it away', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });   // a phone's header: from 1200px Satin's rail replaces the logo's way off
@@ -3148,6 +3119,11 @@ test('operations: a roster Save that only adds is still held on the device, and 
     await expect(page.locator('#rosterApplyFeedback')).toContainText('Done — 3 changes applied');
 });
 
+// ── Roster review: resolving a flagged cell (v19.32, CI-gated) ────────────────────────────────
+// The visual baseline covers this table's COMPOSITION but is opt-in and not a CI gate, so the
+// feature's WIRING is asserted here where every branch runs it. What only a real browser proves is
+// that the pick reaches the save collector — the rules themselves are unit-tested in
+// operations-roster-upload.test.mjs, and duplicating them here would be a second, weaker copy.
 test('operations: a flagged roster cell can be resolved from the review table', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 900 });
     await seedSession(page, 'G. Miller');
@@ -3357,7 +3333,7 @@ test('operations: "no changes needed" keeps the notes about the read', async ({ 
         return [d, getBaseShift(gm, new Date(y, mo - 1, da))];
     }));
     await openRosterReview(page, { ...ROSTER_REVIEW_PARSE, choices: {}, crossCheck: 'complete',
-        missingMembers: ['S. Silva'], parsed: [{ memberName: 'G. Miller', shifts }] }, { noSavedEntries: true });
+        missingMembers: ['S. Siexample'], parsed: [{ memberName: 'G. Miller', shifts }] }, { noSavedEntries: true });
     await expect(page.locator('.roster-no-changes')).toBeVisible();
     await expect(page.locator('#rosterChangeList')).toContainText('Not found in this read');
     await expect(page.locator('.roster-download-pdf')).toBeVisible();
@@ -3385,10 +3361,6 @@ test('operations: a read with no duplicate list, as an older Function sends, nam
     await expect(page.locator('#rosterChangeList')).not.toContainText('appeared more than once');
 });
 
-// Skip means "write nothing", so it must never wear the colour that means "this will be saved".
-// Asserted on computed style rather than by screenshot: --text-mid (L45%) and --success-green
-// (L48.5%) differ in HUE at near-equal luminance, and pixelmatch's delta is luminance-dominated, so
-// the visual baseline provably cannot see this swap (verified in v19.34).
 // The review's "Week ending …" heading sat flush under "Read roster", reading as the button's caption (polish,
 // 29 Nov 2026): the review is a step of its own, so it starts a step down.
 test('operations: the roster review starts a clear step under the Read roster button', async ({ page }) => {
@@ -3401,6 +3373,10 @@ test('operations: the roster review starts a clear step under the Read roster bu
     expect(gap, 'the gap between Read roster and the review heading').toBeGreaterThanOrEqual(14);
 });
 
+// Skip means "write nothing", so it must never wear the colour that means "this will be saved".
+// Asserted on computed style rather than by screenshot: --text-mid (L45%) and --success-green
+// (L48.5%) differ in HUE at near-equal luminance, and pixelmatch's delta is luminance-dominated, so
+// the visual baseline provably cannot see this swap (verified in v19.34).
 test('operations: the review table Skip button is not the success colour', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 900 });
     await seedSession(page, 'G. Miller');
@@ -3474,8 +3450,8 @@ test('operations: outstanding resets and errors surface in the strip, and an ite
     await page.addInitScript(() => {
         window.__E2E = Object.assign(window.__E2E || {}, {
             docsByPath: { resetRequests: [
-                { id: 'S. Silva', memberName: 'S. Silva', requestedAt: Date.now() - 3600e3, count: 2, provisioned: true },
-                { id: 'M. Robson', memberName: 'M. Robson', requestedAt: Date.now() - 60e3, count: 1, provisioned: true },
+                { id: 'S. Siexample', memberName: 'S. Siexample', requestedAt: Date.now() - 3600e3, count: 2, provisioned: true },
+                { id: 'M. Roexample', memberName: 'M. Roexample', requestedAt: Date.now() - 60e3, count: 1, provisioned: true },
             ] },
             docs: [
                 { id: 'err1', memberName: 'G. Miller', page: 'admin.html', message: 'boom', stack: '', appVersion: 'x', userAgent: 'ua', timestamp: Date.now(), resolved: false },
@@ -3508,7 +3484,7 @@ test('operations: resets alone show one item, and the strip never renders a zero
     await page.addInitScript(() => {
         window.__E2E = Object.assign(window.__E2E || {}, {
             docsByPath: { resetRequests: [
-                { id: 'S. Silva', memberName: 'S. Silva', requestedAt: Date.now(), count: 1, provisioned: true },
+                { id: 'S. Siexample', memberName: 'S. Siexample', requestedAt: Date.now(), count: 1, provisioned: true },
             ] },
         });
     });
@@ -3525,14 +3501,14 @@ test('operations: resets alone show one item, and the strip never renders a zero
 test('operations: a strip link keeps keyboard focus when the strip updates under it', async ({ page }) => {
     await seedSession(page);
     await page.addInitScript(() => {
-        /** @type {any} */ (window).__E2E = { docs: [{ id: 'A. Hared', requestedAt: Date.now() - 60_000, count: 1, provisioned: true }] };
+        /** @type {any} */ (window).__E2E = { docs: [{ id: 'A. Haexample', requestedAt: Date.now() - 60_000, count: 1, provisioned: true }] };
     });
     await page.goto('/operations.html');
     const link = page.locator('#attentionStrip').getByRole('link', { name: 'Password resets: 1 waiting' });
     await link.focus();
     await page.evaluate(() => {
         const w = /** @type {any} */ (window);
-        w.__E2E.docs.push({ id: 'K. Jedlinski', requestedAt: Date.now(), count: 1, provisioned: true });
+        w.__E2E.docs.push({ id: 'K. Jeexample', requestedAt: Date.now(), count: 1, provisioned: true });
         document.dispatchEvent(new Event('visibilitychange'));       // back to the tab: the queue re-reads
     });
     const updated = page.locator('#attentionStrip').getByRole('link', { name: 'Password resets: 2 waiting' });
@@ -3591,7 +3567,7 @@ test('operations offline: a re-read the cache answers says "couldn’t check" on
     const pageErrors = collectFatalErrors(page);
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = { docsByPath: { resetRequests: [
-            { id: 'A. Hared', requestedAt: Date.now() - 60_000, count: 1, provisioned: true },
+            { id: 'A. Haexample', requestedAt: Date.now() - 60_000, count: 1, provisioned: true },
         ] } };
     });
     await seedSession(page, 'G. Miller');
@@ -4057,7 +4033,7 @@ test('operations: a Christmas-week roster leaves 25 and 26 December unticked, an
 // `computeCellStates` normalises an absence on a base rest day to RD before it picks a state, so the
 // comparison saw `RD === RD` and returned MATCH — and MATCH rows are not rendered. The PDF said
 // Absent; the admin was shown nothing at all for that day. (Leave did the same until 30 Nov 2026, when
-// the owner ruled the roster's leave on a rest day is leave: the next two tests.)
+// the owner ruled the roster's leave on a rest day is leave: the two tests above this block.)
 //
 // The unit tests pin the state. Only a browser can answer the half that made it invisible: whether
 // a row is actually DRAWN, since the defect was never in the classification's value — it was in a
@@ -4392,9 +4368,9 @@ test('operations: an absence entered on a rest day and answered "Rest day" is an
 });
 
 test('operations: the entry control never offers a type Sunday forbids', async ({ page }) => {
-    // Sunday is uncontracted, so AL, Absent and a plain Shift may never be written to one — six
+    // Sunday is uncontracted, so AL, Absent and a plain Shift may never be written to one — the
     // numbered enforcement layers say so, and this control consults that list rather than keeping
-    // a seventh copy. RDW is the type that BELONGS on a Sunday and must stay available.
+    // a copy of its own. RDW is the type that BELONGS on a Sunday and must stay available.
     await seedSession(page, 'G. Miller');
     await openRosterReview(page, {
         weekEnding: '2026-08-08', rosterType: 'cea', dates: ROSTER_REVIEW_DATES,
@@ -4611,12 +4587,11 @@ test('operations: App speed times the wait after a release, from the version tha
 // answer where the admin will see it — including into the strip, which lives in a different module
 // and is fed by a callback nothing else exercises end to end.
 //
-// The second test is the one worth having. The endpoint is UNREACHABLE in every other spec in this
-// file (no route is registered, so the call simply fails), which means every one of them is already
-// exercising the failure path — and the "clean page has NO attention strip" test above passes
-// BECAUSE the audit reports nothing when it does not know. That is the intended behaviour and it is
-// also indistinguishable from the audit not being wired at all, so it gets an assertion of its own
-// rather than being left as a happy accident.
+// The second test is the one worth having. The endpoint is UNREACHABLE in most other specs in this
+// file (no route is registered, so the call simply fails), which means they exercise the failure
+// path — where the audit reports nothing because it does not know. That is the intended behaviour
+// and it is also indistinguishable from the audit not being wired at all, so it gets an assertion
+// of its own rather than being left as a happy accident.
 
 const GAPS_URL = 'https://europe-west2-myb-roster.cloudfunctions.net/getAccountSetupGaps';
 
@@ -4628,8 +4603,8 @@ test('operations: account gaps reach the card BY NAME and the strip by group', a
         contentType: 'application/json',
         headers: { 'access-control-allow-origin': '*' },
         body: JSON.stringify({
-            setUp: [{ name: 'B. Toth', why: 'no-account' }, { name: 'S. Silva', why: 'claims' }],
-            leavers: ['B. Khalil'],
+            setUp: [{ name: 'B. Toexample', why: 'no-account' }, { name: 'S. Siexample', why: 'claims' }],
+            leavers: ['B. Khexample'],
         }),
     }));
     await page.goto('/operations.html');
@@ -4647,9 +4622,9 @@ test('operations: account gaps reach the card BY NAME and the strip by group', a
 
     const gaps = page.locator('#authSetupGaps');
     await expect(gaps).toBeVisible();
-    await expect(gaps).toContainText('B. Toth (no account)');
-    await expect(gaps).toContainText('S. Silva (wrong permissions)');
-    await expect(gaps).toContainText('B. Khalil');
+    await expect(gaps).toContainText('B. Toexample (no account)');
+    await expect(gaps).toContainText('S. Siexample (wrong permissions)');
+    await expect(gaps).toContainText('B. Khexample');
     // Each line names the button that fixes it — the grouping is BY REMEDY, so a group that does
     // not state its remedy has thrown away the reason for grouping that way.
     await expect(gaps).toContainText('Press Set up accounts below');
@@ -4718,16 +4693,16 @@ test('operations: the account gaps name who Set up accounts will reset, before i
     await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; });
     await page.route(GAPS_URL, route => route.fulfill({
         status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
-        body: JSON.stringify({ setUp: [{ name: 'B. Toth', why: 'no-account' }, { name: 'S. Silva', why: 'unstamped' },
-            { name: 'B. Khalil', why: 'disabled' }], leavers: [] }),
+        body: JSON.stringify({ setUp: [{ name: 'B. Toexample', why: 'no-account' }, { name: 'S. Siexample', why: 'unstamped' },
+            { name: 'B. Khexample', why: 'disabled' }], leavers: [] }),
     }));
     await page.goto('/operations.html');
     await page.evaluate(() => document.getElementById('authSetupBody')?.classList.add('open'));
     const gaps = page.locator('#authSetupGaps');
-    await expect(gaps).toContainText('S. Silva (no permissions)');
-    await expect(gaps).toContainText('B. Khalil (account disabled)');
+    await expect(gaps).toContainText('S. Siexample (no permissions)');
+    await expect(gaps).toContainText('B. Khexample (account disabled)');
     await expect(gaps.locator('.auth-gap-fix')).toHaveText(['Press Set up accounts below.',
-        'It will reset the passwords of S. Silva and B. Khalil to their surnames and sign them out — tell them afterwards.']);
+        'It will reset the passwords of S. Siexample and B. Khexample to their surnames and sign them out — tell them afterwards.']);
     await expect(page.locator('#authSetupBody .auth-desc')).toContainText('resets two kinds of account to the surname default and signs them out');
 
     const tips = page.locator('#tipsLightboxContent');
@@ -4749,7 +4724,7 @@ test('operations: the account-gap lines and their remedies are readable, and non
     await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; });
     await page.route(GAPS_URL, route => route.fulfill({
         status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
-        body: JSON.stringify({ setUp: [{ name: 'B. Toth', why: 'no-account' }], leavers: ['B. Khalil'] }),
+        body: JSON.stringify({ setUp: [{ name: 'B. Toexample', why: 'no-account' }], leavers: ['B. Khexample'] }),
     }));
     await page.goto('/operations.html');
     await page.evaluate(() => document.getElementById('authSetupBody')?.classList.add('open'));
@@ -4815,10 +4790,10 @@ test('operations: a re-audit that cannot answer takes the account counts off the
     let audits = 0;
     await page.route(GAPS_URL, route => (++audits === 1
         ? route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
-            body: JSON.stringify({ setUp: [{ name: 'B. Toth', why: 'no-account' }], leavers: ['B. Khalil'] }) })
+            body: JSON.stringify({ setUp: [{ name: 'B. Toexample', why: 'no-account' }], leavers: ['B. Khexample'] }) })
         : route.abort('failed')));
     await page.route('**/setupRosterAuth', route => route.fulfill({ status: 200, contentType: 'application/json',
-        headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ created: ['B. Toth'] }) }));
+        headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ created: ['B. Toexample'] }) }));
     await page.goto('/operations.html');
     const strip = page.locator('#attentionStrip');
     await expect(strip.getByRole('link', { name: 'Leavers still active: 1' }), 'premise: the load\'s audit answered').toBeVisible();
@@ -4844,7 +4819,7 @@ test('operations: confirming the leaver disable keeps the first run\'s report', 
     await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; });
     await page.route(GAPS_URL, route => route.fulfill({
         status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
-        body: JSON.stringify({ setUp: [], leavers: ['B. Khalil'] }),
+        body: JSON.stringify({ setUp: [], leavers: ['B. Khexample'] }),
     }));
     let calls = 0;
     /** @type {any[]} what the page sent, call by call: the disable is irreversible, so its request is checked */
@@ -4853,8 +4828,8 @@ test('operations: confirming the leaver disable keeps the first run\'s report', 
         if (route.request().method() === 'POST') sent.push(route.request().postDataJSON());
         calls++;
         const body = calls === 1
-            ? { skipped: ['G. Miller'], reclaimed: ['S. Silva'], orphanDryRun: true, orphansToDisable: ['B. Khalil'], orphanUids: ['uid_bk'] }
-            : { skipped: ['G. Miller', 'S. Silva'], disabled: ['B. Khalil'] };
+            ? { skipped: ['G. Miller'], reclaimed: ['S. Siexample'], orphanDryRun: true, orphansToDisable: ['B. Khexample'], orphanUids: ['uid_bk'] }
+            : { skipped: ['G. Miller', 'S. Siexample'], disabled: ['B. Khexample'] };
         return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
     });
     await page.goto('/operations.html');
@@ -4864,10 +4839,10 @@ test('operations: confirming the leaver disable keeps the first run\'s report', 
     const result = page.locator('#authSetupResult');
     // Not "Taken back": `reclaimed` also names a disabled account re-enabled — a returning leaver —
     // from whom nothing was taken (functions-core, 10 Nov 2026).
-    await expect(result).toContainText('Reset to the default password and signed out (1): S. Silva');
+    await expect(result).toContainText('Reset to the default password and signed out (1): S. Siexample');
     await confirmLeavers(page).click();
-    await expect(result).toContainText('Disabled leavers (1): B. Khalil');
-    await expect(result, 'the names only the admin can act on must survive the confirm').toContainText('S. Silva — tell them their password is their surname');
+    await expect(result).toContainText('Disabled leavers (1): B. Khexample');
+    await expect(result, 'the names only the admin can act on must survive the confirm').toContainText('S. Siexample — tell them their password is their surname');
     await expect(result.locator('text=Already existed'), 'the re-run lists the whole roster again; it is not appended').toHaveCount(1);
     // Gone, not left reading "Disabling…" (which the words above would no longer match).
     await expect(page.locator('#authSetupResult').getByRole('button', { name: /^(Confirm — disable|Disabling…)/ })).toHaveCount(0);
@@ -4888,15 +4863,15 @@ test('operations: Set up accounts names who lost access, and counts a disabled l
     await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; });
     await page.route(GAPS_URL, route => route.fulfill({
         status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
-        body: JSON.stringify({ setUp: [], leavers: ['B. Khalil'] }),
+        body: JSON.stringify({ setUp: [], leavers: ['B. Khexample'] }),
     }));
     let calls = 0;
     await page.route('**/setupRosterAuth', route => {
         calls++;
         const body = calls === 1
-            ? { skipped: ['G. Miller'], demoted: ['S. Silva'], orphanDryRun: true, orphansToDisable: ['B. Khalil'] }
-            : calls === 2 ? { skipped: ['G. Miller', 'S. Silva'], disabled: ['B. Khalil'], disabledLeaverPushRemoved: 2 }
-            : { skipped: ['G. Miller', 'S. Silva'], disabled: [], disabledLeaverPushRemoved: 0 };
+            ? { skipped: ['G. Miller'], demoted: ['S. Siexample'], orphanDryRun: true, orphansToDisable: ['B. Khexample'] }
+            : calls === 2 ? { skipped: ['G. Miller', 'S. Siexample'], disabled: ['B. Khexample'], disabledLeaverPushRemoved: 2 }
+            : { skipped: ['G. Miller', 'S. Siexample'], disabled: [], disabledLeaverPushRemoved: 0 };
         return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
     });
     await page.goto('/operations.html');
@@ -4904,11 +4879,11 @@ test('operations: Set up accounts names who lost access, and counts a disabled l
     await page.locator('#authSetupOrphans').check();
     await page.locator('#authSetupBtn').click();
     const result = page.locator('#authSetupResult');
-    await expect(result).toContainText('Access reduced and signed out of every device (1): S. Silva — they sign back in with the password they already use');
+    await expect(result).toContainText('Access reduced and signed out of every device (1): S. Siexample — they sign back in with the password they already use');
     await expect(result, 'nothing was switched off yet: the dry run releases nothing').not.toContainText('Notifications switched off');
     await confirmLeavers(page).click();
     await expect(result).toContainText('Notifications switched off on 2 devices of leavers disabled earlier');
-    await expect(result, 'the first run\'s names survive the confirm').toContainText('S. Silva — they sign back in');
+    await expect(result, 'the first run\'s names survive the confirm').toContainText('S. Siexample — they sign back in');
 
     // An answer that switched nothing off does not say it did (the run replaces the box, so the line above is gone).
     await page.locator('#authSetupOrphans').check();
@@ -4945,7 +4920,7 @@ test.describe('operations: the roster read, cut off', () => {
     });
 
     // …and leaving while it reads asks first (owner's call, 16 Dec 2026 — O1 of the audit): the read takes 15 to 130
-    // seconds, and a drawer link or a closed tab threw it away unasked (operations-roster-upload.js → rosterUploadBusy).
+    // seconds, and a drawer link or a closed tab threw it away unasked (operations-roster-upload.js → rosterUploadWork).
     test('while it reads, the drawer and closing the tab ask before leaving', async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.route('**/parseRosterPDF*', () => { /* never answered: the read is still running */ });
@@ -5486,9 +5461,8 @@ test('operations annual leave sheet: each person is checked against their own re
 // reader sees: a day is a TILE of its kind (no stripe down its side), one that agrees is paper; a rest day's answers and
 // a person's confirmation are rows, the navy breath once chosen; the summary's kinds lead with a swatch; the names the
 // sheet lacks are chips, their commas still there for a screen reader. operations-reports.css → THE LEAVE SHEET'S ANSWER.
-test('operations annual leave sheet, in Satin: each day a tile of its kind, the answers rows, the names chips', async ({ page }) => {
+test('operations annual leave sheet: each day a tile of its kind, the answers rows, the names chips', async ({ page }) => {
     const fx = await alSheetFixture();
-    await page.addInitScript(() => localStorage.setItem('myb_satin_calendar', '1'));
     await openAlSheet(page, fx.records);
     await expect(page.locator('body'), 'premise: Satin is on').toHaveClass(/\bsatinops\b/);
     await chooseLeaveFile(page, fx.text);
@@ -6599,7 +6573,7 @@ test('operations annual leave sheet: a Save the app could not read back is recor
     const feedback = page.locator('#alSheetFeedback');
     await expect(feedback).toContainText(SAVE_WORDS.unreadAfter);
     await expect(feedback, 'and the fresh check could not read either').toContainText(CARD_WORDS.offline);
-    expect(await writtenTo(page, 'overrides'), 'the rest day answered "free" writes nothing').toHaveLength(1);
+    expect(await writtenTo(page, 'overrides'), 'only the missing day: the rest day answered "free" writes nothing').toHaveLength(1);
     expect(await writtenTo(page, 'alUploads')).toEqual([]);
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsFromCache = false; });
     // Another copy of the sheet checked meanwhile is not where that Save's record belongs: its log would

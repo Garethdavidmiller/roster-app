@@ -5,11 +5,12 @@
 /* ── Annual Leave sheet card ───────────────────────────────────────────────────────
    A leave file in, every difference on screen (operations-al-sheet.js). Built to be SCANNED: a summary
    first, then one fold per person whose closed row already says what needs a look. Each kind of
-   difference has ONE colour, worn by its chip and by the edge of each day it names: not in the app, or
+   difference has ONE colour, worn by its chip and by the tile of each day it names: not in the app, or
    undated over quota, the AL card's warning red; an allowance, a rest day, costs nothing, another year,
    before the start date, or figures nothing explains, the page's needs-a-decision tone; something else
    recorded, the page's mid grey (near-black outweighed every other edge); work, RDW; only in the app or
-   after the sheet ends, leave; a day the carry-over explains, leave's own edge. Every chip ink measured
+   after the sheet ends, leave; a day that matches, or that the carry-over explains, plain paper
+   (operations-reports.css). Every chip ink measured
    on its wash at 4.6:1 or more (the red the tightest, 4.67:1; the grey 6.0:1), and every one carries
    words — the kinds added later reuse these pairs, so no new contrast is introduced. */
 .al-sheet-paste-label { display: block; font-size: var(--type-small); color: var(--text-mid); margin-bottom: 6px; }
@@ -108,7 +109,6 @@
 .al-sheet-chip--worked, .al-sheet-day--worked, .al-sheet-total--worked { --al-sheet-ink: var(--rdw-text); --al-sheet-wash: var(--rdw-light); }
 .al-sheet-chip--app-only, .al-sheet-day--app-only, .al-sheet-total--app-only, .al-sheet-chip--beyond, .al-sheet-day--beyond,
 .al-sheet-total--beyond { --al-sheet-ink: var(--al-deep); --al-sheet-wash: var(--al-light); }
-.al-sheet-day--match, .al-sheet-day--carried { --al-sheet-ink: var(--al); }
 
 .al-sheet-person-body { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px 32px; }
 .al-sheet-explain, .al-sheet-names { font-size: var(--type-label); color: var(--text-dark); }

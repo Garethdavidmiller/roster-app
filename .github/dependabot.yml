@@ -10,10 +10,10 @@
 #   · NOT @playwright/test — each release brings new browsers, and the visual baselines are redrawn from
 #     the upgrade's own CI render, by hand (KNOWN_LIMITATIONS.md → the Playwright upgrade);
 #   · NOT pdfjs-dist — the root copy must match functions/package.json's exact pin, which this file leaves alone;
-#   · NOT firebase — the rules tests' client SDK, pinned exactly to the version the app loads from gstatic in
-#     firebase-client.js (v25.34), which no package manager sees; a bot would move one copy and leave the
-#     other, and the rules would be tested on an SDK the app does not run (6 Nov review). dependency-pin-parity
-#     holds the two together, so a release moves both, by hand, with FIREBASE_SDK_VERSION in service-worker.js;
+#   · NOT firebase — the rules tests' client SDK, and since 18 Dec 2026 THE pin the app's SDK is written from:
+#     `npm run generate:copies` writes firebase-client.js's gstatic URLs, FIREBASE_SDK_VERSION and the pages'
+#     preloads from it. A bot would move the pin and leave the app's copies unwritten — and a served change
+#     needs an app version bump, which a bot cannot make — so a release moves it by hand, then generates;
 # axe WAS on this list until v25.27: 4.14 added WCAG 2.5.3's Label in Name rule to the gate, which failed 27 of
 # its states until the names were fixed (docs/A11Y_BASELINE.md → label-content-name-mismatch). A future axe that
 # finds something new will fail its own pull request here, which is exactly where it should.

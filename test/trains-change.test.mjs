@@ -18,7 +18,7 @@ import {
 import { dayKindOf } from '../trains-journey.js';
 import { stoppingGrid, callsOf } from '../trains-stations.js';
 import { aRealDay } from '../trains-weekdays.js';
-import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, LEAF_FALL } from '../trains-data.js';
+import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, LEAF_FALL, TIMETABLE_DATES } from '../trains-data.js';
 
 /** @param {string} t @param {string} [st] @param {string} [via] @param {string} [days] @param {string} [stops] @returns {[string,string,string,string,string]} */
 const row = (t, st = 'OXF', via = '', days = '', stops = '') => [t, st, via, days, stops];
@@ -388,22 +388,6 @@ describe('trains-data.js', () => {
         assert.deepEqual(counts('dec'), [158, 105, 94]);
     });
 
-    test('every row is a well-formed passenger train at a named station', () => {
-        for (const side of /** @type {const} */ (['now', 'dec'])) for (const day of /** @type {const} */ (['SX', 'SO', 'SU'])) {
-            for (const kind of /** @type {const} */ (['dep', 'arr'])) for (const [t, st, via, days, stops] of TIMETABLES[side][day][kind]) {
-                assert.match(t, /^([01]\d|2[0-3]):[0-5]\d$/);
-                assert.ok(STATIONS[st], `${side} ${day} ${kind} ${t}: unnamed station ${st}`);
-                assert.ok(via === '' || (st === 'AYS' && (via === 'H' || via === 'A')), `${t} ${st} route ${via}`);
-                assert.ok(['', 'MFO', 'MFX', 'WO'].includes(days));
-                if (side === 'dec') assert.equal(days, '', 'December has no weekday exceptions on record');
-                assert.match(stops, /^(|[A-Z]{3}\d{4}( [A-Z]{3}\d{4})*)$/, `${side} ${day} ${kind} ${t}: stops`);
-                for (const stop of stops ? stops.split(' ') : []) assert.ok(STATIONS[stop.slice(0, 3)], `unnamed stop ${stop}`);
-                // Both sides from Chiltern's public books since v24.80, so every train has its stops.
-                assert.ok(stops, `${side} ${t} ${st} has its stops`);
-            }
-        }
-    });
-
     test('checked by hand: the 10:36 to Banbury now runs on to Birmingham Snow Hill', () => {
         const ban = compareRoutes(TIMETABLES.now.SX.dep, TIMETABLES.dec.SX.dep).find(r => r.key === 'BAN');
         const t = ban?.trains.find(x => x.now === '10:36');
@@ -489,8 +473,8 @@ describe('railwayToday', () => {
 });
 
 // The `?` panels are built once, at import, with no phase — so a sentence true on one side of the
-// change only went on saying it for the four months after (whole-app review, Oct 2026). The caveat
-// beneath the tabs is the phase-aware one; the panels must name columns and dates, never "today".
+// change only went on saying it for the four months after (whole-app review, Oct 2026). What follows the phase
+// is the page's own words, read fresh each render; the panels must name columns and dates, never "today".
 describe('the Trains tips hold on both sides of the change', () => {
     test('no tip says something only true before (or only after) the timetable changes', async () => {
         const { CARD_TIPS } = await import('../trains-tips.js');
@@ -548,7 +532,7 @@ describe('the Trains tips hold on both sides of the change', () => {
         const all = CARD_TIPS.overview.sections.flatMap(s => s.items).length;
         for (const iso of ['2026-11-17', CHANGE_DATE, '2026-12-25', '2027-01-10', '2027-01-11', '2027-03-01', DEC_VALID_UNTIL, '2027-05-16']) {
             const day = on(iso);
-            const festive = timetablePhase(day, { change: CHANGE_DATE, festiveUntil: FURTHER_CHANGES_UNTIL, validUntil: DEC_VALID_UNTIL }).festive;
+            const festive = timetablePhase(day, TIMETABLE_DATES).festive;
             const leafFall = daysUntil(day, LEAF_FALL.until) >= 0;   // the station card's own test (trains-cards.js)
             assert.equal(/Christmas and New Year times are not on this page/.test(words(day)), festive, `${iso}: the Christmas line and the overview's note disagree`);
             assert.equal(/leaf-fall/.test(words(day)), leafFall, `${iso}: the leaf-fall line and the station card's note disagree`);

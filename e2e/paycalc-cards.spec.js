@@ -11,14 +11,7 @@
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession } from './helpers.js';
 import { AWARD_RATES, HPP_FRACTION, RATE_125 } from '../paycalc-calc.js';
-
-const QUIET = () => {
-    localStorage.setItem('myb_pc_ns_migrated', '1');
-    localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
-};
-
-/** Parse a rendered "£3,122.27" into a number. */
-const poundsOf = (/** @type {string|null} */ s) => parseFloat(String(s ?? '').replace(/[^0-9.]/g, ''));
+import { PT_QUIET, poundsOf } from './paycalc-helpers.js';
 
 /** Show the payslip whose option reads `paid` (e.g. "15 January 2027"), the way a member picks one. */
 async function showPayslip(/** @type {import('@playwright/test').Page} */ page, /** @type {string} */ paid) {
@@ -45,7 +38,7 @@ test('paycalc: confirming last year\'s premium reprices the January take-home it
     const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(new Date('2027-01-16T10:00:00Z'));   // the day after the January payday
     await seedSession(page);
-    await page.addInitScript(QUIET);
+    await page.addInitScript(PT_QUIET);
     await page.addInitScript(() => {
         localStorage.setItem('myb_pc_gmiller_hpp_est_2025_26', '1700.00');
         localStorage.setItem('myb_pc_gmiller_hpp_inc_2025_26', '1');   // ticked into the take-home
@@ -84,7 +77,7 @@ test('paycalc: the year fill button keeps keyboard focus through a recalculation
     const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(new Date('2026-11-07T09:00:00Z'));   // inside 2026/27, paid payslips waiting
     await seedSession(page);
-    await page.addInitScript(QUIET);
+    await page.addInitScript(PT_QUIET);
     await page.goto('/paycalc.html');
     const btn = page.locator('#fillYearBtn');
     await expect(btn).toBeVisible();
@@ -114,7 +107,7 @@ test('paycalc: ticking the back-pay lump into the take-home leaves the holiday p
     const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(new Date('2026-08-20T09:00:00Z'));   // the 28 Aug 2026 award payslip is on screen
     await seedSession(page);
-    await page.addInitScript(QUIET);
+    await page.addInitScript(PT_QUIET);
     await page.addInitScript(() => {
         // Ten overtime hours on each payslip of the award window (10 Apr to 31 Jul 2026), so the
         // lump has a premium share to leak.
@@ -146,7 +139,7 @@ test('paycalc: with no estimate, confirming last year\'s premium offers it on th
     const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(new Date('2027-01-16T10:00:00Z'));
     await seedSession(page);
-    await page.addInitScript(QUIET);
+    await page.addInitScript(PT_QUIET);
     await page.goto('/paycalc.html');
     await showPayslip(page, '15 January 2027');
     await expect(page.locator('#hppActiveBanner')).toBeHidden();
@@ -173,7 +166,7 @@ test('paycalc: Move Your Pay Data lists the payslips entered since the page open
     const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(new Date('2026-11-07T09:00:00Z'));
     await seedSession(page);
-    await page.addInitScript(QUIET);
+    await page.addInitScript(PT_QUIET);
     await page.goto('/paycalc.html');
     await expect(page.locator('#periodSelect option').first()).toBeAttached();
     const list = page.locator('#ptInventory');
@@ -203,7 +196,7 @@ test.describe('a backup saved after midnight in summer', () => {
         const errors = collectFatalErrors(page);
         await page.clock.setFixedTime(new Date('2026-07-14T23:30:00Z'));   // 00:30 on 15 Jul in the UK
         await seedSession(page);
-        await page.addInitScript(QUIET);
+        await page.addInitScript(PT_QUIET);
         await page.addInitScript(() => {
             localStorage.setItem('myb_pc_gmiller_p51', JSON.stringify({
                 satH: 7, satM: 0, bhH: 0, bhM: 0, bhOtH: 0, bhOtM: 0, otH: 0, otM: 0,

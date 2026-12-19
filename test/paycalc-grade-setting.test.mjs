@@ -40,6 +40,8 @@ mock.module('../session.js', {
 });
 const _realRosterData = await import('../roster-data.js?real');
 const { teamMembers } = await import('../roster-member-data.js');
+// The rows these tests sign in as, chosen by shape (payroll-anonymity.test.mjs).
+const { PROMOTED, STEADY_CES, INTO_MANAGEMENT } = await import('./lib/roster-rows.mjs');
 mock.module('../roster-data.js', {
     namedExports: {
         ..._realRosterData,   // the shipped module; only what is listed below is replaced
@@ -139,8 +141,6 @@ function load(/** @type {string} */ name, /** @type {Record<string, string>} */ 
     openPage();
     G.loadGradeSetting();
 }
-const PROMOTED = 'K. Jedlinski';
-const STEADY_CES = 'F. Mohamed';
 const NOV_13 = new Date(2026, 10, 13, 10);
 
 afterEach(() => { P.setEarliestVisiblePeriod(null); _session = null; _fail.clear(); _delRefuse.clear(); });
@@ -253,7 +253,7 @@ describe('the one-time note: a change of grade on the roster needs nothing doing
     });
 
     test('nothing is said to a member the page does not price — the manager row, refused before anything', (t) => {
-        load('W. Cummings', { grade: 'roster' }, t, NOV_13);
+        load(INTO_MANAGEMENT, { grade: 'roster' }, t, NOV_13);
         assert.equal(page.gradeNote.hidden, true);
     });
 });
@@ -314,8 +314,8 @@ describe('saving the setting from the Grade box', () => {
     // THE PAYSLIP ON SCREEN, NOT TODAY'S (17 Nov 2026). Settings load before the payslip selector
     // exists, so the hidden "from which payslip?" is built with the payslip being earned today. A
     // member viewing an older payslip who then chose CES had it dated from today's: the payslip in front
-    // of them stayed at CEA rates, under a date naming another. Reproduced in a browser on 20 Dec 2026
-    // with the 23 Oct payslip on screen: the box named 15 Jan 2027. The row is picked by SHAPE.
+    // of them stayed at CEA rates, under a date naming another. Reproduced in a browser with its clock set to
+    // 20 Dec 2026 and the 23 Oct payslip on screen: the box named 15 Jan 2027. The row is picked by SHAPE.
     test('a grade chosen for the first time starts at the payslip ON SCREEN — never today\'s', (t) => {
         const CEA_ALL_YEAR = /** @type {string} */ (teamMembers.find(m => m.role === 'CEA' && !m.hidden
             && !m.managerOnly && !m.startDate && !m.roleHistory && !m.rosterChanges)?.name);
@@ -382,6 +382,23 @@ describe('saving the setting from the Grade box', () => {
         assert.equal(G.loadGradeSetting(), true);  // Try again: a load
         assert.equal(S.settingsRead(), true);
         assert.equal(G.gradeSettingRead(), true);
+    });
+
+    // paycalc-3 suspicion, confirmed: `saveSettings` asked only whether the settings' OWN reads worked, so in the
+    // gap before calculate() locks the page, a Settings edit reached the writes with the grade unread.
+    test('…and a Settings save in that gap writes nothing, as after any settings read that failed', (t) => {
+        load(STEADY_CES, { grade: 'cea', gradeFrom: '50', code: '1257L' }, t, NOV_13);
+        page.gradePrompt.dataset.answered = '1';
+        G.saveGradeSetting(58);
+        const p = P.periodByNum(58);
+        _fail.add(SK.grade);
+        S.periodRate(taxYearForPeriod(p), p);
+        _fail.clear();
+        assert.equal(S.settingsRead(), false, 'premise: the grade was not read');
+        page.periodSelect.value = '58';
+        page.taxCode = Object.assign(fakeEl('taxCode'), { value: '0T' });
+        assert.equal(S.saveSettings(), false, 'the save reported nothing held');
+        assert.equal(_ls.get(SK.code), '1257L', 'a setting was written while the grade was unread');
     });
 
     test('a save may hide the grade prompt, never raise it', (t) => {

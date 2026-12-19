@@ -15,7 +15,7 @@
  */
 
 import { formatDayMonth, formatDayMonthYear, formatClock } from './date-format.js';
-import { normalisePatterns, ROTATING_LINES } from './link-designer-design.js';
+import { normalisePatterns, ROTATING_LINES, isRest } from './link-designer-design.js';
 import { normaliseWindow } from './link-designer-window.js';
 
 /**
@@ -89,7 +89,7 @@ export function isPre26Design(entry, lines = ROTATING_LINES) {
     if (ms === null || ms >= LINK_26_FROM) return false;
     const drawn = (/** @type {number} */ pos) => {
         const row = entry?.patterns?.[String(pos)];
-        return !!row && Object.values(row).some(v => v && v !== 'RD');
+        return !!row && Object.values(row).some(v => !isRest(v));
     };
     for (let pos = PREVIOUS_LINK_LENGTH + 1; pos <= lines; pos++) if (drawn(pos)) return false;
     // …and something WAS drawn on the old lines. A blank design (New blank design, or one nobody has

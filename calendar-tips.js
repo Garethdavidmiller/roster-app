@@ -13,10 +13,16 @@
  *
  * ── WHAT IS TIED TO WHAT ────────────────────────────────────────────────────────────────────────
  *
- * "within 20 minutes" is twice STALE_MONTH_MS (calendar-initial-fetch.js), the worst case of the
- * stale-month re-read; calendar-initial-fetch.test.mjs reads both and fails if they part. The swipe line
+ * "within N minutes" is twice STALE_MONTH_MS (calendar-data-state.js), the worst case of the stale-month
+ * re-read (a month read just after one check is released at the second), written from the constant so the
+ * two cannot part. The swipe line
  * says "swipe or scroll" because it shows on every pointer: a trackpad swipes, a mouse scrolls.
  */
+
+import { STALE_MONTH_MS } from './calendar-data-state.js';
+
+/** The re-read's worst case, in minutes. */
+const RE_READ_WITHIN_MIN = (2 * STALE_MONTH_MS) / 60_000;
 
 export const CARD_TIPS = {
     'team-week': {
@@ -64,7 +70,7 @@ export const CARD_TIPS = {
             {
                 heading: 'When changes show',
                 items: [
-                    { icon: '🔄', html: 'Shifts shown are each person’s base roster plus any recorded changes. A change saved on the Admin page shows here when the Calendar next opens, or within 20 minutes while it stays open.' },
+                    { icon: '🔄', html: `Shifts shown are each person’s base roster plus any recorded changes. A change saved on the Admin page shows here when the Calendar next opens, or within ${RE_READ_WITHIN_MIN} minutes while it stays open.` },
                 ],
             },
         ],

@@ -1,8 +1,8 @@
 /*
  * links-selector.css — the Links Selector's own rules (links-selector.html), on top of shared.css and index.css.
  *
- * The month is the Calendar's: index.css (with index-satin.css) draws its grid, cells, key and day panel, so a proposal's
- * day looks exactly like a day on the Calendar. This file holds the rest, in three parts: the layout the Calendar has no
+ * The month is the Calendar's: index.css (with index-loading.css, its closing Satin rules) draws its grid, cells, key and
+ * day panel, so a day of the new link looks exactly like a day on the Calendar. This file holds the rest, in three parts: the layout the Calendar has no
  * rule for (the views, the counts, what prints on which sheet); the page's own Satin dress, screen then paper; and the
  * marks a forced-colours theme would otherwise lose. Since the move to Satin only (v29.19) there is one design: a rule
  * here that a later Satin rule entirely restates is dead, and goes.
@@ -62,10 +62,11 @@
     text-wrap: balance;
 }
 
-/* ── ⚖️ COMPARE: every proposal side by side (links-selector-render.js → buildSelectorTable) ──────────────────────
-   Team Week View's table and cells (index.css → .team-table, .tv-cell, .tv-*), turned to a row per DATE and a column per
-   proposal, so three columns fit a 320px phone with no sideways scroll: Team View's `min-width` and one-line cells are
-   undone here, and a time drops under its emoji rather than break at its dash. */
+/* ── 👤 WITH MINE: your roster beside the new link (links-selector-render.js → buildSelectorTable) ─────────────────
+   Team Week View's table and cells (index.css → .team-table, .tv-cell, .tv-*), turned to a row per DATE and a column
+   each, so the table fits a 320px phone with no sideways scroll: Team View's `min-width` and one-line cells are undone
+   here, and a time drops under its emoji rather than break at its dash. (The `cmp-` names are from Compare all, which
+   drew every proposal side by side until the vote.) */
 .cmp-table { min-width: 0; table-layout: fixed; }
 .cmp-table thead th { white-space: normal; text-wrap: balance; line-height: 1.25; vertical-align: middle; }
 .cmp-table th.tv-name-col { width: 64px; min-width: 0; max-width: none; }
@@ -79,7 +80,7 @@
 .cmp-table .cmp-wd { display: inline-block; min-width: 2.3em; color: var(--text-mid); font-weight: 600; }
 .cmp-table .cmp-dn { display: inline-block; min-width: 1.3em; text-align: right; }
 .cmp-foot { margin: 10px 2px 0; color: var(--text-mid); font-size: var(--type-small); line-height: 1.45; }
-/* Each week, headed by its number — the same in every column, since every proposal starts on the week chosen. */
+/* Each week, headed by the new link's week number. */
 .cmp-table .cmp-week th {
     position: static;
     padding: 6px 10px;
@@ -95,15 +96,14 @@
 @media (max-width: 599px) {
     .cmp-table tbody tr:not(.cmp-week) > * { height: 40px; }
 }
-/* On a wide screen the three columns would be 380px apart: the table keeps a reading width, centred in the card. */
+/* On a wide screen the two columns would be far apart: the table keeps a reading width, centred in the card. */
 @media (min-width: 768px) {
-    .cmp-wrap { max-width: 760px; margin: 0 auto; }
-    .cmp-wrap:has(.cmp-cols-2) { max-width: 560px; }
+    .cmp-wrap { max-width: 560px; margin: 0 auto; }
 }
-/* Compare draws no pay markers (they do not differ between proposals), so its key does not name them. */
+/* The table draws no pay markers (they do not differ between rosters), so its key does not name them. */
 body.selector-compare-active .selector-pay-key { display: none; }
 
-/* ── 📆 YEAR: the proposal's whole year, a small month at a time (links-selector-render.js → buildSelectorYear) ─────
+/* ── 📆 YEAR: the new link's whole year, a small month at a time (links-selector-render.js → buildSelectorYear) ─────
    Every day a small square in Team Week View's fill for its kind (index.css → .tv-*), its date on it, so the year reads
    as RHYTHM: two months a row on a phone, three on a tablet, four on a wide screen. */
 .yr-title { margin: 0; font-size: var(--type-xl); font-weight: 700; color: var(--primary-blue); }
@@ -162,8 +162,8 @@ body.selector-year-active .selector-marker-key { display: none; }
     /* The note is how to use the screen; the printed masthead (satin-common.js) already says on paper what it is. */
     .selector-note, #selectorNoteBox { display: none; }   /* the box by its id too: its screen rule (below) is an id */
 
-    /* A COMPARISON FLOWS FROM SHEET TO SHEET (an outside review, 11 Dec 2026: Compare all and With my roster printed
-       a blank first sheet in Satin, and in today's design a first sheet holding only the heading). The Calendar's print
+    /* A TABLE FLOWS FROM SHEET TO SHEET (an outside review, 11 Dec 2026: Compare all, since retired, and With my roster
+       printed a blank first sheet in Satin, and in today's design a first sheet holding only the heading). The Calendar's print
        rules, which this page shares, keep the month whole on one sheet (index-print.css: #calendarDisplay and
        .calendar-container, break-inside: avoid) — right for a month grid, which fits. A comparison does not, so the
        browser moved it whole to a second sheet and let it overflow from there. Here it may break between rows: never
@@ -183,8 +183,8 @@ body.selector-year-active .selector-marker-key { display: none; }
 /* ══ THE PAGE'S SATIN DRESS — its own since the move to Satin only (docs/SATIN_ONLY_PLAN.md 2.2, 13 Dec 2026) ══════════
  * Once a separate sheet joined from design/satin/, now these rules, in the same order and so the same cascade. The
  * `body.satinsel` prefix is kept (as Settings kept `body.satinsettings`): the page's markup carries the class, and the
- * Calendar's month rules it shares (index-satin.css) are scoped the same way until the Calendar moves (step 11). Screen
- * first; then paper, which changes how a sheet looks, never what prints (the print rules above decide that).
+ * Calendar's month rules it shares (index-loading.css, its closing Satin rules) are scoped the same way. Screen first;
+ * then paper, which changes how a sheet looks, never what prints (the print rules above decide that).
  */
 @media screen {
     body.satinsel .sp-sheet { background: var(--surface); border-radius: var(--radius-panel); box-shadow: var(--shadow-3); margin: 0 0 8px; display: flex; flex-direction: column; }
@@ -231,7 +231,7 @@ body.selector-year-active .selector-marker-key { display: none; }
     body.satinsel .calendar-day.selector-was[data-kind="other"] { border-color: color-mix(in oklab, var(--other) 62%, white); }
     body.satinsel .calendar-day.selector-was .selector-was-time { display: block; margin-top: 18px; color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
     body.satinsel .sel-totals { margin: 14px -12px 0; padding: 12px 16px 0; border-top: 1px solid var(--border-light); text-align: left; }
-    /* …its hairline bleeding to the sheet's edges through the month's own padding, which narrows under 360px (index-satin.css). */
+    /* …its hairline bleeding to the sheet's edges through the month's own padding, which narrows under 360px (index-loading.css). */
     @media (max-width: 359px) { body.satinsel .sel-totals { margin-inline: -8px; } }
     body.satinsel .sel-totals-head { margin: 0 0 8px; color: var(--text-mid); font-size: var(--type-small); text-wrap: pretty; }
     body.satinsel .sel-totals-head strong { display: inline; color: var(--text-dark); font-size: var(--type-label); font-weight: 700; letter-spacing: -0.01em; }
@@ -314,8 +314,8 @@ body.selector-year-active .selector-marker-key { display: none; }
     body.satinsel .selector-link-note[hidden] { display: none; }
 }
 
-/* The Links Selector on paper: its totals, the reader's own days before the start, the Year view and the two tables, on
- * top of index-satin.css, whose month and Team week paper (design/satin/index/print.css) the Selector already wears.
+/* The Links Selector on paper: its totals, the reader's own days before the start, the Year view and the With mine table,
+ * on top of the Calendar's own month and Team week paper (index-loading.css), which the Selector already wears.
  *
  * SATIN ON PAPER, THE REST OF IT (owner, 11 Dec 2026: "design the rest of the printouts in highly designed, highly polished
  * cohesive satin design"). The month printed in Satin from the first approval; what still printed in today's dress was the
@@ -379,10 +379,10 @@ body.selector-year-active .selector-marker-key { display: none; }
     body.satinsel .yr-day.tv-al    { --k: var(--al);       --ink: var(--al-text); }   /* Christmas leave, teal as its key */
     body.satinsel .yr-day.tv-rest  { background: white !important; border-color: var(--border-mid) !important; color: var(--pr-quiet) !important; font-weight: 600 !important; }
     body.satinsel .yr-day.yr-blank { background: white !important; border: 1px dashed var(--pr-hair) !important; color: oklch(70% 0 0) !important; font-weight: 600 !important; }
-    /* Today, as the printed key promises: the month's printed today (index-satin.css → .calendar-day.today), in small. */
+    /* Today, as the printed key promises: the month's printed today (index-loading.css → .calendar-day.today), in small. */
     body.satinsel .yr-day.yr-today { border: 1.5pt solid var(--pr-gold) !important; }
 
-    /* ══ COMPARE AND WITH MINE — Team week's table, with its weeks as ruled sections ══════════════════════ */
+    /* ══ WITH MINE — Team week's table, with its weeks as ruled sections ═════════════════════════════════════ */
     body.satinsel .cmp-wrap { border: 0 !important; box-shadow: none !important; background: white !important; }
     body.satinsel .cmp-table tr.cmp-week > th {
         background: white !important; box-shadow: none !important;
@@ -411,7 +411,7 @@ body.selector-year-active .selector-marker-key { display: none; }
 /* ══ IN A FORCED-COLOURS THEME (Windows High Contrast) ══════════════════════════════════════════════════════════════
  * The theme paints every fill as Canvas and drops every shadow, so the marks drawn as one or the other are restated here
  * in system colours (a `var()` here would defeat it: css-tokens.md → checkboxes). Kept to what a reader would otherwise
- * lose: which column is the proposal you chose and which is your own roster, and where today is. A Year day's kind stays
+ * lose: which column is the new link and which is your own roster, and where today is. A Year day's kind stays
  * in its label, read out, and in the month it opens; the reader's own day before the link starts is written in words. */
 @media (forced-colors: active) {
     body.satinsel .cmp-table thead th.cmp-chosen { outline: 2px solid CanvasText; outline-offset: -2px; }

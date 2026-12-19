@@ -4,14 +4,15 @@
  * Split out of pages.spec.js on 3 Nov 2026, test for test and unchanged: the tests that span
  * pages, and the shared drawer, dialogs and sheets, stay there.
  */
-import { test, expect, withLinksDesigners, appTab, pauseLinkDesigner } from './fixtures.js';
+import { test, expect, withLinksDesigners, appTab, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, clearNoticeFlags, seedSession, openGuideLink, seedContractTargets, clickInView, clickDialogConfirm, designOptions, activeDesignName, openDesignSheet, openDesignPicker, sheetAction, switchToDesign, proposalOptions, isTouchProject, waitForReadsToLand } from './helpers.js';
-// The rotation length. Fixtures below build their patterns INSIDE the page (`addInitScript`), where
-// a module import is not available, so those loops carry the length as a literal — and `links: the
-// rotation length the in-page fixtures assume` ties it back to this constant. Without that tie a shrunk
-// rotation would leave every fixture over-length: the grid ignores the surplus rows, so the specs
-// would still pass while quietly testing the legacy-design path rather than the normal one.
+// The rotation length, and the previous link's. Fixtures below build their patterns INSIDE the page
+// (`addInitScript`), where a module import is not available, so each is HANDED the length as the init
+// script's argument — never a literal (18 Dec 2026: it was a literal 26 in eleven places, tied to the
+// constant by a test of its own). A literal would leave every fixture over-length the day the rotation
+// shrank: the grid ignores surplus rows, so the specs would pass while testing the legacy-design path.
 import { ROTATING_LINES, CONTRACTED_HOURS_PER_WEEK } from '../link-designer-design.js';
+import { PREVIOUS_LINK_LENGTH } from '../link-designer-design-doc.js';
 import { PROPOSALS, proposalDisplayName } from '../link-designer-proposals.js';
 import { describeSetList } from '../link-designer-target-sets.js';
 
@@ -98,10 +99,10 @@ test('links: a guide link (same-tab) routes through the unsaved-changes guard', 
     await page.goto('/link-designer.html');
 
     // Make the page dirty: apply the auto-generated pattern (targets seed from static roster data,
-    // so this is deterministic in the hermetic env). Apply goes through the confirmDialog.
+    // so this is deterministic in the hermetic env). Build goes through the confirmDialog.
     await expect(page.locator('#generatorToggleHeader')).toBeVisible();
     await page.locator('#genApplyBtn').click();
-    await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');   // "Apply"
+    await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');   // "Build"
     await expect(page.locator('.dialog-overlay')).toHaveCount(0);
     await expect(page.locator('#linksSaveRow')).toBeVisible();              // design now loaded (unsaved)
 
@@ -132,7 +133,7 @@ test('links: a guide link answered "Leave" opens the guide knowing where it came
     await page.goto('/link-designer.html');
     await expect(page.locator('#generatorToggleHeader')).toBeVisible();
     await page.locator('#genApplyBtn').click();
-    await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');   // "Apply" — now there is unsaved work
+    await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');   // "Build" — now there is unsaved work
     await expect(page.locator('.dialog-overlay')).toHaveCount(0);
     await expect(page.locator('#linksSaveRow')).toBeVisible();
     const guide = await openGuideLink(page, 'Staff & Admin Guide');
@@ -152,7 +153,7 @@ test('links: the bin\'s Restore and Remove for good stay inside their row at 320
         localStorage.setItem('myb_links_welcome_seen', '1');
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         w.__E2E.docs = [
-            { id: 'd1', name: 'Design A', patterns: {}, updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' },
+            { id: 'd1', name: 'Design A', patterns: {}, updatedAt: 1_750_000_000_000, updatedBy: 'S. Siexample' },
             { id: 'd2', name: 'An old try', patterns: {}, updatedAt: 1_740_000_000_000, updatedBy: 'G. Miller', deletedAt: { seconds: 1_760_000_000 }, deletedBy: 'G. Miller' },
         ];
     });
@@ -166,22 +167,6 @@ test('links: the bin\'s Restore and Remove for good stay inside their row at 320
         return Math.max(...[...r.querySelectorAll('button')].map(b => b.getBoundingClientRect().right - edge));
     });
     expect(over, 'a button runs past its row').toBeLessThanOrEqual(0);
-});
-
-// The paused card's way out shares its words' left edge (29 Nov 2026 polish): the refusal cards' padded link stood 8px in.
-test('links: the paused card\'s Back to calendar lines up with the words above it', async ({ page }) => {
-    await pauseLinkDesigner(page);
-    await seedSession(page, 'G. Miller');
-    await page.goto('/link-designer.html');
-    const card = page.locator('#linksPausedCard');
-    await expect(card).toBeVisible();
-    const edges = await card.evaluate((c) => {
-        const p = /** @type {HTMLElement} */ (c.querySelector('.card-body p'));
-        const a = /** @type {HTMLElement} */ (c.querySelector('.role-card-back'));
-        const range = document.createRange(); range.selectNodeContents(a);
-        return { words: p.getBoundingClientRect().left, link: range.getBoundingClientRect().left };
-    });
-    expect(Math.abs(edges.link - edges.words), 'the link\'s words start where the paragraph does').toBeLessThanOrEqual(1);
 });
 
 // Regression guard: the auto-generate card holds a wide targets table (one row per shift
@@ -223,7 +208,7 @@ test('links: the analysis panels render for a generated design', async ({ page }
     await page.goto('/link-designer.html');
     await expect(page.locator('#generatorToggleHeader')).toBeVisible();
     await page.locator('#genApplyBtn').click();
-    await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');   // "Apply"
+    await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');   // "Build"
     await expect(page.locator('.dialog-overlay')).toHaveCount(0);
     await expect(page.locator('#coverageHeatmap .cov-heat')).toBeVisible();   // heat map table
     await expect(page.locator('#checksContent .check-rows')).toBeVisible();   // checks panel
@@ -245,8 +230,8 @@ async function openLinksWithDesigns(page) {
         const w = /** @type {any} */ (window);
         w.__E2E = w.__E2E || {};
         w.__E2E.docs = [
-            { id: 'd1', name: 'Design A', patterns: {}, updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' },
-            { id: 'd2', name: 'Design B', patterns: {}, updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' },
+            { id: 'd1', name: 'Design A', patterns: {}, updatedAt: 1_750_000_000_000, updatedBy: 'S. Siexample' },
+            { id: 'd2', name: 'Design B', patterns: {}, updatedAt: 1_750_000_000_000, updatedBy: 'S. Siexample' },
         ];
     });
     await page.goto('/link-designer.html');
@@ -265,20 +250,19 @@ async function openLinksWithDesigns(page) {
 async function openLinksWithDesign(page) {
     await page.setViewportSize({ width: 1280, height: 900 });
     await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => {
+    await page.addInitScript((lines) => {
         localStorage.setItem('myb_links_welcome_seen', '1');
         const patterns = /** @type {any} */ ({});
-        // ROTATING_LINES (26). Written out rather than imported: this runs inside the PAGE, where a
-        // module import is not available. It is checked against the constant below.
-        for (let i = 1; i <= 26; i++) {
+        // `lines` is ROTATING_LINES, handed in: this runs inside the PAGE, where a module import is not available.
+        for (let i = 1; i <= lines; i++) {
             patterns[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: '06:20-14:20',
                 wed: '06:20-14:20', thu: '14:00-22:00', fri: 'RD', sat: 'RD' };
         }
         const w = /** @type {any} */ (window);
         w.__E2E = w.__E2E || {};
         w.__E2E.docs = [{ id: 'd1', name: 'Design A', patterns,
-            updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' }];
-    });
+            updatedAt: 1_750_000_000_000, updatedBy: 'S. Siexample' }];
+    }, ROTATING_LINES);
     await page.goto('/link-designer.html');
     await expect(designOptions(page)).toHaveCount(1);
 }
@@ -390,7 +374,7 @@ test('links: a saved-set list that failed to load never says the account is empt
         // Fail ONLY the set collection — the designs must still load, or the workspace renders its
         // empty state and the picker under test is never built.
         w.__E2E.failGetDocsByPath = { linkTargetSets: true };
-        w.__E2E.docs = [{ id: 'd1', name: 'Design A', patterns: {}, updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' }];
+        w.__E2E.docs = [{ id: 'd1', name: 'Design A', patterns: {}, updatedAt: 1_750_000_000_000, updatedBy: 'S. Siexample' }];
     });
     await page.goto('/link-designer.html');
     await page.locator('#generatorToggleHeader').click();
@@ -514,18 +498,18 @@ test('links: every paint chip is a shift the design actually contains', async ({
 test('links: a night duty in a design is never offered as a paint chip', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => {
+    await page.addInitScript((lines) => {
         localStorage.setItem('myb_links_welcome_seen', '1');
         const patterns = /** @type {any} */ ({});
-        for (let i = 1; i <= 26; i++) {
+        for (let i = 1; i <= lines; i++) {
             patterns[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: '06:20-14:20',
                 wed: '06:20-14:20', thu: '14:00-22:00', fri: 'RD', sat: 'RD' };
         }
         patterns['3'].fri = '22:00-06:00';
         const w = /** @type {any} */ (window);
         w.__E2E = w.__E2E || {};
-        w.__E2E.docs = [{ id: 'd1', name: 'Design A', patterns, updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' }];
-    });
+        w.__E2E.docs = [{ id: 'd1', name: 'Design A', patterns, updatedAt: 1_750_000_000_000, updatedBy: 'S. Siexample' }];
+    }, ROTATING_LINES);
     await page.goto('/link-designer.html');
     await expect(page.locator('#brushBar .brush-chip').first()).toBeVisible();
     await expect(page.locator('#brushBar .brush-chip[data-shift="06:20-14:20"]'), 'an ordinary duty still has its chip').toHaveCount(1);
@@ -837,15 +821,16 @@ test('links: printing opens every collapsed disclosure, and closes it again afte
     await expect.poll(() => rows.count()).toBe(onScreen);
 });
 
-test('links: the line-order switches change the design, and say what each one cost', async ({ page }) => {
+test('links: a build with the line-order switches on says what the reorder cost', async ({ page }) => {
     // v20.98: the generator refuses targets that cannot pay the contracted week, and the
     // roster seed cannot at this rotation — so a spec that generates brings work with it.
     await seedContractTargets(page);
     // Reordering lines is FREE with respect to coverage — permuting rows leaves each day's multiset
-    // identical — so these four objectives compete only with each other. That is exactly why they are
+    // identical — so the line-order objectives compete only with each other. That is exactly why they are
     // switches with a stated price rather than one blended score, and why the status line has to name
-    // the trade: a bare "generated" would let a designer assume everything improved.
-    async function generate(page, off = []) {
+    // the trade: a bare "generated" would let a designer assume everything improved. (Every switch OFF is
+    // "every line-order switch OFF leaves the generated order untouched", below.)
+    async function generate(page) {
         await page.setViewportSize({ width: 1280, height: 1400 });
         await seedSession(page, 'G. Miller');
         await page.addInitScript(() => {
@@ -855,7 +840,6 @@ test('links: the line-order switches change the design, and say what each one co
         await page.goto('/link-designer.html');
         await linksOpened(page);   // was a 600ms sleep (test audit, 7 Nov 2026) — see the helper
         await page.evaluate(() => { document.getElementById('generatorBody')?.classList.add('open'); });
-        for (const id of off) await page.locator('#' + id).uncheck();
         await page.locator('#genApplyBtn').click({ force: true });
         await confirmIfAsked(page, page.locator('#linksSaveStatus', { hasText: 'Link built' }));
         await expect(page.locator('#linksSaveStatus')).toContainText('Link built');
@@ -901,7 +885,7 @@ test('links: the duties a cover week works are stated from SPARE_WORKED_DAYS, no
     await page.addInitScript((patterns) => {   // a shortlisted design, saved: complete, with whole cover weeks
         localStorage.setItem('myb_links_welcome_seen', '1');
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
-        w.__E2E.docs = [{ id: 'd1', name: 'With cover weeks', patterns, updatedAt: 1750000000000, updatedBy: 'S. Silva' }];
+        w.__E2E.docs = [{ id: 'd1', name: 'With cover weeks', patterns, updatedAt: 1750000000000, updatedBy: 'S. Siexample' }];
     }, PROPOSALS[0].patterns);
     await page.goto('/link-designer.html');
     await expect(page.locator('#linksGridBodyRows tr')).toHaveCount(ROTATING_LINES);
@@ -1087,7 +1071,7 @@ async function serverAlready(page, how) {
     await page.evaluate((h) => {
         const w = /** @type {any} */ (window);
         w.__E2E.txDocs = h === 'gone' ? []
-            : w.__E2E.docs.map((/** @type {any} */ d) => ({ ...d, deletedAt: 1760000000000, deletedBy: 'S. Silva' }));
+            : w.__E2E.docs.map((/** @type {any} */ d) => ({ ...d, deletedAt: 1760000000000, deletedBy: 'S. Siexample' }));
         w.__E2E.setWrites = [];
     }, how);
 }
@@ -1105,12 +1089,12 @@ test('links: renaming a design a colleague deleted says so, and files it as THEI
     await renameOpenDesignTo(page, 'Renamed');
     const status = page.locator('#linksSaveStatus');
     // Open, it says how to keep the work too, as the same discovery through a list refresh does (shell audit B5).
-    await expect(status).toHaveText(`“${open}” was not renamed — S. Silva deleted it while it was open here. It is in Recently deleted. What is on screen is still here — Save a copy as… keeps it.`);
+    await expect(status).toHaveText(`“${open}” was not renamed — S. Siexample deleted it while it was open here. It is in Recently deleted. What is on screen is still here — Save a copy as… keeps it.`);
     await expect(designOptions(page), 'out of the live list').toHaveCount(1);
     await sheetAction(page, 'designBinBtn');
     await expect(page.locator('#designBinList .bin-row')).toHaveCount(1);
     await expect(page.locator('#designBinList .bin-row')).toContainText(open);
-    await expect(page.locator('.bin-row-meta').first()).toHaveText(/by S\. Silva/);
+    await expect(page.locator('.bin-row-meta').first()).toHaveText(/by S\. Siexample/);
 });
 
 test('links: renaming a design removed for good says so, with nothing in the bin', async ({ page }) => {
@@ -1131,11 +1115,11 @@ test('links: deleting a design a colleague already binned files THEIR delete, an
     await serverAlready(page, 'binned');
     await sheetAction(page, 'designDeleteBtn');
     await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');
-    await expect(page.locator('#linksSaveStatus')).toHaveText(`“${open}” is in Recently deleted — S. Silva had already deleted it.`);
+    await expect(page.locator('#linksSaveStatus')).toHaveText(`“${open}” is in Recently deleted — S. Siexample had already deleted it.`);
     expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.setWrites), 'nothing written over their delete').toEqual([]);
     await sheetAction(page, 'designBinBtn');
     await expect(page.locator('#designBinList .bin-row')).toHaveCount(1);
-    await expect(page.locator('.bin-row-meta').first(), 'their delete, not one signed as ours').toHaveText(/by S\. Silva/);
+    await expect(page.locator('.bin-row-meta').first(), 'their delete, not one signed as ours').toHaveText(/by S\. Siexample/);
 });
 
 test('links: deleting a design already removed for good adds no bin row, and says so', async ({ page }) => {
@@ -1289,9 +1273,9 @@ test('links: nothing is purged automatically on load, however old the deletion',
         const w = /** @type {any} */ (window);
         w.__E2E = w.__E2E || {};
         w.__E2E.docs = [
-            { id: 'live', name: 'Design A', patterns: {}, updatedAt: Date.now() - DAY, updatedBy: 'S. Silva' },
-            { id: 'old',  name: 'Long gone', patterns: {}, deletedAt: Date.now() - 40 * DAY, deletedBy: 'S. Silva' },
-            { id: 'fresh', name: 'Just binned', patterns: {}, deletedAt: Date.now() - 2 * DAY, deletedBy: 'S. Silva' },
+            { id: 'live', name: 'Design A', patterns: {}, updatedAt: Date.now() - DAY, updatedBy: 'S. Siexample' },
+            { id: 'old',  name: 'Long gone', patterns: {}, deletedAt: Date.now() - 40 * DAY, deletedBy: 'S. Siexample' },
+            { id: 'fresh', name: 'Just binned', patterns: {}, deletedAt: Date.now() - 2 * DAY, deletedBy: 'S. Siexample' },
         ];
     });
     await page.goto('/link-designer.html');
@@ -1309,7 +1293,7 @@ test('links: nothing is purged automatically on load, however old the deletion',
     await expect(page.locator('#designBinList .bin-row')).toHaveCount(2);
     // The AGE is still shown — suspending the purge must not also hide how old a deletion is,
     // because that age is now the only prompt to remove it by hand.
-    await expect(page.locator('.bin-row-meta').first()).toHaveText(/Deleted .* by S\. Silva/);
+    await expect(page.locator('.bin-row-meta').first()).toHaveText(/Deleted .* by S\. Siexample/);
 });
 
 // Same guarantee from the other direction, and it still matters with auto-purge suspended: a stale
@@ -1326,13 +1310,13 @@ test('links: a design restored elsewhere survives a load whose snapshot says exp
         w.__E2E = w.__E2E || {};
         // What this device loaded (stale cache): "Shared" was deleted 40 days ago.
         w.__E2E.docs = [
-            { id: 'live', name: 'Design A', patterns: {}, updatedAt: Date.now() - DAY, updatedBy: 'S. Silva' },
-            { id: 'shared', name: 'Shared', patterns: {}, deletedAt: Date.now() - 40 * DAY, deletedBy: 'S. Silva' },
+            { id: 'live', name: 'Design A', patterns: {}, updatedAt: Date.now() - DAY, updatedBy: 'S. Siexample' },
+            { id: 'shared', name: 'Shared', patterns: {}, deletedAt: Date.now() - 40 * DAY, deletedBy: 'S. Siexample' },
         ];
-        // What the server actually holds: M. Robson restored it — no deletedAt at all.
+        // What the server actually holds: M. Roexample restored it — no deletedAt at all.
         w.__E2E.txDocs = [
-            { id: 'live', name: 'Design A', patterns: {}, updatedAt: Date.now() - DAY, updatedBy: 'S. Silva' },
-            { id: 'shared', name: 'Shared', patterns: {}, updatedAt: Date.now(), updatedBy: 'M. Robson' },
+            { id: 'live', name: 'Design A', patterns: {}, updatedAt: Date.now() - DAY, updatedBy: 'S. Siexample' },
+            { id: 'shared', name: 'Shared', patterns: {}, updatedAt: Date.now(), updatedBy: 'M. Roexample' },
         ];
     });
     await page.goto('/link-designer.html');
@@ -1358,7 +1342,7 @@ test('links: the bin is still reachable when every design has been deleted', asy
         const w = /** @type {any} */ (window);
         w.__E2E = w.__E2E || {};
         w.__E2E.docs = [
-            { id: 'gone', name: 'Only design', patterns: {}, deletedAt: Date.now() - 86_400_000, deletedBy: 'S. Silva' },
+            { id: 'gone', name: 'Only design', patterns: {}, deletedAt: Date.now() - 86_400_000, deletedBy: 'S. Siexample' },
         ];
     });
     await page.goto('/link-designer.html');
@@ -1381,7 +1365,7 @@ test('links: the only saved design can be deleted — it goes to the bin and a p
     await page.addInitScript(() => {
         localStorage.setItem('myb_links_welcome_seen', '1');
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
-        w.__E2E.docs = [{ id: 'd1', name: 'Only design', patterns: {}, updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' }];
+        w.__E2E.docs = [{ id: 'd1', name: 'Only design', patterns: {}, updatedAt: 1_750_000_000_000, updatedBy: 'S. Siexample' }];
     });
     await page.goto('/link-designer.html');
     await expect(designOptions(page)).toHaveCount(1);
@@ -1412,13 +1396,13 @@ test('links: saving a design deleted by someone else offers a fork, and does not
         w.__E2E = w.__E2E || {};
         // Loaded live…
         w.__E2E.docs = [
-            { id: 'd1', name: 'Design A', patterns: {}, updatedAt: Date.now() - 60_000, updatedBy: 'S. Silva' },
-            { id: 'd2', name: 'Design B', patterns: {}, updatedAt: Date.now() - 60_000, updatedBy: 'S. Silva' },
+            { id: 'd1', name: 'Design A', patterns: {}, updatedAt: Date.now() - 60_000, updatedBy: 'S. Siexample' },
+            { id: 'd2', name: 'Design B', patterns: {}, updatedAt: Date.now() - 60_000, updatedBy: 'S. Siexample' },
         ];
-        // …but by the time we save, M. Robson has binned the one we are editing.
+        // …but by the time we save, M. Roexample has binned the one we are editing.
         w.__E2E.txDocs = [
-            { id: 'd1', name: 'Design A', patterns: {}, deletedAt: Date.now(), deletedBy: 'M. Robson' },
-            { id: 'd2', name: 'Design B', patterns: {}, updatedAt: Date.now() - 60_000, updatedBy: 'S. Silva' },
+            { id: 'd1', name: 'Design A', patterns: {}, deletedAt: Date.now(), deletedBy: 'M. Roexample' },
+            { id: 'd2', name: 'Design B', patterns: {}, updatedAt: Date.now() - 60_000, updatedBy: 'S. Siexample' },
         ];
     });
     await page.goto('/link-designer.html');
@@ -1434,7 +1418,7 @@ test('links: saving a design deleted by someone else offers a fork, and does not
 
     // Named as a deletion, not as a content conflict.
     await expect(page.locator('.dialog-overlay')).toContainText('deleted this design');
-    await expect(page.locator('.dialog-overlay')).toContainText('M. Robson');
+    await expect(page.locator('.dialog-overlay')).toContainText('M. Roexample');
     await page.locator('.dialog-overlay .dialog-btn-cancel').click();   // "Not now"
 
     const writes = await page.evaluate(() => /** @type {any} */ (window).__E2E.setWrites || []);
@@ -1473,7 +1457,7 @@ async function openLinks(page) {
         localStorage.setItem('myb_links_welcome_seen', '1');
         /** @type {any} */ (window).__E2E = /** @type {any} */ (window).__E2E || {};
         /** @type {any} */ (window).__E2E.docs = [{
-            id: 'd1', name: 'Option A', updatedBy: 'S. Silva',
+            id: 'd1', name: 'Option A', updatedBy: 'S. Siexample',
             // TWO distinct times, one early and one late (v21.14). It was a single Monday early,
             // and that was enough only while the paint bar was built from the ROSTER — since it is
             // built from the DESIGN, a one-time design correctly gets a one-chip bar, and the
@@ -1551,18 +1535,18 @@ test('links: after a save with no server stamp, the masthead and the save row sh
     await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));
     await page.setViewportSize({ width: 1280, height: 900 });
     await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => {
+    await page.addInitScript((lines) => {
         localStorage.setItem('myb_links_welcome_seen', '1');
         const w = /** @type {any} */ (window);
         w.__E2E = w.__E2E || {};
         w.__E2E.docs = [{
-            id: 'd1', name: 'Option A', updatedBy: 'S. Silva', revision: 1,
+            id: 'd1', name: 'Option A', updatedBy: 'S. Siexample', revision: 1,
             updatedAt: Date.parse('2026-06-24T16:40:00Z'),   // an old save — a different DAY
-            // Line 26 is drawn: a pre-October design drawn only on lines 1–24 is binned on load.
+            // The last line is drawn: a pre-October design drawn only on the old link's lines is binned on load.
             patterns: { '1': { sun: 'RD', mon: '06:20-14:20', tue: '14:00-22:00', wed: 'RD', thu: 'RD', fri: 'RD', sat: 'RD' },
-                        '26': { sun: 'RD', mon: 'RD', tue: 'RD', wed: '06:20-14:20', thu: 'RD', fri: 'RD', sat: 'RD' } },
+                        [lines]: { sun: 'RD', mon: 'RD', tue: 'RD', wed: '06:20-14:20', thu: 'RD', fri: 'RD', sat: 'RD' } },
         }];
-    });
+    }, ROTATING_LINES);
     await page.goto('/link-designer.html');
     await expect(page.locator('#linksGridBodyRows tr')).toHaveCount(ROTATING_LINES);
     await expect(page.locator('#designStatusLong')).toHaveText(/^Saved 24 Jun at /);
@@ -1592,7 +1576,7 @@ test('links: the generator fills every line and names what it replaces', async (
     await page.locator('#genApplyBtn').click();
 
     // The active design has content, so the confirm must say so rather than the generic wording —
-    // Apply overwrites every line either way (v19.38).
+    // Build overwrites every line either way (v19.38).
     const dialog = page.locator('.lb-overlay.visible');
     await expect(dialog).toContainText('Option A');
     await expect(dialog).toContainText(new RegExp(`replaces all ${ROTATING_LINES} lines`, 'i'));
@@ -1801,6 +1785,7 @@ for (const [label, weekday, gap, remedy, notRemedy] of /** @type {Array<[string,
 }
 
 test('links generator: a table no arrangement can give the minimum rest is refused, naming the gap and the minimum', async ({ page }) => {
+    await withInventedMember(page, { name: 'M. Roexample', currentWeek: 4 });
     // The default table pays the contract, so the rest gate is the one left to refuse it. The minimum is
     // raised in the served module (the line-order note test's route) until no arrangement of those
     // duties can meet it: an early, then the next day's early, is 16 hours.
@@ -1829,7 +1814,7 @@ test('links generator: a table no arrangement can give the minimum rest is refus
 // Save-as-new writes a document owned as the signed-in designer.
 const TARGET_SET_ROWS = [
     {
-        id: 'ts-silva', name: 'Set A', createdBy: 'S. Silva', updatedBy: 'S. Silva',
+        id: 'ts-siexample', name: 'Set A', createdBy: 'S. Siexample', updatedBy: 'S. Siexample',
         spareLines: 9,        // deliberately unlike the default's, so a successful Load is visible
         slots: [
             { time: '06:20-14:20', weekday: 2, sat: 1, sun: 0 },
@@ -1838,22 +1823,22 @@ const TARGET_SET_ROWS = [
         updatedAt: 1_750_000_000_000,
     },
     {
-        id: 'ts-robson', name: 'Set B', createdBy: 'M. Robson', updatedBy: 'M. Robson',
+        id: 'ts-roexample', name: 'Set B', createdBy: 'M. Roexample', updatedBy: 'M. Roexample',
         spareLines: 6,
         slots: [{ time: '07:00-15:20', weekday: 1, sat: 0, sun: 0 }],
         updatedAt: 1_750_000_000_000,
     },
 ];
 
-// Signed in as M. ROBSON — a designer who is NOT the admin, deliberately. The first draft signed
-// in as G. Miller and asserted Save was disabled on Silva's set… and it was enabled, correctly:
+// Signed in as M. ROEXAMPLE — a designer who is NOT the admin, deliberately. The first draft signed
+// in as G. Miller and asserted Save was disabled on Siexample's set… and it was enabled, correctly:
 // G. Miller is the admin, and the admin can overwrite anyone's set (the same break-glass the
 // design bin grants). An ownership feature has to be tested from a seat with no override.
 async function openLinksWithTargetSets(page) {
     await page.setViewportSize({ width: 1024, height: 1000 });
-    // M. Robson is not a designer on the real list since 9 Nov 2026 (the owner alone), so this seat is given one of its own.
-    await withLinksDesigners(page, ['G. Miller', 'M. Robson']);
-    await seedSession(page, 'M. Robson');
+    // M. Roexample is not a designer on the real list since 9 Nov 2026 (the owner alone), so this seat is given one of its own.
+    await withLinksDesigners(page, ['G. Miller', 'M. Roexample']);
+    await seedSession(page, 'M. Roexample');
     await page.addInitScript((rows) => {
         localStorage.setItem('myb_links_welcome_seen', '1');
         const w = /** @type {any} */ (window);
@@ -1870,7 +1855,7 @@ test('links sets: pointing at Delete turns its words red, not only its edge', as
     // colour: Delete gained a red border round dark grey words — half a warning (whole-app check).
     test.skip(isTouchProject(info), 'hover is a fine pointer\'s');
     await openLinksWithTargetSets(page);
-    await page.locator('#genSetSelect').selectOption('ts-robson');
+    await page.locator('#genSetSelect').selectOption('ts-roexample');
     const del = page.locator('#genSetDeleteBtn');
     await expect(del).toBeEnabled();
     await del.hover();
@@ -1907,33 +1892,33 @@ test('links generator: on a phone every first-column label stays put while the c
 
 test('links sets: the picker lists every designer\'s sets, and Save follows whose is selected', async ({ page }) => {
     await openLinksWithTargetSets(page);
-    // Sorted by name: Set A (Silva) first, Set B (mine) second — attribution rendered with each.
+    // Sorted by name: Set A (Siexample) first, Set B (mine) second — attribution rendered with each.
     await expect(page.locator('#genSetSelect option')).toHaveCount(2);
-    await expect(page.locator('#genSetSelect option').nth(0)).toHaveText('Set A — S. Silva');
-    await expect(page.locator('#genSetSelect option').nth(1)).toHaveText('Set B — M. Robson');
+    await expect(page.locator('#genSetSelect option').nth(0)).toHaveText('Set A — S. Siexample');
+    await expect(page.locator('#genSetSelect option').nth(1)).toHaveText('Set B — M. Roexample');
 
-    // Silva's set: Save disabled, and the hint says whose it is and what to do instead. The
+    // Siexample's set: Save disabled, and the hint says whose it is and what to do instead. The
     // disabled button is a courtesy (the rules are the protection) — but a button that LOOKS
     // enabled and then permission-denies would teach designers the feature is broken.
-    await page.locator('#genSetSelect').selectOption('ts-silva');
+    await page.locator('#genSetSelect').selectOption('ts-siexample');
     await expect(page.locator('#genSetSaveBtn')).toBeDisabled();
-    await expect(page.locator('#genSetHint')).toContainText('saved by S. Silva');
+    await expect(page.locator('#genSetHint')).toContainText('saved by S. Siexample');
     // …and says whose call it is. The advice about branching arrives when it is relevant — once the
     // set is loaded AND changed — rather than up front, over a table that is not hers yet (v21.08).
     await expect(page.locator('#genSetHint')).toContainText('Only they or the admin can change it');
 
     // My own: Save offered.
-    await page.locator('#genSetSelect').selectOption('ts-robson');
+    await page.locator('#genSetSelect').selectOption('ts-roexample');
     await expect(page.locator('#genSetSaveBtn')).toBeEnabled();
     await expect(page.locator('#genSetHint')).toContainText('yours to change');
 });
 
 test('links sets: Load copies a colleague\'s set into the working table', async ({ page }) => {
     await openLinksWithTargetSets(page);
-    await expect(page.locator('#genSpareLines')).toHaveValue('5');        // the shipped default — five cover weeks on 26 lines
-    await page.locator('#genSetSelect').selectOption('ts-silva');
+    await expect(page.locator('#genSpareLines')).toHaveValue('5');        // the shipped default — five cover weeks
+    await page.locator('#genSetSelect').selectOption('ts-siexample');
     await page.locator('#genSetLoadBtn').click();
-    await expect(page.locator('#genSpareLines')).toHaveValue('9');        // Silva's figure arrived
+    await expect(page.locator('#genSpareLines')).toHaveValue('9');        // Siexample's figure arrived
     await expect(page.locator('#genSlotRows tr')).toHaveCount(2);         // and her two rows
     // Loading is a COPY — the set itself is untouched, so nothing was written TO THE COLLECTION.
     // Filtered by path: the page's background analytics writes land in setWrites too, and counting
@@ -1956,8 +1941,8 @@ test('links sets: Save as new writes a set owned as the signed-in designer', asy
         (/** @type {any} */ (window).__E2E.setWrites || [])
             .find((/** @type {any} */ w) => w.added && String(w.path).includes('linkTargetSets')).data);
     expect(written.name).toBe('Weekend trial');
-    expect(written.createdBy).toBe('M. Robson');    // ownership pinned to the writer — rules enforce it too
-    expect(written.updatedBy).toBe('M. Robson');
+    expect(written.createdBy).toBe('M. Roexample');    // ownership pinned to the writer — rules enforce it too
+    expect(written.updatedBy).toBe('M. Roexample');
     expect(Array.isArray(written.slots)).toBe(true);
     expect(written.spareLines).toBe(5);             // the untouched default table is what was saved
 });
@@ -1980,7 +1965,7 @@ test('links sets: an edit made while Save as new is out is still an unsaved chan
         .toEqual([5]);                                               // what was sent: the table before the edit
     await expect(page.locator('#genSetHint')).not.toContainText('Saving');
     await expect(page.locator('#genSpareLines')).toHaveValue('7');
-    await page.locator('#genSetSelect').selectOption('ts-silva');
+    await page.locator('#genSetSelect').selectOption('ts-siexample');
     await page.locator('#genSetLoadBtn').click();
     await expect(page.getByText('Replace these shift times?'), 'the edit was taken as saved, and replaced without asking').toBeVisible();
 });
@@ -1988,7 +1973,7 @@ test('links sets: an edit made while Save as new is out is still an unsaved chan
 test('links sets: the admin is told the set is somebody else\'s, not that it is theirs', async ({ page }) => {
     // The v21.06 defect, and it needed the ADMIN'S seat to see: `canOverwriteTargetSet` answers
     // "may I write this?", the hint asked it and printed "yours to change. Others can load it but
-    // not overwrite it" over a set S. Silva owns. Both halves wrong, and the second inverted — the
+    // not overwrite it" over a set S. Siexample owns. Both halves wrong, and the second inverted — the
     // one person who CAN overwrite anyone's was being told nobody could overwrite theirs.
     await page.setViewportSize({ width: 1024, height: 1000 });
     await seedSession(page, 'G. Miller');
@@ -2002,10 +1987,10 @@ test('links sets: the admin is told the set is somebody else\'s, not that it is 
     await linksOpened(page);   // was a 700ms sleep (test audit, 7 Nov 2026) — see the helper
     await page.evaluate(() => { document.getElementById('generatorBody')?.classList.add('open'); });
 
-    await page.locator('#genSetSelect').selectOption('ts-silva');
+    await page.locator('#genSetSelect').selectOption('ts-siexample');
     // Still writable — the admin override is real and the button must reflect it.
     await expect(page.locator('#genSetSaveBtn')).toBeEnabled();
-    await expect(page.locator('#genSetHint')).toContainText('saved by S. Silva');
+    await expect(page.locator('#genSetHint')).toContainText('saved by S. Siexample');
     await expect(page.locator('#genSetHint')).toContainText('as the admin');
     await expect(page.locator('#genSetHint')).not.toContainText('yours to change');
 });
@@ -2064,24 +2049,23 @@ test('links generator: a zero target recedes, and each day\'s block is separated
     await firstRow.locator('[data-class="sun"]').fill('0');
     await expect(firstRow.locator('[data-class="sun"]')).toHaveClass(/is-zero/);
 
-    // The default table is three blocks since v21.13 — the eleven turns Mon–Sat run alike, then
-    // Saturday's own two, then Sunday's six — so it carries exactly two boundaries. The sizes are
-    // the readable part: Saturday's block IS the whole of its difference from a weekday.
+    // The default table is three blocks since v21.13 — the weekday turns, then Saturday's own, then
+    // Sunday's (link-designer-default-targets.js → TABLE) — so it carries exactly two boundaries.
     await expect(page.locator('#genSlotRows tr.gen-slot-newblock')).toHaveCount(2);
 });
 
 test('links sets: a set can be deleted, and only by someone allowed to', async ({ page }) => {
     // The verb the feature shipped without (v21.08): `firestore.rules` has allowed the creator or
     // the admin to delete since v21.04, but nothing on the page could ask, so sets could only ever
-    // accumulate. Driven as M. ROBSON — a designer with no override — because a delete button
+    // accumulate. Driven as M. ROEXAMPLE — a designer with no override — because a delete button
     // tested from the admin's seat is enabled for everything and proves nothing about the rule.
     await openLinksWithTargetSets(page);
     const del = page.locator('#genSetDeleteBtn');
 
-    await page.locator('#genSetSelect').selectOption('ts-silva');
-    await expect(del).toBeDisabled();                      // Silva's — not mine to remove
+    await page.locator('#genSetSelect').selectOption('ts-siexample');
+    await expect(del).toBeDisabled();                      // Siexample's — not mine to remove
 
-    await page.locator('#genSetSelect').selectOption('ts-robson');
+    await page.locator('#genSetSelect').selectOption('ts-roexample');
     await expect(del).toBeEnabled();
     await del.click();
     await clickDialogConfirm(page);
@@ -2091,7 +2075,7 @@ test('links sets: a set can be deleted, and only by someone allowed to', async (
         (/** @type {any} */ (window).__E2E.deletedPaths || [])
             .filter((/** @type {string} */ p) => p.includes('linkTargetSets')).length)).toBe(1);
     await expect(page.locator('#genSetSelect option')).toHaveCount(1);
-    await expect(page.locator('#genSetSelect option').nth(0)).toHaveText('Set A — S. Silva');
+    await expect(page.locator('#genSetSelect option').nth(0)).toHaveText('Set A — S. Siexample');
 });
 
 test('links sets: a set changed while the confirm sat open is not deleted', async ({ page }) => {
@@ -2100,13 +2084,13 @@ test('links sets: a set changed while the confirm sat open is not deleted', asyn
     // is showing can be minutes old. A bare `deleteDoc` removes whatever is there NOW — including an
     // update made in that gap, which the person confirming never saw. There is no bin behind a set.
     await openLinksWithTargetSets(page);
-    await page.locator('#genSetSelect').selectOption('ts-robson');
+    await page.locator('#genSetSelect').selectOption('ts-roexample');
 
     // The SERVER moves on while the dialog is open: same set, newer revision.
     await page.evaluate(() => {
         const w = /** @type {any} */ (window);
         w.__E2E.txDocs = (w.__E2E.docsByPath.linkTargetSets || []).map((/** @type {any} */ r) =>
-            (r.id === 'ts-robson' ? { ...r, updatedAt: 1_760_000_000_000, updatedBy: 'G. Miller' } : r));
+            (r.id === 'ts-roexample' ? { ...r, updatedAt: 1_760_000_000_000, updatedBy: 'G. Miller' } : r));
     });
 
     await page.locator('#genSetDeleteBtn').click();
@@ -2123,7 +2107,7 @@ test('links sets: the row says whether the table still matches the set', async (
     // the set, or your own work about to overwrite it. The state has to survive a single keystroke,
     // which is why it is asserted after an edit rather than only after a load.
     await openLinksWithTargetSets(page);
-    await page.locator('#genSetSelect').selectOption('ts-robson');
+    await page.locator('#genSetSelect').selectOption('ts-roexample');
     await expect(page.locator('#genSetHint')).toContainText('Press Use setup');
 
     await page.locator('#genSetLoadBtn').click();
@@ -2148,13 +2132,13 @@ test('links sets: Load asks before it throws away a table you have changed', asy
     const firstCount = page.locator('#genSlotRows tr').first().locator('[data-class="weekday"]');
 
     // Untouched table: no question asked — the common case stays one press.
-    await page.locator('#genSetSelect').selectOption('ts-silva');
+    await page.locator('#genSetSelect').selectOption('ts-siexample');
     await page.locator('#genSetLoadBtn').click();
     await expect(page.locator('#genSlotRows tr')).toHaveCount(2);
 
     // Now change it, and try to load the other set.
     await firstCount.fill('9');
-    await page.locator('#genSetSelect').selectOption('ts-robson');
+    await page.locator('#genSetSelect').selectOption('ts-roexample');
     await page.locator('#genSetLoadBtn').click();
     // Scoped by TEXT, not by class: the import lightbox carries a `.dialog-message` of its own, so a
     // bare class selector matches two elements and fails strict mode rather than the assertion.
@@ -2168,7 +2152,7 @@ test('links sets: Load asks before it throws away a table you have changed', asy
     // buttons exist for half a second and a bare class selector picks neither.
     await page.locator('#genSetLoadBtn').click();
     await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
-    await expect(page.locator('#genSlotRows tr')).toHaveCount(1); // Robson's single-row set
+    await expect(page.locator('#genSlotRows tr')).toHaveCount(1); // Roexample's single-row set
 });
 
 test('links grid: each line carries its own totals, and they follow an edit', async ({ page }) => {
@@ -2182,7 +2166,7 @@ test('links grid: each line carries its own totals, and they follow an edit', as
     await openLinks(page);
     await page.evaluate(() => { document.getElementById('generatorBody')?.classList.add('open'); });
     await page.locator('#genApplyBtn').click();
-    // The open design has work on it, so Apply ALWAYS asks. Wait for the question, never count it:
+    // The open design has work on it, so Build ALWAYS asks. Wait for the question, never count it:
     // a count taken before the dialog existed skipped the confirm, the generator never ran, and the
     // reads below measured the old design (WebKit's slower dialog showed it — 48-hour review).
     await expect(page.locator('.dialog-overlay .dialog-btn-confirm')).toBeVisible();
@@ -2223,10 +2207,10 @@ test('links grid: a cover week with Sunday overtime counts that Sunday in its se
     // in BOTH hour columns, so a line and the footer beneath it disagreed.
     await page.setViewportSize({ width: 1280, height: 900 });
     await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => {
+    await page.addInitScript((lines) => {
         localStorage.setItem('myb_links_welcome_seen', '1');
         const patterns = /** @type {any} */ ({});
-        for (let i = 1; i <= 26; i++) {   // ROTATING_LINES, written out: this runs inside the page
+        for (let i = 1; i <= lines; i++) {   // ROTATING_LINES, handed in: this runs inside the page
             patterns[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: '06:20-14:20',
                 wed: '06:20-14:20', thu: '14:00-22:00', fri: 'RD', sat: 'RD' };
         }
@@ -2235,8 +2219,8 @@ test('links grid: a cover week with Sunday overtime counts that Sunday in its se
         const w = /** @type {any} */ (window);
         w.__E2E = w.__E2E || {};
         w.__E2E.docs = [{ id: 'd1', name: 'Design A', patterns,
-            updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' }];
-    });
+            updatedAt: 1_750_000_000_000, updatedBy: 'S. Siexample' }];
+    }, ROTATING_LINES);
     await page.goto('/link-designer.html');
     const cells = page.locator('#linksGridBodyRows tr').first().locator('.tot-cell');
     await expect(cells).toHaveCount(3);
@@ -2304,7 +2288,7 @@ async function openMixedDesign(page, size = { width: 1366, height: 768 }) {
     await page.addInitScript(pats => {
         localStorage.setItem('myb_links_welcome_seen', '1');
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
-        w.__E2E.docs = [{ id: 'd1', name: 'Option A', updatedBy: 'S. Silva', updatedAt: 1_750_000_000_000, patterns: pats }];
+        w.__E2E.docs = [{ id: 'd1', name: 'Option A', updatedBy: 'S. Siexample', updatedAt: 1_750_000_000_000, patterns: pats }];
     }, MIXED_DESIGN);
     await page.goto('/link-designer.html');
     await expect(page.locator('#linksGridBodyRows tr')).toHaveCount(ROTATING_LINES);
@@ -2611,7 +2595,7 @@ test('links grid: a total that is only a floor says so with a "+", not by its co
     await page.addInitScript(pats => {
         localStorage.setItem('myb_links_welcome_seen', '1');
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
-        w.__E2E.docs = [{ id: 'd1', name: 'Option A', updatedBy: 'S. Silva', updatedAt: 1_750_000_000_000,
+        w.__E2E.docs = [{ id: 'd1', name: 'Option A', updatedBy: 'S. Siexample', updatedAt: 1_750_000_000_000,
             patterns: { ...pats, 2: { ...pats[2], mon: 'TBC' } } }];
     }, MIXED_NO_SPARE);
     await page.goto('/link-designer.html');
@@ -2634,7 +2618,7 @@ test('links grid: the hours averages in the footer say "(partial)" when a whole 
         localStorage.setItem('myb_links_welcome_seen', '1');
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         const tbc = Object.fromEntries(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].map(d => [d, 'TBC']));
-        w.__E2E.docs = [{ id: 'd1', name: 'Option A', updatedBy: 'S. Silva', updatedAt: 1_750_000_000_000, patterns: { ...pats, 2: tbc } }];
+        w.__E2E.docs = [{ id: 'd1', name: 'Option A', updatedBy: 'S. Siexample', updatedAt: 1_750_000_000_000, patterns: { ...pats, 2: tbc } }];
     }, MIXED_NO_SPARE);
     await page.goto('/link-designer.html');
     const avgs = page.locator('#linksCoverageFoot .tot-avg');
@@ -2655,7 +2639,7 @@ test('links grid: a lone spare day makes its line\'s totals a floor, and the cel
     await page.addInitScript(pats => {
         localStorage.setItem('myb_links_welcome_seen', '1');
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
-        w.__E2E.docs = [{ id: 'd1', name: 'Option A', updatedBy: 'S. Silva', updatedAt: 1_750_000_000_000,
+        w.__E2E.docs = [{ id: 'd1', name: 'Option A', updatedBy: 'S. Siexample', updatedAt: 1_750_000_000_000,
             patterns: { ...pats, 2: { ...pats[2], mon: 'SPARE' } } }];
     }, MIXED_NO_SPARE);
     await page.goto('/link-designer.html');
@@ -2706,21 +2690,21 @@ test('links compare: a differing cell\'s outline clears 3:1 against every cell f
     // fills a marked cell can have: early, late, spare and rest.
     await page.setViewportSize({ width: 1366, height: 900 });
     await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => {
+    await page.addInitScript((lines) => {
         localStorage.setItem('myb_links_welcome_seen', '1');
         const a = ['14:00-22:00', 'SPARE', 'RD', '06:20-14:20', '11:00-19:30'];
         const b = ['06:20-14:20', '14:00-22:00', 'SPARE', 'RD', '07:00-15:00'];
         const mk = (/** @type {string[]} */ mon) => {
             /** @type {Record<string, any>} */ const p = {};
-            for (let i = 1; i <= 26; i++) p[String(i)] = { sun: 'RD', mon: mon[(i - 1) % 5], tue: '06:20-14:20', wed: '14:00-22:00', thu: 'SPARE', fri: 'RD', sat: 'RD' };
+            for (let i = 1; i <= lines; i++) p[String(i)] = { sun: 'RD', mon: mon[(i - 1) % 5], tue: '06:20-14:20', wed: '14:00-22:00', thu: 'SPARE', fri: 'RD', sat: 'RD' };
             return p;
         };
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         w.__E2E.docs = [
-            { id: 'd1', name: 'Design A', patterns: mk(a), updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' },
-            { id: 'd2', name: 'Design B', patterns: mk(b), updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' },
+            { id: 'd1', name: 'Design A', patterns: mk(a), updatedAt: 1_750_000_000_000, updatedBy: 'S. Siexample' },
+            { id: 'd2', name: 'Design B', patterns: mk(b), updatedAt: 1_750_000_000_000, updatedBy: 'S. Siexample' },
         ];
-    });
+    }, ROTATING_LINES);
     await page.goto('/link-designer.html');
     await sheetAction(page, 'compareBtn');
     await expect(page.locator('#compareGridBodyRowsA tr').first()).toBeVisible();
@@ -2970,10 +2954,10 @@ test('links: the roster seed samples the whole MAIN cycle and nothing else', asy
     await seedSession(page, 'G. Miller');
     await openLinks(page);
     await page.locator('#generatorToggleHeader').click();
-    await expect(page.locator('#genSpareLines')).toHaveValue('5');   // the 26-line default: five cover weeks
+    await expect(page.locator('#genSpareLines')).toHaveValue('5');   // the designed default: five cover weeks
     const defaultRows = await page.locator('#genSlotRows tr').count();   // the designed default
     await page.locator('#genSeedBtn').click();
-    await expect(page.locator('#genSpareLines')).toHaveValue('4');       // today's roster measures 4 too
+    await expect(page.locator('#genSpareLines')).toHaveValue('4');       // today's roster measures four
     const seedRows = await page.locator('#genSlotRows tr').count();
     expect(seedRows).toBeGreaterThan(0);
     expect(seedRows).not.toBe(defaultRows);                              // two buttons, two tables
@@ -3010,7 +2994,7 @@ test('links: Generate works on a card nobody has touched', async ({ page }) => {
 // ── THE SHORTLIST, BUILT IN (v24.47; owner decision 3 Oct 2026; Balanced V6, Level Crossing and Middle Ground since v25.52) ──
 // The unit tests pin the data and the masthead's words. What only the page can prove: the picker
 // REACHES them, opening one is read-only in the ways that matter (no rename, no delete, a Save that
-// makes a copy), and the copy that save writes is the proposal's own 26-line grid under a new name.
+// makes a copy), and the copy that save writes is the proposal's own full grid under a new name.
 test('links: the shortlisted proposals open read-only, and saving one makes a named copy', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await seedSession(page, 'G. Miller');
@@ -3148,12 +3132,12 @@ test('links: Generate during a proposal copy\'s first save leaves the generated 
     await expect(page.locator('#designStatusLong')).toHaveText('Not saved yet');
 });
 
-// …AND THE OTHER ORDER (48-hour review, Nov 2026): the copy's first save lands while the Apply question
+// …AND THE OTHER ORDER (48-hour review, Nov 2026): the copy's first save lands while the Build question
 // is still OPEN — or during its close fade, which WebKit took long enough over to reach the test above.
 // The proposal is then a saved design, and deciding after the question put the generated pattern OVER
 // the copy, under a dialog that had said a new design opens. Released here with the question up, so
 // every engine takes this order.
-test('links: a copy\'s first save landing while the Apply question is open still opens a NEW design', async ({ page }) => {
+test('links: a copy\'s first save landing while the Build question is open still opens a NEW design', async ({ page }) => {
     await seedContractTargets(page);
     await page.setViewportSize({ width: 1280, height: 900 });
     await seedSession(page, 'G. Miller');
@@ -3197,8 +3181,8 @@ test('links: the design open last visit opens again — a saved one or a proposa
         localStorage.setItem('myb_links_welcome_seen', '1');
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         w.__E2E.docs = [
-            { id: 'b', name: 'Beta', patterns: {}, updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' },
-            { id: 'a', name: 'Alpha', patterns: {}, updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' },
+            { id: 'b', name: 'Beta', patterns: {}, updatedAt: 1_750_000_000_000, updatedBy: 'S. Siexample' },
+            { id: 'a', name: 'Alpha', patterns: {}, updatedAt: 1_750_000_000_000, updatedBy: 'S. Siexample' },
         ];
     });
     const reopen = async (/** @type {string} */ remembered) => {
@@ -3217,12 +3201,12 @@ test('links: the design open last visit opens again — a saved one or a proposa
 
 // ── THE 24-LINE DESIGNS GO TO THE BIN (v24.47, owner) ───────────────────────────────────────────
 // The rule is unit-tested (isPre26Design). What only the page can show: the designs move to the bin
-// on open, the move is a SOFT delete written for real, a 26-line design and a blank one are left
+// on open, the move is a SOFT delete written for real, a full-length design and a blank one are left
 // alone, and the designer is told — a move nobody pressed must never be silent.
 test('links: designs drawn for 24 lines move to Recently deleted, and nothing else does', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => {
+    await page.addInitScript(({ lines, old }) => {
         localStorage.setItem('myb_links_welcome_seen', '1');
         const grid = (/** @type {number} */ n) => {
             const p = /** @type {any} */ ({});
@@ -3232,11 +3216,11 @@ test('links: designs drawn for 24 lines move to Recently deleted, and nothing el
         const OLD = 1_750_000_000_000;   // Jun 2025 — saved when the link was 24 lines
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         w.__E2E.docs = [
-            { id: 'old24', name: 'Old 24', patterns: grid(24), updatedAt: OLD, updatedBy: 'S. Silva' },
-            { id: 'new26', name: 'New 26', patterns: grid(26), updatedAt: OLD, updatedBy: 'S. Silva' },
-            { id: 'blank', name: 'Blank', patterns: {}, updatedAt: OLD, updatedBy: 'S. Silva' },
+            { id: 'old24', name: 'Old 24', patterns: grid(old), updatedAt: OLD, updatedBy: 'S. Siexample' },
+            { id: 'current', name: 'Full length', patterns: grid(lines), updatedAt: OLD, updatedBy: 'S. Siexample' },
+            { id: 'blank', name: 'Blank', patterns: {}, updatedAt: OLD, updatedBy: 'S. Siexample' },
         ];
-    });
+    }, { lines: ROTATING_LINES, old: PREVIOUS_LINK_LENGTH });
     await page.goto('/link-designer.html');
     await openDesignPicker(page);
     await expect(designOptions(page)).toHaveCount(2);
@@ -3257,7 +3241,7 @@ test('links: designs drawn for 24 lines move to Recently deleted, and nothing el
 test('links: a 24-line design whose move to the bin fails is shown live again', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => {
+    await page.addInitScript(({ lines, old }) => {
         localStorage.setItem('myb_links_welcome_seen', '1');
         const grid = (/** @type {number} */ n) => {
             const p = /** @type {any} */ ({});
@@ -3268,10 +3252,10 @@ test('links: a 24-line design whose move to the bin fails is shown live again', 
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         w.__E2E.txErrorCode = 'permission-denied';   // the move's transaction is refused
         w.__E2E.docs = [
-            { id: 'old24', name: 'Old 24', patterns: grid(24), updatedAt: OLD, updatedBy: 'S. Silva' },
-            { id: 'new26', name: 'New 26', patterns: grid(26), updatedAt: OLD, updatedBy: 'S. Silva' },
+            { id: 'old24', name: 'Old 24', patterns: grid(old), updatedAt: OLD, updatedBy: 'S. Siexample' },
+            { id: 'current', name: 'Full length', patterns: grid(lines), updatedAt: OLD, updatedBy: 'S. Siexample' },
         ];
-    });
+    }, { lines: ROTATING_LINES, old: PREVIOUS_LINK_LENGTH });
     await page.goto('/link-designer.html');
     await openDesignPicker(page);
     await expect(designOptions(page).filter({ hasText: 'Old 24' }), 'shown where the server has it').toHaveCount(1);
@@ -3290,14 +3274,14 @@ test('links: an only design whose move to the bin fails opens, rather than point
     // FAILED, with the bin row hidden and the design back in the list. A load would have opened it.
     await page.setViewportSize({ width: 1280, height: 900 });
     await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => {
+    await page.addInitScript((old) => {
         localStorage.setItem('myb_links_welcome_seen', '1');
         const p = /** @type {any} */ ({});
-        for (let i = 1; i <= 24; i++) p[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: '06:20-14:20', wed: 'RD', thu: 'RD', fri: 'RD', sat: 'RD' };
+        for (let i = 1; i <= old; i++) p[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: '06:20-14:20', wed: 'RD', thu: 'RD', fri: 'RD', sat: 'RD' };
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         w.__E2E.txErrorCode = 'permission-denied';   // the move's transaction is refused
-        w.__E2E.docs = [{ id: 'old24', name: 'Old 24', patterns: p, updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' }];
-    });
+        w.__E2E.docs = [{ id: 'old24', name: 'Old 24', patterns: p, updatedAt: 1_750_000_000_000, updatedBy: 'S. Siexample' }];
+    }, PREVIOUS_LINK_LENGTH);
     await page.goto('/link-designer.html');
     await expect(page.locator('#linksGridBodyRows tr').first(), 'the design is open').toBeVisible();
     await expect(page.locator('#linksEmptyState')).toBeHidden();
@@ -3309,18 +3293,18 @@ test('links: when EVERY design was a 24-line one, the empty page says where they
     // row that carries the status line is hidden with it. "No designs yet" alone reads as lost work.
     await page.setViewportSize({ width: 390, height: 844 });
     await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => {
+    await page.addInitScript((old) => {
         localStorage.setItem('myb_links_welcome_seen', '1');
         const p = /** @type {any} */ ({});
-        for (let i = 1; i <= 24; i++) p[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: 'RD', wed: 'RD', thu: 'RD', fri: 'RD', sat: 'RD' };
+        for (let i = 1; i <= old; i++) p[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: 'RD', wed: 'RD', thu: 'RD', fri: 'RD', sat: 'RD' };
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
-        w.__E2E.docs = [{ id: 'a', name: 'Option A', patterns: p, updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' },
-                        { id: 'b', name: 'Option B', patterns: p, updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' },
+        w.__E2E.docs = [{ id: 'a', name: 'Option A', patterns: p, updatedAt: 1_750_000_000_000, updatedBy: 'S. Siexample' },
+                        { id: 'b', name: 'Option B', patterns: p, updatedAt: 1_750_000_000_000, updatedBy: 'S. Siexample' },
                         // The pre-v12 singleton is still in Firestore (nothing ever deleted it). With every
                         // design binned it used to be re-migrated as "Design 1" on every open (Oct 2026); its
                         // migration is retired now (16 Dec 2026), and it must stay unlisted and unwritten.
                         { id: 'combined-28', patterns: p, updatedAt: 1_700_000_000_000, updatedBy: 'G. Miller' }];
-    });
+    }, PREVIOUS_LINK_LENGTH);
     await page.goto('/link-designer.html');
     // "The", not "Your": the move binned EVERY designer's old-length designs (link audit, 16 Dec 2026).
     await expect(page.locator('#linksEmptyState .link-designer-empty-title')).toHaveText('The 24-line designs are in Recently deleted');
@@ -3346,7 +3330,7 @@ test('links: until the designs have loaded, nothing offers to make one the load 
         localStorage.setItem('myb_links_welcome_seen', '1');
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         w.__E2E.docsHeld = true;
-        w.__E2E.docs = [{ id: 'd1', name: 'Option A', updatedBy: 'S. Silva',
+        w.__E2E.docs = [{ id: 'd1', name: 'Option A', updatedBy: 'S. Siexample',
             patterns: { '1': { sun: 'RD', mon: '06:20-14:20', tue: '14:00-22:00', wed: 'RD', thu: 'RD', fri: 'RD', sat: 'RD' } } }];
     });
     await page.goto('/link-designer.html');
@@ -3387,14 +3371,14 @@ test('links: until the designs have loaded, nothing offers to make one the load 
 test('links: an offline answer with no design in it is "couldn\'t load", and Try again reads afresh', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => {
+    await page.addInitScript((lines) => {
         localStorage.setItem('myb_links_welcome_seen', '1');
         const p = /** @type {any} */ ({});
-        for (let i = 1; i <= 26; i++) p[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: 'RD', wed: 'RD', thu: 'RD', fri: 'RD', sat: 'RD' };
+        for (let i = 1; i <= lines; i++) p[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: 'RD', wed: 'RD', thu: 'RD', fri: 'RD', sat: 'RD' };
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         w.__E2E.docsFromCache = true;   // the read is answered from this device's cache
         w.__E2E.docs = [{ id: 'combined-28', patterns: p, updatedAt: 1_700_000_000_000, updatedBy: 'G. Miller' }];
-    });
+    }, ROTATING_LINES);
     await page.goto('/link-designer.html');
     await expect(page.locator('#linksEmptyState .link-designer-empty-title')).toHaveText('Couldn’t load your designs');
     await expect(page.locator('#linksEmptyMsg')).toContainText('try again');
@@ -3424,23 +3408,23 @@ test('links: an offline answer with no design in it is "couldn\'t load", and Try
 test('links: a refresh after an offline load does not show the old-length designs in the bin unmoved', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => {
+    await page.addInitScript((old) => {
         localStorage.setItem('myb_links_welcome_seen', '1');
         const p = /** @type {any} */ ({});
-        for (let i = 1; i <= 24; i++) p[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: 'RD', wed: 'RD', thu: 'RD', fri: 'RD', sat: 'RD' };
+        for (let i = 1; i <= old; i++) p[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: 'RD', wed: 'RD', thu: 'RD', fri: 'RD', sat: 'RD' };
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         w.__E2E.docsFromCache = true;
-        w.__E2E.docs = [{ id: 'old24', name: 'Old 24', patterns: p, updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' },
-                        { id: 'gone', name: 'Binned X', patterns: p, updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva',
-                          deletedAt: 1_760_000_000_000, deletedBy: 'S. Silva' }];
-    });
+        w.__E2E.docs = [{ id: 'old24', name: 'Old 24', patterns: p, updatedAt: 1_750_000_000_000, updatedBy: 'S. Siexample' },
+                        { id: 'gone', name: 'Binned X', patterns: p, updatedAt: 1_750_000_000_000, updatedBy: 'S. Siexample',
+                          deletedAt: 1_760_000_000_000, deletedBy: 'S. Siexample' }];
+    }, PREVIOUS_LINK_LENGTH);
     await page.goto('/link-designer.html');
     await expect(activeDesignName(page), 'an offline load shows it live, and moves nothing').toHaveText('Old 24');
     // Back online, a colleague has already restored the binned one: restoring it here REFRESHES the lists.
     await page.evaluate(() => {
         const e2e = /** @type {any} */ (window).__E2E;
         e2e.docsFromCache = false;
-        e2e.txDocs = [{ id: 'gone', name: 'Binned X', patterns: {}, updatedAt: 1_780_000_000_000, updatedBy: 'S. Silva' }];
+        e2e.txDocs = [{ id: 'gone', name: 'Binned X', patterns: {}, updatedAt: 1_780_000_000_000, updatedBy: 'S. Siexample' }];
     });
     await sheetAction(page, 'designBinBtn');
     await page.locator('#designBinList .bin-restore').first().click();
@@ -3449,16 +3433,6 @@ test('links: a refresh after an offline load does not show the old-length design
     await expect(designOptions(page).filter({ hasText: 'Old 24' })).toHaveCount(1);
     const binned = await page.evaluate(() => (/** @type {any} */ (window).__E2E?.setWrites || []).filter((/** @type {any} */ w) => w.data?.deletedAt).length);
     expect(binned, 'nothing was moved to the bin').toBe(0);
-});
-
-test('links: the rotation length the in-page fixtures assume', () => {
-    // The fixtures above build their patterns inside `addInitScript`, where a module import is not
-    // available, so they loop to a literal. Tie it to the constant here or the whole Link Designer e2e set
-    // silently changes what it is testing when the rotation moves: a fixture LONGER than the
-    // rotation exercises the legacy-design path (surplus rows, the over-length notice) while every
-    // assertion still passes, and a fixture SHORTER leaves undesigned rows that the "every line
-    // filled" checks would then be wrong about.
-    expect(ROTATING_LINES).toBe(26);
 });
 
 test('links: a design saved against a LONGER rotation says so', async ({ page }) => {
@@ -3477,7 +3451,7 @@ test('links: a design saved against a LONGER rotation says so', async ({ page })
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         /** @type {any} */ const pat = {};
         for (let i = 1; i <= 28; i++) pat[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: 'RD', wed: 'RD', thu: 'RD', fri: 'RD', sat: 'RD' };
-        w.__E2E.docs = [{ id: 'd1', name: 'Old 28', patterns: pat, updatedAt: 1750000000000, updatedBy: 'S. Silva' }];
+        w.__E2E.docs = [{ id: 'd1', name: 'Old 28', patterns: pat, updatedAt: 1750000000000, updatedBy: 'S. Siexample' }];
     });
     await page.goto('/link-designer.html');
 
@@ -3501,7 +3475,7 @@ test('links: building over a design saved against a longer rotation keeps its su
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         /** @type {any} */ const pat = {};
         for (let i = 1; i <= lines + 2; i++) pat[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: 'RD', wed: 'RD', thu: 'RD', fri: 'RD', sat: 'RD' };
-        w.__E2E.docs = [{ id: 'd1', name: 'Longer', patterns: pat, updatedAt: Date.now(), updatedBy: 'S. Silva' }];
+        w.__E2E.docs = [{ id: 'd1', name: 'Longer', patterns: pat, updatedAt: Date.now(), updatedBy: 'S. Siexample' }];
     }, ROTATING_LINES);
     await page.goto('/link-designer.html');
     await expect(page.locator('#linksOverLengthNotice')).toBeVisible();
@@ -3709,8 +3683,10 @@ test('links: Build the link says it is building, and holds the button until it h
 // This is narrower and stricter, and it exists because 24 is a floor rather than a target.
 //
 // Two Link Designer control families have a documented 30px commitment under a coarse pointer: the paint
-// chips (v22.61, "the primary control on the page") and the design/saved-set action rows (v22.65).
-// The second was left at 25px by the first pass — clearing the enforced floor by ONE PIXEL, in a
+// chips (v22.61, "the primary control on the page") and the design/saved-set action rows (v22.65) —
+// today the saved staffing setups' buttons (`.btn-set`) and the design actions, which moved into the
+// ··· More sheet with the v23.30 masthead (`#designMoreContent .dm-menu-btn`).
+// The set buttons were left at 25px by the first pass — clearing the enforced floor by ONE PIXEL, in a
 // row of identically sized neighbours, one of which is `Delete`: a destructive act on shared work
 // with no bin behind a saved SET.
 //
@@ -3718,6 +3694,10 @@ test('links: Build the link says it is building, and holds the button until it h
 // to 25px and the sweep above stays green, which is precisely how the first pass missed them.
 // Probes with `elementFromPoint` for the reason the sweep's own header gives: several targets here
 // are expanded by a pseudo-element and a box measurement cannot see it.
+//
+// EVERY FAMILY MUST BE FOUND (18 Dec 2026). This probed four design-button classes the v23.30 masthead had
+// removed, and an empty `querySelectorAll` was skipped in silence, so half the guarantee was checked by
+// nothing. Each selector now has to reach at least one probeable control, so a renamed class fails here.
 test('links: the 30px control families keep their target @a11y', async ({ page }, info) => {
     // The Pixel, in either of its projects: this spec runs in `mobile-chrome-paused` while the page is paused.
     test.skip(!['mobile-chrome', 'mobile-chrome-paused'].includes(info.project.name), 'a thumb, not a mouse');
@@ -3736,7 +3716,8 @@ test('links: the 30px control families keep their target @a11y', async ({ page }
     // pass. The dialog's node is removed once its close has landed (overlay.js).
     await expect(page.locator('.dialog-overlay')).toHaveCount(0);
 
-    const small = await page.evaluate(async () => {
+    /** Each selector's probeable controls, and any under 30px either way. @param {string[]} selectors */
+    const measure = (selectors) => page.evaluate(async (sels) => {
         const sleep = (ms) => new Promise(r => setTimeout(r, ms));
         const probe = (el) => {
             const b = el.getBoundingClientRect();
@@ -3750,9 +3731,9 @@ test('links: the 30px control families keep their target @a11y', async ({ page }
             while (r < 80 && owns(cx + r + 1, cy)) r++;
             return { w: l + r + 1, h: u + d + 1 };
         };
-        const out = [];
-        for (const sel of ['.brush-chip', '.btn-design-new', '.btn-design-import',
-                           '.btn-design-dup', '.btn-design-compare', '.btn-set']) {
+        const small = [], found = /** @type {Record<string, number>} */ ({});
+        for (const sel of sels) {
+            found[sel] = 0;
             for (const el of document.querySelectorAll(sel)) {
                 if (getComputedStyle(el).visibility === 'hidden') continue;
                 const b0 = el.getBoundingClientRect();
@@ -3762,14 +3743,21 @@ test('links: the 30px control families keep their target @a11y', async ({ page }
                 const t = probe(el);
                 // Unprobeable (covered or off-screen) is not a failure — the sweep above owns that
                 // case, and reporting it here would be a false alarm in the guard, not a finding.
-                if (t && (t.w < 30 || t.h < 30)) {
-                    out.push(`${sel}[${(el.textContent || '').trim().slice(0, 12)}] = ${t.w}x${t.h}`);
-                }
+                if (!t) continue;
+                found[sel] += 1;
+                if (t.w < 30 || t.h < 30) small.push(`${sel}[${(el.textContent || '').trim().slice(0, 12)}] = ${t.w}x${t.h}`);
             }
         }
-        return [...new Set(out)];
-    });
-    expect(small, 'these families carry a 30px commitment, not the 24px floor').toEqual([]);
+        return { found, small: [...new Set(small)] };
+    }, selectors);
+
+    const onPage = await measure(['.brush-chip', '.btn-set']);
+    await openDesignSheet(page);
+    const inSheet = await measure(['#designMoreContent .dm-menu-btn']);
+    for (const [sel, n] of Object.entries({ ...onPage.found, ...inSheet.found })) {
+        expect(n, `${sel} reached no control to measure, so this family is checked by nothing — renamed, or not drawn`).toBeGreaterThan(0);
+    }
+    expect([...onPage.small, ...inSheet.small], 'these families carry a 30px commitment, not the 24px floor').toEqual([]);
 });
 
 // ── The generator's numeric clauses stay in one piece on a phone (v19.65) ───────────────────────
@@ -3843,16 +3831,16 @@ test('links: a numeric objective clause does not come apart on a phone', async (
 // lands in it, which is exactly why nothing caught it.
 test('links: the grid day-headers stick from 768px up, where the table already fits', async ({ page }) => {
     await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => {
+    await page.addInitScript((lines) => {
         localStorage.setItem('myb_links_welcome_seen', '1');
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         /** @type {any} */ const pat = {};
-        for (let i = 1; i <= 26; i++) {
+        for (let i = 1; i <= lines; i++) {
             pat[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: '06:20-14:20', wed: '06:20-14:20',
                 thu: '06:20-14:20', fri: '06:20-14:20', sat: 'RD' };
         }
-        w.__E2E.docs = [{ id: 'd1', name: 'A', patterns: pat, updatedAt: 1750000000000, updatedBy: 'S. Silva' }];
-    });
+        w.__E2E.docs = [{ id: 'd1', name: 'A', patterns: pat, updatedAt: 1750000000000, updatedBy: 'S. Siexample' }];
+    }, ROTATING_LINES);
 
     for (const width of [768, 834, 1024]) {
         await page.setViewportSize({ width, height: 900 });
@@ -4073,16 +4061,16 @@ test('links: editing a grid cell uses the app sheet, and cancelling changes noth
     async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 1000 });
     await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => {
+    await page.addInitScript((lines) => {
         localStorage.setItem('myb_links_welcome_seen', '1');
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         /** @type {any} */ const pat = {};
-        for (let i = 1; i <= 26; i++) {
+        for (let i = 1; i <= lines; i++) {
             pat[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: '06:20-14:20', wed: 'RD',
                 thu: '15:15-23:55', fri: '15:15-23:55', sat: 'RD' };
         }
-        w.__E2E.docs = [{ id: 'd1', name: 'Option A', patterns: pat, updatedAt: 1750000000000, updatedBy: 'S. Silva' }];
-    });
+        w.__E2E.docs = [{ id: 'd1', name: 'Option A', patterns: pat, updatedAt: 1750000000000, updatedBy: 'S. Siexample' }];
+    }, ROTATING_LINES);
     await page.goto('/link-designer.html');
     await expect(page.locator('#linksGridBodyRows tr')).toHaveCount(ROTATING_LINES);
 
@@ -4170,21 +4158,21 @@ test('links: the print button prints, and a work-in-progress sheet says so', asy
     // goes to the assessing manager.
     await page.setViewportSize({ width: 1280, height: 1000 });
     await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => {
+    await page.addInitScript((lines) => {
         localStorage.setItem('myb_links_welcome_seen', '1');
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         /** @type {any} */ const pat = {};
-        for (let i = 1; i <= 26; i++) {
+        for (let i = 1; i <= lines; i++) {
             pat[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: '06:20-14:20', wed: 'RD',
                 thu: '15:15-23:55', fri: '15:15-23:55', sat: 'RD' };
         }
-        w.__E2E.docs = [{ id: 'd1', name: 'Option A', patterns: pat, updatedAt: 1750000000000, updatedBy: 'S. Silva' }];
+        w.__E2E.docs = [{ id: 'd1', name: 'Option A', patterns: pat, updatedAt: 1750000000000, updatedBy: 'S. Siexample' }];
         // A real print dialog would hang headless Chromium. Stub it, but still fire `beforeprint` —
         // the masthead stamp and the open-every-`details` handler hang off that event, so a stub
         // that skipped it would test the button and none of the behaviour behind it.
         w.__printed = 0;
         window.print = () => { w.__printed++; window.dispatchEvent(new Event('beforeprint')); };
-    });
+    }, ROTATING_LINES);
     await page.goto('/link-designer.html');
     await expect(page.locator('#linksGridBodyRows tr')).toHaveCount(ROTATING_LINES);
 
@@ -4194,7 +4182,7 @@ test('links: the print button prints, and a work-in-progress sheet says so', asy
     expect(await page.evaluate(() => /** @type {any} */ (window).__printed)).toBe(1);
 
     const clean = await page.locator('#printDesignName').innerText();
-    expect(clean).toContain('Last saved by S. Silva');
+    expect(clean).toContain('Last saved by S. Siexample');
     expect(clean, 'a saved design must not claim unsaved changes').not.toContain('unsaved changes');
 
     // Now dirty the design and print again. The cell editor opens the app's own sheet since
@@ -4244,7 +4232,7 @@ test('links: the worst-case design still prints on one A4 sheet, and its surplus
             pat[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: '06:20-14:20', wed: 'RD',
                 thu: '15:15-23:55', fri: '15:15-23:55', sat: i % 5 === 0 ? 'SPARE' : 'RD' };
         }
-        w.__E2E.docs = [{ id: 'd1', name, patterns: pat, updatedAt: 1750000000000, updatedBy: 'S. Silva' }];
+        w.__E2E.docs = [{ id: 'd1', name, patterns: pat, updatedAt: 1750000000000, updatedBy: 'S. Siexample' }];
         window.print = () => { window.dispatchEvent(new Event('beforeprint')); };
     }, /** @type {[number, string]} */ ([ROTATING_LINES + 2, name]));
     await page.goto('/link-designer.html');
@@ -4256,7 +4244,7 @@ test('links: the worst-case design still prints on one A4 sheet, and its surplus
     await page.locator('#linksPrintBtn').click();
     const mast = page.locator('#printDesignName');
     await expect(mast).toContainText('includes unsaved changes');
-    await expect(mast).toContainText(`${ROTATING_LINES + 2} lines stored: lines ${ROTATING_LINES + 1}–${ROTATING_LINES + 2} are not shown or counted here`);
+    await expect(mast).toContainText(`lines up to ${ROTATING_LINES + 2} are stored: lines ${ROTATING_LINES + 1}–${ROTATING_LINES + 2} are not shown or counted here`);
 
     await page.emulateMedia({ media: 'print' });
     const printed = await page.evaluate(() => ({
@@ -4267,6 +4255,30 @@ test('links: the worst-case design still prints on one A4 sheet, and its surplus
     expect(printed.notice, 'the over-length notice stays on screen: the masthead says it on paper').toBe('none');
     expect(printed.mastLines, 'the premise: the name takes more than one line').toBeGreaterThan(30);
     expect(printed.gridH, 'the rotation, its totals and their key on ONE sheet (718px printable)').toBeLessThanOrEqual(718);
+});
+
+// THE PAPER AND THE SCREEN READ ONE "HIGHEST LINE" (LD2-1, whole-app check, Dec 2026). The coordinator handed the
+// masthead the COUNT of keys, so a design saved against a longer rotation and missing some early lines — fewer keys than
+// the rotation, a surplus all the same — printed nothing about the lines the screen's notice named.
+test('links: a SPARSE design saved against a longer rotation names its surplus on the printed sheet, as on screen', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await seedSession(page, 'G. Miller');
+    await page.addInitScript((lines) => {
+        localStorage.setItem('myb_links_welcome_seen', '1');
+        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
+        /** @type {any} */ const pat = {};
+        for (const i of [...Array.from({ length: lines - 6 }, (_, k) => k + 1), lines + 1, lines + 2]) {
+            pat[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: 'RD', wed: 'RD', thu: 'RD', fri: 'RD', sat: 'RD' };
+        }
+        // Saved recently: an old save with nothing on the last lines of the rotation would be moved to the bin on open.
+        w.__E2E.docs = [{ id: 'd1', name: 'Sparse', patterns: pat, updatedAt: Date.now(), updatedBy: 'S. Siexample' }];
+        window.print = () => { window.dispatchEvent(new Event('beforeprint')); };
+    }, ROTATING_LINES);
+    await page.goto('/link-designer.html');
+    await expect(page.locator('#linksOverLengthNotice')).toContainText(`holds lines up to ${ROTATING_LINES + 2}`);
+    await page.locator('#linksPrintBtn').click();
+    await expect(page.locator('#printDesignName'))
+        .toContainText(`lines up to ${ROTATING_LINES + 2} are stored: lines ${ROTATING_LINES + 1}–${ROTATING_LINES + 2} are not shown or counted here`);
 });
 
 // ── WHAT SATIN OUT-RANKED (link audit, 16 Dec 2026) ─────────────────────────────────────────────────────────────────
@@ -4330,7 +4342,8 @@ test('links: a mouse gets hover on every control Satin dresses', async ({ page }
         const t = page.locator(target).first(), p = page.locator(painted).first();
         await t.scrollIntoViewIfNeeded();
         await page.mouse.move(0, 0);
-        await page.waitForTimeout(250);
+        // The way back from any earlier hover has finished painting — waited for, not slept past (as the tests beside it).
+        await p.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
         const before = await paint(p);
         await t.hover();
         await expect.poll(() => paint(p), `${name} answers a pointer`).not.toBe(before);
@@ -4480,23 +4493,23 @@ test('links: a target table stored BEFORE the spare-week change is still read', 
 test('links: Remove for good spares a design another designer has restored', async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 900 });
     await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => {
+    await page.addInitScript((lines) => {
         localStorage.setItem('myb_links_welcome_seen', '1');
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         /** @type {any} */ const pat = {};
-        for (let i = 1; i <= 26; i++) pat[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: 'RD', wed: 'RD', thu: 'RD', fri: 'RD', sat: 'RD' };
-        const base = { patterns: pat, updatedAt: 1750000000000, updatedBy: 'S. Silva' };
+        for (let i = 1; i <= lines; i++) pat[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: 'RD', wed: 'RD', thu: 'RD', fri: 'RD', sat: 'RD' };
+        const base = { patterns: pat, updatedAt: 1750000000000, updatedBy: 'S. Siexample' };
         // What THIS device loaded when the bin was opened.
         w.__E2E.docs = [
             { id: 'live', name: 'Option A', ...base },
-            { id: 'gone', name: 'Old idea', ...base, deletedAt: Date.now() - 2 * 86400000, deletedBy: 'S. Silva' },
+            { id: 'gone', name: 'Old idea', ...base, deletedAt: Date.now() - 2 * 86400000, deletedBy: 'S. Siexample' },
         ];
-        // What the server actually holds now: M. Robson restored it — no deletedAt at all.
+        // What the server actually holds now: M. Roexample restored it — no deletedAt at all.
         w.__E2E.txDocs = [
             { id: 'live', name: 'Option A', ...base },
-            { id: 'gone', name: 'Old idea', ...base, updatedBy: 'M. Robson' },
+            { id: 'gone', name: 'Old idea', ...base, updatedBy: 'M. Roexample' },
         ];
-    });
+    }, ROTATING_LINES);
     await page.goto('/link-designer.html');
     await expect(page.locator('#linksGridBodyRows tr')).toHaveCount(ROTATING_LINES);
     await sheetAction(page, 'designBinBtn');
@@ -4518,18 +4531,19 @@ test('links: Remove for good spares a design another designer has restored', asy
 test('links: Escape closes the confirm on top, not the bin underneath it', async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 900 });
     await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => {
+    await page.addInitScript((lines) => {
         localStorage.setItem('myb_links_welcome_seen', '1');
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         /** @type {any} */ const pat = {};
-        for (let i = 1; i <= 26; i++) pat[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: 'RD', wed: 'RD', thu: 'RD', fri: 'RD', sat: 'RD' };
+        for (let i = 1; i <= lines; i++) pat[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: 'RD', wed: 'RD', thu: 'RD', fri: 'RD', sat: 'RD' };
         w.__E2E.docs = [
-            { id: 'live', name: 'Option A', patterns: pat, updatedAt: 1750000000000, updatedBy: 'S. Silva' },
-            // Deleted RECENTLY — a 30-day-old deletion is purged on load and the bin button never appears.
-            { id: 'gone', name: 'Old idea', patterns: pat, updatedAt: 1750000000000, updatedBy: 'S. Silva',
-              deletedAt: Date.now() - 2 * 86400000, deletedBy: 'S. Silva' },
+            { id: 'live', name: 'Option A', patterns: pat, updatedAt: 1750000000000, updatedBy: 'S. Siexample' },
+            // Deleted two days ago. (Nothing is purged however old — the bin is permanent; that is the test of
+            // "nothing is purged automatically on load" above.)
+            { id: 'gone', name: 'Old idea', patterns: pat, updatedAt: 1750000000000, updatedBy: 'S. Siexample',
+              deletedAt: Date.now() - 2 * 86400000, deletedBy: 'S. Siexample' },
         ];
-    });
+    }, ROTATING_LINES);
     await page.goto('/link-designer.html');
     await expect(page.locator('#linksGridBodyRows tr')).toHaveCount(ROTATING_LINES);
     await sheetAction(page, 'designBinBtn');
@@ -4562,7 +4576,7 @@ test('links: Escape closes the confirm on top, not the bin underneath it', async
 const WINDOW_DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 function morningOnlyPatterns() {
     /** @type {any} */ const p = {};
-    for (let i = 1; i <= 26; i++) {
+    for (let i = 1; i <= ROTATING_LINES; i++) {
         p[String(i)] = {};
         WINDOW_DAYS.forEach(d => { p[String(i)][d] = d === 'sun' ? 'RD' : '06:20-14:20'; });
     }
@@ -4574,7 +4588,7 @@ async function openWindowDesign(page, extraDocs = []) {
     await page.addInitScript(([patterns, extra]) => {
         localStorage.setItem('myb_links_welcome_seen', '1');
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
-        w.__E2E.docs = [{ id: 'd1', name: 'Morning heavy', patterns, updatedAt: 1750000000000, updatedBy: 'S. Silva' }, ...extra];
+        w.__E2E.docs = [{ id: 'd1', name: 'Morning heavy', patterns, updatedAt: 1750000000000, updatedBy: 'S. Siexample' }, ...extra];
     }, [morningOnlyPatterns(), extraDocs]);
     await page.goto('/link-designer.html');
     await expect(page.locator('#linksGridBodyRows tr')).toHaveCount(ROTATING_LINES);
@@ -4703,7 +4717,7 @@ test('links window: compare states BOTH windows and flags that they differ', asy
     // Compare diffs CELLS, so without this two designs built to different spans would read as like
     // for like — the per-design window becoming a way to make an unfair comparison look fair.
     await openWindowDesign(page, [{
-        id: 'b', name: 'Later Sunday', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Silva',
+        id: 'b', name: 'Later Sunday', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Siexample',
         window: { monSat: { start: '06:20', end: '23:55' }, sun: { start: '07:15', end: '23:55' } },
     }]);
     await sheetAction(page, 'compareBtn');
@@ -4744,7 +4758,7 @@ function partlyDifferentPatterns(n) {
 test('links compare: the filter hides the identical lines, and says so both ways', async ({ page }) => {
     await openWindowDesign(page, [{
         id: 'b', name: 'Nearly the same', patterns: partlyDifferentPatterns(3),
-        updatedAt: 1750000000000, updatedBy: 'S. Silva',
+        updatedAt: 1750000000000, updatedBy: 'S. Siexample',
     }]);
     await sheetAction(page, 'compareBtn');
     await expect(page.locator('#compareGridBodyRowsA tr')).toHaveCount(ROTATING_LINES);
@@ -4790,13 +4804,12 @@ test('links compare: the analysis of the difference renders with the two grids',
     // page reaches `renderAnalysis`, and the three groups arrive in the section the markup reserves.
     await openWindowDesign(page, [{
         id: 'b', name: 'Nearly the same', patterns: partlyDifferentPatterns(3),
-        updatedAt: 1750000000000, updatedBy: 'S. Silva',
+        updatedAt: 1750000000000, updatedBy: 'S. Siexample',
     }]);
     await sheetAction(page, 'compareBtn');
     const an = page.locator('#compareAnalysis');
     await expect(an.locator('.compare-an-head')).toHaveText([/^Against the service/, /^Company limits/, /^Fatigue factors/]);
     await expect(an).toBeVisible();
-    await an.screenshot({ path: process.env.COMPARE_SHOT || 'test-results/compare-analysis.png' });
 });
 
 // Keep only the shortlist pressed IN COMPARE MODE, the open design staying (links-app-10). It reset compare
@@ -4824,7 +4837,7 @@ test('links compare: Keep only the shortlist ends compare mode and puts the grid
 test('links compare: scrolling one column moves the other to the same day', async ({ page }) => {
     await openWindowDesign(page, [{
         id: 'b', name: 'Nearly the same', patterns: partlyDifferentPatterns(3),
-        updatedAt: 1750000000000, updatedBy: 'S. Silva',
+        updatedAt: 1750000000000, updatedBy: 'S. Siexample',
     }]);
     await sheetAction(page, 'compareBtn');
     await expect(page.locator('#compareGridBodyRowsA tr')).toHaveCount(ROTATING_LINES);
@@ -4872,7 +4885,7 @@ test('links: the summary strip names WHICH design it describes, but only in comp
     // ordinary single-design view too would be noise, and a chip that is always there says nothing.
     await openWindowDesign(page, [{
         id: 'b', name: 'Later Sunday', patterns: morningOnlyPatterns(),
-        updatedAt: 1750000000000, updatedBy: 'S. Silva',
+        updatedAt: 1750000000000, updatedBy: 'S. Siexample',
     }]);
 
     const who = page.locator('#linksSummary .sum-chip--who');
@@ -4902,8 +4915,8 @@ test('links window: a RESTORED design keeps the window it was designed to', asyn
     // boundary the design was actually built to. Same class as the v19.41 restore bugs.
     await openWindowDesign(page, [{
         id: 'gone', name: 'Binned early start', patterns: morningOnlyPatterns(),
-        updatedAt: 1750000000000, updatedBy: 'S. Silva',
-        deletedAt: Date.now() - 2 * 86400000, deletedBy: 'S. Silva',
+        updatedAt: 1750000000000, updatedBy: 'S. Siexample',
+        deletedAt: Date.now() - 2 * 86400000, deletedBy: 'S. Siexample',
         window: { monSat: { start: '05:00', end: '23:55' }, sun: { start: '07:15', end: '23:55' } },
     }]);
     await sheetAction(page, 'designBinBtn');
@@ -4920,7 +4933,7 @@ test('links review: a saved window survives switching away and back', async ({ p
     // The saved entry took the patterns and not the window, so switching back rebuilt the working
     // copy on the OLD window — and the next save wrote it over the one just saved.
     await openWindowDesign(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(),
-        updatedAt: 1750000000000, updatedBy: 'S. Silva' }]);
+        updatedAt: 1750000000000, updatedBy: 'S. Siexample' }]);
     await page.locator('#winMonSatStart').fill('05:00');
     await page.locator('#winMonSatStart').dispatchEvent('change');
     await page.locator('#linksSaveBtn').click();
@@ -4949,12 +4962,12 @@ test('links review: Import asks before it replaces unsaved work', async ({ page 
 // drew. Clean, it follows the entry, baseline included, so the next save asks nothing about a version on screen.
 test('links: a list refresh brings a clean open design up to a colleague\'s newer save', async ({ page }) => {
     await openWindowDesign(page, [{ id: 'gone', name: 'Old idea', patterns: morningOnlyPatterns(),
-        updatedAt: 1750000000000, updatedBy: 'S. Silva', deletedAt: Date.now() - 86400000, deletedBy: 'S. Silva' }]);
+        updatedAt: 1750000000000, updatedBy: 'S. Siexample', deletedAt: Date.now() - 86400000, deletedBy: 'S. Siexample' }]);
     await expect(activeDesignName(page)).toHaveText('Morning heavy');
-    await page.evaluate(() => {   // M. Robson saved "Morning heavy" since, and somebody restored the binned one
+    await page.evaluate(() => {   // M. Roexample saved "Morning heavy" since, and somebody restored the binned one
         const w = /** @type {any} */ (window);
         const newer = (/** @type {any} */ d) => d.id === 'd1'
-            ? { ...d, window: { monSat: { start: '06:00', end: '22:00' }, sun: { start: '07:00', end: '23:55' } }, updatedAt: Date.now(), updatedBy: 'M. Robson', revision: 3 }
+            ? { ...d, window: { monSat: { start: '06:00', end: '22:00' }, sun: { start: '07:00', end: '23:55' } }, updatedAt: Date.now(), updatedBy: 'M. Roexample', revision: 3 }
             : { ...d, deletedAt: undefined, deletedBy: undefined };
         w.__E2E.docs = w.__E2E.docs.map(newer);
         w.__E2E.txDocs = w.__E2E.docs;
@@ -4964,7 +4977,7 @@ test('links: a list refresh brings a clean open design up to a colleague\'s newe
     await expect(page.locator('#designBinStatus')).toContainText(/already been restored/i);
     await page.locator('#designBinClose').click();
     await expect(page.locator('#winMonSatEnd'), 'the version the masthead names').toHaveValue('22:00');
-    await expect(page.locator('#linksLastSaved')).toContainText('M. Robson');
+    await expect(page.locator('#linksLastSaved')).toContainText('M. Roexample');
     await expect(page.locator('#linksSaveBtn'), 'nothing unsaved').toBeDisabled();
     await page.locator('#winMonSatEnd').fill('21:00');
     await page.locator('#winMonSatEnd').dispatchEvent('change');
@@ -4977,7 +4990,7 @@ test('links: a list refresh brings a clean open design up to a colleague\'s newe
 // (`readCannotAnswer`): such an answer cannot tell "none" from "never read here", and applied, it emptied the picker.
 test('links: a list refresh the cache answered with no live design leaves the list alone', async ({ page }) => {
     await openWindowDesign(page, [{ id: 'gone', name: 'Old idea', patterns: morningOnlyPatterns(),
-        updatedAt: 1750000000000, updatedBy: 'S. Silva', deletedAt: Date.now() - 86400000, deletedBy: 'S. Silva' }]);
+        updatedAt: 1750000000000, updatedBy: 'S. Siexample', deletedAt: Date.now() - 86400000, deletedBy: 'S. Siexample' }]);
     await expect(designOptions(page)).toHaveCount(1);
     await page.evaluate(() => {
         const w = /** @type {any} */ (window);
@@ -4995,13 +5008,13 @@ test('links: a list refresh the cache answered with no live design leaves the li
 
 test('links: …but an EDITED open design keeps its edits through that refresh, and its next Save still asks', async ({ page }) => {
     await openWindowDesign(page, [{ id: 'gone', name: 'Old idea', patterns: morningOnlyPatterns(),
-        updatedAt: 1750000000000, updatedBy: 'S. Silva', deletedAt: Date.now() - 86400000, deletedBy: 'S. Silva' }]);
+        updatedAt: 1750000000000, updatedBy: 'S. Siexample', deletedAt: Date.now() - 86400000, deletedBy: 'S. Siexample' }]);
     await page.locator('#winMonSatEnd').fill('14:20');
     await page.locator('#winMonSatEnd').dispatchEvent('change');
     await page.evaluate(() => {
         const w = /** @type {any} */ (window);
         const newer = (/** @type {any} */ d) => d.id === 'd1'
-            ? { ...d, window: { monSat: { start: '06:00', end: '22:00' }, sun: { start: '07:00', end: '23:55' } }, updatedAt: Date.now(), updatedBy: 'M. Robson', revision: 3 }
+            ? { ...d, window: { monSat: { start: '06:00', end: '22:00' }, sun: { start: '07:00', end: '23:55' } }, updatedAt: Date.now(), updatedBy: 'M. Roexample', revision: 3 }
             : { ...d, deletedAt: undefined, deletedBy: undefined };
         w.__E2E.docs = w.__E2E.docs.map(newer);
         w.__E2E.txDocs = w.__E2E.docs;
@@ -5012,14 +5025,14 @@ test('links: …but an EDITED open design keeps its edits through that refresh, 
     await page.locator('#designBinClose').click();
     await expect(page.locator('#winMonSatEnd'), 'the edit is still here').toHaveValue('14:20');
     await page.locator('#linksSaveBtn').click();
-    await expect(page.locator('.dialog-overlay.visible'), 'on its own baseline, so the colleague\'s save is met').toContainText('M. Robson saved a different version');
+    await expect(page.locator('.dialog-overlay.visible'), 'on its own baseline, so the colleague\'s save is met').toContainText('M. Roexample saved a different version');
 });
 
 test('links review: a colleague\'s restore settled in the bin leaves your unsaved edits alone', async ({ page }) => {
     // It called loadDesigns, which rebuilt the working copy and cleared `dirty` — the edit gone,
     // and nothing said so.
     await openWindowDesign(page, [{ id: 'gone', name: 'Old idea', patterns: morningOnlyPatterns(),
-        updatedAt: 1750000000000, updatedBy: 'S. Silva', deletedAt: Date.now() - 86400000, deletedBy: 'S. Silva' }]);
+        updatedAt: 1750000000000, updatedBy: 'S. Siexample', deletedAt: Date.now() - 86400000, deletedBy: 'S. Siexample' }]);
     await page.evaluate(() => {   // the server now holds it restored; this device's bin is stale
         const w = /** @type {any} */ (window);
         w.__E2E.txDocs = w.__E2E.docs.map((/** @type {any} */ d) => ({ ...d, deletedAt: undefined }));
@@ -5036,7 +5049,7 @@ test('links review: a colleague\'s restore settled in the bin leaves your unsave
 
 test('links review: a binned design cannot be restored under a name already in use', async ({ page }) => {
     await openWindowDesign(page, [{ id: 'gone', name: 'Morning heavy', patterns: morningOnlyPatterns(),
-        updatedAt: 1750000000000, updatedBy: 'S. Silva', deletedAt: Date.now() - 86400000, deletedBy: 'S. Silva' }]);
+        updatedAt: 1750000000000, updatedBy: 'S. Siexample', deletedAt: Date.now() - 86400000, deletedBy: 'S. Siexample' }]);
     await sheetAction(page, 'designBinBtn');
     await page.locator('#designBinList button:has-text("Restore")').first().click();
     await expect(page.locator('#designBinStatus')).toContainText('already a design called');
@@ -5046,11 +5059,11 @@ test('links review: a binned design cannot be restored under a name already in u
 
 test('links review: a design found deleted on save leaves the list, and the copy asks nothing more', async ({ page }) => {
     await openWindowDesign(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(),
-        updatedAt: 1750000000000, updatedBy: 'S. Silva' }]);
-    await page.evaluate(() => {   // S. Silva binned it while it was open here
+        updatedAt: 1750000000000, updatedBy: 'S. Siexample' }]);
+    await page.evaluate(() => {   // S. Siexample binned it while it was open here
         const w = /** @type {any} */ (window);
         w.__E2E.txDocs = w.__E2E.docs.map((/** @type {any} */ d) => d.id === 'd1'
-            ? { ...d, deletedAt: Date.now(), deletedBy: 'S. Silva' } : d);
+            ? { ...d, deletedAt: Date.now(), deletedBy: 'S. Siexample' } : d);
     });
     await page.locator('#winMonSatEnd').fill('14:20');
     await page.locator('#winMonSatEnd').dispatchEvent('change');
@@ -5070,11 +5083,11 @@ test('links re-review: a save still in flight locks only ITS design, and a delet
     // was page-wide, so a write that could not finish locked every design's Save; and a save that
     // came back "deleted elsewhere" after a switch returned early and left the design in the picker.
     await openWindowDesign(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(),
-        updatedAt: 1750000000000, updatedBy: 'S. Silva' }]);
-    await page.evaluate(() => {   // S. Silva binned "Morning heavy"; the server is slow to say so
+        updatedAt: 1750000000000, updatedBy: 'S. Siexample' }]);
+    await page.evaluate(() => {   // S. Siexample binned "Morning heavy"; the server is slow to say so
         const w = /** @type {any} */ (window);
         w.__E2E.txDocs = w.__E2E.docs.map((/** @type {any} */ d) => d.id === 'd1'
-            ? { ...d, deletedAt: Date.now(), deletedBy: 'S. Silva' } : d);
+            ? { ...d, deletedAt: Date.now(), deletedBy: 'S. Siexample' } : d);
         w.__E2E.txHold = true;   // the save stays in flight until the test releases it below
     });
     await page.locator('#winMonSatEnd').fill('14:20');
@@ -5101,7 +5114,7 @@ test('links re-review: a save still in flight locks only ITS design, and a delet
 // else's: "This design changed", in the designer's own name. Refused, and said; once the save has landed it opens
 // as saved, and the next save asks nothing.
 test('links: a design whose save is still in flight is not reopened until the save lands', async ({ page }) => {
-    await openWindowDesign(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Silva' }]);
+    await openWindowDesign(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Siexample' }]);
     await page.evaluate(() => {
         const e = /** @type {any} */ (window).__E2E;
         e.txHold = true;      // the server is slow to answer
@@ -5135,7 +5148,7 @@ test('links: a design whose save is still in flight is not reopened until the sa
 // design it saved, and painted over another they claim that one saved, in your name (link-designer-working-state.js →
 // `saveLanded`, which answers null once the page has moved on, and the coordinator then paints nothing).
 test('links: a save that lands after a switch paints nothing on the design now open', async ({ page }) => {
-    await openWindowDesign(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Silva' }]);
+    await openWindowDesign(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Siexample' }]);
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.txHold = true; });
     await page.locator('#winMonSatEnd').fill('14:20');
     await page.locator('#winMonSatEnd').dispatchEvent('change');
@@ -5150,7 +5163,7 @@ test('links: a save that lands after a switch paints nothing on the design now o
     // The write is in; what follows it is the page's own promise chain, settled well inside a few frames.
     await page.evaluate(() => new Promise(r => setTimeout(r, 200)));
     await expect(page.locator('#linksSaveStatus'), 'no "✓ Saved" over a design nobody saved').not.toContainText('Saved');
-    await expect(page.locator('#linksLastSaved')).toContainText('Last saved by S. Silva');
+    await expect(page.locator('#linksLastSaved')).toContainText('Last saved by S. Siexample');
     await switchToDesign(page, 'Morning heavy');   // …and it did land, on the design it saved
     await expect(page.locator('#winMonSatEnd')).toHaveValue('14:20');
 });
@@ -5159,7 +5172,7 @@ test('links: a save that lands after a switch paints nothing on the design now o
 // old-length design back in the list each opened the FIRST design with no such check, so a design still saving that
 // sorts first came back from its pre-save entry, and its next save met its own as a colleague's. The delete here.
 test('links: deleting the open design does not open one whose save is still in flight', async ({ page }) => {
-    await openWindowDesign(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Silva' }]);
+    await openWindowDesign(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Siexample' }]);
     await page.evaluate(() => {
         const e = /** @type {any} */ (window).__E2E;
         e.txHold = true;      // the server is slow to answer the first save
@@ -5197,7 +5210,7 @@ test('links: deleting the open design does not open one whose save is still in f
 // asked "Save, then delete", whose save returned at once, and the page said "Couldn’t save … so nothing was deleted"
 // of a save that went on to succeed. Asked before any dialog now, in the words a reopen uses.
 test('links: Delete while the design\'s own save is in flight says it is still saving, and asks nothing', async ({ page }) => {
-    await openWindowDesign(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Silva' }]);
+    await openWindowDesign(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Siexample' }]);
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.txHold = true; });   // the save stays in flight
     await page.locator('#winMonSatEnd').fill('14:20');
     await page.locator('#winMonSatEnd').dispatchEvent('change');
@@ -5219,7 +5232,7 @@ test('links: the questions that discard unsaved work open on Cancel, and the way
     // The way back is the header's logo below 1200px. From 1200px Satin's rail stands where the header was (its head
     // opens About, as the drawer's does: shared-cards.css, Satin's block; was design/satin/shared/desk.css → THE RAIL), so there the way back is the rail's
     // Calendar. Both are walked: the rail at the 1280px this opens at, the logo once the window is narrowed.
-    await openWindowDesign(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Silva' }]);
+    await openWindowDesign(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Siexample' }]);
     await page.locator('#winMonSatEnd').fill('14:20');
     await page.locator('#winMonSatEnd').dispatchEvent('change');
     await expect(page.locator('#linksSaveBtn')).toBeEnabled();
@@ -5387,7 +5400,7 @@ test('links: Save a copy as… says it is saving, makes one copy per press, and 
 // in flight stays on screen as an unsaved new design: the landing used to open the next design over it.
 test('links: a delete that lands after an edit keeps the edit, as a new unsaved design', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('myb_links_active_design', 'd1'));
-    await openWindowDesign(page, [{ id: 'd2', name: 'Other', patterns: {}, updatedAt: 1750000000000, updatedBy: 'S. Silva' }]);
+    await openWindowDesign(page, [{ id: 'd2', name: 'Other', patterns: {}, updatedAt: 1750000000000, updatedBy: 'S. Siexample' }]);
     await expect(activeDesignName(page)).toHaveText('Morning heavy');
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.txHold = true; });   // the server is slow to answer
     await sheetAction(page, 'designDeleteBtn');
@@ -5409,7 +5422,7 @@ test('links: a delete that lands after an edit keeps the edit, as a new unsaved 
 test('links: a delete made offline says it is in this browser only', async ({ page, context }) => {
     await page.addInitScript(() => localStorage.setItem('myb_links_active_design', 'd1'));
     await openWindowDesign(page, [
-        { id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Silva' },
+        { id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Siexample' },
     ]);
     await expect(activeDesignName(page)).toHaveText('Morning heavy');
     await page.evaluate(() => {   // no server, and no cached copy to consult — so the store queues
@@ -5432,8 +5445,8 @@ test('links: a delete made offline says it is in this browser only', async ({ pa
 test('links: a delete that lands after the page moved to another design leaves that design\'s comparison on', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('myb_links_active_design', 'd1'));
     await openWindowDesign(page, [
-        { id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Silva' },
-        { id: 'd3', name: 'Third', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Silva' },
+        { id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Siexample' },
+        { id: 'd3', name: 'Third', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Siexample' },
     ]);
     await expect(activeDesignName(page)).toHaveText('Morning heavy');
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.txHold = true; });   // the server is slow to answer
@@ -5575,7 +5588,7 @@ test('links re-review: declining to replace your OWN other version is not worded
 // The list is read when the page opens and not again, so after a save met a colleague's version, compare and
 // reopening the design both read the copy loaded at the start: the designer's own old version passed off as the
 // colleague's, with their changes nowhere. Each test opens "Morning heavy" last saved by this designer, and then
-// the SERVER holds S. Silva's later save of it — line 1's Monday moved to a close — for every read from there on.
+// the SERVER holds S. Siexample's later save of it — line 1's Monday moved to a close — for every read from there on.
 /** @param {import('@playwright/test').Page} page @param {any[]} [extraDocs] */
 async function colleagueSavedSince(page, extraDocs = []) {
     await page.setViewportSize({ width: 1280, height: 1000 });
@@ -5591,7 +5604,7 @@ async function colleagueSavedSince(page, extraDocs = []) {
         const w = /** @type {any} */ (window);
         w.__E2E.docs = w.__E2E.docs.map((/** @type {any} */ d) => d.id !== 'd1' ? d : {
             ...d, patterns: { ...d.patterns, 1: { ...d.patterns['1'], mon: '15:45-23:55' } },
-            updatedAt: 1760000000000, updatedBy: 'S. Silva', revision: 4,
+            updatedAt: 1760000000000, updatedBy: 'S. Siexample', revision: 4,
         });
         w.__E2E.txDocs = w.__E2E.docs;
     });
@@ -5601,7 +5614,7 @@ async function colleagueSavedSince(page, extraDocs = []) {
 }
 
 test('links: after declining to replace a colleague\'s save, reopening the design shows THEIR version', async ({ page }) => {
-    await colleagueSavedSince(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Silva' }]);
+    await colleagueSavedSince(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Siexample' }]);
     await page.locator('#linksSaveBtn').click();
     const dialog = page.locator('.dialog-overlay.visible');
     await expect(dialog).toContainText('Someone else saved');
@@ -5613,8 +5626,8 @@ test('links: after declining to replace a colleague\'s save, reopening the desig
     await expect(page.locator('#linksSaveStatus')).toHaveText('Not saved — your changes are still here. Save asks again, and can keep them as a new design.');
     await waitForReadsToLand(page);
     // Both "Last saved" surfaces name the save the conflict was about, not the one loaded with the page.
-    await expect(page.locator('#designWhoName')).toHaveText('S. Silva');
-    await expect(page.locator('#linksLastSaved')).toContainText('S. Silva');
+    await expect(page.locator('#designWhoName')).toHaveText('S. Siexample');
+    await expect(page.locator('#linksLastSaved')).toContainText('S. Siexample');
     await expect(page.locator('#winMonSatEnd'), 'the working copy is left as it was').toHaveValue('14:20');
     await switchToDesign(page, 'Other');
     const leave = page.locator('.dialog-overlay.visible');
@@ -5658,7 +5671,7 @@ test('links: "Save mine as new" after a colleague\'s save asks nothing more, kee
 
 test('links: a design deleted here while the list was being re-read stays out of the list', async ({ page }) => {
     // The other half of an answer older than the page: it still holds a design this page binned since it was asked.
-    await colleagueSavedSince(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Silva' }]);
+    await colleagueSavedSince(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Siexample' }]);
     await page.locator('#linksSaveBtn').click();
     const dialog = page.locator('.dialog-overlay.visible');
     await expect(dialog).toContainText('Someone else saved');
@@ -5687,7 +5700,7 @@ test('links: a design deleted here while the list was being re-read stays out of
 
 test('links: a design saved here while the list was being re-read keeps what was saved', async ({ page }) => {
     // The third half: the answer holds the design as it was before this page saved it.
-    await colleagueSavedSince(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Silva' }]);
+    await colleagueSavedSince(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Siexample' }]);
     await page.locator('#linksSaveBtn').click();
     const dialog = page.locator('.dialog-overlay.visible');
     await expect(dialog).toContainText('Someone else saved');
@@ -5715,7 +5728,7 @@ test('links: a design saved here while the list was being re-read keeps what was
 });
 
 test('links: a save that meets a colleague\'s version after the page moved on, opened to check, shows THAT version', async ({ page }) => {
-    await colleagueSavedSince(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Silva' }]);
+    await colleagueSavedSince(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Siexample' }]);
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.txHold = true; });   // the save stays in flight
     await page.locator('#linksSaveBtn').click();
     await expect(page.locator('#linksSaveBtn')).toBeDisabled();
@@ -5806,12 +5819,12 @@ async function editWindowAndHide(page) {
 
 test('links: unsaved work kept when the page was hidden is offered on the next load — and a colleague\'s save since still asks', async ({ page }) => {
     const clock = await editWindowAndHide(page);
-    // S. Silva saves "Morning heavy" while this phone has Link Designer in the background. The reload reads HER
+    // S. Siexample saves "Morning heavy" while this phone has Link Designer in the background. The reload reads HER
     // version, so only the baseline the draft kept can tell the next save what it would overwrite.
     await page.addInitScript(() => {
         const w = /** @type {any} */ (window);
         w.__E2E.docs = w.__E2E.docs.map((/** @type {any} */ d) => (d.id === 'd1'
-            ? { ...d, revision: 7, updatedAt: 1760000000000, updatedBy: 'S. Silva' } : d));
+            ? { ...d, revision: 7, updatedAt: 1760000000000, updatedBy: 'S. Siexample' } : d));
     });
     await reloadPastLeaveSite(page);
     const offer = page.locator('.dialog-overlay.visible');
@@ -5824,7 +5837,7 @@ test('links: unsaved work kept when the page was hidden is offered on the next l
     await page.locator('#linksSaveBtn').click();
     const dialog = page.locator('.dialog-overlay.visible');
     await expect(dialog).toContainText('Someone else saved');
-    await expect(dialog).toContainText('S. Silva saved a different version');
+    await expect(dialog).toContainText('S. Siexample saved a different version');
 });
 
 test('links: Discard deletes the kept work and leaves the saved design as it was', async ({ page }) => {
@@ -5840,7 +5853,7 @@ test('links: Discard deletes the kept work and leaves the saved design as it was
 });
 
 // A draft of a design that was NEVER saved comes back as a new design (links-app-9). That path set the
-// ids and nothing else, so the sticky row went on reading "Last saved by S. Silva …" — the design the
+// ids and nothing else, so the sticky row went on reading "Last saved by S. Siexample …" — the design the
 // load had opened a moment before — and the generator went on showing THAT design's remembered table.
 test('links: a never-saved draft restored as a new design names no saver, and shows its own targets', async ({ page }) => {
     await seedContractTargets(page, { designIds: ['unsaved'] });   // the table a new design builds from: 5 cover weeks
@@ -5849,7 +5862,7 @@ test('links: a never-saved draft restored as a new design names no saver, and sh
         localStorage.setItem('myb_links_gen_d1', JSON.stringify({ slots: [{ time: '06:20-14:20', weekday: 6, sat: 4, sun: 0 }], spareLines: 6 }));
     });
     await openWindowDesign(page);
-    await expect(page.locator('#linksLastSaved')).toContainText('Last saved by S. Silva');
+    await expect(page.locator('#linksLastSaved')).toContainText('Last saved by S. Siexample');
     // A shortlisted proposal open, Build makes a NEW design beside it — one nobody has saved.
     await openDesignPicker(page);
     await proposalOptions(page).first().click();
@@ -5872,10 +5885,11 @@ test('links: a never-saved draft restored as a new design names no saver, and sh
 });
 
 test('links: another designer signing in on the same phone is offered nothing', async ({ page }) => {
+    await withInventedMember(page, { name: 'S. Siexample', currentWeek: 17 });
     // Two designers on one phone: the real list has been the owner alone since 9 Nov 2026, so the test brings its own.
-    await withLinksDesigners(page, ['G. Miller', 'S. Silva']);
+    await withLinksDesigners(page, ['G. Miller', 'S. Siexample']);
     await editWindowAndHide(page);
-    await seedSession(page, 'S. Silva');   // a later init script: this reload is S. Silva's
+    await seedSession(page, 'S. Siexample');   // a later init script: this reload is S. Siexample's
     await reloadPastLeaveSite(page);
     await linksOpened(page);
     await waitForReadsToLand(page);
@@ -5984,7 +5998,7 @@ test('links: edits on top of a queued save, and a second queued save, are kept o
 // …AND A DESIGN DELETED SINCE IS NOT KEPT (Nov 2026). Deleted with its save still queued, the kept copy stayed,
 // and the next load offered it back as "your unsaved changes" — a design the designer had just thrown away.
 test('links: a design deleted with its save still queued in this browser is not offered back as unsaved work', async ({ page }) => {
-    await openWindowDesign(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Silva' }]);
+    await openWindowDesign(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Siexample' }]);
     await queueSaveOffline(page);
     expect((await keptDraft(page))?.scope).toEqual({ design: 'd1' });
     await sheetAction(page, 'designDeleteBtn');
@@ -6107,7 +6121,7 @@ test('links: a kept copy the design already holds is not offered — the first t
 });
 
 test('links: a queued save the server REFUSES is unsaved again, says so, and is kept', async ({ page }) => {
-    await openWindowDesign(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Silva' }]);
+    await openWindowDesign(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Siexample' }]);
     await queueSaveOffline(page);
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.queuedSetRefusal = 'invalid-argument'; });
     await pageSignal(page, true);
@@ -6344,7 +6358,7 @@ test('links memory: targets tuned before the first save follow the design it bec
     await page.addInitScript(() => localStorage.setItem('myb_links_welcome_seen', '1'));
     await page.goto('/link-designer.html');
     await page.locator('#genApplyBtn').click();
-    await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');   // "Apply"
+    await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');   // "Build"
     await expect(page.locator('.dialog-overlay')).toHaveCount(0);
     await page.locator('#linksSaveBtn').click();
     await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');   // the pre-filled name
@@ -6548,55 +6562,3 @@ test('links: every target count in the generator table asks for the digit pad', 
         expect(c.max).toMatch(/^\d+$/);
     }
 });
-
-// ── PAUSED (owner, 27 Nov 2026; CONFIG.LINK_DESIGNER_ENABLED) ──
-// The suite drives the Link Designer switched ON (fixtures.js), so the real page stays tested; these two see it as staff
-// do. The pause gives the same answer for everyone, the admin included, signed in or not, and nothing read.
-test('paused: a designer arriving at the Link Designer is told it is paused, and nothing of the workspace is drawn', async ({ page }) => {
-    const errors = collectFatalErrors(page);
-    await pauseLinkDesigner(page);
-    await seedSession(page, 'G. Miller');
-    await page.goto('/link-designer.html');
-    const card = page.locator('#linksPausedCard');
-    await expect(card).toBeVisible();
-    await expect(card).toContainText('The Link Designer is paused');
-    await expect(card).toContainText('nothing has been deleted');
-    await expect(page.locator('#linksGridCard'), 'the workspace is replaced, not drawn beneath the note').toHaveCount(0);
-    await expect(page.locator('#loginOverlay')).toBeHidden();
-    // The drawer stays, so a visitor can leave: behind ☰ below 1200px; from 1200px Satin's rail IS the drawer, standing
-    // beside the page with no ☰ to press (shared-cards.css, Satin's block; was design/satin/shared/desk.css → THE RAIL). Each project walks one of the two.
-    if (await page.locator('body.sp-rail').count()) {
-        await expect(page.locator('#navPanel'), 'the rail stands, so a visitor can leave').toBeVisible();
-        await expect(page.locator('#navMenuBtn'), 'with no ☰ to press beside it').toBeHidden();
-    } else {
-        await expect(page.locator('#navMenuBtn'), 'the drawer stays, so a visitor can leave').toBeVisible();
-        await page.locator('#navMenuBtn').click();
-    }
-    await expect(page.locator('#navPanel .nav-panel-pill--calendar'), 'its way back to the Calendar').toBeVisible();
-    await expect(card.locator('a[href="./"]')).toBeVisible();
-    // The drawer's logo opens About, as on every page (it did nothing here).
-    await page.locator('#navPanelBrand').click();
-    await expect(page.locator('#iconLightbox.open')).toBeVisible();
-    // …without "How the Link Designer works": it explains a workspace nobody can use, and pressed, it did nothing.
-    await expect(page.locator('#iconLightbox #linksHowBtn'), 'not offered while paused').toBeHidden();
-    await expect(page.locator('#iconLightbox #bugReportLink'), 'About\'s other rows stay').toBeVisible();
-    expect(errors).toEqual([]);
-});
-
-// The old address is a stub (REDIRECT_PAGES): Firebase's 301 keeps a bookmark's ?query and #fragment, and on a host that
-// serves no redirects — the dev server, as the Pages mirror was — legacy-redirect.js carries them, replacing the stub's
-// history entry so Back does not land on it and send the reader forward again. (guide.html and fip.html proved this
-// until their stubs went, 18 Dec 2026; this is the one that still has a stub.)
-test('paused: signed out, the page says so and asks nobody to sign in, and the old address lands there too', async ({ page }) => {
-    const errors = collectFatalErrors(page);
-    await pauseLinkDesigner(page);
-    const script = page.waitForResponse(r => r.url().endsWith('/legacy-redirect.js'));
-    await page.goto('/links.html?from=trains.html#plan');
-    expect((await script).status(), 'the stub fetched its script').toBe(200);
-    await expect(page).toHaveURL(/\/link-designer\.html\?from=trains\.html#plan$/);
-    expect(await page.evaluate(() => history.length), 'the stub left an entry of its own in the history').toBe(2);
-    await expect(page.locator('#linksPausedCard')).toBeVisible();
-    await expect(page.locator('#loginOverlay')).toBeHidden();
-    expect(errors).toEqual([]);
-});
-

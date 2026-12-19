@@ -35,7 +35,7 @@ describe('saying yes when it does not know', () => {
         // genuinely loaded while knowing nothing at all about the member on screen.
         const cov = withMember(emptyCoverage(), 'G. Miller');
         assert.equal(hasAuthorityFor(cov, 'G. Miller'), true);
-        assert.equal(hasAuthorityFor(cov, 'S. Silva'), false);
+        assert.equal(hasAuthorityFor(cov, 'S. Siexample'), false);
     });
 
     test('having loaded every member one at a time is still not "all staff"', () => {
@@ -43,8 +43,8 @@ describe('saying yes when it does not know', () => {
         // wrote under a name nobody has selected, belongs to the collection read and not to the sum
         // of the individual ones. Collapsing them makes the All-staff list quietly short.
         let cov = emptyCoverage();
-        for (const m of ['G. Miller', 'S. Silva', 'M. Robson']) cov = withMember(cov, m);
-        assert.equal(hasAuthorityFor(cov, 'M. Robson'), true);
+        for (const m of ['G. Miller', 'S. Siexample', 'M. Roexample']) cov = withMember(cov, m);
+        assert.equal(hasAuthorityFor(cov, 'M. Roexample'), true);
         assert.equal(coversEveryone(cov), false, 'three members read is not the collection read');
     });
 
@@ -126,7 +126,7 @@ describe('the records themselves', () => {
 });
 
 describe('replacing a member slice', () => {
-    const OTHER = { id: 'x1', memberName: 'S. Silva', date: '2026-06-01' };
+    const OTHER = { id: 'x1', memberName: 'S. Siexample', date: '2026-06-01' };
 
     test('a fresh read REPLACES that member, it does not merge', () => {
         // The read is authoritative for the member, so a document it does not contain has been
@@ -141,7 +141,7 @@ describe('replacing a member slice', () => {
     test('every other member is left exactly as it was', () => {
         const before = [OTHER, { id: 'g1', memberName: 'G. Miller', date: '2026-06-01' }];
         const after = replaceMemberSlice(before, 'G. Miller', []);
-        assert.deepEqual(after, [OTHER], 'S. Silva survives a G. Miller read that returned nothing');
+        assert.deepEqual(after, [OTHER], 'S. Siexample survives a G. Miller read that returned nothing');
     });
 
     test('an empty fresh read genuinely empties that member', () => {
@@ -166,11 +166,11 @@ describe('replacing a member slice', () => {
 describe('mergeCappedRead', () => {
     const fresh = [   // newest-first, oldest read date 2026-06-10
         { id: 'n1', memberName: 'G. Miller', date: '2026-07-01' },
-        { id: 'n2', memberName: 'S. Silva',  date: '2026-06-10' },
+        { id: 'n2', memberName: 'S. Siexample',  date: '2026-06-10' },
     ];
     const cache = [
         { id: 'old-g', memberName: 'G. Miller', date: '2025-01-05' },   // beyond the cap, covered
-        { id: 'old-s', memberName: 'S. Silva',  date: '2025-01-05' },   // beyond the cap, NOT covered
+        { id: 'old-s', memberName: 'S. Siexample',  date: '2025-01-05' },   // beyond the cap, NOT covered
         { id: 'gone',  memberName: 'G. Miller', date: '2026-06-20' },   // inside the window, not re-read: deleted
     ];
 

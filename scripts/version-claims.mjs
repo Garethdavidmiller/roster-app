@@ -24,8 +24,15 @@
  * Pure: no git, no file system. `bump-version.mjs` reads the branches and hands them in.
  */
 
-/** "25.07" → 2507: both parts are integers, the one ordering every reader of a version agrees on. @param {string} v */
+/**
+ * "25.07" → 2507: both parts are integers, the one ordering every reader of a version agrees on. THE one
+ * reading of a version as a number (the hook's doc-stamp step and sw-asset-check.test.mjs read it through
+ * doc-stamps.mjs). Anything but NN.NN throws: "25.7" is 25.07 to the service worker and was 25.70 to the
+ * hook's own copy, so a version the readers disagree on is refused rather than read (whole-app check, 18 Dec 2026).
+ * @param {string} v
+ */
 export const hundredths = (v) => {
+    if (!/^\d+\.\d{2}$/.test(v)) throw new Error(`version ${JSON.stringify(v)} is not two decimals (NN.NN)`);
     const [whole, frac] = v.split('.');
     return Number(whole) * 100 + Number(frac);
 };

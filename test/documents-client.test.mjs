@@ -24,6 +24,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildDocumentClient, assertFileSignature } from '../documents-client.js';
 import { resolveUploadCommit } from '../upload-commit.js';
+import { collection, query, where, orderBy, limit, applyQuery } from '../test-fixtures/firebase-sdk/firebase-firestore.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -98,11 +99,16 @@ function harness(opts = {}) {
             store.set(r._key, data);
             log.push('setDoc-ok');
         },
-        collection: (_db, c) => ({ _c: c }),
-        query: (...a) => a,
-        where: () => ({}), orderBy: () => ({}), limit: () => ({}),
-        getDocs: async () => ({ empty: true, docs: [] }),
-        onSnapshot: () => () => {},
+        // A QUERY IS ANSWERED, never discarded (docs-notifs-1): the constraints are the fake SDK's own, and
+        // `applyQuery` orders and limits this store by the same rules as that fake — so what "the latest" is
+        // can be asserted from what a read returns, not from what it was asked.
+        collection, query, where, orderBy, limit,
+        getDocs: async (q) => {
+            const rows = [...store.entries()].filter(([k]) => k.startsWith(`${q.col}/`)).map(([k, d]) => [k.slice(q.col.length + 1), d]);
+            const docs = applyQuery(rows, q.constraints).map(([id, d]) => ({ id, data: () => d }));
+            return { empty: docs.length === 0, docs, metadata: { fromCache: !!opts.fromCache } };
+        },
+        onSnapshot: (q, _opts, onNext) => { fs.getDocs(q).then(onNext); return () => {}; },
         // A REAL transaction, because the CAS retry writes through it (v22.19). It was
         // `async () => {}` — a no-op that never called its callback — so the moment the retry moved
         // inside a transaction the write silently stopped happening and two tests failed for a
@@ -310,7 +316,7 @@ describe('an ambiguous commit is resolved by READING, never by re-issuing blind'
 describe('the retry cannot overwrite somebody who committed while it was deciding', () => {
 
     test('THE BUG: a competitor landing inside the retry window is refused, not overwritten', async () => {
-        const theirs = { storagePath: 'huddles/2026-09-01-THEIRS.pdf', fileType: 'pdf', uploadedBy: 'S. Silva' };
+        const theirs = { storagePath: 'huddles/2026-09-01-THEIRS.pdf', fileType: 'pdf', uploadedBy: 'S. Siexample' };
         const h = harness({
             setDocFails: n => (n === 1 ? 'unavailable' : null),
             liveAfterFailure: null,                       // the reconciliation read sees nothing live
@@ -412,7 +418,7 @@ describe('when we cannot SEE, we write nothing and undo nothing', () => {
                 const ours = store.get(KEY);                 // A's committed metadata
                 if (!ours || ours.storagePath === 'circulars/2026-09-01-BBB.pdf') return;
                 objects.delete(ours.storagePath);            // B deletes A's superseded object
-                store.set(KEY, { ...ours, storagePath: 'circulars/2026-09-01-BBB.pdf', uploadedBy: 'S. Silva' });
+                store.set(KEY, { ...ours, storagePath: 'circulars/2026-09-01-BBB.pdf', uploadedBy: 'S. Siexample' });
             },
             getDocThrows: ({ reconciling }) => reconciling,   // A cannot read any of it
         });
@@ -570,23 +576,33 @@ describe('what the three collections do differently', () => {
     });
 
     test('a row with no storageUrl reads as ABSENT — it points at nothing', async () => {
-        const h = harness();
-        // getDocs is overridden per-test: one doc, no storageUrl.
-        const client = buildDocumentClient({
-            db: {}, collections: { huddles: 'h', circulars: 'c', newsletters: 'n' },
-            fs: {
-                ...{ doc: () => ({}), getDoc: async () => ({ exists: () => false }), setDoc: async () => {},
-                     onSnapshot: () => () => {}, runTransaction: async () => {}, serverTimestamp: () => 'TS',
-                     where: () => ({}), collection: () => ({}), query: () => ({}), orderBy: () => ({}), limit: () => ({}) },
-                getDocs: async () => ({ empty: false, docs: [{ id: 'x', data: () => ({ date: '2026-09-01' }) }] }),
-            },
-            getStorageSdk: async () => ({}), uploadBytesWithClaimRetry: async () => {},
-            utils: { isDocxUpload: () => false, uploadMimeType: () => '', legacyDocPath: () => '', versionedDocPath: () => '' },
-            resolveUploadCommit: () => 'retry', pruneOldDocs: async () => {},
-        });
-        assert.equal(await client.getLatestCircular(), null);
-        assert.equal(await client.getLatestNewsletter(), null);
-        assert.ok(h);
+        const h = harness({ docs: [['circulars/2026-09-01', { date: '2026-09-01' }], ['newsletters/2026-09-01', { date: '2026-09-01' }]] });
+        assert.equal(await h.client.getLatestCircular(), null);
+        assert.equal(await h.client.getLatestNewsletter(), null);
+    });
+});
+
+// ── WHICH document is "the latest" (docs-notifs-1, 18 Dec 2026) ──────────────────────────────────────
+// The newest by DATE — what every member's ☰ menu and the Calendar's viewers open. The harness used to discard
+// orderBy and limit, so a query flipped to 'asc' (the OLDEST still kept) passed. The newest is stored in the
+// middle and the oldest last, so neither storage order nor its reverse is the right answer by accident.
+describe('"the latest" is the newest date, whatever order the documents were stored in', () => {
+    const row = (/** @type {string} */ date) => ({ date, storageUrl: `https://example.invalid/${date}.pdf`, fileType: 'pdf' });
+    const three = (/** @type {string} */ c) => ['2026-12-10', '2026-12-17', '2026-11-30'].map(d => [`${c}/${d}`, row(d)]);
+
+    test('the one-shot reads: Circular, Newsletter and Huddle', async () => {
+        const h = harness({ docs: [...three('circulars'), ...three('newsletters'), ...three('huddles')] });
+        for (const read of ['getLatestCircular', 'getLatestNewsletter', 'getLatestHuddle']) {
+            assert.equal((await h.client[read]()).date, '2026-12-17', read);
+        }
+    });
+
+    test('the Huddle listener', async () => {
+        const h = harness({ docs: three('huddles') });
+        const heard = [];
+        h.client.subscribeToLatestHuddle((data, fromCache) => heard.push([data?.date, fromCache]), () => {});
+        await new Promise(r => setImmediate(r));
+        assert.deepEqual(heard, [['2026-12-17', false]]);
     });
 });
 

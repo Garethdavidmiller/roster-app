@@ -3,25 +3,14 @@
  * figures — which payslip they sharpen, and when they are not used.
  *
  * Split by feature out of paycalc.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows these tests sign
- * in as, which are chosen by shape and never written down (payroll-anonymity.test.mjs).
+ * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows chosen by shape.
+ * Some tests still sign in as a long-standing roster row by name; payroll-anonymity.test.mjs keeps any
+ * payroll figure from being written beside one.
  */
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession, seedMember, clickInView, waitForReadsToLand } from './helpers.js';
 import { LONG_SERVING, LONG_SERVING_PC, poundsOf } from './paycalc-helpers.js';
 
-// The data-ownership prompt is the paycalc overlay with the highest stakes — it decides whether
-// another member's pay data on a shared device is claimed or discarded — so it must actually open,
-// and it must be the ONLY thing open (overlay.js manages a single active overlay; two at once fight
-// over Back/Escape/Tab).
-//
-// This is a STACKING test again (v21.91). It stopped being one twice over — the welcome lightbox was
-// retired at v19.36, and the YTD notice went past its expiry on 5 Jul, leaving nothing on the page to
-// stack WITH; the comment here recorded that loss as real and deliberate rather than pretending the
-// assertion still meant something. Re-posting the YTD notice restores the competitor, so the
-// priority rule is exercised from the outside once more. Note what that means: the value of the
-// `toHaveCount(1)` assertion below has been silently zero for seven weeks, and only the note saying
-// so made that recoverable.
 // ── Estimate vs payslip (v22.07) ──────────────────────────────────────────────────────────────
 // The builder and the round trip are unit-tested; a browser proves the WIRING — the disclosure,
 // the table appearing as figures are typed, and saved figures surviving a reload INTO AN OPEN
@@ -201,13 +190,15 @@ test('paycalc: the comparison sets the payslip\'s Taxable Pay against the pay af
 // ── THE YEAR TO DATE FIGURES ARE ANCHORED TO THE PAYSLIP THEY CAME FROM (v17.98) ─────────────────
 //
 // The cumulative PAYE method adds THIS payslip's pay to the entered totals, so it is only valid on
-// the payslip immediately after the one the member copied them from. `calculate()` enforces that
-// with one line:
+// the payslip immediately after the one the member copied them from. `takeHomeInputs` (paycalc-calc.js,
+// its rule 5) enforces that with one line:
 //
-//     if (!(_ytdSrc && _curP && _curP.num === _ytdSrc + 1)) { ytdP = null; ytdT = null; }
+//     const anchored = !!ytdSrc && p.num === ytdSrc + 1;
 //
-// Delete it and nothing fails. Stale totals are then treated as last-payslip figures on whatever
-// payslip happens to be on screen, which is exactly the pre-v17.98 defect — a member who entered
+// Its removal is caught by paycalc.test.mjs ("Year to Date figures reach the pricing only on the payslip
+// straight after their source"), NOT here: measured 19 Dec 2026, this test stays green without it, because
+// the fit check (invariant 18) sets this fixture's figures aside on the other payslip anyway. Without the
+// line, stale totals are treated as last-payslip figures on whatever payslip happens to be on screen, which is exactly the pre-v17.98 defect — a member who entered
 // their figures in July and left them there gets a skewed tax estimate for the rest of the year,
 // with no error and no visible difference.
 //

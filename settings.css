@@ -14,8 +14,8 @@ body {
     color: var(--text-dark);
 }
 
-/* The sub-pages' one column (shared.css, --sub-page-max-width), which the header and the mirror's line
-   share: below 1024px one column of cards, from 1024px the desktop band and two columns. */
+/* The sub-pages' one column (shared.css, --sub-page-max-width), which the header shares: below 1024px one
+   column of cards, from 1024px the desktop band and two columns. */
 .app { max-width: var(--sub-page-max-width); margin-left: auto; margin-right: auto; }
 
 /* ── CARD ── the card's look is the shared card recipe's (the end of shared-cards.css); the page keeps only the clip. */
@@ -121,9 +121,7 @@ body {
 /* Install affordance (iPhone branch v22.40) — the card is `hidden` until there is an
    install to offer. On Android/Chromium that is when `beforeinstallprompt` fires. WebKit fires no
    such event and gives a browser page no push at all, so on an iPhone the card shows itself and
-   states the taps instead. Never in an already-installed PWA. On the Pages mirror no install button is
-   offered, but an iPhone there still gets the card, its steps starting at the main address
-   (`installNeed` → `from: 'main-address'`, settings-status.js). */
+   states the taps instead (`installNeed`, settings-status.js). Never in an already-installed PWA. */
 /* The steps' look is the Satin block's, which shows them only `:not([hidden])` (page-visibility-parity.test.mjs).
    No width cap: a cap stopped them short of every other line in the section, on the right only. */
 
@@ -260,8 +258,8 @@ body {
      · "Show passwords"      18x18 — the ONE reveal for all three password fields, which is the
        control you reach for at the moment you have mistyped one.
 
-   AT THE END OF THE FILE, AND HERE THAT IS NECESSARY RATHER THAN CONVENTIONAL. `.btn-contact-remove`
-   declares `display` and `padding` above, so the touch block below IS a same-property conflict at
+   AFTER THE BASE RULE, AND HERE THAT IS NECESSARY RATHER THAN CONVENTIONAL. `.btn-contact-remove`
+   declares `padding` above, so the touch block below IS a same-property conflict at
    equal specificity, and placed above that rule it would read as though it worked and change
    nothing. That is this repo's twice-recorded trap (link-designer.css records both instances); it is live
    here, not hypothetical.
@@ -318,9 +316,9 @@ body {
       box-shadow: var(--shadow-3);
     }
     body.satinsettings .col-main, body.satinsettings .col-side { gap: 0; }
-    /* TWO EQUAL COLUMNS ON A COMPUTER (owner, 10 Dec 2026: "This page needs work on desktop"; option A chosen). Today's
-       design holds the right column to 320–400px (settings.css → Desktop), so at 1920 the account forms ran 1,160px wide
-       while every device line wrapped in four. Equal halves bring each form to a reading width (~600px) and give the device
+    /* TWO EQUAL COLUMNS ON A COMPUTER (owner, 10 Dec 2026: "This page needs work on desktop"; option A chosen). The design
+       before it held the right column narrow, so at 1920 the account forms ran 1,160px wide while every device line
+       wrapped in four. Equal halves bring each form to a reading width (~600px) and give the device
        sections room. Your data stands under Your account (settings-app.js → yourDataUnderAccount), so a set-up account — its
        sections folded — has two even columns (263 / 186px, where it was 163 / 344). satin-pages.spec.js → "Settings in
        two equal columns…". */

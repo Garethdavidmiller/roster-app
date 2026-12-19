@@ -6,6 +6,7 @@
  *   · overlay-history.js      — the Android Back stack, `whenHistorySettled`, `followLinkOutOf`
  *   · overlay-focus.js        — the Tab trap and the guard for focus moves no key reports
  *   · overlay-panel-scroll.js — a scrolling panel's "more below" fade and its pinned ✕
+ *   · overlay-fade.js         — an overlay's fade out (`dismissOverlay` finishes through it; not re-exported)
  *   · card-collapse.js        — the collapsible card and the deep link that opens one by name
  * The dialogs stay here: they are createLightbox's clients, and moved out they would form a cycle
  * (import-graph.test.mjs).
@@ -19,6 +20,7 @@ export { initCardCollapse, openCardNamedByHash } from './card-collapse.js';
 import { _pushOverlayState, _isTopOverlay, _clearOverlayHistory, whenHistorySettled } from './overlay-history.js';
 import { trapFocus, _guardFocus, _highestOpenLayer, _zOf } from './overlay-focus.js';
 import { watchScrollFade, pinCloseButton } from './overlay-panel-scroll.js';
+import { fadeOutOverlay } from './overlay-fade.js';
 export { _pushOverlayState, _isTopOverlay, _clearOverlayHistory, registerPopInterceptor, suppressNextPop, whenHistorySettled, followLinkOutOf } from './overlay-history.js';
 export { trapFocus } from './overlay-focus.js';
 export { watchScrollFade, pinCloseButton } from './overlay-panel-scroll.js';
@@ -103,36 +105,11 @@ export function openNoticeIfClear(lightbox) {
  */
 export function dismissOverlay(el, { onKey, focusReturn, afterClose, backHandler } = {}) {
     _clearOverlayHistory(backHandler);
-    const fadedIn = el.classList.contains('open');   // read before it goes: see the finish below
-    el.classList.remove('open');
     if (onKey) document.removeEventListener('keydown', onKey);
     focusReturn?.focus();
-    // Whichever fires first (the transition ending, or the 500 ms fallback when iOS suppresses
-    // transitionend on a backgrounded tab) runs finish() exactly once AND removes the listener.
-    // The listener is removed on EITHER finish: left behind by the fallback, it fired on the NEXT opening.
-    let _done = false;
-    /** @type {any} */ let _t;
-    // THE OVERLAY'S OWN FADE, NOT A CHILD'S: `transitionend` BUBBLES, and a button's 120 ms press easing
-    // back finished the 200 ms fade early.
-    /** @param {Event} e */
-    const onEnd = (e) => { if (e.target === el) finishOnce(); };
-    const finishOnce = () => {
-        if (_done) return;
-        _done = true;
-        clearTimeout(_t);
-        el.removeEventListener('transitionend', onEnd);
-        el.classList.remove('visible');
-        unlockBodyScroll();
-        afterClose?.();
-    };
-    // No transition runs under reduced motion, nor for an overlay closed before its first frame added
-    // `.open` (NEVER FADED IN): finish at once (null: nothing pending), not after 500 ms of a locked page
-    // or an invisible layer swallowing taps.
-    if (!fadedIn || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { finishOnce(); return null; }
-    _t = setTimeout(finishOnce, 500);
-    el.addEventListener('transitionend', onEnd);
-    // The idempotent finisher, so a re-open DURING the fade completes this close first rather than being dropped.
-    return finishOnce;
+    // The fade's rules (its own transitionend, the 500 ms fallback, no fade to wait for) are overlay-fade.js's.
+    // Its finisher is handed back, so a re-open DURING the fade completes this close first rather than being dropped.
+    return fadeOutOverlay(el, () => { unlockBodyScroll(); afterClose?.(); });
 }
 
 /**

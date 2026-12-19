@@ -38,16 +38,18 @@
  *                   Aylesbury by 9am"), 'leaveOrArrive' ("get to Aylesbury from 5pm") or 'leaveOrBy' ("get to
  *                   Aylesbury from London 5pm"). `cue` is the reading kept.
  *   last: true      "last train to …": the day's last train, then the ones before it.
- *   day: 'tomorrow' the day the question names — 'today', 'tonight', 'tomorrow' or a weekday ('saturday') — answered
- *                   for that date (Monday 30 November's tomorrow is Tuesday 1 December, its Saturday the 5th).
+ *   day: 'tomorrow' the day the question names — 'today', 'tonight', 'tomorrow', a weekday ('saturday') or a date typed,
+ *                   'MM-DD' ('YYYY-MM-DD' with a year) — answered for that date (Monday 30 November's tomorrow is Tuesday
+ *                   1 December, its Saturday the 5th).
  *   asked: '14:00'  the clock when it was asked, where the reading turns on it ("5.15" is the next 5.15 to come: 17:15
  *                   at 14:00, 05:15 at 04:00). Every other line is read at 12:00.
  *   which: 'BCS BIT'  a town with more than one station ("bicester"): no station is chosen, and these are offered to
  *                   choose from, in this order — the same on every timetable.
  *   offers: 'AYS'   no station is found, and this is the first one "Did you mean" offers.
  *   unused: '…'     the words after the station the box does not read (the answer says so).
- *   first: '16:11'  the first train the answer gives on Monday 30 November 2026, or 'none' when no train that day
- *                   fits. Only on a few lines: a timetable change would otherwise break many lines at once.
+ *   first: '16:11'  the first train the page's answer gives on Monday 30 November 2026 at the line's clock — with no
+ *                   time typed, the next train from then — or 'none' when no train that day fits. Only on a few lines: a
+ *                   timetable change would otherwise break many lines at once.
  *   known: 'wrong'  TODAY'S reading, recorded as it is, which looks wrong for a passenger: for the owner to decide.
  *   known: 'gap'    the box does not understand it, and says so — no wrong train, but no answer either.
  *   note: '…'       why the line is here, in a few words.
@@ -241,7 +243,7 @@ export const QUESTIONS = Object.freeze([
     // ── Coming BACK to Marylebone: "from" or "leaving" opening the place, "to Marylebone" or "to London" after it ──
     { ask: 'from Aylesbury at 17:15', place: 'AYS', dir: 'in', cue: 'guess', time: '17:15', first: '17:45', note: 'the reported question: never the 17:30 out' },
     { ask: 'From Aylesbury at 17:15', place: 'AYS', dir: 'in', cue: 'guess', time: '17:15' },
-    { ask: 'from Aylesbury', place: 'AYS', dir: 'in', cue: '', time: null, first: '05:02' },
+    { ask: 'from Aylesbury', place: 'AYS', dir: 'in', cue: '', time: null, first: '12:15' },
     { ask: 'from Aylesbury after 17:15', place: 'AYS', dir: 'in', cue: 'after', time: '17:15' },
     { ask: 'from Aylesbury, after 17:15', place: 'AYS', dir: 'in', cue: 'after', time: '17:15', note: 'what a station chip writes back for "from aylsbury 17:15"' },
     { ask: 'from aylsbury after 17:15', place: 'aylsbury', dir: 'in', cue: 'after', time: '17:15', offers: 'AYS' },
@@ -309,7 +311,7 @@ export const QUESTIONS = Object.freeze([
     { ask: 'Aylesbury, be in London before 9am', place: 'AYS', dir: 'in', cue: 'by', time: '09:00' },
     { ask: 'Aylesbury till 9:00 into Marylebone', place: 'AYS', dir: 'in', cue: 'by', time: '09:00', either: true },
     { ask: 'Aylesbury before 9am to London', place: 'AYS', dir: 'in', cue: 'by', time: '09:00', either: true, note: '"to London" says coming back; "before" alone still offers both' },
-    { ask: 'London Marylebone from Banbury', place: 'BAN', dir: 'in', cue: '', time: null, first: '05:17', note: 'Marylebone named first, coming back' },
+    { ask: 'London Marylebone from Banbury', place: 'BAN', dir: 'in', cue: '', time: null, first: '12:05', note: 'Marylebone named first, coming back' },
     { ask: 'London from Aylesbury', place: 'AYS', dir: 'in', cue: '', time: null },
     { ask: 'Banbury arriving Marylebone before 10:00', place: 'BAN', dir: 'in', cue: 'by', time: '10:00' },
     { ask: 'Banbury, arriving London before 10am', place: 'BAN', dir: 'in', cue: 'by', time: '10:00' },
@@ -332,7 +334,7 @@ export const QUESTIONS = Object.freeze([
     { ask: 'Marylebone', place: 'Marylebone', dir: 'out', cue: '', time: null, note: 'Marylebone alone stays the place, and the box says what it is' },
 
     // ── A station with no time: the next train from now (or the day's first, on another day) ──
-    { ask: 'Aylesbury', place: 'AYS', dir: 'out', cue: '', time: null, first: '06:35' },
+    { ask: 'Aylesbury', place: 'AYS', dir: 'out', cue: '', time: null, first: '12:57' },
     { ask: 'High Wycombe', place: 'HWY', dir: 'out', cue: '', time: null },
     { ask: 'Beaconsfield', place: 'BCF', dir: 'out', cue: '', time: null },
     { ask: 'Banbury', place: 'BAN', dir: 'out', cue: '', time: null },

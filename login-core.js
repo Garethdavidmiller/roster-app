@@ -83,7 +83,7 @@ export async function runNamedSignIn({ ensureNamedSession, saveSession, clearSes
         // promises no reset. ONE sentence for both, so the card never tells a stranger which it was.
         if (isCredential(code)) return { ok: false, kind: 'credential', error: 'Password not recognised — check it and try again. Forgotten it, or new here? Use the button below to ask the admin.' };
         // EVERYTHING ELSE IS NOT A PASSWORD PROBLEM: a site missing from the API key's allowed referrers, a
-        // disabled account, sign-in switched off, or the Calendar viewer that could not be signed out. Not
+        // disabled account, sign-in switched off, or an account restored here that could not be signed out. Not
         // counted towards the lockout, no reset prompt (a reset cannot answer these), the typed password kept
         // for the retry. The sentence names no cause and no account state, so it reads the same for every
         // name; "the admin" because each cause is an app or account matter.
@@ -182,7 +182,7 @@ export function releasePasswordMarker(name, signedIn) {
 }
 
 // ── WHAT A PAGE IS, ON ITS SIGN-IN CARD (owner, 21 Nov 2026) ─────────────────────────────────────────
-// Admin, Pay, New link and Trains pass their own explanation (`about`) to initLoginOverlay; the pages below
+// Admin, Pay, New link, Trains and the Links Selector pass their own explanation (`about`) to initLoginOverlay; the pages below
 // are read here by page label, so the card says the same thing at load AND when a session is lost mid-visit
 // (page-session.js passes no `about` for these pages). Each says what the page holds, that you sign in as
 // yourself to use it, and has the shared-screen footnote. `e2e/auth.spec.js` holds every page's card to it.

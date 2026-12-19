@@ -12,7 +12,7 @@
  */
 
 import {
-  P_YR, TAX_YEARS, getTaxYearForOffset, readTaxCode, periodInTaxYear,
+  P_YR, TAX_YEARS, getTaxYearForOffset, readTaxCode, periodInTaxYear, offsetOf, pNumAt, firstPNumOf, lastPNumOf,
 } from './paycalc-calc.js';
 import { getBankHolidays } from './roster-data.js';
 import { periodsInTaxYear } from './paycalc-hpp-schedule.js';
@@ -23,8 +23,8 @@ import { MONTH_NAMES } from './date-format.js';
 // ⚠️ TAX YEAR ROLLOVER: add the new year to TAX_YEARS and the threshold tables in paycalc-calc.js. NOTHING
 // here moves by hand (docs/PAYCALC_REFERENCE.md → "The tax year rollover"):
 //   · LAST_OFFSET is READ from TAX_YEARS, so a new year is offered.
-//   · ANCHOR_DATE never moves: saved payslips are keyed `48 + offset` (getPeriods); a new anchor would
-//   re-date every saved entry.
+//   · ANCHOR_DATE never moves: saved payslips are keyed `pNumAt(offset)` (ANCHOR_PNUM + offset, paycalc-calc.js);
+//   a new anchor would re-date every saved entry.
 //   · FIRST_OFFSET is a literal, NOT TAX_YEARS[0]: opt-out, loan stop and Year to Date source are stored as
 //   payslip numbers, so retiring a year needs its own decision and a migration.
 // NB: `num` is an INTERNAL monotonic offset id (37…62), NOT the payslip's printed period (weeks-into-the-year
@@ -61,7 +61,7 @@ export function getPeriods() {
     const cutoff = new Date(payday); cutoff.setDate(cutoff.getDate() - 6);
     // start = day after previous cutoff = cutoff - 27 days (not payday - 27)
     const start  = new Date(cutoff); start.setDate(start.getDate() - CONFIG.PERIOD_DAYS + 1);
-    out.push({ payday, start, cutoff, num: 48 + offset });
+    out.push({ payday, start, cutoff, num: pNumAt(offset) });
   }
   _periodsCache = out;
   return out;
@@ -88,7 +88,7 @@ export function periodByNum(n) {
  * @returns {number} The printed payslip period number (4, 8, … 48, 52).
  */
 export function payslipPeriodNum(p) {
-  const ty = getTaxYearForOffset(p.num - 48);
+  const ty = getTaxYearForOffset(offsetOf(p.num));
   return 4 * periodInTaxYear(p, ty);   // the 1-based period within the tax year; ×4 = weeks
 }
 
@@ -123,9 +123,9 @@ function _joinPeriod(member) {
  * @returns {number} period num (>= the supported range's first period).
  */
 export function computeEarliestVisiblePNum(member) {
-  const floor = 48 + CONFIG.FIRST_OFFSET;
-  const joinTy = getTaxYearForOffset(_joinPeriod(member).num - 48);
-  return Math.max(floor, 48 + joinTy.first);
+  const floor = pNumAt(CONFIG.FIRST_OFFSET);
+  const joinTy = getTaxYearForOffset(offsetOf(_joinPeriod(member).num));
+  return Math.max(floor, firstPNumOf(joinTy));
 }
 
 /**
@@ -150,12 +150,12 @@ export function setEarliestVisiblePeriod(/** @type {import('./roster-data.js').T
 
 /** The first payslip the current member was employed for (the grid's first if unset). */
 function _firstEmployed() {
-  return _firstEmployedPNum ?? (48 + CONFIG.FIRST_OFFSET);
+  return _firstEmployedPNum ?? pNumAt(CONFIG.FIRST_OFFSET);
 }
 
 /** The stored earliest visible period num (the supported range's first period if unset). */
 export function getEarliestVisiblePNum() {
-  return _earliestVisiblePNum ?? (48 + CONFIG.FIRST_OFFSET);
+  return _earliestVisiblePNum ?? pNumAt(CONFIG.FIRST_OFFSET);
 }
 
 /** getPeriods() filtered to the periods the current member may view. */
@@ -166,7 +166,7 @@ export function visiblePeriods() {
 
 /** True if any period of the given tax year is visible to the current member. */
 export function isTaxYearVisible(/** @type {{ last: number }} */ ty) {
-  return (48 + ty.last) >= getEarliestVisiblePNum();
+  return lastPNumOf(ty) >= getEarliestVisiblePNum();
 }
 
 /**
@@ -175,10 +175,7 @@ export function isTaxYearVisible(/** @type {{ last: number }} */ ty) {
  * at it, so selecting a future period can't accrue weeks not yet worked.
  */
 export function todaysPeriodNum() {
-  const periods = getPeriods();
-  const today = new Date();
-  const upcoming = periods.find((/** @type {Period} */ p) => p.payday > today);
-  return upcoming ? upcoming.num : periods[periods.length - 1].num;
+  return _todayAt(new Date()).today;
 }
 
 /** Return the period number currently shown in the period selector. */
@@ -287,7 +284,7 @@ export function appendPayslipOptions(sel, periods, { currentPNum } = {}) {
   /** @type {HTMLOptGroupElement|null} */ let group = null;
   /** @type {string|null} */ let label = null;
   for (const p of periods) {
-    const ty = getTaxYearForOffset(p.num - 48);
+    const ty = getTaxYearForOffset(offsetOf(p.num));
     if (ty.label !== label) {
       label = ty.label;
       group = document.createElement('optgroup');
@@ -385,7 +382,9 @@ export function buildPeriodSelect() {
   const periods = visiblePeriods(); // hide tax years before a new starter's join year
   const today   = new Date();
 
-  // The current earning period (first future payday) — also the default selection.
+  // The current earning period (first future payday) — also the default selection. Asked of the VISIBLE
+  // periods, not `todaysPeriodNum`: for a member whose first visible tax year is after today's (a starter
+  // added ahead of their start), today's period is not in the list, and the first of theirs is the default.
   const upcoming     = periods.find((/** @type {Period} */ p) => p.payday > today);
   const _currentPNum = upcoming ? upcoming.num : periods[periods.length - 1].num;
   let defPNum        = _currentPNum;
@@ -457,7 +456,7 @@ export function payslipMayBeInHand(p, now = new Date()) {
  * @param {number} [firstPNum] the member's first payslip — `setEarliestVisiblePeriod` records it
  */
 export function ytdSourceOffered(p, ty, now = new Date(), firstPNum = _firstEmployed()) {
-  if (p.num < 48 + ty.first || p.num > 48 + ty.last || p.num < firstPNum) return false;
+  if (p.num < firstPNumOf(ty) || p.num > lastPNumOf(ty) || p.num < firstPNum) return false;
   return payslipMayBeInHand(p, now);
 }
 
@@ -472,7 +471,7 @@ export function ytdSourceOffered(p, ty, now = new Date(), firstPNum = _firstEmpl
  */
 export function ytdAutoSource(ty, now = new Date()) {
   const { today } = _todayAt(now);
-  return Math.min(Math.max(today - 1, 48 + ty.first), 48 + ty.last);
+  return Math.min(Math.max(today - 1, firstPNumOf(ty)), lastPNumOf(ty));
 }
 
 /**
@@ -533,7 +532,7 @@ export function ytdSourceAfterRetype(raw, { p, ty, now = new Date(), firstPNum =
   if (!src) return null;
   const from = ytdCopyFrom({ p, ty, now, firstPNum });
   if (from) return src < from.num ? from.num : null;
-  const last = ty.last !== undefined ? periodByNum(48 + ty.last) : null;
+  const last = ty.last !== undefined ? periodByNum(pNumAt(ty.last)) : null;
   return last && src < last.num && last.num >= firstPNum && payslipMayBeInHand(last, now) ? last.num : null;
 }
 
@@ -628,7 +627,7 @@ export function buildBackPayPeriodSelect(minPNum = 0, maxPNum = Infinity) {
 /** Highlight the active tax-year tab for the currently selected period. */
 export function updateTyTabs() {
   const pNum = currentPeriodNum();
-  const offset = pNum - 48;
+  const offset = offsetOf(pNum);
   CONFIG.TAX_YEARS.forEach((ty, i) => {
     const tab = document.getElementById(`tyTab${i}`);
     if (!tab) return;
@@ -721,7 +720,7 @@ function ytdCopyFrom({ p, ty, now, firstPNum }) {
   if (!prevP) return null;
   // (a `prevP` exists only when `p` does)
   if (/** @type {Period} */ (p).num < _todayAt(now).today) return null;
-  if (/** @type {Period} */ (p).num <= 48 + ty.first) return null;
+  if (/** @type {Period} */ (p).num <= firstPNumOf(ty)) return null;
   if (prevP.num < firstPNum) return null;
   return payslipMayBeInHand(prevP, now) ? prevP : null;
 }

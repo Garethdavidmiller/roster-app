@@ -19,12 +19,12 @@ export const COVER_LINES = [1, 6, 11, 16, 21];
 /** The headcounts the duty tables are built to: fourteen on a Saturday (F1), ten on a Sunday (S4), and the weekday
  *  figure the days ceiling leaves: 89 Mon–Sat duties at most, 14 of them Saturday's, so 15 a weekday. */
 export const HEADS = { weekday: 15, sat: 14, sun: 10 };
-/** When the new link starts: a MONTH, not a day (owner, 8 Nov 2026: "Needs to be changed everywhere that the new link will
- *  start in January 2027. We don't now know exactly what day"). It was 1 January 2027 from 2 Nov 2026. The sheets read it
- *  from here, and so do the read-me (pack.py) and the decks (deck-polish.py); the app's New link page keeps its own copy,
- *  newlink-config.js → STARTS, which newlink-config.test.mjs holds to this one. When the day is set ("18 January 2027"), it
- *  is these two edits: the refusals of a day-dated start (longDates below, pack.py, deck-polish.py) accept that day and
- *  no other. */
+/** When the new link starts, as the pack printed it: a MONTH, not a day (owner, 8 Nov 2026: "Needs to be changed everywhere
+ *  that the new link will start in January 2027. We don't now know exactly what day"). The sheets, the read-me (pack.py) and
+ *  the decks (deck-polish.py) read it from here. The app's one setting for the day is newlink-config.js → START_DAY
+ *  (provisionally 17 January 2027, owner, 27 Nov 2026), which says what to change when the day is agreed;
+ *  newlink-config.test.mjs holds this copy to its month. The pack's printed PDFs are a record of the vote and are not
+ *  rebuilt (../README.md → "Rebuilding the pack"). */
 export const LINK_STARTS = 'January 2027';
 
 const timed = s => !!s && s !== 'RD' && s !== 'SPARE' && s !== 'OFF' && startMinutes(s) !== null;

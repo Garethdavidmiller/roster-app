@@ -12,12 +12,15 @@
 import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
-// The module reads through al-allowance-read.js, which needs Firestore; every read here is the stand-in below.
+// The module reads through al-allowance-read.js, which needs Firestore; every read here is the stand-in below,
+// but for the REAL read's block at the end, which answers `getDocs` itself (`_getDocs`).
+/** @type {(...a: any[]) => Promise<any>} */ let _getDocs = () => new Promise(() => {});
 mock.module('../firebase-client.js', { namedExports: {
     db: {}, COLLECTIONS: { alAllowances: 'alAllowances' },
-    collection: () => ({}), query: () => ({}), where: () => ({}), getDocs: () => new Promise(() => {}),
+    collection: () => ({}), query: () => ({}), where: () => ({}), getDocs: (/** @type {any[]} */ ...a) => _getDocs(...a),
 } });
 const { createAllowanceKnowledge, allowanceSheetLine, scopeKey } = await import('../al-allowance-state.js');
+const { storedAllowance, clearAllowanceFigures } = await import('../al-allowance-figures.js');
 
 /** A stand-in for `loadAllowanceFigures`: each read waits until the test settles it, in time or late. */
 function standInLoad() {
@@ -182,5 +185,37 @@ describe('the words, one line per state (shared by Admin\'s banner and the Calen
         assert.equal(line('stale', true), 'Couldn’t check the clerks’ leave sheet again — allowance when last checked: 30 days');
         assert.equal(line('stale', true, 1), 'Couldn’t check the clerks’ leave sheet again — allowance when last checked: 1 day');
         assert.equal(line('unchecked', false), 'Couldn’t check the allowance on the clerks’ leave sheet');
+    });
+});
+
+// ── AN OLDER READ LANDING LATE DOES NOT REPLACE A NEWER ONE'S FIGURES (follow-up to the whole-app check, 19 Dec 2026) ──
+// Two reads of one scope out at once (the Calendar's leave panel reopened), and a sheet Save between their server
+// answers: the OLDER read landing second replaced the newer one's rows while the state still said 'loaded' — the
+// account kept its sequence, but the figures did not. Driven through the REAL read (al-allowance-read.js), so the
+// guard is tested where the figures are written.
+describe('the figures follow the newest read to land, not the last', () => {
+    test('a read started earlier and landing later leaves the newer read\'s figure in place', async () => {
+        clearAllowanceFigures();
+        /** @type {Array<(rows: any[]) => void>} */ const answer = [];
+        _getDocs = () => new Promise(resolve => { answer.push(rows => resolve({ metadata: { fromCache: false },
+            forEach: (/** @type {(d: any) => void} */ fn) => rows.forEach(r => fn({ id: `${r.year}_${r.memberName}`, data: () => r })) })); });
+        const row = (/** @type {number} */ allowance) => ({ memberName: A.name, year: 2026, allowance, source: 'leave_sheet' });
+        try {
+            const known = createAllowanceKnowledge();
+            const older = known.read(A, { waitMs: 1000 });
+            const newer = known.read(A, { waitMs: 1000 });
+            await tick();
+            assert.equal(answer.length, 2, 'premise: two reads of one scope are out');
+            answer[1]([row(30)]);                   // the newer read: the figure after the clerks' Save
+            assert.equal(await newer, 'loaded');
+            assert.equal(storedAllowance(A.name, 2026), 30);
+            answer[0]([row(32)]);                   // the older read, answered before that Save, lands last
+            assert.equal(await older, 'loaded');
+            assert.equal(storedAllowance(A.name, 2026), 30, 'the older answer replaced the newer one\'s figure');
+            assert.equal(known.state(A), 'loaded');
+        } finally {
+            _getDocs = () => new Promise(() => {});
+            clearAllowanceFigures();
+        }
     });
 });

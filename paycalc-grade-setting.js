@@ -312,7 +312,7 @@ function rosterStretchesOnScreen() {
 
 /**
  * The line under the Grade box (#gradeRosterLine): what the roster says, with its dates — "The roster
- * lists you as CEA until 21 Nov 2026, then CES from 22 Nov 2026." It is what "From the roster" means
+ * lists you as CEA until 21 November 2026, then CES from 22 November 2026." It is what "From the roster" means
  * for THIS member, and the comparison a member choosing a grade by hand is making.
  */
 function renderGradeRosterLine() {

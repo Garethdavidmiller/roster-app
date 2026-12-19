@@ -34,13 +34,36 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { NAV_GUIDES } from '../nav-destinations.js';
-import { EXPORT_LINE, EXPORTS_START, EXPORTS_END, renderExports, modulePaths } from '../scripts/module-exports.mjs';
-import { diskOf } from '../scripts/generate-file-index.mjs';
+import { EXPORT_LINE, EXPORTS_START, EXPORTS_END } from '../scripts/module-exports.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
+
+/**
+ * The repository's files, as paths from its root — whatever directory the test was started from (docs-notifs-5: run
+ * from `test/`, `git ls-files` answered paths from there and the cwd-relative reads aborted the file at load).
+ * Git's index, with the untracked-but-not-ignored files too when `untracked`. In a copy with no git index (an unpacked
+ * ZIP of the repository — external review of v26.87), the files on disk outside what git never tracks: laxer only
+ * there, as an untracked file then counts. CI always has the index, so the strict reading still gates every change.
+ * Only files that exist: the index can still list one deleted in the working tree.
+ * @param {{ untracked?: boolean }} [o] @returns {string[]}
+ */
+function repoFiles({ untracked = false } = {}) {
+    const { execFileSync } = createRequire(REPO_ROOT_URL)('node:child_process');
+    const cwd = fileURLToPath(REPO_ROOT_URL);
+    /** @type {string[]} */ let files;
+    try {
+        files = execFileSync('git', ['ls-files', ...(untracked ? ['--cached', '--others', '--exclude-standard'] : [])],
+            { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean);
+    } catch {
+        const never = /^(?:node_modules|\.git|\.claude\/worktrees|test-results|playwright-report|functions\/node_modules)(?:\/|$)/;
+        files = /** @type {string[]} */ (readdirSync(cwd, { recursive: true }))
+            .map(f => String(f).replaceAll('\\', '/')).filter(f => !never.test(f));
+    }
+    return files.filter(f => existsSync(new URL(f, REPO_ROOT_URL)));
+}
 const CLAUDE = read('./CLAUDE.md');
 const FILE_INDEX = read('./docs/FILE_INDEX.md');
 // THE ROUTING CORPUS. The one-line-per-file catalogue moved to `docs/FILE_INDEX.md` on 11 Sep 2026
@@ -86,7 +109,6 @@ test('a file counts as listed only by its WHOLE name — guard the guard', () =>
 /** Files that are deliberately not routed: tooling that no session needs to find. */
 const NOT_ROUTED = new Set([
     'eslint.config.js',      // flat ESLint config; named in the tree under scripts/tooling prose
-    'generate-sri.mjs',      // dev utility, run by hand
     'purify.es.mjs',         // vendored third party
 ]);
 
@@ -141,14 +163,9 @@ test('KNOWN_LIMITATIONS.md headings state what is still true', () => {
         'genuinely still live:\n  ' + offenders.join('\n  '));
 });
 
-test('every root MODULE is listed in CLAUDE.md or FILE_INDEX.md', () => {
-    // There were two catalogues until 2 Dec 2026 and this asked for both; the export list that was the
-    // second one's job is now FILE_INDEX's own generated region, held by contracts 1c and 1d below.
-    const missing = modules.filter(f => !listed(ROUTING, f)).map(f => `${f} — missing from docs/FILE_INDEX.md`);
-    assert.deepEqual(missing, [],
-        'these modules are not routed, so nothing points a reader at them:\n  ' +
-        missing.join('\n  '));
-});
+// Every root MODULE has a row of its own in FILE_INDEX.md: generated-copies.test.mjs since 18 Dec 2026 — the index is
+// one of the copies `npm run generate:copies` writes, and it writes a row for any module without one, so a module
+// with no row is a stale copy. (This test asked only for a MENTION, which is weaker.)
 
 test('every runner config is listed in CLAUDE.md', () => {
     const missing = rootFiles.filter(f => f.startsWith('playwright.') && !listed(ROUTING, f));
@@ -483,30 +500,19 @@ const LIVE_DOCS = ['./CLAUDE.md', './docs/ROADMAP.md', './docs/KNOWN_LIMITATIONS
     // EVERY `.claude/rules/*.md`, READ FROM THE FOLDER (24 Nov 2026). The list was written out by hand, and
     // grew by whoever remembered — "a list that grew by whoever remembered" is the line above. Read from the
     // folder, a new rule file (operations.md, that day) is under this guard the moment it exists.
-    ...readdirSync('./.claude/rules').filter(f => f.endsWith('.md')).sort().map(f => `./.claude/rules/${f}`)];
+    ...readdirSync(new URL('./.claude/rules/', REPO_ROOT_URL)).filter(f => f.endsWith('.md')).sort().map(f => `./.claude/rules/${f}`)];
 
 // ── CONTRACT 1c: the export lines ARE the code's exports — generated, never hand-kept ──────────
 //
 // At v21.62 70 exports (8.6% of the surface) had no mention in the export catalogue, because the
 // pre-commit hook checked only REMOVED exports. On 17 Nov 2026 the export lists stopped being prose: a
 // generator writes one line per module from the code (scripts/module-exports.mjs owns the format), so a
-// list can no longer be missing a name, carry a deleted one, or disagree with the module. What is left to
-// check is that somebody RAN it, which is this test — the same shape as guide-index-parity for the search
-// index. Since 2 Dec 2026 the lines are a region of FILE_INDEX.md, written by `npm run generate:file-index`
-// (they were `docs/AI_MAP.md`'s, with a command of their own). It covers the Functions modules too.
-test('FILE_INDEX\'s export lines match the code (npm run generate:file-index)', () => {
-    const disk = diskOf(fileURLToPath(REPO_ROOT_URL));
-    const expected = renderExports(FILE_INDEX, modulePaths(disk), disk.read);
-    const have = FILE_INDEX.split('\n'), want = expected.split('\n');
-    const diff = [];
-    for (let i = 0; i < Math.max(have.length, want.length) && diff.length < 8; i++) {
-        if (have[i] !== want[i]) diff.push(`line ${i + 1}:\n    index: ${(have[i] ?? '(none)').slice(0, 140)}\n    code:  ${(want[i] ?? '(none)').slice(0, 140)}`);
-    }
-    assert.deepEqual(diff, [],
-        'docs/FILE_INDEX.md\'s export lines are stale — run `npm run generate:file-index` and commit the result:\n  '
-        + diff.join('\n  '));
-    // Guard the guard: the lines must exist, or a renderer that silently wrote nothing would pass.
-    assert.ok(have.filter(l => EXPORT_LINE.test(l)).length > 250, 'FILE_INDEX has almost no generated export lines');
+// list can no longer be missing a name, carry a deleted one, or disagree with the module. That somebody RAN
+// it is generated-copies.test.mjs's since 18 Dec 2026 (the index is one of the copies `npm run
+// generate:copies` writes). What stays here is the guard on the guard: a renderer that silently wrote
+// nothing would be "current" too.
+test('FILE_INDEX carries its generated export lines', () => {
+    assert.ok(FILE_INDEX.split('\n').filter(l => EXPORT_LINE.test(l)).length > 250, 'FILE_INDEX has almost no generated export lines');
 });
 
 // ── CONTRACT 1f: the task table sends a reader to files that EXIST ──────────────────────────────
@@ -1237,7 +1243,9 @@ test('the CLAUDE.md architecture table states decisions, not retrospectives', ()
 // rows, the workflow detail, the test lanes and the wording conventions' reasons left for the headers,
 // README.md, OPERATIONS_REFERENCE.md, `roster-data.md` and `staff-copy.md` that already held or now
 // hold them, taking the file from 66,491 characters to ~42,400. The floor came down with it.
-const CLAUDE_MD_CAP = 43_000;
+// **LOWERED 43,000 -> 42,000 on 19 Dec 2026**: the wording conventions became one line pointing at
+// `staff-copy.md`, their one home, and the closed Pages mirror's lines were shortened (~41,200).
+const CLAUDE_MD_CAP = 42_000;
 test('CLAUDE.md stays affordable — it is loaded into every session', () => {
     const chars = CLAUDE.length;
     assert.ok(chars > 30_000, 'CLAUDE.md was not read — this test is checking nothing');
@@ -1323,8 +1331,8 @@ test('no doc writes down a repo-derived count that grows with the repo', () => {
 
 // ── CONTRACT 3d: a doc may not write down the SIZE of a roster-owned list ──────────────────────
 //
-// Found by a line-by-line read on 28 Aug 2026, twelve days after `N. Sobers` was added as a seventh
-// manager. Nine sentences across `SECURITY_RELEASE_PLAN.md` and `KNOWN_LIMITATIONS.md` still said
+// Found by a line-by-line read on 28 Aug 2026, twelve days after a seventh manager was added to
+// the list. Nine sentences across `SECURITY_RELEASE_PLAN.md` and `KNOWN_LIMITATIONS.md` still said
 // six, and two derived figures moved with them ("7 of the 50 active accounts", "7 people opening
 // Settings → Password"). One of those sentences is the C5 chase-list — "chase the 6 managers
 // directly" — so a milestone built from it would have reported complete with a privileged account
@@ -1512,7 +1520,7 @@ test('the roster-parse example obeys the week contract it illustrates', () => {
     const require = createRequire(REPO_ROOT_URL);
     const { buildWeekDates } = require('./functions/roster-parse-helpers.js');
 
-    const doc = readFileSync('./docs/OPERATIONS_REFERENCE.md', 'utf8');
+    const doc = read('./docs/OPERATIONS_REFERENCE.md');
     const block = doc.match(/```json\n(\{[\s\S]*?"weekEnding"[\s\S]*?)\n```/);
     assert.ok(block, 'the parseRosterPDF response example has moved or lost its json fence');
     const example = JSON.parse(block[1]);
@@ -1533,21 +1541,12 @@ test('the roster-parse example obeys the week contract it illustrates', () => {
 // notification rules missed the two `notif-card` modules; five roster-import globs named root files that
 // live in `functions/`. Every glob must match at least one tracked file.
 test('every .claude/rules file names a paths: list, and every glob in it matches a file in the tree', () => {
-    const { execFileSync } = createRequire(REPO_ROOT_URL)('node:child_process');
-    // The tracked files; in a copy with no git index (an unpacked ZIP of the repository — external review of
-    // v26.87), the files on disk outside what git never tracks. Laxer only there: a glob can then be matched by an
-    // untracked file. CI always has the index, so the strict reading still gates every change.
-    /** @type {string[]} */ let tracked;
-    try { tracked = execFileSync('git', ['ls-files'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean); }
-    catch {
-        const never = /^(?:node_modules|\.git|\.claude\/worktrees|test-results|playwright-report|functions\/node_modules)(?:\/|$)/;
-        tracked = /** @type {string[]} */ (readdirSync('.', { recursive: true }))
-            .map(f => String(f).replaceAll('\\', '/')).filter(f => !never.test(f));
-    }
+    // The tracked files (`repoFiles` says what a copy with no git index reads instead).
+    const tracked = repoFiles();
     const path = createRequire(REPO_ROOT_URL)('node:path');
     const dead = [];
-    for (const f of readdirSync('./.claude/rules').filter(n => n.endsWith('.md'))) {
-        const front = /^---\n([\s\S]*?)\n---/.exec(readFileSync(`./.claude/rules/${f}`, 'utf8'))?.[1] ?? '';
+    for (const f of readdirSync(new URL('./.claude/rules/', REPO_ROOT_URL)).filter(n => n.endsWith('.md'))) {
+        const front = /^---\n([\s\S]*?)\n---/.exec(read(`./.claude/rules/${f}`))?.[1] ?? '';
         const globs = [...front.matchAll(/^\s*-\s*"([^"]+)"/gm)].map(m => m[1]);
         assert.ok(globs.length > 0, `${f} has no paths: globs, so it never loads`);
         for (const g of globs) if (!tracked.some(t => path.matchesGlob(t, g))) dead.push(`${f}: "${g}"`);
@@ -1597,23 +1596,15 @@ function pointersIn(/** @type {string} */ text) {
 }
 
 test('every X.md → "Heading" pointer names words that file still holds — live or archived', () => {
-    const { execFileSync } = createRequire(REPO_ROOT_URL)('node:child_process');
-    /** @type {string[]} */ let tracked;
-    try { tracked = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean); }
-    catch {
-        const never = /^(?:node_modules|\.git|\.claude\/worktrees|test-results|playwright-report|functions\/node_modules)(?:\/|$)/;
-        tracked = /** @type {string[]} */ (readdirSync('.', { recursive: true }))
-            .map(f => String(f).replaceAll('\\', '/')).filter(f => !never.test(f));
-    }
-    tracked = tracked.filter(f => existsSync(new URL(f, REPO_ROOT_URL)));
+    const tracked = repoFiles({ untracked: true });
     /** @type {Map<string, string[]>} every markdown file, by the name a pointer uses */
     const byName = new Map();
     for (const f of tracked.filter(t => t.endsWith('.md'))) {
         const name = f.slice(f.lastIndexOf('/') + 1);
         byName.set(name, [...(byName.get(name) ?? []), f]);
     }
-    assert.ok([...byName.keys()].includes('DECISIONS.md') && (byName.get('DECISIONS.md') ?? []).length === 2,
-        'the live DECISIONS.md and its archive are not both found — the scan is wrong');
+    assert.ok([...byName.keys()].includes('LATENCY.md') && (byName.get('LATENCY.md') ?? []).length === 2,
+        'the live LATENCY.md and its archive are not both found — the scan is wrong');
     /** @type {Map<string, string>} */ const contents = new Map();
     const holds = (/** @type {string} */ f) => {
         if (!contents.has(f)) contents.set(f, pointerText(read(f)));
@@ -1712,15 +1703,7 @@ function namedFilesMissing(doc, text, tracked) {
 }
 
 test('every file a routed document names in backticks exists', () => {
-    const { execFileSync } = createRequire(REPO_ROOT_URL)('node:child_process');
-    /** @type {string[]} */ let tracked;
-    try { tracked = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean); }
-    catch {
-        const never = /^(?:node_modules|\.git|\.claude\/worktrees|test-results|playwright-report|functions\/node_modules)(?:\/|$)/;
-        tracked = /** @type {string[]} */ (readdirSync('.', { recursive: true }))
-            .map(f => String(f).replaceAll('\\', '/')).filter(f => !never.test(f));
-    }
-    tracked = tracked.filter(f => existsSync(new URL(f, REPO_ROOT_URL)));
+    const tracked = repoFiles({ untracked: true });
     const routed = tracked.filter(f => f.endsWith('.md') && !f.endsWith('.local.md')
         && (!f.includes('/') || /^docs\/[^/]+$/.test(f) || (f.startsWith('.claude/') && !f.startsWith('.claude/worktrees/'))));
     assert.ok(routed.length > 30 && routed.includes('CLAUDE.md') && routed.includes('.claude/rules/pwa.md'), `only ${routed.length} routed documents found — the scan is wrong`);

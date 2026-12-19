@@ -3,8 +3,9 @@
  * card, a manager, a promotion, and a grade chosen by hand.
  *
  * Split by feature out of paycalc.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows these tests sign
- * in as, which are chosen by shape and never written down (payroll-anonymity.test.mjs).
+ * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows chosen by shape.
+ * Some tests still sign in as a long-standing roster row by name; payroll-anonymity.test.mjs keeps any
+ * payroll figure from being written beside one.
  */
 import { test, expect, withRosterRows, appTab } from './fixtures.js';
 import { collectFatalErrors, seedSession, clickInView, isTouchProject } from './helpers.js';
@@ -13,9 +14,11 @@ import { collectFatalErrors, seedSession, clickInView, isTouchProject } from './
 // be "corrected" to whatever the page happened to show.
 import { GRADES, AWARD_RATES } from '../paycalc-calc.js';
 import { memberSlug } from '../paycalc-migrations.js';
-import { PROMOTED, LONG_SERVING, LONG_SERVING_PC } from './paycalc-helpers.js';
+import { PROMOTED, LONG_SERVING, LONG_SERVING_PC, DISPATCHER, MANAGER, STEADY_CES } from './paycalc-helpers.js';
+import { nameToEmail } from '../auth-identity.js';
 
 const PROMOTED_PC = `myb_pc_${memberSlug(PROMOTED)}_`;
+const STEADY_CES_PC = `myb_pc_${memberSlug(STEADY_CES)}_`;
 
 // ── A ROLE WITH NO CONFIRMED RATES GETS NO FIGURE (v21.78) ───────────────────────────────────────
 //
@@ -32,7 +35,7 @@ test('paycalc: a Dispatcher is told the calculator does not cover their pay, and
     await page.goto('/paycalc.html');
     await expect(page.locator('#loginCard')).toBeVisible();
     const doorWidth = /** @type {number} */ ((await page.locator('#loginCard').boundingBox())?.width);
-    await seedSession(page, 'D. Minto');
+    await seedSession(page, DISPATCHER);
     await page.goto('/paycalc.html');
 
     const card = page.locator('#unsupportedGradeBanner');
@@ -76,7 +79,7 @@ test('paycalc: a Dispatcher is told the calculator does not cover their pay, and
 test('paycalc: on the unsupported-role card the drawer head opens About and the header logo goes back to the calendar', async ({ page }, info) => {
     const errors = collectFatalErrors(page);
     if (!isTouchProject(info)) await page.setViewportSize({ width: 1024, height: 768 });
-    await seedSession(page, 'D. Minto');
+    await seedSession(page, DISPATCHER);
     await page.goto('/paycalc.html');
     await expect(page.locator('#unsupportedGradeBanner')).toBeVisible();
 
@@ -94,11 +97,11 @@ test('paycalc: on the unsupported-role card the drawer head opens About and the 
 
 // A MANAGER is refused the same way and told something different (owner, 7 Nov 2026): who the
 // calculator is FOR, and why they might point their team at it. Not "yet", not "will be added" —
-// managers are not in line for it, so either would be untrue to this reader. D. Watts is a
+// managers are not in line for it, so either would be untrue to this reader. MANAGER is a
 // Management row: hidden from every picker, but a manager signs in all the same.
 test('paycalc: a manager is told who the calculator is for — with nothing promised — and shown no figure', async ({ page }) => {
     const errors = collectFatalErrors(page);
-    await seedSession(page, 'D. Watts');
+    await seedSession(page, MANAGER);
     await page.goto('/paycalc.html');
 
     const card = page.locator('#unsupportedGradeBanner');
@@ -172,6 +175,17 @@ test('paycalc: a CES promoted into management keeps the CES payslips — and a p
     for (const sel of ['#summary', '#bdBtn', '#stickyTotal', '#ytdYearSoFar']) {
         await expect(page.locator(sel), `${sel} is fed by a figure, so it goes`).toBeHidden();
     }
+    // …and the page's foot does not keep the hidden bar's room (paycalc-3-5). `sticky-active` is the
+    // observer's answer about the £'s position (paycalc-sticky-total.test.mjs), which knows nothing of the
+    // payslip; it is set here as the observer would set it once the £ scrolls away.
+    await page.evaluate(() => document.body.classList.add('sticky-active'));
+    const foot = await page.evaluate(() => ({
+        body: parseFloat(getComputedStyle(document.body).paddingBottom),
+        scroll: getComputedStyle(document.documentElement).scrollPaddingBottom,
+    }));
+    expect(foot.body, 'the foot reserved room for a bar that is hidden').toBeLessThan(70);
+    expect(foot.scroll, 'Tab scrolled controls clear of a bar that is hidden').toBe('auto');
+    await page.evaluate(() => document.body.classList.remove('sticky-active'));
     // Hours typed here move nothing: there is no figure to move.
     await page.locator('#otH').fill('10');
     await expect(page.locator('#netDisplay')).toHaveText('£–');
@@ -196,7 +210,7 @@ test('paycalc: on a short laptop window the refusal card ends on screen, its way
     await page.goto('/paycalc.html');
     await expect(page.locator('#loginCard')).toBeVisible();
     const door = await padding('#loginCard');
-    await seedSession(page, 'D. Minto');
+    await seedSession(page, DISPATCHER);
     await page.goto('/paycalc.html');
     const back = page.locator('#unsupportedGradeBanner a.role-card-back');
     await expect(back).toBeVisible();
@@ -223,8 +237,8 @@ const rateSetFor = (/** @type {string} */ g) => new Set(
         .filter(r => r != null).map(r => r.toFixed(2)));
 
 for (const [name, role, grade, otherGrade] of [
-    ['G. Miller', 'CEA', 'cea', 'ces'],
-    ['F. Mohamed', 'CES', 'ces', 'cea'],
+    [LONG_SERVING, 'CEA', 'cea', 'ces'],
+    [STEADY_CES, 'CES', 'ces', 'cea'],
 ]) {
     test(`paycalc: a ${role} is unaffected by the unsupported-role gate, and is priced as a ${role}`, async ({ page }) => {
         const errors = collectFatalErrors(page);
@@ -263,16 +277,16 @@ for (const [name, role, grade, otherGrade] of [
 // with nothing on the page saying so. Now the page ASKS — one line at the top — and both answers stick.
 /** A CES on the roster whose device still has CEA saved — the member the roster moved. */
 async function rosterMovedToCes(/** @type {import('@playwright/test').Page} */ page) {
-    await seedSession(page, 'F. Mohamed');   // the CES row of the grade test above
-    await page.addInitScript(() => {
+    await seedSession(page, STEADY_CES);   // the CES row of the grade test above
+    await page.addInitScript((pc) => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
         localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
-        localStorage.setItem('myb_pc_fmohamed_setup', '1');
+        localStorage.setItem(`${pc}setup`, '1');
         if (!sessionStorage.getItem('seeded')) {
-            localStorage.setItem('myb_pc_fmohamed_grade', 'cea');
+            localStorage.setItem(`${pc}grade`, 'cea');
             sessionStorage.setItem('seeded', '1');
         }
-    });
+    }, STEADY_CES_PC);
     await page.goto('/paycalc.html');
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
 }
@@ -310,7 +324,7 @@ test('paycalc: "Keep CEA" keeps the member\'s own grade, and is not asked again'
     await prompt.getByRole('button', { name: 'Keep CEA' }).click();
     await expect(page.locator('#gradePromptDone')).toHaveText('✓ Keeping CEA rates. You can change your grade in Your Settings.');
     await expect(page.locator('#gradeSelect')).toHaveValue('cea');
-    expect(await page.evaluate(() => localStorage.getItem('myb_pc_fmohamed_grade_kept'))).toBe('ces');
+    expect(await page.evaluate(k => localStorage.getItem(k), `${STEADY_CES_PC}grade_kept`)).toBe('ces');
 
     await page.reload();
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
@@ -518,7 +532,7 @@ test('paycalc: a grade chosen by hand starts from the payslip on screen', async 
 // `pre: null`), so the estimate prices those periods at the later one — and must SAY so, never call
 // it the "current rate" (whole-app review, Oct 2026; paycalc.md invariant 1).
 test('paycalc: a CES period before the 2025 award says the rate before it is not on record', async ({ page }) => {
-    const member = 'F. Mohamed';   // the CES row of the grade test above
+    const member = STEADY_CES;   // the CES row of the grade test above
     await page.clock.setFixedTime(new Date('2026-10-22T09:00:00Z'));
     await seedSession(page, member);
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); });
@@ -566,11 +580,11 @@ test('paycalc: choosing CES by hand repaints the Settings header\'s £/hr and th
 // member's Firebase session on that path, so the drawer's Circular and Newsletter reads ran with no claim.
 test('paycalc: the unsupported-role card starts the member\'s session for the drawer\'s reads', async ({ page }) => {
     const errors = collectFatalErrors(page);
-    await seedSession(page, 'D. Minto');
+    await seedSession(page, DISPATCHER);
     await page.goto('/paycalc.html');
     await expect(page.locator('#unsupportedGradeBanner')).toBeVisible();
     await expect.poll(() => page.evaluate(() => (/** @type {any} */ (window).__E2E?.signIns ?? []).map((/** @type {any} */ s) => s.email)),
-        { message: 'nothing signed the member in, so the drawer read with no claim' }).toContain('d.minto@myb-roster.local');
+        { message: 'nothing signed the member in, so the drawer read with no claim' }).toContain(nameToEmail(DISPATCHER));
     expect(errors).toHaveLength(0);
 });
 

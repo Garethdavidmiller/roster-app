@@ -1,5 +1,5 @@
-// Fingerprint of the live 20-line main roster — what "feel" means in numbers.
-import { weeklyRoster } from '../../../roster-cycle-data.js';
+// Fingerprint of today's 20-line main roster, as the pack froze it (frozen-inputs.json) — what "feel" means in numbers.
+import { today } from './report-data.mjs';
 import { runDesignChecks, weeklyHours, lineTotals, classifyShift, dutyMinutes, startMinutes, endMinutes } from '../../../link-designer-design.js';
 import { assessFatigue } from '../../../link-designer-fatigue.js';
 import { assessHardLimits } from '../../../link-designer-limits.js';
@@ -8,7 +8,7 @@ import { buildRosterTargets } from '../../../link-designer-seed.js';
 
 const DAYS = ['sun','mon','tue','wed','thu','fri','sat'];
 const L = 20;
-const pat = {}; for (let i=1;i<=L;i++) pat[String(i)] = weeklyRoster[String(i)];
+const pat = today().patterns;
 
 const hm = m => `${Math.floor(m/60)}h${String(m%60).padStart(2,'0')}`;
 console.log('== hours', JSON.stringify(weeklyHours(pat, L)));

@@ -42,7 +42,7 @@ register('./test-fixtures/firebase-sdk/resolve-gstatic.mjs', REPO_ROOT_URL);
 
 const { state, resetState, signIn, goOnline } = await import('../test-fixtures/firebase-sdk/state.mjs');
 const { SERVER_TS, fakeTimestamp } = await import('../test-fixtures/firebase-sdk/firebase-firestore.mjs');
-const { monthKey, prevMonthKey, dayKey, originKey } = await import('../usage-stats.js');
+const { monthKey, prevMonthKey, dayKey } = await import('../usage-stats.js');
 const { perfSampleKey } = await import('../perf-stats.js');
 
 // fetch is global in the browser and the module calls it through fetch-timeout.js; record every call.
@@ -55,7 +55,7 @@ const fc = await import('../firebase-client.js');
 // The same module instance firebase-client.js imports, so its write gate is the one read here.
 const { hasUnconfirmedWrite, _resetUnconfirmedWrites } = await import('../claim-retry.js');
 
-const MEMBER = 'L. Springer';
+const MEMBER = 'L. Spexample';
 beforeEach(() => {
     resetState();
     fetches.length = 0;
@@ -71,10 +71,10 @@ const subscription = (endpoint, { p256dh = keyBytes(65, 1), auth = keyBytes(16, 
 
 describe('a push subscription carries its owner', () => {
     test('the signed-in uid is stamped, so only that identity can delete it', async () => {
-        signIn({ uid: 'uid_springer' });
+        signIn({ uid: 'uid_spexample' });
         await fc.savePushSubscription(subscription('https://push.example/abc'));
         const [w] = writes('pushSubscriptions/');
-        assert.equal(w.data.owner, 'uid_springer');
+        assert.equal(w.data.owner, 'uid_spexample');
         assert.equal(w.data.subscribedAt, SERVER_TS, 'the server clock, never the device');
     });
 
@@ -119,7 +119,7 @@ describe('a push subscription carries its owner', () => {
         assert.equal(del.path, save.path, 'the same hashed id both ways');
     });
     test('with no owner session it REFUSES at once and writes nothing (48-hour review)', async () => {
-        // No user, an anonymous one or the PIN viewer can never satisfy the owner-only delete rule;
+        // No user, or an anonymous one, can never satisfy the owner-only delete rule;
         // the caller (releaseDevicePush) needs to know NOW, not after a round trip, to drop the
         // browser subscription instead.
         await assert.rejects(fc.deletePushSubscription('https://push.example/abc'), /no-owner-session/);
@@ -292,13 +292,13 @@ describe('every member\'s password status (the admin\'s table)', () => {
 // into "we couldn't confirm" wherever commits were slow. The forced overlay times this call.
 describe('changing your own password, with the stamp left to finish on its own', () => {
     test('resolves once the password has changed, while its stamp is still unacknowledged', async () => {
-        signIn({ uid: 'uid_springer' });
+        signIn({ uid: 'uid_spexample' });
         /** @type {(v?: any) => void} */ let acknowledge = () => {};
         state.holdNext.set('passwordStatus/', new Promise((r) => { acknowledge = r; }));
         // Raced, so a call that waits for the stamp FAILS here rather than hanging the file.
         const out = await Promise.race([fc.changeOwnPassword(MEMBER, 'a-new-passphrase'),
             new Promise((_, reject) => setTimeout(() => reject(new Error('it waited for the stamp')), 1000))]);
-        assert.deepEqual(state.authOps.find((o) => o.op === 'updatePassword'), { op: 'updatePassword', uid: 'uid_springer', pw: 'a-new-passphrase' });
+        assert.deepEqual(state.authOps.find((o) => o.op === 'updatePassword'), { op: 'updatePassword', uid: 'uid_spexample', pw: 'a-new-passphrase' });
         let settled = false;
         out.stamp.then(() => { settled = true; });
         await new Promise((r) => setImmediate(r));
@@ -311,6 +311,14 @@ describe('changing your own password, with the stamp left to finish on its own',
         assert.equal(await out.stamp, true, 'and it is recorded once acknowledged');
         assert.equal(backgroundWritesInFlight(), 0, 'and no longer counted');
         assert.deepEqual(writes('passwordStatus/').map((w) => w.data), [{ passwordSetAt: SERVER_TS }]);
+    });
+
+    // Sign-in sends what was typed TRIMMED (credentialCandidatesFor), so the one door every surface sets a password
+    // through stores it trimmed too: a pasted trailing space kept would be a password nobody could ever send.
+    test('the new password is stored trimmed, as sign-in will send it', async () => {
+        signIn({ uid: 'uid_spexample' });
+        await fc.changeOwnPassword(MEMBER, ' Abcdefgh1 ');
+        assert.deepEqual(state.authOps.find((o) => o.op === 'updatePassword'), { op: 'updatePassword', uid: 'uid_spexample', pw: 'Abcdefgh1' });
     });
 
     test('a stamp that fails settles false — it never rejects, because the password changed', async () => {
@@ -346,7 +354,7 @@ describe('own-password.js — the factory behind the two re-exports', () => {
             updatePassword: async (/** @type {any} */ u, /** @type {string} */ pw) => { updates.push([u.uid, pw]); },
             savePasswordSetAt: async () => {}, trackBackgroundWrite: (/** @type {any} */ p) => p });
         await assert.rejects(client.changeOwnPassword(MEMBER, 'a-new-passphrase'), /Not signed in/);
-        auth.currentUser = { uid: 'uid_later', email: 'l.springer@myb-roster.local' };
+        auth.currentUser = { uid: 'uid_later', email: 'l.spexample@myb-roster.local' };
         await client.changeOwnPassword(MEMBER, 'a-new-passphrase');
         assert.deepEqual(updates, [['uid_later', 'a-new-passphrase']]);
     });
@@ -359,12 +367,12 @@ describe('the password calls act on the page member\'s OWN account, or send noth
     const coded = (/** @type {any} */ e) => e?.code === 'myb/account-mismatch';
     for (const [who, user] of /** @type {const} */ ([
         ['a colleague signed in from another tab', { uid: 'uid_colleague', email: 'g.miller@myb-roster.local' }],
-        ['an account with no email (the staff PIN)', { uid: 'calendar-viewer', email: null }],
+        ['an account with no email', { uid: 'calendar-viewer', email: null }],
     ])) {
         test(`${who}: both refuse, coded, before anything is sent`, async () => {
             signIn(/** @type {any} */ (user));
             await assert.rejects(fc.changeOwnPassword(MEMBER, 'a-new-passphrase'), coded);
-            await assert.rejects(fc.reauthenticateWithPassword(MEMBER, 'SPRINGER'), coded);
+            await assert.rejects(fc.reauthenticateWithPassword(MEMBER, 'SPEXAMPLE'), coded);
             assert.deepEqual(state.authOps.filter((o) => o.op === 'updatePassword' || o.op === 'reauthenticate'), [],
                 'a credential call went to an account that is not the page member\'s');
             assert.deepEqual(writes('passwordStatus/'), [], 'a stamp was started for a password that was not changed');
@@ -396,31 +404,31 @@ describe('re-authentication before a password change', () => {
 
     test('an un-migrated member typing the surname in capitals re-authenticates at the FIRST attempt, with the default', async () => {
         signIn();
-        state.reauthRejects.set('SPRINGER', 'auth/wrong-password');   // the typed text is not the password
-        await fc.reauthenticateWithPassword(MEMBER, 'SPRINGER');
-        assert.deepEqual(reauthTried(), ['springer']);
+        state.reauthRejects.set('SPEXAMPLE', 'auth/wrong-password');   // the typed text is not the password
+        await fc.reauthenticateWithPassword(MEMBER, 'SPEXAMPLE');
+        assert.deepEqual(reauthTried(), ['spexample']);
     });
 
     test('a member with a chosen password who types the surname is refused after BOTH candidates', async () => {
         signIn();
-        state.reauthRejects.set('springer', 'auth/wrong-password');
-        state.reauthRejects.set('SPRINGER', 'auth/wrong-password');
-        await assert.rejects(fc.reauthenticateWithPassword(MEMBER, 'SPRINGER'), (e) => e.code === 'auth/wrong-password');
-        assert.deepEqual(reauthTried(), ['springer', 'SPRINGER'], 'the typed value is still tried, after the default');
+        state.reauthRejects.set('spexample', 'auth/wrong-password');
+        state.reauthRejects.set('SPEXAMPLE', 'auth/wrong-password');
+        await assert.rejects(fc.reauthenticateWithPassword(MEMBER, 'SPEXAMPLE'), (e) => e.code === 'auth/wrong-password');
+        assert.deepEqual(reauthTried(), ['spexample', 'SPEXAMPLE'], 'the typed value is still tried, after the default');
     });
 
     test('a TRANSIENT failure stops at once — the typed value is not tried behind a network error', async () => {
         // Retrying on a rate-limit or an outage duplicates traffic and ends on a misleading error.
         signIn();
-        state.reauthRejects.set('springer', 'auth/network-request-failed');
-        await assert.rejects(fc.reauthenticateWithPassword(MEMBER, 'SPRINGER'), (e) => e.code === 'auth/network-request-failed');
-        assert.deepEqual(reauthTried(), ['springer']);
+        state.reauthRejects.set('spexample', 'auth/network-request-failed');
+        await assert.rejects(fc.reauthenticateWithPassword(MEMBER, 'SPEXAMPLE'), (e) => e.code === 'auth/network-request-failed');
+        assert.deepEqual(reauthTried(), ['spexample']);
     });
 
     test('it re-authenticates the SIGNED-IN account, with that account\'s email', async () => {
-        signIn({ email: 'l.springer@myb-roster.local' });
+        signIn({ email: 'l.spexample@myb-roster.local' });
         await fc.reauthenticateWithPassword(MEMBER, 'my-password');
-        assert.equal(state.authOps.find((o) => o.op === 'reauthenticate').email, 'l.springer@myb-roster.local');
+        assert.equal(state.authOps.find((o) => o.op === 'reauthenticate').email, 'l.spexample@myb-roster.local');
     });
 });
 
@@ -522,6 +530,41 @@ describe('the short-lived document URL', () => {
     });
 });
 
+// ── WHICH document is "the latest" (docs-notifs-1, 18 Dec 2026) ───────────────────────────────────
+// What every member's ☰ menu, the Calendar's viewers and Operations' rows open is `orderBy('date', 'desc'), limit(1)`
+// — and nothing held it: the fakes discarded orderBy, so the client flipped to 'asc' (the OLDEST document still kept)
+// passed every test. The fake SDK now applies it, and these read through the REAL firebase-client.js. The older
+// document is stored LAST, so an answer in storage order is the wrong one too.
+describe('the latest Huddle, Circular and Newsletter is the one with the newest date', () => {
+    const URL_OF = (/** @type {string} */ id) => `https://firebasestorage.googleapis.com/v0/b/x/o/${id}.pdf`;
+    /** Three of a kind, the newest in the middle and the oldest stored last. @param {string} col */
+    const seed = (col) => {
+        for (const date of ['2026-12-10', '2026-12-17', '2026-11-30']) {
+            state.docs.set(`${col}/${date}`, { date, storageUrl: URL_OF(date), fileType: 'pdf' });
+        }
+    };
+
+    for (const [col, read] of /** @type {const} */ ([
+        ['huddles', 'getLatestHuddle'], ['circulars', 'getLatestCircular'], ['newsletters', 'getLatestNewsletter'],
+    ])) {
+        test(`${read} answers the newest-dated ${col.slice(0, -1)}, whatever order they were stored in`, async () => {
+            seed(col);
+            const latest = await fc[read]();
+            assert.equal(latest?.date, '2026-12-17', 'not the oldest, and not whichever was stored first');
+            assert.deepEqual(state.reads.at(-1), { col, wheres: [], limit: 1 }, 'one row asked for, of the whole collection');
+        });
+    }
+
+    test('the Calendar\'s live Huddle listener is told the newest-dated Huddle too', async () => {
+        seed('huddles');
+        /** @type {any[]} */ const heard = [];
+        const stop = fc.subscribeToLatestHuddle((/** @type {any} */ data, /** @type {boolean} */ fromCache) => heard.push([data?.date, fromCache]), () => {});
+        await new Promise((r) => setImmediate(r));
+        stop();
+        assert.deepEqual(heard, [['2026-12-17', false]]);
+    });
+});
+
 // ── the fire-and-forget writers ───────────────────────────────────────────────────────────────
 
 describe('fire-and-forget writers never throw into the page', () => {
@@ -556,25 +599,24 @@ describe('fire-and-forget writers never throw into the page', () => {
     test('the analytics writers carry no identity', async () => {
         // The Usage card is deliberately anonymous: the server receives increments and never learns
         // who. A member name reaching one of these documents would reverse that design.
-        signIn({ uid: 'uid_springer', email: 'l.springer@myb-roster.local' });
+        signIn({ uid: 'uid_spexample', email: 'l.spexample@myb-roster.local' });
         mock.timers.enable({ apis: ['setTimeout'] });
         try {
             fc.recordPageView('calendar');
             fc.recordActiveAccount({ month: '2026-09', day: '2026-09-25' });
-            fc.recordOriginUse({ day: '2026-09-25', origin: 'https://myb-roster.web.app', installed: true });
             fc.recordPerfSample({ page: 'calendar', metric: 'ready', bucket: 'lt1s', mode: 'browser', conn: '4g' });
             mock.timers.tick(1000);   // the perf batch's flush (see the next test)
         } finally { mock.timers.reset(); }
         await new Promise((r) => setImmediate(r));
         const text = JSON.stringify(writes('analytics/'));
-        assert.equal(writes('analytics/').length, 4);
-        for (const id of ['uid_springer', 'springer', 'Springer']) assert.ok(!text.includes(id), `found ${id}`);
+        assert.equal(writes('analytics/').length, 3);
+        for (const id of ['uid_spexample', 'spexample', 'Spexample']) assert.ok(!text.includes(id), `found ${id}`);
     });
 
     test('perf samples from one open go as ONE merged write, after the burst (review F5)', async () => {
         // A Calendar open records a dozen or more samples; each used to be its own setDoc on
         // Firestore's single queue beside the roster's own reads.
-        signIn({ uid: 'uid_springer', email: 'l.springer@myb-roster.local' });
+        signIn({ uid: 'uid_spexample', email: 'l.spexample@myb-roster.local' });
         mock.timers.enable({ apis: ['setTimeout'] });
         try {
             fc.recordPerfSample({ page: 'calendar', metric: 'fcp',   bucket: 'lt500ms', mode: 'browser', conn: '4g' });
@@ -624,24 +666,8 @@ describe('the Error Log read', () => {
         assert.equal(truncated, false);
     });
 
-    test('it asks for ONE MORE unresolved row than it shows — the only way to know more exist', async () => {
-        await fc.getClientErrors();
-        const open = state.reads.find((q) => q.wheres.some((w) => w.field === 'resolved' && w.value === false));
-        assert.equal(open?.limit, 101, 'limit(100) cannot tell "exactly 100" from "hundreds"');
-    });
-
-    test('101 open errors: 100 shown and the card is told there are more', async () => {
-        for (let i = 0; i < 101; i++) seedError(`e${i}`, { ageMs: i * 1000 });
-        const { errors, truncated } = await fc.getClientErrors();
-        assert.equal(errors.length, 100);
-        assert.equal(truncated, true, 'a silently hidden error is the failure this card exists to prevent');
-    });
-
-    test('exactly 100 open errors is NOT reported as truncated', async () => {
-        for (let i = 0; i < 100; i++) seedError(`e${i}`, { ageMs: i * 1000 });
-        const { truncated } = await fc.getClientErrors();
-        assert.equal(truncated, false);
-    });
+    // The 100-row cap and its `truncated` flag (limit(101), and exactly 100 is not truncated) are pinned in
+    // analytics-client.test.mjs ("more than 100 unresolved is SAID"), which fails on limit(100) as these did.
 
     test('the retention sweep deletes only RESOLVED records past 90 days, never an open one', async () => {
         signIn();   // the admin: the sweep's clock is their ID token's issue time, and signed out there is none
@@ -657,6 +683,7 @@ describe('the Error Log read', () => {
     });
 
     test('a sweep that fails does not take the Error Log down with it', async () => {
+        signIn();   // signed out there is no sweep at all, and nothing here could fail
         seedError('expired-fixed', { resolved: true, ageMs: 200 * DAY, resolvedAgoMs: 91 * DAY });
         seedError('open', { ageMs: DAY });
         state.failNext.set('clientErrors/expired-fixed', 'permission-denied');
@@ -756,46 +783,29 @@ describe('the Usage read', () => {
         assert.equal(state.docs.get('analytics/activeAccounts').daily[daysAgo(1)], 2, 'a recent day is kept');
     });
 
-    test('the per-address counters are read, summarised and pruned the same way', async () => {
-        signIn();
-        state.docs.set('analytics/origins', { daily: {
-            [originKey(daysAgo(2), 'web')]: 6, [originKey(daysAgo(2), 'web', true)]: 4,
-            [originKey(daysAgo(3), 'pages')]: 9, [originKey(daysAgo(50), 'pages')]: 1, 'junk-key': 3,
-        } });
-        const u = await fc.getUsageStats();
-        await settle();
-        assert.deepEqual(u.origins, [{ origin: 'pages', accounts: 9, installed: 0 }, { origin: 'web', accounts: 6, installed: 4 }]);
-        const pruned = state.ops.filter((o) => o.op === 'update' && o.path === 'analytics/origins').map((o) => o.segments[1]).sort();
-        assert.deepEqual(pruned, [originKey(daysAgo(50), 'pages'), 'junk-key'].sort());
-    });
-
     test('a device six weeks fast prunes by the ID token\'s issue time, and keeps the live window', async (t) => {
         state.docs.set('analytics/activeAccounts', { months: {}, daily: { [daysAgo(1)]: 2, [daysAgo(60)]: 7 } });
-        state.docs.set('analytics/origins', { daily: { [originKey(daysAgo(2), 'web')]: 6, [originKey(daysAgo(50), 'pages')]: 1 } });
         state.tokenIssuedAt = Date.now();
         signIn();
         t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 42 * DAY });
         await fc.getUsageStats();
         await settle();
         const pruned = state.ops.filter((o) => o.op === 'update').map((o) => o.segments[1]);
-        assert.deepEqual(pruned.sort(), [daysAgo(60), originKey(daysAgo(50), 'pages')].sort());
+        assert.deepEqual(pruned, [daysAgo(60)]);
     });
 
     test('nothing recorded yet is the empty picture, not an error', async () => {
         const u = await fc.getUsageStats();
-        assert.deepEqual([u.pageCounts, u.accountsThisMonth, u.accountsLast30, u.origins], [[], 0, 0, []]);
+        assert.deepEqual([u.pageCounts, u.accountsThisMonth, u.accountsLast30], [[], 0, 0]);
     });
 
-    test('a failed prune, or an unreadable origins document, never breaks the read', async () => {
+    test('a failed prune never breaks the read', async () => {
+        signIn();   // signed out there is no prune at all, and its failure could not be reached
         state.docs.set('analytics/activeAccounts', { months: { [monthKey(now)]: 3 }, daily: { [daysAgo(60)]: 1 } });
         state.failNext.set('analytics/activeAccounts', 'permission-denied');   // the prune's write
-        state.failNext.set('read:analytics/origins', 'unavailable');           // the origins read
         const u = await fc.getUsageStats();
         await settle();
         assert.equal(u.accountsThisMonth, 3);
-        // The addresses alone are unknown — null, which the card says it could not load (operations-usage.js) — never
-        // the empty list it once was, which the card drew as "No opens recorded yet" (Operations audit, 16 Dec 2026).
-        assert.equal(u.origins, null);
     });
 });
 
@@ -876,7 +886,6 @@ describe('a read the offline cache answered is a failed load (settings-ops-1)', 
             state.docs.set(`analytics/pv_${m}`, { counts: { calendar: 4 } });
         }
         state.docs.set('analytics/activeAccounts', { months: {}, daily: { '2020-01-01': 3 } });
-        state.docs.set('analytics/origins', { daily: { '2020-01-01|web': 1 } });
         state.fromCache = true;
         await assert.rejects(fc.getClientErrors(), offline);
         await assert.rejects(fc.getPerfStats(), offline);
@@ -928,31 +937,31 @@ describe('authBootstrap — a restored member is kept on this device', () => {
 // could not be confirmed, and the caller withholds that (AUTH_AND_SESSIONS 23). The catch answering 0
 // survived fourteen suites — a phone that lost the network mid-probe would have been let back in.
 describe('probeResetAtMs — every way the probe ends', () => {
-    const EMAIL = 'l.springer@myb-roster.local';
+    const EMAIL = 'l.spexample@myb-roster.local';
     const json = (status, body) => new Response(JSON.stringify(body), { status });
     const replies = (...rs) => { fetchReply = () => { const r = rs.shift(); if (r instanceof Error) throw r; return r; }; };
 
     test('a network failure is unknown', async () => {
         replies(new TypeError('Failed to fetch'));
-        assert.equal(await fc.probeResetAtMs(EMAIL, 'springer', MEMBER, 2_000), null);
+        assert.equal(await fc.probeResetAtMs(EMAIL, 'spexample', MEMBER, 2_000), null);
     });
     test('a failure on the second request is unknown too', async () => {
         replies(json(200, { idToken: 'rest-token' }), new TypeError('Failed to fetch'));
-        assert.equal(await fc.probeResetAtMs(EMAIL, 'springer', MEMBER, 2_000), null);
+        assert.equal(await fc.probeResetAtMs(EMAIL, 'spexample', MEMBER, 2_000), null);
     });
     test('a rejected password, and a throttle, are named as such', async () => {
         replies(json(400, { error: { message: 'INVALID_LOGIN_CREDENTIALS' } }));
-        assert.equal(await fc.probeResetAtMs(EMAIL, 'springer', MEMBER, 2_000), 'credential');
+        assert.equal(await fc.probeResetAtMs(EMAIL, 'spexample', MEMBER, 2_000), 'credential');
         replies(json(400, { error: { message: 'TOO_MANY_ATTEMPTS_TRY_LATER' } }));
-        assert.equal(await fc.probeResetAtMs(EMAIL, 'springer', MEMBER, 2_000), 'throttled');
+        assert.equal(await fc.probeResetAtMs(EMAIL, 'spexample', MEMBER, 2_000), 'throttled');
     });
     test('a member never reset is 0, and a reset is its time — read with the probe\'s own token', async () => {
         replies(json(200, { idToken: 'rest-token' }), json(404, {}));
-        assert.equal(await fc.probeResetAtMs(EMAIL, 'springer', MEMBER, 2_000), 0);
+        assert.equal(await fc.probeResetAtMs(EMAIL, 'spexample', MEMBER, 2_000), 0);
         replies(json(200, { idToken: 'rest-token' }), json(200, { fields: { resetAt: { timestampValue: '2026-11-01T09:00:00Z' } } }));
-        assert.equal(await fc.probeResetAtMs(EMAIL, 'springer', MEMBER, 2_000), Date.parse('2026-11-01T09:00:00Z'));
+        assert.equal(await fc.probeResetAtMs(EMAIL, 'spexample', MEMBER, 2_000), Date.parse('2026-11-01T09:00:00Z'));
         assert.equal(fetches.at(-1).init.headers.Authorization, 'Bearer rest-token');
-        assert.match(fetches.at(-1).url, /passwordStatus\/L\.%20Springer$/);
+        assert.match(fetches.at(-1).url, /passwordStatus\/L\.%20Spexample$/);
     });
 });
 
@@ -1079,7 +1088,7 @@ describe('every field a writer sends is one its collection\'s rules allow (hasOn
         assert.equal(allowed('passwordStatus').top.length, 2, 'both the create list and the update\'s affectedKeys were read');
     });
     test('pushSubscriptions — savePushSubscription, its keys map included', async () => {
-        signIn({ uid: 'uid_springer' });
+        signIn({ uid: 'uid_spexample' });
         await fc.savePushSubscription(subscription('https://push.example/abc'));
         const [w] = writes('pushSubscriptions/');
         const rules = allowed('pushSubscriptions');

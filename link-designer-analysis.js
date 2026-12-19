@@ -17,7 +17,7 @@
  */
 import { DAYS, DAY_LONG, ROTATING_LINES, DEFAULT_MAX_RUN, MIN_REST_MINUTES,
     CONTRACTED_HOURS_PER_WEEK, hmFromHours, hoursFigure, SPARE_WORKED_DAYS, WEEKENDS_OFF_AIM_PCT } from './link-designer-design.js';
-import { COVER_DUTY_WORDS } from './link-designer-fatigue.js';
+import { COVER_DUTY_WORDS, NIGHT_FAMILY } from './link-designer-fatigue.js';
 import { LIMIT_CLAIM, POLICY_SOURCE_CONFIRMED } from './link-designer-limits.js';
 import { normaliseWindow, heatSpan, isHourStaffed } from './link-designer-window.js';
 import {
@@ -41,13 +41,6 @@ const MIN_REST_HOURS = `${MIN_REST_MINUTES / 60} hours`;
 const HOURS_TOLERANCE_H = 0.5;
 /** Is an average `off` hours from the contract within the tolerance? @param {number} off */
 const hoursOnTarget = (off) => Math.abs(off) <= HOURS_TOLERANCE_H;
-
-/**
- * The ORR family whose rows this panel ROLLS UP into one line while all are not-applicable. It must equal the `family`
- * `link-designer-fatigue.js` stamps — a mismatch silently stops the rollup and prints seven near-identical rows — so it
- * is named once here.
- */
-const NIGHT_FAMILY = 'Night shifts';
 
 /**
  * The scale the demand row is shaded against — the profile's own busiest hour, computed once (the profile is a
@@ -443,7 +436,7 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
 
         // The target is the owner's DESIGN AIM (`DEFAULT_MAX_RUN`), not a limit — IMPORTED, because the generator
         // builds to it. **It must say WHICH figure it is measured against**: the hard-limit section reports the SAME
-        // number against 13, so between 8 and 13 it is amber here and green there — correct only if each row states its
+        // number against 13, so over the design target and up to 13 it is amber here and green there — correct only if each row states its
         // threshold (unlabelled, the FF13 contradiction again). **It must NOT quote the 13, and never attribute it to
         // Hidden.** The limit is CHILTERN's, in company policy; Hidden is its origin, a standard WITHDRAWN IN 2007. One
         // row owns that citation; neither evidence guard reaches this row, and a looser second copy once reached a

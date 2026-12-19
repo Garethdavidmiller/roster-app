@@ -27,13 +27,13 @@ globalThis.localStorage = /** @type {any} */ ({
 });
 
 const { ownMonthsToStore, ownCopyWindow, createOwnCopy } = await import('../calendar-own-copy.js');
-const { noteKnowledge, _reset: resetKnowledge } = await import('../calendar-data-state.js');
+const { noteKnowledge, forget: resetKnowledge } = await import('../calendar-data-state.js');
 const { MONTHS_BEFORE, MONTHS_AFTER } = await import('../calendar-snapshot.js');
 const { CALENDAR_SNAPSHOT, SELECTED_MEMBER, TEAM_VIEW } = await import('../storage-keys.js');
 
 /** calendar-overrides.js's key, which the page hands in (that module needs Firebase). */
 const monthKey = (/** @type {number} */ y, /** @type {number} */ m) => `${y}-${String(m + 1).padStart(2, '0')}`;
-const ME = 'G. Miller', COLLEAGUE = 'S. Boyle';
+const ME = 'G. Miller', COLLEAGUE = 'S. Boyexample';
 const rec = (extra = {}) => ({ type: 'annual_leave', value: 'AL', source: 'manual', changedBy: ME, ...extra });
 
 describe('ownCopyWindow — the months kept around today', () => {

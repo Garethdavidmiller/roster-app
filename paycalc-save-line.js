@@ -45,9 +45,12 @@ import { isDataEmpty, hasSavedComparison } from './paycalc-format.js';
  *   - A failure on the line (`createSaveLine().text`) is said as it stands: what is on screen did not
  *     reach storage, so it is never "saved" for the figures storage still holds.
  *   - Saved entries that cannot be read say so, never "No entries saved" — anything typed replaces them.
- *   - Entries, or a pension figure of the payslip's own (more than half a penny off its default), are
- *     "saved"; only the figures typed from the real payslip are named as the comparison they are,
- *     since they compare the estimate with the payslip and do not change it.
+ *   - "Entries saved" is ENTERED, by the one test the year so far and the fill use (`isDataEmpty`), so
+ *     the line and "This tax year so far" never disagree about a payslip. What is saved but is not an entry
+ *     is named for what it is: the figures typed from the real payslip (the comparison — they compare the
+ *     estimate with the payslip and do not change it), or a pension of the payslip's own (more than half a
+ *     penny off its default) beside no entries — saved, and priced on screen, but not "entered" (owner
+ *     decision, 18 Dec 2026).
  * @param {{ failure: string|null, saved: { data: any, error: any }|null, defaultPension: number }} a
  *   saved — `parseSavedPeriod`'s answer for what storage holds, null for nothing stored
  * @returns {{ text: string, cls: 'failed'|'corrupt'|'saved'|'unsaved' }}
@@ -57,11 +60,24 @@ export function saveStatusWords({ failure, saved, defaultPension }) {
   if (saved?.error) return { text: "⚠ Couldn’t read this payslip’s saved entries — anything you type will replace them", cls: 'corrupt' };
   const d = saved?.data;
   if (d) {
-    const customPension = d.pension != null && Math.abs(d.pension - defaultPension) > 0.005;
-    if (!isDataEmpty(d) || customPension) return { text: '✓ Entries saved for this payslip', cls: 'saved' };
+    if (!isDataEmpty(d)) return { text: '✓ Entries saved for this payslip', cls: 'saved' };
     if (hasSavedComparison(d)) return { text: d.actualNet != null ? '✓ Take-home comparison saved' : '✓ Payslip comparison saved', cls: 'saved' };
+    if (d.pension != null && Math.abs(d.pension - defaultPension) > 0.005) return { text: '✓ Pension saved for this payslip', cls: 'saved' };
   }
   return { text: 'No entries saved for this payslip', cls: 'unsaved' };
+}
+
+/**
+ * Does another tab's write re-read the settings and reload the payslip on screen? Only for a key the page
+ * watches (a setting, or this year's Year to Date figures or their payslip; `null` is another tab's
+ * `clear()`), and NEVER while anything is unread — Try again is then the only read — NOR while this line
+ * holds text: the reload re-reads the whole payslip, and a write that failed keeps the typed figures on
+ * screen only, so they were thrown away, line and all (5 Dec 2026). paycalc-app.js's `storage` listener asks.
+ * @param {{ key: string|null, watched: string[], unread: boolean, lineText: string|null }} a
+ * @returns {boolean}
+ */
+export function settingsReread({ key, watched, unread, lineText }) {
+  return (key === null || watched.includes(key)) && !unread && !lineText;
 }
 
 /** @typedef {'form'|'setting'} LineFrom */

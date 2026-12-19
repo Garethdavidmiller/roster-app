@@ -69,7 +69,7 @@ export function compareDesigns(a, b, { lines = ROTATING_LINES } = {}) {
     }
 
     const uncovered = (/** @type {ReturnType<typeof import('./link-designer-demand.js').summariseDemand>} */ sum) =>
-        ({ hours: sum.uncovered.length, cars: sum.uncoveredCars, where: sum.uncovered });
+        ({ hours: sum.uncovered.length, where: sum.uncovered });
 
     // Hard limits, check by check. Both designs run the same list, so the ids pair up; a check only
     // one side reports (an empty design reports `unknown`) is still shown, with the other side blank.

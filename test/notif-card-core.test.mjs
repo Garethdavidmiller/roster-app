@@ -20,23 +20,20 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 /** A device, Android in a browser tab on the main address, with push — override what a case needs.
  *  @param {Partial<import('./notif-card-core.js').NotifDevice>} [o] @returns {import('./notif-card-core.js').NotifDevice} */
 const device = (o = {}) => ({ supported: true, state: 'off-default', offByChoice: false, ios: false, android: true,
-    installed: false, onMirror: false, appLabel: 'Home Label', ...o });
+    installed: false, appLabel: 'Home Label', ...o });
 const IPHONE_TAB = { supported: false, state: /** @type {const} */ ('unsupported'), ios: true, android: false };
 
 describe('a device that cannot get notifications is promised none', () => {
     test('an iPhone in a browser: "Home Screen first", the installed app\'s list, and a POINTER to the Install card', () => {
-        for (const onMirror of [false, true]) {
-            const w = notifCardWords(device({ ...IPHONE_TAB, onMirror }));
-            assert.equal(w.chip, 'Home Screen first', `mirror ${onMirror}`);
-            assert.equal(w.report, 'n/a', 'the to-do is the Install card\'s, not a second one here');
-            assert.equal(w.kinds, 'after-install');
-            assert.equal(w.button, null);
-            // The steps live on the Install card — on the mirror too, where it starts them at the main
-            // address. Two sets of instructions on one page is the regression this pins.
-            assert.match(w.status, /see “Install on this device” below/, `mirror ${onMirror}`);
-            assert.doesNotMatch(w.status, /Share|Add to Home Screen|web\.app/, `mirror ${onMirror}: the steps are repeated`);
-            assert.match(w.status, /open it and turn notifications on there\.$/);
-        }
+        const w = notifCardWords(device(IPHONE_TAB));
+        assert.equal(w.chip, 'Home Screen first');
+        assert.equal(w.report, 'n/a', 'the to-do is the Install card\'s, not a second one here');
+        assert.equal(w.kinds, 'after-install');
+        assert.equal(w.button, null);
+        // The steps live on the Install card. Two sets of instructions on one page is the regression this pins.
+        assert.match(w.status, /see “Install on this device” below/);
+        assert.doesNotMatch(w.status, /Share|Add to Home Screen|web\.app/, 'the steps are repeated');
+        assert.match(w.status, /open it and turn notifications on there\.$/);
     });
     test('the iPhone line names the app by the label under its icon, and manages without one', () => {
         assert.match(notifCardWords(device({ ...IPHONE_TAB })).status, /find Home Label \(the name under its icon\) on your Home Screen/);
@@ -86,33 +83,6 @@ describe('each state says what it is, and the status lines point at the member\'
         assert.deepEqual([w.report, w.chip, w.button], ['blocked', 'Blocked', null]);
         assert.equal(w.status, 'Notifications are blocked on this device, so this page can’t turn them on. To allow them:');
         assert.ok(w.steps);
-    });
-});
-
-// ── THE PAGES MIRROR TURNS NOTHING ON (owner, 26 Nov 2026) ─────────────────────────────────────────
-// A subscription made there belongs to an address that will close, and once the member turns them on at
-// the main address as well they get each one twice. So off, the card sends them to the main address and
-// offers no button; on, it still lets them turn notifications OFF; blocked, it still says where.
-describe('on the Pages mirror, an off card sends the member to the main address', () => {
-    for (const [state, offByChoice] of /** @type {const} */ ([['off-default', false], ['off-default', true], ['off-lapsed', false]])) {
-        test(`${state}${offByChoice ? ', chosen' : ''}: no Turn on, and the main address as a link`, () => {
-            const w = notifCardWords(device({ state, offByChoice, onMirror: true }));
-            assert.equal(w.button, null, 'Turn on is offered at the address that is closing');
-            assert.equal(w.report, 'n/a', 'nothing for the summary to ask of the member here');
-            assert.equal(w.status + w.link?.text + w.link?.tail,
-                'This is the app’s older address, which will close. Turn notifications on at myb-roster.web.app instead.');
-            assert.equal(w.link?.href, 'https://myb-roster.web.app/');
-            assert.equal(w.kinds, 'shown');
-        });
-    }
-    test('on: unchanged — a member there can still turn them off', () => {
-        assert.deepEqual(notifCardWords(device({ state: 'on', onMirror: true })), notifCardWords(device({ state: 'on' })));
-    });
-    test('blocked: unchanged — where the permission lives is true on either address', () => {
-        assert.deepEqual(notifCardWords(device({ state: 'denied', onMirror: true })), notifCardWords(device({ state: 'denied' })));
-    });
-    test('off the mirror, no off state carries a link', () => {
-        for (const state of /** @type {const} */ (['off-default', 'off-lapsed'])) assert.equal(notifCardWords(device({ state })).link, undefined, state);
     });
 });
 

@@ -20,25 +20,35 @@
  * answer leads with `holidayNote`); WHICH trains it says it of does not.
  */
 import { isBankHoliday } from './roster-data.js';
-import { BANK_HOLIDAYS } from './trains-data.js';
 import { inSmallHours } from './trains-change.js';
-import { addDays, isoDate } from './trains-journey.js';
+import { addDays } from './trains-journey.js';
 
 /**
  * The day a date is when the books hold an ordinary day's trains for it that may not run: 'Christmas Day',
- * 'Boxing Day', 'New Year’s Day', a bank holiday the timetable data names (`BANK_HOLIDAYS`), or a SUBSTITUTE bank
- * holiday in the Christmas weeks, else null. The substitutes come from the roster's own bank-holiday list
- * (`isBankHoliday`, roster-data.js): when Boxing Day 2026 fell on a Saturday its bank holiday was Monday 28 December,
- * and that Monday's answer had read as an ordinary Monday's "Scheduled" trains.
+ * 'Boxing Day', 'New Year’s Day' or another of England's bank holidays, else null. The bank holidays are the roster's
+ * own list (`isBankHoliday`, roster-data.js), worked out for any year — Easter, the May and August Mondays and the
+ * Christmas and New Year substitutes — so a new issue of the timetable can never miss one (Trains check, 18 Dec 2026: a
+ * second list, typed by hand into the timetable data, had to be checked with each issue). Each is named by where it
+ * falls; a one-off the government adds is "a bank holiday". When Boxing Day 2026 fell on a Saturday its bank holiday was
+ * Monday 28 December, and that Monday's answer had read as an ordinary Monday's "Scheduled" trains.
  * @param {Date} date @returns {string|null}
  */
-export const holidayOf = (date) => date.getMonth() === 11 && date.getDate() === 25 ? 'Christmas Day'
-    : date.getMonth() === 11 && date.getDate() === 26 ? 'Boxing Day'
-    : date.getMonth() === 0 && date.getDate() === 1 ? 'New Year’s Day'
-    : /** @type {Record<string, string>} */ (BANK_HOLIDAYS)[isoDate(date)]
-        ?? (date.getMonth() === 11 && date.getDate() > 26 && isBankHoliday(date) ? 'the Christmas bank holiday'
-        : date.getMonth() === 0 && date.getDate() <= 4 && isBankHoliday(date) ? 'the New Year bank holiday'
-        : null);
+export function holidayOf(date) {
+    const m = date.getMonth(), d = date.getDate(), weekday = date.getDay();
+    if (m === 11 && d === 25) return 'Christmas Day';
+    if (m === 11 && d === 26) return 'Boxing Day';
+    if (m === 0 && d === 1) return 'New Year’s Day';
+    if (!isBankHoliday(date)) return null;
+    const monday = weekday === 1;
+    return m === 11 ? 'the Christmas bank holiday'
+        : m === 0 ? 'the New Year bank holiday'
+        : (m === 2 || m === 3) && weekday === 5 ? 'Good Friday'
+        : (m === 2 || m === 3) && monday ? 'Easter Monday'
+        : m === 4 && monday && d <= 7 ? 'the early May bank holiday'
+        : m === 4 && monday && d >= 25 ? 'the spring bank holiday'
+        : m === 7 && monday && d >= 25 ? 'the summer bank holiday'
+        : 'a bank holiday';
+}
 
 /**
  * The calendar date a train leaves on: its railway day's, or the day after for a time before 03:00. A time not known

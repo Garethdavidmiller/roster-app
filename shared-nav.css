@@ -257,22 +257,12 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     letter-spacing: 0;
 }
 
-/* "You are here" — the current page's pill is inert, ringed, and carries a dot. The dot is ABSOLUTELY
-   POSITIONED: as a flex item it pushed this one pill's label ~23px right, off the one left edge every
-   pill's text shares with the rows below, and so differently on every page. Out of flow it marks
-   without moving anything; the ring is the redundant, colour-blind-safe half of the signal, and
-   `aria-current` (set in nav-panel.js) is what actually carries it.
-   The dot sits at the pill's EMPTY right end, inset by the pill's own padding: at `left: 6px` it was
-   glued to the emoji, in the 16px the label is inset by. A glyph, not a drawn circle — a forced-colours
-   theme repaints a background as Canvas and would erase it — sized in em so it scales with the label. */
+/* "You are here" — the current page's pill is inert; `aria-current` (set in nav-panel.js) is what carries
+   it. Its ring and its "You are here" words are the Satin block's (shared-cards.css), drawn in the row. */
 .nav-panel-pill--current {
     position: relative;
     cursor: default;
     pointer-events: none;
-}
-.nav-panel-pill--current::before {
-    right: var(--space-4);
-    top: 50%;
 }
 
 /* Information section — flat, always open. */
@@ -613,8 +603,8 @@ button.nav-panel-link--notices {
 }
 .nav-panel-signout:active { opacity: 0.5; }
 
-/* Keyboard focus rings for the whole drawer — gold, because the navy fallback ring (and most browser
-   defaults) vanish on the navy surface. The drawer is three zones (head / body / footer); a fourth
+/* Keyboard focus rings for the whole drawer: the offset only — the ring's colour is the Satin block's
+   (shared-cards.css, navy on the white menu). The drawer is three zones (head / body / footer); a fourth
    needs a destination that genuinely is not a page (nav-panel.js header). */
 .nav-panel-pill:focus-visible,
 .nav-panel-link:focus-visible,

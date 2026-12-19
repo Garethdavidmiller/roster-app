@@ -75,11 +75,22 @@ function drawRow() {
 const pill = (/** @type {any} */ row, /** @type {string} */ t) => row.querySelector(`.pill-${t}`);
 const chips = (/** @type {any} */ row) => row.querySelectorAll('.other-flavour-btn');
 const spare = (/** @type {any} */ row) => row.querySelector('.other-flavour-btn[data-flavour="SPARE"]');
-const ordinary = { sunday: false, beforeStart: false };
+// THE DAY IS HANDED AS WHAT THE ROW IS — its date and its member — and `restrictDayPills` works out the three facts
+// itself, so these dates are the facts. An invented member on the fixed Mon–Fri line, and one who starts later.
+const member = /** @type {any} */ ({ name: 'F. Fixture', role: 'CEA', rosterType: 'fixed', currentWeek: 1 });
+const starter = /** @type {any} */ ({ ...member, startDate: new Date(2027, 0, 11) });
+const WEEKDAY = '2026-12-23';            // a Wednesday
+const SUNDAY = '2026-12-27';
+const BOXING_DAY = '2026-12-26';         // a Saturday
+const CHRISTMAS_WEEKDAY = '2026-12-25';  // a Friday
+const CHRISTMAS_SUNDAY = '2022-12-25';
+const BOXING_SUNDAY = '2021-12-26';
+const ordinary = { dateISO: WEEKDAY, member };
+const sundayRow = { dateISO: SUNDAY, member };
 
 describe('a Sunday: no leave, absence or plain shift, and Other offers Spare alone', () => {
     const row = drawRow();
-    restrictDayPills(row, { ...ordinary, sunday: true });
+    restrictDayPills(row, sundayRow);
 
     test('leave, absence and a plain shift are refused, each saying why (layer 1 of the Sunday rule)', () => {
         for (const t of ['annual_leave', 'sick', 'shift']) {
@@ -111,7 +122,7 @@ describe('the words that say what a Sunday offers name what its row leaves on', 
     // The Change a Shift `?` tip and the Staff & Admin Guide each say it in a sentence, and both went on
     // saying "only RDW and Rest Day" after Spare joined them: nothing held the sentence to the row.
     const row = drawRow();
-    restrictDayPills(row, { ...ordinary, sunday: true });
+    restrictDayPills(row, sundayRow);
     const offered = [
         ...PILL_TYPES.filter(t => t !== 'other' && !pill(row, t).disabled).map(t => TYPES[t].pill),
         ...chips(row).filter((/** @type {any} */ c) => !c.disabled).map((/** @type {any} */ c) => c.textContent.replace(/^\P{L}+/u, '')),
@@ -136,7 +147,7 @@ describe('the words that say what a Sunday offers name what its row leaves on', 
 
 describe('Boxing Day: no Other day and no Spare turn, so no Other pill (owner, 19 Nov 2026)', () => {
     const row = drawRow();
-    restrictDayPills(row, { ...ordinary, christmas: 'Boxing Day' });
+    restrictDayPills(row, { dateISO: BOXING_DAY, member });
 
     test('leave, absence and shifts are not refused — the Sunday rule is not Boxing Day\'s', () => {
         for (const t of PILL_TYPES.filter(t => t !== 'other')) assert.equal(pill(row, t).disabled, false, t);
@@ -164,7 +175,7 @@ describe('Christmas Day: no Other day and no Spare turn either, so no Other pill
     for (const sunday of [false, true]) {
         test(`${sunday ? 'a Sunday' : 'a weekday'} Christmas Day: the Other pill and every chip are off, saying why`, () => {
             const row = drawRow();
-            restrictDayPills(row, { ...ordinary, sunday, christmas: 'Christmas Day' });
+            restrictDayPills(row, { dateISO: sunday ? CHRISTMAS_SUNDAY : CHRISTMAS_WEEKDAY, member });
             assert.equal(pill(row, 'other').disabled, true);
             assert.equal(pill(row, 'other').getAttribute('aria-label'), 'Other — unavailable on Christmas Day: no Other day or Spare turn');
             for (const c of chips(row)) {
@@ -182,7 +193,7 @@ describe('before the start date: nothing at all', () => {
     test('every pill is off and says so — a Sunday before the start date too', () => {
         for (const sunday of [false, true]) {
             const row = drawRow();
-            restrictDayPills(row, { sunday, beforeStart: true });
+            restrictDayPills(row, { dateISO: sunday ? SUNDAY : WEEKDAY, member: starter });
             for (const t of PILL_TYPES) {
                 assert.equal(pill(row, t).disabled, true, t);
                 assert.match(pill(row, t).getAttribute('aria-label'), /before the start date$/, t);
@@ -195,10 +206,10 @@ describe('before the start date: nothing at all', () => {
 // Sundays" and "Rest Day Working — unavailable before the start date" dropped the "AL" and "RDW" the pill shows, so a
 // voice user saying what they see reached nothing. Every name a day gives a pill starts as the enabled pill's does.
 describe('a pill turned off keeps what it shows in its name', () => {
-    const days = /** @type {const} */ ([['a Sunday', { sunday: true, beforeStart: false }],
-        ['before the start date', { sunday: false, beforeStart: true }],
-        ['Christmas Day', { sunday: false, beforeStart: false, christmas: 'Christmas Day' }],
-        ['a Christmas Sunday', { sunday: true, beforeStart: false, christmas: 'Boxing Day' }]]);
+    const days = /** @type {const} */ ([['a Sunday', sundayRow],
+        ['before the start date', { dateISO: WEEKDAY, member: starter }],
+        ['Christmas Day', { dateISO: CHRISTMAS_WEEKDAY, member }],
+        ['a Christmas Sunday', { dateISO: BOXING_SUNDAY, member }]]);
     for (const [what, day] of days) {
         test(what, () => {
             const row = drawRow();
@@ -236,7 +247,7 @@ describe('choosing Other where Spare is the only choice (admin-week-row-state.js
 
     test('Spare is pressed at once, and the row is in Spare mode — no times, no RDW tick', () => {
         const row = drawRow();
-        restrictDayPills(row, { ...ordinary, sunday: true });
+        restrictDayPills(row, sundayRow);
         activate(row);
         assert.equal(spare(row).classList.contains('active'), true);
         assert.equal(spare(row).getAttribute('aria-pressed'), 'true');
@@ -253,7 +264,7 @@ describe('choosing Other where Spare is the only choice (admin-week-row-state.js
 
     test('a saved Spare on a Sunday is drawn as Other → Spare', () => {
         const row = drawRow();
-        restrictDayPills(row, { ...ordinary, sunday: true });
+        restrictDayPills(row, sundayRow);
         prefillRow(row, { id: 'x', type: 'spare_shift', value: 'SPARE' });
         assert.equal(pill(row, 'other').classList.contains('active'), true);
         assert.equal(spare(row).classList.contains('active'), true);
@@ -263,7 +274,7 @@ describe('choosing Other where Spare is the only choice (admin-week-row-state.js
     test('an older Other day saved on a Sunday is drawn as itself, not as a Spare', () => {
         // Activating Other there presses Spare first; the record's own flavour must replace it.
         const row = drawRow();
-        restrictDayPills(row, { ...ordinary, sunday: true });
+        restrictDayPills(row, sundayRow);
         prefillRow(row, { id: 'x', type: 'other', value: 'TRG' });
         assert.equal(row.querySelector('.other-flavour-btn[data-flavour="TRG"]').classList.contains('active'), true);
         assert.equal(spare(row).classList.contains('active'), false);
@@ -271,8 +282,3 @@ describe('choosing Other where Spare is the only choice (admin-week-row-state.js
     });
 });
 
-test('the week grid asks this module about every row, with the day\'s three facts', () => {
-    // The wiring, not the rule: the grid's own fake DOM cannot see a disabled pill, so this reads the call.
-    const src = readFileSync(new URL('./admin-week-editor.js', REPO_ROOT_URL), 'utf8');
-    assert.match(src, /restrictDayPills\(row, \{ sunday: isSunday\(dateISO\), beforeStart, christmas: christmasDayName\(dateISO\) \}\);/);
-});

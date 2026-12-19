@@ -10,10 +10,11 @@
 
 import { escapeHtml } from './html-utils.js';
 import { parseISODate } from './date-format.js';
+import { christmasDayName } from './override-utils.js';
 import { fmtPeriodDate } from './admin-period-dates.js';
 import { getAllOverrides, buildMemberDateMap } from './admin-overrides.js';
 import { createRangeBookingSection } from './admin-range-booking.js';
-import { projectAlBooking, projectAlOverage, overridesAfterSave, lieuGoesWords, yearShiftWords, alsoNote, rangeSkippedDays, bookingTally } from './admin-al-projection.js';
+import { projectAlBooking, bookingOverage, lieuGoesWords, yearShiftWords, alsoNote, rangeSkippedDays, bookingTally } from './admin-al-projection.js';
 import { spareShiftNote, spareDaysOf, spareWeekDaysOf } from './admin-al-spare-note.js';
 import { SPARE_WEEK_MAX_DAYS } from './al-entitlement.js';
 import { roleOn } from './roster-roles.js';
@@ -126,7 +127,7 @@ export function initALSection({
     let confirmedOverLimit = false;
     // Did THIS press wait for the clerks' figures (`beforeCheck`)? Set per click, with the latch above.
     let waitedForFigures = false;
-    /** The answer the bar last put to the manager — what "Save anyway" agreed to. @type {ReturnType<typeof projectAlOverage>} */
+    /** The answer the bar last put to the manager — what "Save anyway" agreed to. @type {ReturnType<typeof bookingOverage>} */
     let asked = null;
 
     /**
@@ -160,7 +161,7 @@ export function initALSection({
     }
 
     /** Put `overage` to the manager on the bar. @param {{ member: string, dates: string[], memberObj: any }} ctx
-     *  @param {NonNullable<ReturnType<typeof projectAlOverage>>} overage @returns {true} */
+     *  @param {NonNullable<ReturnType<typeof bookingOverage>>} overage @returns {true} */
     function ask(ctx, overage) {
         asked = overage;
         // null = AL booking path (not week editor); the last argument asks the bar to re-check on new figures,
@@ -171,13 +172,11 @@ export function initALSection({
 
     /** The over-allowance answer for a booking, on the figures the page holds now. @param {{ member: string, dates: string[], memberObj: any }} ctx */
     function overageFor({ member, dates, memberObj }) {
-        const ovByDate = buildMemberDateMap(member);
-        const { consuming, writes } = projectAlBooking({ member: memberObj, dates, ovByDate, skipRestDays: true });
-        // Against the allowance AFTER the save: leave over a worked Boxing Day takes back its day in lieu, so
-        // the same booking can fit before and not after.
-        return projectAlOverage({
-            member: memberObj, memberName: member, overrides: getAllOverrides(), consuming,
-            after: overridesAfterSave(getAllOverrides(), { memberName: member, writes }),
+        const projection = projectAlBooking({ member: memberObj, dates, ovByDate: buildMemberDateMap(member), skipRestDays: true });
+        // Against the allowance AFTER the save (`bookingOverage`): leave over a worked Boxing Day takes back its
+        // day in lieu, so the same booking can fit before and not after.
+        return bookingOverage({
+            member: memberObj, memberName: member, overrides: getAllOverrides(), projection,
             // Only 'loaded' is trusted: 'stale' (a refresh failed after a figure landed) warns too, naming the last known figure.
             figuresUnchecked: !!allowance && allowance.state() !== 'loaded',
             figuresLastChecked: !!allowance?.held?.(),
@@ -264,8 +263,7 @@ export function initALSection({
         if (beforeStart > 0)   parts.push(`${beforeStart} day${beforeStart > 1 ? 's' : ''} skipped before the start date`);
         if (sundayNote)        parts.push(sundayNote);
         if (c.christmas > 0) {
-            const names = [.../** @type {Set<string>} */ (new Set(projection.christmas.map(/** @param {string} d */ d =>
-                d.endsWith('-12-25') ? 'Christmas Day' : 'Boxing Day')))];
+            const names = [.../** @type {Set<string>} */ (new Set(projection.christmas.map(christmasDayName)))];
             parts.push(`${names.join(' and ')}, never counted`);
         }
         const restNote = alsoNote(parts);

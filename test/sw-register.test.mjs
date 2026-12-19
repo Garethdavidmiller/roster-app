@@ -795,7 +795,7 @@ describe('a write no page started holds every update reload', () => {
         return { land: async () => { resolve(); await new Promise(r => setTimeout(r, 0)); } };
     }
 
-    test('the default path (Pay, Trains, New link): held while the write is out, then ONE reload at the next hide', async () => {
+    test('the default path (Trains, New link, Links Selector): held while the write is out, then ONE reload at the next hide', async () => {
         const h = makeHarness({ hasRegistration: true, controlled: true });
         const w = backgroundWrite();
         try {
@@ -816,11 +816,11 @@ describe('a write no page started holds every update reload', () => {
         } finally { await w.land(); h.restore(); }
     });
 
-    test('reloadWhenNotBusy (Overtime): the write is busy though the page\'s own check says idle', async () => {
+    test('reloadWhenNotBusy (Admin, Settings, Operations, Pay): the write is busy though the page\'s own check says idle', async () => {
         const h = makeHarness({ hasRegistration: true, controlled: true });
         const w = backgroundWrite();
         try {
-            reloadWhenNotBusy(() => false);   // Overtime's check knows only its form
+            reloadWhenNotBusy(() => false);   // a page whose own check knows only its form
             assert.equal(h.state.reloads, 0, 'an idle form is not an idle page while the password write is out');
             h.setVisibility('hidden');
             assert.equal(h.state.reloads, 0, 'hidden, and the write still on its way');
@@ -927,7 +927,7 @@ describe('a write no page started holds every update reload', () => {
     });
 
     test('a notification tap finds the page busy mid-write — with no check of its own, or an idle one', async () => {
-        for (const opts of [{}, { isBusy: () => false }]) {   // the Calendar and Pay pass none; Overtime's can be idle
+        for (const opts of [{}, { isBusy: () => false }]) {   // the Calendar and the default path pass none; a page's own can be idle
             const h = makeHarness({ controlled: true });
             const w = backgroundWrite();
             try {
@@ -976,7 +976,7 @@ describe('a notification tap taking the page away holds every update reload', ()
         } finally { h.restore(); }
     });
 
-    test('the default path (Pay, Trains, New link): an update landing just after the tap waits too', async () => {
+    test('the default path (Trains, New link, Links Selector): an update landing just after the tap waits too', async () => {
         const h = makeHarness({ hasRegistration: true, controlled: true });
         try {
             registerServiceWorker();

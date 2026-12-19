@@ -14,6 +14,7 @@
  */
 
 import { lockBodyScroll, unlockBodyScroll, suppressNextPop, watchScrollFade, closeOnBackdropTap, pinCloseButton } from './overlay.js';
+import { fadeOutOverlay } from './overlay-fade.js';
 import { readArchivedNotices, noticeDateInFull, noticeReadsAgain } from './notice-archive.js';
 import { SECTION_MODS } from './nav-destinations.js';
 import { lsAvailable } from './ls.js';
@@ -69,45 +70,6 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
     }
 
     /**
-     * Shared teardown: fade `el` out, hide it once the fade completes, then unlock
-     * scroll and return focus to the burger. A 500ms fallback fires in case
-     * transitionend is suppressed (iOS backgrounded tab, prefers-reduced-motion).
-     * At once when there is no fade: reduced motion, or a panel that never faded in.
-     * @param {HTMLElement} el - The .lb-overlay element to finish closing.
-     * @param {() => void} [closed] - run once it is gone and the scroll unlocked: what opens next waits for it
-     *   ("Read in full" — a notice opens only on a clear screen, `openNoticeIfClear`)
-     */
-    function _finishNavLightboxClose(el, closed = () => {}) {
-        const fadedIn = el.classList.contains('open');   // read before it goes: see the finish below
-        el.classList.remove('open');
-        // NEVER FADED IN, NOTHING TO FADE OUT — dismissOverlay's rule (overlay.js): a panel
-        // closed before its first frame added `.open` is still transparent, so no transition runs, and
-        // waiting for one left an invisible layer over the page for 500 ms, swallowing every tap.
-        if (!fadedIn || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            el.classList.remove('visible');
-            unlockBodyScroll();
-            burger.focus();
-            closed();
-            return;
-        }
-        const t = setTimeout(done, 500);
-        // The panel's OWN fade only — `transitionend` bubbles, and a child's (a pressed button easing
-        // back) finished this close early (lightbox review R1-4). Not `{ once: true }`: a child's event
-        // would spend it, and `done` removes the listener itself.
-        /** @param {Event} e */
-        const onEnd = (e) => { if (e.target === el) done(); };
-        function done() {
-            clearTimeout(t);
-            el.removeEventListener('transitionend', onEnd);
-            el.classList.remove('visible');
-            unlockBodyScroll();
-            burger.focus();
-            closed();
-        }
-        el.addEventListener('transitionend', onEnd);
-    }
-
-    /**
      * The lifecycle the drawer's two lightboxes share (NOT createLightbox — the header says why): the one
      * copy. Its open state is the module's flag (`isOpen`/`setOpen`), because `resetNavPanel` and the
      * popstate handler ask it with no lightbox in hand. `scroller` — a panel whose LIST scrolls (App Notices)
@@ -116,10 +78,32 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
      */
     function _drawerLightbox({ el, closeBtn, isOpen, setOpen, onTab, scroller = null }) {
         let stopFade = () => {};
-        function open() {
+        /** The close still fading out (its finisher), or null. @type {(() => void)|null} */
+        let finishClosing = null;
+        /**
+         * Fade `el` out (overlay-fade.js holds the rules), then unlock the scroll and hand focus to the burger.
+         * @param {() => void} [closed] run once it is gone and the scroll unlocked: what opens next waits for it
+         *   ("Read in full" — a notice opens only on a clear screen, `openNoticeIfClear`). Not for a close a
+         *   re-open superseded: the panel is back on screen.
+         */
+        function finishClose(closed = () => {}) {
             if (!el) return;
+            finishClosing = fadeOutOverlay(el, () => {
+                finishClosing = null;
+                unlockBodyScroll();
+                if (isOpen()) return;   // re-opened during the fade
+                burger.focus();
+                closed();
+            });
+        }
+        function open() {
+            // ONCE: open twice and close once left the page locked under no panel, as createLightbox's
+            // second open would (whole-app check, Dec 2026). The opener has already written the new words.
+            if (!el || isOpen()) return;
+            setOpen(true);   // before the fading close is finished, the frame and the timer below: all ask it
+            // Re-opened mid-fade: that close finishes NOW (its unlock and its `.visible`), then this one starts clean.
+            finishClosing?.();
             lockBodyScroll();
-            setOpen(true);   // before the frame and the timer below, which both ask it
             el.classList.add('visible');
             // Its ✕ stays in reach as a long panel scrolls, as every createLightbox panel's does (overlay.js).
             // A no-op where the ✕ is not directly inside a scrolling panel (App Notices' list scrolls instead).
@@ -146,16 +130,16 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
                 suppressNextPop();   // don't let the echo reach the overlay stack (v16.23)
                 history.back();
             }
-            _finishNavLightboxClose(el, closed);
+            finishClose(closed);
         }
         // Called from popstate — history.back() already happened.
         function closeFromBack() {
-            if (!el) return;
+            if (!el || !isOpen()) return;
             setOpen(false);
             stopFade();
             entry.forget();
             document.removeEventListener('keydown', onKey);
-            _finishNavLightboxClose(el);
+            finishClose();
         }
         /** Escape closes it; Tab stays inside (`onTab` says where it goes). @param {any} e */
         function onKey(e) {

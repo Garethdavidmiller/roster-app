@@ -494,7 +494,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
                     // A table drawn with GAPS between its cells (the new design's border-spacing, under the names'
                     // paper) keeps that gap between the names and today, so today's own gold edge is never under
                     // the names (owner, 8 Dec 2026: the edge had been lifted above them, and then scrolled across
-                    // the names). Measured once the names have stuck. Today's design draws no gaps: unchanged.
+                    // the names). Measured once the names have stuck.
                     const cs = getComputedStyle(/** @type {Element} */ (tableWrap.querySelector('table') ?? tableWrap));
                     const gap = cs.borderCollapse === 'separate' ? parseFloat(cs.borderSpacing) || 0 : 0;
                     if (gap > 0) {

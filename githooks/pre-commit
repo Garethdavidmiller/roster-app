@@ -1,44 +1,12 @@
 #!/usr/bin/env bash
-# Checks that every root-level module (.js and .mjs) is listed in FILE_INDEX, the one file catalogue,
-# among the other checks below. Blocks the commit if any module is missing from it.
-# To install: git config core.hooksPath githooks
+# githooks/pre-commit — checks THE COMMIT, as staged, before git records it: no leave file; every generated
+# copy current (FILE_INDEX.md's rows and export lines, functions/roster-members.json and the rest
+# `npm run generate:copies` writes); ESLint on the staged JS; the worker a classic script; the documentation
+# stamps; the size caps. Each check that cannot run SAYS so. Blocks the commit on any failure.
+# To install: git config core.hooksPath githooks (the session-start hook does it).
 
 cd "$(git rev-parse --show-toplevel)"
 
-# ── THE DOCUMENTS THIS HOOK READS, DECLARED ONCE (v22.48) ──────────────────────────────────────
-#
-# They moved to docs/ at v22.47 and this hook did not follow, in FOUR places at once — the module
-# listing, the staged-AI_MAP detection, the export-drift diff and the 0.10 stamp list. The two
-# halves failed in opposite directions and only one of them was visible:
-#
-#   * the module check went LOUD and WRONG — `grep AI_MAP.md` on a path that no longer exists
-#     reported all 149 root modules as undocumented and refused every commit;
-#   * the stamp check went SILENT — it skipped any file it could not find, so four of the five
-#     versioned documents simply stopped being checked, and nothing said so.
-#
-# Neither is visible to CI (no workflow installs this hook) or to a container that never ran
-# `git config core.hooksPath githooks`. Every path is now a variable, exported so the embedded
-# node scripts read the same value, and `pre-commit-parity.test.mjs` asserts each one exists — so
-# the next reorganisation fails in the test suite rather than in somebody's terminal.
-export DOC_CLAUDE="CLAUDE.md"
-# The one-line-per-file catalogue left CLAUDE.md on 11 Sep 2026. The module check follows it —
-# grepping CLAUDE.md for a module name now finds nothing, which would refuse every commit. Since
-# 2 Dec 2026 it is the ONE catalogue: the export list that was docs/AI_MAP.md's is a generated region
-# of it, so the module check and the export-drift check both read this one path.
-export DOC_FILE_INDEX="docs/FILE_INDEX.md"
-export DOC_OPERATIONS="docs/OPERATIONS_REFERENCE.md"
-export DOC_KNOWN_LIMITATIONS="docs/KNOWN_LIMITATIONS.md"
-export DOC_ROADMAP="docs/ROADMAP.md"
-
-for _doc in "$DOC_CLAUDE" "$DOC_FILE_INDEX" "$DOC_OPERATIONS" "$DOC_KNOWN_LIMITATIONS" "$DOC_ROADMAP"; do
-  if [ ! -f "$_doc" ]; then
-    echo "  pre-commit: $_doc does not exist — this hook cannot check what it cannot read."
-    echo "  Fix the path at the top of githooks/pre-commit (and pre-commit-parity.test.mjs will agree)."
-    exit 1
-  fi
-done
-
-ERRORS=0
 HOOK_TMP=$(mktemp -d "${TMPDIR:-/tmp}/pre-commit.XXXXXX") || { echo "  pre-commit: could not make a temporary folder."; exit 1; }
 trap 'rm -rf "$HOOK_TMP"' EXIT
 
@@ -53,46 +21,35 @@ not_checked() {
 # ── WHAT IS BEING COMMITTED, READ ONCE (whole-app check, 10 November 2026) ─────────────────────
 #
 # Every check below reads THE COMMIT — the index — never the working tree, and all of them read the
-# same list. Before this, the module check grepped the documents ON DISK, so a module staged with
-# its two documentation lines written but not `git add`-ed passed and was committed without them;
-# ESLint linted the working copy of a half-staged file; and the lint and export-drift steps each kept
-# their own filter, `.js` only and Added/Copied/Modified only — so every `.mjs`, every Cloud Function
-# and every renamed file went in unlinted, and a renamed module escaped export drift. NUL-separated,
-# so a name with a space survives; STAGED_RENAMES pairs each renamed path with its old one.
+# same list. Before this, a module staged with its documentation lines written but not `git add`-ed
+# passed; ESLint linted the working copy of a half-staged file; and the steps each kept their own
+# filter, so every `.mjs`, every Cloud Function and every renamed file went in unlinted. NUL-separated,
+# so a name with a space survives; a renamed or copied file is read at its NEW path.
 # STAGED_DELETED holds the deleted paths apart (30 Nov 2026), so no step that reads STAGED_FILES is handed
 # a file that is no longer there; only the size-cap step asks for it.
 STAGED_FILES=""
-STAGED_RENAMES=""
 STAGED_DELETED=""
 while IFS= read -r -d '' _status; do
   IFS= read -r -d '' _path
   if [[ "$_status" == D* ]]; then STAGED_DELETED+="$_path"$'\n'; continue; fi
   case "$_status" in
-    R*|C*)
-      _old="$_path"
-      IFS= read -r -d '' _path
-      if [[ "$_status" == R* ]]; then STAGED_RENAMES+="$_old"$'\t'"$_path"$'\n'; fi
-      ;;
+    R*|C*) IFS= read -r -d '' _path ;;
   esac
   STAGED_FILES+="$_path"$'\n'
 done < <(git diff --cached --name-status -M --diff-filter=ACMRD -z)
+export STAGED_FILES
 
-# A root application MODULE: the rule doc-parity.test.mjs applies (its NOT_ROUTED set and its
-# runner-config rule), stated ONCE for the listing check and the export-drift check. A test is
-# `*.test.*`, as there — `*test*` also skipped any module whose name merely contained "test".
-is_module() {
-  case "$1" in
-    */*|*.test.*) return 1 ;;
-    eslint.config.js|generate-sri.mjs|purify.es.mjs|playwright.*) return 1 ;;
-    *.js|*.mjs) return 0 ;;
-  esac
-  return 1
-}
-STAGED_MODULES=""
-while IFS= read -r _f; do
-  if [[ -n "$_f" ]] && is_module "$_f"; then STAGED_MODULES+="$_f"$'\n'; fi
-done <<< "$STAGED_FILES"
-export STAGED_FILES STAGED_RENAMES STAGED_MODULES
+# ── THE COMMIT, WRITTEN OUT ONCE (18 Dec 2026) ─────────────────────────────────────────────────
+#
+# Every file of the commit AS STAGED, in a scratch folder, for the steps that run the repository's own
+# code over it: the generated copies, the documentation stamps and the size caps each copied their own
+# hand-picked list out of the index, and a list that missed a file the code read made the step fail on a
+# file that was there. Images, PDFs and fonts are left out: no step reads one. It is NOT a checkout — it
+# has no `.git` — so the file index is listed from what is in it (scripts/generate-file-index.mjs).
+STAGED_TREE="$HOOK_TMP/tree/"
+git ls-files -z -- . ':!:*.png' ':!:*.jpg' ':!:*.pdf' ':!:*.woff2' ':!:*.pptx' ':!:*.xlsx' \
+  | xargs -0 -r git checkout-index --prefix="$STAGED_TREE" --
+export STAGED_TREE
 
 # ── A LEAVE FILE NEVER ENTERS A COMMIT, BY ANY NAME (annual leave uploader, 15 November 2026) ──
 #
@@ -143,94 +100,29 @@ else
   not_checked "The leave-file check"
 fi
 
-# ── EVERY MODULE IN THE COMMIT IS DOCUMENTED IN THE COMMIT ─────────────────────────────────────
-# The documents AS STAGED, and a mention matched as a whole file name: `grep -q picker.js` matched
-# `date-picker.js`, so a new `picker.js` passed with no entry at all — and five existing modules
-# are the tail of another's name (guide-search.js, leave-year.js, ls.js, overlay.js, session.js).
-git show ":$DOC_FILE_INDEX" > "$HOOK_TMP/file-index" 2>/dev/null
-mentions() {   # mentions <file> <module name>
-  grep -Eq -- "(^|[^A-Za-z0-9_.-])${2//./\\.}([^A-Za-z0-9_-]|$)" "$1"
-}
-while IFS= read -r -d '' f; do
-  is_module "$f" || continue
-  if ! mentions "$HOOK_TMP/file-index" "$f"; then
-    echo "  doc-check: $f not listed in $DOC_FILE_INDEX (as staged)"
-    ERRORS=$((ERRORS + 1))
-  fi
-done < <(git ls-files -z -- '*.js' '*.mjs')
-
-if [ "$ERRORS" -gt 0 ]; then
-  echo ""
-  echo "  Run npm run generate:file-index — it writes the $DOC_FILE_INDEX rows from each module's header"
-  echo "  and the export lines from its code — then stage $DOC_FILE_INDEX and re-commit."
-  exit 1
-fi
-
-# Roster-members sync check — functions/roster-members.json must be exactly what
-# scripts/generate-roster-members.mjs builds from roster-data.js. Adding a member without
-# re-running generate:roster-members silently breaks uploads. sw-asset-check.test.mjs checks the
-# same property in CI.
+# ── EVERY GENERATED COPY IS CURRENT, AS STAGED ─────────────────────────────────────────────────
 #
-# It used to RUN that test, picked by a title substring nothing pinned, against the WORKING TREE:
-# a JSON regenerated but left unstaged passed here and was missing from the commit, and a reworded
-# title would have matched no test at all, which `node --test` reports as a pass. It now builds the
-# file with the generator's own buildRosterMembers() over the modules AS STAGED, and compares it
-# with the JSON as staged. The root modules are copied out of the index, so imports resolve as they
-# will in the commit.
+# Every file scripts/generate-copies.mjs writes — the pages' CSP <meta>, the service worker's lists,
+# functions/roster-members.json (the SERVER's roster and claim tiers), guide-index.js, and docs/FILE_INDEX.md's
+# module rows and export lines, among the rest its header lists — must be exactly what it would write from the
+# commit AS STAGED. generated-copies.test.mjs makes the same comparison in CI. So a source edited and staged
+# with its copies left unregenerated, or a generated region edited by hand, is refused here.
+#
+# ONE STEP FOR WHAT WERE FIVE (18 Dec 2026). The module listing, the roster-members check, the export-drift
+# check and the "second Firebase SDK version" check each read the commit their own way — the export-drift
+# step from the WORKING TREE — and each is a copy the generator now writes, or refuses to write: a module with
+# no FILE_INDEX row, a changed export, a roster change and a second SDK version (firebase-client.js may import
+# one) all leave a copy stale or fail the build, by name.
 if [[ -n "$HAVE_NODE" ]]; then
-  export ROSTER_TMP="$HOOK_TMP/roster"
-  mkdir -p "$ROSTER_TMP"
-  git ls-files -z -- ':(glob)*.js' ':(glob)*.mjs' package.json 'scripts/*.mjs' functions/roster-members.json \
-    | xargs -0 git checkout-index --prefix="$ROSTER_TMP/" --
-  node --input-type=module - << 'NODEEOF'
-import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
-import { isDeepStrictEqual } from 'node:util';
-
-const root = process.env.ROSTER_TMP;
-let expected, committed;
-try {
-    const { buildRosterMembers } = await import(pathToFileURL(`${root}/scripts/generate-roster-members.mjs`).href);
-    expected = JSON.parse(JSON.stringify(buildRosterMembers()));   // as the generator writes it
-    committed = JSON.parse(readFileSync(`${root}/functions/roster-members.json`, 'utf8'));
-} catch (e) {
-    process.stderr.write(`  roster-members: could not build the member list from the staged files — ${e && e.message}\n`);
-    process.exit(1);
-}
-if (!isDeepStrictEqual(committed, expected)) {
-    process.stderr.write('  roster-members: functions/roster-members.json, as staged, is not what roster-data.js\n'
-        + '  (as staged) generates.\n');
-    process.exit(1);
-}
-NODEEOF
-  if [ $? -ne 0 ]; then
-    echo "  Run: npm run generate:roster-members — and stage functions/roster-members.json with it."
-    exit 1
-  fi
-else
-  not_checked "The roster-members sync check"
-fi
-
-# Generated-copies check — every file scripts/generate-copies.mjs writes (the pages' CSP <meta>,
-# and the rest its header lists) must be exactly what it would write from the commit AS STAGED.
-# generated-copies.test.mjs makes the same comparison in CI. Same method as the roster-members
-# check above: the files it reads are copied out of the index, so a source edited and staged with
-# its copies left unregenerated — or a generated region edited by hand — is refused here.
-if [[ -n "$HAVE_NODE" ]]; then
-  export COPIES_TMP="$HOOK_TMP/copies"
-  mkdir -p "$COPIES_TMP"
-  git ls-files -z -- ':(glob)*.js' ':(glob)*.mjs' ':(glob)*.html' firebase.json firestore.rules package.json 'scripts/*.mjs' \
-      'e2e/playwright.*.mjs' '.claude/skills/new-starter/*.html' \
-    | xargs -0 git checkout-index --prefix="$COPIES_TMP/" --
   node --input-type=module - << 'NODEEOF'
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-const root = process.env.COPIES_TMP;
+const root = process.env.STAGED_TREE;
 let stale = [];
 try {
-    const { buildCopies, firstDifference } = await import(pathToFileURL(`${root}/scripts/generate-copies.mjs`).href);
-    const read = (p) => readFileSync(`${root}/${p}`, 'utf8');
+    const { buildCopies, firstDifference } = await import(pathToFileURL(`${root}scripts/generate-copies.mjs`).href);
+    const read = (p) => readFileSync(`${root}${p}`, 'utf8');
     for (const { copy, file, content } of buildCopies(read)) {
         const have = read(file);
         if (have !== content) stale.push(`    ${file} (${copy}) — ${firstDifference(have, content)}`);
@@ -251,94 +143,6 @@ NODEEOF
   fi
 else
   not_checked "The generated-copies check"
-fi
-
-# Export-drift same-commit check — if a staged JS module CHANGES its exported
-# surface (adds, removes or renames a symbol) vs HEAD, FILE_INDEX.md's generated export
-# lines must be updated in the SAME commit (they were AI_MAP.md's until 2 Dec 2026).
-# Generalises the module add/remove rule at the top of this hook to cover changed
-# exports (the gap that let applyHuddleButtonState linger in the docs after v12.57).
-#
-# ⚠ IT USED TO CHECK ONLY REMOVALS, AND THAT WAS THE WHOLE BUG (v21.63). The hook was
-# written in response to a REMOVAL, so it computed `removed` and stopped — an export
-# ADDED without documentation passed cleanly, every time. Audited at v21.62: 73 of 847
-# root exports (8.6%) had ZERO mention anywhere in AI_MAP.md, and every single defect
-# pointed the same way — nothing documented had been deleted, so the asymmetry was not
-# luck, it was this line. Two of `auth-policy.js`'s permission gates and ten of
-# `paycalc-calc.js`'s pay constants were among
-# them. Adding to a documented API is the COMMON case; leaving it unchecked meant the
-# gate fired on the rare direction and slept through the frequent one.
-if [[ -n "$HAVE_NODE" ]]; then
-  node --input-type=module - << 'NODEEOF'
-import { execSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
-// The generator's OWN reader (scripts/module-exports.mjs), never a copy: the export lines in the index are
-// written by `esmExports`, so drift is judged by the same rule that wrote them. A second parser here had already
-// drifted (no line-start anchor, no comments stripped inside `export { }`) — 5 Dec 2026.
-const { esmExports } = await import(pathToFileURL(`${process.cwd()}/scripts/module-exports.mjs`).href);
-const sh = c => { try { return execSync(c, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] }); } catch { return null; } };
-
-// The path comes from the hook's own DOC_FILE_INDEX, never a literal — the heredoc is quoted, so an
-// interpolated path would be a second copy free to drift from the first.
-const INDEX = process.env.DOC_FILE_INDEX;
-const list = (/** @type {string} */ v) => (process.env[v] || '').split('\n').filter(Boolean);
-const indexStaged = list('STAGED_FILES').includes(INDEX);
-// The modules the hook selected once (is_module), so this and the listing check agree; a renamed
-// one is compared with its OLD path at HEAD, not skipped as new.
-const jsFiles = list('STAGED_MODULES');
-const renamedFrom = new Map(list('STAGED_RENAMES').map(l => l.split('\t')).map(([from, to]) => [to, from]));
-
-const exportsOf = (src) => new Set(esmExports(src));
-
-const offenders = [];
-for (const f of jsFiles) {
-    const head = sh(`git show HEAD:"${renamedFrom.get(f) ?? f}"`);
-    if (head == null) continue;                  // new file — covered by the module-listing check
-    const now = sh(`git show :"${f}"`);
-    if (now == null) continue;
-    const before = exportsOf(head), after = exportsOf(now);
-    const removed = [...before].filter(n => !after.has(n));
-    const added   = [...after].filter(n => !before.has(n));
-    // BOTH directions (v21.63). A rename shows up as one of each, which is what the old
-    // removal-only check was really catching; a plain addition showed up as neither.
-    const changes = [
-        ...removed.map(n => `-${n}`),
-        ...added.map(n => `+${n}`),
-    ];
-    if (changes.length) offenders.push({ f, changes, names: [...removed, ...added] });
-}
-
-if (offenders.length && !indexStaged) {
-    for (const o of offenders) process.stderr.write(`  export-drift: changed export(s) in ${o.f}: ${o.changes.join(', ')}\n`);
-    process.stderr.write('\n  An added, removed or renamed export changes the module documented API.\n');
-    process.stderr.write(`  Run: npm run generate:file-index — it rewrites the export lines in ${INDEX} from the code —\n`);
-    process.stderr.write('  and stage the result in the SAME commit (and CLAUDE.md if its file-structure line names the export).\n');
-    process.exit(1);
-}
-
-// …and STAGING the index is not the same as DOCUMENTING the change (v21.63). The old gate
-// was satisfied by any edit to the export catalogue at all, which is how commit 07f28d9 shipped three
-// new `override-utils.js` exports with a diff that touched only an unrelated heading.
-// Require the staged index diff to at least MENTION the module or one of the changed
-// symbols. Deliberately a mention and not a section-diff: cheap, no false positives worth
-// the noise, and it closes the "edited something else entirely" hole.
-if (offenders.length) {
-    const indexDiff = sh(`git diff --cached -U0 -- "${INDEX}"`) || '';
-    const unmentioned = offenders.filter(o =>
-        !indexDiff.includes(o.f) && !o.names.some(n => indexDiff.includes(n)));
-    if (unmentioned.length) {
-        for (const o of unmentioned) {
-            process.stderr.write(`  export-drift: ${INDEX} is staged but never mentions ${o.f} or ${o.changes.join(', ')}\n`);
-        }
-        process.stderr.write(`\n  Staging ${INDEX} is not the same as documenting the change.\n`);
-        process.stderr.write('  Run: npm run generate:file-index, and stage what it writes.\n');
-        process.exit(1);
-    }
-}
-NODEEOF
-  if [ $? -ne 0 ]; then exit 1; fi
-else
-  not_checked "The export-drift check"
 fi
 
 # ESLint — run on the staged JS (fast).
@@ -430,83 +234,40 @@ if [[ $'\n'"$STAGED_FILES" == *$'\n'service-worker.js$'\n'* ]]; then
   fi
 fi
 
-# Firebase SDK version consistency — every `firebasejs/x.y.z/` import in firebase-client.js (as
-# staged) names the same version: two versions on one page is two SDKs, and the second one's state
-# is invisible to the first. (The SDK pin against package.json and service-worker.js is
-# dependency-pin-parity.test.mjs and sw-asset-check.test.mjs, in CI.)
+# ── THE DOCUMENTATION 0.10 CHECKPOINT, AS STAGED ───────────────────────────────────────────────
+# Each stamped document's version must be at least the latest 0.10 milestone at or below APP_VERSION.
+# The documents and how each stamp is found are ONE table, scripts/doc-stamps.mjs, which
+# sw-asset-check.test.mjs reads too (18 Dec 2026; the two kept copies, and drifted twice). A document it
+# cannot find is a failure, never a skip: that one word is how the v22.47 move into docs/ disabled four
+# fifths of this check in silence.
 if [[ -n "$HAVE_NODE" ]]; then
-  git show :firebase-client.js > "$HOOK_TMP/firebase-client.js" 2>/dev/null
-  export FIREBASE_CLIENT_STAGED="$HOOK_TMP/firebase-client.js"
-  node - << 'NODEEOF'
-const clientSrc = require('fs').readFileSync(process.env.FIREBASE_CLIENT_STAGED, 'utf8');
-// The SDK is imported by URL (`…/firebasejs/12.19.0/firebase-app.js`), never as `firebase@x.y.z` —
-// an earlier version of this check matched that npm spelling until Sep 2026 and so could never fire.
-const importMatch = clientSrc.match(/firebasejs\/(\d+\.\d+\.\d+)\//g);
-if (importMatch && importMatch.length > 1) {
-    const versions = [...new Set(importMatch.map(s => s.replace(/^firebasejs\/|\/$/g, '')))];
-    if (versions.length > 1) {
-        process.stderr.write(`  firebase-sdk: multiple Firebase versions in firebase-client.js: ${versions.join(', ')}\n`);
-        process.stderr.write('  Ensure every firebasejs/x.y.z import uses the same version.\n');
-        process.exit(1);
-    }
-}
-NODEEOF
-  if [ $? -ne 0 ]; then exit 1; fi
-else
-  not_checked "The Firebase SDK version check"
-fi
+  node --input-type=module - << 'NODEEOF'
+import { existsSync, readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
-# Documentation 0.10-checkpoint — BLOCKING for every versioned .md doc.
-# Each doc's version stamp must be at least the latest 0.10 milestone at or below
-# APP_VERSION. Mirrors sw-asset-check.test.mjs exactly, so a missed doc sweep fails
-# at commit time locally, not only in CI. Covers ALL the stamped docs, not just one.
-# Read AS STAGED, like every check above: the commit is what has to be swept.
-if [[ -n "$HAVE_NODE" ]]; then
-  node - << 'NODEEOF'
-const { execFileSync } = require('child_process');
-const staged = (p) => { try { return execFileSync('git', ['show', `:${p}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return null; } };
-const toHundredths = v => { const [a, b = '0'] = v.split('.'); return parseInt(a, 10) * 100 + parseInt(b.padEnd(2, '0').slice(0, 2), 10); };
-
-// AN UNREADABLE VERSION IS A FAILURE, NOT A PASS. This exited 0 when the line could not be read,
-// so the whole check went quiet; and a version that is not two decimals is one the toolchain reads
-// two ways (25.7 is 25.70 here and in CI, 25.07 to the service worker's ordering).
-const line = ((staged('roster-data.js') || '').match(/export const APP_VERSION = '([^']*)'/) || [])[1];
-if (!line || !/^\d+\.\d{2}$/.test(line)) {
-    process.stderr.write(`\n  doc-checkpoint: APP_VERSION in roster-data.js (as staged) is ${line ? `'${line}'` : 'not readable'} —\n`
+const root = process.env.STAGED_TREE;
+const read = (p) => (existsSync(`${root}${p}`) ? readFileSync(`${root}${p}`, 'utf8') : null);
+// AN UNREADABLE VERSION IS A FAILURE, NOT A PASS: a version that is not two decimals is one the toolchain
+// reads two ways (25.7 is 25.07 to the service worker), so the stamps cannot be judged against it.
+const app = ((read('roster-data.js') || '').match(/export const APP_VERSION = '([^']*)'/) || [])[1];
+if (!app || !/^\d+\.\d{2}$/.test(app)) {
+    process.stderr.write(`\n  doc-checkpoint: APP_VERSION in roster-data.js (as staged) is ${app ? `'${app}'` : 'not readable'} —\n`
         + '  it must be exactly two decimals (npm run bump), so the documentation stamps were NOT checked.\n');
     process.exit(1);
 }
-const app = line;
-const milestone = Math.floor(toHundredths(app) / 10) * 10;
-const milestoneStr = `v${(milestone / 100).toFixed(2)}`;
-
-const DOCS = [
-    { file: process.env.DOC_CLAUDE,            re: /Documentation milestone[^`]*`(\d+\.\d+)`/ },
-    { file: process.env.DOC_OPERATIONS,        re: /Last updated:[^\n]*?v(\d+\.\d+)/ },
-    { file: process.env.DOC_KNOWN_LIMITATIONS, re: /Last updated:[^\n]*?v(\d+\.\d+)/ },
-    { file: process.env.DOC_ROADMAP,           re: /Last updated:[^\n]*?v(\d+\.\d+)/ },
-];
-
-const stale = [];
-for (const { file, re } of DOCS) {
-    // A MISSING FILE IS A FAILURE, NOT A SKIP (v22.48). This was `if (!existsSync) continue`, and
-    // that one word is how the docs/ move disabled four fifths of this check in silence: the paths
-    // stopped resolving, every document was skipped, and the hook went on passing. A stamp check
-    // that cannot find its documents has not checked them — which is the opposite of what its
-    // silence claimed. The loud module check above was the only reason anyone noticed at all.
-    if (!file) { stale.push('(a documentation path was not exported by the hook)'); continue; }
-    const text = staged(file);
-    if (text == null) { stale.push(`${file} (not in this commit — fix the path in githooks/pre-commit, or stage it)`); continue; }
-    const m = text.match(re);
-    if (!m) { stale.push(`${file} (no version stamp found)`); continue; }
-    if (toHundredths(m[1]) < milestone) stale.push(`${file} (v${m[1]})`);
+let result;
+try {
+    const { staleStamps } = await import(pathToFileURL(`${root}scripts/doc-stamps.mjs`).href);
+    result = staleStamps(read, app);
+} catch (e) {
+    process.stderr.write(`  doc-checkpoint: could not read the stamped documents from the staged files — ${e && e.message}\n`);
+    process.exit(1);
 }
-
-if (stale.length) {
-    process.stderr.write(`\n  doc-checkpoint: the app has reached the ${milestoneStr} 0.10 milestone (APP_VERSION v${app}),\n`);
-    process.stderr.write('  but these docs are behind it (CLAUDE.md policy: all .md docs are swept every 0.10 version):\n');
-    for (const s of stale) process.stderr.write(`    - ${s}\n`);
-    process.stderr.write(`\n  Review each, apply any needed updates, then bump its stamp to ${milestoneStr} (or later) and re-commit.\n`);
+if (result.stale.length) {
+    process.stderr.write(`\n  doc-checkpoint: the app has reached the ${result.milestone} 0.10 milestone (APP_VERSION v${app}),\n`);
+    process.stderr.write('  but these docs are behind it (the documentation policy: every stamped doc is swept each 0.10 version):\n');
+    for (const s of result.stale) process.stderr.write(`    - ${s}\n`);
+    process.stderr.write(`\n  Review each, apply any needed updates, then bump its stamp to ${result.milestone} (or later) and re-commit.\n`);
     process.exit(1);
 }
 NODEEOF
@@ -518,22 +279,21 @@ fi
 # ── NO DOCUMENT OR STYLESHEET GROWS PAST ITS CAP, AS STAGED (29 Nov 2026) ────────────────────────
 # doc-size-ratchet.test.mjs and stylesheet-ratchet.test.mjs ran only in CI, so a commit three lines or
 # 75 characters over a cap was found ten minutes after the push (twice on 29 Nov 2026). They need only
-# Node, so they run here on the commit itself: the staged documents, stylesheets and the two tests are
-# copied out of the index and measured there, never the working copy, which may hold unstaged edits.
+# Node, so they run here on the commit itself, in the staged tree above — never the working copy, which may
+# hold unstaged edits.
 # A commit that touches only a cap — lowering one in either test — is measured too: a cap brought below
 # what its file already holds fails the moment it lands, not ten minutes later in CI.
 # A commit that only DELETES a capped document is measured too (review, 30 Nov 2026): its cap left behind
 # fails "names a document that is gone", and STAGED_FILES holds no deleted path.
-# The two tests measure through scripts/ratchet-rules.mjs (shared with `npm run ratchets:update`), so it is
-# copied out with them, as staged, and a change to it alone runs this step too.
-if [[ -n "$HAVE_NODE" ]] && grep -qE '\.(md|css)$|^test/(doc-size|stylesheet)-ratchet\.test\.mjs$|^scripts/ratchet-rules\.mjs$' <<< "$STAGED_FILES$STAGED_DELETED"; then
-  SIZE_TREE="$HOOK_TMP/sizes/"
-  git ls-files -z -- 'docs/*.md' '.claude/rules/*.md' '.claude/skills/*/SKILL.md' README.md '*.css' \
-      test/doc-size-ratchet.test.mjs test/stylesheet-ratchet.test.mjs scripts/ratchet-rules.mjs \
-    | xargs -0 -r git checkout-index --prefix="$SIZE_TREE" --
+# The two tests measure through scripts/ratchet-rules.mjs (shared with `npm run ratchets:update`), as staged,
+# and a change to it alone runs this step too.
+SIZE_PATHS='\.(md|css)$|^test/(doc-size|stylesheet)-ratchet\.test\.mjs$|^scripts/ratchet-rules\.mjs$'
+if [[ -z "$HAVE_NODE" ]] && grep -qE "$SIZE_PATHS" <<< "$STAGED_FILES$STAGED_DELETED"; then
+  not_checked "The size-cap check"
+elif [[ -n "$HAVE_NODE" ]] && grep -qE "$SIZE_PATHS" <<< "$STAGED_FILES$STAGED_DELETED"; then
   # Through scripts/run-tests.mjs, never a bare `node --test`: a suite that fails to BUILD (a renamed
   # ratchet-rules export, say) defines no test, and bare `node --test` exits 0 on it — every cap unmeasured.
-  if ! SIZE_OUT=$(node scripts/run-tests.mjs "${SIZE_TREE}test/doc-size-ratchet.test.mjs" "${SIZE_TREE}test/stylesheet-ratchet.test.mjs" 2>&1); then
+  if ! SIZE_OUT=$(node scripts/run-tests.mjs "${STAGED_TREE}test/doc-size-ratchet.test.mjs" "${STAGED_TREE}test/stylesheet-ratchet.test.mjs" 2>&1); then
     echo ""
     echo "  size caps: a document or stylesheet in this commit is over its cap (as staged)."
     grep -E "characters against a cap|lines, over its|not capped|cap must come down|no cap|is gone" <<< "$SIZE_OUT" \

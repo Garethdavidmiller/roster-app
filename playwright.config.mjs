@@ -59,10 +59,10 @@ export default defineConfig({
     // kind that is not is exactly the kind a retry settles.
     //
     // The old comment's two objections were checked rather than inherited:
-    //   · The "exit-code-1-on-pass" behaviour of Playwright 1.51+ does NOT occur at the pinned
+    //   · The "exit-code-1-on-pass" behaviour of Playwright 1.51+ did NOT occur when last measured, at
     //     1.64.1. Measured with a spec that fails once and passes on retry: reported as `1 flaky`,
     //     process exits 0 — first at 1.56.1, again at the 1.63.0 upgrade (3 Nov 2026), and at
-    //     1.64.1 (10 November 2026). Re-measure when the pin moves.
+    //     1.64.1 (10 November 2026). The pin has since moved (package.json); re-measure when it next does.
     //   · A retry does not LAUNDER a flaky test. That same run prints `1 flaky` rather than
     //     `1 passed`, so the signal survives — which is the property that makes this safe and the
     //     reason the count is worth reading when a job takes longer than usual.
@@ -100,8 +100,9 @@ export default defineConfig({
         // webServer readiness probe (and every page.goto) hang then fail. Pinning
         // both sides to 127.0.0.1 removes the ambiguity.
         baseURL: DEV.baseURL,
-        // Block service workers in tests: the app's SW (network-first, skipWaiting)
-        // would otherwise intercept fetches and compete with the Firebase route stub.
+        // Block service workers in tests: the app's SW (cache-first from the version-named
+        // cache, `clients.claim()`) would otherwise intercept fetches and compete with the
+        // Firebase route stub.
         // Playwright's block makes `register()` resolve to nothing (with a console warning),
         // and sw-register.js's catch absorbs the TypeError reading `registration.waiting`
         // that follows ("[SW] Registration failed" in every smoke test's console). So
@@ -112,7 +113,7 @@ export default defineConfig({
     },
 
     // THE PAUSED PAGE'S SPECS ARE PROJECTS OF THEIR OWN (owner, 4 Dec 2026). The Link Designer is switched off
-    // (`CONFIG.LINK_DESIGNER_ENABLED`), and its specs (with the archived Overtime's) were a sixth of every pull
+    // (`CONFIG.LINK_DESIGNER_ENABLED`), and its specs were a sixth of every pull
     // request's run, so `chromium` and `mobile-chrome` leave them out and the `-paused` twins run them nightly
     // (paused-nightly.yml). They are chosen by PATTERN, as playwright.webkit.mjs's links projects are, never by a
     // project `testIgnore`, which would replace the opt-in list above. workflow-hygiene.test.mjs lets the twins be

@@ -49,6 +49,13 @@ test('every analytics id the client can write is allowed by firestore.rules', ()
     assert.match(RULES, /\.changedKeys\(\)\.hasOnly\(pvCountIds\(\)\)/,
         'the pv_ rule no longer checks the ids a write changes against pvCountIds()');
     const allowed = new Set([...m[1].matchAll(/'([^']+)'/g)].map(x => x[1]));
+    // …and every allowed id has its `is int` line. The page ids are GENERATED into the list
+    // (generate-copies.mjs, rules-page-ids) but the type lines are not, so a page added through
+    // scripts/app-pages.mjs was allowed with any value — and a string zeroes that page's bar.
+    const typed = new Set([...RULES.matchAll(/request\.resource\.data\.counts(?:\.([a-z]+)|\['([a-z-]+)'\])\s+is int/g)]
+        .map(x => x[1] ?? x[2]));
+    assert.deepEqual([...allowed].filter(id => !typed.has(id)), [],
+        'pvCountIds() ids with no `is int` line in the pv_ rule — any value type is accepted for them');
 
     // Page views: the id each coordinator passes to recordUsage() — or, for a page that starts through page-start.js,
     // to `startPage({ page: … })`, whose session step records the view under that id (`recordUsage(spec.page, …)`).
@@ -112,8 +119,15 @@ test('every guide in the nav drawer has an open counter, and every guide counter
 
 // The rules file's ONE maintained answer to "when did this last change" is its "Last swept" line,
 // and the 0.10 doc-stamp check does not cover the file, so the line is kept by hand. It read v24.56
-// while changes labelled v25.06 and v25.18 landed beneath it (whole-app fix, 10 Nov 2026). This
-// cannot see a change nobody labelled; it refuses a sweep line older than a version the file cites.
+// while changes labelled v25.06 and v25.18 landed beneath it (whole-app fix, 10 Nov 2026), and it read
+// 11 Dec 2026 while three changes labelled only by DATE (12 and 16 Dec) landed beneath it (whole-app
+// check, 18 Dec 2026). So it refuses a sweep line older than any version OR "D Mon YYYY" date the file
+// cites. It cannot see a change nobody labelled.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DATE_RE = new RegExp(`\\b(\\d{1,2}) (${MONTHS.join('|')})[a-z]* (20\\d{2})\\b`, 'g');
+/** @param {RegExpMatchArray} m  a DATE_RE match @returns {number} sortable yyyymmdd */
+const dateRank = m => Number(m[3]) * 10000 + (MONTHS.indexOf(m[2]) + 1) * 100 + Number(m[1]);
+
 test('the firestore.rules sweep line is not older than any version the file cites', () => {
     const sweep = RULES.match(/^\/\/ Last swept [^\n]*?\bv(\d+)\.(\d{2})\b/m);
     assert.ok(sweep, 'the "// Last swept … vNN.NN" line was not found in firestore.rules');
@@ -123,6 +137,17 @@ test('the firestore.rules sweep line is not older than any version the file cite
         .filter(m => rank(m[1], m[2]) > swept).map(m => m[0]))];
     assert.deepEqual(newer, [],
         `firestore.rules cites ${newer.join(', ')} but its "Last swept" line says v${sweep[1]}.${sweep[2]} — re-read the file against its comments and restamp that line`);
+});
+
+test('the firestore.rules sweep line is not older than any date the file cites', () => {
+    const line = RULES.match(/^\/\/ Last swept ([^\n]*)/m);
+    assert.ok(line, 'the "// Last swept" line was not found in firestore.rules');
+    const sweptOn = [...line[1].matchAll(DATE_RE)][0];
+    assert.ok(sweptOn, 'the "// Last swept" line must open with its date, "D Mon YYYY"');
+    const newer = [...new Set([...RULES.matchAll(DATE_RE)]
+        .filter(m => dateRank(m) > dateRank(sweptOn)).map(m => m[0]))];
+    assert.deepEqual(newer, [],
+        `firestore.rules cites ${newer.join(', ')} but its "Last swept" line says ${sweptOn[0]} — re-read the file against its comments and restamp that line`);
 });
 
 // ── 2. The "Other" day-family value grammar ─────────────────────────────────────────────────────

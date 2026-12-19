@@ -157,8 +157,7 @@ const p3 = `<section class="page p3">
   ${foot(3)}
 </section>`;
 
-const extraCss = '.p3 .nums th, .p3 .nums td { padding-block: .35mm; } .p3 { gap: 2.2mm; } .opts.three { grid-template-columns: 1fr 1fr 1fr; gap: 4mm; } .opts.three .opt { gap: 1.6mm; } .opts.three .minus { margin-top: 1mm; } .opt { break-inside: avoid; }';
-const html = `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><title>${TITLE}</title><style>${css}\n${extraCss}</style></head><body>\n${p1}\n${p2}\n${p3}\n</body></html>\n`;
+const html = `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><title>${TITLE}</title><style>${css}</style></head><body>\n${p1}\n${p2}\n${p3}\n</body></html>\n`;
 writeFileSync(HTML, html);
 
 // A Chromium other than the one this Playwright version installs (a cloud session's, say) is named in

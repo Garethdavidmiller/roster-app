@@ -28,11 +28,11 @@ const NOW = Date.UTC(2026, 7, 1, 12, 0, 0);
 /** A Firestore-ish timestamp. */
 const ts = (/** @type {number} */ ms) => ({ toMillis: () => ms, toDate: () => new Date(ms) });
 /** A document deleted `days` ago. */
-const binned = (/** @type {number} */ days, by = 'S. Silva') =>
+const binned = (/** @type {number} */ days, by = 'S. Siexample') =>
     ({ name: 'Design 1', patterns: {}, deletedAt: ts(NOW - days * DAY), deletedBy: by });
 /** The writer's own local echo, before the server resolves the timestamp. */
-const UNRESOLVED = { name: 'Design 1', patterns: {}, deletedAt: null, deletedBy: 'S. Silva' };
-const LIVE = { name: 'Design 1', patterns: {}, updatedAt: ts(NOW), updatedBy: 'S. Silva' };
+const UNRESOLVED = { name: 'Design 1', patterns: {}, deletedAt: null, deletedBy: 'S. Siexample' };
+const LIVE = { name: 'Design 1', patterns: {}, updatedAt: ts(NOW), updatedBy: 'S. Siexample' };
 
 describe('isDeleted — is this design in the bin?', () => {
     test('no deletedAt key → live', () => {
@@ -66,17 +66,17 @@ describe('deletedLabel — the staff-facing line', () => {
     // removes it for good. Nothing is deleted automatically", and every row underneath it counted
     // down to an automatic removal. Now the row states only what is known.
     test('names who and when — and promises nothing about removal', () => {
-        assert.equal(deletedLabel(binned(0), NOW), 'Deleted today by S. Silva');
-        assert.equal(deletedLabel(binned(1), NOW), 'Deleted yesterday by S. Silva');
-        assert.equal(deletedLabel(binned(4), NOW), 'Deleted 4 days ago by S. Silva');
+        assert.equal(deletedLabel(binned(0), NOW), 'Deleted today by S. Siexample');
+        assert.equal(deletedLabel(binned(1), NOW), 'Deleted yesterday by S. Siexample');
+        assert.equal(deletedLabel(binned(4), NOW), 'Deleted 4 days ago by S. Siexample');
     });
     test('an OLD deletion reads exactly the same — age is not expiry', () => {
         // 30 days was the old retention constant, and these are the rows that used to say "removed
         // for good today". Nothing removes them and nothing ever will, so the line must not imply
         // anything is about to happen; it just keeps counting up. The literal stays as a literal —
         // there is no constant left to read it from, which is the point.
-        assert.equal(deletedLabel(binned(30), NOW), 'Deleted 30 days ago by S. Silva');
-        assert.equal(deletedLabel(binned(400), NOW), 'Deleted 400 days ago by S. Silva');
+        assert.equal(deletedLabel(binned(30), NOW), 'Deleted 30 days ago by S. Siexample');
+        assert.equal(deletedLabel(binned(400), NOW), 'Deleted 400 days ago by S. Siexample');
     });
     test('no row anywhere counts down, at any age', () => {
         // The generic form, so a countdown cannot come back through a branch these cases miss.
@@ -118,7 +118,7 @@ describe('deletedLabel — the staff-facing line', () => {
         assert.equal(deletedLabel({ deletedAt: ts(NOW - DAY) }, NOW), 'Deleted yesterday');
     });
     test('says only what it knows when the timestamp has not resolved', () => {
-        assert.equal(deletedLabel(UNRESOLVED, NOW), 'Deleted by S. Silva');
+        assert.equal(deletedLabel(UNRESOLVED, NOW), 'Deleted by S. Siexample');
     });
     test('no exclamation marks or alarm language (wording conventions)', () => {
         for (const d of [binned(0), binned(30), UNRESOLVED]) {
@@ -159,8 +159,8 @@ describe('sortByDeleted — the bin reads newest first', () => {
 describe('the lines a delete or a rename gives when the design was already gone', () => {
     test('a delete names the colleague who had already binned it, or says it was removed for good', () => {
         assert.equal(deleteOutcomeLine('deleted', 'Option A'), '“Option A” is in Recently deleted.');
-        assert.equal(deleteOutcomeLine('already-deleted', 'Option A', { deletedBy: 'S. Silva' }),
-            '“Option A” is in Recently deleted — S. Silva had already deleted it.');
+        assert.equal(deleteOutcomeLine('already-deleted', 'Option A', { deletedBy: 'S. Siexample' }),
+            '“Option A” is in Recently deleted — S. Siexample had already deleted it.');
         assert.equal(deleteOutcomeLine('already-deleted', 'Option A', { deletedBy: ' ' }),
             '“Option A” is in Recently deleted — someone had already deleted it.', 'no deleter invented');
         assert.equal(deleteOutcomeLine('gone', 'Option A'), '“Option A” had already been removed for good.');
@@ -171,8 +171,8 @@ describe('the lines a delete or a rename gives when the design was already gone'
         assert.notEqual(line, deleteOutcomeLine('deleted', 'Option A'));
     });
     test('a rename says it did not happen, and why — never "check your connection"', () => {
-        assert.equal(renameRefusedLine('Option A', { deletedBy: 'S. Silva' }),
-            '“Option A” was not renamed — S. Silva deleted it while it was open here. It is in Recently deleted.');
+        assert.equal(renameRefusedLine('Option A', { deletedBy: 'S. Siexample' }),
+            '“Option A” was not renamed — S. Siexample deleted it while it was open here. It is in Recently deleted.');
         assert.equal(renameRefusedLine('Option A', null), '“Option A” was not renamed — it was removed for good while it was open here.');
         assert.doesNotMatch(renameRefusedLine('Option A', null) + renameRefusedLine('Option A', {}), /connection/);
     });

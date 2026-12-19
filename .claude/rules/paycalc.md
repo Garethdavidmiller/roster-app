@@ -116,8 +116,9 @@ section.
   owner, 7 Nov 2026), flagged `defaulted7h` so the hint says it is an estimate (invariant 1).
 
 **Back pay.**
-- **Always backdated to 1 April; the paid-in month is EXCLUDED** (Gareth, Jul 2026). `_backdatedFromPNum`
-  is the single source. **Do not re-add a "backdated from" field** — it always resolved to 1 April.
+- **Always backdated to 1 April; the paid-in month is EXCLUDED** (Gareth, Jul 2026). The award year is
+  `viewedAwardTaxYear`; the window is `awardWindow`, its first period scaled from `_awardBackdateDate`
+  (1 April). **Do not re-add a "backdated from" field** — it always resolved to 1 April.
 - **The first period of an award window is a fraction** (invariant 14) — the measured case is
   `docs/PAYCALC_BACKPAY.md` → "THE FIRST PERIOD IS A FRACTION".
 - **The estimate is automatic; joining the take-home is OPT-IN, off by default** (owner, Jul 2026).
@@ -159,7 +160,7 @@ expense refund does not belong in it, and the row and the guide say so.
   display-only until the member acts: typing anything into the period saves them with it (implicit
   acceptance), as do the "Fill from calendar" buttons.
 - **A payslip is named by its payday first** (owner: "staff don't remember period numbers, they
-  remember paydates"), with the printed P-number as the cross-check: "Paid 3 Jul 2026 · P16". Internal
+  remember paydates"), with the printed P-number as the cross-check: "Paid 3 July 2026 · P16". Internal
   `p.num` keys are unchanged (the reference's "Payslip identity").
 - **A month means the payslip PAID in it** (owner, 10 Nov 2026): the Calendar's 💷 Pay button opens the
   payslip whose payday is in that month (`periodPaidInMonth`) — **except the month we are in, once its
@@ -169,7 +170,8 @@ expense refund does not belong in it, and the row and the guide say so.
   payslip of that year can be in hand are `YTD_SRC_EARLY`, never nothing.
 - **The cumulative method engages ONLY on the payslip straight after the source** (`takeHomeInputs`,
   rule 5). **That guard is one line and its regression is quiet on screen** — the chip and the note
-  follow what `computeTax` did — so `e2e/paycalc-ytd.spec.js` probes it by its effect on the £.
+  follow what `computeTax` did — so `paycalc.test.mjs` pins it at `takeHomeInputs`. (`e2e/paycalc-ytd.spec.js`
+  stays green without it: its figures fail the fit check there too — measured 19 Dec 2026.)
 - **The take-home asks for the latest Year to Date figures wherever copying them would change the
   estimate** (owner, 7 Nov 2026; `ytdUpdateFrom` says when it stays quiet).
 - **"Check against your payslip" is NEVER red** (`buildActualCheck`): a mismatch is information, and

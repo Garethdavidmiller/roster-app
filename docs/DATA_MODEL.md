@@ -218,8 +218,10 @@ cleanup can't be locked out; orphans left by a uid change are swept server-side 
 cleanup), OR the doc is **already gone** — a no-op, so a second sign-out is not read as a refusal that
 drops the browser subscription. An identity that merely knows a doc id cannot delete somebody else's
 subscription.
-Also deleted: on the drawer's Sign out (`releaseDevicePush`, `notif.js`), and for a confirmed leaver by
-`setupRosterAuth`'s sweep (`releasePushForOwner`, `functions/push.js`). Why each exists:
+Also deleted: on the drawer's Sign out (`releaseDevicePush`, `notif.js`); and server-side, every record an
+account owns (`releasePushForOwner`, `functions/push.js`) — for a confirmed leaver by `setupRosterAuth`'s
+sweep, when Set up accounts re-enables a disabled account, and by a lost-or-stolen-phone reset
+(`resetMemberPassword` with `lostDevice`). Why each exists:
 `.claude/rules/notifications.md`.
 
 **clientErrors**
@@ -383,7 +385,7 @@ the sheet's figure differs; its Undo puts back the figure each log's `allowances
 ```
 Document  analytics/pv_<YYYY-MM>   { month: "YYYY-MM", counts: { <pageId>: <int> } }  — page popularity per month
 Document  analytics/activeAccounts { months: { "YYYY-MM": <int> }, daily: { "YYYY-MM-DD": <int> } } — member-device counts: per month, and each member-device's ONE count on its latest active day
-Document  analytics/origins       { daily: { "<YYYY-MM-DD>|<origin>[|pwa]": <int> } } — WHICH ADDRESS each account is on (migration tracking)
+Document  analytics/origins       { daily: { "<YYYY-MM-DD>|<origin>[|pwa]": <int> } } — RETIRED 18 Dec 2026 (which address each account was on); no longer written or read
 Document  analytics/perf_<YYYY-MM> { month: "YYYY-MM", samples: { "<ver>|<page>|<metric>|<bucket>|<mode>|<conn>": <int> } } — page-load latency. Metrics (`perf-reporter.js` is the list): fcp ("first appears") · domReady ("code loaded") · **ready** ("usable" — the page's own content on screen, from `markPageReady`) · readyUpdate (the wait after a release reload) · rosterSnapshot (the member's own stored roster painted before the sign-in check) · loginTotal (sign-in, page id `login`). **Only time somebody spent waiting**: a load nobody watched records nothing, and `ready` is dropped once the page asked somebody to type. Older months also hold retired metrics: ttfb, the boot phases swBoot/sdkLoad/appBoot, the ladder rungs authBoot/access/rosterCached/rosterLive, readyCached/readyFetched, readyProvisional, swrCount/readyHeavySwr. The `samples` map is exempt from indexing (`firestore.indexes.json`) — every release adds keys, and a full record refuses every later write silently, so the card states how full it is. Admin loads excluded
 ```
 **Page ids and open ids.** `counts` takes one page id per app page and the **document/guide OPEN
@@ -410,7 +412,7 @@ which never leave the device), so the server stores *how many* accounts were act
 "Last 30 days" = the sum of the `daily` buckets over the rolling window, and **each member-device holds
 ONE count there, on its latest active day** (`rollingMove`, usage-stats.js, whose header has the
 reasoning): an open on a new day writes `+1` on today and `-1` on the day the count sat on, in one merged
-write. The window sum and each address row are clamped at zero, because a lost `+1` leaves its `-1`
+write. The window sum is clamped at zero, because a lost `+1` leaves its `-1`
 behind until that day leaves the window. Counts are per member-device — a usage trend, not an exact
 headcount. **The EXACT unique count sits beside it**, from the `getSignInStats` Cloud Function, which
 reads Firebase Auth's own `lastSignInTime` — nothing new is stored and no identity returned. It
@@ -426,13 +428,9 @@ Read: admin only (`request.auth.token.admin == true`).
 Written by: `recordPageView` / `recordActiveAccount` in `analytics-client.js`, called from `usage-reporter.js` (`recordUsage`) on every page. Read by: `getUsageStats` in `analytics-client.js`, which also prunes daily buckets older than `DAILY_RETENTION_DAYS` (usage-stats.js) by the same server-proved clock, never the device's, called from the Usage card in `operations-usage.js`. The aggregation maths is the pure `usage-stats.js`.
 The `perf_<YYYY-MM>` doc: `recordPageLatency(page, identity?)` in `perf-reporter.js` records the metrics above and calls `recordPerfSample` (analytics-client.js), batched into one merged write per open; the key dimensions are non-identifying — no member, no raw ms. The Operations "App speed" card (`getPerfStats` → `initPageSpeedCard`, `operations-speed.js`) reads THIS month + LAST month (what it shows: its own header). The maths is the pure `perf-stats.js`: `THIN_SAMPLE` governs the whole card, a value that is not a whole-number count is refused when read (any signed-in session writes the values), and the three percentages always add to 100. Versions roll up into ranges (`v20.10–v20.19`) for the reason in `perf-stats.js`'s header, and no range crosses v24.98, where the way of timing changed.
 
-**Per-address migration counters (`analytics/origins`).** Recorded while the app was served from BOTH `myb-roster.web.app` and the GitHub Pages mirror (the mirror opens the app on no device from 18 Dec 2026): the only record of how far the move got. Keys are `YYYY-MM-DD|<origin>` and `YYYY-MM-DD|<origin>|pwa`; `<origin>` is a closed label set (`web`/`pages`/`fb`/`other`, from `originLabel` — never a raw hostname, whose dots would nest the map key). Deduped client-side per member, and each count MOVES to its member-device's latest day on that address like the account count: `+1` on today, `-1` on the day it left, never anything that names who.
+**Per-address migration counters (`analytics/origins`) — retired.** They measured the move off the GitHub Pages mirror, and went with it (18 Dec 2026): nothing writes or reads the document now. Its rules branch is held open for one release while devices update; removing it, and the document, is KNOWN_LIMITATIONS.md → "The retired per-address counters".
 
-**Two INDEPENDENT dedup flags** (`myb_origin_seen_<member>` and `myb_origin_pwa_<member>`), not one, or whichever mode an account used first would freeze and an install would never be counted; `recordOriginUse({ countVisit, installed, fromDay, fromPwaDay })` takes the two gates separately (why: `usage-reporter.js`). **Deduped on the acting identity** — the signed-in member, or with nobody signed in the Calendar's selected member, so calendar-only staff appear; a signed-in admin records nothing, and an admin SELECTION records the page view but no member-device and no address. The identity never leaves the device. **A SEPARATE doc from `activeAccounts`, deliberately**: that doc's `hasOnly(['months','daily'])` would deny every later write if a client wrote a key ahead of the rules (`recordOriginUse`'s JSDoc in `analytics-client.js`).
-
-**What it cannot see:** it counts OPENS, so an install nobody has opened in 30 days is invisible; someone using both addresses counts on each (which is what half-migrated looks like); and admin loads are excluded like every other metric. The Operations Usage card states all of this under the bars. Written by `recordOriginUse` (built in `analytics-client.js`, re-exported by `firebase-client.js`) ← `_recordOrigin` in `usage-reporter.js`; read by `getUsageStats` → `summariseOrigins`; rendered by `_appendOriginSection` in `operations-usage.js`.
-
-**Admin-exclusion (usage + speed):** both `recordUsage` and `recordPageLatency` drop a session whose SIGNED-IN member is in `CONFIG.ADMIN_NAMES`, so the figures reflect real staff. **Only the signed-in member excludes**: the Calendar's selected member is whose roster is on screen, not who is looking, and on the station PC a selection left on the admin's row would otherwise drop every staff open there. **A release reload records nothing** in the usage counts — the reload the app does itself after an update is not somebody opening a page (about one Calendar open in seven, measured in September 2026). App Speed and the usage counter read the same once-per-load answer (`perf-reporter.loadFollowedRelease`). It is a WRITE-time filter (no identity is stored, so it can't be filtered on read); data from before the filter existed stays polluted. The Operations cards also offer a **This month / Last month** window; active accounts keep their "Last 30 days" rolling figure.
+**Admin-exclusion (usage + speed):** both `recordUsage` and `recordPageLatency` drop a session whose SIGNED-IN member is in `CONFIG.ADMIN_NAMES`, so the figures reflect real staff. **Only the signed-in member counts or excludes**: the Calendar's selected member is whose roster is on screen, not who is looking, and a selection left on the admin's row once dropped every staff open on a station PC. A load with nobody signed in records the page view and no account. **A release reload records nothing** in the usage counts — the reload the app does itself after an update is not somebody opening a page (about one Calendar open in seven, measured in September 2026). App Speed and the usage counter read the same once-per-load answer (`perf-reporter.loadFollowedRelease`). It is a WRITE-time filter (no identity is stored, so it can't be filtered on read); data from before the filter existed stays polluted. The Operations cards also offer a **This month / Last month** window; active accounts keep their "Last 30 days" rolling figure.
 
 **circulars**
 ```
@@ -449,7 +447,7 @@ uploadedBy   Member name string
 Read: a bound member identity (`isMember()` — AUTH_AND_SESSIONS.md invariant 19) or `admin` (matches the Huddle model). Write: admin only (Storage rules also enforce PDF-or-DOCX, ≤20 MB).
 Written by: `uploadCircular(date, file, uploadedBy)` in `firebase-client.js`, called from `operations-doc-uploads.js` (the card's settings for `doc-upload.js`).
 Read by: `getLatestCircular()` in `firebase-client.js`, called from **`nav-panel.js`** (☰ → Weekly Retail Circular — opens **directly** in a new tab, one tap: a PDF by its URL, a Word doc via the Office Online viewer; the URL is a short-lived one from `getDocumentUrl` when the server grants it, else the stored `storageUrl`) and from **`calendar-doc-viewer.js`** (the `#circular` in-app viewer used by **notification taps only**, which have no user gesture to open the file directly).
-Also read once per Calendar load, for the latest issue's `date` only (`checkLatestCircular`, `doc-dates.js`; kept as `myb_circular_latest`).
+Also read once per Calendar load, for the latest issue's `date` only (`checkLatest`, `doc-dates.js`; kept as `myb_circular_latest`).
 Auto-prunes: documents older than 6 months are deleted (Firestore doc + Storage file) fire-and-forget on every upload via `pruneOldDocs()` in `doc-retention.js`.
 
 **newsletters** — the same fields, rules and retention as **circulars**, under `newsletters/`
@@ -465,7 +463,7 @@ uploadedBy   Member name string
 ```
 Written by: `uploadNewsletter(date, file, uploadedBy)` in `firebase-client.js`, called from `operations-doc-uploads.js`.
 Read by: `getLatestNewsletter()` in `firebase-client.js`, called from **`nav-panel.js`** (☰ → Marylebone Newsletter, opened as the Circular is) and from **`calendar-doc-viewer.js`** (the `#newsletter` in-app viewer, **notification taps only**).
-Also read once per Calendar load, for the latest issue's `date` only (`checkLatestNewsletter`, `newsletter-recency.js`): the ☰ button shows while it is under six weeks old, and the date is kept on the device (localStorage `myb_newsletter_latest`, `''` once the server has said there is none) for every page's drawer to read.
+Also read once per Calendar load, for the latest issue's `date` only (`checkLatest`, `doc-dates.js`; the date and the six-week rule are `newsletter-recency.js`'s): the ☰ button shows while it is under six weeks old, and the date is kept on the device (localStorage `myb_newsletter_latest`, `''` once the server has said there is none) for every page's drawer to read.
 
 **linkDesigns**
 ```

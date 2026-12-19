@@ -90,16 +90,6 @@ export const SCOTTISH_TAX_BY_YEAR = {
   ]},
 };
 
-// Grade contractual data. `rate` is the CURRENT (2026/27) settled rate — the 3.6% RMT award paid from the 28
-// Aug 2026 payslip — and the default where AWARD_RATES has no settled rate (per-year rates via settledRate).
-// The mid-year step is getRateForPeriod's, via awardFromForYear. `pension` is the CURRENT default; the
-// history is PENSION_STEPS.
-/** @type {Record<string, any>} */
-export const GRADES = {
-  cea: { rate: 21.49, contr: 140, pension: 151.86 },
-  ces: { rate: 22.60, contr: 140, pension: 151.86 },
-};
-
 // ── Pension (Smart RPS CR Scheme) default per payslip era ── Newest first; each entry applies to paydays
 // ON/AFTER its `from` (the null-from entry is the floor). Payslip-confirmed for CEA; a CES payslip takes this
 // table as a STAND-IN (VAL-PAY-007), and the screen says so beside every CES pension box
@@ -147,6 +137,26 @@ export const AWARD_RATES = {
     '2025/26': { rate: 21.81, pre: null },  // 2024/25 CES rate not on record
     '2026/27': { rate: 22.60, pre: 21.81 }, // 3.6% RMT award, paid on the 28 Aug 2026 payslip (deferred from 31 Jul)
   },
+};
+
+/**
+ * The newest SETTLED rate on record for a grade: its latest tax year in AWARD_RATES with a `rate` (a year
+ * whose award is unconfirmed holds null, so the prior year's stands). @param {string} grade @returns {number}
+ */
+function newestSettledRate(grade) {
+  const byYear = AWARD_RATES[grade];
+  const label = Object.keys(byYear).sort().reverse().find(y => byYear[y].rate != null);
+  return /** @type {number} */ (byYear[/** @type {string} */ (label)].rate);
+}
+
+// Grade contractual data. `rate` is the CURRENT settled rate and `pension` the CURRENT default, each DERIVED
+// from its record — the newest settled AWARD_RATES rate and the newest PENSION_STEPS step — so neither can
+// drift from it, and an award needs no second edit here. `rate` is the default where AWARD_RATES has no
+// settled rate (per-year rates via settledRate); the mid-year step is getRateForPeriod's, via awardFromForYear.
+/** @type {Record<string, any>} */
+export const GRADES = {
+  cea: { rate: newestSettledRate('cea'), contr: 140, pension: PENSION_STEPS[0].amount },
+  ces: { rate: newestSettledRate('ces'), contr: 140, pension: PENSION_STEPS[0].amount },
 };
 
 /**
@@ -205,6 +215,8 @@ export function getRateForPeriod(p, grade, tyLabel, settledRate) {
 
 // HPP formula confirmed by Chiltern payroll: (Gross − Basic) × 4/52
 export const HPP_FRACTION = 4 / 52;
+/** HPP_FRACTION as the words print it ("7.69%") — the ONE source for every sentence that states the rate. */
+export const HPP_PERCENT = `${(HPP_FRACTION * 100).toFixed(2)}%`;
 
 // ── Pure helpers ───────────────────────────────────────────────────────────
 
@@ -271,6 +283,22 @@ export function calcBandedTax(taxable, bands, scale = 1) {
 }
 
 /**
+ * The internal payslip number of the anchor payday (13 Feb 2026, `CONFIG.ANCHOR_DATE` in paycalc-periods.js).
+ * A tax year's `first`/`last` and `getTaxYearForOffset` speak in OFFSETS from it; a period's `num` and every
+ * saved key speak in payslip numbers. Cross between the two only through the helpers below, so an offset is
+ * never compared with a payslip number (a missed `48 +` is silent: the comparison is simply always false).
+ */
+export const ANCHOR_PNUM = 48;
+/** A payslip number as an offset from the anchor. @param {number} pNum */
+export const offsetOf = pNum => pNum - ANCHOR_PNUM;
+/** The payslip number at an offset from the anchor. @param {number} offset */
+export const pNumAt = offset => ANCHOR_PNUM + offset;
+/** A tax year's first payslip number. @param {{ first: number }} ty */
+export const firstPNumOf = ty => pNumAt(ty.first);
+/** A tax year's last payslip number. @param {{ last: number }} ty */
+export const lastPNumOf = ty => pNumAt(ty.last);
+
+/**
  * The TAX_YEARS entry containing the offset — or outside the table the NEAREST year, so a missed rollover
  * never prices a payslip two years back.
  * @param {number} offset - Period number relative to P48 anchor.
@@ -282,12 +310,12 @@ export function getTaxYearForOffset(offset) {
 }
 
 /**
- * The TAX_YEARS entry for a period (first entry for null) — the one home of the P48 anchor `- 48`.
+ * The TAX_YEARS entry for a period (first entry for null).
  * @param {{ num: number } | null | undefined} p
  * @returns {typeof TAX_YEARS[number]}
  */
 export function taxYearForPeriod(p) {
-  return p ? getTaxYearForOffset(p.num - 48) : TAX_YEARS[0];
+  return p ? getTaxYearForOffset(offsetOf(p.num)) : TAX_YEARS[0];
 }
 
 /**
@@ -299,7 +327,7 @@ export function taxYearForPeriod(p) {
  * @returns {number}
  */
 export function periodInTaxYear(p, ty) {
-  return (p.num - 48) - ty.first + 1;
+  return offsetOf(p.num) - ty.first + 1;
 }
 
 /**

@@ -35,10 +35,10 @@ function fakeSnapshot(rows) {
 // is ALMOST right is exactly how that goes unnoticed: nothing throws, and half the feature works.
 it('toOverrideRecord carries the fields the day panel names a change from', () => {
     const rec = toOverrideRecord({
-        value: '07:00-16:00', type: 'shift', note: '', source: 'manual', changedBy: 'S. Silva',
+        value: '07:00-16:00', type: 'shift', note: '', source: 'manual', changedBy: 'S. Siexample',
     });
     assert.equal(rec.source, 'manual');
-    assert.equal(rec.changedBy, 'S. Silva',
+    assert.equal(rec.changedBy, 'S. Siexample',
         'changedBy is dropped on the way into the cache, so the day panel cannot name who changed '
         + 'a shift — and it fails SILENTLY, because `source` still arrives and the roster-upload '
         + 'half of the feature goes on working');
@@ -232,7 +232,7 @@ describe('reconcileRangeIntoCache', () => {
         const live = rec('06:00-14:00', '', 100);
         const cache = new Map([
             ['G. Miller|2026-08-10', live],                            // omitted by the snapshot
-            ['S. Silva|2026-08-11',  rec('07:00-15:00', '', 100)],     // also omitted
+            ['S. Siexample|2026-08-11',  rec('07:00-15:00', '', 100)],     // also omitted
         ]);
         const changed = reconcileRangeIntoCache(cache, [], '2026-08-10', '2026-08-16',
             { authoritative: false });
@@ -332,8 +332,8 @@ describe('reconcileRangeIntoCache', () => {
     // by itself a display change. Same value, same provenance, higher priority → the cache moves and
     // the screen does not.
     it('a same-VALUE, same-PROVENANCE higher-priority winner still reports no display change', () => {
-        const cache = new Map([['G. Miller|2026-08-13', rec('06:00-14:00', 'manual', 100, { changedBy: 'S. Silva' })]]);
-        const higher = rec('06:00-14:00', 'manual', 50, { changedBy: 'S. Silva' });
+        const cache = new Map([['G. Miller|2026-08-13', rec('06:00-14:00', 'manual', 100, { changedBy: 'S. Siexample' })]]);
+        const higher = rec('06:00-14:00', 'manual', 50, { changedBy: 'S. Siexample' });
         const changed = reconcileRangeIntoCache(cache, [row('G. Miller', '2026-08-13', higher)],
             '2026-08-10', '2026-08-16');
         assert.equal(cache.get('G. Miller|2026-08-13'), higher, 'winner metadata is stored');
@@ -367,31 +367,31 @@ describe('reconcileRangeIntoCache', () => {
             cache, [row('G. Miller', '2026-08-14', r)], '2026-08-10', '2026-08-16');
 
         it('a same-value re-save by a DIFFERENT person is a display change', () => {
-            const cache = seed(rec('07:00-16:00', 'manual', 100, { changedBy: 'S. Silva' }));
-            const changed = run(cache, rec('07:00-16:00', 'manual', 100, { changedBy: 'M. Robson' }));
+            const cache = seed(rec('07:00-16:00', 'manual', 100, { changedBy: 'S. Siexample' }));
+            const changed = run(cache, rec('07:00-16:00', 'manual', 100, { changedBy: 'M. Roexample' }));
             assert.equal(changed, true,
-                'the panel says "Last saved by S. Silva" and would keep saying it — the value is '
+                'the panel says "Last saved by S. Siexample" and would keep saying it — the value is '
                 + 'identical, so nothing else in this function would ever flag the repaint');
-            assert.equal(cache.get(at('2026-08-14')).changedBy, 'M. Robson');
+            assert.equal(cache.get(at('2026-08-14')).changedBy, 'M. Roexample');
         });
 
         it('a change of SOURCE is a display change, even at the same value and person', () => {
             // roster_import and manual produce different sentences from `changeProvenance` —
             // "From the weekly roster" against "Last saved by …" — so the line is wrong, not stale.
-            const cache = seed(rec('07:00-16:00', 'roster_import', 100, { changedBy: 'S. Silva' }));
-            assert.equal(run(cache, rec('07:00-16:00', 'manual', 100, { changedBy: 'S. Silva' })), true);
+            const cache = seed(rec('07:00-16:00', 'roster_import', 100, { changedBy: 'S. Siexample' }));
+            assert.equal(run(cache, rec('07:00-16:00', 'manual', 100, { changedBy: 'S. Siexample' })), true);
         });
 
         it('an override that GAINS a changedBy is a display change', () => {
             // The field is only carried when present, so this is undefined → a name, which is the
             // shape a strict comparison gets wrong if it reaches for a falsy check instead.
             const cache = seed(rec('07:00-16:00', 'manual', 100));
-            assert.equal(run(cache, rec('07:00-16:00', 'manual', 100, { changedBy: 'S. Silva' })), true);
+            assert.equal(run(cache, rec('07:00-16:00', 'manual', 100, { changedBy: 'S. Siexample' })), true);
         });
 
         it('genuinely nothing moved → still false, so the fix did not just make it always true', () => {
-            const cache = seed(rec('07:00-16:00', 'manual', 100, { changedBy: 'S. Silva' }));
-            assert.equal(run(cache, rec('07:00-16:00', 'manual', 100, { changedBy: 'S. Silva' })), false);
+            const cache = seed(rec('07:00-16:00', 'manual', 100, { changedBy: 'S. Siexample' }));
+            assert.equal(run(cache, rec('07:00-16:00', 'manual', 100, { changedBy: 'S. Siexample' })), false);
         });
 
         // Two more fields a display path reads were never added to the comparison (whole-app review,
@@ -736,7 +736,7 @@ describe('computePeriodDeleteIds', () => {
     it('ignores other members and out-of-range dates', () => {
         const all = [
             ...range1AL,
-            { id: 'x', memberName: 'S. Silva', date: '2026-06-16', type: 'annual_leave', value: 'AL' },
+            { id: 'x', memberName: 'S. Siexample', date: '2026-06-16', type: 'annual_leave', value: 'AL' },
             { id: 'y', memberName: M, date: '2026-07-01', type: 'annual_leave', value: 'AL' },
         ];
         const ids = computePeriodDeleteIds(all, params);
@@ -1314,13 +1314,15 @@ describe('what may not be recorded on a Sunday', () => {
         // `other` is refused unless it is Spare, leave and absence are refused — so what holds for all of them is
         // the outcome: none is ever SAVED as itself on a Sunday. Read from the list, so a fifth type is tried the
         // day it is added (this replaced a test that searched admin-week-collect.js's source for each type).
-        it('no type the list forbids on a Sunday is ever saved as that type, by the single-row save', () => {
+        it('no type the list forbids on a Sunday is ever saved as that type, nor vanishes, by the single-row save', () => {
             assert.ok(SUNDAY_FORBIDDEN_TYPES.length >= 4, 'premise: the forbidden list is read');
             for (const type of SUNDAY_FORBIDDEN_TYPES) {
                 const row = makeRow({ date: SUNDAY, type, start: '09:00', end: '17:00', flavour: 'TRG' });
-                const { toSave } = save([row]);
+                const { toSave, errors } = save([row]);
                 const asItself = toSave.filter((/** @type {any} */ w) => w.type === type);
                 assert.deepEqual(asItself, [], `a Sunday ${type} was saved as ${type}`);
+                assert.ok(errors.length > 0 || toSave.length > 0,
+                    `${type} was neither refused nor rewritten on a Sunday — the row vanished silently`);
             }
         });
 
@@ -1424,23 +1426,6 @@ describe('what may not be recorded on a Sunday', () => {
             assert.deepEqual(spare.errors, []);
             assert.equal(spare.toSave[0].type, 'spare_shift');
             assert.equal(spare.toSave[0].value, 'SPARE');
-        });
-
-        it('every type SUNDAY_FORBIDDEN_TYPES names is answered here, and none is written as itself', () => {
-            // The declaration is the list; this is what the write path does with each member of it.
-            // A fifth forbidden type added to the declaration and not to this handler fails here with
-            // the value it would have written, rather than being written.
-            for (const t of SUNDAY_FORBIDDEN_TYPES) {
-                const row = t === 'other'
-                    ? makeRow({ date: SUNDAY, type: t, flavour: 'TRG' })
-                    : makeRow({ date: SUNDAY, type: t, start: '07:00', end: '15:00' });
-                const { toSave, errors } = save([row]);
-                const written = toSave.map((/** @type {any} */ e) => e.type);
-                assert.ok(!written.includes(t),
-                    `${t} was written to a Sunday as itself — it is in SUNDAY_FORBIDDEN_TYPES`);
-                assert.ok(errors.length > 0 || written.length > 0,
-                    `${t} was neither refused nor rewritten on a Sunday — the row vanished silently`);
-            }
         });
 
         it('a deactivated row is deleted, and a prefilled untouched row is left alone', () => {
@@ -1794,7 +1779,7 @@ describe('sameOverrideRecord', () => {
     });
 
     it('every field that says what the day is, what it cost or whose it is counts', () => {
-        for (const [k, v] of Object.entries({ memberName: 'S. Silva', date: '2027-01-06', type: 'shift', value: 'X',
+        for (const [k, v] of Object.entries({ memberName: 'S. Siexample', date: '2027-01-06', type: 'shift', value: 'X',
             note: 'a note', source: 'roster_import', replacedType: 'shift', leaveYear: 2026, changedBy: 'S. Manager' })) {
             assert.equal(sameOverrideRecord(shown, server({ [k]: v })), false, `a change of ${k} went unseen`);
         }
@@ -1851,9 +1836,9 @@ describe('keptRecord / sameKeptRecord', () => {
     });
 
     it('every field a save compares counts here too, the review\'s three among them', () => {
-        for (const [k, v] of Object.entries({ leaveYear: 2027, note: 'swapped with S. Silva', createdAt: { toMillis: () => 2_000 },
+        for (const [k, v] of Object.entries({ leaveYear: 2027, note: 'swapped with S. Siexample', createdAt: { toMillis: () => 2_000 },
             type: 'sick', value: 'SICK', source: 'roster_import', replacedType: 'shift', changedBy: 'S. Manager',
-            memberName: 'S. Silva', date: '2027-01-06', id: 'm_other' })) {
+            memberName: 'S. Siexample', date: '2027-01-06', id: 'm_other' })) {
             assert.equal(sameKeptRecord(throughStorage(drawn), nowHolds({ [k]: v })), false, `a change of ${k} went unseen`);
         }
     });

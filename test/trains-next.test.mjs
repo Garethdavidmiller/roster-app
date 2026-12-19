@@ -8,9 +8,8 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { nextOut, countdownWords, NEXT_COUNT } from '../trains-next.js';
 import { londonNow, serviceMinutes } from '../trains-change.js';
-import { TIMETABLES, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from '../trains-data.js';
+import { TIMETABLES, TIMETABLE_DATES as DATES } from '../trains-data.js';
 
-const DATES = { change: CHANGE_DATE, festiveUntil: FURTHER_CHANGES_UNTIL, validUntil: DEC_VALID_UNTIL };
 /** Next out at a UTC instant, read on London's clock as the page reads it. @param {string} iso @param {number} [count] */
 const at = (iso, count) => nextOut(londonNow(new Date(iso)), { timetables: TIMETABLES, dates: DATES, count });
 /** Is this train in that book's day? @param {'now'|'dec'} side @param {'SX'|'SO'|'SU'} kind @param {{dep: string, to: string}} t */

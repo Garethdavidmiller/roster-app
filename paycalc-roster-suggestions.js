@@ -244,9 +244,10 @@ export function getRosterSuggestion(p, member) {
   let satMins = 0, sunMins = 0, bhMins = 0, bhOtMins = 0, otMins = 0, boxMins = 0, rdwMins = 0;
   let satCount = 0, sunCount = 0, bhCount = 0, bhOtCount = 0, otCount = 0, boxCount = 0, rdwCount = 0;
   let satFromOv = false, sunFromOv = false, bhFromOv = false, boxFromOv = false;
-  // Which buckets contain an 8h ESTIMATE from an untimed Other rest-day (the default routes
-  // by day: Boxing → box, BH → bhOt, else rdw — the flag must follow the minutes).
-  const defaulted8h = { rdw: false, bhOt: false, box: false };
+  // Which buckets contain an 8h ESTIMATE from an untimed Other rest-day (the default routes by day:
+  // BH → bhOt, else rdw — the flag must follow the minutes; an Other day on 25/26 December is priced
+  // as the day underneath, so it never reaches either bucket).
+  const defaulted8h = { rdw: false, bhOt: false };
   // …and which hold the 7h DEFAULT for a bare Training day from the pattern on a bank holiday.
   const defaulted7h = { bh: false };
   /** @type {RosterDay[]} */ const days = [];

@@ -47,16 +47,16 @@ large-screen block), so a size written as a token is right on both.
 
 | Role | Token / rule | Size, weight | Where it is decided |
 |---|---|---|---|
-| A pop-up's title (dialog, sheet, picker, notice) | `.dialog-title` / the shared title rule | `--type-large` 18px / 700, navy | `shared-cards.css` (Satin's block; the source was `design/satin/shared/overlays.css` to 2.10) (the title list); §6.1 |
+| A pop-up's title (dialog, sheet, picker, notice) | `.dialog-title` / the shared title rule | `--type-large` 18px / 700, navy | `shared-cards.css` (Satin's block) (the title list); §6.1 |
 | A card page's name | the page's own markup (`.sp-page-head`), on every card page since its move to Satin only | 18px / 700 | §6.2 |
 | A section's title on a card page | the card's `h2` in `.card-header-toggle` | `--type-body` 14px / 700, navy | §5 |
 | A heading inside a section | a box's own title | 13px / 700 | §5 |
 | Body prose, a dialog's message | `.dialog-message`, `.notice-body`, `p` | `--type-body` 14px / 400, `--text-dark`, line height 1.4 | §5 "one reading rhythm" |
 | The quiet line under a sheet's title (who, when: "G. Miller · CEA Week 6") | the sheet's own sub-line | 13px / 600, `--text-mid` | §6.1 "Head". **A dialog has no quiet line**: what it asks is its message |
 | A section's opening line | `.card-explainer` | `--type-label` 13px / 400 | §5 |
-| **A field's name** | **`label.field-eyebrow`** | `--type-label` 13px / 600, `--text-mid` | `shared-cards.css` (Satin's block; the source was `design/satin/shared/cards.css` to 2.10) → ONE FIELD LABEL |
+| **A field's name** | **`label.field-eyebrow`** | `--type-label` 13px / 600, `--text-mid` | `shared-cards.css` (Satin's block) → `body.satinadmin .field-eyebrow` and the page labels beside it |
 | A hint or field note | `.hint`, a note under a field | `--type-small` 12px | §5 |
-| A pill (a state, a datum) | `.card-year-chip` | 12px / 700, 18px tall | `shared-cards.css` (Satin's block; the source was `design/satin/shared/cards.css` to 2.10) → ONE PILL |
+| A pill (a state, a datum) | `.card-year-chip` | 12px / 700, 18px tall | `shared-cards.css` (Satin's block) → `body.satinadmin .card-header-toggle .card-year-chip` |
 | A chip on a dense row | the row's own chip class | `--type-badge` 11px / 700 | §5 — **nothing under 11px** |
 | A page's act | `.btn-action` | `--type-button` 15px / 600 | §5 |
 | **A pop-up's act** | `.dialog-btn` | `--type-body` **14px** / 600 | §6.1 "Acts" |
@@ -69,14 +69,14 @@ Only three weights exist: 400, 600, 700. `<strong>` is 700 and navy in a pop-up.
 
 | Between / inside | Value | Set by |
 |---|---|---|
-| A pop-up's edge and its content | 20px top, 18px sides and foot | `.dialog-lb-content` (`shared-cards.css` (Satin's block; the source was `design/satin/shared/overlays.css` to 2.10)) |
+| A pop-up's edge and its content | 20px top, 18px sides and foot | `.dialog-lb-content` (`shared-cards.css` (Satin's block)) |
 | A sheet's sides (phone) | **20px**, the grab handle spanning the same | `--sheet-pad-x` |
 | The parts of a dialog (title, message, field, actions) | 12px | `.dialog-lb-content { gap: 12px }` (`shared-overlays.css`) |
 | **A label and its field** | **4px** | `.field-eyebrow { margin-bottom: 4px }`; `label.field-eyebrow` is a block so it lands (`shared-cards.css`). Operations' own labels are 6px — a known 2px drift, so copy §0.3 A, not that page |
 | One field and the next | 12px | the dialog's gap — wrap each label and field in one `<div>` |
 | The last field (or the message) and the actions | 28px: the dialog's 12px gap and the actions' 16px | `.dialog-actions { margin-top: 16px }` (Satin) |
-| A card's inside | 4px top, 16px sides, 18px foot | `.card-body` (`shared-cards.css` (Satin's block; the source was `design/satin/shared/cards.css` to 2.10)); today's `.card-collapsible-body` is `--space-3 --space-4` |
-| A section's description and the first thing under it | 12–14px | `shared-cards.css` (Satin's block; the source was `design/satin/shared/cards.css` to 2.10) → ONE GAP (§7.3) |
+| A card's inside | 4px top, 16px sides, 18px foot | `.card-body` (`shared-cards.css` (Satin's block)); today's `.card-collapsible-body` is `--space-3 --space-4` |
+| A section's description and the first thing under it | 12–14px | `shared-cards.css` (Satin's block) → `.card-header-toggle + .card-explainer` (§7.3) |
 | A section and the next | a hairline, the title 14px under it | §7.3 |
 | Circles in a row / pills in rows | 8px / 12px | §7.1 |
 | **Dense rows may be tighter — and only these** | a month cell 70px min, an Admin day row 52px, a list or picker row 48px, chips on a 7px corner at 11px | §7.2. A form or a settings section never borrows a dense row's spacing |
@@ -87,7 +87,7 @@ Only three weights exist: 400, 600, 700. `<strong>` is 700 and navy in a pop-up.
 |---|---|
 | Ground / a card / a sunken track or field | `--surface` / `white` / `--surface-sunken` (`--field-bg`) |
 | Text: main, label, quiet | `--text-dark` / `--text-mid` / `--text-light` — never lighter than `--text-light` for words |
-| Hairlines / a field's edge | `--border-light` / `--border-mid` (`--field-border` is today's 2px; Satin edges with an inset 1px shadow) |
+| Hairlines / a field's edge | `--border-light` / `--border-mid` (`--field-border`, 2px, is a page's text field; a pop-up's field and every other edge is an inset 1px shadow) |
 | An action | `--primary-blue` (navy) |
 | Now, where you are | `--accent-gold` — **only** now |
 | Chosen | a breath of navy: `color-mix(in oklab, var(--primary-blue) 4–8%, white)` (§3.4 table) |
@@ -98,7 +98,8 @@ Only three weights exist: 400, 600, 700. `<strong>` is 700 and navy in a pop-up.
 **Corners and elevation** — `--radius-button` and `--radius-field` 12px (a button, a field); a card 14px; a sheet or pop-up
 `--radius-panel` 24px; a pill `--radius-pill`; a tile 10px; a chip 7px (§4.2 is the full list — a value not there is a
 bug). Shadows: `--shadow-1` a chosen segment or chip, `--shadow-2` a card or sticky bar, `--shadow-3` a pop-up,
-`--shadow-up` a bar fixed to the foot. Edges are `box-shadow: inset 0 0 0 1px …`, never `border`.
+`--shadow-up` a bar fixed to the foot, `--shadow-stuck` a bar stuck at the top (§6.10). Edges are `box-shadow: inset 0 0 0 1px …`,
+never `border` — but a page's text field, which keeps `--field-border`'s 2px edge (§3.3).
 
 **Focus** — `--focus-outline` (navy) on paper and every white pop-up, `--focus-outline-light` on navy, `--focus-ring` round
 a field. A surface you recolour takes its ring with it (§6).
@@ -333,7 +334,7 @@ A change is done when **all** of these hold, and not before:
    looks alike. An overtime form is a form dialog; a "choose a week" is the date picker; a status beside a title is the pill.
 2. **Use it as it is** if the difference is only words or content. A new pop-up, a new section, a new field: zero new CSS.
 3. **Extend the shared part** when the need will recur — a second page wants it, or it is a variant of an existing role (a
-   dialog that validates; a sheet with two fields). Change the shared rule (`shared*.css`, the `design/satin/` source
+   dialog that validates; a sheet with two fields). Change the shared rule (`shared*.css`, the sheet
    that owns the role), check every page that inherits it (photograph each), and add a guard where it can fail silently.
 4. **A genuinely new pattern** — a role no row of §0.1 or §0.2 covers — is a decision: build it once, photograph it beside
    today's and the nearest Satin pattern, and ask the owner before it spreads. When it is accepted, it gets a row in §0.2,
@@ -453,7 +454,9 @@ twice here, guessing the top right ones are now superfluous"): every card page a
 a hand below, so the masthead is the Calendar's on every page — the menu (or back), the app's icon and its name. Where you
 are is the menu's current row, and the rail's "You are here" on a computer.
 
-Edges are `box-shadow: inset 0 0 0 1px …`, never `border`, so an edge never changes a box's size.
+Edges are `box-shadow: inset 0 0 0 1px …`, never `border`, so an edge never changes a box's size. **The one exception is a
+page's text field** (Pay's hours, Admin's times, the menu's and a picker's search): it keeps `--field-border`'s 2px edge, the
+app's field wherever it is typed into on a page (§6.7); a pop-up's `.dialog-input` takes the inset edge.
 
 **The quiet navy has one strength per job** (the colour pass, 10 Dec 2026: the census found 6% and 7% side by side for
 the same job, and status pills in two recipes). `color-mix(in oklab, var(--primary-blue) N%, white)`:
@@ -711,7 +714,7 @@ tried and dropped (owner, 7 Dec 2026: "lacks clarity") — the same verdict as t
 
 Today the app's pop-ups are four families — navy glass (the day sheet), solid navy (About, notices, App Notices),
 white dialogs (Tips, questions) and white sheets (the pickers) — with four title sizes. In Satin they are **one
-recipe, in one file, `shared-cards.css` (Satin's block; the source was `design/satin/shared/overlays.css` to 2.10), loaded by every Satin page**: a pop-up cannot drift from its
+recipe, in one file, `shared-cards.css` (Satin's block), loaded by every Satin page**: a pop-up cannot drift from its
 siblings because it has no rules of its own.
 
 | Part | The rule |
@@ -743,7 +746,8 @@ it"). Measured in the hand on a 375px phone against today's design: every Satin 
 (Calendar, Admin) was navy words and a chevron, where today's is a box; it is now the quiet pill — `--surface-sunken`, a
 `--border-mid` hairline, navy words, its chevron inside, still 28px with a 44px reach. **Pay's Earlier and Later** were
 bare ‹ › circles; full-width navy pills in words read as today's design ("look very dated design"), so they are the
-circles beside the payslip again, each with its word beneath it, small and quiet, part of the button. The month and the week stay
+circles beside the payslip again (each had its word beneath it until the payslip block's redesign, 10 Dec 2026, drew them
+bare, as Admin's week and the Calendar's month are). The month and the week stay
 words and a chevron: they title the sheet, and the arrows either side are a convention everyone reads.
 
 **Scanned at a glance** (owner, 10 Dec 2026: "What can we do to make it easier to scan at a glance", then "Only do A
@@ -822,8 +826,8 @@ as a tile in its meaning's tint (orange to finish, green all set) with each thin
 three groups as quiet labels on the sheet; its chips in Satin's colours; the install steps numbered in 7px chips.
 
 **A card page opens on its name** (owner, 9 Dec 2026: "There is no actual title saying pay calculator"). Satin's
-masthead carries no page name, so the sheet opens on the door's head (§6.1): the page's tile at 48px, the name at
-20px, one quiet line — the first clause of the page's own sign-in words (in each page's markup since its move to Satin only), a hairline under
+masthead carries no page name, so the sheet opens on the door's head (§6.1): the page's tile at 40px, the name at
+18px, one quiet line — the first clause of the page's own sign-in words (in each page's markup since its move to Satin only), a hairline under
 it. Settings, Trains, New CEA Link, Pay — and Admin (owner, 9 Dec 2026, "Do your suggestions": it had kept its name in the
 masthead, approved 6 Dec, and was the one card page that did not open on it; its line is its own "What it does"). It
 waits while the sign-in door is open or the page turns somebody away, whose own head names the page.
@@ -1014,127 +1018,6 @@ some satin design work"; the prototype approved: "Do the redesign you mentioned"
 | Move Your Pay Data | its two jobs each a titled part under a hairline; Download and Copy side by side |
 | Sizes | the shared scale (§5): explainers 13px, the plain act 15px, the navy act 600, field notes 12px — Pay's own sheet had restated today's |
 
-### 6.9 Operations is a card page
-
-(Owner, 9 Dec 2026: "start satin design work in operations please. It must be highly designed. Cohesive. Consistent
-and polished… Check all of the page, states and buttons".) Admin's recipe, loaded (§6.2), and nothing invented: every
-part of Operations takes a part another Satin page already has. Its own Satin rules (the end of `operations-reports.css`,
-the page's own since v29.22) are only what Operations draws.
-
-| Operations' part | Is Satin's |
-|---|---|
-| its head's tile | every card page's (§6.2): 🔧, its orange; none in the masthead |
-| the groups — Publish, Roster & accounts, Monitoring | Settings' quiet labels under a hairline (today's were white words on the navy, invisible on the paper) |
-| Needs attention | Settings' summary: the orange tile, its things to do 44px rows with the count's pill and a ›; all clear the green tile |
-| Upload, Read roster, Check against the app, Save | the navy act; waiting for a file, the resting act (a breath of navy, mid words), as Admin's Save |
-| Choose file, Try again, Upload a different file | the quiet act |
-| Reset, Set email, Clear, Skip all, Copy details, Resolve | the row's small quiet act — a rounded square's corner (a word, not a circle), reaching 44 |
-| Account status | one list, a member a row under a hairline (today's was a box a member); Default the warning's pill, their own password the green one |
-| a reset request, an unresolved error, a roster day to decide, a day nobody could read, the leave sheet's days to ask about | **one decision colour**, the warning's orange tile and ink — today's said it in cream, brown, gold and green; the page's `--conflict-strong` and `--al-confirm-bg` are re-pointed once |
-| the review's answers (Keep saved / Use new roster, a reading, Skip) | the track: the answers on a sunken track, the chosen one raised paper in bold — Skip too, so nothing on paper says "saved" before it is |
-| the review's tick | the app's navy tick, not the success green |
-| the review's shifts, the hand entry's types | Admin's kind tiles and Admin's type pills, type by type (`page-identity-parity.test.mjs` still holds the colours) |
-| This month / Last month | Pay's year track |
-| the figures, the empty speed readings | quiet tiles on the sheet; a speed's verdict in its meaning's tint |
-| each section's emoji | **Settings' status tile** (§3.4 rule 7): Password Reset Requests, Staff Login Accounts and the Error Log green when they have looked and found nothing, orange when something waits, red when they could not look; the rest a breath of navy |
-| the roster review's days | **Admin's week rows**: each day wears the kind the roster writes (an early peach, leave teal, Rest outlined), its chips paper edged in their kind; a decision stays the orange tile, a day set aside sunken |
-| the review's answers | side by side, two to a row as today's — the track's column floor is 10em at the badge's size (at Satin's larger type every pair stacked, and four answers took four rows) |
-| Page popularity's bars | each page's **menu colour** (§3.4, "A page"): it counts that page; a document or guide keeps the navy |
-| the Error Log (v28.79) | **one row a fault**, read like an inbox: the page's tile in its menu colour (as Page popularity), the message as the title in the body's ink — never red, every row is an error — then where and when, who, and chips for what changes the diagnosis (how often, devices, the address, the design, the installed app, start-up); everything else folded under Details. Waiting the warning's tint, resolved the sunken paper, a slow-save diagnostic a breath of navy. One left edge for the words, the chips, the fold and the acts; the row's grid column is `minmax(0, 1fr)` so an open stack scrolls in its own box |
-
-| **the reports' redesign (v28.81)** — owner, 11 Dec 2026: "None of the cards in operations have been redesigned in satin… Avoid too much white space" | Usage and App Speed keep every settled word and heading; how they are drawn changed. A section heading leads with the 26px quiet tile; a **figure** is a paper tile lifted off the sheet (shadow-1, Pay's result figure); a **speed verdict** is its meaning's tile with its bar drawn inside its foot, the % in its tone's ink; every list (By page, A closer look, Page popularity, the addresses) is rows under hairlines, a page led by its menu tile; the legend three chips; "two ways of timing" an information box |
-| the reports' folded rows | a chip each, as the uploads have: Usage this month's member-devices (a plain fact), App Speed this month's Usable quick share — green when its verdict is good, orange when slow, none when the month has no Usable timings |
-| an upload (Huddle, Circular, Newsletter, Weekly Roster) | **one small form**: the day (and grade) and the file side by side on the sunken well, Choose file a paper row with its 📎 tile, the chosen file's row under them, the navy act across the foot |
-| Password Reset Requests | one list on the decision colour, as Needs attention is — a request a row under a hairline, not a box a request |
-| Account status on a phone | two lines a member: the name and the password pill, then the email with Reset beside Set email (each keeps its own 44 across) — 73px a member, from 94 |
-| Staff Login Accounts' answer | a status line on its tone's quiet tint: all set green, something to fix orange, could not check the sunken paper (today's neutral voice for it) |
-
-Measured: every state clear of dead space (§7.3), every control reaching 44 (a stack of answers stands 40 with 4
-between, so one reach ends where the next begins), nothing off the lists but the masthead glyph every page shares,
-axe clean, every section within the height rule of today's. Held by `e2e/satin-pages.spec.js` → "Operations wears it"
-and "Operations' sign-in names the page…", and Operations joins "opens the same way", "one look"
-and "no paper with nothing on it".
-
-### 6.10 A bar that stays put — one recipe, photographed stuck
-
-(Owner, 9 Dec 2026: "Have the sticky bars been designed for Satin?") A bar that holds its place while the page moves
-under it is **paper, a hairline under it, and the soft navy shadow** — `0 1px 0 var(--border-light), 0 6px 12px -8px`
-navy at 25% — never today's grey card shadow; a bar at the foot is the **navy frame's** (Pay's take-home, Admin's
-unsaved changes), white words on navy, its act white. A bar's look while it is stuck is a state like any other (§6), so
-each is photographed doing its job, Satin and today's side by side: `experiments/livery/states.spec.mjs` → "stuck"
-(Admin's week and its unsaved bar, Pay's take-home, Trains' grid heads, Team's names, New CEA Link's tabs, a guide's
-chips, a long Tips sheet).
-
-| Bar | Where it holds | Satin's |
-|---|---|---|
-| Admin's week, the name in it | the top, while Change a Shift scrolls | paper, hairline and the navy shadow while stuck (`.is-stuck`) |
-| Admin's unsaved changes | the foot | the navy frame: the count, Discard the quiet act on navy, Save the white act |
-| Pay's take-home | the foot, while the figure is off screen | the navy frame: the figure white, its date muted |
-| Trains' grid heads | the top, while the table scrolls | paper, hairline and the navy shadow |
-| New CEA Link's tabs | the top | paper, hairline and the navy shadow while stuck |
-| Team's names and day heads | the table's left and top | the sheet's paper, the gold ring on today's column |
-
-### 6.11 The Link Designer is a card page
-
-(Owner, 9 Dec 2026: "apply the highly designed, highly polished satin design to the links designer including every state
-and button. It must be an obvious improvement on the legacy links designer… use colour the way the rest of the satin
-design does, eliminate unnecessary padding particularly white padding… Presumably we will need to update the style of
-the output sheets".) Admin's recipe, loaded (§6.2); its own Satin rules (the end of `link-designer.css`, the page's own since v29.23) are
-only what the Link Designer draws, and its printout is Satin's too — the first page whose print was (the `@media print`
-block after that `@media screen`).
-
-| The Link Designer's part | Is Satin's |
-|---|---|
-| its head's tile | every card page's (§6.2): 📐, its purple; none in the masthead |
-| the design's masthead (which design, whose, saved?) | a line in its section under a hairline — today's was a box inside the section with a gold dashed rule. Its name 14px navy (nothing inside a section is bigger than the section, §5), its status the one pill (saved green, not saved orange, a proposal navy), Save the navy act, ··· and ▾ the helper keys; the person's avatar keeps its colour |
-| the cells | Admin's kind tiles — an early peach, a late blue, a night grey, a spare purple, Rest paper and outlined — 3px apart, radius 7 |
-| the Paint bar | the same kind tiles; the armed brush solid, ringed |
-| the cell's picker | the sheet (§6.1), its times as kind chips by the group they sit in |
-| the stuck save row | §6.10's bar: who saved last BESIDE Save and Print in small type; the figures the one pill in their status; a build's report two lines (the whole of it is in the generator's green tile, and the live region reads every word). It stood 330px after a build and 220px at rest; it is 206px and 188px |
-| Design checks | status tiles with no stripe (§3.4); a fatigue factor present the warning's orange, never red; the factors with nothing to report a sunken tile |
-| Build a link | its options rows under hairlines in a white tile (today's were navy 2px boxes); the set buttons the row's small quiet acts; Build the navy act; its report the green tile |
-| Compare | the picker a white tile of choices, the chosen design the page's purple; the summary the navy breath with navy figures; the analysis open under a hairline; each grid's name a tile in its colour — A navy, B the late blue — where today's was an underlined label |
-| no design yet, a section with nothing to show | Satin's quiet note: the breath of navy with its emoji in a tile; the one act navy, the two other ways in quiet acts side by side |
-| the bin, import, rename, More | the pop-up recipe (§6.1); import's form ends at its buttons |
-| the printout | open sections under a hairline, the design's name over a purple underline, the cells as kind tiles at radius 5, the checks as status tiles |
-
-Measured: every state (`experiments/livery/ldsatin.spec.mjs`, twenty of them, print among them) clear of today's marks;
-its only empty band is the stuck bar's own slot, which the bar is drawn over at rest. Held by `e2e/satin-pages.spec.js` →
-"the Link Designer wears it" and "the Link Designer's stuck bar keeps to two rows".
-
-### 6.12 Paper — every printout one family
-
-(Owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype — inventory, before-and-after PDFs and
-the family sheet were the approval pack; `experiments/print/capture.spec.mjs` draws them again.) Satin changes how a
-printout LOOKS, never WHAT prints: each page's own print stylesheet still decides what is hidden, where it breaks and the
-paper. Every rule is `@media print` under a Satin body class (all eighteen documents compared before the move). The masthead every printout opens with, and the note Admin, Settings and
-Operations print, end `shared-cards.css` (Satin's block, since 2.10; their sources were `design/satin/shared/print-masthead.css`
-and `print-notice.css`); the Calendar's paper (the month and Team week, the Links Selector's month with them) is the end of
-`index-loading.css` since 2.11; every other page's paper is the end of its own sheet (the Pay Calculator's
-`paycalc-fields.css` since v29.34, the guides' `guide-shell.css` since v29.24, the Links Selector's `links-selector.css`
-since v29.19, New CEA Link's `newlink.css` since v29.20, Trains' `trains.css` since v29.21).
-
-| On paper | Is |
-|---|---|
-| The ground | white paper; nothing from the screen's frame — no navy canvas, rounded cards, shadows, bars, menu, `?`, ▾, "Show more" or empty field |
-| The masthead (every app printout) | `satin-common.js → startPrintMast`: "Marylebone Roster · <tool>" and the printed time; the title (the member, the week, "Pay estimate", the proposal) 18pt navy; the context line (roster weeks, grade, pay period, proposal code) 10pt; a 2pt navy rule. Every word is one the page already stamps for its printout. Built at load and kept current, because AirPrint fires no `beforeprint`. The page's own printed header steps aside for it |
-| A section | 11pt/700 navy over a hairline; no filled bar |
-| A table | navy column heads over a navy rule; hairline rows (86% grey — the 93% border vanished on a laser printer); figures tabular, right-aligned |
-| A kind of day | its tile (14% tint, 58% edge, its ink) AND its written name, so greyscale keeps the meaning; Rest paper, outlined; today the 2.5pt gold ring |
-| The month | the whole A4 sheet: 34mm days (six weeks and the key fit), the times 13pt, start over finish; the member the title, the month heading the grid |
-| Team week | one landscape sheet, rows 6mm; today's column a gold head and gold rules |
-| The pay estimate | a ledger: the take-home in Pay's green tile at 28pt; then every earnings line, Total pay under a navy rule, the deductions (minus signs, error ink), the take-home under a double rule; settings a record; the hours one row each, never split across sheets. Its fullest case printed four sheets and is two |
-| Trains · New CEA Link | sections under a hairline; Trains prints the changes on screen and no unasked Find box; a heading never ends a sheet |
-| The guides | colour only — their sheets are measured to the pixel (the Staff Guide's two): the banner navy words on white over a navy rule, navy heading marks (gold is "now"), table heads navy words over a navy rule with no fill, a tip the navy information box |
-| The Links Selector | the totals in the key's recipe (a figure in its kind's ink, no pill); the year view's names over a navy rule and its days as tiles; the comparison's week heads navy words over a navy rule, its totals figures in their ink. The masthead names the view ("Every proposal side by side", the year) and the context line the rest |
-| Admin · Settings · Operations | they are worked, not read, so they print a NOTE, not the page: under the masthead (the page's name), one card — the page's icon on its accent tile, "This is an interactive page", what the page is for, and, on Admin, where to print your shifts instead. Ctrl+P / ⌘P there opens the same words as a dialog (`print-notice.js`); Admin's offers the Calendar. The browser's own Print menu still prints the note — it cannot be refused |
-| Every edge | a real border (on the guides an inset shadow, which takes no room); every fill forced, so "Background graphics" off prints the same |
-
-Held by `e2e/print.spec.js` → "satin paper" (six tests, each mutation-checked): the masthead and the header it replaces,
-a six-week month on one sheet, Team week one landscape sheet, the ledger's order and two sheets, Trains' controls, the
-Staff Guide's two sheets; since v28.93 also the Selector's masthead words and each
-note on one sheet, under the masthead, with Ctrl+P answered by the note's words.
-
 ### 6.8 The launch — the splash and the loading skeleton
 
 (Owner, 9 Dec 2026: "the splash and loading screens need giving the highly designed cohesive satin design".)
@@ -1221,6 +1104,127 @@ sees no movement.
 **Many days at once folds on a computer** (owner, 10 Dec 2026: "Fold on computers"): Admin's panel opens folded at
 1024px and wider — one 48px row, its title a button with a ▾ — and open on a phone; one press either way. Satin only.
 
+### 6.9 Operations is a card page
+
+(Owner, 9 Dec 2026: "start satin design work in operations please. It must be highly designed. Cohesive. Consistent
+and polished… Check all of the page, states and buttons".) Admin's recipe, loaded (§6.2), and nothing invented: every
+part of Operations takes a part another Satin page already has. Its own Satin rules (the end of `operations-reports.css`,
+the page's own since v29.22) are only what Operations draws.
+
+| Operations' part | Is Satin's |
+|---|---|
+| its head's tile | every card page's (§6.2): 🔧, its orange; none in the masthead |
+| the groups — Publish, Roster & accounts, Monitoring | Settings' quiet labels under a hairline (today's were white words on the navy, invisible on the paper) |
+| Needs attention | Settings' summary: the orange tile, its things to do 44px rows with the count's pill and a ›; all clear the green tile |
+| Upload, Read roster, Check against the app, Save | the navy act; waiting for a file, the resting act (a breath of navy, mid words), as Admin's Save |
+| Choose file, Try again, Upload a different file | the quiet act |
+| Reset, Set email, Clear, Skip all, Copy details, Resolve | the row's small quiet act — a rounded square's corner (a word, not a circle), reaching 44 |
+| Account status | one list, a member a row under a hairline (today's was a box a member); Default the warning's pill, their own password the green one |
+| a reset request, an unresolved error, a roster day to decide, a day nobody could read, the leave sheet's days to ask about | **one decision colour**, the warning's orange tile and ink — today's said it in cream, brown, gold and green; the page's `--conflict-strong` and `--al-confirm-bg` are re-pointed once |
+| the review's answers (Keep saved / Use new roster, a reading, Skip) | the track: the answers on a sunken track, the chosen one raised paper in bold — Skip too, so nothing on paper says "saved" before it is |
+| the review's tick | the app's navy tick, not the success green |
+| the review's shifts, the hand entry's types | Admin's kind tiles and Admin's type pills, type by type (`page-identity-parity.test.mjs` still holds the colours) |
+| This month / Last month | Pay's year track |
+| the figures, the empty speed readings | quiet tiles on the sheet; a speed's verdict in its meaning's tint |
+| each section's emoji | **Settings' status tile** (§3.4 rule 7): Password Reset Requests, Staff Login Accounts and the Error Log green when they have looked and found nothing, orange when something waits, red when they could not look; the rest a breath of navy |
+| the roster review's days | **Admin's week rows**: each day wears the kind the roster writes (an early peach, leave teal, Rest outlined), its chips paper edged in their kind; a decision stays the orange tile, a day set aside sunken |
+| the review's answers | side by side, two to a row as today's — the track's column floor is 10em at the badge's size (at Satin's larger type every pair stacked, and four answers took four rows) |
+| Page popularity's bars | each page's **menu colour** (§3.4, "A page"): it counts that page; a document or guide keeps the navy |
+| the Error Log (v28.79) | **one row a fault**, read like an inbox: the page's tile in its menu colour (as Page popularity), the message as the title in the body's ink — never red, every row is an error — then where and when, who, and chips for what changes the diagnosis (how often, devices, the address, the design, the installed app, start-up); everything else folded under Details. Waiting the warning's tint, resolved the sunken paper, a slow-save diagnostic a breath of navy. One left edge for the words, the chips, the fold and the acts; the row's grid column is `minmax(0, 1fr)` so an open stack scrolls in its own box |
+
+| **the reports' redesign (v28.81)** — owner, 11 Dec 2026: "None of the cards in operations have been redesigned in satin… Avoid too much white space" | Usage and App Speed keep every settled word and heading; how they are drawn changed. A section heading leads with the 26px quiet tile; a **figure** is a paper tile lifted off the sheet (shadow-1, Pay's result figure); a **speed verdict** is its meaning's tile with its bar drawn inside its foot, the % in its tone's ink; every list (By page, A closer look, Page popularity, the addresses) is rows under hairlines, a page led by its menu tile; the legend three chips; "two ways of timing" an information box |
+| the reports' folded rows | a chip each, as the uploads have: Usage this month's member-devices (a plain fact), App Speed this month's Usable quick share — green when its verdict is good, orange when slow, none when the month has no Usable timings |
+| an upload (Huddle, Circular, Newsletter, Weekly Roster) | **one small form**: the day (and grade) and the file side by side on the sunken well, Choose file a paper row with its 📎 tile, the chosen file's row under them, the navy act across the foot |
+| Password Reset Requests | one list on the decision colour, as Needs attention is — a request a row under a hairline, not a box a request |
+| Account status on a phone | two lines a member: the name and the password pill, then the email with Reset beside Set email (each keeps its own 44 across) — 73px a member, from 94 |
+| Staff Login Accounts' answer | a status line on its tone's quiet tint: all set green, something to fix orange, could not check the sunken paper (today's neutral voice for it) |
+
+Measured: every state clear of dead space (§7.3), every control reaching 44 (a stack of answers stands 40 with 4
+between, so one reach ends where the next begins), nothing off the lists but the masthead glyph every page shares,
+axe clean, every section within the height rule of today's. Held by `e2e/satin-pages.spec.js` → "Operations wears it"
+and "Operations' sign-in names the page…", and Operations joins "opens the same way", "one look"
+and "no paper with nothing on it".
+
+### 6.10 A bar that stays put — one recipe, photographed stuck
+
+(Owner, 9 Dec 2026: "Have the sticky bars been designed for Satin?") A bar that holds its place while the page moves
+under it is **paper, a hairline under it, and the soft navy shadow** — `--shadow-stuck` (`shared.css`: a hairline and
+`0 6px 12px -8px` navy at 25%; `--shadow-stuck-up` for the Link Designer's save row at the foot) — never today's grey card shadow; a bar at the foot is the **navy frame's** (Pay's take-home, Admin's
+unsaved changes), white words on navy, its act white. A bar's look while it is stuck is a state like any other (§6), so
+each is photographed doing its job, Satin and today's side by side: `experiments/livery/states.spec.mjs` → "stuck"
+(Admin's week and its unsaved bar, Pay's take-home, Trains' grid heads, Team's names, New CEA Link's tabs, a guide's
+chips, a long Tips sheet).
+
+| Bar | Where it holds | Satin's |
+|---|---|---|
+| Admin's week, the name in it | the top, while Change a Shift scrolls | paper, hairline and the navy shadow while stuck (`.is-stuck`) |
+| Admin's unsaved changes | the foot | the navy frame: the count, Discard the quiet act on navy, Save the white act |
+| Pay's take-home | the foot, while the figure is off screen | the navy frame: the figure white, its date muted |
+| Trains' grid heads | the top, while the table scrolls | paper, hairline and the navy shadow |
+| New CEA Link's tabs | the top | paper, hairline and the navy shadow while stuck |
+| Team's names and day heads | the table's left and top | the sheet's paper, the gold ring on today's column |
+
+### 6.11 The Link Designer is a card page
+
+(Owner, 9 Dec 2026: "apply the highly designed, highly polished satin design to the links designer including every state
+and button. It must be an obvious improvement on the legacy links designer… use colour the way the rest of the satin
+design does, eliminate unnecessary padding particularly white padding… Presumably we will need to update the style of
+the output sheets".) Admin's recipe, loaded (§6.2); its own Satin rules (the end of `link-designer.css`, the page's own since v29.23) are
+only what the Link Designer draws, and its printout is Satin's too — the first page whose print was (the `@media print`
+block after that `@media screen`).
+
+| The Link Designer's part | Is Satin's |
+|---|---|
+| its head's tile | every card page's (§6.2): 📐, its purple; none in the masthead |
+| the design's masthead (which design, whose, saved?) | a line in its section under a hairline — today's was a box inside the section with a gold dashed rule. Its name 14px navy (nothing inside a section is bigger than the section, §5), its status the one pill (saved green, not saved orange, a proposal navy), Save the navy act, ··· and ▾ the helper keys; the person's avatar keeps its colour |
+| the cells | Admin's kind tiles — an early peach, a late blue, a night grey, a spare purple, Rest paper and outlined — 3px apart, radius 7 |
+| the Paint bar | the same kind tiles; the armed brush solid, ringed |
+| the cell's picker | the sheet (§6.1), its times as kind chips by the group they sit in |
+| the stuck save row | §6.10's bar: who saved last BESIDE Save and Print in small type; the figures the one pill in their status; a build's report two lines (the whole of it is in the generator's green tile, and the live region reads every word). It stood 330px after a build and 220px at rest; it is 206px and 188px |
+| Design checks | status tiles with no stripe (§3.4); a fatigue factor present the warning's orange, never red; the factors with nothing to report a sunken tile |
+| Build a link | its options rows under hairlines in a white tile (today's were navy 2px boxes); the set buttons the row's small quiet acts; Build the navy act; its report the green tile |
+| Compare | the picker a white tile of choices, the chosen design the page's purple; the summary the navy breath with navy figures; the analysis open under a hairline; each grid's name a tile in its colour — A navy, B the late blue — where today's was an underlined label |
+| no design yet, a section with nothing to show | Satin's quiet note: the breath of navy with its emoji in a tile; the one act navy, the two other ways in quiet acts side by side |
+| the bin, import, rename, More | the pop-up recipe (§6.1); import's form ends at its buttons |
+| the printout | open sections under a hairline, the design's name over a purple underline, the cells as kind tiles at radius 5, the checks as status tiles |
+
+Measured: every state (`experiments/livery/ldsatin.spec.mjs`, twenty of them, print among them) clear of today's marks;
+its only empty band is the stuck bar's own slot, which the bar is drawn over at rest. Held by `e2e/satin-pages.spec.js` →
+"the Link Designer wears it" and "the Link Designer's stuck bar keeps to two rows".
+
+### 6.12 Paper — every printout one family
+
+(Owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype — inventory, before-and-after PDFs and
+the family sheet were the approval pack; `experiments/print/capture.spec.mjs` draws them again.) Satin changes how a
+printout LOOKS, never WHAT prints: each page's own print stylesheet still decides what is hidden, where it breaks and the
+paper. Every rule is `@media print` under a Satin body class (all eighteen documents compared before the move). The masthead every printout opens with, and the note Admin, Settings and
+Operations print, end `shared-cards.css` (Satin's block, since 2.10; their sources were `design/satin/shared/print-masthead.css`
+and `print-notice.css`); the Calendar's paper (the month and Team week, the Links Selector's month with them) is the end of
+`index-loading.css` since 2.11; every other page's paper is the end of its own sheet (the Pay Calculator's
+`paycalc-fields.css` since v29.34, the guides' `guide-shell.css` since v29.24, the Links Selector's `links-selector.css`
+since v29.19, New CEA Link's `newlink.css` since v29.20, Trains' `trains.css` since v29.21).
+
+| On paper | Is |
+|---|---|
+| The ground | white paper; nothing from the screen's frame — no navy canvas, rounded cards, shadows, bars, menu, `?`, ▾, "Show more" or empty field |
+| The masthead (every app printout) | `satin-common.js → startPrintMast`: "Marylebone Roster · <tool>" and the printed time; the title (the member, the week, "Pay estimate", the proposal) 18pt navy; the context line (roster weeks, grade, pay period, proposal code) 10pt; a 2pt navy rule. Every word is one the page already stamps for its printout. Built at load and kept current, because AirPrint fires no `beforeprint`. The page's own printed header steps aside for it |
+| A section | 11pt/700 navy over a hairline; no filled bar |
+| A table | navy column heads over a navy rule; hairline rows (86% grey — the 93% border vanished on a laser printer); figures tabular, right-aligned |
+| A kind of day | its tile (14% tint, 58% edge, its ink) AND its written name, so greyscale keeps the meaning; Rest paper, outlined; today the 2.5pt gold ring |
+| The month | the whole A4 sheet: 34mm days (six weeks and the key fit), the times 13pt, start over finish; the member the title, the month heading the grid |
+| Team week | one landscape sheet, rows 6mm; today's column a gold head and gold rules |
+| The pay estimate | a ledger: the take-home in Pay's green tile at 28pt; then every earnings line, Total pay under a navy rule, the deductions (minus signs, error ink), the take-home under a double rule; settings a record; the hours one row each, never split across sheets. Its fullest case printed four sheets and is two |
+| Trains · New CEA Link | sections under a hairline; Trains prints the changes on screen and no unasked Find box; a heading never ends a sheet |
+| The guides | colour only — their sheets are measured to the pixel (the Staff Guide's two): the banner navy words on white over a navy rule, navy heading marks (gold is "now"), table heads navy words over a navy rule with no fill, a tip the navy information box |
+| The Links Selector | the totals in the key's recipe (a figure in its kind's ink, no pill); the year view's names over a navy rule and its days as tiles; the comparison's week heads navy words over a navy rule, its totals figures in their ink. The masthead names the view ("Every proposal side by side", the year) and the context line the rest |
+| Admin · Settings · Operations | they are worked, not read, so they print a NOTE, not the page: under the masthead (the page's name), one card — the page's icon on its accent tile, "This is an interactive page", what the page is for, and, on Admin, where to print your shifts instead. Ctrl+P / ⌘P there opens the same words as a dialog (`print-notice.js`); Admin's offers the Calendar. The browser's own Print menu still prints the note — it cannot be refused |
+| Every edge | a real border (on the guides an inset shadow, which takes no room); every fill forced, so "Background graphics" off prints the same |
+
+Held by `e2e/print.spec.js` → "satin paper" (six tests, each mutation-checked): the masthead and the header it replaces,
+a six-week month on one sheet, Team week one landscape sheet, the ledger's order and two sheets, Trains' controls, the
+Staff Guide's two sheets; since v28.93 also the Selector's masthead words and each
+note on one sheet, under the masthead, with Ctrl+P answered by the note's words.
+
 ## 7. Size, touch and height
 
 ### 7.1 Touch: a 44px reach
@@ -1266,7 +1270,7 @@ reason written beside it:
 
 | Between | Space |
 |---|---|
-| a section's description and the first thing under it | **12–14px**, on every card page: the heading's own 9–11px and 3px more (owner, 10 Dec 2026: "Shouldn't gaps under section headings be consistent?" — they were 13px on Admin to 33px on New CEA Link). Written once, above every page's own (`shared-cards.css` (Satin's block; the source was `design/satin/shared/cards.css` to 2.10) → ONE GAP); a box or a control counts from its edge, words from their top |
+| a section's description and the first thing under it | **12–14px**, on every card page: the heading's own 9–11px and 3px more (owner, 10 Dec 2026: "Shouldn't gaps under section headings be consistent?" — they were 13px on Admin to 33px on New CEA Link). Written once, above every page's own (`shared-cards.css` (Satin's block) → `.card-header-toggle + .card-explainer`); a box or a control counts from its edge, words from their top |
 | one section and the next | a hairline, the title 14px under it |
 | lines that belong together (a heading and its facts, a fact and its act) | 2–12px |
 | a note box and the words around it | its own 10px padding inside the 26 — so a box reads 36px from the hint above it, which is the box, not a gap |
@@ -1311,7 +1315,7 @@ above, as today's.
 
 ### Larger screens (v28.63; owner, 9 Dec 2026: "create the app for larger screen sizes … a huge improvement")
 
-`shared-cards.css` (Satin's block, A COMPUTER; the source was `design/satin/shared/desk.css` to 2.10). **A phone is untouched**: every rule is inside a `min-width`
+`shared-cards.css` (Satin's block, A COMPUTER). **A phone is untouched**: every rule is inside a `min-width`
 query. Three widths, each answering one fault the desktop report (9 Dec 2026) photographed in today's design:
 - **600px wide (and 500px tall) and up — THE ROOM.** A tablet either way up and every laptop; a phone on its side
   is under 500px tall, so it keeps its bar. The navy is a room and the sheet stands centred in it (today's pages stopped at 1100px
@@ -1332,7 +1336,7 @@ query. Three widths, each answering one fault the desktop report (9 Dec 2026) ph
 - **A TALL WINDOW GROWS THE MONTH** (v28.76; owner, 10 Dec 2026: "it could fill the page a little better"). Held to
   1040px, a 1920 × 1080 monitor left a third of its height empty. The month is now as wide as its TALLEST form — six
   weeks — can be with its key and dock still on one screen (`186.67vh − 547px`, the arithmetic in
-  shared-cards.css (Satin's block; the source was design/satin/shared/desk.css to 2.10)), never narrower than 1040px nor wider than 1320px. A tile ~180px wide (from 1600 × 1000) takes
+  shared-cards.css (Satin's block)), never narrower than 1040px nor wider than 1320px. A tile ~180px wide (from 1600 × 1000) takes
   its words a step up: a big tile with small words is the "huge box" again. **Size a month for six weeks, always** — a
   five-week month that fits proves nothing (the short laptop's six-week key sat behind the dock until v28.76).
 - **1600px and up — THE BAND WIDENS** to 1320px, so the sheet stands beside its menu rather than adrift in navy.
@@ -1360,7 +1364,7 @@ query. Three widths, each answering one fault the desktop report (9 Dec 2026) ph
   - **A computer's Team shows names whole.** The phone's "…" is the phone's, kept so three days fit.
   - **What follows the page lines up with the page, not the window.** Beside the rail, Pay's total bar takes the
     sheet's width and centre; anything fixed to the window's foot must do the same.
-- **Windows draws the app's emoji in Noto Color Emoji** (`shared-cards.css` (Satin's block; the source was `design/satin/shared/emoji.css` to 2.10), `html.sp-win`, `emojiOnWindows` in
+- **Windows draws the app's emoji in Noto Color Emoji** (`shared-cards.css` (Satin's block), `html.sp-win`, `emojiOnWindows` in
   windows-emoji.js): Segoe UI Emoji's flat outlines looked nothing like a phone's. Cut to the ~200 emoji the app uses, ten
   files; OFL, its licence beside the files. The rules, each one a decision (owner, 10 Dec 2026):
   - **Asked of the PLATFORM, never the width.** `isWindows` reads `userAgentData.platform`, else the user-agent string.
@@ -1520,7 +1524,7 @@ For a whole new screen. A new control on an existing screen needs only §0 (the 
 4. **Colour by meaning only** (§3). Ask of each colour: *what does it mean?* If the answer is "nothing", it is paper.
 5. **Shape by role only** (§4). Ask of each round thing: *is it a button?*
 6. **States from §6**, never new ones. A new state is a decision: write it into §6 first. **A pop-up takes the
-   recipe in §6.1 by loading `shared-cards.css` (Satin's block; the source was `design/satin/shared/overlays.css` to 2.10) — it has no rules of its own.**
+   recipe in §6.1 by loading `shared-cards.css` (Satin's block) — it has no rules of its own.**
 7. **No box inside a tinted thing.**
 8. **Run the five checks** (§10) at 375px and 320px, ×1 and ×1.3, and 667px tall. Fix, re-run.
 9. **Compare** today's and Satin's side by side, the whole screen and the box heights, **the colour share**
@@ -1532,7 +1536,7 @@ For a whole new screen. A new control on an existing screen needs only §0 (the 
    control reaching 44px where today's 24px ? fails WCAG's target size).
 10. **Dress, never rewrite what the page writes.** Satin moves a page's elements; a page that later rewrites one with
    `textContent` deletes whatever Satin put inside it. So nothing goes INSIDE an element the page writes words into:
-   a section's datum chips are the hint's neighbours in one line element (`chipsIntoHints`), never its children —
+   a section's datum chips are the hint's neighbours in one line element (`.sp-hintline`, in the markup), never its children —
    inside it, Settings' "✓ Saved" was deleted the moment the saved address was written.
 11. **Write** the decision into `experiments/livery/README.md`'s table and any new rule into this file, in the same commit.
 

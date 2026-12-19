@@ -22,8 +22,7 @@ import { enhanceSelect } from './select-sheet.js';
 import { MONTH_NAMES, computeEaster, resolveMemberRoster } from './roster-data.js';
 import { formatClock, printedStamp } from './date-format.js';
 import { authReady, getLatestNewsletter, getLatestCircular } from './firebase-client.js';
-import { checkLatestNewsletter } from './newsletter-recency.js';
-import { checkLatestCircular } from './doc-dates.js';
+import { checkLatest } from './doc-dates.js';
 import { lsGet } from './ls.js';
 import { getSession } from './session.js';   // reconcileExpiredIdentity now runs inside calendar-access.js
 import { TEAM_VIEW } from './storage-keys.js';
@@ -114,7 +113,7 @@ function _markReadyIfGridShown() {
 
 // The version is APP_VERSION in roster-data.js (read by the About lightbox). No override here.
 
-// Assigned by the About-lightbox IIFE; lets the nav-panel drawer logo open the
+// Assigned from `initCalendarAbout(...)` below; lets the nav-panel drawer logo open the
 // same About panel that the header logo opens on the calendar page.
 /** @type {any} */
 let openAboutLightbox = null;
@@ -674,10 +673,15 @@ registerServiceWorker({
 // loss, so a locked tap gets a message rather than a read, and a notification tap that met a sign-in card
 // finishes once the member signs in. calendar-doc-access.js carries the argument, including why the local
 // Firestore cache meant a rules change alone could not do this.
-// `accessDecided` — ONE promise for both viewers, settled by initCalendarAccess below: a cold deep link waits for the
-// decision before it says "Sign in to read …", the Huddle's as the Circular's (calendar audit B1, 16 Dec 2026).
-/** @type {(v?: any) => void} */ let _accessDecided = () => {};
-const accessDecided = new Promise(r => { _accessDecided = r; });
+// `accessDecided` — ONE promise for both viewers: a cold deep link waits for it before it says "Sign in to read …",
+// the Huddle's as the Circular's (calendar audit B1, 16 Dec 2026). It settles at the first ANSWER on access — the
+// grant (`calendarAccessReady`) or a refusal (`onRefused`, below) — and NEVER at no answer, which also ends
+// `initCalendarAccess` with 'none': under the no-connection card a held tap waits for the grant the connection's
+// return brings (CALENDAR_DATA.md 11), rather than being told to sign in or dropped. Every answer comes from the
+// access module's own bounded waits, so the viewers keep no time limit to fall out of step with them — theirs was
+// 8 s, under the decision's 10.5 s worst case (calendar audit 1-1, 18 Dec 2026).
+/** @type {() => void} */ let _answeredNo = () => {};
+const accessDecided = Promise.race([calendarAccessReady, new Promise(r => { _answeredNo = () => r(undefined); })]);
 initHuddleViewer({ authReady, accessDecided, docAccess: documentAccess });
 
 // ── CIRCULAR / NEWSLETTER VIEWER — opened from a #circular/#newsletter notification deep link ──
@@ -707,15 +711,10 @@ initCalendarKeyboard({ navigateToPaycalc, openDayDetail });
 // these are writes, and the write gate is the right promise.
 calendarAuthReady.finally(() => {
     initErrorReporter();
-    // The admin exclusion uses the signed-in SESSION name, NOT the selected member: the default selection is
-    // an admin (CONFIG.DEFAULT_MEMBER_NAME), and a selection says whose roster is shown, not who is looking.
-    // The SELECTED member is passed as a dedup key only, for a load with nobody signed in (usage-reporter.js
-    // header) — one argument doing both dropped every staff open on a station PC left on the admin's row.
-    // The `isFirstRun()` guard keeps that fallback from keying on the default admin, which would exclude
-    // every fresh visitor from the usage counts and the migration metric.
-    recordUsage('calendar', getSession()?.name || null, isFirstRun() ? null : getCurrentMember()?.name || null);
-    // SPEED TAKES THE SESSION ONLY. Its identity does one job — leaving the admin's own opens out —
-    // and the usage counts above keep the fallback, because there the name is also a dedup key.
+    // Both take the signed-in SESSION name, NOT the selected member: a selection says whose roster is shown,
+    // not who is looking (usage-reporter.js header) — keyed on it, a station PC left on the admin's row dropped
+    // every staff open there.
+    recordUsage('calendar', getSession()?.name || null);
     recordPageLatency('calendar', getSession()?.name || null);
 });
 
@@ -734,9 +733,9 @@ wireCalendarDrawer({
 // THE NEWSLETTER'S ☰ BUTTON FOLLOWS ITS LATEST ISSUE (newsletter-recency.js, owner, 14 Nov 2026). Asked
 // HERE, once a load, as the documents open, through the gate a tap passes. Every page's drawer then
 // reads the answer this device keeps; a locked Calendar asks nothing.
-checkLatestNewsletter({ ready: calendarAuthReady, canRead: hasDocumentAccess, fetchLatest: getLatestNewsletter });
+checkLatest('newsletter', { ready: calendarAuthReady, canRead: hasDocumentAccess, fetchLatest: getLatestNewsletter });
 // …and the Circular's date for its row (doc-dates.js), the same way; the Huddle's comes from its own listener.
-checkLatestCircular({ ready: calendarAuthReady, canRead: hasDocumentAccess, fetchLatest: getLatestCircular });
+checkLatest('circular', { ready: calendarAuthReady, canRead: hasDocumentAccess, fetchLatest: getLatestCircular });
 
 // ── Start the Calendar, or ask for a sign-in ─────────────────────────────────────────────────────
 // The LAST thing the module does: every shell subsystem above is wired first, so a locked visitor still has
@@ -771,7 +770,7 @@ initCalendarAccess({
     // The answer is NO — nothing held, or the member's account refused: the stored copy is not shown again. NO ANSWER
     // keeps it, under the no-connection card (calendar audit O1, 16 Dec 2026: a train with no signal is where it helps;
     // the owner's 24 Nov "a sign-in that fails" is the refusal, and is still deleted here).
-    onRefused: clearSnapshot,
+    onRefused: () => { clearSnapshot(); _answeredNo(); },
     // A sign-in on a card, granted WITHOUT a reload (calendar-access.js → `finishSignIn`): rebuild what
     // this page built at load for whoever was signed in then — the menu (pills, name, Sign out) and
     // the Back guard, so a restore for them is not reloaded for nothing — and the member SELECTION, which the
@@ -782,8 +781,6 @@ initCalendarAccess({
     // documents are reopened by the grant itself, BEFORE this hook (calendar-access.js → `grant`, THE ONE
     // WRITE); what is here is the page's.
     onEveryGrant: () => {
-        // The own-roster copy belongs to a NAMED grant; nothing else may inherit one.
-        if (getAccessType() !== 'named') clearSnapshot();
         // A RE-grant also repaints: `grant()` un-hides the workspace as the re-lock left it, and nothing else
         // asks for a render, so a re-granted reader would see the grid from BEFORE the lock. Through the
         // ordinary paths on purpose: the grant has cleared the month claims (calendar-overrides.js → A GRANT
@@ -811,11 +808,12 @@ initCalendarAccess({
             setTimeout(() => { throw err; }, 0);
         });
     },
-}).then((t) => {
-    // The stored copy is NOT deleted for every 'none' here any more: 'none' is also no answer, which keeps it
-    // (`onRefused`, above, deletes it on a refusal).
-    _accessDecided(t);
-}, _accessDecided);
+}).catch((err) => {
+    // A boot that threw has no answer to wait for: the viewers are told, as for a refusal. (Its 'none' is NOT acted on
+    // here otherwise: 'none' is also no answer, which keeps the stored copy and the held taps — `onRefused`, above.)
+    console.error('[Calendar] the access decision failed', err);
+    _answeredNo();
+});
 
 // The page's one-time notices live in calendar-notices.js (the /new-notice skill keeps the table of
 // current ones; that header says which left early, and why they left this file). They queue behind

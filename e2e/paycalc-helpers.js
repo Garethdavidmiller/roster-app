@@ -14,9 +14,10 @@ import { memberSlug } from '../paycalc-migrations.js';
 /** The 5 May 2026 joiner: employed for none of 2025/26, and two 2026/27 payslips before the start. */
 export const JOINER = /** @type {string} */ (teamMembers.find(m => m.role === 'CEA' && m.startDate instanceof Date
     && m.startDate.getTime() === new Date(2026, 4, 5).getTime())?.name);
-/** The row promoted from CEA to CES on Sun 22 Nov 2026: its last CEA day is Sat 21 Nov. */
-export const PROMOTED = /** @type {string} */ (teamMembers.find(m => m.role === 'CES' && m.roleHistory?.length === 1
-    && m.roleHistory[0].role === 'CEA' && m.roleHistory[0].until.getTime() === new Date(2026, 10, 21).getTime())?.name);
+// The rows chosen by a shape the unit suites share (test/lib/roster-rows.mjs, whose header says why): the row
+// promoted from CEA to CES on Sun 22 Nov 2026, a Dispatcher, a manager who has always been one, and a CES on one
+// grade all along.
+export { PROMOTED, DISPATCHER, MANAGER, STEADY_CES } from '../test/lib/roster-rows.mjs';
 /** A CEA employed all of 2025/26 who is NOT the developer account (whose device offers the actuals sheet). */
 export const LONG_SERVING = /** @type {string} */ (teamMembers.find(m => m.role === 'CEA' && !m.hidden && !m.managerOnly
     && !m.startDate && !m.roleHistory && m.name !== 'G. Miller')?.name);

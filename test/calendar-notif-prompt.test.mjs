@@ -9,10 +9,12 @@
  * headless Chromium has no push service, so the e2e suite can never reach it either (calendar-notices.spec.js
  * says so and forces the strip on by hand). Yet its header states two rules with real teeth:
  *
- *   1. RENEWAL never runs under the shared Calendar viewer — it re-stamps a subscription's owner with
- *      the current uid, which under the PIN is the same uid on every office PC.
- *   2. THE PROMPT is offered to named (and open-mode) sessions only — a subscription made under the
- *      viewer belongs to an identity fifty people share.
+ *   1. RENEWAL runs only for a member signed in by name — it re-stamps a subscription's owner with
+ *      the current uid, so it must be the member's own.
+ *   2. THE PROMPT is offered to a member signed in by name only — somebody who wants notifications
+ *      wants them on their own phone, where they are signed in.
+ * (Both once guarded against the shared Calendar viewer too, whose uid fifty people shared; the staff PIN that
+ * made it went on 23 Nov 2026, so the only other access type is `none`.)
  *
  * Both are pinned here through the real `initNotifPrompt`, with notif.js and ls.js stubbed.
  */
@@ -27,13 +29,10 @@ let renewals = 0;
 /** What `enableNotifications` answers — notif.js's own states. @type {string} */
 let enableResult = 'on';
 let enables = 0;
-/** Served from the GitHub Pages mirror. */
-let mirror = false;
 /** @type {Record<string, string>} */
 let store = {};
 mock.module('../notif.js', { namedExports: {
     notifSupported: () => true,
-    onPagesMirror: () => mirror,
     getNotifState: () => { renewals++; return Promise.resolve('on'); },
     enableNotifications: () => { enables++; return Promise.resolve(enableResult); },
 } });
@@ -97,7 +96,6 @@ beforeEach(() => {
     enableResult = 'on';
     permissionAnswer = 'denied';
     store = {};
-    mirror = false;
     docListeners = {};
     els = freshEls();
     /** @type {any} */ (globalThis.Notification).permission = 'default';
@@ -214,8 +212,8 @@ describe('the offer names the pay reminder only to a member it is sent to', () =
     });
 });
 
-describe('rule 1 — renewal never runs under the shared viewer', () => {
-    for (const [access, expected] of /** @type {const} */ ([['named', 1], ['viewer', 0], ['none', 0]])) {
+describe('rule 1 — renewal runs only for a member signed in by name', () => {
+    for (const [access, expected] of /** @type {const} */ ([['named', 1], ['none', 0]])) {
         test(`permission granted, ${access} session → ${expected ? 'renews' : 'writes nothing'}`, async () => {
             /** @type {any} */ (globalThis.Notification).permission = 'granted';
             initNotifPrompt({ authReady: Promise.resolve(), getAccessType: () => access });
@@ -226,15 +224,15 @@ describe('rule 1 — renewal never runs under the shared viewer', () => {
     }
 });
 
-describe('rule 2 — the prompt is offered to named sessions, never to the viewer', () => {
+describe('rule 2 — the prompt is offered to a member signed in by name, never without one', () => {
     test('a named session sees the strip', async () => {
         initNotifPrompt({ authReady: Promise.resolve(), getAccessType: () => 'named' });
         await settle();
         assert.equal(els.notifPrompt.style.display, 'flex');
     });
 
-    test('the shared viewer does not', async () => {
-        initNotifPrompt({ authReady: Promise.resolve(), getAccessType: () => 'viewer' });
+    test('a page with nobody signed in does not', async () => {
+        initNotifPrompt({ authReady: Promise.resolve(), getAccessType: () => 'none' });
         await settle();
         assert.equal(els.notifPrompt.style.display, '');
     });
@@ -371,15 +369,5 @@ describe('the strip follows the rest of the page, and the address it is on', () 
         assert.equal(els.notifPrompt.style.display, 'flex', 'an off answer elsewhere leaves the offer standing');
         notifChanged('on');
         assert.equal(els.notifPrompt.style.display, 'none');
-    });
-    test('on the Pages mirror the strip is not offered — and a granted device still renews', async () => {
-        mirror = true;
-        initNotifPrompt({ authReady: Promise.resolve(), getAccessType: () => 'named' });
-        await settle();
-        assert.equal(els.notifPrompt.style.display, '', 'Turn on offered at the address that is closing');
-        /** @type {any} */ (globalThis.Notification).permission = 'granted';
-        initNotifPrompt({ authReady: Promise.resolve(), getAccessType: () => 'named' });
-        await settle();
-        assert.equal(renewals, 1, 'a subscription already made there is kept up');
     });
 });

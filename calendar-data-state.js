@@ -92,6 +92,13 @@ export function noteCheckFailed(keys) {
 }
 
 /**
+ * How old a month known current may get before it is read again — when the page comes back into view, and on a
+ * timer while it stays in view (CALENDAR_DATA.md 18; `calendar-initial-fetch.js` runs both). Here, in a module that
+ * imports nothing, so the Team View tip can state the worst case from it (`calendar-tips.js`).
+ */
+export const STALE_MONTH_MS = 10 * 60_000;
+
+/**
  * Drop what was known about a month, so the next navigation re-reads it — the other legitimate downgrade,
  * used when access is lost: showing a roster the session may no longer read would be worse than showing nothing.
  * @param {string[]|string} [keys] omit to forget everything
@@ -158,6 +165,3 @@ export function decideDisplay(knowledge) {
  * @returns {boolean}
  */
 export function showsRoster(display) { return display === 'render' || display === 'stale'; }
-
-/** Test seam — the module holds process-wide state, so a suite must be able to reset it. */
-export function _reset() { _knowledge.clear(); }

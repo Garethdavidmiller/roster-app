@@ -52,6 +52,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { hostingSkips, ALWAYS_DEPLOYS } from '../scripts/generate-copies.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -98,71 +99,21 @@ test('the dot-file pattern is still there, or the explicit paths are load-bearin
 });
 
 const deployWorkflow = readFileSync(new URL('./.github/workflows/deploy-hosting.yml', REPO_ROOT_URL), 'utf8');
-/**
- * deploy-hosting.yml's `paths-ignore` entries: EVERY list item in the block, however it is quoted.
- * A reader that saw only the single-quoted style would wave a served path written any other way
- * straight past the checks below.
- */
-const pathsIgnore = [...deployWorkflow
-    .slice(deployWorkflow.indexOf('paths-ignore:'), deployWorkflow.indexOf('workflow_dispatch:'))
-    .matchAll(/^\s*-\s+(.+?)\s*$/gm)].map(m => m[1].replace(/^(['"])(.*)\1$/, '$2'));
 
-/**
- * The three pattern shapes GitHub's path filter and Firebase's ignore list read the same way: a
- * directory's contents (`docs/**`), a plain path (`package.json`) and a file type at any depth
- * (`**\/*.md`). The skip list may use only these. Anything else is a bet on how GitHub reads a glob,
- * which nothing here can test — and `**\/.*`, the obvious one to copy across, loses that bet badly
- * if GitHub's `**\/` swallows the slash: it would then match every file with a dot in its name,
- * index.html included, and no push would deploy again.
- */
-const SAME_TO_BOTH = /^(?:[\w.-]+(?:\/[\w.-]+)*\/\*\*|[\w.-]+(?:\/[\w.-]+)*|\*\*\/\*(?:\.[\w-]+)+)$/;
-
-/**
- * The one file the bundle leaves out that must ALWAYS deploy. It is never served itself, but it is
- * the hosting config: the CSP, the headers, the redirects and this exclusion list.
- */
-const ALWAYS_DEPLOYS = 'firebase.json';
-
-test('a deploy is not triggered by a change that cannot reach the served app', () => {
-    // The other half of the same idea, and it has a cost the ignore list does not: deploy-hosting
-    // QUEUES rather than cancels, so a no-op deploy delays the next real release by a full run.
-    // Measured 23 Oct 2026, when #1625 — workflows, docs and one test file — spent an 18-minute run
-    // republishing v24.91 byte for byte. So the rule covers the whole list rather than a chosen few:
-    // whatever the bundle leaves out, the deploy skips, bar the two exceptions declared above.
-    const missing = hostingIgnore.filter(entry =>
-        entry !== ALWAYS_DEPLOYS && SAME_TO_BOTH.test(entry) && !pathsIgnore.includes(entry));
-    assert.deepEqual(missing, [],
-        'firebase.json leaves these out of the bundle, but deploy-hosting.yml\'s paths-ignore does not\n' +
-        'list them — so a change to one alone republishes an identical site and queues in front of the\n' +
-        'next real deploy. Add each to paths-ignore, spelled the same way.');
-});
-
-test('the deploy never skips a change to a file a member is served', () => {
-    // THE DIRECTION WITH TEETH. A missing entry above costs a wasted run; a WRONG entry here costs a
-    // release — a change to a served file would merge, deploy nothing, and leave production on the
-    // old version with every check green. The hourly currency check notices only when that change
-    // carried the version bump; nothing notices one that did not.
-    assert.ok(pathsIgnore.length > 0, 'found no paths-ignore entries in deploy-hosting.yml — has the block moved?');
-    const served = pathsIgnore.filter(entry => !hostingIgnore.includes(entry));
-    assert.deepEqual(served, [],
-        'deploy-hosting.yml skips a deploy for these, but firebase.json does not keep them out of the\n' +
-        'bundle — so a change to one is a change to what members are served, and it would never deploy.\n' +
-        'Either the file is served and must not be skipped, or it is not and belongs in hosting.ignore too.');
-    const unsure = pathsIgnore.filter(entry => !SAME_TO_BOTH.test(entry));
-    assert.deepEqual(unsure, [],
-        'deploy-hosting.yml skips a deploy for these patterns, but GitHub may not read them the way\n' +
-        'Firebase does. Use only a directory\'s contents (dir/**), a plain path, or a file type at any\n' +
-        'depth (**/*.ext) — see SAME_TO_BOTH.');
-});
-
-test('a change to firebase.json always deploys', () => {
-    // firebase.json is in hosting.ignore, being config rather than a page, so the subset rule above
-    // would let it into the skip list. It must never be there.
-    assert.ok(hostingIgnore.includes(ALWAYS_DEPLOYS), 'firebase.json has left hosting.ignore — re-read this file\'s exceptions');
-    assert.ok(!pathsIgnore.includes(ALWAYS_DEPLOYS),
-        'deploy-hosting.yml\'s paths-ignore lists firebase.json. It is left out of the bundle because it is\n' +
-        'config rather than a page, but it carries the CSP, the headers, the redirects and the exclusion\n' +
-        'list itself — a change to it alone would merge and never reach Firebase Hosting.');
+// ── WHAT A CHANGE ALONE DOES NOT DEPLOY IS WRITTEN FROM THIS LIST (18 Dec 2026) ─────────────────────
+// deploy-hosting.yml's `paths-ignore` was a hand-kept copy of this list, held to it here in both directions —
+// a missing entry cost a no-op deploy that QUEUED in front of the next real one (#1625, 23 Oct 2026); a wrong one
+// cost a release, a served file's change merged and never deployed. `npm run generate:copies` now writes it
+// (`hostingSkips`, scripts/generate-copies.mjs) and generated-copies.test.mjs holds it current, so the two cannot
+// disagree. What is left to check is the RULE the generator applies — on a list built to break it.
+test('the deploy skips exactly the ignore entries GitHub reads as Firebase does, and never firebase.json', () => {
+    assert.deepEqual(hostingSkips(['firebase.json', '**/.*', '.git/**', '**/gha-creds-*.json', '**/node_modules/**',
+        'docs/**', 'package.json', '**/*.md', '**/*.test.mjs', 'storage.rules']),
+    ['.git/**', 'docs/**', 'package.json', '**/*.md', '**/*.test.mjs', 'storage.rules'],
+    'a pattern GitHub may read differently (`**/.*` could match every dotted name, index.html among them), or the hosting config itself, reached the skip list');
+    assert.ok(hostingIgnore.includes(ALWAYS_DEPLOYS), 'firebase.json has left hosting.ignore — re-read hostingSkips\'s exceptions');
+    assert.match(deployWorkflow, /^ {6}# GENERATED by npm run generate:copies from firebase\.json's hosting\.ignore/m,
+        'deploy-hosting.yml\'s paths-ignore is no longer the generated list');
 });
 
 // ── THE DEPLOY FOLDER IS NOT THE APP (10 Nov 2026) ───────────────────────────────────────────

@@ -12,7 +12,7 @@
  *
  * ── THE PREVIEW IS THE SAVE'S OWN PLAN ──────────────────────────────────────────────────────────
  *
- * Leave staged on a day the plan leaves alone (Christmas Day or Boxing Day) is not written (`planAlWeekSave`,
+ * Leave staged on a day the plan leaves alone (Christmas Day or Boxing Day) is not written (`planAlLeave`,
  * admin-al-week-save.js), so a preview reading the collector alone would promise "Rest day → Annual Leave"
  * over a save that writes nothing. The preview runs the same planner on the same answers and says each day it
  * leaves alone in the receipt's words (`leftAloneWords`) — .claude/rules/admin.md: the answer must reach
@@ -22,12 +22,12 @@
 import { teamMembers } from './roster-data.js';
 import { escapeHtml } from './html-utils.js';
 import { isSunday } from './date-format.js';
-import { isChristmasOrBoxingDay, parseOtherValue } from './override-utils.js';
+import { isChristmasOrBoxingDay, parseOtherValue, isTimeRange } from './override-utils.js';
 import { resolveDayShift } from './christmas-leave.js';
 import { replacedTypeOnWrite } from './al-swapped-days.js';
 import { collectWeekRows, REST_DAY_WAITING, USE_A_LEAVE_DAY } from './admin-week-collect.js';
 import { changeWords, hiddenAbsenceWords, leftAloneWords } from './admin-save-receipt.js';
-import { planAlWeekSave } from './admin-al-week-save.js';
+import { planAlLeave } from './admin-al-week-save.js';
 import { formatDisplay, keepWholeHtml } from './admin-period-dates.js';
 import { drawnDays } from './admin-week-row-state.js';
 
@@ -41,7 +41,7 @@ import { drawnDays } from './admin-week-row-state.js';
  * @param {{ shift: string, rdwTime?: string }} resolved what `resolveDayShift` answers @returns {string}
  */
 export function shownValue({ shift, rdwTime = '' }) {
-    const time = /^\d{1,2}:\d{2}-\d{1,2}:\d{2}$/.test(rdwTime) ? rdwTime : '';
+    const time = isTimeRange(rdwTime) ? rdwTime : '';
     if (shift === 'RDW') return time ? `RDW ${time}` : 'RDW';
     const other = parseOtherValue(shift);
     if (!other || other.time) return shift;
@@ -93,13 +93,18 @@ export function stagedDayChanges(grid, toSave, drawn) {
     return out;
 }
 
+/** A staged day whose answered rest-day warning a read has since settled (`changedUnder`): Save refuses it in
+ *  `refusedLine`'s words (admin-overrides.js), and the preview says so first. */
+const CHANGED_SINCE = 'Changed since the page loaded — reload the page to see the latest, then try again';
+
 /**
  * The staged days' changes for the PREVIEW: the collector run on read-only stand-ins for the rows, so a row still
  * being typed into is never marked as an error before Save is pressed — and then the save's own leave plan
- * (`planAlWeekSave`, as the Save handler calls it), so a day it leaves alone is said as the receipt will say it.
- * `leftAlone` are those days — staged, and not written — which the preview's count leaves out (`gridPreviewHtml`);
- * `waiting` the days of leave on a rest day whose warning is not accepted yet, which Save refuses, so the count leaves
- * them out too and says what they wait for.
+ * (`planAlLeave`, the leave half of what the Save handler calls), so a day it leaves alone is said as the receipt will say it.
+ * `leftAlone` are those days — staged, and not written — which the preview's count leaves out (`gridPreviewHtml`):
+ * the days the plan leaves alone, and a day whose answer a read has since settled (`changedUnder`), which Save refuses
+ * and which is said as that, never as the leave it would have been; `waiting` the days of leave on a rest day whose
+ * warning is not accepted yet, which Save refuses, so the count leaves them out too and says what they wait for.
  * @param {HTMLElement[]} rows @param {string} memberName @param {Element|null} grid
  * @param {Map<string, any>|null} [ovByDate] the member's records in play (`buildMemberDateMap`), which the plan reads
  * @returns {{ changes: Map<string, string>, leftAlone: string[], waiting: string[] }}
@@ -113,10 +118,12 @@ export function previewChanges(rows, memberName, grid, ovByDate = null) {
     try {
         const { toSave, toDelete, swapAnswers } = collectWeekRows({ rows: /** @type {any} */ (quiet), memberName, formatDate: formatDisplay });
         const member = teamMembers.find(m => m.name === memberName);
-        const plan = member ? planAlWeekSave({ member, memberName, toSave, toDelete, ovByDate, swapAnswers }) : null;
+        const plan = member ? planAlLeave({ member, toSave, toDelete, ovByDate, swapAnswers }) : null;
         const free = new Set(plan?.skipped ?? []), kept = new Set(plan?.keptLeave ?? []);
+        const changed = plan?.changedUnder ?? [];
         const out = stagedDayChanges(grid, toSave);
         for (const d of free) out.set(d, leftAloneWords(d, kept.has(d)));   // the save writes no leave there
+        for (const d of changed) out.set(d, CHANGED_SINCE);                  // nor here: Save refuses the day
         // …and a rest day whose warning is not accepted yet (owner, 30 Nov 2026), which Save refuses: said now, in
         // the refusal's words, rather than listed as nothing — the collector leaves it out of `toSave`.
         const waiting = [];
@@ -126,7 +133,7 @@ export function previewChanges(rows, memberName, grid, ovByDate = null) {
                 waiting.push(r.dataset.date);
             }
         }
-        return { changes: out, leftAlone: [...free], waiting };
+        return { changes: out, leftAlone: [...free, ...changed], waiting };
     } catch (err) {
         console.error('[Admin] The change preview could not read the week grid:', err);
         return { changes: new Map(), leftAlone: [], waiting: [] };

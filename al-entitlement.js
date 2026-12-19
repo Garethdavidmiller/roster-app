@@ -26,7 +26,7 @@ import { getBaseShift, isChristmasRD } from './roster-data.js';
 import { isSunday, parseISODate, formatISO } from './date-format.js';
 import { getALEntitlement, dispatcherBaseAL, allowanceRole, gradeAllowance } from './al-contract.js';
 import { storedAllowance } from './al-allowance-figures.js';
-import { isRestShift, isContractedWorkOverride, contractEvidence, shouldReplaceOverride, isBeforeMemberStart, winnersByDate } from './override-utils.js';
+import { isRestShift, isContractedWorkOverride, contractEvidence, isBeforeMemberStart, winnersByDate } from './override-utils.js';
 import { leaveYearOf, offeredJanuaries } from './leave-year.js';
 import { isChristmasClosureDate, boxingDayLieuDays, boxingDayForAllowance, allowanceYearsOf } from './christmas-leave.js';
 import { roleOn } from './roster-roles.js';
@@ -52,8 +52,10 @@ export function entitlementFor(member, year, overrides = []) {
 }
 
 /**
- * WHERE A YEAR'S ALLOWANCE COMES FROM — one answer, decided here, that every surface and test reads instead of
- * working it out again (an outside audit of v29.65 asked for the source to be a property of the calculation):
+ * WHERE A YEAR'S ALLOWANCE COMES FROM — one answer, decided here, that this module's captions read
+ * (`dispatcherBreakdown`, `entitlementNote`; an outside audit of v29.65 asked for the source to be a property of
+ * the calculation). A sheet figure in a joining year is still a joining year, so those two also read
+ * `proRatedAL` themselves. The answers:
  *   'sheet'    — the clerks' leave sheet, confirmed on Operations (`alAllowances`), replaces the code's figure;
  *   'joining'  — the member table's own figure for a joining year (`proRatedAL`), typed by hand;
  *   'contract' — the grade's figure, with a Dispatcher's credited `lieuDays`;
@@ -303,13 +305,9 @@ export function costsWithoutSpareCap(member, date, ovByDate) {
  * @param {TeamMember|null|undefined} args.member the team-member OBJECT (needed for the base-shift lookup), not the name
  * @param {string|number} args.year calendar year — the year whose ALLOWANCE is being counted, which
  *        is why next January's moved days are in the answer and this January's moved days are not
- * @param {Set<string>|null} [args.exclude] dates to leave out because the caller is re-accounting
- *        them — the ones a batch is about to overwrite or delete. Omit for "everything on record". NO PRODUCTION
- *        CALLER PASSES IT (admin audit, 16 Dec 2026, D2): every save now counts the picture after it
- *        (`overridesAfterSave`); only a test reads it.
  * @returns {Set<string>} ISO dates, deduplicated
  */
-export function countedAlDates({ overrides, member, year, exclude = null }) {
+export function countedAlDates({ overrides, member, year }) {
     const y = parseInt(String(year), 10);
     const yearStr = String(y);
     // Next January is read because a day there may come out of THIS year's allowance.
@@ -317,20 +315,17 @@ export function countedAlDates({ overrides, member, year, exclude = null }) {
     const out = /** @type {Set<string>} */ (new Set());
     if (!member || !Array.isArray(overrides) || !Number.isFinite(y)) return out;
 
-    // ONE WINNER PER DATE across ALL the member's overrides: duplicates are real (two devices, an offline
-    // retry), and an orphan AL beside a newer non-AL winner must not count. `shouldReplaceOverride`, as
-    // everywhere else.
-    const winnerByDate = /** @type {Map<string, any>} */ (new Map());
-    for (const o of overrides) {
-        if (!o || o.memberName !== member.name) continue;
-        // …and the last days of the December BEFORE, never counted here but possibly sharing a Spare
-        // week with this January's first days: the week's four is spent in date order.
-        if (!o.date) continue;
-        const weekBefore = o.date >= `${y - 1}-12-26` && o.date.startsWith(`${y - 1}-12-`);
-        if (!(o.date.startsWith(yearStr) || o.date.startsWith(nextJanuary) || weekBefore)) continue;
-        if (exclude && exclude.has(o.date)) continue;
-        if (shouldReplaceOverride(winnerByDate.get(o.date), o)) winnerByDate.set(o.date, o);
-    }
+    // ONE WINNER PER DATE across ALL the member's overrides (`winnersByDate`): duplicates are real (two devices,
+    // an offline retry), and an orphan AL beside a newer non-AL winner must not count. The window is this year,
+    // next January, and the last days of the December BEFORE — never counted here but possibly sharing a Spare
+    // week with this January's first days: the week's four is spent in date order. Winners are per date, so
+    // narrowing to the window first changes none of them.
+    const inWindow = (/** @type {{ date?: unknown }|null|undefined} */ o) => {
+        const d = o?.date;
+        return typeof d === 'string' && (d.startsWith(yearStr) || d.startsWith(nextJanuary)
+            || (d >= `${y - 1}-12-26` && d.startsWith(`${y - 1}-12-`)));
+    };
+    const winnerByDate = winnersByDate(overrides.filter(inWindow), member.name);
     for (const [date, winner] of winnerByDate) {
         if (winner.type !== 'annual_leave') continue;
         // The year this day's ALLOWANCE is — its own, or the year before for a moved January day.

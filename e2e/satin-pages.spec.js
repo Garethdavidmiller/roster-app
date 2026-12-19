@@ -5,29 +5,37 @@
  * pop-ups and sign-in screens every page shares (satin-common.js), and the guides (their own markup since v29.24). The Calendar's own
  * tests are satin-calendar.spec.js.
  *
- * What it must never do, first:
- *   · OFF, every page is today's, and none of the Satin modules is even downloaded.
- *   · ON, a page's own controls are MOVED, never replaced — so each one still does what it did: Admin's Today, the
- *     Selector's views and arrows, the Settings switch, a guide's back link and PDF button with their own labels.
- *   · The SIGN-IN screen wears it too, before anybody is signed in: the switch is the device's.
+ * What it must never do, first (every page is Satin only since docs/SATIN_ONLY_PLAN.md Part 2; there is no "off"):
+ *   · A page's own controls are MOVED, never replaced — so each one still does what it did: Admin's Today, the
+ *     Selector's views and arrows, a guide's back link and PDF button with their own labels.
+ *   · The SIGN-IN screen wears it too, before anybody is signed in.
  *   · A COMPUTER wears it too (owner, 9 Dec 2026), with a layout of its own: the menu stands down the left as a RAIL —
  *     shown, announced as the page's navigation and never hidden from a screen reader — and the burger gives way to it.
  *     The tests that measure the PHONE's layout still run on the phone project only.
  */
-import { test, expect, chooseNewLink, freshBrowser, withOtherStaff } from './fixtures.js';
+import { test, expect, freshBrowser, withOtherStaff, withInventedMember } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
 import { deadSpace } from './satin-space.js';
 import { typeCensus } from './satin-type.js';
 import { legacyResidue } from './satin-residue.js';
 import { CONFIG } from '../roster-data.js';
+import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
+import { CHOSEN } from '../newlink-config.js';
 import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, ROSTER_REVIEW_PARSE, stubUsageReads, stubPerfReads, sheetAction, clickDialogConfirm } from './helpers.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
-// links-selector-app.js → WELCOME_KEY: past the first visit, whose ? panel opens by itself.
-const SELECTOR_WELCOME_KEY = 'myb_links_selector_welcome_seen';
+// Past the Links Selector's first visit, whose ? panel opens by itself (storage-keys.js, the page's own spelling).
+const SELECTOR_WELCOME_KEY = SELECTOR_WELCOME_SEEN;
 
 /** @param {import('@playwright/test').TestInfo} info */
 const onPhone = info => test.skip(!isTouchProject(info), 'these measure the phone\'s layout; a computer\'s is tested below');
+/** At rest: two frames for the page's own placing (a pill beside its title), then every finite animation and transition
+ *  ended. Not a fixed wait "for Satin's class": every page carries its classes in its markup since Part 2.
+ *  @param {import('@playwright/test').Page} page */
+const atRest = async page => {
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity));
+};
 /** Was this module downloaded on this page? @param {import('@playwright/test').Page} page @param {string} file */
 const loaded = (page, file) => page.evaluate(f => performance.getEntriesByType('resource').some(e => e.name.endsWith(`/${f}`)), file);
 
@@ -48,7 +56,7 @@ test('satin pages: every device wears Satin — one whose old switch was off inc
 });
 
 // ("Off, Admin is today's" went with Admin's move to Satin only, docs/SATIN_ONLY_PLAN.md 2.9: no card page has a previous
-// design left; the Calendar's own "off" tests, satin-calendar.spec.js, hold the seam.)
+// design left, and the Calendar's went at 2.11.)
 
 test('satin pages: a computer wears it, with the menu as a rail beside the page — shown, and never hidden from a screen reader', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'the rail is a computer\'s (the end of shared-cards.css, from RAIL_MIN_WIDTH)');
@@ -217,7 +225,7 @@ test('satin pages: the Links Selector refusing a colleague is dressed, and the d
     page.on('console', m => { if (/\[satin\] dress failed/.test(m.text())) failed.push(m.text()); });
     await withOtherStaff(page, 'Q. Example');
     await seedMemberSession(page, 'Q. Example');
-    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await page.goto('/links-selector.html?proposal=MB-26-V6&line=7');
     await expect(page.locator('body')).toHaveClass(/satinsel/);
     await expect(page.locator('#calendarDisplay .role-card')).toBeVisible();
     await expect(page.locator('#calendarDisplay .role-card .sp-door-head')).toHaveCount(1);
@@ -231,7 +239,7 @@ test('satin pages: the Links Selector refusing a colleague is dressed, and the d
 test('satin pages: the Links Selector prints its heading above the month', async ({ page }) => {
     await page.addInitScript(k => localStorage.setItem(k, '1'), SELECTOR_WELCOME_KEY);
     await seedSession(page, ADMIN);
-    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await page.goto('/links-selector.html?proposal=MB-26-V6&line=7');
     await expect(page.locator('.sp-selbar')).toHaveCount(1);
     await expect(page.locator('.pr-mast')).toBeAttached();
     await page.emulateMedia({ media: 'print' });
@@ -243,7 +251,7 @@ test('satin pages: the Links Selector prints its heading above the month', async
     });
     expect(r?.shown, 'premise: the heading prints').toBe(true);
     expect(/** @type {{head:number,month:number}} */ (r).head, 'the heading is above the month').toBeLessThan(/** @type {{head:number,month:number}} */ (r).month);
-    expect(r?.title, 'it names the proposal').toBe('Level Crossing');
+    expect(r?.title, 'it names the new link').toBe('Balanced V6');
     expect(r?.oldShown, 'the Selector\'s own print line steps aside, so nothing prints twice').toBe(false);
 });
 
@@ -536,8 +544,9 @@ test('satin pages: Settings keeps Your data in the right column while Work Email
 // page-start.js, and markPageReady once a page's content is drawn). A slow firebase-client.js plays the first visit.
 for (const [url, title] of [['/newlink.html', 'New CEA Link'], ['/paycalc.html', 'Pay']]) {
     test(`satin pages: ${title} does not move once it is shown, even when its own script arrives late`, async ({ page }, info) => {
+        await withInventedMember(page, { name: 'C. Frexample-Chexample', currentWeek: 8 });
         onPhone(info);
-        await seedMemberSession(page, 'C. Francisco-Charles');
+        await seedMemberSession(page, 'C. Frexample-Chexample');
         const { memberSlug } = await import('../paycalc-migrations.js');
         await page.addInitScript(k => {
             try { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem(k, '1'); } catch { /* */ }
@@ -566,7 +575,7 @@ for (const [url, title] of [['/newlink.html', 'New CEA Link'], ['/paycalc.html',
                 /** @type {any} */ (window).__heights = new Map([...document.querySelectorAll('body *')].map(el => [el, el.getBoundingClientRect().height]));
             };
             requestAnimationFrame(watch);
-        }, `myb_pc_${memberSlug('C. Francisco-Charles')}_setup`);
+        }, `myb_pc_${memberSlug('C. Frexample-Chexample')}_setup`);
         await page.route('**/firebase-client.js', async r => { await new Promise(f => setTimeout(f, 1200)); await r.continue(); });
         await page.goto(url);
         await expect(page.locator('html')).toHaveClass(/page-drawn/, { timeout: 10_000 });
@@ -587,8 +596,8 @@ test('satin pages: signed out, a card page\'s sign-in card shows at once — the
 });
 
 // ── FOUND WHEN SATIN BECAME THE DEFAULT (10 Dec 2026): the whole phone suite run once with Satin on, and every failure
-// sorted into today's design measured (most) and a real fault in Satin (these). Each is pinned here, in Satin, because
-// the rest of the suite keeps today's design as its default (fixtures.js).
+// sorted into today's design measured (most) and a real fault in Satin (these). Each is pinned here, where it was found;
+// every page is Satin only now, so the rest of the suite sees Satin too (fixtures.js).
 
 test('satin pages: signed out, the sign-in card\'s first field takes the focus once the sheet lifts', async ({ page }) => {
     // The card asked for focus while Satin's sheet still held the page at visibility:hidden, and a hidden control takes
@@ -835,7 +844,7 @@ test('satin pages: the Links Selector wears it — Start and the views in the ba
     await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
     await page.addInitScript(k => localStorage.setItem(k, '1'), SELECTOR_WELCOME_KEY);
     await seedSession(page, ADMIN);
-    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await page.goto('/links-selector.html?proposal=MB-26-V6&line=7');
     await expect(page.locator('body')).toHaveClass(/satinsel/);
     await expect(page.locator('.sp-selbar #selectorStartBtn')).toHaveCount(1);
     await expect(page.locator('.sp-selbar #selectorViewYear')).toHaveCount(1);
@@ -852,14 +861,14 @@ test('satin pages: the Links Selector wears it — Start and the views in the ba
 
 // ON A COMPUTER THE SELECTOR'S CONTROLS ARE A ROW IN THE PAGE (owner, 10 Dec 2026: "Do it", approving the prototype).
 // The phone's floating bar covered the week beneath it on a laptop; from 1024px the same bar is moved into the sheet,
-// under the proposal and week pickers (links-selector-app.js → placeSelectorBar), and back if the window narrows.
+// under the new link's name and the week picker (links-selector-app.js → placeSelectorBar), and back if the window narrows.
 test('satin pages: on a computer the Links Selector\'s controls are a row under the pickers — and float again on a phone', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s layout, and a window narrowed to a phone\'s');
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
     await page.addInitScript(k => localStorage.setItem(k, '1'), SELECTOR_WELCOME_KEY);
     await seedSession(page, ADMIN);
-    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await page.goto('/links-selector.html?proposal=MB-26-V6&line=7');
     const bar = page.locator('nav.sp-selbar');
     await expect(bar).toHaveClass(/sp-selbar--inpage/);
     const where = () => bar.evaluate(b => ({
@@ -870,13 +879,13 @@ test('satin pages: on a computer the Links Selector\'s controls are a row under 
         aboveGrid: b.getBoundingClientRect().bottom <= (document.getElementById('calendarDisplay')?.getBoundingClientRect().top ?? 0) + 1,
     }));
     expect(await where(), 'a 40px row in the page, straight under the pickers, above the grid').toEqual({ afterPickers: true, inBody: false, position: 'static', height: 40, aboveGrid: true });
-    // The four views are one group a screen reader can name; Start stands apart from it.
+    // The three views are one group a screen reader can name; Start stands apart from it.
     const views = page.getByRole('group', { name: 'View' });
-    await expect(views.getByRole('button')).toHaveCount(4);
+    await expect(views.getByRole('button')).toHaveCount(3);
     await expect(views.locator('#selectorStartBtn')).toHaveCount(0);
-    // It still does what it did: Compare is chosen, and the comparison is drawn.
-    await views.getByRole('button', { name: 'Compare all' }).click();
-    await expect(page.locator('#selectorViewCompare')).toHaveAttribute('aria-pressed', 'true');
+    // It still does what it did: With mine is chosen, and the table is drawn.
+    await views.getByRole('button', { name: /^With mine/ }).click();
+    await expect(page.locator('#selectorViewMine')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.cmp-table')).toBeVisible();
     await info.attach('selector-row-1366.png', { body: await page.screenshot(), contentType: 'image/png' });
     // Narrowed to a phone, the bar floats again; widened, it is back in the page.
@@ -1001,17 +1010,17 @@ test('satin pages: App Notices is About\'s width, and its empty line can be read
     expect(scan.violations.map(v => `${v.id}: ${v.nodes.length}`)).toEqual([]);
 });
 
-// THE LINKS SELECTOR PASS (8 Dec 2026): Compare all at 1.3x text — the proposals' names ran into each other, and
+// THE LINKS SELECTOR PASS (8 Dec 2026): the side-by-side table at 1.3x text — the columns' names ran into each other, and
 // "15:15-23:25" ran out of its cell into the next. Names wrap; a time too wide for its column stands start over end.
-test('satin pages: Compare all at larger text keeps every name and every time inside its own column', async ({ page }, info) => {
+test('satin pages: With mine at larger text keeps every name and every time inside its own column', async ({ page }, info) => {
     onPhone(info);
     await page.setViewportSize({ width: 375, height: 812 });
     await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
     await page.addInitScript(k => localStorage.setItem(k, '1'), SELECTOR_WELCOME_KEY);
     await seedSession(page, ADMIN);
-    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await page.goto('/links-selector.html?proposal=MB-26-V6&line=7');
     await expect(page.locator('.sp-selbar')).toBeVisible();
-    await page.locator('#selectorViewCompare').click();
+    await page.locator('#selectorViewMine').click();
     await expect(page.locator('.cmp-table .cmp-time').first()).toBeVisible();
     await scaleText(page, 1.3);
     await page.waitForTimeout(300);
@@ -1036,19 +1045,19 @@ test('satin pages: Compare all at larger text keeps every name and every time in
     expect(out, 'out of its column at 1.3x').toEqual([]);
 });
 
-// THE OWNER'S WORDS FOR THE SELECTOR IN SATIN (8 Dec 2026: "Make all three word changes"): the bar's "Compare" and
-// "With mine", each speaking a name that STARTS with what it shows (WCAG 2.5.3); "You start on" over the week; and the ?
-// panel naming the arrows Satin draws, not "← Prev and Next →", which it does not. The panel and About's Tips name the
-// two renamed views as the bar shows them.
+// THE OWNER'S WORDS FOR THE SELECTOR IN SATIN (8 Dec 2026: "Make all three word changes"): the bar's "With mine",
+// speaking a name that STARTS with what it shows (WCAG 2.5.3); "You start on" over the week; and the ? panel naming the
+// arrows Satin draws, not "← Prev and Next →", which it does not. The panel and About's Tips name the view as the bar
+// shows it. ("Compare" went with the vote.)
 test('satin pages: the Links Selector speaks the owner\'s shorter words, and each still names what it shows', async ({ page }, info) => {
     onPhone(info);
     await page.setViewportSize({ width: 375, height: 812 });
     await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
     await page.addInitScript(k => localStorage.setItem(k, '1'), SELECTOR_WELCOME_KEY);
     await seedSession(page, ADMIN);
-    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await page.goto('/links-selector.html?proposal=MB-26-V6&line=7');
     await expect(page.locator('.sp-selbar')).toBeVisible();
-    for (const [id, shown, name] of [['selectorViewCompare', 'Compare', 'Compare all'], ['selectorViewMine', 'With mine', 'With mine: my roster beside the proposal']]) {
+    for (const [id, shown, name] of [['selectorViewMine', 'With mine', 'With mine: my roster beside the new link']]) {
         const b = page.locator(`#${id}`);
         await expect(b.locator('span:not(.btn-ico)')).toHaveText(shown);
         await expect(b).toHaveAccessibleName(name);
@@ -1062,8 +1071,8 @@ test('satin pages: the Links Selector speaks the owner\'s shorter words, and eac
     await expect(weekLabel).toHaveText('You start on');
     const forId = /** @type {string} */ (await weekLabel.getAttribute('for'));
     await expect(page.locator(`[id="${forId}"]`)).toHaveAccessibleName(/you start on/i);
-    await expect(page.locator('#selectorTipCompare')).toHaveText('Compare shows every proposal side by side');
-    await expect(page.locator('#selectorTipMine')).toHaveText('With mine puts your roster today beside a proposal');
+    await expect(page.locator('#selectorTipCompare')).toHaveCount(0);
+    await expect(page.locator('#selectorTipMine')).toHaveText('With mine puts your roster today beside the new link');
     await page.locator('#selectorNoteBox .btn-card-tips').click();
     const panel = page.locator('#tipsLbBody');
     await expect(panel).toContainText('use the ‹ › arrows beside the month');
@@ -1078,7 +1087,7 @@ test('satin pages: the Links Selector speaks the owner\'s shorter words, and eac
 // way to the Links Selector leads with THAT page's tile on every draw, a chosen tile is raised paper (never the page's
 // solid teal), the costs are a warning's orange, and the grid's label is no warning at all.
 test('satin pages: New CEA Link — the card page with its own tiles, choices and grid', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
+    onPhone(info);
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/newlink.html');
     await expect(page.locator('.nl-name-title')).toHaveCount(3);
@@ -1098,10 +1107,17 @@ test('satin pages: New CEA Link — the card page with its own tiles, choices an
     await expect(page.locator('.nl-flag').first()).toBeVisible();
     await expect(page.locator('.nl-flag > [aria-hidden="true"]').first()).toBeHidden();
     await expect(page.locator('.nl-flag').first()).toHaveCSS('border-top-style', 'none');
-    // Another proposal's weeks are drawn afresh, and its way to the calendar still leads with the Selector's tile.
-    await page.locator('#nlWeeksTabs button').nth(2).click();
-    await expect(page.locator('.nl-weeks-one.is-chosen .nl-onward .sp-ptile[data-page="selector"]')).toHaveCount(1);
-    await expect(page.locator('.nl-weeks-one.is-chosen .nl-onward .nl-file-icon')).toHaveCount(0);
+    // The chosen proposal's way to the calendar leads with the Selector's tile. Another proposal's weeks are drawn afresh
+    // with no way there: the Selector shows the chosen link alone (newlink-render.js, the whole-app check, 18 Dec 2026).
+    const onward = page.locator('.nl-weeks-one.is-chosen .nl-onward');
+    const tabs = page.locator('#nlWeeksTabs button');
+    await tabs.filter({ hasText: CHOSEN }).click();
+    await expect(onward.locator('.sp-ptile[data-page="selector"]')).toHaveCount(1);
+    await expect(onward.locator('.nl-file-icon')).toHaveCount(0);
+    const other = tabs.filter({ hasNotText: CHOSEN }).first();
+    await other.click();
+    await expect(other).toHaveAttribute('aria-pressed', 'true');
+    await expect(onward, 'another proposal does not lead to the Selector').toHaveCount(0);
 });
 
 // NEW CEA LINK'S OTHER STATES (owner, 8 Dec 2026: "Are all states … rendered in … satin"): its sign-in door named
@@ -1181,7 +1197,6 @@ test('satin pages: New CEA Link — every Tab stop shows a focus ring, and axe f
 test('satin pages: New CEA Link — the names stand level, and the stuck tabs keep their track across the sheet', async ({ page }, info) => {
     onPhone(info);
     await page.setViewportSize({ width: 375, height: 812 });
-    await chooseNewLink(page, 'Balanced V6');   // the vote is in: the suite's default is nothing chosen
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/newlink.html');
     await expect(page.locator('body')).toHaveClass(/satinnewlink/);
@@ -1229,7 +1244,7 @@ test('satin pages: every masthead is 56px with the 40px menu circle — each pag
     /** @type {Array<[string, string, string]>} the page, its masthead, signed out or in */
     const PAGES = [['/admin.html', '.app-header', 'out'], ['/railcard-guide.html', '.page-header', 'out'],
         ['/', '.header', 'in'], ['/admin.html', '.app-header', 'in'], ['/settings.html', '.app-header', 'in'],
-        ['/newlink.html', '.app-header', 'in'], ['/links-selector.html?proposal=LC-26-T10&line=7', '.app-header', 'in']];
+        ['/newlink.html', '.app-header', 'in'], ['/links-selector.html?proposal=MB-26-V6&line=7', '.app-header', 'in']];
     const found = [];
     // Signed out first, at both widths: seeding a session is an init script that runs on every later navigation.
     for (const who of ['out', 'in']) {
@@ -1383,14 +1398,14 @@ test('satin pages: at Android\'s largest text, Admin\'s Unsaved bar stays on the
     expect(widths[0], 'the Unsaved words take the bar\'s width at 2x text').toBeGreaterThan(widths[1] * 0.7);
     await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
     await seedSession(page, ADMIN);
-    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await page.goto('/links-selector.html?proposal=MB-26-V6&line=7');
     await expect(page.locator('body')).toHaveClass(/satinsel/);
     await scaleText(page, 2);
     await page.waitForTimeout(300);
-    const cut = await page.evaluate(() => { const f = /** @type {HTMLElement} */ (document.querySelector('#selectorControls .fieldpick .fieldpick-face'));
+    const cut = await page.evaluate(() => { const f = /** @type {HTMLElement} */ (document.querySelector('#selectorChosenName'));
         return { overflow: f.scrollWidth > f.clientWidth + 1, ellipsis: getComputedStyle(f).textOverflow === 'ellipsis', text: f.textContent?.trim() }; });
-    expect(cut.text, 'premise: the proposal\'s name is shown').toContain('Level Crossing');
-    expect(cut.ellipsis || cut.overflow, 'the proposal\'s name is whole at 2x text').toBe(false);
+    expect(cut.text, 'premise: the new link\'s name is shown').toContain('Balanced V6');
+    expect(cut.ellipsis || cut.overflow, 'the new link\'s name is whole at 2x text').toBe(false);
 });
 
 // THE COLOUR REGISTER (SATIN_DESIGN_LANGUAGE.md §3.4 — owner, 8 Dec 2026): every repeated thing wears the colour of
@@ -1462,7 +1477,7 @@ test('satin pages: Pay — the payslip\'s facts are one card with the calendar a
             goPos: getComputedStyle(link, '::after').position, underline: getComputedStyle(link).textDecorationLine,
             arrowShown: /** @type {HTMLElement} */ (link.querySelector('.rvl-arrow')).checkVisibility(),
             how: getComputedStyle(/** @type {Element} */ (document.getElementById('pmSub')), '::after').content,
-            hintShown: /** @type {HTMLElement} */ (document.querySelector('.period-controls .period-hint')).checkVisibility(),
+            secondLine: [...document.querySelectorAll('.period-controls > .sp-sub > *')].some(e => /every 4 weeks/.test(e.textContent ?? '')),
         };
     });
     expect(new Set(facts.fills).size, 'the three parts are one paper').toBe(1);
@@ -1476,7 +1491,7 @@ test('satin pages: Pay — the payslip\'s facts are one card with the calendar a
     expect(facts.underline, 'a row, not an underlined line').toBe('none');
     expect(facts.arrowShown, 'the ← is today\'s, not the row\'s').toBe(false);
     expect(facts.how, 'how often Chiltern pays is a fact on the card').toMatch(/every 4 weeks/);
-    expect(facts.hintShown, 'and not a second line under the payslip').toBe(false);
+    expect(facts.secondLine, 'and not a second line under the payslip').toBe(false);
     // Where this year's Holiday Pay Premium comes from: one white list, no row a card of its own.
     await page.locator('#hppCardToggle').click();
     const list = await page.evaluate(() => {
@@ -1665,7 +1680,7 @@ test('satin pages: the colour register — before the new link starts, the Selec
     await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
     await seedSession(page, ADMIN);
     await page.addInitScript(k => localStorage.setItem(k, '1'), SELECTOR_WELCOME_KEY);
-    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await page.goto('/links-selector.html?proposal=MB-26-V6&line=7');
     const first = page.locator('.calendar-day.selector-blank').first();
     await expect(first, 'premise: the month opens before the link starts').toHaveCount(1);
     await expect(first).toHaveClass(/selector-was/);
@@ -1836,7 +1851,7 @@ test('satin pages: a one-line choice is the compact segment — 32px to see, 44p
         const first = page.locator(sel).first();
         await expect(first).toBeVisible();
         await first.scrollIntoViewIfNeeded();
-        await page.waitForTimeout(400);   // Satin's class lands after load
+        await atRest(page);
         const m = await page.locator(sel).evaluateAll(bs => bs.map(b => {
             const r = b.getBoundingClientRect(), x = r.left + r.width / 2;
             const hit = (/** @type {number} */ y) => b.contains(document.elementFromPoint(x, y));
@@ -1895,7 +1910,7 @@ test('satin pages: Pay\'s quiet act, field and group label are the ones Trains a
 
     await page.goto('/paycalc.html');
     await expect(page.locator('body')).toHaveClass(/satinpay/);
-    // Satin's class lands after load and colours transition into it. A fixed wait was not enough on CI's WebKit, which
+    // Colours transition into their rest. A fixed wait was not enough on CI's WebKit, which
     // read Pay mid-change (Show more still in today's grey; once an hours box still holding focus, in today's gold): wait
     // for every finite animation and transition to end, and read each role at rest — nothing focused or under the pointer.
     const settle = async () => {
@@ -1941,7 +1956,7 @@ test('satin pages: a field\'s name is one label on every card page — Pay, Trai
         ['/operations.html', /satinops/, 'label[for="alSheetPaste"]']])) {
         await page.goto(url);
         await expect(page.locator('body')).toHaveClass(body);
-        await page.waitForTimeout(600);   // Satin's class lands after load; colours transition into it
+        await atRest(page);   // colours transition into their rest
         seen[`${url} ${sel}`] = await page.locator(sel).evaluate((e, ps) => {
             const cs = getComputedStyle(e); return Object.fromEntries(ps.map(p => [p, cs.getPropertyValue(p)]));
         }, LABEL);
@@ -1981,7 +1996,7 @@ test('satin pages: no contrast failure on the Calendar\'s month or the Links Sel
     await expect(page.locator('#installPromptSteps strong').first()).toBeVisible();
     const scan = async () => (await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()).violations.flatMap(v => v.nodes.map(n => n.target.join(' ')));
     expect(await scan(), 'the Calendar: the neighbouring months\' dates and the install strip included').toEqual([]);
-    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await page.goto('/links-selector.html?proposal=MB-26-V6&line=7');
     await expect(page.locator('.month-year').first()).toBeVisible();
     expect(await scan(), 'the Links Selector').toEqual([]);
 });
@@ -2079,12 +2094,12 @@ test('satin pages: every card page opens the same way — its name in one place,
             const glyph = b.classList.contains('collapse-chevron') ? (cs.fontSize === '0px' && getComputedStyle(b, '::before').borderRightStyle === 'solid' ? ' drawn' : ' glyph') : '';
             return `${Math.round(box.width)}x${Math.round(box.height)} ${cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? 'empty' : 'filled'}${ringed ? ' ringed' : ''}${glyph} reach ${box.width - 2 * parseFloat(reach.top)}`;
         }))].sort());
-        // Polled: Satin's class lands after load, and today's fill fades out of the circles over a transition.
+        // Polled: a fill settles over a transition.
         await expect.poll(helpers, { message: `${url}: every ? and open/close` }).toEqual(['28x28 filled drawn reach 44', '28x28 filled reach 44']);
     }
     // The Links Selector opens on its name too (owner, 9 Dec 2026: "Selector doesn't even have a heading"), in the same
     // place; its ? is the same helper, in its note's corner.
-    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await page.goto('/links-selector.html?proposal=MB-26-V6&line=7');
     const selHead = page.locator('.sp-sheet > .sp-page-head');
     await expect(selHead).toBeVisible();
     await expect(selHead.locator('.sp-door-title')).toHaveText('Links Selector');
@@ -2143,12 +2158,12 @@ test('satin pages: one reading rhythm — every card page\'s words that run to a
 test('satin pages: one look — no box sits on a line, every pill is the one pill, every ? the same', async ({ page }, info) => {
     onPhone(info);
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);
-    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); localStorage.setItem('myb_links_selector_welcome_seen', '1'); });
+    await page.addInitScript((sel) => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); localStorage.setItem(sel, '1'); }, SELECTOR_WELCOME_KEY);
     /** @type {Set<string>} */ const glyphs = new Set();
-    for (const url of ['/admin.html', '/settings.html', '/trains.html', '/paycalc.html', '/newlink.html', '/operations.html', '/links-selector.html?proposal=LC-26-T10&line=7']) {
+    for (const url of ['/admin.html', '/settings.html', '/trains.html', '/paycalc.html', '/newlink.html', '/operations.html', '/links-selector.html?proposal=MB-26-V6&line=7']) {
         await page.goto(url);
         await expect(page.locator('.sp-page-head').first()).toBeVisible();
-        await page.waitForTimeout(800);   // Satin's class lands after load; colours and sizes settle
+        await atRest(page);   // colours and sizes settle
         const found = await page.evaluate(() => {
             const vis = (/** @type {Element} */ e) => e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
             const lines = [];
@@ -2250,7 +2265,6 @@ test('satin pages: Pay\'s payslip, its chevron and its arrows share one centre, 
         const range = document.createRange(); range.selectNodeContents(/** @type {Node} */ (text));
         const line = range.getBoundingClientRect();
         const trigger = /** @type {Element} */ (document.getElementById('periodSelectTrigger'));
-        const t = trigger.getBoundingClientRect();
         const reach = (/** @type {Element} */ e, /** @type {string} */ pseudo) => e.getBoundingClientRect().height - 2 * parseFloat(getComputedStyle(e, pseudo).top);
         const prev = /** @type {Element} */ (document.getElementById('prevBtn')), next = /** @type {Element} */ (document.getElementById('nextBtn'));
         const said = (/** @type {Element} */ e) => { const b = getComputedStyle(e, '::before'); return { word: b.content, size: parseFloat(b.fontSize) }; };
@@ -2286,18 +2300,15 @@ test('satin pages: Pay\'s payslip, its chevron and its arrows share one centre, 
         return hits;
     });
     expect(overlaps, 'no two rows of the payslip\'s block overlap').toEqual([]);
-    // Paged away from today's: the way back sits under the line, above the hours worked, and the line keeps its own
-    // height — it once stretched to the pin's 36px with its words at the top, 8px above the pin's centre.
+    // Paged away from today's: the way back sits under the payslip's line, above the hours worked.
     await page.locator('#prevBtn').click();
     await expect(page.locator('#todayPeriodBtn')).toBeVisible();
     const back = await page.evaluate(() => {
         const box = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect();
-        const hint = box('.period-hint'), pin = box('#todayPeriodBtn'), prev = box('.period-meta');
-        return { hintHeight: hint.height, lineHeight: parseFloat(getComputedStyle(/** @type {Element} */ (document.querySelector('.period-hint'))).lineHeight),
-            pinTop: pin.top, pinBottom: pin.bottom, hintTop: hint.top, prevTop: prev.top };
+        const line = box('#periodSelectTrigger'), pin = box('#todayPeriodBtn'), prev = box('.period-meta');
+        return { pinTop: pin.top, pinBottom: pin.bottom, lineBottom: line.bottom, prevTop: prev.top };
     });
-    expect(back.hintHeight, 'how often Chiltern pays keeps one line\'s height').toBeLessThanOrEqual(back.lineHeight * 1.5);
-    expect(back.pinTop, 'the way back is under the payslip\'s line or beside it').toBeGreaterThanOrEqual(back.hintTop - 1);
+    expect(back.pinTop, 'the way back is under the payslip\'s line').toBeGreaterThanOrEqual(back.lineBottom - 1);
     expect(back.pinBottom, '…and above the hours worked').toBeLessThanOrEqual(back.prevTop);
 });
 
@@ -2312,10 +2323,10 @@ test('satin pages: no paper with nothing on it — every box round its content, 
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 375, height: 812 });
     await page.clock.setFixedTime(new Date(2026, 11, 9, 9, 0));
-    await page.addInitScript(() => {
-        for (const k of ['myb_notif_prompt_done', 'myb_swipe_hint_seen', 'myb_install_prompt_done', 'myb_links_selector_welcome_seen',
-            'myb_links_welcome_seen', 'myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown']) localStorage.setItem(k, '1');
-    });
+    await page.addInitScript((keys) => {
+        for (const k of keys) localStorage.setItem(k, '1');
+    }, ['myb_notif_prompt_done', 'myb_swipe_hint_seen', 'myb_install_prompt_done', SELECTOR_WELCOME_KEY,
+        'myb_links_welcome_seen', 'myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown']);
     await seedCalendarMember(page, ADMIN);
     await suppressCalendarNotices(page);
     /** @type {string[]} */ const found = [];
@@ -2389,7 +2400,7 @@ test('satin pages: Operations wears it — its head, tile, labels and strip; its
     await page.addInitScript(() => {
         const w = /** @type {any} */ (window);
         w.__E2E = Object.assign(w.__E2E || {}, { docsByPath: { resetRequests: [
-            { id: 'S. Silva', memberName: 'S. Silva', requestedAt: Date.now() - 3600e3, count: 2, provisioned: true }] } });
+            { id: 'S. Siexample', memberName: 'S. Siexample', requestedAt: Date.now() - 3600e3, count: 2, provisioned: true }] } });
     });
     // Satin only since 2.5 (SATIN_ONLY_PLAN.md): the half that read today's page with the switch off went with it.
     await page.goto('/operations.html');
@@ -2577,8 +2588,8 @@ const seedDesigns = page => page.addInitScript(() => {
         b[String(i)] = i === 4 ? { ...a[String(i)], mon: 'SPARE' } : a[String(i)];
     }
     const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
-    w.__E2E.docs = [{ id: 'd1', name: 'Design A', patterns: a, updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' },
-        { id: 'd2', name: 'Design B', patterns: b, updatedAt: 1_749_000_000_000, updatedBy: 'S. Silva' }];
+    w.__E2E.docs = [{ id: 'd1', name: 'Design A', patterns: a, updatedAt: 1_750_000_000_000, updatedBy: 'S. Siexample' },
+        { id: 'd2', name: 'Design B', patterns: b, updatedAt: 1_749_000_000_000, updatedBy: 'S. Siexample' }];
 });
 
 test('satin pages: the Link Designer wears it — its head, masthead, cells and bar; its controls still act; nothing today\'s', async ({ page }, info) => {
@@ -2900,7 +2911,7 @@ test('satin pages: a folded Operations row keeps its description and says where 
 });
 
 // An upload on the page is heard at once: the Daily Huddle's row moves to the day just filed (huddle.js → doc-dates.js
-// noteHuddleUploaded → operations-status-chips.js), as the Circular's and the Newsletter's already did for the ☰ menu.
+// noteUploaded → operations-status-chips.js), as the Circular's and the Newsletter's already did for the ☰ menu.
 test('satin pages: uploading a Daily Huddle moves its row to the day just filed', async ({ page }, info) => {
     onPhone(info);
     await page.setViewportSize({ width: 375, height: 812 });
@@ -3081,18 +3092,16 @@ test('satin pages: the masthead\'s name is two words, spoken and copied — and 
 });
 
 // THE PAGE'S LINE FOLLOWS THE VOTE (owner, 10 Dec 2026: "Doesn't the new cea link title in Satin need updating now that a
-// proposal has been chosen?"). Once newlink-config.js names one, the head under "New CEA Link" — and the sign-in card's
-// first line, the same words — says which, and from when; while nothing is chosen, the three to read and compare.
+// proposal has been chosen?"). The head under "New CEA Link" — and the sign-in card's first line, the same words — says
+// which, and from when.
 test('satin pages: New CEA Link\'s head says which proposal was chosen, and from when', async ({ page }, info) => {
     onPhone(info);
     const decided = 'Balanced V6 is the new CEA link from January 2027. Read it beside the other two on the shortlist.';
-    chooseNewLink(page, 'Balanced V6');
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/newlink.html');
     await expect(page.locator('body')).toHaveClass(/satinnewlink/);
     await expect(page.locator('.sp-page-head .sp-door-line')).toHaveText(decided.replace(/ (\S+)$/, '\u00a0$1'));
-    // And the sign-in card's first line is the same words (newlink-config.js → pageLine). With nothing chosen — the suite's
-    // default — the shortlist's own line is held by newlink.spec.js.
+    // And the sign-in card's first line is the same words (newlink-config.js → pageLine).
     expect(await page.evaluate(() => import('./newlink-config.js').then(m => m.pageLine())), 'the line comes from the page\'s own words').toBe(decided);
 });
 
@@ -3330,7 +3339,7 @@ test('satin pages: the Error Log draws one row a fault — the page\'s tile, the
     await stubUsageReads(page);
     const now = Date.now();
     await page.addInitScript((rows) => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), authUser: true, docs: rows }; }, [
-        { id: 'a1', memberName: 'A. Hared', page: 'admin.html', appVersion: '28.79', resolved: false, timestamp: now - 60_000,
+        { id: 'a1', memberName: 'A. Haexample', page: 'admin.html', appVersion: '28.79', resolved: false, timestamp: now - 60_000,
           message: "Cannot read properties of undefined (reading 'week')",
           stack: `TypeError: Cannot read properties of undefined (reading 'week') ${'x'.repeat(160)}\n    at renderWeek (admin-week.js:212:31)`,
           userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)' },
@@ -3445,8 +3454,9 @@ for (const [url, ready] of /** @type {const} */ ([['/index.html', '.calendar-day
 // ── THE REVIEW OF 11 DEC 2026 (owner: "some of the pay cards such as year to date have not been redesigned in satin … Fix
 // any of those issues from a review that should be done") ────────────────────────────────────────────────────────────
 test('satin pages: every Pay section leads with its tile, Year to Date\'s in its status — the third card page so', async ({ page }) => {
+    await withInventedMember(page, { name: 'C. Frexample-Chexample', currentWeek: 8 });
     await page.setViewportSize({ width: 393, height: 851 });
-    await seedMemberSession(page, 'C. Francisco-Charles');
+    await seedMemberSession(page, 'C. Frexample-Chexample');
     await page.goto('/paycalc.html');
     await expect(page.locator('body')).toHaveClass(/satinpay/);
     const tile = (/** @type {string} */ card) => page.locator(`#${card} .card-header h2 > span[aria-hidden="true"]`);
@@ -3478,6 +3488,7 @@ test('satin pages: every Pay section leads with its tile, Year to Date\'s in its
 });
 
 test('satin pages: nothing under 11px on a phone — the Link Designer\'s marks and Pay\'s calendar days', async ({ page }, info) => {
+    await withInventedMember(page, { name: 'C. Frexample-Chexample', currentWeek: 8 });
     onPhone(info);
     await page.setViewportSize({ width: 393, height: 851 });
     await seedSession(page, ADMIN);
@@ -3491,7 +3502,7 @@ test('satin pages: nothing under 11px on a phone — the Link Designer\'s marks 
     expect(await small(), 'the designer\'s chips, captions, cover counts and heat map').toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), 'and the page still does not scroll sideways').toBeLessThanOrEqual(393);
 
-    await seedMemberSession(page, 'C. Francisco-Charles');
+    await seedMemberSession(page, 'C. Frexample-Chexample');
     await page.goto('/paycalc.html');
     await expect(page.locator('body')).toHaveClass(/satinpay/);
     const show = page.locator('.roster-days-toggle').first();
@@ -3502,9 +3513,10 @@ test('satin pages: nothing under 11px on a phone — the Link Designer\'s marks 
 });
 
 test('satin pages: at larger text the Calendar\'s name wraps where every page\'s does, not sooner', async ({ page }, info) => {
+    await withInventedMember(page, { name: 'C. Frexample-Chexample', currentWeek: 8 });
     onPhone(info);
     await page.setViewportSize({ width: 393, height: 851 });
-    await seedCalendarMember(page, 'C. Francisco-Charles');
+    await seedCalendarMember(page, 'C. Frexample-Chexample');
     await suppressCalendarNotices(page);
     await page.goto('/index.html');
     await expect(page.locator('body')).toHaveClass(/satinpage/);
@@ -3521,8 +3533,9 @@ test('satin pages: at larger text the Calendar\'s name wraps where every page\'s
 
 test('satin pages: on a computer the month\'s arrows and the menu answer the pointer', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'hover is a mouse\'s');
+    await withInventedMember(page, { name: 'C. Frexample-Chexample', currentWeek: 8 });
     await page.setViewportSize({ width: 1024, height: 800 });
-    await seedCalendarMember(page, 'C. Francisco-Charles');
+    await seedCalendarMember(page, 'C. Frexample-Chexample');
     await suppressCalendarNotices(page);
     await page.goto('/index.html');
     await expect(page.locator('body')).toHaveClass(/satinpage/);

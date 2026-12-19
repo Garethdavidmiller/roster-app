@@ -21,6 +21,42 @@
  */
 import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // vendored: runs with nothing installed
 
+// ── THREE BROWSER BEHAVIOURS LINKEDOM LEAVES OUT, which a form's code relies on ──────────────────────────────────
+// Filled in once, on linkedom's own prototypes, so every document this file draws has them:
+//   1. a `<select>`'s value can be SET (choosing the first option with that value, or none), and reads '' with none
+//      chosen — linkedom has a getter only, and answers `undefined`;
+//   2. `focus()` moves `document.activeElement`, and does nothing on a disabled control — linkedom only fires the event;
+//   3. `new Option(text, value, defaultSelected, selected)` — made in the installed document (`installDom`).
+{
+    const { document: probe } = parseHTML('<!doctype html><html><body></body></html>');
+    const proto = (/** @type {string} */ tag) => Object.getPrototypeOf(probe.createElement(tag));
+    Object.defineProperty(proto('select'), 'value', {
+        configurable: true,
+        get() { return this.querySelector('option[selected]')?.value ?? ''; },
+        set(v) {
+            const want = String(v);
+            let found = false;
+            for (const o of /** @type {HTMLOptionElement[]} */ ([...this.options])) {
+                const pick = !found && o.value === want;
+                o.toggleAttribute('selected', pick);
+                if (pick) found = true;
+            }
+        },
+    });
+    const elementProto = Object.getPrototypeOf(Object.getPrototypeOf(proto('button')));   // HTMLElement
+    const linkedomFocus = elementProto.focus;
+    elementProto.focus = function focus() {
+        if (this.disabled) return;   // a disabled control takes no focus, as in a browser
+        /** @type {any} */ (this.ownerDocument)._fakeDomActive = this;
+        linkedomFocus.call(this);
+    };
+    Object.defineProperty(Object.getPrototypeOf(probe), 'activeElement', {
+        configurable: true,
+        get() { const a = this._fakeDomActive; return a?.isConnected ? a : this.body; },
+        set(v) { this._fakeDomActive = v; },
+    });
+}
+
 /**
  * A fresh document holding `bodyHtml` in its body.
  * @param {string} [bodyHtml]
@@ -48,6 +84,17 @@ export function installDom(document, window = /** @type {any} */ (document).defa
     const before = new Map(keys.map(k => [k, Object.getOwnPropertyDescriptor(g, k)]));
     Object.defineProperty(g, 'document', { value: document, configurable: true, writable: true });
     for (const k of keys.slice(1)) Object.defineProperty(g, k, { value: window[k], configurable: true, writable: true });
+    /** `new Option(…)`, as a browser's: an `<option>` of the installed document.
+     *  @param {string} [text] @param {string} [value] @param {boolean} [defaultSelected] @param {boolean} [selected] */
+    function Option(text = '', value, defaultSelected = false, selected = false) {
+        const o = document.createElement('option');
+        o.textContent = text;
+        o.setAttribute('value', value === undefined ? text : String(value));
+        if (defaultSelected || selected) o.setAttribute('selected', '');
+        return o;
+    }
+    before.set('Option', Object.getOwnPropertyDescriptor(g, 'Option'));
+    Object.defineProperty(g, 'Option', { value: Option, configurable: true, writable: true });
     return () => {
         for (const [k, d] of before) {
             if (d) Object.defineProperty(g, k, d); else delete g[k];

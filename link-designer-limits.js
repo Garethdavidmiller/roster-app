@@ -45,12 +45,11 @@
  *    not behind a disclosure.
  */
 
-import { ROTATING_LINES, worstCaseWorkedRun, DAYS, SPARE_WORKED_DAYS, isCoverWeek } from './link-designer-design.js';
+import { ROTATING_LINES, worstCaseWorkedRun, DAYS, SPARE_WORKED_DAYS, isCoverWeek, isRest } from './link-designer-design.js';
 import { toSequence } from './link-designer-fatigue.js';
 
-/** Is this day of the sequence worked — anything but rest or OFF? The ONE reading here (the grid's inverse is
- *  `isUnfilledPattern`, link-designer-grid-cells.js). @param {{ shift?: string|null }} x */
-const worked = (x) => !!x.shift && x.shift !== 'RD' && x.shift !== 'OFF';
+/** Is this day of the sequence worked — anything but rest (`isRest`, the workspace's one reading)? @param {{ shift?: string|null }} x */
+const worked = (x) => !isRest(x.shift);
 
 /**
  * The maximum consecutive days a person may work: **Chiltern's roster limit**, in company policy (owner, Aug 2026),

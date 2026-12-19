@@ -24,7 +24,7 @@
  * A TIME TYPED IN THE SMALL HOURS IS THE NEXT ONE TO COME (`journeyDateAt`); "today"/"tomorrow" count from the calendar.
  */
 
-import { serviceMinutes, timetablePhase, dateWords, routeKey, LINES, railwayToday, inSmallHours, RAILWAY_DAY_START } from './trains-change.js';
+import { serviceMinutes, timetablePhase, dateWords, routeKey, LINES, railwayToday, inSmallHours, RAILWAY_DAY_START, clockOf } from './trains-change.js';
 import { callsOf, parseStops } from './trains-stations.js';
 import { WEEKDAYS, runsOn } from './trains-weekdays.js';
 import { DAY_NAMES_FULL } from './date-format.js';
@@ -161,9 +161,6 @@ export function christmasTrain(date, dep) {
  * @returns {boolean}
  */
 export const runsIntoChristmas = (date) => christmasTrain(date, '00:00');
-
-/** A clock time as 'HH:MM'. @param {Date} d */
-const clockOf = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
 /**
  * A deadline from 03:00 to 04:59 can be the END of a night rather than the start of the next railway day: no train runs

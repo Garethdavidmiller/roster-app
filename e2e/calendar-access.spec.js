@@ -16,7 +16,7 @@
  *     workspace precisely so a locked visitor is not left staring at a loading screen, and nothing
  *     short of a real page load exercises that ordering.
  */
-import { test, expect, isoDaysAgo, withKnownNewsletter, withServerNewsletter } from './fixtures.js';
+import { test, expect, isoDaysAgo, withKnownNewsletter, withServerNewsletter, withInventedMember } from './fixtures.js';
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
 import { seedMember, seedMemberSession, seedSession, seedCalendarMember, signInThroughOverlay, collectFatalErrors, clearNoticeFlags, suppressCalendarNotices, isTouchProject, recordFirstFrameText, firstFrameText } from './helpers.js';
 import { forcePasswordSet } from './fixtures.js';
@@ -329,9 +329,8 @@ test('locked: a Circular deep link says what to do, and issues NO read', async (
     await page.goto('/index.html#circular');
     await expect(page.locator('#calendarLock')).toBeVisible();
     await expect(page.locator('#docViewer')).toBeVisible();
-    // PROMPTLY, not eventually: the viewer waits for the access decision before calling itself
-    // locked, and the lock card being up means that decision is made. Left to the default timeout this
-    // also passed on the viewer's own 8s fallback, i.e. with the decision never wired to it at all.
+    // PROMPTLY: the viewer waits for the access ANSWER before calling itself locked, and the sign-in card being up
+    // means the answer is no. (The viewers keep no time limit of their own since calendar audit 1-1, 18 Dec 2026.)
     await expect(page.locator('#docViewerBody')).toContainText('Sign in to read the Weekly Retail Circular', { timeout: 3000 });
     expect(await docReads(page), 'a locked Calendar read the Circular').toBe(0);
     // (Finishing the held link is the sign-in's job now: the next test. Until 23 Nov 2026 the staff
@@ -343,11 +342,33 @@ test('locked: a Circular deep link says what to do, and issues NO read', async (
 test('locked: a COLD Daily Huddle link says what to do, as the Circular\'s does, and issues NO read', async ({ page }) => {
     await page.goto('/index.html#huddle');
     await expect(page.locator('#calendarLock')).toBeVisible();
-    // PROMPTLY, as for the Circular: the lock card being up means the decision is made; the 8s bound must not be what answers.
+    // PROMPTLY, as for the Circular: the sign-in card being up means the answer is no.
     await expect(page.locator('#huddleViewerBody')).toContainText('Sign in to read the Daily Huddle', { timeout: 3000 });
     await expect(page.locator('#huddleViewer')).toHaveClass(/open/);
     expect(await docReads(page), 'a locked Calendar read the Huddle').toBe(0);
 });
+// NO ANSWER IS NOT A REFUSAL, FOR A DOCUMENT TAP EITHER (calendar audit 1-1, 18 Dec 2026). Under the no-connection card
+// a cold deep link is not told to sign in — the card says no sign-in is needed — nor given up: the grant the connection's
+// return brings opens it. The viewers once settled at the boot's own end, which is 'none' for no answer as for a refusal.
+test('no connection: a cold Circular link is not told to sign in, and opens when the connection is back', async ({ page }) => {
+    test.setTimeout(60_000);
+    await seedSession(page, 'G. Miller');
+    await seedMember(page, 'G. Miller');
+    await page.addInitScript(() => {
+        window.__E2E = Object.assign(window.__E2E || {}, { failSignIn: true, failSignInCode: 'auth/network-request-failed' });
+    });
+    await page.goto('/index.html#circular');
+    await expect(page.locator('#calendarNoConnection')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('#docViewerBody')).toContainText('Loading');
+    await page.waitForTimeout(1500);   // the boot has ended; a viewer settled by its end says "Sign in" here
+    await expect(page.locator('#docViewerBody'), 'a dropped signal told the member to sign in').not.toContainText('Sign in');
+    expect(await docReads(page), 'a Calendar with no answer read the Circular').toBe(0);
+    await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.failSignIn = false; e.signInEstablishes = true; });
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await expect(page.locator('#docViewerBody'), 'the grant did not finish the tap that waited for it')
+        .toContainText('No Weekly Retail Circular has been uploaded yet', { timeout: 20_000 });
+});
+
 // ── …AND BY A SIGN-IN (whole-app review, 10 Nov 2026) ───────────────────────────────────────────
 // Both sign-ins on the locked Calendar used to end in a reload, and the tap had been consumed long
 // before, so "Sign in to read it" was not true of a sign-in. Since v26.40 a sign-in on a
@@ -732,8 +753,8 @@ test('a member does not even FLASH a lock card', async ({ page }) => {
 // handed every caller a user synchronously — no restore budget in the app had ever been exercised.
 
 test('a member whose identity restores LATE is let in', async ({ page }) => {
-    // 15s is past every bound on the path (the 6.5s reconcile race, then the 6s first-emission
-    // budget), so the boot decision genuinely resolves `none` with a valid member session held.
+    // 15s is past every bound on the path (one 6.5s budget for the whole decision, calendar-access.js),
+    // so the boot decision genuinely resolves `none` with a valid member session held.
     // Before v20.79 that was terminal for the page load.
     test.setTimeout(60_000);
     await seedSession(page, 'G. Miller');
@@ -1190,9 +1211,10 @@ test('a month drawn from the stored copy after the grant keeps its legend', asyn
 
 test('a stored copy for SOMEBODY ELSE is never shown, and is deleted', async ({ page }) => {
     test.setTimeout(60_000);
+    await withInventedMember(page, { name: 'S. Boyexample', currentWeek: 10 });
     await seedSession(page, 'G. Miller');
     await seedMember(page, 'G. Miller');
-    await seedSnapshot(page, 'S. Boyle', { [SNAP_DATE]: { type: 'annual_leave', value: 'AL' } });
+    await seedSnapshot(page, 'S. Boyexample', { [SNAP_DATE]: { type: 'annual_leave', value: 'AL' } });
     await page.addInitScript(() => {
         window.__E2E = Object.assign(window.__E2E || {}, { authUser: true, authRestoreDelayMs: 3000 });
     });
@@ -1200,7 +1222,7 @@ test('a stored copy for SOMEBODY ELSE is never shown, and is deleted', async ({ 
     await page.waitForTimeout(1000);
     await expect(page.locator('#calendarSnapshot')).toHaveCount(0);
     await expect(page.locator('#calendarDisplay')).toBeVisible({ timeout: 20_000 });
-    expect((await readSnapshotKey(page))?.member ?? null, 'S. Boyle\'s copy must be gone').not.toBe('S. Boyle');
+    expect((await readSnapshotKey(page))?.member ?? null, 'S. Boyexample\'s copy must be gone').not.toBe('S. Boyexample');
 });
 
 test('a settled live read WRITES the copy — the member\'s own rows only', async ({ page }) => {
@@ -1211,7 +1233,7 @@ test('a settled live read WRITES the copy — the member\'s own rows only', asyn
         const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { authUser: true });
         w.__E2E.docs = [
             { id: 'a', memberName: 'G. Miller', date, type: 'annual_leave', value: 'AL', note: '', source: 'manual' },
-            { id: 'b', memberName: 'S. Boyle',  date, type: 'annual_leave', value: 'AL', note: '', source: 'manual' },
+            { id: 'b', memberName: 'S. Boyexample',  date, type: 'annual_leave', value: 'AL', note: '', source: 'manual' },
         ];
     }, SNAP_DATE);
     await page.goto('/index.html');
@@ -1406,8 +1428,9 @@ test('a named Calendar boot runs the claim-epoch sweep', async ({ page }) => {
 // `recordPageLatency` drops a developer load entirely, so `G. Miller` would pass on an empty list.
 test('a cached, slow-restoring open writes `ready` — and no `readyProvisional`', async ({ page }) => {
     test.setTimeout(60_000);
-    await seedSession(page, 'S. Silva');
-    await seedMember(page, 'S. Silva');
+    await withInventedMember(page, { name: 'S. Siexample', currentWeek: 17 });
+    await seedSession(page, 'S. Siexample');
+    await seedMember(page, 'S. Siexample');
     await page.addInitScript(() => {
         const d = new Date();
         const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-15`;
@@ -1415,7 +1438,7 @@ test('a cached, slow-restoring open writes `ready` — and no `readyProvisional`
         window.__E2E = Object.assign(window.__E2E || {}, {
             authUser: true,
             authRestoreDelayMs: 5000,
-            cacheDocs: [{ id: 'x', memberName: 'S. Silva', date: iso, type: 'rdw', value: '09:00-17:00' }],
+            cacheDocs: [{ id: 'x', memberName: 'S. Siexample', date: iso, type: 'rdw', value: '09:00-17:00' }],
         });
     });
     await page.goto('/index.html');
@@ -1434,9 +1457,10 @@ test('a cached, slow-restoring open writes `ready` — and no `readyProvisional`
 // so the App Speed card could not say whether it helped. A NON-ADMIN member, as above.
 test('painting the member\'s stored copy writes a `rosterSnapshot` sample', async ({ page }) => {
     test.setTimeout(60_000);
-    await seedSession(page, 'S. Silva');
-    await seedMember(page, 'S. Silva');
-    await seedSnapshot(page, 'S. Silva', { [SNAP_DATE]: { type: 'annual_leave', value: 'AL' } });
+    await withInventedMember(page, { name: 'S. Siexample', currentWeek: 17 });
+    await seedSession(page, 'S. Siexample');
+    await seedMember(page, 'S. Siexample');
+    await seedSnapshot(page, 'S. Siexample', { [SNAP_DATE]: { type: 'annual_leave', value: 'AL' } });
     await page.addInitScript(() => {
         window.__E2E = Object.assign(window.__E2E || {}, { authUser: true, authRestoreDelayMs: 3000 });
     });

@@ -341,8 +341,8 @@ export function createDesignStore(deps) {
             }
             // THE TRANSACTION IS TRIED FIRST EVEN WHEN THE BROWSER SAYS OFFLINE: it costs six to ten seconds of
             // "Saving…" on a truly offline device, but `navigator.onLine` is the browser's view, not Firestore's, and a
-            // wrong "offline" must not buy the path rule 2 keeps for no server. (Create and delete, with no read to
-            // serialise, ask `offlineNow()` first.) `rename` tries first too.
+            // wrong "offline" must not buy the path rule 2 keeps for no server. (Create, which has no read, and delete,
+            // whose offline landing must not be awaited — rule 4 — ask `offlineNow()` first.) `rename` tries first too.
             try {
                 await withClaimRetry(() => runTx([ref], async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
                     const snap = await tx.get(ref);

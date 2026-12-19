@@ -38,7 +38,7 @@ const ENABLE_FAILED_PANEL = Object.freeze({ dataset: Object.freeze({ csTitle: 'C
 /**
  * What the info panel is headed when an OFF bell is tapped on the GitHub Pages mirror (owner, 26 Nov 2026).
  * Notifications are never turned on there (`enableNotifications` refuses; notif.js says why), so the tap does
- * not toggle: it says where they ARE turned on, in the Settings card's mirror line (`MIRROR_OFF_LINE`),
+ * not toggle: it says where they ARE turned on (`MIRROR_OFF_LINE`, notif-card-core.js),
  * imported when needed as `ENABLE_FAILED_LINE` is. An ON bell there still toggles: a device subscribed there
  * earlier must be able to stop.
  */
@@ -139,7 +139,7 @@ export function wireNavBell({ currentPage, _closePanelVisualOnly, _openComingSoo
         // steps. 'loading' is a no-op: toggling then would re-subscribe a device that may already be subscribed.
         if (state === 'denied') { _closePanelVisualOnly(); _openComingSoon(bell, blockedBellText(currentPage)); return; }
         if (state === 'loading') return;
-        // OFF on the Pages mirror: say where they are turned on, as the Settings card does, rather than ask the
+        // OFF on the Pages mirror: say where they are turned on, rather than ask the
         // browser for a subscription notif.js would refuse anyway. Busy across the import, so a second tap waits.
         if (mirrorOff(state)) {
             _bellBusy = true;

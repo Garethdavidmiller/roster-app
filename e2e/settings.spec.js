@@ -4,8 +4,8 @@
  * Split out of pages.spec.js on 3 Nov 2026, test for test and unchanged: the tests that span
  * pages, and the shared drawer, dialogs and sheets, stay there.
  */
-import { test, expect, forcePasswordSet, withOtherStaff } from './fixtures.js';
-import { collectFatalErrors, seedSession, seedMemberSession, signInThroughOverlay, isTouchProject, asMirror } from './helpers.js';
+import { test, expect, forcePasswordSet, withOtherStaff, withInventedMember } from './fixtures.js';
+import { collectFatalErrors, seedSession, seedMemberSession, signInThroughOverlay, isTouchProject } from './helpers.js';
 import { teamMembers, CONFIG } from '../roster-data.js';
 
 // ── SETTINGS (settings.html) ──────────────────────────────────────────────
@@ -161,37 +161,6 @@ for (const [label, payKeys, payStep] of [['with pay figures, the first step carr
         await expect(page.locator('#deviceCard')).not.toContainText('saved pay data safe');
     });
 }
-
-// ── THE PAGES MIRROR (Nov 2026 review) ──────────────────────────────────────────────────────────
-// The app is never installed FROM the mirror, so an iPhone there reported nothing to finish — and with
-// notifications "not available" the summary said "✓ You're all set" to a phone that can never receive
-// one. It is a to-do there too, and the steps start at the main address. The mirror is the host the
-// page tests for (`github.io`); this serves the page as if it were there, LOUD if that test moves.
-// notif.js's `onPagesMirror` is the app's one copy of the test and MUST be found. settings-app.js still
-// carries copies of its own; they are rewritten too while they last, and may go (to `onPagesMirror`).
-// `asMirror` is in helpers.js, shared with mirror-move.spec.js.
-
-test('settings: an iPhone on the Pages mirror is sent to the main address to install, not told it is all set', async ({ page }) => {
-    await asMirror(page);
-    await openSettings(page, { configured: true, iphone: true });
-    await expect(page.locator('#settingsSummary')).toHaveAttribute('data-tone', 'todo');
-    await expect(page.locator('#settingsSummaryItems li')).toHaveText(['Add the roster to your Home Screen']);
-    await expect(page.locator('#deviceCard')).toBeVisible();
-    await expect(page.locator('#installBtn')).toBeHidden();
-    const main = page.locator('#installStepMain');
-    await expect(main).toBeVisible();
-    await expect(main.locator('a')).toHaveAttribute('href', 'https://myb-roster.web.app/');
-    await expect(page.locator('#installStepSafari'), 'the step for opening THIS address gives way to it').toBeHidden();
-    await expect(page.locator('#installSteps li:visible').last()).toContainText('sign in there once');
-    // ONE set of instructions (22 Nov 2026): the Notifications card on the mirror gave its own steps to
-    // the main address while the Install card gave them too. It points at that card, as off the mirror.
-    const heading = await page.locator('#deviceCard h2').evaluate(h =>
-        [...h.childNodes].filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent).join('').trim());
-    const notif = page.locator('#notifStatusMsg');
-    await expect(notif).toContainText(heading);
-    await expect(notif).not.toContainText(/web\.app|Add to Home Screen|Share/);
-    await expect(page.locator('#notifStatusChip')).toHaveText('Home Screen first');
-});
 
 test('settings: a saved work email says so before it offers to remove it', async ({ page }) => {
     // Polish round 2 (owner-approved): "Remove saved email" sat ABOVE "✓ Saved — last updated", so
@@ -1001,8 +970,8 @@ test('settings: the pay data card counts what is actually on the device', async 
 });
 
 test('settings: a shared device does not count a colleague’s payslips as yours', async ({ page }) => {
-    // NOT hypothetical — staff share the station PC, and the pay data of everyone who has used it
-    // is sitting in the same localStorage. The count is per-member because it is built from
+    // One browser can hold more than one member's pay data (a phone lent at home, a colleague who
+    // signed in on yours), all of it in the same localStorage. The count is per-member because it is built from
     // `selectBackupKeys`, which filters to this member's prefix; handing `inventoryOf` the raw key
     // list instead slices every key by the prefix LENGTH, so a colleague whose slug happens to be
     // the same length has their payslips classified as this member's. Measured: 5 against 2.
@@ -1217,12 +1186,13 @@ test('settings (signed in): card "?" button opens the Tips lightbox, not the car
     // Proof that initApp() → initContactCard() → initCardCollapse() ran: the collapse helper sets
     // aria-expanded on the toggle CONTROL — the chevron, not the header (v17.50: the header is no
     // longer role="button", so it can't nest the Tips "?" button; the chevron is the focusable
-    // toggle). "true" since the card DEFAULTS OPEN on this 2-card page (v16.57 UX). The static HTML
+    // toggle). "true" because the seeded member has no work email saved: the card reports a to-do and
+    // opens itself (cards start closed — settings-status.js → shouldOpen). The static HTML
     // has no aria-expanded, so its presence proves the signed-in init wired the collapse — meaning
     // the "?" handler is in place and the click below cannot race the wiring.
     await expect(page.locator('#contactChevron')).toHaveAttribute('aria-expanded', 'true');
 
-    // The Work Email card starts OPEN and the tips overlay starts hidden.
+    // The Work Email card is open (above) and the tips overlay starts hidden.
     await expect(page.locator('#tipsLightbox')).toBeHidden();
     await expect(page.locator('#contactBody')).toHaveClass(/\bopen\b/);
     // …and the summary strip above it has its final size, so the ? is not moved under the press (the
@@ -1432,16 +1402,15 @@ test('settings (signed in): the Pay Calculator Data pointer card renders and lin
 // The card is for the members the Pay page admits (review, 24 Nov 2026): an Other Staff login was shown it, and its
 // "Move your pay data" link, beside a drawer with no Pay pill and a page that refuses them. It asks the page's own
 // rule (pay-audience.js over `payslipsShownTo`), so a Dispatcher, whom the page also refuses, loses it too. The
-// people are INVENTED or chosen by shape, never named.
-const DISPATCHER = teamMembers.find(m => m.role === 'Dispatcher' && !m.roleHistory && !m.hidden)?.name;
+// people are INVENTED, never named.
 for (const { who, arrange } of [
     { who: 'an Other Staff login', arrange: (/** @type {any} */ page) => withOtherStaff(page, 'Q. Example').then(() => seedSession(page, 'Q. Example')) },
     { who: 'an Other Staff login moved there from CEA', arrange: (/** @type {any} */ page) =>
         withOtherStaff(page, 'Q. Example', "roleHistory: [{ role: 'CEA', until: new Date(2026, 9, 1) }]").then(() => seedSession(page, 'Q. Example')) },
-    { who: 'a Dispatcher', arrange: (/** @type {any} */ page) => seedSession(page, DISPATCHER) },
+    { who: 'a Dispatcher', arrange: async (/** @type {any} */ page) =>
+        seedSession(page, await withInventedMember(page, { rosterType: 'dispatcher', role: 'Dispatcher' })) },
 ]) {
     test(`settings: ${who} is not shown the Pay Calculator Data card`, async ({ page }) => {
-        expect(DISPATCHER, 'premise: a Dispatcher with no earlier grade is on the roster').toBeTruthy();
         const errors = collectFatalErrors(page);
         await arrange(page);
         await page.goto('/settings.html');

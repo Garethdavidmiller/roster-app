@@ -47,22 +47,22 @@ const mkOption = (o) => ({
 
 describe('showing a list that is not the select\'s — the silent direction', () => {
     test('every option reaches the sheet, in the select\'s own order', () => {
-        const sel = fakeSelect([{ value: 'a', label: 'A. Hared' }, { value: 'b', label: 'G. Miller' }, { value: 'c', label: 'M. Robson' }]);
+        const sel = fakeSelect([{ value: 'a', label: 'A. Haexample' }, { value: 'b', label: 'G. Miller' }, { value: 'c', label: 'M. Roexample' }]);
         const groups = readGroups(sel);
         assert.equal(groups.length, 1);
         assert.deepEqual(groups[0].options.map(o => o.value), ['a', 'b', 'c']);
-        assert.deepEqual(groups[0].options.map(o => o.label), ['A. Hared', 'G. Miller', 'M. Robson']);
+        assert.deepEqual(groups[0].options.map(o => o.label), ['A. Haexample', 'G. Miller', 'M. Roexample']);
     });
 
     test('optgroups become titled groups and keep their members together', () => {
         const sel = fakeSelect([
-            { group: 'CEA', options: [{ value: '1', label: 'A. Hared' }, { value: '2', label: 'G. Miller' }] },
-            { group: 'Dispatcher', options: [{ value: '3', label: 'J. Davies' }] },
+            { group: 'CEA', options: [{ value: '1', label: 'A. Haexample' }, { value: '2', label: 'G. Miller' }] },
+            { group: 'Dispatcher', options: [{ value: '3', label: 'J. Daexample' }] },
         ]);
         const groups = readGroups(sel);
         assert.deepEqual(groups.map(g => g.label), ['CEA', 'Dispatcher']);
         assert.deepEqual(groups.map(g => g.options.length), [2, 1]);
-        assert.equal(groups[1].options[0].label, 'J. Davies');
+        assert.equal(groups[1].options[0].label, 'J. Daexample');
     });
 
     test('a loose option before a group is not swallowed by it — the first-run placeholder is one', () => {
@@ -71,7 +71,7 @@ describe('showing a list that is not the select\'s — the silent direction', ()
         // sheet to a list with no way to see they had chosen nothing.
         const sel = fakeSelect([
             { value: '', label: '— Choose your name —', disabled: true, selected: true },
-            { group: 'CEA', options: [{ value: '1', label: 'A. Hared' }] },
+            { group: 'CEA', options: [{ value: '1', label: 'A. Haexample' }] },
         ]);
         const groups = readGroups(sel);
         assert.equal(groups.length, 2);
@@ -87,7 +87,7 @@ describe('showing a list that is not the select\'s — the silent direction', ()
         // seen, this one only holds "nothing chosen". The sheet drew it as a grey row anyway.
         const sel = fakeSelect([
             { value: '', label: '— Select member —', disabled: true, hidden: true },
-            { group: 'CEA', options: [{ value: '1', label: 'A. Hared' }, { value: 'x', label: 'Gone', hidden: true }] },
+            { group: 'CEA', options: [{ value: '1', label: 'A. Haexample' }, { value: 'x', label: 'Gone', hidden: true }] },
         ]);
         const groups = readGroups(sel);
         assert.deepEqual(groups.map(g => g.label), ['CEA'], 'no untitled group left holding only the hidden placeholder');
@@ -95,7 +95,7 @@ describe('showing a list that is not the select\'s — the silent direction', ()
     });
 
     test('an EMPTY group is dropped, so the sheet never draws a heading over nothing', () => {
-        const sel = fakeSelect([{ group: 'Empty', options: [] }, { group: 'CEA', options: [{ value: '1', label: 'A. Hared' }] }]);
+        const sel = fakeSelect([{ group: 'Empty', options: [] }, { group: 'CEA', options: [{ value: '1', label: 'A. Haexample' }] }]);
         assert.deepEqual(readGroups(sel).map(g => g.label), ['CEA']);
     });
 
@@ -115,7 +115,7 @@ describe('the face — what the trigger says the value is', () => {
     test('it shows the SELECTED option\'s text, never the value', () => {
         // The value is an id ("3"); the face is what a person reads. Showing the value would be
         // both wrong and plausible-looking, which is the worst combination.
-        const sel = fakeSelect([{ value: '2', label: 'A. Hared' }, { value: '3', label: 'G. Miller', selected: true }]);
+        const sel = fakeSelect([{ value: '2', label: 'A. Haexample' }, { value: '3', label: 'G. Miller', selected: true }]);
         assert.equal(triggerLabel(sel), 'G. Miller');
     });
 
@@ -140,15 +140,15 @@ describe('widestOptionLabel — what the trigger is sized to', () => {
     test('reports the longest option, not the selected one', () => {
         const sel = fakeSelect([
             { value: 'a', label: 'A. Ng', selected: true },
-            { value: 'b', label: 'R. Forrester-Blackstock' },
-            { value: 'c', label: 'S. Silva' },
+            { value: 'b', label: 'R. Forexample-Blexample' },
+            { value: 'c', label: 'S. Siexample' },
         ]);
-        assert.equal(widestOptionLabel(sel), 'R. Forrester-Blackstock');
+        assert.equal(widestOptionLabel(sel), 'R. Forexample-Blexample');
         // …and it does not move when the selection does. That is the whole property.
         sel.selectedIndex = 2;
         sel.value = 'c';
-        assert.equal(widestOptionLabel(sel), 'R. Forrester-Blackstock');
-        assert.equal(triggerLabel(sel), 'S. Silva');
+        assert.equal(widestOptionLabel(sel), 'R. Forexample-Blexample');
+        assert.equal(triggerLabel(sel), 'S. Siexample');
     });
 
     test('reads the same option text the face does, so the two cannot disagree', () => {
@@ -169,9 +169,9 @@ describe('widestOptionLabel — what the trigger is sized to', () => {
         // to the placeholder and the control would move again.
         const sel = fakeSelect([
             { value: '', label: '— Choose your name —', selected: true },
-            { group: 'CEA', options: [{ value: 'b', label: 'R. Forrester-Blackstock' }] },
+            { group: 'CEA', options: [{ value: 'b', label: 'R. Forexample-Blexample' }] },
         ]);
-        assert.equal(widestOptionLabel(sel), 'R. Forrester-Blackstock');
+        assert.equal(widestOptionLabel(sel), 'R. Forexample-Blexample');
     });
 });
 
@@ -184,11 +184,11 @@ describe('filtering a long sheet — hiding a row that matches is the expensive 
     const ROSTER = [
         { label: 'CEA', options: [
             { value: '1', label: 'G. Miller',  meta: 'CEA',        disabled: false },
-            { value: '2', label: 'B. Toth',    meta: 'CEA',        disabled: false },
-            { value: '3', label: 'S. Faure',   meta: 'CEA',        disabled: false },
+            { value: '2', label: 'B. Toexample',    meta: 'CEA',        disabled: false },
+            { value: '3', label: 'S. Faexample',   meta: 'CEA',        disabled: false },
         ] },
         { label: 'Dispatcher', options: [
-            { value: '4', label: 'M. Robson',  meta: 'Dispatcher', disabled: false },
+            { value: '4', label: 'M. Roexample',  meta: 'Dispatcher', disabled: false },
         ] },
     ];
 
@@ -202,13 +202,13 @@ describe('filtering a long sheet — hiding a row that matches is the expensive 
     });
 
     test('case and accents are folded, so a name is found however it is typed', () => {
-        assert.equal(optionMatches({ value: '2', label: 'B. Toth', meta: 'CEA', disabled: false }, 'TÓTH'), true);
-        assert.equal(optionMatches({ value: '3', label: 'S. Faure', meta: '', disabled: false }, 'faure'), true);
+        assert.equal(optionMatches({ value: '2', label: 'B. Toexample', meta: 'CEA', disabled: false }, 'TÓEXAMPLE'), true);
+        assert.equal(optionMatches({ value: '3', label: 'S. Faexample', meta: '', disabled: false }, 'FAEXAMPLE'), true);
     });
 
     test('the SECOND LINE is searched too — a grade is a reasonable thing to type', () => {
         assert.deepEqual(filterGroups(ROSTER, 'dispatch').flatMap(g => g.options.map(o => o.label)),
-            ['M. Robson']);
+            ['M. Roexample']);
     });
 
     test('an empty or whitespace query hides NOTHING, and returns the list unchanged', () => {
@@ -220,15 +220,15 @@ describe('filtering a long sheet — hiding a row that matches is the expensive 
 
     test('a group that keeps nothing is dropped, heading and all', () => {
         // A heading over no rows reads as a section that failed to draw.
-        const out = filterGroups(ROSTER, 'robson');
+        const out = filterGroups(ROSTER, 'roexample');
         assert.deepEqual(out.map(g => g.label), ['Dispatcher']);
     });
 
     test('a disabled row is still findable — it is shown, so it must be searchable', () => {
         const groups = [{ label: '', options: [
-            { value: 'x', label: 'C. Reen', meta: '', disabled: true },
+            { value: 'x', label: 'C. Reexample', meta: '', disabled: true },
         ] }];
-        assert.equal(filterGroups(groups, 'reen')[0].options[0].disabled, true);
+        assert.equal(filterGroups(groups, 'reexample')[0].options[0].disabled, true);
     });
 
     test('no match returns an empty LIST, never the unfiltered one', () => {

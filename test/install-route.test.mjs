@@ -5,12 +5,11 @@
  *
  * WHY THIS EXISTS (v24.96, the 72-hour review). calendar-notices.test.mjs replaces the whole of
  * install-prompt.js with a mock, so its install-notice matrix proves what the notice DOES with a route
- * and nothing about how the route is DECIDED — and the two decisive guards had no test anywhere:
- * `isStandalonePWA()` (no notice inside the installed app) and `!mirror` (never the browser's one-tap
- * offer on the Pages mirror, which serves the manifest and so DOES get a `beforeinstallprompt` on
- * Chrome Android — a one-tap install of the mirror is the one thing the notice exists to prevent).
- * Deleting either guard left every suite green. This file imports the real module under a window it
- * controls, fires the browser's offer at it, and pins each guard where it lives.
+ * and nothing about how the route is DECIDED — and its decisive guard, `isStandalonePWA()` (no notice
+ * inside the installed app), had no test anywhere: deleting it left every suite green. This file imports
+ * the real module under a window it controls, fires the browser's offer at it, and pins the guard where
+ * it lives. (Its Pages-mirror guard went with the mirror: from 18 Dec 2026 mirror-gate.js sends every
+ * device there to moved.html before the Calendar loads.)
  */
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,7 +17,7 @@ import assert from 'node:assert/strict';
 /** Where every test starts. Reset before each one rather than put back on each test's last line
  *  (test audit, 7 Nov 2026): a failed assertion skipped the put-back and ran the next test on the
  *  wrong browser, so one real failure arrived looking like several. */
-const DEFAULTS = Object.freeze({ coarse: true, standalone: false, hostname: 'myb-roster.web.app', ios: false });
+const DEFAULTS = Object.freeze({ coarse: true, standalone: false, ios: false });
 /** The knobs the module reads, changed per test through getters so the module sees them live. */
 const browser = { ...DEFAULTS };
 beforeEach(() => { Object.assign(browser, DEFAULTS); });
@@ -28,7 +27,6 @@ function installFakeBrowser() {
     const win = {
         matchMedia: (/** @type {string} */ q) => ({ matches: q.includes('standalone') ? browser.standalone : q.includes('coarse') ? browser.coarse : false }),
         navigator: { standalone: false },
-        location: { get hostname() { return browser.hostname; } },
         addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { (listeners[t] ??= []).push(fn); },
         removeEventListener() {},
     };
@@ -42,13 +40,12 @@ function installFakeBrowser() {
 }
 installFakeBrowser();
 // notif.js imports firebase-client.js, which loads the Firebase SDK from gstatic — not importable in
-// Node. install-prompt.js takes three platform reads from it, each answered from the same knobs. The
-// two guards this file pins are the CALLS in install-prompt.js (deleting one still fails here); the
-// reads themselves are notif.js's, and notif.test.mjs pins those.
+// Node. install-prompt.js takes two platform reads from it, each answered from the same knobs. The
+// guard this file pins is the CALL in install-prompt.js (deleting it still fails here); the reads
+// themselves are notif.js's, and notif.test.mjs pins those.
 mock.module('../notif.js', { namedExports: {
     isIOS: () => browser.ios,
     isStandalonePWA: () => browser.standalone,
-    onPagesMirror: () => /github\.io$/i.test(browser.hostname),
 } });
 const { installRoute, initInstallPrompt, yieldToInstallNotice, releaseInstallNoticeYield, installNoticeHasTheVisit } = await import('../install-prompt.js');
 
@@ -76,23 +73,19 @@ describe('installRoute(): where the install notice may ask, and how', () => {
         assert.equal(installRoute(), null);
     });
 
-    test('a phone browser with no offer: the menu on Android, Share on iOS, and not the mirror', () => {
-        assert.deepEqual(installRoute(), { how: 'menu', mirror: false });
+    test('a phone browser with no offer: the menu on Android, Share on iOS', () => {
+        assert.deepEqual(installRoute(), { how: 'menu' });
         browser.ios = true;
-        assert.deepEqual(installRoute(), { how: 'ios', mirror: false });
+        assert.deepEqual(installRoute(), { how: 'ios' });
     });
 
-    test('once the browser has offered, the main address routes to that offer — and the mirror never does', () => {
+    test('once the browser has offered, the route is that offer', () => {
         initInstallPrompt({ accessReady: Promise.resolve(), getAccessType: () => 'named' });
         assert.equal(listeners.beforeinstallprompt?.length, 1, 'the strip listens for the browser\'s offer');
         let prevented = 0;
         listeners.beforeinstallprompt[0]({ preventDefault() { prevented += 1; }, prompt: async () => {}, userChoice: Promise.resolve({ outcome: 'dismissed' }) });
         assert.equal(prevented, 1, 'the offer is held, not let through as Chrome\'s mini-infobar');
-        assert.deepEqual(installRoute(), { how: 'prompt', mirror: false }, 'myb-roster.web.app: one tap through the held offer');
-        browser.hostname = 'garethdavidmiller.github.io';
-        assert.deepEqual(installRoute(), { how: 'menu', mirror: true }, 'the Pages mirror serves the manifest too, and its offer must NOT be taken');
-        browser.ios = true;
-        assert.deepEqual(installRoute(), { how: 'ios', mirror: true });
+        assert.deepEqual(installRoute(), { how: 'prompt' }, 'one tap through the held offer');
     });
 
     test('the installed-app guard still wins over a held offer', () => {

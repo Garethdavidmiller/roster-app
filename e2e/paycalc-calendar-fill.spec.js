@@ -3,10 +3,11 @@
  * gold highlight, Fill this tax year, Fill and Replace, and the calendar rows.
  *
  * Split by feature out of paycalc.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows these tests sign
- * in as, which are chosen by shape and never written down (payroll-anonymity.test.mjs).
+ * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows chosen by shape.
+ * Some tests still sign in as a long-standing roster row by name; payroll-anonymity.test.mjs keeps any
+ * payroll figure from being written beside one.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, seedSession, seedMember, clickInView, isTouchProject } from './helpers.js';
 import { PAY_2026_27_DAY, openReturning } from './paycalc-helpers.js';
 
@@ -255,12 +256,13 @@ test('paycalc: a calendar fill shows two-digit minutes and saves the same number
 });
 
 test('paycalc: a payslip with nothing fillable shows no roster card (never an enabled no-op button)', async ({ page }) => {
+    await withInventedMember(page, { name: 'C. Reexample', rosterType: 'fixed' });
     const errors = collectFatalErrors(page);
-    // C. Reen's fixed line is Mon–Fri only; her P16 2026 window carries no bank holiday, so every
+    // C. Reexample's fixed line is Mon–Fri only; her P16 2026 window carries no bank holiday, so every
     // special-rate count is zero — getRosterSuggestion returns null and the card must hide.
     await page.clock.setFixedTime(new Date('2026-06-20T09:00:00Z'));
-    await seedSession(page, 'C. Reen');
-    await seedMember(page, 'C. Reen');
+    await seedSession(page, 'C. Reexample');
+    await seedMember(page, 'C. Reexample');
     await page.goto('/paycalc.html');
     await expect(page.locator('#periodSelectTrigger')).toBeVisible();
     await expect(page.locator('#rosterHintBar')).toBeHidden();
@@ -305,14 +307,15 @@ test('paycalc: Replace clears stale hours the calendar no longer shows', async (
 // "nothing at all": getRosterSuggestion returned null, the card hid, and Replace returned before its
 // clear — so the stale 7h stayed in the estimate, the HPP figure and the year totals.
 test('paycalc: Replace clears stale hours even when the calendar has nothing else special', async ({ page }) => {
+    await withInventedMember(page, { name: 'C. Reexample', rosterType: 'fixed' });
     const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));
-    await seedSession(page, 'C. Reen');
-    await seedMember(page, 'C. Reen');
+    await seedSession(page, 'C. Reexample');
+    await seedMember(page, 'C. Reexample');
     await page.addInitScript(() => {
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         // Her rostered Summer bank holiday (Mon 31 Aug 2026), booked as leave.
-        w.__E2E.docs = [{ id: 'bh-al', memberName: 'C. Reen', date: '2026-08-31', type: 'annual_leave', value: 'AL', note: '' }];
+        w.__E2E.docs = [{ id: 'bh-al', memberName: 'C. Reexample', date: '2026-08-31', type: 'annual_leave', value: 'AL', note: '' }];
     });
     await page.goto('/paycalc.html');
     await page.locator('#periodSelect').selectOption('56');
@@ -334,9 +337,10 @@ test('paycalc: Replace clears stale hours even when the calendar has nothing els
 // button corner with it (it was 8px under 12px fields and buttons). Read against the page's own main-button
 // recipe (`.btn-action`), not a number.
 test('paycalc: Fill from calendar is a main button at every width, and its longer label never clips', async ({ page }) => {
+    await withInventedMember(page, { name: 'C. Reexample', rosterType: 'fixed' });
     await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));
-    await seedSession(page, 'C. Reen');
-    await seedMember(page, 'C. Reen');
+    await seedSession(page, 'C. Reexample');
+    await seedMember(page, 'C. Reexample');
     await page.goto('/paycalc.html');
     await page.locator('#periodSelect').selectOption('56');
     await page.locator('#bhH').fill('7');

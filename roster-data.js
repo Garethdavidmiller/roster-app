@@ -6,7 +6,7 @@
 // Cache-Control: no-cache (firebase.json), and the service worker's cache name embeds APP_VERSION.
 
 /** Single source of truth for the app version. Update this on every commit that touches app behaviour. */
-export const APP_VERSION = '29.72';
+export const APP_VERSION = '29.73';
 
 // ── CONFIGURATION ──
 
@@ -22,7 +22,7 @@ export const CONFIG = {
     CES_ROSTER_REFERENCE_DATE:        new Date(2026, 1, 15, 12, 0, 0),          // Feb 15, 2026 (F. Mohamed on CES Week 1)
     DISPATCHER_ROSTER_REFERENCE_DATE: new Date(2026, 1, 1,  12, 0, 0),          // Feb 1, 2026 (Minto on Week 1, all 10 consecutive)
     MIN_YEAR:                         2024,                                      // Earliest navigable year
-    MAX_YEAR:                         2030,                                      // Latest navigable year — extend to 2032+ by end of 2028: check SPECIAL_BANK_HOLIDAYS for the new years first, and run `npm run generate:roster-members` in the same commit. A Boxing Day worked in this year earns a day in the NEXT year's allowance, which no screen opens until this is raised; past 2032, see the payday note above getPaydaysAndCutoffs
+    MAX_YEAR:                         2030,                                      // Latest navigable year — extend to 2032+ by end of 2028: check SPECIAL_BANK_HOLIDAYS for the new years first (the server copy no longer carries this, so nothing to regenerate). A Boxing Day worked in this year earns a day in the NEXT year's allowance, which no screen opens until this is raised; past 2032, see the payday note above getPaydaysAndCutoffs
     EARLY_START_THRESHOLD:            4,                                         // Shifts starting 04:00–10:59 are Early
     EARLY_SHIFT_THRESHOLD:            11,                                        // The hour Late BEGINS (Early ends): shifts starting 11:00–20:59 are Late
     NIGHT_START_THRESHOLD:            21,                                        // Shifts starting 21:00–03:59 are Night
@@ -37,10 +37,6 @@ export const CONFIG = {
     // included; saved designs and target sets stay in Firestore and the tests switch it back on. Client only
     // (no endpoints, no server copy). auth-policy.js → `linkDesignerEnabled`.
     LINK_DESIGNER_ENABLED:            false,
-    // THE LINKS SELECTOR IS OPEN to the New CEA Link page's audience (owner, 28 Nov 2026). Page and drawer
-    // pill together, through auth-policy.js → `canOpenSelector`; `false` puts it back to the admin alone.
-    // Client only — no server copy.
-    LINKS_SELECTOR_OPEN:              true,
     // Who besides the page's audience (auth-policy.js → `newlinkAudience`) may open the New link page — the
     // colleague who leads the change (owner, 4 Nov 2026). Page access only (public files), so no claim and no
     // server copy; `canOpenNewlink` reads it.
@@ -763,8 +759,6 @@ if (typeof location !== 'undefined' &&
     validateRosterPatterns();
 }
 
-// Real payslip actuals live OUT of the repository (gitignored test-fixtures/payslip-actuals.local.js; see the
-// .example.js) — the Pages mirror serves the repo root. Do not re-add real pay figures to any served file.
 /**
  * The non-hidden teamMembers for a login grade list — shared by every login overlay.
  * @param {string} grade - 'CEA' | 'CES' | 'Dispatcher' | 'Management' | 'Other Staff'

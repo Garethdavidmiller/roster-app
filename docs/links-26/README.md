@@ -4,7 +4,8 @@
 replaced on 1 Oct 2026 (removed on 7 Nov 2026; `git show 924b9dbc:docs/links-24/README.md` reads it).
 
 **Where it stands.** The new link is for everyone on the normal CEA contract — those on a CEA bilingual contract keep
-their own links — and starts in January 2027, the day not yet set (owner, 8 Nov 2026). The pack holds 18 designs. Three
+their own links — and starts in January 2027 — provisionally Sunday 17 January (owner, 27 Nov 2026); `START_DAY` in `newlink-config.js` is
+the one setting for the day. The pack holds 18 designs. Three
 are the shortlist, A to Z: **Balanced V6**, **Level Crossing** and **Middle Ground**, drawn on 8 Nov 2026 for the design
 target of no two closing weeks side by side, all three in `30-days-off/` (Balanced V6 in its subfolder `balanced/`).
 Short Run, on the shortlist until then, is off it and stays in `proposals/`. **Balanced V6 won the vote** (8 Dec 2026; `../DECISIONS.md` → The vote's result): the pack
@@ -27,7 +28,7 @@ removed on 7 Nov 2026):
 
 | | What it is |
 |---|---|
-| `links-NN-proposals.zip` | everything for sharing, in one download — for links-26 built on demand by `tooling/pack.py` and never committed |
+| `links-NN-proposals.zip` | everything for sharing, in one download — for links-26 built on demand by `tooling/pack.py` until the vote, and never committed |
 | `links-NN-rules.pdf` | the rules every proposal is judged against |
 | `links-NN-summary.pdf` | every proposal against today's link, on one page — the shortlisted ones marked ★ |
 | `links-26-shortlist.pdf` | the three shortlisted designs (Balanced V6, Level Crossing and Middle Ground, A to Z, since 8 Nov 2026) against each other and today, each with its edge and its costs and none recommended, on two pages (26 lines only; `tooling/shortlist-sheet.mjs`) |
@@ -113,17 +114,18 @@ with that folder on 7 Nov 2026; two of its modules live on in `tooling/reference
 | | `rules-sheet.mjs`, `summary-sheet.mjs`, `shortlist-sheet.mjs` | the rules reference (`../links-26-rules.pdf`), the one-page summary (`../links-26-summary.pdf`) and the two-page shortlist sheet (`../links-26-shortlist.pdf`) |
 | | `what-it-means-sheet.mjs` | the one-page "What it means if you…" sheet (`../links-26-what-it-means.pdf`). It lays out and prints `what-it-means-data.mjs`, which reads the colleague decks' slide 5 and its notes back, so it runs after `deck-polish.py` and before `pack.py` (step 4) |
 | | `what-it-means-data.mjs` | the sheet's figures and asserted sentences, split out of it unchanged (2 Nov 2026) so the app's New CEA Link page reads the same ones; imported, never run |
-| | `newlink-data.mjs` | writes the app's `newlink-data.js` — the New CEA Link page's figures, sentences and pack list, and its "Where they differ" points — from `what-it-means-data.mjs` and `edge-cost.mjs`; `--check` is what `newlink-data.test.mjs` runs. After `what-it-means-sheet.mjs` (step 4) |
+| | `newlink-data.mjs` | wrote the app's `newlink-data.js` — the New CEA Link page's figures, sentences and pack list, and its "Where they differ" points — from `what-it-means-data.mjs` and `edge-cost.mjs`. That file is frozen at the vote; `--check`, run by hand, still reproduces it (see "Rebuilding the pack") |
+| | `frozen-inputs.json` | the pack's two inputs from the app — today's 20-line link and the CEA rate — as they stood at the vote, so a pay award or a roster edit cannot move the record. `report-data.mjs` (`today()`), `what-it-means-data.mjs` and `deck-polish.py` read it |
 | | `glance-sheet.mjs` | the one-page "The shortlist at a glance" (`../links-26-shortlist-at-a-glance.pdf`, 9 Nov 2026), from `what-it-means-data.mjs`, `edge-cost.mjs` and the grids; every line on it is asserted. After `what-it-means-sheet.mjs` (step 4) |
 | | `edge-cost.mjs` | each shortlisted design's edge and cost against the other two: a figure more than 5% (`MARGIN`) better, or worse, than both of the others, each fact asserted. The New CEA Link page's "Where they differ" card words every fact; the at-a-glance sheet's cards word only their own, because three facts are the page's alone (`pageOnly`, `sheet: false`: `fewestSundaysLost`, `weakestWeekdayFit` and `fiveAtWeekdayOpen`, since v26.55). Each side asserts it through `wordsExactly(name, side, keys, who)` — `who` is `'page'` by default and `'sheet'` from `glance-sheet.mjs` — so the PDF and the page never contradict each other (12 Nov 2026). Imported, never run |
-| 4 · decks and pack | `second-nature-decks.py` → `short-run-decks.py` (applying `second-edition-decks.py`'s edits), `in-step-decks.py`, `even-step-decks.py` → `deck-polish.py` (+ `rota-strip.mjs`) → `common-ground-decks.py` → `deck-marks.py`; `shortlist-decks.py`; `relay-decks.py`; `deck-check.mjs`; `what-it-means-sheet.mjs`; `pack.py` | the presentations, built from a Second Nature template that is not shipped and then polished in place; Common Ground's, rewritten from Even Step's finished pair; the ✓ and ▲ beside every green and amber figure, run last (5 Nov 2026); the shortlist's of 8 Nov 2026, rewritten from Common Ground's finished pair and marked as they are built; Clockface's and Short Working's, rewritten the same way from Even Step's and Short Run's; the checker that reads every deck row back against the sheets and refuses an unmarked colour; the one-page sheet that reads the decks' pay figures back; the zip, which refuses a sheet older than the decks, and reads the league's leader and its lead for the read-me as the shortlist sheet does (8 Nov 2026) |
+| 4 · decks and pack (history: the chain from `second-nature-decks.py` to `common-ground-decks.py` no longer runs; `deck-polish.py`, `deck-marks.py` and `second-nature-decks.py` are kept as libraries for `shortlist-decks.py`; `pack.py` stops on purpose since the vote) | `second-nature-decks.py` → `short-run-decks.py` (applying `second-edition-decks.py`'s edits), `in-step-decks.py`, `even-step-decks.py` → `deck-polish.py` (+ `rota-strip.mjs`) → `common-ground-decks.py` → `deck-marks.py`; `shortlist-decks.py`; `relay-decks.py`; `deck-check.mjs`; `what-it-means-sheet.mjs`; `pack.py` | the presentations, built from a Second Nature template that is not shipped and then polished in place; Common Ground's, rewritten from Even Step's finished pair; the ✓ and ▲ beside every green and amber figure, run last (5 Nov 2026); the shortlist's of 8 Nov 2026, rewritten from Common Ground's finished pair and marked as they are built; Clockface's and Short Working's, rewritten the same way from Even Step's and Short Run's; the checker that reads every deck row back against the sheets and refuses an unmarked colour; the one-page sheet that reads the decks' pay figures back; the zip, which refuses a sheet older than the decks, and reads the league's leader and its lead for the read-me as the shortlist sheet does (8 Nov 2026) |
 | league | `league.mjs` | the weighted league on the factors the sheets compare, long earlies and the closing shift among them since 31 Oct 2026 — not the block length, nor the shortlist sheet's early finishes and new Saturday times (`REF_IN_RANGE=1`; `DROP=fam`; `RUN_FIXED=1`; `WEIGHTS=` for other weights, such as the 24-line work's six-factor league; `OLD_READINGS=1` for the weighting before 31 Oct, kept as the alternative, with any of them; `FAM_SUNDAY=1` for the main league with the Sunday duties counted in familiar shift times, as it was read before 3 Nov; `EXTRA=Name=<grid.json>;…` scores a candidate beside the pack's proposals, inside the range and ranked, before anything is rendered, since "Set Fair") — the owner's weights, a judgement not a measurement (see *The league reweighted*) |
 | blocks | `blocks.mjs` | the longest block of earlies or lates on the fixed rota, and up to how long if the cover weeks beside it go the same way — the one source for that figure on every sheet, the shortlist, the summary and the decks |
 | rest-day layout | `skeleton.mjs`, `skeleton-start.mjs`, `space-polish.mjs`, `leave.mjs` | the layout search, laying a duty table onto a layout, the polish under floors, and the leave model (see "Second Edition") |
 | | `skeleton-from.mjs` | reads a finished rota's rest days and early and late weeks back as a skeleton, so another table's times can be laid on the same weeks (26 Oct; see "Today's link on 26 lines") |
 | times pool | `half-hour-pool.mjs` | prints the start and finish times on the hour or the half hour, with the fixed opens, closes and office times, for `final-table.mjs`'s `POOL_ONLY=` (4 Nov; see "Common Ground") |
 | options | `short-earlies.mjs` | every way to keep a 13:35 or 13:45 every weekday with today's times and a 16:00 closer: 2,250 `final-table.mjs` searches (`SCAN=1`; their results are committed, `results/short-earlies-scan.txt`) and every whole week paying the contract (see "Today's link on 26 lines") |
-| today's figures | `fingerprint.mjs` | prints today's 20-line main roster in numbers — hours, the design checks, the hard limits, fatigue, adjacency, the shift times used each day, each line's days and the daily headcount — what its "feel" is, for a design to be read against (`node tooling/fingerprint.mjs`). Not a design's fingerprint: that is `regenerate.mjs`'s hash of the cells |
+| today's figures | `fingerprint.mjs` | prints today's 20-line main roster (as frozen in `frozen-inputs.json`) in numbers — hours, the design checks, the hard limits, fatigue, adjacency, the shift times used each day, each line's days and the daily headcount — what its "feel" is, for a design to be read against (`node tooling/fingerprint.mjs`). Not a design's fingerprint: that is `regenerate.mjs`'s hash of the cells |
 | fatigue values | `factors-like.mjs` | every fatigue factor's own value, on the fixed duties and in the worst case, against a reference grid; exits 1 if any is worse (`space-polish.mjs`'s `FACTORS_LIKE` holds a search to the same comparison) |
 | whole rota, exact | `exact-rota.py` | the whole rota — which line works which duty on which day — as one model for OR-Tools CP-SAT (`pip install ortools`), every rule the sheets apply counted as the app counts it; `OBJ=` what to improve, `HINT=` a valid rota to start from, `FIX=` checks a rota against the model, `SKELETON=` (and `FAMILY=1`) holds a rota's rest days (and its early and late weeks) so only the times are chosen, `MIXED=` allows that many weeks mixing earlies and lates, with `BF=`/`BW=` holding the runs of all-early or all-late weeks, `H55=` holds the 55-hour worst case with every cover week placed every way (until then checked only afterwards), `SKELETON_FREE=` chooses some lines' rest days again on a held layout, and `OBJ=gentle` keeps the hardest weeks apart, with `GENTLE_STARTS=15:45 GENTLE_SHARED=0` the closing weeks alone (see "Closing Time, improved", "In Step", "Middle Ground", "Balanced V7", "Set Fair" and "Level Crossing") |
 | rest days with a leave rule | `leave-layouts.py` | the rest days alone for CP-SAT, with what 14 days' leave buys as a rule (`LV_BEST=`, `LV_WORST=`, `LV_FOUR=`), for `exact-rota.py`'s `SKELETON=` to lay a table's times on; `FRIOFF=1` keeps the Friday before every cover week off (no 55-hour week however the cover weeks fall), `HINT=` to climb from a valid layout, `FIX=` to check one (see "Quarter Past Relaid") |
@@ -154,7 +156,12 @@ Saturday at 6,900; the exhaustive search (the default) did, in 92 seconds.
 
 ## Rebuilding the pack
 
-After a change to any grid, or to `render.mjs` or `report-data.mjs`, in this order — each step reads what the one before
+**Since the vote (Balanced V6, 8 Dec 2026) the pack is a record and is not rebuilt.** The app's copy, `newlink-data.js`, is
+frozen: `newlink-data.test.mjs` pins it by digest and no test runs the tooling, so a pay award or an edit to the live roster
+cannot fail the app's build through the pack. The one step still worth running, by hand, is
+`node docs/links-26/tooling/newlink-data.mjs --check` (about 45 seconds; it needs `unzip`), which recomputes the record from
+the grids, the decks and `tooling/frozen-inputs.json` and says whether it still matches. The steps below are how it was built:
+after a change to any grid, or to `render.mjs` or `report-data.mjs`, in this order — each step reads what the one before
 it wrote:
 1. **The sheets**, from `tooling/`: `node regenerate.mjs` (every proposal sheet, then the rules sheet; `--check` only
    checks that no fingerprint moved and writes nothing), `node summary-sheet.mjs` and `node shortlist-sheet.mjs` (the
@@ -166,12 +173,14 @@ it wrote:
    `shortlist-decks.py`'s header). The older chain that built the earlier shortlists' decks, from `second-nature-decks.py`
    to `deck-marks.py`, is HISTORY.md → "Second Nature", *Rebuild after any change to the rota*.
 3. **The sheets that read the decks back**: `node docs/links-26/tooling/what-it-means-sheet.mjs`, then
-   `node docs/links-26/tooling/glance-sheet.mjs` (both with Playwright's Chromium).
+   `node docs/links-26/tooling/glance-sheet.mjs` (both with Playwright's Chromium, or another named in `PLAYWRIGHT_CHROMIUM`,
+   as every sheet builder here allows).
 4. **The app's copy**: `node docs/links-26/tooling/newlink-data.mjs`, which writes `newlink-data.js`. It counts the pages
-   of the files the New CEA Link page serves, so it runs after every PDF; until it has, `newlink-data.test.mjs` fails.
-   `newlink-data.js` is a served app file, so committing it is a release, with a version bump.
+   of the files the New CEA Link page serves, so it runs after every PDF. `newlink-data.js` is a served app file, so
+   committing it is a release, with a version bump — and a new digest in `newlink-data.test.mjs`, in the same commit.
 5. **The zip**: `python3 docs/links-26/tooling/pack.py`, from the repository root. It refuses a sheet older than the
-   decks it reads, and the zip is never committed.
+   decks it reads, and the zip is never committed. **Since the vote it stops at once, on purpose**: its read-me was written
+   while the three were being decided ("none is recommended"), and a zip built now would hand that out as current.
 
 ## The league
 
@@ -212,9 +221,8 @@ repository ignores `*.zip`, so run the script and send the file). It is laid out
 7. the technical notes: `RULES.md`. This README was in them until 5 Nov 2026, and stays in the repository (owner: "Leave
    it out of the pack").
 
-`tooling/pack.py` builds it from this folder, every design in `regenerate.mjs`'s `SUPPLIED` list included, and stops
-if a file is missing. The 24-line pack was zipped by hand, so it went stale after a re-render; this one is rebuilt by
-running `python3 docs/links-26/tooling/pack.py` after any re-render.
+`tooling/pack.py` built it from this folder, every design in `regenerate.mjs`'s `SUPPLIED` list included, and stopped
+if a file was missing. Since the vote it is not built: its read-me was the consultation's ("Rebuilding the pack", step 5).
 
 **26 in the app since v24.47 (3 Oct 2026).** `ROTATING_LINES = 26` in `link-designer-design.js`: the Link Designer lays out 26
 lines, so the import files in the pack paste straight in and the page re-runs every check on them; the shortlisted

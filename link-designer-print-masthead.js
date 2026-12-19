@@ -7,9 +7,11 @@
  * Owns `printMastheadHtml`: the provenance is the SAVED document's and the grid the LIVE one's, so unsaved edits are
  * SAID on the paper ("· includes unsaved changes"), a save still QUEUED in this browser says so instead of naming a saver
  * and a date the server may never hold, a shortlisted proposal says it is built into the app, and a moved
- * window says "(moved)" — read away from the app, a moved window is otherwise invisible. A design that holds MORE lines than
- * the rotation says so on its window line ("28 lines stored: lines … are not shown or counted here"): the screen's
- * over-length notice does not print, because its 52px put the last lines on a second sheet (link audit, 16 Dec 2026).
+ * window says "(moved)" — read away from the app, a moved window is otherwise invisible. A design that holds lines PAST
+ * the rotation says so on its window line ("lines up to 28 are stored: lines … are not shown or counted here"), reading
+ * the design's own `patterns` through `highestStoredLine` — the screen's over-length notice's reading, so the paper and
+ * the screen cannot disagree. That notice does not print: its 52px put the last lines on a second sheet (link audit,
+ * 16 Dec 2026).
  * Does NOT own what is open or dirty (link-designer-app.js), the save time's reading (`lastSaveTime`,
  * link-designer-design-header.js — the masthead pill reads it too, so the two cannot disagree), or date and clock words
  * (date-format.js).
@@ -20,19 +22,19 @@
 import { escapeHtml } from './html-utils.js';
 import { printedStamp, formatClock, formatDayMonthYear } from './date-format.js';
 import { formatWindow, isDefaultWindow } from './link-designer-window.js';
-import { ROTATING_LINES } from './link-designer-design.js';
+import { ROTATING_LINES, highestStoredLine } from './link-designer-design.js';
 
 /**
  * The masthead's markup for the design on screen.
  * @param {{ name: string, staffedWindow: any, proposal: { ref: string }|null, savedBy: string|null|undefined,
- *   savedAt: Date|null, dirty: boolean, now: Date, heldLines?: number, queued?: boolean }} o
+ *   savedAt: Date|null, dirty: boolean, now: Date, patterns?: Record<string, any>|null, queued?: boolean }} o
  *   `proposal` the shortlisted proposal open (null for a design); `savedBy`/`savedAt` the SAVED entry's last save
- *   (`lastSaveTime`); `dirty` the grid holds edits that are not saved; `now` when it is printed; `heldLines` how many
- *   lines the design stores (more than `ROTATING_LINES` for one saved against an older, longer rotation); `queued` the
+ *   (`lastSaveTime`); `dirty` the grid holds edits that are not saved; `now` when it is printed; `patterns` the
+ *   design's stored lines (one saved against an older, longer rotation holds lines past `ROTATING_LINES`); `queued` the
  *   design's last save is only in this browser's queue (the masthead pill's `queued`)
  * @returns {string}
  */
-export function printMastheadHtml({ name, staffedWindow, proposal, savedBy, savedAt, dirty, now, heldLines = 0, queued = false }) {
+export function printMastheadHtml({ name, staffedWindow, proposal, savedBy, savedAt, dirty, now, patterns = null, queued = false }) {
     // The provenance is the SAVED document's and the grid the LIVE one's, so unsaved edits are SAID on the paper: the
     // sheet goes to the assessing manager under somebody's name.
     const unsaved = dirty ? ' · includes unsaved changes' : '';
@@ -49,8 +51,10 @@ export function printMastheadHtml({ name, staffedWindow, proposal, savedBy, save
     const win = formatWindow(staffedWindow);
     const moved = isDefaultWindow(staffedWindow) ? '' : ' (moved)';
     // The surplus lines are stored and saved, and neither printed nor counted: the paper says so, in a line it already has.
-    const surplus = heldLines > ROTATING_LINES
-        ? ` · ${heldLines} lines stored: lines ${ROTATING_LINES + 1}–${heldLines} are not shown or counted here` : '';
+    // "Lines up to N", not "N lines": a design missing some early lines holds fewer than N.
+    const last = highestStoredLine(patterns);
+    const surplus = last > ROTATING_LINES
+        ? ` · lines up to ${last} are stored: ${last === ROTATING_LINES + 1 ? `line ${last} is` : `lines ${ROTATING_LINES + 1}–${last} are`} not shown or counted here` : '';
     return `<span class="print-design-title">${escapeHtml(name || 'Link design')}</span>` +
         `<span class="print-design-meta">${escapeHtml(saved)} · ${escapeHtml(printed)}</span>` +
         `<span class="print-design-meta">Staffed window: ${escapeHtml(win + moved + surplus)}</span>`;

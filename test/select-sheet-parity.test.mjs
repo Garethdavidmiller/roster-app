@@ -86,7 +86,7 @@ const APP_PAGES = readdirSync(ROOT)
  *  for no gain. `service-worker.js` is a classic worker and builds no UI. */
 const MODULES = readdirSync(ROOT)
     .filter(f => f.endsWith('.js') && f !== 'select-sheet.js' && f !== 'service-worker.js'
-        && f !== 'eslint.config.js' && f !== 'generate-sri.mjs')
+        && f !== 'eslint.config.js')
     .sort();
 
 /** shared.css and every app page's stylesheet, from scripts/app-pages.mjs — ONE list for contracts 4,
@@ -859,10 +859,9 @@ test('a trigger with a display rule still honours `hidden`', () => {
 // it. The picker's own box (`ensureSheet` in select-sheet.js) was the one search box that said so;
 // the drawer's guide search, the FIP guide's country finder and the Trains station box did not.
 //
-// HOUSED HERE, not in a file of its own, for two reasons: this file already reads every served page
-// and every module, in all three shapes a control can be built in, and the reference implementation
-// is the enhancer it guards. (A new test file also has to be wired into package.json and routed in
-// docs/FILE_INDEX.md, which the batch that wrote this could not touch.)
+// HOUSED HERE, not in a file of its own: this file already reads every served page and every module,
+// in all three shapes a control can be built in, and the reference implementation is the enhancer it
+// guards.
 //
 // "A search box" is every `type="search"` input, plus the boxes that are searches in all but their
 // type — named, because nothing in the markup can say so for them.

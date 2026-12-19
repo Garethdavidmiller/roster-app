@@ -53,9 +53,9 @@ const HAND_ROLLED = {
 /**
  * Modules that hand-roll a lifecycle, and so must carry the guards `createLightbox` provides.
  *
- * Matched on the IMPORT, not on the word appearing anywhere: `about-lightbox.js` mentions
- * `dismissOverlay` in a comment explaining the fade fallback, and a bare word match called that a
- * hand-rolled lifecycle and demanded guards of a module that correctly uses `createLightbox`.
+ * Matched on the IMPORT, not on the word appearing anywhere: a module that names `dismissOverlay` only in a
+ * comment is not hand-rolling one, and a bare word match once demanded guards of a module that correctly
+ * uses `createLightbox`.
  */
 const handRolledModules = () => JS.filter(f => f !== 'overlay.js'
     && /import\s*\{[^}]*\bdismissOverlay\b[^}]*\}\s*from\s*'\.\/overlay\.js'/.test(read(f)));

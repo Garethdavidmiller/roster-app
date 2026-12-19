@@ -2,7 +2,7 @@
 // Deployment-hygiene checks:
 //  1. Every root JS module is referenced in service-worker.js — catches the
 //     "added a new module but forgot to list it in the SW" mistake.
-//  2. APP_VERSION matches in all 9 bump locations (8 files) — catches a
+//  2. APP_VERSION matches in its 2 runtime locations (roster-data.js, service-worker.js) — catches a
 //     partial version bump, which would serve staff a stale cached asset.
 //  3. every version-stamped doc is current to the latest 0.10 milestone — makes the
 //     "update docs every 0.10 version" policy (CLAUDE.md) self-enforcing
@@ -16,17 +16,12 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { APP_PAGES as APP_PAGE_ENTRIES, GUIDE_PAGES as GUIDE_PAGE_ENTRIES, REDIRECT_PAGES, NOTICE_PAGES, sheetFiles } from '../scripts/app-pages.mjs';
 import { pausedModules, pausedPages } from '../scripts/generate-copies.mjs';
+import { staleStamps } from '../scripts/doc-stamps.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const ROOT = fileURLToPath(REPO_ROOT_URL);
-
-/** "12.61" → 1261, "12.6" → 1260. Lets us compare versions as integers. */
-function toHundredths(v) {
-    const [maj, min = '0'] = v.split('.');
-    return parseInt(maj, 10) * 100 + parseInt(min.padEnd(2, '0').slice(0, 2), 10);
-}
 
 /** COMMENTS ARE NOT ENTRIES (test audit, 7 Nov 2026). Every membership check below read the raw
  *  text of an array, so an entry that had been COMMENTED OUT still counted as listed: commenting
@@ -123,7 +118,7 @@ test('purify.es.mjs is network-first AND precached (the .mjs runtime asset the .
     // and the HTML/CSS test both skip it, and the ghost-entry test only checks listed→exists (not the
     // reverse). So dropping it from a SW list would pass CI while breaking offline Huddle-DOCX
     // sanitising. Assert its membership explicitly. (Broadening the .js glob to .mjs is wrong — the
-    // dev-only playwright.*.mjs / generate-sri.mjs are NOT runtime assets and must not be SW-listed.)
+    // dev-only playwright.*.mjs are NOT runtime assets and must not be SW-listed.)
     const sw = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');
     const arrayOf = (name) => swArray(sw, name);
     const inList = (list, f) => list.includes(`'${f}'`) || list.includes(`"${f}"`) || list.includes(`'./${f}'`) || list.includes(`"./${f}"`);
@@ -158,7 +153,7 @@ test('every NOTIFICATION_FEATURES hashPath page is in the SW SAFE_NOTIFICATION_P
     // deep-linking to a NEW page forgotten from the allowlist silently falls back to the app root. This
     // asserts every hashPath's PAGE component is allowlisted. (The pay feature has no hashPath — its url
     // is passed at call time — so 'paycalc.html' is asserted explicitly.)
-    // The table's home since v26.04 (it left roster-parse-helpers.js, which re-exports it). Read where it
+    // The table's home since v26.04 (it left roster-parse-helpers.js, which no longer re-exports it). Read where it
     // IS: a scan of the old home found no hashPath at all and passed, checking nothing — hence the floor.
     const helpers = readFileSync(join(ROOT, 'functions', 'push-notices.js'), 'utf8');
     const sw      = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');
@@ -366,7 +361,7 @@ test('every served page carries the noindex meta, matching the X-Robots-Tag head
     assert.match(header[1], /\bnoindex\b/, 'X-Robots-Tag must assert noindex');
 
     const pages   = readdirSync(ROOT).filter(f => f.endsWith('.html')).sort();
-    assert.ok(pages.length >= 10, `expected the six app pages + four guides, found ${pages.length}`);
+    assert.ok(pages.length >= 10, `expected the app pages and the guides, found ${pages.length}`);
     const missing = pages.filter(f => !/<meta\s+name="robots"\s+content="[^"]*\bnoindex\b/
         .test(readFileSync(join(ROOT, f), 'utf8')));
     assert.deepEqual(missing, [],
@@ -430,8 +425,8 @@ test('APP_VERSION matches in the 2 runtime bump locations', () => {
 });
 
 // EXACTLY TWO DECIMALS (tooling-4, whole-app review, Nov 2026). The worker orders its caches by integer
-// segment (`isOlderVersion`, `_appCacheVersion`: 25.7 is 25.07) and CI and the pre-commit hook by
-// hundredths (25.7 is 25.70). They agree on every NN.NN and on nothing else — and the bump script
+// segment (`isOlderVersion`, `_appCacheVersion`: 25.7 is 25.07) and CI's version job by hundredths (25.7 is
+// 25.70; scripts/version-claims.mjs `hundredths` now refuses it outright). They agree on every NN.NN and on nothing else — and the bump script
 // accepts any digits.digits, so `25.7` after 25.69 would have each half read it differently: the 25.69
 // worker would think the new release OLDER and could sweep its cache. A release must not carry one.
 const isReleaseVersion = (/** @type {string} */ v) => /^\d+\.\d{2}$/.test(v);
@@ -445,66 +440,22 @@ test('APP_VERSION is NN.NN — the one shape the worker and CI order alike', () 
         + 'segment and CI by hundredths, and the two agree only on NN.NN — bump to the next NN.NN instead.');
 });
 
-// The cross-version cache fallback must prefer the NEWEST older cache, not the arbitrary
-// oldest one caches.match() returns (v16.86 mixed-version mitigation). Guards against an
-// accidental revert of the two hot fallback paths (JS/CSS cold miss + doc serveFallback) back
-// to a bare any-version caches.match(event.request), which would re-widen the version skew.
-test('service-worker.js cross-version fallback uses matchNewestManagedCache, not oldest-first caches.match', () => {
-    const sw = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');
-    assert.ok(sw.includes('function matchNewestManagedCache'),
-        'matchNewestManagedCache helper is missing');
-    // The two primary fallbacks must route through the newest-older selector.
-    assert.ok(sw.includes('matchNewestManagedCache(event.request)'),
-        'the JS/CSS cold-cache fallback should use matchNewestManagedCache(event.request)');
-    assert.ok(sw.includes('matchNewestManagedCache(event.request, { ignoreSearch: true })'),
-        'the doc serveFallback should use matchNewestManagedCache(event.request, { ignoreSearch: true })');
-    // The oldest-first any-version lookups those replaced must be gone from the primary paths
-    // (the deep broken-storage .catch backstops may still use a plain caches.match — those are
-    // hit only on wedged Cache Storage, so they are intentionally left out of scope).
-    assert.ok(!sw.includes('caches.match(event.request, { ignoreSearch: true })'),
-        'the doc fallback still has a bare oldest-first caches.match(event.request, { ignoreSearch: true })');
-});
+// The cross-version fallback (the NEWEST older cache, never the oldest-first caches.match) is pinned at
+// RUNTIME, with two older caches so oldest and newest differ: the document branch in sw-lifecycle.test.mjs,
+// JS/CSS and the cache-first branch (and their broken-storage backstops) in sw-fetch-doc.test.mjs. The text
+// check that stood here could not tell which branch a string belonged to, so a revert of one stayed green.
 
-// Every .md doc that carries a version stamp must be current to the latest 0.10
-// milestone. CLAUDE.md uses its "Documentation milestone `X.YZ`" row; the others use a
-// "Last updated: … vX.YZ" header. The policy (CLAUDE.md) is that ALL the docs are
-// swept every 0.10 version — this test enforces that for all of them, not just one.
-const DOC_STAMPS = [
-    // CLAUDE.md states the MILESTONE, not the current version — its row is labelled
-    // "Documentation milestone" for that reason. It used to say "Current app version" and carry the
-    // exact figure, which rotted on every release (23.23 while the app shipped 23.24, 23.25, 23.26)
-    // because bumping a doc row is not part of shipping. The guard only ever required the milestone.
-    { file: 'CLAUDE.md',               re: /Documentation milestone[^`]*`(\d+\.\d+)`/, label: '"Documentation milestone" line' },
-    { file: 'docs/OPERATIONS_REFERENCE.md', re: /Last updated:[^\n]*?v(\d+\.\d+)/,       label: '"Last updated" header' },
-    { file: 'docs/KNOWN_LIMITATIONS.md',    re: /Last updated:[^\n]*?v(\d+\.\d+)/,       label: '"Last updated" header' },
-    { file: 'docs/ROADMAP.md',              re: /Last updated:[^\n]*?v(\d+\.\d+)/,       label: '"Last updated" header' },
-];
-
+// Every .md doc that carries a version stamp must be current to the latest 0.10 milestone (CLAUDE.md →
+// "Documentation update policy"). The documents and how each stamp is found are ONE table,
+// scripts/doc-stamps.mjs, which githooks/pre-commit reads too — so the hook and CI cannot check different
+// documents, or the same document by different lines (18 Dec 2026; pre-commit-parity held two copies equal).
 test('every versioned .md doc is current to the latest 0.10 milestone', () => {
-    const rosterData = readFileSync(join(ROOT, 'roster-data.js'), 'utf8');
-    const appMatch = rosterData.match(/export const APP_VERSION = '([\d.]+)'/);
-    assert.ok(appMatch, 'APP_VERSION declaration not found in roster-data.js');
-
-    // Docs are refreshed at every 0.10 boundary, so each stamp must be at least
-    // the most recent 0.10 milestone at or below APP_VERSION (the app version
-    // floored to the nearest 0.10). Fails the moment a bump crosses a 0.10 line
-    // without the doc sweep — turning the prose policy into an executable tripwire.
-    const milestone = Math.floor(toHundredths(appMatch[1]) / 10) * 10;
-    const milestoneStr = `v${(milestone / 100).toFixed(2)}`;
-
-    const stale = [];
-    for (const { file, re, label } of DOC_STAMPS) {
-        const src = readFileSync(join(ROOT, file), 'utf8');
-        const m = src.match(re);
-        assert.ok(m, `${file}: ${label} (version stamp) not found`);
-        if (toHundredths(m[1]) < milestone) stale.push(`${file} (v${m[1]})`);
-    }
-
-    assert.deepEqual(
-        stale, [],
-        `These docs are behind the ${milestoneStr} 0.10 checkpoint (APP_VERSION v${appMatch[1]}). `
-        + `Review each, apply any needed updates, then bump its version stamp:\n  ${stale.join('\n  ')}`
-    );
+    const app = readFileSync(join(ROOT, 'roster-data.js'), 'utf8').match(/export const APP_VERSION = '([\d.]+)'/)?.[1];
+    assert.ok(app, 'APP_VERSION declaration not found in roster-data.js');
+    const { milestone, stale } = staleStamps(f => (existsSync(join(ROOT, f)) ? readFileSync(join(ROOT, f), 'utf8') : null), app);
+    assert.deepEqual(stale, [],
+        `These docs are behind the ${milestone} 0.10 checkpoint (APP_VERSION v${app}). `
+        + `Review each, apply any needed updates, then bump its version stamp:\n  ${stale.join('\n  ')}`);
 });
 
 test('every functions module only destructures symbols functions/push.js actually exports', () => {
@@ -577,19 +528,9 @@ test('functions/roster-members.json matches active staff in roster-data.js', asy
     // A non-empty admin list is load-bearing: setupRosterAuth fails closed on an empty one, but catch
     // it here too so a bad edit never even deploys.
     assert.ok(Array.isArray(json.roles?.admin) && json.roles.admin.length > 0, 'roster-members.json roles.admin must be non-empty (admin lockout guard)');
-
-    // EVERY FIELD, from the generator itself (whole-app review, I4). The assertions above restate
-    // the fields one at a time, and two were once missing, so a change to either reached the server
-    // with this test green. Asking the generator what it would write covers every field, including
-    // one added after this line was written.
-    const { buildRosterMembers } = await import('../scripts/generate-roster-members.mjs');
-    const generated = JSON.parse(JSON.stringify(buildRosterMembers()));
-    assert.deepEqual(Object.keys(json).sort(), Object.keys(generated).sort(),
-        'functions/roster-members.json carries different fields from the ones the generator writes — run npm run generate:roster-members');
-    for (const key of Object.keys(generated)) {
-        assert.deepEqual(json[key], generated[key],
-            `functions/roster-members.json "${key}" is out of date — run npm run generate:roster-members`);
-    }
+    // Byte-for-byte currency against the generator — every field, including one added after this test was
+    // written — is generated-copies.test.mjs's (roster-members, 18 Dec 2026). This test is the INDEPENDENT
+    // reading of the rules the lists follow, so a bug in the generator cannot pass for a current file.
 });
 
 test('no unused CSS custom properties defined in :root', () => {
@@ -640,26 +581,15 @@ test('no unused CSS custom properties defined in :root', () => {
         }
     }
 
-    // Tokens intentionally defined but not yet referenced via var() in CSS.
-    // Each entry below is a known gap — document the reason so future reviewers
-    // know these are decisions, not accidents. Fix by either using the token or
-    // deleting it; do not grow this list without a documented reason.
-    const ALLOWED_DEAD_TOKENS = new Set([
-        // The three-surface model names --surface-canvas as the body background alias
-        // for --primary-blue. All 6 page CSS files currently use var(--primary-blue)
-        // directly. Align in a future pass by replacing body background references.
-        '--surface-canvas',
-        // Reserved type-scale step above --type-large (18px). No component needs it yet.
-        '--type-xl',
-        // Mid-range navy reference colour; no component uses it yet.
-        '--navy-mid',
-        // Hover variants for raspberry and indigo UI elements. No interactive
-        // raspberry/indigo elements exist yet.
-        '--raspberry-hover',
-        '--indigo-hover',
-        // Reserved for a row-selection UI pattern; not yet implemented.
-        '--row-selected-bg',
-    ]);
+    // Tokens intentionally defined but not yet referenced via var() in CSS — none today. An entry
+    // needs a documented reason beside it, and must still be declared and still unused (checked
+    // below), so the list cannot go stale: by 18 Dec 2026 four of its six had become used or gone
+    // (whole-app check), and the other two were deleted.
+    /** @type {Set<string>} */
+    const ALLOWED_DEAD_TOKENS = new Set([]);
+    const stale = [...ALLOWED_DEAD_TOKENS].filter(token => !defined.some(d => d.token === token)
+        || Object.values(cssText).some(css => css && css.includes(`var(${token})`)));
+    assert.deepEqual(stale, [], 'ALLOWED_DEAD_TOKENS names a token that is no longer declared, or is now used — take it off the list');
 
     // Every (file, token) definition must appear in a var() call within a stylesheet it is
     // actually linked with. Same-named tokens in unlinked files no longer count as usage.

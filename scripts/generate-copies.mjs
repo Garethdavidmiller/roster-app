@@ -9,10 +9,12 @@
  * The app has no build step (CLAUDE.md → "No bundler"), so a fact two files need is written in both,
  * and a "parity" test used to fail when somebody edited one and forgot the other. That catches the
  * drift after the fact and still leaves a human to make every copy by hand. Where a script can write
- * the second copy, it now does: the copy cannot drift, and there is one place to edit. This is the
- * pattern `npm run generate:roster-members` and `npm run generate:file-index` already follow — the
- * output is COMMITTED, nothing runs at deploy or in the browser, and a test fails, naming this
- * command, when the committed output is not what this script would write now.
+ * the second copy, it now does: the copy cannot drift, and there is one place to edit. The output is
+ * COMMITTED, nothing runs at deploy or in the browser, and a test fails, naming this command, when the
+ * committed output is not what this script would write now. ONE command writes every copy: the roster
+ * members, the guide search index and the file index had commands of their own, each with its own
+ * currency test and hook step, until 18 Dec 2026 — `generate:roster-members`, `generate:guide-index` and
+ * `generate:file-index` are kept as other names for this one, so no instruction that names them is wrong.
  *
  * ── WHAT IT WRITES, AND FROM WHERE ─────────────────────────────────────────────────────────────
  *
@@ -21,11 +23,13 @@
  * hand-written file, and leave everything else in that file byte-for-byte alone.
  *
  *   mammoth-version
- *              the Mammoth folder the firebase.json CSP `script-src` allows (`…/npm/mammoth@<version>/`),
- *              and the URL generate-sri.mjs hashes, from the one URL huddle.js loads. A version moved in
- *              huddle.js alone was refused by the browser, and the Word Huddle uploaded download-only
- *              (dependency-pin-parity.test.mjs compared the three until 3 Dec 2026). Runs before
- *              csp-meta, so every page's <meta> follows the header it writes.
+ *              the URL huddle.js loads Mammoth from, and the folder the firebase.json CSP `script-src`
+ *              allows (`…/npm/mammoth@<version>/`), from the Cloud Function's exact pin in
+ *              functions/package.json — ONE pin for the converter on both sides of the network (18 Dec
+ *              2026; huddle.js was a second, held to it by dependency-pin-parity.test.mjs). A version moved
+ *              in one place alone was refused by the browser, and the Word Huddle uploaded download-only.
+ *              Runs before csp-meta, so every page's <meta> follows the header it writes. After a move, run
+ *              `node scripts/generate-sri.mjs --apply` for the new file's integrity (it needs the network).
  *
  *   csp-meta   every served page's <meta http-equiv="Content-Security-Policy">, from the
  *              Content-Security-Policy HEADER in firebase.json, minus the directives a <meta> CSP
@@ -41,9 +45,12 @@
  *              were hand-kept lists of up to ninety lines that sw-asset-check.test.mjs held to the graph.
  *
  *   sdk-version
- *              `FIREBASE_SDK_VERSION` in service-worker.js — the name of the worker's SDK cache — from
- *              the version firebase-client.js imports. A worker on the old name would warm the old
- *              SDK's files while every page imports the new one's.
+ *              every `firebasejs/<version>/` URL firebase-client.js imports, and `FIREBASE_SDK_VERSION` in
+ *              service-worker.js — the name of the worker's SDK cache — from package.json's exact
+ *              `firebase` pin, the npm package the rules tests drive the emulator with and the type-checker
+ *              reads: ONE pin, so the rules are proved on the SDK staff run (18 Dec 2026; the copies were
+ *              held equal by dependency-pin-parity.test.mjs and the hook). A worker on the old name would warm
+ *              the old SDK's files while every page imports the new one's. Runs before module-preloads.
  *
  *   sw-app-files
  *              `APP_FILES` in service-worker.js — every app page, the stylesheets it links, and every
@@ -59,7 +66,8 @@
  *              the first line of `pvCountIds()` in firestore.rules — one analytics id per app page,
  *              each page's `id` in scripts/app-pages.mjs. A page missing there counted nothing, and
  *              the refused write was silent. The document and guide ids on the lines below it stay
- *              hand-written: firestore-contract-parity.test.mjs holds them to NAV_GUIDES and the openers.
+ *              hand-written: firestore-contract-parity.test.mjs holds them to NAV_GUIDES and the openers,
+ *              and every id, page or not, to its hand-written `is int` line in the pv_ rule.
  *
  *   rules-other-flavours
  *              the flavour alternation `(TRG|IND|…)( RDW)?` the firestore.rules `other` override value
@@ -100,11 +108,51 @@
  *              parts is linked whole and in order on every page by construction (16 Dec 2026; nine
  *              hand-kept blocks before, which page-contract-parity.test.mjs compared). Served: a bump.
  *
+ *   upload-cap
+ *              the document upload cap — the `request.resource.size` check in storage.rules' one document block and
+ *              `MAX_FILE_BYTES` in functions/index.js — from `MAX_UPLOAD_MB` in doc-upload.js, where the
+ *              browser refuses the file at the picker. A browser cap above Storage's lets the admin wait out
+ *              a whole upload refused on its last byte; a Function cap apart from both refuses Power Automate's
+ *              Huddle alone (upload-cap-parity.test.mjs compared the five until 18 Dec 2026). Every sentence
+ *              naming the limit is built from the constant in its own file. Served and deployed: a bump, and
+ *              the Functions and Storage rules deploy.
+ *
+ *   hosting-skips
+ *              deploy-hosting.yml's `paths-ignore` — what a change alone does not deploy — and e2e.yml's
+ *              version-job exclusion — what a change alone needs no version for — from firebase.json's
+ *              `hosting.ignore` (`hostingSkips`, `STILL_BUMPS` below). Three hand-kept lists until 18 Dec
+ *              2026, which hosting-ignore-parity and workflow-hygiene held to one another. Not served.
+ *
+ *   ci-shards
+ *              every browser lane's `{ project, shard, shards, weights }` matrix — e2e.yml's smoke and webkit
+ *              jobs, deploy-hosting.yml's smoke, paused-nightly.yml and webkit-nightly.yml — from each
+ *              Playwright config's projects and scripts/ci-shards.mjs (the weights, and `laneFor`: which
+ *              workflow runs which project). Hand-kept lists until 18 Dec 2026, held to the configs and to one
+ *              another by about twenty workflow-hygiene tests. Not served.
+ *
+ *   e2e-md-reads
+ *              `E2E_MD_READS` in e2e.yml's guard — every `.md` a browser spec or helper reads, which a
+ *              documentation-only pull request must not skip the browsers for — from the specs themselves.
+ *              Hand-kept until 18 Dec 2026, held to the specs by workflow-hygiene.test.mjs. Not served.
+ *
  *   welcome-emails
  *              the four ready-made welcome emails in .claude/skills/new-starter/ (one per grade a
  *              colleague signs in under), below each one's own hand-written header, from the general
  *              template welcome-email.html with that grade's either/or choices made. Not served.
  *              welcome-email-parity.test.mjs holds the RULES the copies follow.
+ *
+ *   roster-members
+ *              functions/roster-members.json — the SERVER's copy of the roster and its claim tiers —
+ *              from teamMembers and CONFIG (scripts/generate-roster-members.mjs says what each list is for).
+ *
+ *   guide-index
+ *              guide-index.js, the drawer's cross-guide search index, from the guide pages
+ *              (scripts/generate-guide-index.mjs; guide-index-parity.test.mjs holds what it must be true of).
+ *
+ *   file-index
+ *              docs/FILE_INDEX.md: a row for every root and Functions module that has none, none for one
+ *              that has gone, and the export lines rewritten from the code (scripts/generate-file-index.mjs).
+ *              Every hand-written row is left as written. Last, because it reads every module.
  *
  * ── RUNNING IT ─────────────────────────────────────────────────────────────────────────────────
  *
@@ -123,6 +171,10 @@ import { APP_PAGES, servedFiles, sheetFiles } from './app-pages.mjs';
 import { gradeForRole, teamMembers, isOtherStaff } from '../roster-data.js';
 import { NAV_PAGES, pageName } from '../nav-destinations.js';
 import { OTHER_FLAVOURS } from '../other-day.js';
+import { buildRosterMembers } from './generate-roster-members.mjs';
+import { guideIndexSource } from './generate-guide-index.mjs';
+import { INDEX, diskOf, planFileIndex } from './generate-file-index.mjs';
+import { SHARD_WEIGHTS, LANE_JOBS, laneFor } from './ci-shards.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -146,22 +198,26 @@ function replaceOne(src, re, by, file, what) {
 
 // ── mammoth-version ─────────────────────────────────────────────────────────────────────────────
 
-/** The ONE Mammoth version huddle.js loads, from its jsdelivr URL. @param {Reader} read @returns {string} */
-export function mammothVersion(read) {
-    const found = [...read('huddle.js').matchAll(/cdn\.jsdelivr\.net\/npm\/mammoth@([^/'"\s]+)\//g)].map(m => m[1]);
-    if (found.length !== 1) throw new Error(`huddle.js names ${found.length} Mammoth CDN URLs, not one — generate-copies.mjs cannot tell which it loads`);
-    if (!/^\d+\.\d+\.\d+$/.test(found[0])) throw new Error(`huddle.js loads mammoth@${found[0]} — pin an exact version, which the CSP can name`);
-    return found[0];
+/** An exact `X.Y.Z` pin from a manifest, or a refusal naming it. @param {Reader} read @param {string} file
+ *  @param {'dependencies'|'devDependencies'} field @param {string} name @returns {string} */
+function exactPin(read, file, field, name) {
+    const v = JSON.parse(read(file))[field]?.[name];
+    if (!/^\d+\.\d+\.\d+$/.test(String(v))) throw new Error(`${file} pins ${name} as "${v}" — pin an exact version: generate-copies.mjs writes it into the app`);
+    return v;
 }
+
+/** THE Mammoth version: the Cloud Function's exact pin (functions/package.json). One document converts on both sides of
+ *  the network, so the browser's copy follows the server's. @param {Reader} read @returns {string} */
+export const mammothVersion = (read) => exactPin(read, 'functions/package.json', 'dependencies', 'mammoth');
 
 /** @param {Reader} read @returns {Owned} */
 function mammothPins(read) {
     const version = mammothVersion(read);
+    const huddle = replaceOne(read('huddle.js'), /(https:\/\/cdn\.jsdelivr\.net\/npm\/mammoth@)[^/'"\s]+\//,
+        m => `${m[1]}${version}/`, 'huddle.js', 'Mammoth CDN URL');
     const csp = replaceOne(read('firebase.json'), /(https:\/\/cdn\.jsdelivr\.net\/npm\/mammoth@)[^/"\s]+\//,
         m => `${m[1]}${version}/`, 'firebase.json', 'Mammoth folder in the CSP');
-    const sri = replaceOne(read('generate-sri.mjs'), /(url: 'https:\/\/cdn\.jsdelivr\.net\/npm\/mammoth@)[^/']+(\/mammoth\.browser\.min\.js',)/,
-        m => `${m[1]}${version}${m[2]}`, 'generate-sri.mjs', 'Mammoth CDN url');
-    return [['firebase.json', csp], ['generate-sri.mjs', sri]];
+    return [['huddle.js', huddle], ['firebase.json', csp]];
 }
 
 // ── csp-meta ────────────────────────────────────────────────────────────────────────────────────
@@ -211,18 +267,20 @@ function cspMeta(read) {
 // ── module-preloads and sdk-version ─────────────────────────────────────────────────────────────
 
 /**
- * The ONE Firebase SDK version firebase-client.js imports, and the SDK modules it imports STATICALLY
+ * The ONE Firebase SDK version (package.json's pin, which firebase-client.js must already import — `sdkVersion`
+ * writes it there first), and the SDK modules firebase-client.js imports STATICALLY
  * (`from '…'`). A dynamic `import('…')` — firebase-storage, lazy on purpose — has no `from`, so it is
  * never preloaded. Sorted, so the tags do not move when an import line does.
  * @param {Reader} read @returns {{ version: string, modules: string[] }}
  */
 export function firebaseSdk(read) {
     const client = read('firebase-client.js');
+    const version = exactPin(read, 'package.json', 'devDependencies', 'firebase');
     const versions = [...new Set([...client.matchAll(/gstatic\.com\/firebasejs\/([\d.]+)\//g)].map(m => m[1]))];
-    if (versions.length !== 1) throw new Error(`firebase-client.js imports ${versions.length} Firebase SDK versions (${versions.join(', ')}), not one`);
+    if (versions.join() !== version) throw new Error(`firebase-client.js imports Firebase SDK ${versions.join(', ') || '(none)'}, not package.json's ${version} — run npm run generate:copies`);
     const modules = [...new Set([...client.matchAll(/\bfrom\s*['"]https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\/(firebase-[a-z]+)\.js['"]/g)].map(m => m[1]))].sort();
     if (!modules.length) throw new Error('firebase-client.js imports no Firebase SDK module statically — the reading is wrong');
-    return { version: versions[0], modules };
+    return { version, modules };
 }
 
 /**
@@ -232,7 +290,7 @@ export function firebaseSdk(read) {
  * first: a path written in a JSDoc ("re-exported from './foo.js'") would otherwise add a phantom
  * module. `://` is kept so a URL is not mangled. A file that cannot be read is a module that does not
  * exist, so it is left out, and the page's own import of it fails louder than this would.
- * @param {Reader} read @param {string[]} entries @param {{ dynamic?: boolean }} [opts] @returns {Set<string>}
+ * @param {Reader} read @param {string[]} entries @param {{ dynamic?: boolean, skip?: Set<string> }} [opts] @returns {Set<string>}
  */
 function localModuleGraph(read, entries, { dynamic = false, skip = new Set() } = {}) {
     const seen = new Set();
@@ -325,11 +383,15 @@ function stylesheets(read) {
 
 /** @param {Reader} read @returns {Owned} */
 function sdkVersion(read) {
-    const { version } = firebaseSdk(read);
+    const version = exactPin(read, 'package.json', 'devDependencies', 'firebase');
+    const client = read('firebase-client.js');
+    const urls = client.match(/(https:\/\/www\.gstatic\.com\/firebasejs\/)[\d.]+\//g) || [];
+    if (urls.length < 3) throw new Error(`firebase-client.js names ${urls.length} Firebase SDK URLs — generate-copies.mjs cannot read its imports`);
+    const pinned = client.replace(/(https:\/\/www\.gstatic\.com\/firebasejs\/)[\d.]+\//g, `$1${version}/`);
     const out = replaceOne(read('service-worker.js'), /^const FIREBASE_SDK_VERSION = '[^']*';[^\n]*$/m,
-        () => `const FIREBASE_SDK_VERSION = '${version}'; // GENERATED from firebase-client.js by npm run generate:copies`,
+        () => `const FIREBASE_SDK_VERSION = '${version}'; // GENERATED from package.json's firebase pin by npm run generate:copies`,
         'service-worker.js', 'FIREBASE_SDK_VERSION declaration');
-    return [['service-worker.js', out]];
+    return [['firebase-client.js', pinned], ['service-worker.js', out]];
 }
 
 // ── sw-app-files ────────────────────────────────────────────────────────────────────────────────
@@ -341,12 +403,6 @@ function workerArray(sw, name) {
     return m[1].replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
 }
 
-/**
- * Every local module an app page can load, sorted: the static graph (`staticLocalGraph`) widened to
- * `import('./…')` calls and to the page's own <script src>. A computed `import(url)` cannot be read —
- * PDF.js's folder and the Firebase Storage SDK are the two, and neither is an app module.
- * @param {Reader} read @returns {string[]}
- */
 /**
  * THE PAGES SWITCHED OFF FOR EVERYONE, whose workspace is left out of the warm-up (an outside audit of v29.65, 17 Dec
  * 2026: the paused Link Designer's 44 modules, about 940 KB, were downloaded by every device for a page nobody could
@@ -371,6 +427,13 @@ export function pausedModules(read) {
     return [...localModuleGraph(read, paused, { dynamic: true })].filter(f => !warm.has(f)).sort();
 }
 
+/**
+ * Every local module an app page can load, sorted: the static graph (`staticLocalGraph`) widened to
+ * `import('./…')` calls and to the page's own <script src> — minus a paused page's workspace
+ * (`pausedPages`). A computed `import(url)` cannot be read — PDF.js's folder and the Firebase Storage
+ * SDK are the two, and neither is an app module.
+ * @param {Reader} read @returns {string[]}
+ */
 export function appModules(read) {
     const paused = pausedPages(read);
     const skip = new Set(APP_PAGES.filter(p => paused.has(p.file)).map(p => p.coordinator));
@@ -453,6 +516,27 @@ function rulesOtherStaff(read) {
     const out = replaceOne(read('firestore.rules'), /(function otherStaffNames\(\) \{\n\s*return \[)[^\]\n]*(\];)/,
         m => `${m[1]}${names.map(n => `'${n}'`).join(', ')}${m[2]}`, 'firestore.rules', 'the list in otherStaffNames()');
     return [['firestore.rules', out]];
+}
+
+// ── upload-cap ──────────────────────────────────────────────────────────────────────────────────
+
+/** @param {Reader} read @returns {Owned} */
+function uploadCap(read) {
+    const declared = read('doc-upload.js').match(/^export const MAX_UPLOAD_MB = (\d+);$/m);
+    if (!declared) throw new Error('doc-upload.js: expected `export const MAX_UPLOAD_MB = <whole number>;` — generate-copies.mjs cannot read the upload cap');
+    const mb = declared[1];
+    // The roster card stops lower, for a phone's memory, and must never stop HIGHER: it would accept a file the
+    // Function refuses after the whole upload. Checked here, beside the cap it is measured against.
+    const roster = read('operations-roster-upload.js').match(/^export const MAX_ROSTER_PDF_MB = (\d+);$/m);
+    if (!roster) throw new Error('operations-roster-upload.js: expected `export const MAX_ROSTER_PDF_MB = <whole number>;`');
+    if (Number(roster[1]) > Number(mb)) throw new Error(`operations-roster-upload.js: MAX_ROSTER_PDF_MB (${roster[1]}) is above the server's upload cap, MAX_UPLOAD_MB (${mb}) — a file the card accepts would be refused after its upload`);
+    const rules = read('storage.rules');
+    const cap = /(request\.resource\.size <= )\d+( \* 1024 \* 1024)/g;
+    const found = [...rules.matchAll(cap)].length;
+    if (found !== 1) throw new Error(`storage.rules: expected the size cap once, in the one document block (huddles, circulars, newsletters), found ${found}`);
+    const fn = replaceOne(read('functions/index.js'), /(const MAX_FILE_BYTES\s*=\s*)\d+( \* 1024 \* 1024;)/,
+        m => `${m[1]}${mb}${m[2]}`, 'functions/index.js', 'MAX_FILE_BYTES declaration');
+    return [['storage.rules', rules.replace(cap, `$1${mb}$2`)], ['functions/index.js', fn]];
 }
 
 // ── guide-back ──────────────────────────────────────────────────────────────────────────────────
@@ -670,15 +754,204 @@ function welcomeEmails(read) {
     });
 }
 
+// ── hosting-skips ───────────────────────────────────────────────────────────────────────────────
+
+/**
+ * The three pattern shapes GitHub's path filter and Firebase's ignore list read the same way: a directory's
+ * contents (`docs/**`), a plain path (`package.json`) and a file type at any depth (`**\/*.md`). The skip list
+ * takes only these. Anything else is a bet on how GitHub reads a glob, which nothing here can test — and
+ * `**\/.*`, the obvious one to copy across, loses that bet badly if GitHub's `**\/` swallows the slash: it
+ * would then match every file with a dot in its name, index.html included, and no push would deploy again.
+ */
+export const SAME_TO_BOTH = /^(?:[\w.-]+(?:\/[\w.-]+)*\/\*\*|[\w.-]+(?:\/[\w.-]+)*|\*\*\/\*(?:\.[\w-]+)+)$/;
+
+/** The one file the bundle leaves out that must ALWAYS deploy: it is the hosting config itself — the CSP, the
+ *  headers, the redirects and the exclusion list. */
+export const ALWAYS_DEPLOYS = 'firebase.json';
+
+/**
+ * What the Hosting deploy skips: every `hosting.ignore` entry GitHub reads as Firebase does, bar firebase.json.
+ * A no-op deploy is not free — deploy-hosting.yml QUEUES, so one lands in front of the next real release (#1625,
+ * 23 Oct 2026: an 18-minute run republished v24.91 byte for byte) — and a WRONG skip costs a release: a served
+ * file's change would merge and never deploy. Derived, the two lists cannot disagree in either direction.
+ * @param {string[]} ignore firebase.json's hosting.ignore @returns {string[]}
+ */
+export const hostingSkips = (ignore) => ignore.filter(e => e !== ALWAYS_DEPLOYS && SAME_TO_BOTH.test(e));
+
+/**
+ * What a change alone does NOT need a version for (e2e.yml's version job): whatever the deploy skips, but these,
+ * where a stale copy can still reach a device or the change is policy. The criterion: can a stale copy of this
+ * file reach a member's device? Only what the service worker caches can, plus what carries policy at the edge.
+ */
+export const STILL_BUMPS = Object.freeze({
+    'functions/**': 'a Functions change is versioned (CLAUDE.md → Version bumping)',
+    'firestore.rules': 'security rules are versioned (CLAUDE.md → Version bumping)',
+    'storage.rules': 'security rules are versioned (CLAUDE.md → Version bumping)',
+    'firestore.indexes.json': 'left for the owner to decide (10 Nov 2026 review); it demands a bump until then',
+    '**/*.pdf': 'the Pages mirror serves the whole tree, and the service worker keeps what the app opens',
+    '**/*.jpg': 'the Pages mirror serves the whole tree, and the service worker keeps what the app opens',
+    '**/*.jpeg': 'the Pages mirror serves the whole tree, and the service worker keeps what the app opens',
+    '**/*.zip': 'the Pages mirror serves the whole tree, and the service worker keeps what the app opens',
+});
+
+/** A skip-list pattern as a regular expression over a repository path. @param {string} glob */
+const globRegex = (glob) => {
+    const lit = (/** @type {string} */ t) => t.replace(/\./g, '[.]');
+    if (glob.startsWith('**/*')) return `${lit(glob.slice(4))}$`;
+    if (glob.endsWith('/**')) return `^${lit(glob.slice(0, -2))}`;
+    return `^${lit(glob)}$`;
+};
+
+/**
+ * The version job's exclusion: every pattern the deploy skips but STILL_BUMPS, and a root dot-file NAME (`.gitignore`,
+ * `.nojekyll`: tooling the app never fetches), which firebase.json's `**\/.*` says and a skip list cannot. Only a
+ * NAME: a file inside a dot-directory is served (hosting-ignore-parity.test.mjs measured it).
+ * @param {string[]} skips @returns {string}
+ */
+export const versionExemptRegex = (skips) =>
+    [...skips.filter(p => !(p in STILL_BUMPS)).map(globRegex), '^[.][^/]+$'].join('|');
+
+const SKIPS_BEGIN = '# GENERATED by npm run generate:copies from firebase.json\'s hosting.ignore (hostingSkips, '
+    + 'scripts/generate-copies.mjs). Never edit these lines by hand.';
+const SKIPS_END = '# END GENERATED paths-ignore';
+
+/** @param {Reader} read @returns {Owned} */
+function hostingSkipCopies(read) {
+    const skips = hostingSkips(JSON.parse(read('firebase.json')).hosting?.ignore ?? []);
+    if (skips.length < 20) throw new Error(`only ${skips.length} skip patterns read from firebase.json's hosting.ignore — the reading is wrong`);
+    for (const p of Object.keys(STILL_BUMPS)) {
+        if (!skips.includes(p)) throw new Error(`STILL_BUMPS names ${p}, which the deploy no longer skips — drop it from generate-copies.mjs`);
+    }
+    const hosting = replaceOne(read('.github/workflows/deploy-hosting.yml'),
+        /^( {6})# GENERATED by npm run generate:copies from firebase\.json's hosting\.ignore[^\n]*\n[\s\S]*?^ {6}# END GENERATED paths-ignore$/m,
+        m => [SKIPS_BEGIN, ...skips.map(p => `- '${p}'`), SKIPS_END].map(l => m[1] + l).join('\n'),
+        '.github/workflows/deploy-hosting.yml', 'GENERATED paths-ignore region');
+    const e2e = replaceOne(read('.github/workflows/e2e.yml'),
+        /(\| grep -zvE ")[^"]*(" *\) *# GENERATED: the version job's exclusion[^\n]*)$/m,
+        m => `${m[1]}${versionExemptRegex(skips)}${m[2]}`, '.github/workflows/e2e.yml', 'version job exclusion');
+    return [['.github/workflows/deploy-hosting.yml', hosting], ['.github/workflows/e2e.yml', e2e]];
+}
+
+// ── ci-shards ───────────────────────────────────────────────────────────────────────────────────
+
+/** The project names a Playwright config's top-level `projects: [ … ]` declares, in order. A regex, not an import:
+ *  the configs pull in `@playwright/test`, and this runs in the lane that needs nothing installed.
+ *  @param {string} src @returns {string[]} */
+export function configProjects(src) {
+    const block = src.slice(src.search(/^\s*projects:\s*\[/m));
+    return [...block.slice(0, block.search(/^\s*\],?\s*$/m)).matchAll(/name:\s*'([^']+)'/g)].map(m => m[1]);
+}
+
+/**
+ * Every CI shard job, by the workflow job that runs it: each config project's shards 1..N of N with its weights
+ * (scripts/ci-shards.mjs), in the lane `laneFor` gives it. Refuses a project with no weights, weights for a project
+ * the configs lack, and a lane left with nothing to run (GitHub refuses an empty matrix).
+ * @param {Reader} read @returns {Map<string, string[]>} `file job` → its matrix entry lines
+ */
+export function shardEntries(read) {
+    // The page whose switch is LINK_DESIGNER_ENABLED, named by its entry (scripts/app-pages.mjs), never by its file.
+    const switched = APP_PAGES.find(p => p.pausedBy === 'LINK_DESIGNER_ENABLED');
+    if (!switched) throw new Error('no app page is paused by LINK_DESIGNER_ENABLED — scripts/ci-shards.mjs\'s laneFor reads that switch');
+    const linkDesignerPaused = pausedPages(read).has(switched.file);
+    const projects = [
+        ...configProjects(read(PLAYWRIGHT_BASE)).map(p => ({ project: p, engine: /** @type {const} */ ('chromium') })),
+        ...configProjects(read('playwright.webkit.mjs')).map(p => ({ project: p, engine: /** @type {const} */ ('webkit') })),
+    ];
+    if (projects.length < 4) throw new Error(`only ${projects.length} Playwright projects read from the configs — the reading is wrong`);
+    const names = projects.map(p => p.project);
+    const unweighted = names.filter(p => !Object.hasOwn(SHARD_WEIGHTS, p));
+    if (unweighted.length) throw new Error(`scripts/ci-shards.mjs has no SHARD_WEIGHTS for ${unweighted.join(', ')} — a project with no shards never runs in CI`);
+    const stale = Object.keys(SHARD_WEIGHTS).filter(p => !names.includes(p));
+    if (stale.length) throw new Error(`scripts/ci-shards.mjs weighs ${stale.join(', ')}, which no Playwright config defines — drop the entry`);
+    /** @type {Map<string, string[]>} */
+    const out = new Map();
+    for (const [lane, jobs] of Object.entries(LANE_JOBS)) {
+        const mine = projects.filter(p => laneFor(p.project, { engine: p.engine, linkDesignerPaused }) === lane);
+        if (!mine.length) throw new Error(`no project runs in the ${lane} lane — remove its job, or the matrix is empty and GitHub refuses the workflow`);
+        const lines = mine.flatMap(({ project }) => {
+            const w = SHARD_WEIGHTS[project];
+            if (!w.length || !w.every(n => Number.isInteger(n) && n > 0)) {
+                throw new Error(`${project}: every shard weight must be a whole number above 0 — a 0 gives its shard no tests, and it goes green having run nothing`);
+            }
+            return w.map((_, i) => `- { project: ${project}, shard: ${i + 1}, shards: ${w.length}, weights: '${w.join(':')}' }`);
+        });
+        for (const { file, job } of jobs) out.set(`${file} ${job}`, lines);
+    }
+    return out;
+}
+
+const SHARDS_BEGIN = '# GENERATED by npm run generate:copies from scripts/ci-shards.mjs and the Playwright configs\' projects. Never edit by hand.';
+const SHARDS_END = '# END GENERATED shards';
+
+/** @param {Reader} read @returns {Owned} */
+function ciShards(read) {
+    /** @type {Map<string, string>} */
+    const files = new Map();
+    for (const [key, lines] of shardEntries(read)) {
+        const [file, job] = key.split(' ');
+        const src = files.get(file) ?? read(file);
+        const start = src.search(new RegExp(`^ {2}${job}:[ \\t]*$`, 'm'));
+        if (start === -1) throw new Error(`${file}: no \`${job}:\` job to write its shards into`);
+        const rest = src.slice(start + 1);
+        const next = rest.search(/^ {2}[A-Za-z_][\w-]*:[ \t]*$/m);
+        const end = next === -1 ? src.length : start + 1 + next;
+        const block = replaceOne(src.slice(start, end),
+            /^( {10})# GENERATED by npm run generate:copies from scripts\/ci-shards\.mjs[^\n]*\n[\s\S]*?^ {10}# END GENERATED shards$/m,
+            m => [SHARDS_BEGIN, ...lines, SHARDS_END].map(l => m[1] + l).join('\n'), `${file} (${job})`, 'GENERATED shards region');
+        files.set(file, src.slice(0, start) + block + src.slice(end));
+    }
+    return [...files];
+}
+
+// ── e2e-md-reads ────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Every `.md` file a browser test reads, repository-relative, sorted: a path climbing out of e2e/ (`'../x.md'`)
+ * in a spec or helper's code. Such a document is a test input, so a pull request changing only it must not skip
+ * the browser jobs that read it (e2e.yml's guard). `guides.spec.js` reads docs/GUIDE_SOURCES.md.
+ * @param {Reader} read @returns {string[]}
+ */
+export function e2eMdReads(read) {
+    /** @param {string} dir @returns {string[]} */
+    const walk = (dir) => readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap(d =>
+        d.isDirectory() ? walk(`${dir}/${d.name}`) : /\.m?js$/.test(d.name) ? [`${dir}/${d.name}`] : []);
+    const found = new Set();
+    for (const f of walk('e2e')) {
+        const src = read(f).split('\n').filter(l => !/^\s*(?:\/\/|\*)/.test(l)).join('\n');
+        for (const m of src.matchAll(/['"`](?:\.\.\/)+((?:[\w.-]+\/)*[\w.-]+\.md)['"`]/g)) found.add(m[1]);
+    }
+    if (!found.size) throw new Error('no browser test reads a .md file — expected at least guides.spec.js\'s GUIDE_SOURCES.md; the scan is wrong');
+    return [...found].sort();
+}
+
+/** @param {Reader} read @returns {Owned} */
+function e2eMdReadsCopy(read) {
+    const out = replaceOne(read('.github/workflows/e2e.yml'), /^( +E2E_MD_READS: )[^\n]*?( # GENERATED[^\n]*)$/m,
+        m => `${m[1]}${e2eMdReads(read).join(' ')}${m[2]}`, '.github/workflows/e2e.yml', 'E2E_MD_READS line');
+    return [['.github/workflows/e2e.yml', out]];
+}
+
+// ── roster-members, guide-index and file-index: the generators that had commands of their own ──────
+
+/** @param {Reader} _read @returns {Owned} */
+const rosterMembers = (_read) => [['functions/roster-members.json', JSON.stringify(buildRosterMembers(), null, 4) + '\n']];
+
+/** @param {Reader} read @returns {Owned} */
+const guideIndex = (read) => [['guide-index.js', guideIndexSource(read)]];
+
+/** The modules are read through `read`, so the index describes them as the copies before it left them. LAST.
+ *  @param {Reader} read @returns {Owned} */
+const fileIndex = (read) => [[INDEX, planFileIndex(read(INDEX), { ...diskOf(ROOT), read }).text]];
+
 // ── the list ────────────────────────────────────────────────────────────────────────────────────
 
 /** Every generated fact: its name, and the function that writes it. */
 export const COPIES = Object.freeze(/** @type {Array<[string, (read: Reader) => Owned]>} */ ([
     ['mammoth-version', mammothPins],   // before csp-meta, which copies the header it writes
     ['csp-meta', cspMeta],
+    ['sdk-version', sdkVersion],         // before module-preloads, which reads the version it writes
     ['module-preloads', modulePreloads],
     ['stylesheets', stylesheets],
-    ['sdk-version', sdkVersion],
     ['sw-app-files', swAppFiles],
     ['rules-page-ids', rulesPageIds],
     ['rules-other-flavours', rulesOtherFlavours],
@@ -686,7 +959,14 @@ export const COPIES = Object.freeze(/** @type {Array<[string, (read: Reader) => 
     ['guide-back', guideBack],
     ['page-badges', pageBadges],
     ['playwright-ignore', playwrightIgnore],
+    ['upload-cap', uploadCap],
+    ['hosting-skips', hostingSkipCopies],
+    ['ci-shards', ciShards],
+    ['e2e-md-reads', e2eMdReadsCopy],
     ['welcome-emails', welcomeEmails],
+    ['roster-members', rosterMembers],
+    ['guide-index', guideIndex],
+    ['file-index', fileIndex],         // last: it reads every module, the generated guide-index.js among them
 ]));
 
 /**

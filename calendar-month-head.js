@@ -170,10 +170,7 @@ export function initMonthHeads(controls) {
     const display = doc.getElementById('calendarDisplay');
     if (display) seen.observe(display, { childList: true, subtree: true, characterData: true });
     seen.observe(doc.querySelector('.container') ?? doc.body, { childList: true });
-    let pending = false;
-    win.addEventListener('resize', () => {
-        if (pending) return;
-        pending = true;
-        win.requestAnimationFrame(() => { pending = false; stackNameLines(doc.getElementById('calendarDisplay')); });
-    });
+    // A change of size refits BOTH places a month is drawn: the stored copy stays up under the no-connection card for as
+    // long as a train has no signal, and a phone turned meanwhile must not keep its old stacking there.
+    win.addEventListener('resize', fit);
 }

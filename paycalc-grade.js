@@ -174,7 +174,7 @@ function dayKey(d) { return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 +
 
 /**
  * The line a payslip that spans a change of grade carries under its rate, or '' for any other:
- * "Your grade changed on Sun 22 Nov 2026, part-way through this payslip: 7 days at the CEA rate
+ * "Your grade changed on Sun 22 November 2026, part-way through this payslip: 7 days at the CEA rate
  * (£21.49/hr) and 21 at the CES rate (£22.60/hr), so its hours are priced at £22.32/hr — the two
  * rates weighted by their days." The verb follows the date — "changes" while the day is still ahead
  * — and a payslip with more than one change names none of them, because one date would be wrong.
@@ -231,7 +231,7 @@ export function rosterStretches(member, start, end) {
  * What a payslip this calculator cannot price says in place of its figure, or '' for one it can. A
  * member is admitted by the role AT THE TIME (pay-audience.js), so a payslip worked — wholly or in
  * part — under a role with no confirmed rates is on screen and has NO figure, never a guessed one
- * (invariant 13): "No estimate for this payslip. From Sun 22 Nov 2026 the roster lists you as
+ * (invariant 13): "No estimate for this payslip. From Sun 22 November 2026 the roster lists you as
  * Management, and this calculator only has rates for CEA and CES." `nearest` is the payday of the
  * nearest payslip it can price, when there is one, so the member knows where their figures are.
  * @param {{ stretches: RosterStretch[], start: Date, cutoff: Date, nearest?: Date|null }} o
@@ -253,7 +253,7 @@ export function unpricedPayslipLine({ stretches, start, cutoff, nearest = null }
 
 /**
  * What the roster says about the member's grade, in words, for the line under the Grade box:
- * "The roster lists you as CEA until 21 Nov 2026, then CES from 22 Nov 2026." — or, with no change in
+ * "The roster lists you as CEA until 21 November 2026, then CES from 22 November 2026." — or, with no change in
  * the span, "The roster lists you as CES." '' when there is nothing to say.
  * @param {RosterStretch[]} stretches
  * @returns {string}

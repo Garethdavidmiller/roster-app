@@ -52,8 +52,8 @@ export const OBJECTIVES = Object.freeze([
  *  again (three typed copies once each claimed to be "the same threshold FF19 uses"). */
 export const GENTLE_THRESHOLD_MINUTES = WAVE_SPAN_MINUTES;
 
-/** Weeks in a row on much the same shift before it reads as a block. Measured from the live roster:
- *  the main 20-week link's longest is 3 and the bilingual 8-week's is 2. */
+/** Weeks in a row on much the same shift before it reads as a block. Measured from the live roster: the main
+ *  link's longest block, which the bilingual link's stays within (link-designer-adjacency.test.mjs measures both). */
 export const DEFAULT_BLOCK_TARGET = 3;
 
 // Rest is RD/OFF only — SPARE is NOT rest. `isRest` is link-designer-design.js's, shared with link-designer-fatigue.js.

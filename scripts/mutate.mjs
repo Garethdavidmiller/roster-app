@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @ts-check
 // mutate.mjs — break one line on purpose, run a command, and put the file back.
 //
 // ── WHY THIS EXISTS ────────────────────────────────────────────────────────────────────────────
@@ -61,7 +62,7 @@ const opts = argv.slice(0, dashdash);
 const cmd = argv.slice(dashdash + 1);
 if (!cmd.length) die('no command given after `--`');
 
-const opt = (name) => {
+const opt = (/** @type {string} */ name) => {
     const i = opts.indexOf(`--${name}`);
     return i === -1 ? null : opts[i + 1];
 };
@@ -74,7 +75,7 @@ const checkOnly = opts.includes('--check');
 if (!file) die('--file is required');
 if (!find) die('--find is required');
 
-/** @param {string} msg */
+/** @param {string} msg @returns {never} */
 function die(msg) {
     console.error(`\n✗ ${msg}\n`);
     process.exit(2);

@@ -33,7 +33,8 @@
 //  11. every screen breakpoint that restates the body's padding keeps the safe-area insets;
 //  12. the Huddle's pinned column is the viewer's own white;
 //  13. Team View's grade tabs and the leave panel's two links wear the button corner, not a pill's;
-//  14. the month heading's mark is the app's chevron, and no generated content draws a picker glyph.
+//  14. the month heading's mark is the app's chevron, and no generated content draws a picker glyph;
+//  15. the leave panel's links wear the day panel's leave button.
 //
 // Comments are stripped before matching, so a rule can't hide inside one — or be invented by one.
 

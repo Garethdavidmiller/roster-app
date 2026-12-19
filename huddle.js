@@ -14,9 +14,9 @@
  * unconditionally.
  */
 
-import { uploadHuddle, getLatestHuddle } from './firebase-client.js';
+import { uploadHuddle, getLatestHuddle, getHuddleFiledOn } from './firebase-client.js';
 import { initDocUploadCard, isDocxFile } from './doc-upload.js';
-import { noteHuddleUploaded } from './doc-dates.js';
+import { noteUploaded, huddleForDate, huddleReplaceQuestion } from './doc-dates.js';
 
 /** Inline-HTML cap for a converted DOCX — the SAME number, and the same `<=` boundary, as
  *  `MAX_HUDDLE_HTML_CHARS` in functions/index.js (upload-cap-parity.test.mjs pins both). */
@@ -84,10 +84,13 @@ async function _convertHuddleDocx(file, { setBtnText }) {
 
 /**
  * Wires the Huddle upload card; its collapse toggle is operations-app.js's, wired with the page's other cards.
- * @param {{ currentUser: string|null, afterUpload?: () => void }} cfg the signed-in admin, recorded with each upload;
- *   `afterUpload` once the upload has landed and its date is kept
+ * @param {{ currentUser: string|null, afterUpload?: () => void,
+ *   askToConfirm: (q: { title: string, message: string, confirmLabel: string, cancelLabel: string }) => Promise<any> }} cfg
+ *   the signed-in admin, recorded with each upload; `afterUpload` once the upload has landed and its date is kept;
+ *   `askToConfirm` is overlay.js's `confirmDialog` — passed in, as Operations' other cards take it, because overlay.js
+ *   touches `window` as it loads
  */
-export function initHuddleUpload({ currentUser, afterUpload = () => {} }) {
+export function initHuddleUpload({ currentUser, afterUpload = () => {}, askToConfirm }) {
     // Shared upload skeleton (doc-upload.js) with the Huddle's differences: caps the date at TOMORROW (Huddle is sent the evening before — see notifications.md; the cap
     // still blocks a far-future typo shadowing the latest-Huddle query), converts DOCX via the
     // transform above, and passes htmlContent as uploadHuddle's 4th arg.
@@ -98,10 +101,23 @@ export function initHuddleUpload({ currentUser, afterUpload = () => {} }) {
         successMsg: date => `Huddle uploaded for ${date} — staff can open it from ☰ → Daily Huddle`,
         btnLabel: 'Upload Huddle', logPrefix: 'Huddle',
         // This device's latest Huddle at once (doc-dates.js), then the page's row says so (operations-status-chips.js).
-        onUploaded: iso => { noteHuddleUploaded(iso); afterUpload(); },
+        onUploaded: iso => { noteUploaded('huddle', iso); afterUpload(); },
         whereToCheck: '☰ → Daily Huddle',
-        // A later Huddle already filed — tomorrow's, sent the evening before — hides this one from staff.
-        noun: 'Huddle', newest: getLatestHuddle,
+        // A later Huddle already filed — tomorrow's, sent the evening before — hides this one from staff. The receipt names
+        // it by the day it is FOR (doc-dates.js `huddleForDate`), as every other reader of the latest Huddle's date does:
+        // the flow's evening Huddle, filed under today, is tomorrow's (docs-notifs-16).
+        noun: 'Huddle',
+        newest: async () => {
+            const latest = await getLatestHuddle();
+            return latest && { date: latest.date, dayFor: huddleForDate(latest.date, latest.uploadedAt, latest.uploadedBy) };
+        },
+        // A Huddle already filed for the date chosen — the flow's, very often — is replaced only once the admin says so
+        // (doc-dates.js → "A HAND UPLOAD ASKS BEFORE IT REPLACES A HUDDLE ALREADY FILED").
+        replacing: {
+            filedOn: getHuddleFiledOn,
+            question: (filed, date) => huddleReplaceQuestion(filed, date, currentUser),
+            ask: askToConfirm,
+        },
         maxDateOffsetDays: 1,
         transform: _convertHuddleDocx,
     });

@@ -15,9 +15,9 @@
  *   perfectly valid, is suppressed on the calendar by a later layer (so nothing appears wrong),
  *   and still consumes entitlement. This block is the one with teeth.
  *
- *   CHARGING LEAVE AGAINST A REST DAY is the v16.19 overpay guard: a blanket Mon–Fri "OD", or an
- *   "AL" scrawled across a week on the paper roster, consuming entitlement for the rest days inside
- *   it. Also silent, and it costs the member days they never took.
+ *   RECORDING AN ABSENCE ON A REST DAY is the v16.19 guard: a blanket Mon–Fri "OD" across a week
+ *   on the paper roster would mark rest days inside it as absences. Leave on a base rest day is NOT
+ *   guarded — since 30 Nov 2026 it is recorded and counts (owner), except on 25 and 26 December.
  *
  *   LOSING THE OVERTIME is the v16.23 marker rule: strip `RDW|` from the saved form and a weekday
  *   rest-day-worked import writes a plain `shift`, so the premium disappears from the calendar

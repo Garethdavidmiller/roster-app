@@ -16,7 +16,8 @@
 // (`absenceHiddenDates`, al-swapped-days.js), unless that work earned a day in lieu (above); the preview and
 // the receipt name it by date, so the manager can deal with it in Change a Shift, and a range with nothing
 // else in it cannot be saved (the card hands the factory its projection, as the AL card does).
-// Imports data and Firebase directly; receives admin-app.js-owned DOM handles and shared
+// Imports the roster data and the page's modules (no Firebase of its own: writes go through admin-overrides.js);
+// receives admin-app.js-owned DOM handles and shared
 // functions via initSickSection(deps) to avoid circular imports.
 //
 // NO PER-YEAR FIGURE, so the AL banner's year defect (admin-al-year.js) has no analogue here (checked
@@ -27,7 +28,7 @@
 
 import { escapeHtml } from './html-utils.js';
 import { parseISODate } from './date-format.js';
-import { isBeforeMemberStart } from './override-utils.js';
+import { isBeforeMemberStart, christmasDayName } from './override-utils.js';
 import { isChristmasClosureDate } from './christmas-leave.js';
 import { createRangeBookingSection } from './admin-range-booking.js';
 import { getAllOverrides, buildMemberDateMap } from './admin-overrides.js';
@@ -146,7 +147,7 @@ export function initSickSection({
             const xmas     = left.filter(d => isChristmasClosureDate(d));
             const early    = left.filter(d => !xmas.includes(d) && isBeforeMemberStart(memberObj, parseISODate(d))).length;
             const rest     = absence ? left.length - xmas.length - early : restCount - sundays.length;
-            const days     = [...new Set(xmas.map(d => (d.endsWith('-12-25') ? 'Christmas Day' : 'Boxing Day')))];
+            const days     = [...new Set(xmas.map(christmasDayName))];
             const parts    = [...(rest > 0 ? [`${rest} rest day${rest > 1 ? 's' : ''} skipped`] : []),
                 ...(early > 0 ? [`${early} day${early > 1 ? 's' : ''} skipped before the start date`] : []),
                 ...(sundayNote ? [sundayNote] : []), ...(days.length ? [`${days.join(' and ')} skipped`] : []),

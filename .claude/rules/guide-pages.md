@@ -68,13 +68,14 @@ paths:
   (`script-src 'self'`) blocks them. All guide JS is in external files, and every guide loads the same
   three of its own: `guide-back.js`, `guide-print.js` (which also gives a Windows PC the app's emoji) and the chip bar's
   `guide-chips.js` — plus the app's `mirror-gate.js`, as every app page does (at the GitHub Pages mirror it
-  replaces the page with the "the app has moved" page when that copy is due to close). The new design (Satin) is the guides' only design since v29.24: each wears `satinguide` and draws the
+  replaces the page with the "the app has moved" page: every device since 18 December 2026). The new design (Satin) is the guides' only design since v29.24: each wears `satinguide` and draws the
   app's masthead and its own door in its markup, and Satin's rules end `guide-shell.css`. The FIP guide alone
-  loads a fourth, `fip-guide.js`, AFTER `guide-chips.js`: its country finder, the opening of a country's
+  loads a fourth, the module `fip-guide.js`, AFTER `guide-chips.js`: its country finder (folding as the drawer's
+  search does, with `foldWords` from `guide-search.js`), the opening of a country's
   `<details>` on a jump or deep link, and its print preparation. **Every guide has a chip bar and
   `guide-chips.js` alone drives it**: nothing else measures a guide's sticky stack, and a second copy
-  would bind every chip twice. `guide-chips.js` is wrapped in a function so the two scripts share no
-  globals. `page-contract-parity.test.mjs` requires all of it: the three tags on every guide,
+  would bind every chip twice. `guide-chips.js` is wrapped in a function so it shares no globals with
+  the page's other classic scripts. `page-contract-parity.test.mjs` requires all of it: the three tags on every guide,
   the FIP guide's order, no chip-bar calls in `fip-guide.js`, no top-level code in `guide-chips.js`,
   and a `#savePdfBtn.btn-print`. **Only `guide-print.js` prints**: a second `window.print()` handler
   would open two sheets or bypass the iOS 27 guard.

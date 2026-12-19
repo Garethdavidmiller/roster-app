@@ -53,8 +53,8 @@
     cursor: pointer; white-space: normal; text-wrap: balance;
     transition: background var(--dur-med), color var(--dur-med), border-color var(--dur-med);
 }
-/* The swapped-day answer in a guarded row is a question about ANNUAL LEAVE — leave's colour, as in the
-   hand-entry box and on Admin (v25.21). A blocked row's rule above still wins: it names this selector too. */
+/* The swapped-day question's answer in a guarded row — leave's colour, as in the hand-entry box and on Admin
+   (v25.21). A blocked row's rule in operations-reports.css still wins: it names this selector too. */
 .roster-choice-btn[data-swap] { color: var(--al-deep); border-color: color-mix(in oklch, var(--al-deep) 38%, transparent); }
 .roster-choice-btn[data-swap].is-chosen { background: var(--al-deep); color: var(--surface); border-color: var(--al-deep); }
 /* A chosen answer — Skip included — is Satin's raised paper in its track (the end of operations-reports.css):

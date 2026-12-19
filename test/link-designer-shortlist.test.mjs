@@ -7,9 +7,9 @@
  * Three layers, because each can be right while the next is wrong: the RULES (`link-designer-shortlist.js`
  * — what counts as an older design, and when the row is offered), the MOVE (the store's existing
  * `binIfStill` asked with `isOlderDesign`, against a fake whose server copy can change under the
- * dialog), and the WIRING, which only a static read can see from Node — the press lives in
- * `link-designer-design-library.js`, which imports the browser's overlay, so pressing it for real is
- * `e2e/link-designer-shortlist.spec.js`.
+ * dialog), and the WIRING — the press lives in `link-designer-design-library.js`, whose listeners
+ * link-designer-design-library.test.mjs drives (the rule each move is asked with included); in a browser it is
+ * `e2e/link-designer-shortlist.spec.js`. Only what a listener cannot show stays a static read here.
  *
  * And one thing that must NOT happen, pinned here because the first version of this feature did it:
  * the shortlist is read-only (owner, 2 Nov 2026), so nothing here may save a copy of it.
@@ -37,6 +37,8 @@ describe('the rules', () => {
         assert.equal(isOlderDesign({ updatedAt: ts(AFTER) }), false, 'saved that day or later is new work');
         assert.equal(isOlderDesign({ updatedAt: BEFORE }), true, 'a millisecond figure reads the same as a Timestamp');
         assert.equal(isOlderDesign({ updatedAt: new Date(BEFORE) }), true);
+        // The reading is `timeMs`'s, the workspace's one (LD2-4): a shortlist-only copy could not read a `toDate` stub.
+        assert.equal(isOlderDesign({ updatedAt: { toDate: () => new Date(BEFORE) } }), true);
     });
 
     test('a save time that cannot be read is NOT older — not knowing is not "older"', () => {
@@ -58,18 +60,18 @@ describe('the rules', () => {
     test('the dialog says the shortlist stays, and names every design that moves and who last saved it', () => {
         const msg = keepOnlyShortlistMessage([
             { name: 'Closing Time — copy', updatedBy: ME },
-            { name: 'Option B', updatedBy: 'S. Silva' },
+            { name: 'Option B', updatedBy: 'S. Siexample' },
         ], { currentUser: ME, dirty: false });
         assert.match(msg, /^Balanced V6, Level Crossing and Middle Ground stay in the list as they are now — built in and read-only\./);
         assert.match(msg, /These 2 older designs move to Recently deleted, where anyone can restore them:/);
         assert.match(msg, /• Closing Time — copy \(last saved by you\)/);
-        assert.match(msg, /• Option B \(last saved by S\. Silva\)/);
+        assert.match(msg, /• Option B \(last saved by S\. Siexample\)/);
         assert.doesNotMatch(msg, /unsaved/);
         assert.match(keepOnlyShortlistMessage([{ name: 'A', updatedBy: ME }], { currentUser: ME, dirty: true }), /This older design moves[\s\S]*Your unsaved changes to the open design will be lost\.$/);
     });
 
     test('a long list is cut at LISTED_IN_DIALOG and the rest are COUNTED, not dropped', () => {
-        const many = Array.from({ length: LISTED_IN_DIALOG + 3 }, (_, i) => ({ name: `D${i}`, updatedBy: 'M. Robson' }));
+        const many = Array.from({ length: LISTED_IN_DIALOG + 3 }, (_, i) => ({ name: `D${i}`, updatedBy: 'M. Roexample' }));
         const msg = keepOnlyShortlistMessage(many, { currentUser: ME, dirty: false });
         assert.equal((msg.match(/^• D\d+/gm) || []).length, LISTED_IN_DIALOG);
         assert.match(msg, /^• and 3 more$/m);
@@ -96,7 +98,7 @@ function makeDb(initial) {
     const outside = async () => { throw new Error('the move wrote outside its transaction'); };
     const api = {
         db: {}, doc: () => ({ id: 'd1' }), getDoc: async () => ({ exists: () => !!doc, data: () => doc }),
-        setDoc: outside, addDoc: outside, getDocs: async () => ({ docs: [] }),
+        setDoc: outside, getDocs: async () => ({ docs: [] }),
         runTransaction: async (/** @type {any} */ _db, /** @type {any} */ fn) => fn({
             get: async () => ({ exists: () => !!doc, data: () => doc }),
             set: (/** @type {any} */ _ref, /** @type {any} */ data, /** @type {any} */ opts) => { writes.push({ data, merge: !!opts?.merge }); doc = { ...doc, ...data }; },
@@ -110,7 +112,7 @@ function makeDb(initial) {
 
 describe('the move (the store\'s binIfStill, asked with isOlderDesign)', () => {
     test('an older design is SOFT-deleted by merge — it keeps its name and patterns for a restore', async () => {
-        const { store, writes, now } = makeDb({ name: 'Option B', patterns: { '1': { mon: '06:20-14:20' } }, updatedAt: ts(BEFORE), updatedBy: 'S. Silva' });
+        const { store, writes, now } = makeDb({ name: 'Option B', patterns: { '1': { mon: '06:20-14:20' } }, updatedAt: ts(BEFORE), updatedBy: 'S. Siexample' });
         assert.equal(await store.binIfStill('d1', ME, isOlderDesign), 'moved');
         assert.equal(writes.length, 1);
         assert.ok(writes[0].merge, 'a replace would lose the patterns');
@@ -120,7 +122,7 @@ describe('the move (the store\'s binIfStill, asked with isOlderDesign)', () => {
     });
 
     test('a design a colleague SAVED after the dialog opened is spared — the rule is asked again in the transaction', async () => {
-        const { store, writes } = makeDb({ name: 'Option B', patterns: {}, updatedAt: ts(AFTER), updatedBy: 'S. Silva' });
+        const { store, writes } = makeDb({ name: 'Option B', patterns: {}, updatedAt: ts(AFTER), updatedBy: 'S. Siexample' });
         assert.equal(await store.binIfStill('d1', ME, isOlderDesign), 'skipped');
         assert.deepEqual(writes, []);
     });
@@ -143,21 +145,16 @@ describe('the wiring (link-designer-design-library.js, link-designer.html)', () 
             + (/^['"]/.test(t) ? `['"]${esc(t.slice(1, -1))}['"]` : esc(t))).join(''));
     };
 
-    test('each move goes through binIfStill with the same rule that listed it', () => {
-        assert.match(lib, code('ctx.store.binIfStill(d.id, ctx.currentUser, isOlderDesign)'));
-        assert.match(lib, code('const keepOffered = () => !keeping && canKeepOnlyShortlist({ isAdmin, designs: ctx.getDesigns() });'));
-        assert.match(lib, code('async function keepOnlyShortlist() { if (!keepOffered()) return;'), 'the press re-asks the rule, not only the row');
-    });
-
     test('the shortlist stays READ-ONLY: nothing in the press creates a design', () => {
         const press = lib.slice(lib.indexOf('// ── Keep only the shortlist'), lib.indexOf('initDesignBin();'));
         assert.ok(press.length > 500, 'the press block was not found — this test is checking nothing');
         assert.doesNotMatch(press, /store\.(create|save)\b|docPayload|addDesign/, 'saving a copy of the shortlist is what the owner said no to');
     });
 
-    test('the row is wired in the library, and starts hidden', () => {
-        assert.match(lib, code("keepRow.hidden = !keepOffered();"));
-        assert.match(lib, code("keepRow?.addEventListener('click', () => { const h = ctx.getHeader(); if (h) h.viaSheet(keepOnlyShortlist); else keepOnlyShortlist(); });"));
+    // The rule each move is asked with, the row's showing and the press's route through the sheet are BEHAVIOUR, driven
+    // through the library's listeners in link-designer-design-library.test.mjs (T1, whole-app check, Dec 2026); the press
+    // re-asking the rule is its "second press is refused" case.
+    test('the row starts hidden in the markup', () => {
         assert.match(html, code('<button class="dm-menu-btn" id="keepShortlistBtn" type="button" hidden>'));
         // What the coordinator's `removeDesigns` does with them — compare reset and the page drawn again
         // (links-app-10), edits made meanwhile kept — is BEHAVIOUR, pinned in a browser:

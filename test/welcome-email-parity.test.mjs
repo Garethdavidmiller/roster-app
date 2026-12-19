@@ -179,12 +179,22 @@ test('the card fits a phone, and classic Outlook still gets 600px, in all five f
 });
 
 test('what is left to fill is exactly what each header lists', () => {
-    const left = ['{{FIRST_NAME}}', '{{PASSWORD}}', '{{ROSTER_NAME}}'];
+    // Read from each file's own header — its FILL IN list, one placeholder at the start of each entry — so a
+    // header and its body cannot drift apart (whole-app check, 18 Dec 2026: this compared each body with a
+    // hard-coded list and never read a header).
+    const listed = (/** @type {string} */ html) => {
+        const header = /^<!--[\s\S]*?-->/.exec(html)?.[0] ?? '';
+        const fill = header.slice(header.indexOf('── FILL IN'));
+        return [...new Set([...fill.matchAll(/^ {4}(\{\{[A-Z_]+\}\})/gm)].map(m => m[1]))].sort();
+    };
     assert.deepEqual(placeholders(read(GENERAL)), ['{{FIRST_NAME}}', '{{GRADE}}', '{{PASSWORD}}', '{{ROSTER_NAME}}'],
         `${GENERAL} should leave its four placeholders, {{GRADE}} among them`);
-    for (const file of Object.keys(COPIES)) {
-        // Fewer means a copy filled in for somebody was saved over the template; more, a slot no
+    for (const file of [GENERAL, ...Object.keys(COPIES)]) {
+        const html = read(file);
+        assert.ok(listed(html).length >= 3, `${file}: its header's FILL IN list was not read`);
+        // Fewer in the body means a copy filled in for somebody was saved over the template; more, a slot no
         // header tells the sender to fill.
-        assert.deepEqual(placeholders(read(file)), left, `${file} should leave exactly ${left.join(', ')}`);
+        assert.deepEqual(placeholders(html.replace(/^<!--[\s\S]*?-->/, '')), listed(html),
+            `${file}: the placeholders left in the email are not the ones its header's FILL IN list names`);
     }
 });

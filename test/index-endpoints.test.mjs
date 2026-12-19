@@ -41,6 +41,8 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { EventEmitter } from 'node:events';
 import http from 'node:http';
+import { readFileSync } from 'node:fs';
+import { withInventedOnRoster } from '../test-fixtures/invented-members.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -56,7 +58,7 @@ process.env.ANTHROPIC_API_KEY  = 'test-key-never-used';
 /**
  * The current test's world. `getAuth()`/`getFirestore()` read it at CALL time, which is what lets
  * one load of index.js serve every test — and is also the only option, since a composition root
- * re-required per test would re-register every one of the nineteen deployed functions.
+ * re-required per test would re-register every deployed function.
  */
 let W = null;
 
@@ -72,6 +74,12 @@ const stub = (p, exports) => { require.cache[p] = { id: p, filename: p, loaded: 
 // Injected at the MODULAR entry points — since the firebase-admin v14 migration the root export no
 // longer carries `auth`/`firestore`, so a fake left there would be required by nobody and this whole
 // suite would run against the real SDK while passing.
+// THE SERVER ROSTER the handlers read, with this suite's INVENTED colleagues on its CEA list
+// (test-fixtures/invented-members.mjs) — MEMBER, and the second row of the shared roster PDF (ROSTER_FIXTURE):
+// no colleague is named here, and a leaver breaks nothing.
+const MEMBER = 'L. Spexample';
+stub(require.resolve('./functions/roster-members.json'), withInventedOnRoster(
+    JSON.parse(readFileSync(new URL('functions/roster-members.json', REPO_ROOT_URL), 'utf8')), { cea: [MEMBER, 'S. Siexample'] }));
 stub(require.resolve('firebase-admin/app',       { paths: [fnDir] }), { initializeApp: () => ({}) });
 stub(require.resolve('firebase-admin/auth',      { paths: [fnDir] }), { getAuth: () => W.auth });
 stub(require.resolve('firebase-admin/firestore', { paths: [fnDir] }), {
@@ -135,7 +143,7 @@ stub(SDK_PATH, {
 const REAL_ROSTER_PROMPT = require('./functions/roster-prompt.js');
 const GEO = { usable: false, real: false, /** @type {any} */ row: null };
 const GEO_ROW = {
-    memberName: 'L. Springer',
+    memberName: 'L. Spexample',
     cells: ['', '05:30-11:30', 'RD', 'RD', '05:30-11:30', 'RD', 'RD'],
 };
 stub(require.resolve('./roster-prompt', { paths: [fnDir] }), {
@@ -252,7 +260,7 @@ async function call(handler, req) {
 const WEEK_ENDING = '2026-09-05';                       // a Saturday, as the header demands
 const DAY_HEADERS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const PARSED_ROW  = {
-    memberName: 'L. Springer',                          // a real name in roster-members.json → cea
+    memberName: MEMBER,                                   // on the served roster → cea
     Sun: 'BLANK', Mon: '05:30-11:30', Tue: 'RD', Wed: 'RD',
     Thu: '05:30-11:30', Fri: 'RD', Sat: 'RD',
 };
@@ -305,30 +313,20 @@ describe('parseRosterPDF: only an admin may spend the AI key', () => {
         assert.equal(out.code, 200);
         assert.equal(modelCalls().length, 1, 'the model was asked exactly once');
         assert.equal(out.body.weekEnding, WEEK_ENDING);
-        assert.deepEqual(out.body.parsed.map((e) => e.memberName), ['L. Springer']);
+        assert.deepEqual(out.body.parsed.map((e) => e.memberName), ['L. Spexample']);
         assert.ok(ops.some((o) => o.op === 'verifyIdToken'));
     });
 
     test('an ordinary member is refused, and the model is never asked', async () => {
         // The commonest holder of a valid token by a wide margin: every member signed in on the
         // app has one, and it is sitting in their browser.
-        const { ops } = build({ token: { name: 'L. Springer' } });
+        const { ops } = build({ token: { name: 'L. Spexample' } });
         const out = await call(index.parseRosterPDF, rosterRequest());
 
         assert.equal(out.code, 403);
         assert.deepEqual(modelCalls(), [], 'no API key was spent on the way to the refusal');
         assert.deepEqual(ops.filter((o) => o.op !== 'verifyIdToken'), [],
             'and nothing else happened either');
-    });
-
-    test('a leftover staff-PIN token is refused too', async () => {
-        // The retired PIN's shared session: one claim, `calendarViewer`, which grants nothing since
-        // the PIN's server release — and never granted this. A device may hold one until the account goes.
-        build({ token: { calendarViewer: true, uid: 'calendar-viewer' } });
-        const out = await call(index.parseRosterPDF, rosterRequest());
-
-        assert.equal(out.code, 403);
-        assert.deepEqual(modelCalls(), []);
     });
 
     test('a manager claim is not enough — only admin', async () => {
@@ -344,7 +342,7 @@ describe('parseRosterPDF: only an admin may spend the AI key', () => {
     test('a falsy-but-present admin claim is not an admin claim', async () => {
         // The check is `!== true` rather than `!token.admin`, and that is deliberate: a claim set
         // to a truthy string by some future provisioning bug must not read as administration.
-        build({ token: { admin: 'yes', name: 'L. Springer' } });
+        build({ token: { admin: 'yes', name: 'L. Spexample' } });
         const out = await call(index.parseRosterPDF, rosterRequest());
 
         assert.equal(out.code, 403);
@@ -381,7 +379,7 @@ describe('parseRosterPDF: only an admin may spend the AI key', () => {
     test('a refusal never reveals what the upload was', async () => {
         // A 403 that echoed the roster type or the week back would turn a refused call into a
         // probe of what the endpoint accepts. It says one thing and stops.
-        build({ token: { name: 'L. Springer' } });
+        build({ token: { name: 'L. Spexample' } });
         const out = await call(index.parseRosterPDF, rosterRequest());
         assert.deepEqual(Object.keys(out.body), ['error']);
     });
@@ -423,7 +421,7 @@ describe('parseRosterPDF: the request is one the model accepts, and its answer i
         build({ aiContent: [{ type: 'thinking', thinking: '' }, { type: 'text', text: AI_REPLY }] });
         const out = await call(index.parseRosterPDF, rosterRequest());
         assert.equal(out.code, 200);
-        assert.deepEqual(out.body.parsed.map((e) => e.memberName), ['L. Springer']);
+        assert.deepEqual(out.body.parsed.map((e) => e.memberName), ['L. Spexample']);
     });
 
     test('a decline is reported as a decline, not as an unreadable answer to try again', async () => {
@@ -505,7 +503,7 @@ describe('parseRosterPDF through the real SDK: what crosses the wire (v25.35)', 
         buildWire(reply([{ type: 'thinking', thinking: '', signature: 'wire' }, { type: 'text', text: AI_REPLY }]));
         const out = await call(index.parseRosterPDF, rosterRequest());
         assert.equal(out.code, 200);
-        assert.deepEqual(out.body.parsed.map((e) => e.memberName), ['L. Springer']);
+        assert.deepEqual(out.body.parsed.map((e) => e.memberName), ['L. Spexample']);
     });
 
     test('a decline is reported as a decline', async () => {
@@ -619,12 +617,12 @@ describe('parseRosterPDF: a model that never answers gets the handler\'s answer,
 // arrive filed under Monday — under Sunday it pointed at a rest day, and Monday offered nothing.
 describe('parseRosterPDF — the PDF path keeps a moved question answerable', () => {
     test('the pick for a flagged Sunday arrives under the Monday the repair moved it to', async () => {
-        const row = { memberName: 'L. Springer', Sun: '05:30-11:30', Mon: 'RD', Tue: 'RD', Wed: '05:30-11:30', Thu: 'RD', Fri: 'RD', Sat: 'BLANK' };
-        const columnScan = Object.fromEntries(DAY_HEADERS.map(h => [h, { 'L. Springer': h === 'Sun' ? 'BLANK' : row[h] }]));
+        const row = { memberName: 'L. Spexample', Sun: '05:30-11:30', Mon: 'RD', Tue: 'RD', Wed: '05:30-11:30', Thu: 'RD', Fri: 'RD', Sat: 'BLANK' };
+        const columnScan = Object.fromEntries(DAY_HEADERS.map(h => [h, { 'L. Spexample': h === 'Sun' ? 'BLANK' : row[h] }]));
         const warn = console.warn; console.warn = () => {};
         let out;
         try {
-            build({ aiReply: JSON.stringify({ columnHeaders: DAY_HEADERS, parsed: [row], columnScan, sundayScan: { 'L. Springer': 'BLANK' } }) });
+            build({ aiReply: JSON.stringify({ columnHeaders: DAY_HEADERS, parsed: [row], columnScan, sundayScan: { 'L. Spexample': 'BLANK' } }) });
             out = await call(index.parseRosterPDF, rosterRequest());
         } finally { console.warn = warn; }
         assert.equal(out.code, 200);
@@ -632,8 +630,8 @@ describe('parseRosterPDF — the PDF path keeps a moved question answerable', ()
         const shifts = out.body.parsed[0].shifts;
         assert.equal(shifts[sun], 'RD', 'the Sunday is the rest day the scan saw');
         assert.match(shifts[mon], /^UNKNOWN\|05:30-11:30 or Rest day\?/, 'the question is on Monday');
-        assert.deepEqual(out.body.choices[`L. Springer|${mon}`], ['05:30-11:30', 'RD'], 'and so is its pick');
-        assert.equal(out.body.choices[`L. Springer|${sun}`], undefined, 'nothing points at the Sunday');
+        assert.deepEqual(out.body.choices[`L. Spexample|${mon}`], ['05:30-11:30', 'RD'], 'and so is its pick');
+        assert.equal(out.body.choices[`L. Spexample|${sun}`], undefined, 'nothing points at the Sunday');
     });
 });
 
@@ -646,11 +644,11 @@ describe('parseRosterPDF — the PDF path keeps a moved question answerable', ()
 // repair the cross-check's picks — the one record of what the row read gave — fails here. The fake
 // PDF fails the grid open, so no witness stands behind the repair: the worst case.
 describe('parseRosterPDF — a correctly read week comes back on its own days', () => {
-    const ROW = { memberName: 'L. Springer', Sun: 'BLANK', Mon: '05:30-11:30', Tue: '06:30-12:30', Wed: 'RD',
+    const ROW = { memberName: 'L. Spexample', Sun: 'BLANK', Mon: '05:30-11:30', Tue: '06:30-12:30', Wed: 'RD',
         Thu: '07:30-13:30', Fri: '08:30-14:30', Sat: 'BLANK' };
     const reply = (/** @type {any} */ row, /** @type {string} */ colSunday) => JSON.stringify({
-        columnHeaders: DAY_HEADERS, parsed: [row], sundayScan: { 'L. Springer': 'BLANK' },
-        columnScan: Object.fromEntries(DAY_HEADERS.map(h => [h, { 'L. Springer': h === 'Sun' ? colSunday : ROW[h] }])),
+        columnHeaders: DAY_HEADERS, parsed: [row], sundayScan: { 'L. Spexample': 'BLANK' },
+        columnScan: Object.fromEntries(DAY_HEADERS.map(h => [h, { 'L. Spexample': h === 'Sun' ? colSunday : ROW[h] }])),
     });
     for (const [label, row, colSunday] of [
         ['the column scan misread the empty Sunday as a shift', ROW, '10:00-18:00'],
@@ -738,16 +736,16 @@ describe('parseRosterPDF — a member the model listed twice is named in the res
         const stray = { ...PARSED_ROW, memberName: 'Q. Notonroster' };
         const out = await parse([PARSED_ROW, stray, stray]);
         assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));
-        assert.deepEqual(out.body.parsed.map((/** @type {any} */ e) => e.memberName), ['L. Springer']);
+        assert.deepEqual(out.body.parsed.map((/** @type {any} */ e) => e.memberName), ['L. Spexample']);
         assert.deepEqual(out.body.duplicateMembers, []);
     });
 
     // buildSafeEntries keys a row by its TRIMMED name, so these two rows are one member to it and it
     // skipped the second. The response has to agree, or the review is silent about a skipped row.
     test('a name repeated with a stray space is the same member, and the first row with shifts stood', async () => {
-        const out = await parse([PARSED_ROW, { ...PARSED_ROW, memberName: ' L. Springer ', Mon: '06:30-12:30' }]);
+        const out = await parse([PARSED_ROW, { ...PARSED_ROW, memberName: ' L. Spexample ', Mon: '06:30-12:30' }]);
         assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));
-        assert.deepEqual(out.body.duplicateMembers, ['L. Springer']);
+        assert.deepEqual(out.body.duplicateMembers, ['L. Spexample']);
         assert.equal(out.body.parsed.length, 1, 'one member, one row');
         assert.equal(out.body.parsed[0].shifts[out.body.dates[1]], '05:30-11:30', 'the first row that was not empty');
     });
@@ -860,7 +858,7 @@ describe('parseRosterPDF — a meeting and "not available" come back as the revi
     };
 
     test('on the PDF path', async () => {
-        const row = { memberName: 'L. Springer', Sun: 'NS', Mon: 'MEET', Tue: '10:00-14:00 MTG', Wed: 'NA',
+        const row = { memberName: 'L. Spexample', Sun: 'NS', Mon: 'MEET', Tue: '10:00-14:00 MTG', Wed: 'NA',
                       Thu: 'NS', Fri: 'MEET RDW 09:00-11:00', Sat: 'N/A' };
         const warn = console.warn; console.warn = () => {};
         try {
@@ -871,12 +869,12 @@ describe('parseRosterPDF — a meeting and "not available" come back as the revi
 
     test('on the geometry path, where the model is handed the printed cells', async () => {
         GEO.usable = true;
-        GEO.row = { memberName: 'L. Springer',
+        GEO.row = { memberName: 'L. Spexample',
                     cells: ['NS', 'MTG', '10:00-14:00 | MTG', 'NA', 'NS', '09:00-11:00 | MTG RDW', 'N/A'] };
         const warn = console.warn; console.warn = () => {};
         try {
             build({ aiReply: JSON.stringify({ parsed: [{
-                memberName: 'L. Springer', Sunday: 'NS', Monday: 'MEET', Tuesday: 'MEET 10:00-14:00',
+                memberName: 'L. Spexample', Sunday: 'NS', Monday: 'MEET', Tuesday: 'MEET 10:00-14:00',
                 Wednesday: 'NA', Thursday: 'NS', Friday: 'MEET RDW 09:00-11:00', Saturday: 'NA',
             }] }) });
             check(await call(index.parseRosterPDF, rosterRequest()));
@@ -900,7 +898,7 @@ describe('parseRosterPDF — a meeting and "not available" come back as the revi
 describe('parseRosterPDF — the geometry path', () => {
     const GEOMETRY_REPLY = JSON.stringify({
         parsed: [{
-            memberName: 'L. Springer',
+            memberName: 'L. Spexample',
             Sunday: 'BLANK', Monday: '05:30-11:30', Tuesday: 'RD', Wednesday: 'RD',
             Thursday: '05:30-11:30', Friday: 'RD', Saturday: 'RD',
         }],
@@ -926,8 +924,8 @@ describe('parseRosterPDF — the geometry path', () => {
 
     test('and the days land where the GRID put them, not where a header row would', async () => {
         const out = await onGeometryPath();
-        const row = (out.body.parsed || []).find(e => e.memberName === 'L. Springer');
-        assert.ok(row, `no L. Springer in the response: ${JSON.stringify(out.body).slice(0, 300)}`);
+        const row = (out.body.parsed || []).find(e => e.memberName === 'L. Spexample');
+        assert.ok(row, `no L. Spexample in the response: ${JSON.stringify(out.body).slice(0, 300)}`);
         // Sunday is the week's first date and was BLANK; Monday carries the duty. A one-day drift
         // — the defect the whole geometry programme exists to remove — moves the duty to Sunday.
         assert.equal(row.shifts['2026-08-30'], 'RD', 'Sunday BLANK should resolve to a rest day');
@@ -960,13 +958,13 @@ describe('parseRosterPDF — the geometry path', () => {
     // that still read the keys would move the Sunday duty onto Monday.
     test('a scan the model VOLUNTEERS is ignored — the grid placed the days, nothing re-places them', async () => {
         const out = await onGeometryPath({ aiReply: JSON.stringify({
-            parsed: [{ memberName: 'L. Springer', Sunday: '05:30-11:30', Monday: 'RD', Tuesday: 'RD',
+            parsed: [{ memberName: 'L. Spexample', Sunday: '05:30-11:30', Monday: 'RD', Tuesday: 'RD',
                 Wednesday: '05:30-11:30', Thursday: 'RD', Friday: 'RD', Saturday: 'BLANK' }],
             columnHeaders: DAY_HEADERS,
-            columnScan: { Sun: { 'L. Springer': 'BLANK' }, Mon: { 'L. Springer': '05:30-11:30' },
-                Tue: { 'L. Springer': 'RD' }, Wed: { 'L. Springer': 'RD' }, Thu: { 'L. Springer': '05:30-11:30' },
-                Fri: { 'L. Springer': 'RD' }, Sat: { 'L. Springer': 'RD' } },
-            sundayScan: { 'L. Springer': 'BLANK' },
+            columnScan: { Sun: { 'L. Spexample': 'BLANK' }, Mon: { 'L. Spexample': '05:30-11:30' },
+                Tue: { 'L. Spexample': 'RD' }, Wed: { 'L. Spexample': 'RD' }, Thu: { 'L. Spexample': '05:30-11:30' },
+                Fri: { 'L. Spexample': 'RD' }, Sat: { 'L. Spexample': 'RD' } },
+            sundayScan: { 'L. Spexample': 'BLANK' },
         }) });
         assert.equal(out.code, 200);
         const s = out.body.parsed[0].shifts;
@@ -979,7 +977,7 @@ describe('parseRosterPDF — the geometry path', () => {
     // model reported BLANK over a cell holding a shift must not become the rest day a blank Sunday
     // otherwise is — that matched the base Sunday and the worked day vanished from the review.
     test('a worked Sunday read as BLANK reaches the review as a question, not as a rest day', async () => {
-        GEO.row = { memberName: 'L. Springer', cells: ['08:00-16:00 | CEA 3', ...GEO_ROW.cells.slice(1)] };
+        GEO.row = { memberName: 'L. Spexample', cells: ['08:00-16:00 | CEA 3', ...GEO_ROW.cells.slice(1)] };
         try {
             const out = await onGeometryPath();
             assert.equal(out.code, 200);
@@ -996,7 +994,7 @@ describe('parseRosterPDF — the geometry path', () => {
     // is guarded as well as the rule. The reply reads Tuesday as a rest day; the grid shows Tuesday
     // EMPTY. Monday to Saturday a blank is a question — the import must ask, not write the rest day.
     test('a rest day read for an EMPTY weekday cell reaches the review as a question, not as a rest day', async () => {
-        GEO.row = { memberName: 'L. Springer', cells: ['', '05:30-11:30', '', 'RD', '05:30-11:30', 'RD', 'RD'] };
+        GEO.row = { memberName: 'L. Spexample', cells: ['', '05:30-11:30', '', 'RD', '05:30-11:30', 'RD', 'RD'] };
         try {
             const out = await onGeometryPath();
             assert.equal(out.code, 200);
@@ -1112,8 +1110,8 @@ describe('end to end: a real PDF through the real extractor and the real handler
 // fake PDF fails the grid open, so the witness does not run) and assert on the days RETURNED.
 describe('parseRosterPDF: a left-shifted row is repaired or sent to review, never written a day out', () => {
     const SUN = '2026-08-30';
-    const reply = (row) => JSON.stringify({ columnHeaders: DAY_HEADERS, parsed: [{ memberName: 'L. Springer', ...row }],
-        sundayScan: { 'L. Springer': 'BLANK' } });
+    const reply = (row) => JSON.stringify({ columnHeaders: DAY_HEADERS, parsed: [{ memberName: 'L. Spexample', ...row }],
+        sundayScan: { 'L. Spexample': 'BLANK' } });
     const DRIFTED = { Sun: '05:30-11:30', Mon: 'RD', Tue: 'RD', Wed: '05:30-11:30', Thu: 'RD', Fri: 'RD' };
 
     test('an empty Saturday reported as BLANK is the trailing slot — the week is realigned', async () => {
@@ -1142,8 +1140,8 @@ describe('parseRosterPDF: a left-shifted row is repaired or sent to review, neve
         const relabel = (/** @type {Record<string, string>} */ row) =>
             Object.fromEntries(Object.entries(row).map(([k, v]) => [dated[DAY_HEADERS.indexOf(k)], v]));
         build({ aiReply: JSON.stringify({ columnHeaders: dated,
-            parsed: [{ memberName: 'L. Springer', ...relabel({ ...DRIFTED, Sat: 'BLANK' }) }],
-            sundayScan: { 'L. Springer': 'BLANK' } }) });
+            parsed: [{ memberName: 'L. Spexample', ...relabel({ ...DRIFTED, Sat: 'BLANK' }) }],
+            sundayScan: { 'L. Spexample': 'BLANK' } }) });
         const out = await call(index.parseRosterPDF, rosterRequest());
         assert.equal(out.code, 200, JSON.stringify(out.body));
         const s = out.body.parsed[0].shifts;

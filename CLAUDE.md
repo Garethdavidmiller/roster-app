@@ -13,7 +13,7 @@
 | Firebase project region | `europe-west2` (London) |
 | Documentation milestone | `29.70` — the 0.10 checkpoint these docs are written against, and **deliberately NOT the current version**, which only `APP_VERSION` in `roster-data.js` states. The stamp in every stamped doc (this file, OPERATIONS_REFERENCE, KNOWN_LIMITATIONS, ROADMAP) is held to the latest milestone by `sw-asset-check.test.mjs` and `githooks/pre-commit`, so a bump crossing a 0.10 line fails until each is reviewed and re-stamped. |
 | Hosted URL | Deployed to Firebase Hosting via GitHub Actions on push to `main` |
-| Staff-facing URL | `https://myb-roster.web.app` — canonical, the **primary install + notification target**. The GitHub Pages mirror `https://garethdavidmiller.github.io/roster-app/` (**note the `/roster-app/` path**; the bare origin 404s) **closed after Thursday 17 December 2026**: since the 18th every device there is sent to `moved.html` (`mirror-gate.js`; owner, 16 Dec 2026). It serves **no redirects and no HTTP headers**, so weigh any change that relies on Firebase Hosting against the mirror, not the canonical URL — which is why every page carries a `<meta>` CSP. ARCHITECTURE.md EXC-006; the API key note below. |
+| Staff-facing URL | `https://myb-roster.web.app` — canonical, the **primary install + notification target**. The GitHub Pages mirror `https://garethdavidmiller.github.io/roster-app/` (**note the `/roster-app/` path**) **closed after 17 December 2026**: every device there is sent to `moved.html` (`mirror-gate.js`), but Pages still publishes every committed file (the Pay Calculator's `?keep=pay` way through, the New link PDFs) with **no redirects and no HTTP headers** — which is why every page carries a `<meta>` CSP. ARCHITECTURE.md EXC-006. |
 | Cloud Function URLs | Base `https://europe-west2-myb-roster.cloudfunctions.net/` + the endpoint name. Each endpoint's header holds its rules; the two that are easy to get wrong are marked: |
 | | `ingestHuddle` (Power Automate, server to server, bearer `HUDDLE_SECRET`) · `parseRosterPDF` (`.claude/rules/roster-import.md`) · `setupRosterAuth` (accounts and claim tiers from `functions/roster-members.json`) · `rotateDocumentLinks` (admin, EXC-007) · `getSignInStats` (admin READ, four integers, no identity) · `getAccountSetupGaps` (admin READ; it returns NAMES, so it stays apart from `getSignInStats`) |
 | | `resetMemberPassword` — admin break-glass to the surname default, and `requestPasswordReset` — the only public unauthenticated endpoint, which records a request and resets nothing. **Both push through `sendTargetedPush`, never `fanOutPush`, and never carry a password** (a push renders on a lock screen); a reset for a lost or stolen phone sends no notice and deletes its push records. `.claude/rules/notifications.md` |
@@ -34,15 +34,14 @@ guarantee**, so any change where the new client DEPENDS on new rules (a new over
 analytics counter id, a new collection) ships **backend-first, in its own push**: rules that ACCEPT the
 field first, the client that WRITES it only after the rules deploy is confirmed — in one push every
 such write permission-denies for minutes, and it has happened. Loosening the other way is always safe.
-**The Pages mirror** is published by `deploy-mirror.yml`, only from a commit a passing Hosting run
-released. The root **`.nojekyll`** marker is the way back to a branch-built mirror — do not delete it
-(OPERATIONS_REFERENCE.md → "The Pages mirror").
+**The closed Pages mirror** is still published by `deploy-mirror.yml`, after a passing Hosting run; it,
+`.nojekyll` and the address go only when Pages is turned off (OPERATIONS_REFERENCE.md → "The Pages mirror").
 
 **⚠️ Firebase API key referrer restriction — add every domain the app is served from.** The web API
 key is restricted to HTTP referrers (GCP Console → APIs & Services → Credentials). If a domain is
 missing, **every Firebase Auth call fails** — sign-ins, Firestore writes, push subscriptions — and
 nothing on screen names the cause. The allowlist must include `myb-roster.firebaseapp.com/*`,
-`myb-roster.web.app/*` and `garethdavidmiller.github.io/*` (until GitHub Pages is retired). A new
+`myb-roster.web.app/*` and `garethdavidmiller.github.io/*` (until GitHub Pages is turned off). A new
 domain means updating the allowlist **and `ADMIN_FUNCTION_ORIGINS` in `functions/index.js`** in the same
 change — KNOWN_LIMITATIONS.md task #1.
 
@@ -57,7 +56,7 @@ change — KNOWN_LIMITATIONS.md task #1.
 **Verify the LIVE URLs in a fresh browser / private window (no cache, no SW):**
 
 - [ ] `https://myb-roster.web.app` — loads *past* the splash to the calendar
-- [ ] `https://garethdavidmiller.github.io/roster-app/` — answers, not `404` (**note the `/roster-app/` path**): `moved.html` on a computer, and on every device from 18 Dec 2026
+- [ ] `https://garethdavidmiller.github.io/roster-app/` — answers with “We’ve moved” (`moved.html`), not `404` (**note the `/roster-app/` path**)
 - [ ] A sub-page deep-link works (`/admin.html`, `/paycalc.html`) — not just the root
 - [ ] DevTools → Console on each shows **no red errors** (CSP / failed module / `404` / `api-key-not-valid` / referrer-blocked)
 
@@ -104,9 +103,9 @@ strings — do not add either back; freshness is `Cache-Control: no-cache` plus 
 grade, auth/Firestore model change, SW strategy change, new page or module, data model change.
 
 **Same-commit rule:** a commit that adds, removes or renames a JS module — **or changes its exports** —
-runs `npm run generate:file-index` and commits `docs/FILE_INDEX.md` with it (an export line is never
-written by hand). `githooks/pre-commit` enforces it, and also blocks a stale
-doc stamp, runs ESLint on staged JS, and refuses a second Firebase SDK version in `firebase-client.js`.
+runs `npm run generate:copies`, THE one generator (`docs/FILE_INDEX.md`'s rows and export lines are among
+its copies; an export line is never written by hand), and commits what it writes. `githooks/pre-commit`
+enforces it on the commit as staged, and also blocks a stale doc stamp and runs ESLint on staged JS.
 
 ---
 
@@ -194,15 +193,15 @@ regression somewhere the author was not looking.
 | `christmas-leave.js` (`resolveDayShift`, `boxingDayLieuDays`) | 25/26 December on every surface that draws a day, the leave records, the allowance (`entitlementFor`) and Admin's save checks | `christmas-leave.test.mjs` · `admin-al-projection.test.mjs` · the `christmas` e2e (`calendar-leave-panel`, `admin-leave-records` specs) |
 | `session.js` · `silent-sign-in.js` · `login-overlay.js` · `login-core.js` · `auth-policy.js` · `page-session.js` · `page-start.js` | every app page at once — `page-session.js` is every page's sign-out, unsaved-work question, Back-after-sign-out guard and session-loss sign-in; `page-start.js` every sign-in page's start-up | `e2e/auth.spec.js` · `page-session.test.mjs` · `page-start.test.mjs` · `page-contract-parity.test.mjs` |
 | `claim-retry.js` / `withClaimRetry` (`firebase-client.js`) | every write, what it reports when its outcome is unknown, and when any page may reload for an update | `claim-retry.test.mjs` · `firebase-client.test.mjs` · `sw-register.test.mjs` · `e2e/admin-saves.spec.js` · `e2e/operations.spec.js` |
-| a COLLECTION's fields | `docs/DATA_MODEL.md` + `firestore.rules` + the client writer, together | `npm run test:rules` runs the REAL writers of `overrides`, `analytics`, `clientErrors`, `linkTargetSets` and the three documents, and `al-leave-save.test.mjs` pins `alUploads` and `alAllowances`; `firebase-client.test.mjs` the `hasOnly()` of `staffContact`, `passwordStatus` and `pushSubscriptions`; check `linkDesigns` BY HAND |
+| a COLLECTION's fields | `docs/DATA_MODEL.md` + `firestore.rules` + the client writer, together | `npm run test:rules` runs the REAL writers of `overrides`, `analytics`, `clientErrors`, `linkDesigns`, `linkTargetSets` and the three documents, and `al-leave-save.test.mjs` pins `alUploads` and `alAllowances`; `firebase-client.test.mjs` the `hasOnly()` of `staffContact`, `passwordStatus` and `pushSubscriptions` |
 | `firestore.rules` | client and server together — the client copies of ownership rules only drive BUTTONS | `npm run test:rules` **and** `firestore-contract-parity.test.mjs` |
 | `firebase.json` CSP header | every page's `<meta>` CSP, because the Pages mirror serves no headers — run `npm run generate:copies`, which writes them | `generated-copies.test.mjs` · `csp-meta-parity.test.mjs` · `npm run test:csp` |
-| the Mammoth version (`huddle.js`) | the CSP `script-src` in `firebase.json` and every page's `<meta>`, which name that version's folder — `npm run generate:copies` writes them | `generated-copies.test.mjs` · `dependency-pin-parity.test.mjs` |
+| the Mammoth version (`functions/package.json`, its one pin) | `huddle.js`'s CDN URL, the CSP `script-src` and every page's `<meta>` — `npm run generate:copies` writes them; then `node scripts/generate-sri.mjs --apply` | `generated-copies.test.mjs` |
 | any `overlay.js` lifecycle | every lightbox in the app, including the one-time notices | `overlay.test.mjs` · `overlay-history.test.mjs` |
 | adding a PAGE | ONE entry in `scripts/app-pages.mjs`, a `PAGE_POLICIES` entry and a nav pill (whose name the Operations reports read), then `npm run generate:copies`, which writes the SW, stylesheet links, rules analytics id and guide back-arrow lists | `page-contract-parity.test.mjs` names each list the page has not joined |
-| adding a MODULE or changing its exports | `npm run generate:file-index` and `npm run generate:copies`, same commit | `githooks/pre-commit` · `doc-parity.test.mjs` |
-| `CONFIG.ADMIN_NAMES` / `MANAGER_NAMES` / `LINKS_DESIGNERS` / `FIRST_PAYDAY` / `PAYDAY_INTERVAL_DAYS`, or any `teamMembers` row | the SERVER's copy — run `npm run generate:roster-members` in the same commit; an `otherStaff` row also `generate:copies` (the rules' `otherStaffNames()`) | `sw-asset-check.test.mjs` · `generated-copies.test.mjs` |
-| a Firebase SDK bump (`firebase-client.js`) | `FIREBASE_SDK_VERSION` in `service-worker.js` and every page's SDK preloads — run `npm run generate:copies`, which writes both | `generated-copies.test.mjs` |
+| adding a MODULE or changing its exports | `npm run generate:copies`, same commit | `generated-copies.test.mjs` · `githooks/pre-commit` |
+| `CONFIG.ADMIN_NAMES` / `MANAGER_NAMES` / `LINKS_DESIGNERS` / `FIRST_PAYDAY` / `PAYDAY_INTERVAL_DAYS`, or any `teamMembers` row | the SERVER's copy, and the rules' `otherStaffNames()` — run `npm run generate:copies` in the same commit | `generated-copies.test.mjs` · `sw-asset-check.test.mjs` |
+| a Firebase SDK bump (`package.json`'s exact `firebase`, its one pin) | `firebase-client.js`'s URLs, `FIREBASE_SDK_VERSION` and every page's SDK preloads — `npm run generate:copies` writes them | `generated-copies.test.mjs` |
 | the VAPID key | `functions/index.js` **and** `notif.js` — a mismatch is silent AND permanent | `sw-asset-check.test.mjs` |
 
 ---
@@ -409,22 +408,11 @@ Decisions already taken, so not re-argued: **`DECISIONS.md`**.
 
 ### Staff-facing wording conventions
 
-Applies to **all user-visible copy** (cards, hints, tips, lightboxes, error banners, notifications) —
-not to code identifiers, data values, or comments. The reason behind each: `.claude/rules/staff-copy.md`.
-
-- **App / account matters → "the admin"; work / operational matters → "your manager".** A password,
-  a saved work email, a broken page is the admin's; leave, absence, shift changes and rota queries are
-  the manager's. Ask: *is this a broken-app problem or a work problem?* Only the owner and the admin can
-  read a `staffContact` work email, so "only you and the admin can see this email" is the right phrasing.
-- **"Change a Shift"** — never "override" (that word stays in code and data).
-- **"Absent" / "record an absence"** — never "sick"/"sickness" in UI copy (the reason is never stored — GDPR).
-- **"Year to Date"** — never bare "YTD"; the two payslip figures are exactly **"Taxable Pay"** and **"Tax Paid"** (`.claude/rules/paycalc.md` → payslip line names).
-- **"Fill from calendar" / "From your calendar" / "Replace with calendar values"** — not "roster".
-- **"account recovery"** is what a saved work email is FOR (owner decision). Today's copy: "Self-service recovery isn't available yet. For now, ask the admin if you forget your password." Never "coming soon"; and never say a password reset is flatly unavailable — the admin can reset one today ("To reset a password today, contact the admin").
-- **App name "Marylebone Roster"** everywhere (bug reports: "Marylebone Roster — <Page>"). **Never "MYB" for the APP or one of its tools** — not "MYB Roster", not "MYB Pay Calculator". As the app name it survives only in the iOS home-screen title meta and the manifest's `short_name`, by decision. **MYB as the STATION CODE is correct and stays.** `app-name-parity.test.mjs`.
-- **Documents:** "Daily Huddle" (proper noun), "Weekly Retail Circular", "Marylebone Newsletter".
-- **Never name an internal document in staff-facing copy** — describe the reader's own position instead.
-- **Tone:** calm and factual — no exclamation marks, no marketing voice.
+Every user-visible word follows **`.claude/rules/staff-copy.md`** (the rules and their reasons; it loads with the
+pages' words). At a glance: app/account → **"the admin"**, work → **"your manager"** · **"Change a Shift"** ·
+**"Absent"** · **"Year to Date"**, **"Taxable Pay"**, **"Tax Paid"** · **"Fill from calendar"** · **"account
+recovery"** · **"Marylebone Roster"** (MYB only as the station code) · "Daily Huddle", "Weekly Retail Circular",
+"Marylebone Newsletter" · calm, no exclamation marks.
 
 **Plain English that TEACHES — write for the colleague who has never heard the term** (owner, 3 Sep
 2026). At 22:00 on a late turn there is nobody to ask, so every surface works for somebody who does not
@@ -454,7 +442,7 @@ contract is `docs/AUTH_AND_SESSIONS.md`; the working notes are `.claude/rules/se
   writing on behalf (AUTH_AND_SESSIONS 4, 19).
 - **Three claim tiers** from `setupRosterAuth`, `linksDesigner` on top. **The `manager` tier is
   load-bearing; do NOT grant managers `admin: true`.** A newly listed manager needs `npm run
-  generate:roster-members` in the same commit, then — once Deploy Firebase Functions has finished — Set
+  generate:copies` in the same commit, then — once Deploy Firebase Functions has finished — Set
   up accounts and a token refresh.
 - **An Other Staff login** admits only pages whose `PAGE_POLICIES` entry says `otherStaff: true`
   (`auth-policy.js`).

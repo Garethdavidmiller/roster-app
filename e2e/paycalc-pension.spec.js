@@ -3,8 +3,9 @@
  * backwards, its date, and a figure behind the lock.
  *
  * Split by feature out of paycalc.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows these tests sign
- * in as, which are chosen by shape and never written down (payroll-anonymity.test.mjs).
+ * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows chosen by shape.
+ * Some tests still sign in as a long-standing roster row by name; payroll-anonymity.test.mjs keeps any
+ * payroll figure from being written beside one.
  */
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession, seedMember } from './helpers.js';
@@ -58,30 +59,18 @@ test('paycalc: the pension opt-out holds across payslips and reloads', async ({ 
     await expect(page.locator('#pensionAmt')).toHaveValue(schemeFigure);
     await expect(page.locator('#pensionAmt')).toBeEnabled();
 
-    // ...AND THE STORED DEFAULT MUST AGREE WITH THE BOX (v21.77). Un-ticking left the member-level
-    // default at '0.00' while the box read "in the scheme": the settings save runs before the field
-    // is rebuilt, and copies whatever the field is showing at the time. The visible field is fine
-    // either way — `onPeriodChange` repaints it from the grade-derived period default a moment
-    // after load — which is exactly why the three assertions above still passed with the defect
-    // present, and why the assertion that finds it has to read storage. Not a money error today;
-    // a stored figure contradicting the choice beside it, which a pay-data backup would carry to
-    // the member's next device.
+    // ...AND STILL IN THE SCHEME AFTER A RELOAD. The member-level pension default (SK.pension) is RETIRED
+    // (paycalc-migrations.js): nothing writes it, so an opt-out cannot leave a stale zero there. Pinned as
+    // absent, so a writer that comes back fails here.
     await page.reload();
     await expect(page.locator('#pensionOptOutCheck')).not.toBeChecked();
     await expect(page.locator('#pensionAmt')).toHaveValue(schemeFigure);
     await expect(page.locator('#pensionAmt')).toBeEnabled();
     const stored = await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_pension'));
-    expect(stored, 'the member-level pension default must not be left at the opted-out zero').not.toBe('0.00');
+    expect(stored, 'the retired member-level pension default was written').toBeNull();
     expect(errors, 'Uncaught JS exceptions on the pension opt-out').toHaveLength(0);
 });
 
-// ── THE LOCK AND THE £ AGREE ON FIRST PAINT (72-hour review) ─────────────────────────────────────
-//
-// A payslip inside an opt-out spell that still carries an explicit saved pension (typed before she
-// left, or frozen by an older Save) was PRICED with that deduction and then had its field locked to
-// £0.00 — the lock ran after calculate(), with no recalc. The page read "£0.00 pension" over a
-// take-home that had taken one off, until the next keystroke silently corrected it. Probed by effect:
-// a recompute that changes nothing on screen must not move the £.
 // A PENSION OVER THE PAY IS FLAGGED UNDER THE BOX (pay audit G2, 16 Dec 2026): calculate() toggles
 // #pensionWarn, and no browser test held it.
 test('paycalc: a pension typed above the payslip\'s total pay shows the warning, and a normal one clears it', async ({ page }) => {
@@ -100,6 +89,13 @@ test('paycalc: a pension typed above the payslip\'s total pay shows the warning,
     expect(errors, 'Uncaught JS exceptions on the Pay Calculator').toHaveLength(0);
 });
 
+// ── THE LOCK AND THE £ AGREE ON FIRST PAINT (72-hour review) ─────────────────────────────────────
+//
+// A payslip inside an opt-out spell that still carries an explicit saved pension (typed before she
+// left, or frozen by an older Save) was PRICED with that deduction and then had its field locked to
+// £0.00 — the lock ran after calculate(), with no recalc. The page read "£0.00 pension" over a
+// take-home that had taken one off, until the next keystroke silently corrected it. Probed by effect:
+// a recompute that changes nothing on screen must not move the £.
 test('paycalc: an opted-out payslip with an old saved pension is priced at the £0 its field shows', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await seedSession(page);

@@ -2,7 +2,7 @@
 /**
  * overlay-panel-scroll.js — A panel that scrolls: its "more below" fade (`watchScrollFade`) and its ✕ kept in
  * reach as the words move under it (`pinCloseButton`). Every createLightbox panel wears both, and so do the
- * nav drawer's body and its two lightboxes (nav-panel.js), which hand-roll their lifecycle.
+ * nav drawer's body and App Notices' list (nav-drawer-lightboxes.js), which hand-roll their lifecycle.
  *
  * overlay.js re-exports both, so callers import them from there. Best-effort decoration: no module state, no
  * imports, and with no layout API each does nothing. shared.css holds the classes they toggle (`.has-more`,

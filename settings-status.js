@@ -87,27 +87,22 @@ export function shouldOpen(state) {
 }
 
 /**
- * Is installing a thing to FINISH on this device, and where is the app added from?
+ * Is installing a thing to FINISH on this device?
  *
  * In exactly one case: an iPhone in a browser, where WebKit gives a page no push until it is on the Home
  * Screen (`CARD_ORDER` above). Everywhere else installing is an offer, and `n/a`.
  *
- * THE PAGES MIRROR: an iPhone there cannot receive a notification either, and the app is never installed FROM
- * the mirror (it would pin the member to the address being left). So it is a to-do there too (review
- * decision, 10 November 2026), and the steps start at the main address (`from: 'main-address'`) — or the
- * summary says "all set" to a phone that will never be told anything.
- *
  * THE CHIP IS DECIDED HERE TOO: its colour is its STATE (settings-app.js → reportSetting), amber exactly when
  * the summary lists the to-do and neutral on an offer, and its words come with the state, so no second rule
  * can disagree.
- * @param {{ ios: boolean, installed: boolean, onMirror: boolean }} device
- * @returns {{ state: CardState, from: null|'here'|'main-address', chip: string }} `from` is where the
- *   steps start, null when there are no steps to show; `chip` is the card header's words.
+ * @param {{ ios: boolean, installed: boolean }} device
+ * @returns {{ state: CardState, steps: boolean, chip: string }} `steps`: whether the card states the taps
+ *   (there is no install button to press); `chip` is the card header's words.
  */
-export function installNeed({ ios, installed, onMirror }) {
-    if (installed) return { state: 'n/a', from: null, chip: 'Installed' };
-    if (!ios) return { state: 'n/a', from: null, chip: 'Not installed' };
-    return { state: 'action', from: onMirror ? 'main-address' : 'here', chip: 'Not installed' };
+export function installNeed({ ios, installed }) {
+    if (installed) return { state: 'n/a', steps: false, chip: 'Installed' };
+    if (!ios) return { state: 'n/a', steps: false, chip: 'Not installed' };
+    return { state: 'action', steps: true, chip: 'Not installed' };
 }
 
 /**

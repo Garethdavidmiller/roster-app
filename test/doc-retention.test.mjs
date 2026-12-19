@@ -32,6 +32,10 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { pruneOldDocs } from '../doc-retention.js';
 import { sixMonthCutoffISO } from '../storage-utils.js';
+import { createRequire } from 'node:module';
+
+// The server's Huddle twin. huddle-retention.js requires no Firebase SDK, so it loads here.
+const { huddleCutoffISO } = createRequire(import.meta.url)('../functions/huddle-retention.js');
 
 const COLL = 'circulars';
 const TODAY = '2026-08-27';
@@ -62,7 +66,7 @@ function applyWhere(c, data) {
  * `queries` records what was actually ASKED, so a test can assert on the clause as well as on what
  * it swept.
  */
-function makeFs(docs, { onBeforeDelete } = {}) {
+function makeFs(docs, { onBeforeDelete, log } = {}) {
     const store = new Map(Object.entries(docs));
     const snapOf = (id) => ({ id, exists: () => store.has(id), data: () => store.get(id) });
     const deleted = [];
@@ -84,7 +88,7 @@ function makeFs(docs, { onBeforeDelete } = {}) {
         },
         runTransaction: async (_db, fn) => fn({
             get: async (ref) => snapOf(ref.id),
-            delete: (ref) => { deleted.push(ref.id); store.delete(ref.id); },
+            delete: (ref) => { deleted.push(ref.id); log?.push(`firestore ${ref.id}`); store.delete(ref.id); },
         }),
     };
     if (onBeforeDelete) {
@@ -94,9 +98,10 @@ function makeFs(docs, { onBeforeDelete } = {}) {
     return { fs, store, deleted, queries };
 }
 
-function makeStorage() {
+/** @param {string[]} [log] one log shared with makeFs's, so the ORDER across the two systems can be asserted */
+function makeStorage(log) {
     const removed = [];
-    return { removed, refFn: (_s, path) => ({ path }), deleteObject: async (r) => { removed.push(r.path); } };
+    return { removed, refFn: (_s, path) => ({ path }), deleteObject: async (r) => { removed.push(r.path); log?.push(`storage ${r.path}`); } };
 }
 
 const oldDoc  = (id) => ({ date: id, storagePath: `${COLL}/${id}-old.pdf`, fileType: 'pdf', uploadedAt: ts(`${id}T09:00:00Z`) });
@@ -257,14 +262,19 @@ describe('and it still actually sweeps', () => {
             '2025-02-01': oldDoc('2025-02-01'),
             [TODAY]: { date: TODAY, storagePath: 'x', uploadedAt: ts('2026-08-27T10:00:00Z') },
         };
-        const { fs, deleted } = makeFs(docs);
-        const st = makeStorage();
+        /** @type {string[]} */ const log = [];
+        const { fs, deleted } = makeFs(docs, { log });
+        const st = makeStorage(log);
         await pruneOldDocs(COLL, TODAY, {}, st.refFn, st.deleteObject, fs);
 
         assert.deepEqual(deleted.sort(), ['2025-01-01', '2025-02-01']);
-        assert.deepEqual(st.removed.sort(),
-            [`${COLL}/2025-01-01-old.pdf`, `${COLL}/2025-02-01-old.pdf`],
-            'Firestore first, then Storage — the ordering that leaves an orphan rather than a 404');
+        assert.deepEqual(st.removed.sort(), [`${COLL}/2025-01-01-old.pdf`, `${COLL}/2025-02-01-old.pdf`]);
+        // Firestore first, then Storage, for each document — the ordering that leaves an orphan rather than a 404.
+        // Read off ONE log across both systems (docs-notifs-18): two sorted lists could not see the order they claimed.
+        for (const id of ['2025-01-01', '2025-02-01']) {
+            const record = log.indexOf(`firestore ${id}`), file = log.indexOf(`storage ${COLL}/${id}-old.pdf`);
+            assert.ok(record >= 0 && file > record, `${id}: its file went before its record — a live document pointing at nothing (${log.join(' → ')})`);
+        }
     });
 
     test('the just-uploaded document is never swept, however old its date', async () => {
@@ -276,5 +286,38 @@ describe('and it still actually sweeps', () => {
         const st = makeStorage();
         await pruneOldDocs(COLL, backdated, {}, st.refFn, st.deleteObject, fs);
         assert.deepEqual(deleted, []);
+    });
+});
+
+// ── THE SERVER'S TWIN: the Huddle sweep's cutoff (functions/huddle-retention.js) ────────────────
+//
+// The same month-end clamp, copied into CommonJS, deleting Huddles (document AND file) on every
+// ingest. Its clamp stood unprotected until the whole-app check of 18 Dec 2026 showed that removing
+// it stayed green in every lane: an ingest on 31 May would then compute "31 Feb" → 3 Mar and delete
+// the Huddles dated 28 Feb–2 Mar three days early.
+describe('huddleCutoffISO — three months back, clamped at a month end', () => {
+    /** month is 0-based, as nowInLondon returns it. @param {number} y @param {number} m @param {number} d */
+    const ldn = (y, m, d) => ({ year: y, month: m, day: d });
+
+    test('31 May → 28 Feb, and in a leap year → 29 Feb', () => {
+        assert.equal(huddleCutoffISO(ldn(2026, 4, 31)), '2026-02-28');
+        assert.equal(huddleCutoffISO(ldn(2028, 4, 31)), '2028-02-29');
+    });
+    test('31 Aug → 31 May (the target month has the day: nothing to clamp)', () => {
+        assert.equal(huddleCutoffISO(ldn(2026, 7, 31)), '2026-05-31');
+    });
+    test('29 Feb → 29 Nov of the year before', () => {
+        assert.equal(huddleCutoffISO(ldn(2028, 1, 29)), '2027-11-29');
+    });
+    test('31 Dec → 30 Sep (September has 30 days)', () => {
+        assert.equal(huddleCutoffISO(ldn(2026, 11, 31)), '2026-09-30');
+    });
+
+    test('is the browser\'s algorithm: equal to sixMonthCutoffISO, asked for six months, on every day of 2027–2028', () => {
+        // One test holds the two copies to one rule (E5), so neither can be "fixed" alone.
+        for (let t = new Date(2027, 0, 1); t.getFullYear() < 2029; t.setDate(t.getDate() + 1)) {
+            const iso = huddleCutoffISO(ldn(t.getFullYear(), t.getMonth(), t.getDate()), 6);
+            assert.equal(iso, sixMonthCutoffISO(new Date(t)), `diverged on ${t.toDateString()}`);
+        }
     });
 });

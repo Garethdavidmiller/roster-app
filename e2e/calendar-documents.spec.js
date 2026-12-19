@@ -9,7 +9,7 @@
  */
 import { test, expect, isoDaysAgo, withKnownNewsletter, withServerNewsletter } from './fixtures.js';
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
-import { seedMember, seedCalendarMember, seedMemberSession, isTouchProject, clickInView, trackEndpointUse, endpointUse } from './helpers.js';
+import { seedMember, seedCalendarMember, seedMemberSession, clickInView, trackEndpointUse, endpointUse } from './helpers.js';
 import { openMenu, drawerAsDialog } from './admin-helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
@@ -56,14 +56,6 @@ for (const width of [320, 350, 380, 402, 1280]) {
     });
 }
 
-// ── THE HUDDLE BUTTON WORKS THE MOMENT IT IS DRAWN (v24.23) ────────────────────────────────────────
-//
-// v24.19 drew "📄 Open Huddle" and only attached its click handler AFTER a short-lived link came back
-// from the server — up to eight seconds on a cold function, longer on a weak signal — so a member who
-// tapped straight away got a button that did nothing. The link request is HELD open here for the whole
-// test, which is the case that broke: the tap must still open the Huddle, on the stored url, at once.
-// A Daily Huddle tap with nothing to show used to do NOTHING — the hash handler opened only on a
-// loaded Huddle — and stayed armed, so one arriving later opened over whatever the member was doing.
 // ── LESS MOTION MEANS THE HUDDLE APPEARS, NOT SLIDES (whole-app review, 10 Nov 2026) ─────────────
 // Every lightbox on this page opens without movement for a member who has asked for reduced motion;
 // the Huddle viewer, its own full-screen panel, still slid up the screen's whole height. Sampled every
@@ -93,6 +85,8 @@ test('huddle: with reduced motion the viewer appears in place, and still closes'
     await expect(page.locator('#huddleViewer')).not.toHaveClass(/visible/);
 });
 
+// A Daily Huddle tap with nothing to show used to do NOTHING — the hash handler opened only on a
+// loaded Huddle — and stayed armed, so one arriving later opened over whatever the member was doing.
 test('huddle: a tap with no Huddle uploaded says so', async ({ page }) => {
     await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true, huddleEmpty: true }; });
     await seedMemberSession(page, 'G. Miller');
@@ -527,6 +521,12 @@ test('newsletter: off the ☰ menu, a notification\'s #newsletter still opens th
     await expect(page.locator('#docViewerTitle')).toContainText('Marylebone Newsletter');
 });
 
+// ── THE HUDDLE BUTTON WORKS THE MOMENT IT IS DRAWN (v24.23) ────────────────────────────────────────
+//
+// v24.19 drew "📄 Open Huddle" and only attached its click handler AFTER a short-lived link came back
+// from the server — up to eight seconds on a cold function, longer on a weak signal — so a member who
+// tapped straight away got a button that did nothing. The link request is HELD open here for the whole
+// test, which is the case that broke: the tap must still open the Huddle, on the stored url, at once.
 test('huddle: the Open button works immediately, while the short-lived link is still pending', async ({ page }) => {
     const STORED = 'https://firebasestorage.googleapis.com/v0/b/myb-roster.appspot.com/o/huddles%2F2026-09-25.pdf?alt=media&token=e2e';
     await page.addInitScript((stored) => {

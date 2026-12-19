@@ -14,10 +14,10 @@
  *     through `parseQuestion` with the clock at the line's `asked` (12:00 when it names none), and the station found as
  *     the page finds it (`findStation`, in `searchOrder`) — under BOTH timetables' order, so a reading that would turn
  *     on 13 December fails today;
- *   - the answer: each expected reading, put to `journey` on Monday 30 November 2026 (or the day it names, or the day a
- *     12-hour time read from the clock comes round on) with the real timetables, gives a
- *     train (or, where the line says 'none', none that day and the next day's first) — and the line's first train,
- *     where it names one;
+ *   - the answer: each question with a station, typed into the page's own path (trains-cards.js → `lookupAnswer`) on
+ *     Monday 30 November 2026 at the line's clock, gives a train (or, where the line says 'none', none that day and the
+ *     next day's first) — and the line's first train, where it names one. An unclear question the page ASKS about is
+ *     answered through its chips, each asked in turn;
  *   - the list itself: no question twice, every code a station, every field a value the reader can give.
  *
  * The guards proven by breaking them (scripts/mutate.mjs): "before" out of the deadline words, and "leaving" out of
@@ -30,17 +30,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseQuestion, questionText, findStation } from '../trains-question.js';
-import { journey, journeyDateAt, dayDate } from '../trains-journey.js';
+import { lookupAnswer } from '../trains-cards.js';
+import { domFrom } from './fake-dom.mjs';
 import { searchOrder } from '../trains-station-search.js';
-import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from '../trains-data.js';
+import { TIMETABLES, STATIONS } from '../trains-data.js';
 import { QUESTIONS } from './trains-questions.mjs';
 
-const dates = { change: CHANGE_DATE, festiveUntil: FURTHER_CHANGES_UNTIL, validUntil: DEC_VALID_UNTIL };
 /** Equal matches in the page's search order (`searchOrder`), on each timetable: a reading is checked under BOTH, so one
  *  that would turn on 13 December — "bicester" was Bicester Village before it and Bicester North after — fails here. */
 const ORDERS = /** @type {const} */ ([['now', searchOrder(TIMETABLES, false)], ['from 13 December', searchOrder(TIMETABLES, true)]]);
-/** Monday 30 November 2026, at midday so no clock change moves it: a weekday on the timetable before 13 December. */
-const MONDAY = new Date(2026, 10, 30, 12);
 /** Monday 30 November at a line's `asked` clock, 'HH:MM' — midday when it names none. @param {string} [asked] */
 const askedAt = (asked = '12:00') => new Date(2026, 10, 30, Number(asked.slice(0, 2)), Number(asked.slice(3)));
 /** A station code, as a line writes one: three capital letters. */
@@ -83,23 +81,33 @@ test('every question is read as the list says', (t) => {
     for (const row of QUESTIONS.filter(r => r.known === 'wrong')) t.diagnostic(`known wrong: “${row.ask}” — ${row.note ?? ''}`);
 });
 
-test('every expected reading gets an answer on Monday 30 November, and the first train where the line names one', () => {
+test('every question with a station gets a train from the page on Monday 30 November, and the first train where the line names one', () => {
     /** @type {string[][]} */
     const wrong = [];
+    /** The page's answer to `typed` at the line's clock, with the day tab on Monday's kind (trains-cards.js → `lookupAnswer`,
+     *  the box's own path): its first train, or why it has none. @param {string} typed @param {Date} now */
+    const firstOf = (typed, now) => {
+        const { journey: j } = lookupAnswer(typed, 'SX', now);
+        if (!j) return null;
+        const first = j.trains[0]?.dep ?? 'none';
+        return { first, got: j.missing ? `cannot answer (${j.missing})` : first === 'none' && !j.next?.trains.length ? 'no train that day or the next' : first };
+    };
     for (const row of QUESTIONS) {
         // A time alone, no station, or a time the box cannot read: the page answers with something else (the time
         // lookup, "Did you mean", the time hint), so there is no journey to check.
         if (!CODE.test(row.place) || (row.cue && !row.time)) continue;
-        // The date as the page takes it (trains-cards.js → `answerLookup`): the day named, else the day a 12-hour time read
-        // from the clock comes round on, else Monday.
         const now = askedAt(row.asked);
-        const date = dayDate(row.day ?? '', now) ?? (reading(row).clock ? journeyDateAt(now, 'SX', row.time, true, row.cue === 'by' || row.cue === 'leaveBy') : MONDAY);
-        const j = journey({ crs: row.place, at: row.time, date, timetables: TIMETABLES, dates, dir: row.dir,
-            by: row.cue === 'by', leaveBy: row.cue === 'leaveBy', arriveAfter: row.cue === 'arriveAfter', last: row.last });
-        const first = j.trains[0]?.dep ?? 'none';
-        const got = j.missing ? `cannot answer (${j.missing})` : first === 'none' && !j.next?.trains.length ? 'no train that day or the next' : first;
-        const want = row.first ?? (first === 'none' ? 'a train that day' : first);
-        if (got !== want) wrong.push([`“${row.ask}”`, `${shown(row)} → ${want}`, got]);
+        // An unclear question whose readings give different trains is ASKED, never answered (`Question.unclear`): each
+        // chip's question is asked in turn and must be answered, and the line's own reading (its `cue`) is the one checked.
+        const { html } = lookupAnswer(row.ask, 'SX', now);
+        const chips = /** @type {HTMLElement[]} */ ([...domFrom(html).document.querySelectorAll('button[data-ask]')]).map(b => b.dataset.ask ?? '');
+        const asked = row.unclear && chips.length && !firstOf(row.ask, now) ? chips : [row.ask];
+        const answers = asked.map(q => ({ q, a: firstOf(q, now) }));
+        for (const { q, a } of answers) if (!a) wrong.push([`“${row.ask}”`, `${shown(row)} → a journey`, `“${q}” is not answered with one`]);
+        const own = answers.find(({ q }) => asked.length === 1 || parseQuestion(q, now).cue === row.cue)?.a;
+        if (!own) { if (asked.length > 1) wrong.push([`“${row.ask}”`, `${shown(row)} → a chip with its reading`, chips.join(' / ')]); continue; }
+        const want = row.first ?? (own.first === 'none' ? 'a train that day' : own.first);
+        if (own.got !== want) wrong.push([`“${row.ask}”`, `${shown(row)} → ${want}`, own.got]);
     }
     assert.equal(wrong.length, 0, `${wrong.length} answers are not what the list says:\n\n`
         + table([['question', 'reading → first train', 'got'], ...wrong]) + '\n');

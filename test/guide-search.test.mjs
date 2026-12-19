@@ -16,12 +16,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
-import { tokeniseText, searchGuideIndex } from '../guide-search.js';
-
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
-const REPO_ROOT_URL = new URL('../', import.meta.url);
+import { foldWords, tokeniseText, searchGuideIndex } from '../guide-search.js';
 
 /** Small hand-built index — shapes mirror the generator's output exactly. */
 const UNIT = (over) => ({ page: 'railcard-guide.html', id: 'x', t: 'X', tt: '', k: '', e: [], p: null, ...over });
@@ -53,19 +48,14 @@ test('tokeniser: a stroke or a ligature folds to the letters a UK keyboard types
     assert.deepEqual(tokeniseText('Đakovo Straße Æbeltoft Œuvre'), ['dakovo', 'strasse', 'aebeltoft', 'oeuvre']);
 });
 
-// The FIP guide's country finder is a classic script and cannot import the tokeniser, so it keeps its
-// own copy of the fold — the drift the ONE-tokeniser rule exists to stop, one page down. So the copy
-// is run here, from the served file, against the same words: any letter one folds and the other
-// does not makes a country the finder shows and the drawer cannot find, or the reverse.
-test('the FIP country finder folds a word exactly as the drawer search does', () => {
-    const src = readFileSync(new URL('./fip-guide.js', REPO_ROOT_URL), 'utf8');
-    const fn = src.match(/^function foldWords\(s\) \{[\s\S]*?^\}/m);
-    assert.ok(fn, 'fip-guide.js has no foldWords this test can read — re-anchor it');
-    /** @type {(s: string) => string[]} */
-    const foldWords = vm.runInNewContext(`(${fn[0]})`);
-    const words = 'Øresundståg København ŁKA KMŁ Łódź Đakovo Straße Æbeltoft Œuvre ÖBB MÁV Kraków Société ČD ℹ️ 100 km';
-    const finder = [...new Set(foldWords(words).filter(w => w.length >= 2))];
-    assert.deepEqual(finder, tokeniseText(words));
+// The FIP guide's country finder folds with `foldWords`, the tokeniser's own first step (fip-guide.js imports
+// it), so it cannot fold a letter differently from the drawer. What it must keep that the tokeniser drops is a
+// one-letter word: the finder filters on the first keystroke ("f" → France, Finland).
+test('foldWords is the tokeniser before it drops short and repeated words, and keeps a one-letter word', () => {
+    const words = 'Øresundståg København ŁKA KMŁ Łódź Đakovo Straße Æbeltoft Œuvre ÖBB MÁV Kraków Société ČD ℹ️ 100 km f km';
+    assert.deepEqual([...new Set(foldWords(words).filter(w => w.length >= 2))], tokeniseText(words));
+    assert.deepEqual(foldWords('F'), ['f']);
+    assert.deepEqual(tokeniseText('F'), []);
 });
 
 test('every query token must match — one alien token refuses the unit (AND, not OR)', () => {

@@ -142,8 +142,6 @@
     @media (hover: hover) and (pointer: fine) {
       .nav-pill-today:hover { background: var(--accent-gold-dark); }
     }
-    /* Left-aligned, like every line in the stack around it: a centred one read as an accident. */
-    .period-hint   { margin: 4px 0 0; font-size: var(--type-small); color: var(--text-light); align-self: stretch; }   /* the column centres its children: stretch, or a phone centred it (polish review, 26 Nov 2026) */
     /* A deep link to a payslip the calculator does not carry — a STATUS line in the navy info voice
        of .rate-step-note, never an error colour: nothing is wrong. */
     .period-link-note { width: 100%; }   /* drawn by shared.css's .note-box */

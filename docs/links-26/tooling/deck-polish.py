@@ -239,8 +239,11 @@ def shorter_lates(p):
 
 # THE PAY FIGURES ARE THE APP'S (31 Oct 2026, the deck review): slide 5 said "plus about two more Saturdays at time and a
 # quarter" and nothing about the Sunday overtime, which falls by more than the Saturdays add. The rate and the two premiums
-# are read from paycalc-calc.js, the Pay Calculator's own, never typed here
-PAY = json.loads(subprocess.check_output(['node', '-e', "import('../../../paycalc-calc.js').then(m => process.stdout.write(JSON.stringify({rate: m.GRADES.cea.rate, sat: m.RATE_125, sun: m.RATE_150, ot: m.RATE_125})))"], cwd=TOOL, text=True))   # ot: computeGross's rate for overtime hours ("Overtime 1.25")
+# are the app's as they stood at the vote (8 Dec 2026), frozen in frozen-inputs.json beside this file, never typed here and
+# never the live Pay Calculator's: a pay award must not change the record of what was voted on (the whole-app check, Dec 2026).
+# ot: computeGross's rate for overtime hours ("Overtime 1.25")
+_PRICED = json.load(open(os.path.join(TOOL, 'frozen-inputs.json'), encoding='utf-8'))['pay']
+PAY = {'rate': _PRICED['rate'], 'sat': _PRICED['rate125'], 'sun': _PRICED['rate150'], 'ot': _PRICED['rate125']}
 def day_hours(p, day):
     """Rostered hours on one day of the week, each person a year: the fixed duties, 52 weeks shared across the link."""
     return sum(_len(p[k][day]) for k in p if _timed(p[k][day])) * 52 / len(p) / 60

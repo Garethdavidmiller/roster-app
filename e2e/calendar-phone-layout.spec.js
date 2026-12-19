@@ -8,7 +8,7 @@
  * calendar-access.spec.js.
  */
 import { test, expect } from './fixtures.js';
-import { CONFIG } from '../roster-data.js';
+import { CONFIG, teamMembers } from '../roster-data.js';
 import { seedMember, seedCalendarMember, seedMemberSession, isTouchProject, scaleText } from './helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
@@ -121,7 +121,7 @@ for (const [width, k] of [[320, 1], [333, 1], [360, 1], [375, 1], [412, 1], [320
     });
 }
 
-// ─── THE ROW ABOVE IT, AND THE ONE THING NO OVERFLOW CHECK CAN SEE ───────────────────────────────
+// ─── THE MONTH'S ARROWS, AND THE ONE THING NO OVERFLOW CHECK CAN SEE ────────────────────────────
 // v22.63 fixed the quick-action row and nobody re-measured the nav row directly above it. At 320px
 // it was 334px into 300px, so `← Prev` and `Next →` each hung 14px off an edge and were cut by the
 // body's `overflow-x: clip`. Letting the member-select group shrink fixed that and introduced a
@@ -130,43 +130,66 @@ for (const [width, k] of [[320, 1], [333, 1], [360, 1], [375, 1], [412, 1], [320
 //
 // That is the case this block exists for. An overflow assertion cannot see it: nothing leaves the
 // viewport, the page does not scroll, every element is present and "visible", and the arrows are
-// still hit-testable underneath. Only comparing the boxes to each other says anything is wrong.
-// So this asserts SEPARATION, not containment — and on the rendered geometry, so any fix passes.
-for (const [width, fontPx] of [[320, 14], [360, 14], [360, 18], [360, 22], [390, 14], [412, 20]]) {
-    test(`calendar: the month arrows and the member select never overlap at ${width}px / ${fontPx}px text`, async ({ page }) => {
-        await seedMember(page);
-        await seedMemberSession(page);
+// still hit-testable underneath. Only comparing the boxes to each other, and asking what a tap
+// reaches, says anything is wrong — so this asserts SEPARATION and REACH, on the rendered geometry.
+// IN SATIN (the Calendar's only design since 2.11) the arrows stand in the month's heading either side
+// of the month, and the name (`#teamMemberSelectTrigger`, the drawn picker; the `<select>` under it is
+// a 1px value holder) and the weeks are the heading's second line, the sheet's width
+// (calendar-month-head.js). Until this release the test still measured the old nav row — which no
+// longer held the arrows, so it measured nothing (whole-app check, Dec 2026). The longest name on the
+// roster and the longest month's name, as the OS scales text (`scaleText`).
+const LONGEST_NAME = /** @type {string} */ (teamMembers.filter(m => !m.hidden && m.role === 'CEA')
+    .map(m => m.name).sort((a, b) => b.length - a.length)[0]);
+for (const [width, k] of [[320, 1], [360, 1], [360, 1.3], [360, 1.5], [390, 1], [412, 1.5], [320, 2]]) {
+    test(`calendar: the month arrows stay clear of the month and the name, and answer every tap, at ${width}px under ${k}× text`, async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
+        await seedMember(page, LONGEST_NAME);
+        await seedMemberSession(page, LONGEST_NAME);
         await page.setViewportSize({ width, height: 780 });
         await page.goto('/');
-        await page.waitForSelector('#teamMemberSelect', { state: 'attached' });
-        if (fontPx !== 14) {
-            await page.addStyleTag({ content:
-                `.controls select, .controls button { font-size: ${fontPx}px !important; }` });
-        }
-        await page.waitForTimeout(300);
+        await expect(page.locator('#splash')).toHaveCount(0);
+        const head = page.locator('#calendarDisplay > .calendar-container:not(.carousel-panel) .calendar-header');
+        await expect(head.locator('#prevMonth'), 'premise: the real ‹ stands in the month on screen').toBeVisible();
+        await expect(head.locator('#nextMonth')).toBeVisible();
+        await expect(head.locator('#teamMemberSelectTrigger'), 'premise: the drawn name picker is on the heading\'s line').toBeVisible();
+        await expect(head.locator('.week-info-text')).toHaveText(/Week/);
+        if (k !== 1) await scaleText(page, k);
+        // The name's line is restacked on the frame after a change of size; give it that frame.
+        await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 
-        const geo = await page.evaluate((vw) => {
-            const box = (sel) => {
-                const r = document.querySelector(sel).getBoundingClientRect();
-                return { left: r.left, right: r.right };
-            };
-            const sel = box('#teamMemberSelect');
-            return {
-                gapLeft:  sel.left - box('#prevMonth').right,
-                gapRight: box('#nextMonth').left - sel.right,
-                offscreen: [...document.querySelectorAll('.controls button, .controls select')]
-                    .filter(e => { const r = e.getBoundingClientRect(); return r.left < -0.5 || r.right > vw + 0.5; })
-                    .map(e => e.id || e.textContent.trim()),
-                pageOverflow: document.documentElement.scrollWidth - vw,
-            };
+        const geo = await head.evaluate((h, vw) => {
+            const box = (/** @type {Element} */ el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
+            const ink = (/** @type {Element} */ el) => { const g = document.createRange(); g.selectNodeContents(el); return box(g); };
+            const prev = /** @type {Element} */ (h.querySelector('#prevMonth')), next = /** @type {Element} */ (h.querySelector('#nextMonth'));
+            const parts = { month: ink(/** @type {Element} */ (h.querySelector('.month-year'))),
+                            name: box(/** @type {Element} */ (h.querySelector('#teamMemberSelectTrigger'))),
+                            weeks: ink(/** @type {Element} */ (h.querySelector('.week-info-text'))) };
+            const meets = (/** @type {ReturnType<typeof box>} */ a, /** @type {ReturnType<typeof box>} */ b) =>
+                Math.min(a.r, b.r) - Math.max(a.l, b.l) > 0 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 0;
+            const over = [];
+            for (const [arrow, el] of /** @type {const} */ ([['‹', prev], ['›', next]])) {
+                for (const [what, b] of Object.entries(parts)) if (meets(box(el), b)) over.push(`${arrow} meets the ${what}`);
+            }
+            // A tap on each part of each arrow, as a thumb would land it: what is painted on top answers it.
+            const taps = [];
+            for (const el of [prev, next]) {
+                const r = el.getBoundingClientRect();
+                for (const fx of [0.2, 0.5, 0.8]) for (const fy of [0.2, 0.5, 0.8]) {
+                    const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy);
+                    if (!hit || !el.contains(hit)) taps.push(`${el.id} at ${fx},${fy}: ${hit ? hit.id || hit.className : 'nothing'}`);
+                }
+            }
+            const all = { prev: box(prev), next: box(next), ...parts };
+            return { over, taps,
+                offscreen: Object.entries(all).filter(([, b]) => b.l < -0.5 || b.r > vw + 0.5).map(([w]) => w),
+                pageOverflow: document.documentElement.scrollWidth - vw };
         }, width);
 
-        expect(geo.offscreen, `cut off at ${width}px/${fontPx}px: ${geo.offscreen.join(', ')}`).toEqual([]);
-        expect(geo.pageOverflow, `the page scrolls sideways at ${width}px/${fontPx}px`).toBeLessThanOrEqual(0);
-        // A positive gap both sides. Zero would mean touching, negative means one is painted over
-        // the other — which is what shipped, and what looks tappable while being covered.
-        expect(geo.gapLeft, `the select overlaps ← Prev by ${-geo.gapLeft}px`).toBeGreaterThan(0);
-        expect(geo.gapRight, `the select overlaps Next → by ${-geo.gapRight}px`).toBeGreaterThan(0);
+        expect(geo.offscreen, `cut off at ${width}px/${k}×`).toEqual([]);
+        expect(geo.pageOverflow, `the page scrolls sideways at ${width}px/${k}×`).toBeLessThanOrEqual(0);
+        // Touching would read as one control; meeting means one is painted over the other — which is what shipped.
+        expect(geo.over, 'an arrow overlaps the month or the name\'s line').toEqual([]);
+        expect(geo.taps, 'a tap on an arrow reaches something painted over it').toEqual([]);
     });
 }
 
@@ -253,7 +276,7 @@ test('calendar: with reduced motion the header logo does not grow under the mous
 });
 
 // ─── A MONTH ARROW AT A BOUND OFFERS A MOUSE NOTHING (whole-app fix, 10 Nov 2026) ─────────────────
-// At the last month the Calendar shows, Next is `aria-disabled` and greyed (calendar-app.js) — never `disabled`, which
+// At the last month the Calendar shows, Next is `aria-disabled` (`paintEndButton`, calendar-month-nav.js) — never `disabled`, which
 // drops a keyboard user's focus — and pressing it does nothing. It still darkened and lifted under the mouse, so to a
 // mouse it looked like a way forward; Prev beside it keeps both. IN SATIN (the Calendar's only design since 2.11) the
 // arrows are navy circles that darken and gain a deeper shadow under the mouse, and the arrow at the bound is a sunken
@@ -752,11 +775,16 @@ for (const width of [320, 375, 414]) {
     });
 }
 
-// THE 🎄 NEVER COVERS A WORKED CHRISTMAS DAY'S TIME (5 Dec 2026). The tree sits at the cell's foot, and on a phone
-// "09:00-17:00" takes two lines, so "17:00" ran under it. Measured as the time's words against the tree's box (the
-// pseudo-element's own box cannot be read, so it is placed from its computed `bottom` and `font-size`).
+// THE 🎄 NEVER COVERS A WORKED CHRISTMAS DAY'S WORDS OR DATE (5 Dec 2026). The tree sat at the cell's foot, and on a
+// phone "09:00-17:00" took two lines, so "17:00" ran under it. IN SATIN (the Calendar's only design since 2.11) the day's
+// words are its face — the kind over the start over the end, each a line drawn from `data-t` — and on a worked 25 December
+// the tree takes the top-right corner (index-loading.css). Until this release the test still ranged the old `.shift-time`,
+// which Satin does not draw (`display: none`, so its range measured 0 and could never reach the tree; whole-app check, Dec
+// 2026). Measured now: every drawn line at its own max-content width, and the date's digits, against the tree's box. A
+// pseudo-element's box cannot be read, so it is placed from its computed position, size and transform; and satin-calendar.spec.js
+// holds the finish time on the phone project and a tall computer screen.
 for (const width of [320, 375, 414]) {
-    test(`calendar: a worked Christmas Day's time stays clear of the 🎄 at ${width}px`, async ({ page }) => {
+    test(`calendar: a worked Christmas Day's words and date stay clear of the 🎄 at ${width}px`, async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-12-10T09:00:00Z'));
         await page.setViewportSize({ width, height: 800 });
         await page.addInitScript(() => {
@@ -764,18 +792,34 @@ for (const width of [320, 375, 414]) {
             w.__E2E.docs = [{ id: 'x25', memberName: 'G. Miller', date: '2026-12-25', type: 'rdw', value: '09:00-17:00', note: '' }];
         });
         await page.goto('/');
-        const cell = page.locator('.calendar-day.christmas-day');
-        await expect(cell.locator('.shift-time')).toHaveText('09:00-17:00');
+        const cell = page.locator('#calendarDisplay > .calendar-container:not(.carousel-panel) .calendar-day.christmas-day');
+        await expect(cell.locator('.sf-start'), 'premise: the worked day draws its start').toHaveAttribute('data-t', '09:00');
+        await expect(cell.locator('.sf-end')).toHaveAttribute('data-t', '17:00');
         const r = await cell.evaluate(el => {
             const after = getComputedStyle(el, '::after');
-            const box = el.getBoundingClientRect();
-            const treeTop = box.bottom - parseFloat(getComputedStyle(el).borderBottomWidth)
-                - parseFloat(after.bottom) - parseFloat(after.fontSize);
-            const range = document.createRange();
-            range.selectNodeContents(/** @type {HTMLElement} */ (el.querySelector('.shift-time')));
-            return { timeBottom: range.getBoundingClientRect().bottom, treeTop };
+            const cs = getComputedStyle(el), box = el.getBoundingClientRect();
+            // The containing block is the cell's padding box; the tree's own transform moves it from there.
+            const shift = new DOMMatrixReadOnly(after.transform === 'none' ? undefined : after.transform);
+            const left = box.left + parseFloat(cs.borderLeftWidth) + parseFloat(after.left) + shift.m41;
+            const top = box.top + parseFloat(cs.borderTopWidth) + parseFloat(after.top) + shift.m42;
+            const tree = { left, top, right: left + parseFloat(after.width), bottom: top + parseFloat(after.height) };
+            const meets = (/** @type {{ left: number, right: number, top: number, bottom: number }} */ b) =>
+                Math.min(b.right, tree.right) - Math.max(b.left, tree.left) > 0.5 && Math.min(b.bottom, tree.bottom) - Math.max(b.top, tree.top) > 0.5;
+            const on = [...el.querySelectorAll('.sf-body > [data-t]')].map(n => {
+                const line = /** @type {HTMLElement} */ (n);
+                line.style.width = 'max-content';
+                const words = line.getBoundingClientRect();
+                line.style.width = '';
+                return meets(words) ? line.dataset.t : null;
+            }).filter(Boolean);
+            const date = document.createRange();
+            date.selectNodeContents(/** @type {Element} */ (el.querySelector('.day-number')));
+            if (meets(date.getBoundingClientRect())) on.push('the date');
+            return { content: after.content, size: [tree.right - tree.left, tree.bottom - tree.top], on };
         });
-        expect(r.timeBottom, `the time's foot (${r.timeBottom}) runs under the tree (${r.treeTop})`).toBeLessThanOrEqual(r.treeTop);
+        expect(r.content, 'premise: the tree is drawn').toContain('🎄');
+        expect(Math.min(...r.size), 'premise: the tree has a box to measure').toBeGreaterThan(4);
+        expect(r.on, 'the tree sits on the day\'s words or its date').toEqual([]);
     });
 }
 

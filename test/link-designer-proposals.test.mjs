@@ -4,7 +4,7 @@
 // Three things are pinned, and each fails for its own reason. The designs must be what the
 // owner shortlisted — 26 lines, five cover weeks, the contract paid, inside every hard limit — because
 // they are what every other design on the page is measured against. They must be FAITHFUL copies of
-// the grids in docs/links-26/proposals, so the screen and the printed sheet agree. And no proposal may
+// the grids in docs/links-26/ (`SOURCES`), so the screen and the printed sheet agree. And no proposal may
 // ever look like something Firestore could hold.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';

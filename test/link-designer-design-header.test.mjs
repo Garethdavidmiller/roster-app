@@ -24,15 +24,15 @@ const NOW = new Date(2026, 8, 8, 14, 32);   // Tue 8 Sep 2026 14:32 local
 
 describe('grouping — your own first, others alphabetical, newest first inside a group', () => {
     const designs = [
-        { id: 'c', name: 'Dec 26 proposal v3', updatedBy: 'S. Silva', updatedAt: at(3_000) },
+        { id: 'c', name: 'Dec 26 proposal v3', updatedBy: 'S. Siexample', updatedAt: at(3_000) },
         { id: 'a', name: 'Option A',           updatedBy: ME,         updatedAt: at(2_000) },
-        { id: 'd', name: 'Trial',              updatedBy: 'M. Robson', updatedAt: at(9_000) },
+        { id: 'd', name: 'Trial',              updatedBy: 'M. Roexample', updatedAt: at(9_000) },
         { id: 'b', name: 'Option B',           updatedBy: ME,         updatedAt: at(5_000) },
     ];
     test('the current user leads, whatever the alphabet says', () => {
         const g = groupDesigns(designs, ME);
         assert.deepEqual(g.map(x => x.label),
-            ['Last saved by you', 'Last saved by M. Robson', 'Last saved by S. Silva']);
+            ['Last saved by you', 'Last saved by M. Roexample', 'Last saved by S. Siexample']);
         assert.equal(g[0].own, true);
         assert.equal(g[1].own, false);
     });
@@ -66,7 +66,7 @@ describe('grouping — your own first, others alphabetical, newest first inside 
     // so about a design you are looking at, in a workspace where designs are shared. Pinned as a
     // property of every label rather than as three more literals.
     test('no group heading claims OWNERSHIP — the key is last-saver, so only that may be stated', () => {
-        for (const who of [ME, 'S. Silva', 'Somebody Else']) {
+        for (const who of [ME, 'S. Siexample', 'Somebody Else']) {
             for (const { label } of groupDesigns([...designs, { id: 'x', name: 'Legacy' }], who)) {
                 assert.doesNotMatch(label, /^Your\b/,  `"${label}" claims the reader owns these`);
                 assert.doesNotMatch(label, /'s designs$/, `"${label}" claims somebody else owns these`);
@@ -79,9 +79,9 @@ describe('grouping — your own first, others alphabetical, newest first inside 
         // reader, different last saver. It is not a defect, so nothing here asserts it stays put —
         // what is asserted is that the heading describes SAVING, which survives the move.
         const mine  = groupDesigns([{ id: 'd', name: 'Option A', updatedBy: ME }], ME);
-        const after = groupDesigns([{ id: 'd', name: 'Option A', updatedBy: 'S. Silva' }], ME);
+        const after = groupDesigns([{ id: 'd', name: 'Option A', updatedBy: 'S. Siexample' }], ME);
         assert.equal(mine[0].label,  'Last saved by you');
-        assert.equal(after[0].label, 'Last saved by S. Silva');
+        assert.equal(after[0].label, 'Last saved by S. Siexample');
         assert.equal(mine[0].own,  true);
         assert.equal(after[0].own, false);
     });
@@ -155,11 +155,11 @@ describe('the status pill — lying about saved state is the expensive direction
 
 describe('who the badge names', () => {
     test('an unsaved design is attributed to whoever is about to save it', () => {
-        assert.deepEqual(whoCopy({ saved: false, updatedBy: 'S. Silva', currentUser: ME }), { name: ME, role: 'Will be saved by you' });
+        assert.deepEqual(whoCopy({ saved: false, updatedBy: 'S. Siexample', currentUser: ME }), { name: ME, role: 'Will be saved by you' });
     });
     test('a saved design names its last saver, and says "you" when that is the reader', () => {
         assert.deepEqual(whoCopy({ saved: true, updatedBy: ME, currentUser: ME }), { name: ME, role: 'Last saved by you' });
-        assert.deepEqual(whoCopy({ saved: true, updatedBy: 'S. Silva', currentUser: ME }), { name: 'S. Silva', role: 'Last saved by' });
+        assert.deepEqual(whoCopy({ saved: true, updatedBy: 'S. Siexample', currentUser: ME }), { name: 'S. Siexample', role: 'Last saved by' });
     });
 });
 
@@ -273,7 +273,7 @@ function harness({ closeLands = () => undefined, sheetActions = [] } = {}) {
 }
 const DESIGNS = [
     { id: 'a', name: 'Option A', updatedBy: ME, updatedAt: at(NOW.getTime()) },
-    { id: 'c', name: 'Proposal', updatedBy: 'S. Silva', updatedAt: at(NOW.getTime() - 86_400_000) },
+    { id: 'c', name: 'Proposal', updatedBy: 'S. Siexample', updatedAt: at(NOW.getTime() - 86_400_000) },
 ];
 
 describe('render — what the masthead SAYS', () => {
@@ -332,12 +332,12 @@ describe('render — what the masthead SAYS', () => {
             assert.equal(els.sheetSub.textContent, `Saved by ${ME} today at 14:32`, JSON.stringify({ dirty, saving }));
         }
     });
-    // Any save not made today dropped its preposition: "Saved by S. Silva 7 Sep at 14:32" (5 Dec 2026).
+    // Any save not made today dropped its preposition: "Saved by S. Siexample 7 Sep at 14:32" (5 Dec 2026).
     test('the ··· More sheet says "on" before the date of a save made on another day', () => {
         const { els, h } = harness();
         h.render({ designs: DESIGNS, activeId: 'c', design: { name: 'Proposal' }, dirty: false, currentUser: ME, now: NOW });
         assert.equal(els.statusLong.textContent, 'Saved 7 Sep at 14:32', 'premise: the pill keeps its own words');
-        assert.equal(els.sheetSub.textContent, 'Saved by S. Silva on 7 Sep at 14:32');
+        assert.equal(els.sheetSub.textContent, 'Saved by S. Siexample on 7 Sep at 14:32');
     });
     test('a design fresh from the generator: Untitled, Not saved yet, Save as… ENABLED, rename and delete disabled', () => {
         const { els, h } = harness();
@@ -374,7 +374,7 @@ describe('render — what the masthead SAYS', () => {
         const { els, h } = harness();
         h.render({ designs: DESIGNS, activeId: 'c', design: { name: 'Proposal' }, dirty: false, currentUser: ME, now: NOW });
         assert.deepEqual(els.pickList.children.map((/** @type {any} */ g) => g.attrs['aria-label']),
-            ['Last saved by you', 'Last saved by S. Silva']);
+            ['Last saved by you', 'Last saved by S. Siexample']);
         const row = els.pickList.children[1].children[1];   // [0] is the group's own label
         assert.equal(row.dataset.id, 'c');
         assert.equal(rowName(row), 'Proposal');
@@ -623,7 +623,7 @@ describe('render — a built-in proposal', () => {
         const groups = els.pickList.children;
         assert.equal(groups[0].attrs['aria-label'], 'Shortlisted proposals');
         assert.deepEqual(groups.map((/** @type {any} */ g) => g.attrs['aria-label']),
-            ['Shortlisted proposals', 'Last saved by you', 'Last saved by S. Silva']);
+            ['Shortlisted proposals', 'Last saved by you', 'Last saved by S. Siexample']);
         const rows = allRows(els.pickList);
         assert.equal(rows[0].dataset.id, PROPS[0].id);
         assert.equal(rowMeta(rows[0]), 'LC-26-T10 · 32241e32 · built in');
@@ -672,17 +672,13 @@ describe('the picker face while the designs have not loaded', () => {
     /** The failed-load state: nothing listed, nothing open, the shortlist present. */
     const failed = { designs: [], activeId: null, design: null, dirty: false, currentUser: ME, now: NOW, proposals: PROPOSALS, proposalId: null };
 
-    test('after a FAILED load every render leaves the face disabled — the Save buttons\' refresh included', () => {
+    // LOADING and FAILED are one flag, `pickerLocked`, so this covers the first read still in flight as well.
+    test('while LOADING or after a FAILED load every render leaves the face disabled — the Save buttons\' refresh included', () => {
         const { els, h } = harness();
         els.pickerButton.disabled = true;   // what the coordinator's own guard set before this render
         h.render({ ...failed, pickerLocked: true });
         assert.equal(els.pickerButton.disabled, true, 'the face reopened over the failed card');
         // `updateSaveBtn` renders again on its own; the lock must hold through that too.
-        h.render({ ...failed, pickerLocked: true });
-        assert.equal(els.pickerButton.disabled, true);
-    });
-    test('while the first read is still LOADING the face is disabled too', () => {
-        const { els, h } = harness();
         h.render({ ...failed, pickerLocked: true });
         assert.equal(els.pickerButton.disabled, true);
     });

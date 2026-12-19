@@ -916,9 +916,9 @@ difference as an error.
 
 1. Read `New Marylebone Totals` rows; flag duplicate names before anything else.
 2. Map names to the app roster (§7); report anybody unmatched in either direction.
-3. For each person: workbook allowance vs the app's allowance — `entitlementFor`, which is
-   `getALEntitlement`/`proRatedAL` plus any lieu day from the Boxing Day before (§9, and §10 question 13) — allowance
-   disagreements are the ones worth chasing, because they are wrong all year.
+3. For each person: workbook allowance vs the app's, `entitlementFor` — `getALEntitlement` (the stored sheet
+   figure, else grade, `proRatedAL`, `lieuDays`) plus any Boxing Day lieu day the year holds (§9; §10 q13).
+   Allowance disagreements are worth chasing: they are wrong all year.
 4. For each person: workbook grid days + column E vs the app's recorded AL days.
 5. Report the **dates** that differ, never a count. A count cannot be acted on; a date can.
 

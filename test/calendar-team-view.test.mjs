@@ -81,19 +81,24 @@ const { teamMembers, CONFIG, TEAM_GRADES } = await import('../roster-data.js');
 const { formatISO, parseISODate } = await import('../date-format.js');
 const { initTeamView } = await import('../calendar-team-view.js');
 const { applyTeamViewChrome } = await import('../calendar-team-chrome.js');
-const { noteKnowledge, _reset } = await import('../calendar-data-state.js');
+const { noteKnowledge, forget } = await import('../calendar-data-state.js');
 
 const monthKey = (/** @type {number} */ y, /** @type {number} */ m) => `${y}-${m}`;
 /** @type {Map<string, any>} */
 let cache = new Map();
+/** The months the grid asked the shared fetch for (`openOn`). @type {string[]} */
+const asked = [];
 
-/** Team View opened on `month` of `year`, every month it may need known. @param {number} year @param {number} month */
+/** Team View opened on `month` of `year`, every month it may need known. Every month the grid asks the SHARED fetch
+ *  for is recorded in `asked`, as "year-month".
+ *  @param {number} year @param {number} month */
 function openOn(year, month, grade = 'CEA') {
-    _reset();
+    asked.length = 0;
+    forget();
     for (let y = CONFIG.MIN_YEAR - 1; y <= CONFIG.MAX_YEAR + 1; y++) for (let m = 0; m < 12; m++) noteKnowledge([monthKey(y, m)], 'authoritative');
     const idx = teamMembers.findIndex(m => !m.hidden && m.role === grade);
     const tv = initTeamView({
-        rosterOverridesCache: cache, ensureOverridesCached() {}, monthKey, clearFetchedMonth() {},
+        rosterOverridesCache: cache, ensureOverridesCached: (/** @type {number} */ y, /** @type {number} */ m) => { asked.push(`${y}-${m}`); }, monthKey, clearFetchedMonth() {},
         getSelectedMemberIndex: () => idx, isFirstRun: () => false, renderCalendar() {},
         getDisplayedMonth: () => ({ year, month }), _pushOverlayState() {}, _clearOverlayHistory() {},
     });
@@ -205,6 +210,25 @@ describe('D5 — a card its date is not offered for is dropped, not kept for lat
             assert.doesNotMatch(display.innerHTML, /id="tvOnWith"/, 'a card dropped for its date came back a day later');
             tv.showWhoIsOn({ name: who.name, iso: '2026-12-24' });
             assert.match(display.innerHTML, /id="tvOnWith"/, 'premise: asked for again once offered, it is drawn');
+        } finally { mock.timers.reset(); }
+    });
+});
+
+describe('calendar audit 3-8 — a week the DATE moved into an unread month is read, not drawn waiting', () => {
+    test('the date turns, the week follows into December, and the repaint asks for December', () => {
+        mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 28, 23, 59) });   // Saturday 28 November
+        try {
+            const tv = openOn(2026, 10);
+            assert.equal(weekShown(), '2026-11-22', 'premise: it opens on this week');
+            asked.length = 0;
+            mock.timers.setTime(new Date(2026, 10, 29, 0, 1).getTime());               // midnight: Sunday 29 November
+            tv.followDate({ was: new Date(2026, 10, 28), now: new Date(2026, 10, 29), away: false });
+            tv.refreshFromCache();                                                    // the coordinator's repaint
+            assert.equal(weekShown(), '2026-11-29', 'premise: the week followed the date');
+            assert.ok(asked.includes('2026-11'), `the week holding 1–5 December was drawn without asking for December (asked ${JSON.stringify(asked)})`);
+            asked.length = 0;
+            tv.refreshFromCache();                                                    // a later repaint: from the cache
+            assert.deepEqual(asked, [], 'every repaint after it fetched again');
         } finally { mock.timers.reset(); }
     });
 });

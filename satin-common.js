@@ -98,26 +98,6 @@ export function dressSubMasthead() {
 }
 
 /**
- * A folded section's datum ("2027: 32 left", a count, a state) leads its hint's line. EVERY chip in one pass, in their
- * order: Pay's Year to Date carries two (its status and its year), and moving one a pass left the second behind on a
- * first visit, where the stylesheet's grid laid it over the hint's first words.
- */
-export function chipsIntoHints() {
-    for (const h of document.querySelectorAll('.card-header-toggle')) {
-        const chips = [...h.querySelectorAll(':scope .card-header-actions > .card-year-chip')], hint = h.querySelector('.hint');
-        if (!chips.length || !hint) continue;
-        // THE CHIPS ARE THE HINT'S NEIGHBOURS, NEVER ITS CHILDREN. A page rewrites its hint with `textContent`
-        // (Settings names the saved work email there; Pay puts back its default) — which deleted a chip inside it,
-        // and with it every later status the page wrote to the chip by id: Settings' "✓ Saved" was simply gone.
-        // So the hint and its chips share one line element, which takes the hint's place in the header's grid;
-        // the hint stays the same element, and its words can be rewritten without touching the chips.
-        let line = hint.parentElement?.classList.contains('sp-hintline') ? hint.parentElement : null;
-        if (!line) { line = el('div', 'sp-hintline'); hint.before(line); line.append(hint); }
-        line.prepend(...chips.reverse());
-    }
-}
-
-/**
  * THE DATUM BESIDE ITS TITLE WHERE IT FITS (owner, 9 Dec 2026: "excluding the page header the height of the cards should
  * be similar to the legacy design"). Today's puts a section's pill on the title's row; at the start of the hint's line
  * it pushed a one-line hint onto two. So the page's headers are tried with the pill up (`.sp-chip-up`,
@@ -173,7 +153,7 @@ export function dressShared() {
     dressPickers();
     dressViewers();
     dressDoorHeads();
-    chipsBesideTitles();   // last: after a page's chipsIntoHints, which runs before this on every pass
+    chipsBesideTitles();   // last: it measures the titles the parts above may have changed
 }
 
 /** The menu: each page's emoji on its own tile. */
@@ -310,7 +290,7 @@ function dressDoorHeads(page = document.body.dataset.satinPage ?? 'calendar') {
 const words = (e) => (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 /** "Printed Fri 11 December 2026 · 09:00", the app's own wording for the stamp. @param {Date} [d] */
-export function printedStamp(d = new Date()) {
+function printedStamp(d = new Date()) {
     const day = d.toLocaleDateString('en-GB', { weekday: 'short' });
     const date = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
     const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
@@ -324,11 +304,11 @@ function splitPrinted(s) {
 }
 
 /**
- * What this page's printout is, read from the page. Exported for its unit test.
+ * What this page's printout is, read from the page (e2e/print.spec.js and e2e/links-selector.spec.js read the result).
  * @param {Document} [doc]
  * @returns {{ tool: string, title: string, sub: string, printed: string } | null} null where no masthead prints
  */
-export function printDocument(doc = document) {
+function printDocument(doc = document) {
     const b = doc.body;
     if (b.classList.contains('satinsel')) {   // before the Calendar: the Selector wears .satinpage too
         const { before, printed } = splitPrinted(words(doc.getElementById('selectorPrintChoice')));
@@ -423,65 +403,4 @@ export function startPrintMast() {
     try { buildPrintMast(); } catch (err) { console.error('[satin] print masthead failed:', err); }
     observe();
     window.addEventListener('beforeprint', () => { try { buildPrintMast(); } catch (err) { console.error('[satin] print masthead failed:', err); } });
-}
-
-// ── SHARED BY THE CARD PAGES' DRESS MODULES (satin-dress-*.js): the page's head, and Tips in Satin's words ──
-
-/**
- * THE PAGE'S HEAD (owner, 9 Dec 2026: "There is no actual title saying pay calculator"). Satin's masthead carries only the
- * page's tile, so on a card page the page's NAME was nowhere. The sheet opens on the head every Satin thing about a page
- * wears — the sign-in door's and a guide's (SATIN_DESIGN_LANGUAGE.md §6.1): the page's tile, its name, one quiet line
- * (40px and 18px on a card page: the end of shared-cards.css). Each line is the first clause of that page's own sign-in
- * words, so no new words. Admin too since the owner's "Do your suggestions" (9 Dec 2026): it had kept its name in the
- * masthead (approved 6 Dec), the one card page that did not open on it; its line is its own "What it does". The Links
- * Selector is the Calendar's sister and has its month for a heading.
- *
- * Open the page's sheet on its head, once. The tile says nothing a screen reader needs (the title does), so it is hidden.
- * Each card page's dress module holds its own words (its `HEAD`), so a page's move to Satin only takes them with it.
- * @param {[string, string, string, string]} words the tile's emoji, the page's kind (the tile's `data-page`, which colours
- *   it), the page's name and its quiet line
- * @param {Element|null} [into] where it leads — a card page's <main>; the Links Selector's sheet
- */
-export function dressPageHead(words, into = document.querySelector('main')) {
-    const main = into;
-    if (!main || !words) return;
-    const [emoji, kind, name, fixedLine] = words;
-    // A page whose line changes hands it over on <main> (New CEA Link, once a proposal is chosen: newlink-config.js →
-    // pageLine); every other page's line is the fixed one in its HEAD. A head already drawn follows it: Satin can draw the
-    // head before the page's own script has said which proposal was chosen (satin-boot.js). The watcher observes no
-    // attributes: the head follows on the page's next drawing, which comes with the line (newlink-app.js draws as it
-    // sets it).
-    const line = main.getAttribute('data-sp-line') || fixedLine;
-    const drawn = main.querySelector(':scope > .sp-page-head .sp-door-line');
-    if (drawn) {
-        const want = line.replace(/ (\S+)$/, '\u00a0$1');
-        if (drawn.textContent !== want) drawn.textContent = want;   // only on a change: the watch would see its own write
-        return;
-    }
-    if (main.querySelector(':scope > .sp-page-head')) return;
-    const tile = hide(el('span', 'sp-ptile', emoji));
-    tile.dataset.page = kind;
-    const head = el('div', 'sp-door-head sp-page-head');
-    // The last two words held together: the line wraps plainly (as full as each line will go, in every engine), and
-    // this keeps its last word from standing alone.
-    head.append(tile, el('h2', 'sp-door-title', name), el('div', 'sp-door-line', line.replace(/ (\S+)$/, '\u00a0$1')));
-    main.prepend(head);
-}
-
-/**
- * Replace today's words with Satin's, in a Tips object, wherever today's are still found.
- * @param {Record<string, { sections?: { items?: { html?: string }[] }[] }>} tips
- * @param {[string, string][]} swaps today's words and Satin's, in pairs — each page's dress module holds its own
- * @param {string} [page] the page, named in the warning; empty where a line may rightly be absent
- */
-export function satinTipWords(tips, swaps, page = '') {
-    let missing = 0;
-    for (const [was, now] of swaps) {
-        let found = false;
-        for (const card of Object.values(tips)) for (const section of card.sections ?? []) for (const item of section.items ?? []) {
-            if (typeof item.html === 'string' && item.html.includes(was)) { item.html = item.html.replace(was, now); found = true; }
-        }
-        if (!found) missing++;
-    }
-    if (missing && page) console.warn(`[satin] ${missing} of ${page}'s Tips lines were not found; they keep today's words`);
 }

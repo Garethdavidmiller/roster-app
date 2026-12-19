@@ -61,11 +61,13 @@ mock.module('../notif.js', {
 });
 /** Body-scroll unlocks the drawer asked for — a close it should not have made shows up here. */
 let scrollUnlocks = 0;
+/** …and the locks, so a test can say the two balance. */
+let scrollLocks = 0;
 /** The drawer's claim on a popstate, which overlay.js asks before it pops its own stack. @type {Array<() => boolean>} */
 const popInterceptors = [];
 mock.module('../overlay.js', {
     namedExports: {
-        lockBodyScroll: () => {}, unlockBodyScroll: () => { scrollUnlocks += 1; },
+        lockBodyScroll: () => { scrollLocks += 1; }, unlockBodyScroll: () => { scrollUnlocks += 1; },
         suppressNextPop: () => {}, registerPopInterceptor: (/** @type {() => boolean} */ fn) => { popInterceptors.push(fn); },   // v16.23 pop-ownership hooks
         whenHistorySettled: (/** @type {() => void} */ fn) => fn(),
         watchScrollFade: () => () => {},   // the body's "more below" fade — decoration; e2e/pages.spec.js tests it
@@ -87,6 +89,7 @@ mock.module('../usage-reporter.js', {
 });
 
 const { initNavPanel, resetNavPanel } = await import('../nav-panel.js');
+const { createDrawerLightboxes } = await import('../nav-drawer-lightboxes.js');
 
 // ── initNavPanel DOM guard ────────────────────────────────────────────────────
 
@@ -332,7 +335,8 @@ describe('every way out of the drawer takes its history entry with it', () => {
 // entry, so createLightbox cannot own them — and nothing here had ever opened one: deleting their
 // 500 ms fallback, or breaking Escape, passed this file. overlay-parity finds a hand-rolled overlay by
 // its dismissOverlay import, which these do not have, so it could not see them either. Driven
-// through the real drawer: the burger opens it, a tap on the panel's link opens the lightbox.
+// through the real drawer: the burger opens it, a tap on the panel's link opens the lightbox. Their fade
+// out is overlay-fade.js's, which overlay.js's mock leaves real.
 
 /** An element with a working classList, several listeners per event (`once` honoured), and focus. */
 function liveEl(/** @type {string[]} */ classes = []) {
@@ -361,7 +365,7 @@ function liveEl(/** @type {string[]} */ classes = []) {
         fire: (/** @type {string} */ t, /** @type {any} */ ev = {}) => {
             for (const l of [...(listeners[t] ?? [])]) { if (l.once) el.removeEventListener(t, l.fn); l.fn(ev); }
         },
-        // Attributes are KEPT, so a test can read what the drawer set (the lock button's `hidden`, below).
+        // Attributes are KEPT, so a test can read what the drawer set (`aria-hidden`, below).
         setAttribute: (/** @type {string} */ k, /** @type {any} */ v) => { attrs.set(k, String(v)); },
         removeAttribute: (/** @type {string} */ k) => { attrs.delete(k); },
         getAttribute: (/** @type {string} */ k) => attrs.get(k) ?? null, hasAttribute: (/** @type {string} */ k) => attrs.has(k),
@@ -426,6 +430,7 @@ function mountLive(opts = {}) {
             { target: { closest: (/** @type {string} */ sel) => (sel === linkClass ? trigger : null) }, button: 0, preventDefault() {} });
         page.backs = 0;
         scrollUnlocks = 0;
+        scrollLocks = 0;
     };
     return { $, press, openFromDrawer, page, els };
 }
@@ -434,8 +439,8 @@ function mountLive(opts = {}) {
 // document gate refusing, which answers at once. (A `comingSoon` link reached it too, until the extension point
 // was removed for want of a user, Nov 2026.)
 const LIGHTBOXES = [
-    { name: 'App Notices', link: '.nav-panel-link--notices',  box: 'navNoticesLightbox',    close: 'navNoticesClose',    opts: {} },
-    { name: 'info panel',  link: '.nav-panel-link--circular', box: 'navComingSoonLightbox', close: 'navComingSoonClose', opts: { canReadDocuments: () => false } },
+    { name: 'App Notices', link: '.nav-panel-link--notices',  box: 'navNoticesLightbox',    close: 'navNoticesClose',    opener: 'openNotices',    handle: 'noticesLb', opts: {} },
+    { name: 'info panel',  link: '.nav-panel-link--circular', box: 'navComingSoonLightbox', close: 'navComingSoonClose', opener: 'openComingSoon', handle: 'csLb',      opts: { canReadDocuments: () => false } },
 ];
 
 describe('the drawer\'s hand-made lightboxes keep the shared lifecycle\'s promises', () => {
@@ -538,6 +543,57 @@ describe('the drawer\'s hand-made lightboxes keep the shared lifecycle\'s promis
             assert.equal(claims(), true);
             page.popstate();
             assert.equal($(lb.box).classList.contains('open'), false, 'its own Back must still close it');
+        });
+    }
+});
+
+// ── OPENED TWICE, THE PAGE IS LOCKED ONCE (whole-app check, Dec 2026) ───────────────────────────────────
+// Each open locked the page and a close unlocked it once, so two opens (two explaining paths answering one
+// tap) and one close left the page fixed under no panel until a reload; and a re-open during the fade had the
+// old close's finish take the panel off the screen it had just come back to. Driven through the real
+// lifecycle, on its own: the drawer's own flags stay false, so its copy wired over the same DOM stands aside.
+describe('a drawer lightbox opened twice leaves one lock to release', () => {
+    beforeEach(() => mock.timers.enable({ apis: ['setTimeout'] }));
+    afterEach(() => mock.timers.reset());
+
+    /** The lightboxes over a mounted page, with their own open flags. @param {any} opts */
+    const build = (opts) => {
+        const live = mountLive(opts);
+        let csOpen = false, noticesOpen = false;
+        const lbs = /** @type {any} */ (createDrawerLightboxes({
+            burger: live.$('navMenuBtn'),
+            entry: { isPushed: () => true, push() {}, forget() {} },
+            comingSoon: { isOpen: () => csOpen, setOpen: v => { csOpen = v; } },
+            notices: { isOpen: () => noticesOpen, setOpen: v => { noticesOpen = v; } },
+        }));
+        scrollLocks = 0; scrollUnlocks = 0;
+        return { ...live, lbs };
+    };
+
+    for (const lb of LIGHTBOXES) {
+        test(`${lb.name}: two opens and one close release the page`, () => {
+            const { $, lbs } = build(lb.opts);
+            lbs[lb.opener]();
+            lbs[lb.opener]();
+            $(lb.close).fire('click');
+            mock.timers.tick(500);
+            assert.equal($(lb.box).classList.contains('visible'), false, 'premise: the panel has gone');
+            assert.equal(scrollLocks - scrollUnlocks, 0, 'the page stayed locked under no panel');
+        });
+
+        test(`${lb.name}: re-opened during its fade, it stays on screen holding one lock`, () => {
+            const { $, lbs } = build(lb.opts);
+            let followed = false;
+            lbs[lb.opener]();
+            lbs[lb.handle].close(() => { followed = true; });  // a close with something to open after it ("Read in full")
+            lbs[lb.opener]();                                   // back again inside the 500 ms fade
+            mock.timers.tick(500);
+            assert.equal($(lb.box).classList.contains('visible'), true, 'the old close\'s finish took the re-opened panel away');
+            assert.equal(scrollLocks - scrollUnlocks, 1, 'one panel on screen, one lock');
+            assert.equal(followed, false, 'what was to follow the close ran with the panel back on screen');
+            $(lb.close).fire('click');
+            mock.timers.tick(500);
+            assert.equal(scrollLocks - scrollUnlocks, 0);
         });
     }
 });
@@ -745,9 +801,6 @@ describe('opening the latest Circular stays inside its 8-second budget', () => {
     });
 });
 
-// ── END STAFF PIN IS GONE (owner, 23 Nov 2026) ────────────────────────────────────────────────────────
-// The staff PIN's way out of the drawer went with the PIN. A drawer with no member draws no footer at
-// all — no Lock button, no "Staff PIN access" — and the option that drew one is not read.
 // ── A REFRESH NEVER PAINTS OVER A TAP — IN FLIGHT, OR AFTER ITS ANSWER (24-hour check, 22 Nov 2026) ───────
 // The drawer closed and reopened during a slow toggle started a refresh numbered ABOVE the tap's, whose read
 // began before the toggle settled and answered after it: the old 🔕 was painted over the tap's 🔔 — the

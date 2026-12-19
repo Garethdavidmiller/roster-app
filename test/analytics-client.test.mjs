@@ -12,7 +12,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildAnalyticsClient } from '../analytics-client.js';
-import { monthKey, prevMonthKey, recentDayKeys, dayKey, originKey } from '../usage-stats.js';
+import { monthKey, prevMonthKey, recentDayKeys, dayKey } from '../usage-stats.js';
 
 const DAY = 86_400_000;
 const ts = (ms) => ({ toMillis: () => ms });
@@ -81,7 +81,6 @@ describe('telemetry never affects the app', () => {
         const { client } = harness({ setDocRejects: true });
         client.recordPageView('calendar');
         client.recordActiveAccount({ month: '2026-10' });
-        client.recordOriginUse({ day: '2026-10-06', origin: 'web.app' });
         await new Promise(r => setTimeout(r, 0));
     });
 
@@ -90,55 +89,28 @@ describe('telemetry never affects the app', () => {
         // offline write is queued and lands later, so any other failure must keep the flag.
         const refused = harness({ setDocRejects: true, setDocCode: 'permission-denied' }).client;
         assert.equal(await refused.recordActiveAccount({ month: '2026-10' }), false);
-        assert.equal(await refused.recordOriginUse({ day: '2026-10-06', origin: 'web' }), false);
         const other = harness({ setDocRejects: true, setDocCode: 'unavailable' }).client;
         assert.equal(await other.recordActiveAccount({ month: '2026-10' }), true);
-        assert.equal(await other.recordOriginUse({ day: '2026-10-06', origin: 'web' }), true);
         const ok = harness().client;
         assert.equal(await ok.recordActiveAccount({ day: '2026-10-06' }), true);
-        assert.equal(await ok.recordOriginUse({ day: '2026-10-06', origin: 'web' }), true);
     });
 
     test('the Usage read survives its own prune — stale buckets go by FieldPath, never a dotted string', async () => {
         const { client, updates } = harness({ docs: {
             'analytics/activeAccounts': { months: {}, daily: { '2020-01-01': 3 } },
-            'analytics/origins': { daily: { '2020-01-01|web.app': 1 } },
         } });
         const stats = await client.getUsageStats();
         assert.equal(stats.month.length, 7);
-        assert.deepEqual(updates.map(u => u.field), [['daily', '2020-01-01'], ['daily', '2020-01-01|web.app']]);
+        assert.deepEqual(updates.map(u => u.field), [['daily', '2020-01-01']]);
         assert.ok(updates.every(u => u.value === 'DEL'));
     });
 
     test('a prune that throws SYNCHRONOUSLY still cannot reject the read', async () => {
         const { client } = harness({ updateThrows: true, docs: {
             'analytics/activeAccounts': { months: {}, daily: { '2020-01-01': 3 } },
-            'analytics/origins': { daily: { '2020-01-01|web.app': 1 } },
         } });
         const stats = await client.getUsageStats();
         assert.equal(typeof stats.accountsLast30, 'number');
-    });
-
-    // How Firestore says "no such document": the read RESOLVES, `exists()` false — never a throw.
-    test('a missing origins document is the empty picture, not an error', async () => {
-        const { client } = harness({ docs: { 'analytics/activeAccounts': { months: {}, daily: {} } } });
-        const stats = await client.getUsageStats();
-        assert.deepEqual(stats.origins, []);
-    });
-
-    // …and a read that FAILED is not that picture. Caught into an empty list, the card printed "No opens
-    // recorded yet" over a section whose read never answered (Operations audit, 16 Dec 2026). It is `null`, which
-    // the card says it could not load, and the figures that DID come back still draw.
-    test('a FAILED origins read is null — never "no opens recorded" — and the rest still loads', async () => {
-        const { client } = harness({ getDocThrows: (p) => p === 'analytics/origins' });
-        const stats = await client.getUsageStats();
-        assert.equal(stats.origins, null);
-        assert.equal(typeof stats.accountsThisMonth, 'number');
-    });
-    // A REFUSAL is not swallowed: it rejects, so `withClaimRetry` renews the claim and asks again, as for every read.
-    test('a REFUSED origins read still rejects, for the claim retry', async () => {
-        const { client } = harness({ getDocThrows: (p) => p === 'analytics/origins' && 'permission-denied' });
-        await assert.rejects(client.getUsageStats(), (e) => /** @type {any} */ (e).code === 'permission-denied');
     });
 });
 
@@ -153,29 +125,14 @@ describe('no identity in a counter', () => {
         });
     });
 
-    test('a first INSTALLED open by an already-counted account ticks the install, not the visit', async () => {
-        const { client, writes } = harness();
-        client.recordOriginUse({ day: '2026-10-06', origin: 'web.app', installed: true, countVisit: false });
-        await new Promise(r => setTimeout(r, 0));
-        const keys = Object.keys(writes[0].data.daily);
-        assert.equal(keys.length, 1);
-        assert.match(keys[0], /\|pwa$/);
-    });
-
     test('a MOVED rolling count is one merged write: +1 on today, -1 on the day it left (v25.00)', async () => {
         // One write, not two: two could land half-way, leaving a member counted twice or not at all.
         const { client, writes } = harness();
         client.recordActiveAccount({ day: '2026-10-09', fromDay: '2026-10-01' });
         client.recordActiveAccount({ day: '2026-10-09', fromDay: '2026-10-09' });   // never a -1 on today
-        client.recordOriginUse({ day: '2026-10-09', origin: 'web', countVisit: true, fromDay: '2026-10-01',
-            installed: true, fromPwaDay: '2026-10-02' });
         await new Promise(r => setTimeout(r, 0));
         assert.deepEqual(writes[0].data, { daily: { '2026-10-09': { inc: 1 }, '2026-10-01': { inc: -1 } } });
         assert.deepEqual(writes[1].data, { daily: { '2026-10-09': { inc: 1 } } });
-        assert.deepEqual(writes[2].data, { daily: {
-            '2026-10-09|web': { inc: 1 }, '2026-10-01|web': { inc: -1 },
-            '2026-10-09|web|pwa': { inc: 1 }, '2026-10-02|web|pwa': { inc: -1 },
-        } });
         assert.ok(writes.every(w => w.merge), 'merged, so the other counters in the document stay');
     });
 
@@ -292,10 +249,9 @@ describe('a prune takes the server\'s clock, never this device\'s', () => {
         t.mock.timers.enable({ apis: ['Date'], now: real + 42 * DAY });
         const { client, updates } = harness({ trustedNow: async () => real, docs: {
             'analytics/activeAccounts': { months: {}, daily: Object.fromEntries(keys.map(k => [k, 1])) },
-            'analytics/origins': { daily: Object.fromEntries(keys.map(k => [originKey(k, 'web'), 1])) },
         } });
         await client.getUsageStats();
-        assert.deepEqual(updates.map(u => u.field), [['daily', old], ['daily', originKey(old, 'web')]]);
+        assert.deepEqual(updates.map(u => u.field), [['daily', old]]);
     });
 
     for (const [label, trustedNow] of /** @type {const} */ ([
@@ -312,7 +268,6 @@ describe('a prune takes the server\'s clock, never this device\'s', () => {
             assert.equal(seen.filter(isExpiry).length, 0, 'the expiry read is not even asked');
             const u = harness({ trustedNow, docs: {
                 'analytics/activeAccounts': { months: {}, daily: { '2020-01-01': 3 } },
-                'analytics/origins': { daily: { '2020-01-01|web': 1 } },
             } });
             assert.equal(typeof (await u.client.getUsageStats()).accountsLast30, 'number', 'Usage still loads');
             assert.deepEqual(u.updates, []);
@@ -368,13 +323,9 @@ describe('a read the offline cache answered is a failed load (settings-ops-1)', 
         [`analytics/pv_${monthKey(d)}`]: { counts: { calendar: 4 } },
         [`analytics/pv_${prevMonthKey(d)}`]: { counts: { calendar: 2 } },
         'analytics/activeAccounts': { months: {}, daily: { '2020-01-01': 3 } },
-        'analytics/origins': { daily: { '2020-01-01|web.app': 1 } },
     };
     for (const path of Object.keys(usageDocs)) {
         test(`Usage: ${path} from the cache fails the load, and nothing is pruned`, async () => {
-            // The origins read keeps its own soft failure for a document it cannot read; a CACHED one
-            // means the device is offline, so it fails the card like the rest rather than reading as
-            // "No opens recorded yet".
             const { client, updates } = harness({ fromCache: (p) => p === path, docs: usageDocs });
             await assert.rejects(client.getUsageStats(), offline);
             await settle();

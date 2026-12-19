@@ -15,25 +15,17 @@
  * session is being established), so the writes satisfy the analytics rule, which needs a member or the admin
  * (`isKnownIdentity`).
  *
- * ── ONE IDENTITY FOR BOTH ACCOUNT COUNTS ───────────────────────────────────
- *
- * The account metric and the address counters (`_recordOrigin`) key on the same identity: whoever is acting
- * on this device. Two arguments that must always hold the same value is the drift this codebase writes parity
- * tests about.
- *
  * WHAT THE FIGURES MEAN. "Accounts active" means "accounts that used the app". The gap between it and
  * "Accounts that have signed in" (Firebase Auth's exact count) is mostly members on a session whose sign-in
  * is older than that count's 30-day window (functions/account-reads.js, "WHAT IT DOES NOT MEASURE").
  *
- * WHAT CANNOT COUNT. A device on FIRST RUN has no identity to dedup on: it records a page view and no
- * account, exactly as the address counters do.
+ * ── ONLY THE MEMBER SIGNED IN COUNTS, AND A SIGNED-IN ADMIN IS LEFT OUT ──────────────────
  *
- * ── ONLY A SIGNED-IN ADMIN IS LEFT OUT ──────────────────
- *
- * A selection says whose roster is on screen, not who is looking at it, and an exclusion keyed on it dropped
- * real staff opens. So `signedIn` is the only argument trusted to exclude, and `selected` is only ever a
- * dedup key, used when nobody is signed in. An admin SELECTION records the page view but no member-device and
- * no address, because there is no member to name.
+ * The identity is the SESSION's, never the Calendar's selection: a selection says whose roster is on screen,
+ * not who is looking at it, and an exclusion keyed on it dropped real staff opens. A load with nobody signed in
+ * records the page view and no account — it has no Firebase identity, so the rules would refuse the count
+ * anyway. (The selection was a fallback identity while the staff PIN opened the Calendar to nobody in
+ * particular; it went with the PIN, and the per-address counters with the GitHub Pages mirror, 18 Dec 2026.)
  *
  * ── A RELEASE RELOAD IS NOT A VISIT ────────────────────────────────────────
  *
@@ -42,48 +34,35 @@
  * the marker can be consumed only once.
  */
 
-import { recordPageView, recordActiveAccount, recordOriginUse } from './firebase-client.js';
+import { recordPageView, recordActiveAccount } from './firebase-client.js';
 import { lsGet, lsSet, lsDel } from './ls.js';
-import { monthKey, dayKey, shouldCountMonth, rollingMove, originLabel } from './usage-stats.js';
+import { monthKey, shouldCountMonth, rollingMove } from './usage-stats.js';
 import { CONFIG } from './roster-data.js';
 import { loadFollowedRelease } from './perf-reporter.js';
-import { isStandalone } from './display-mode.js';
 
 /**
- * Record a page view, and — when the acting member can be identified — count them toward
- * the active-account metric (deduped client-side per month and per rolling window).
+ * Record a page view, and — when a member is signed in — count them toward the active-account metric
+ * (deduped client-side per month and per rolling window).
  * @param {string} page - stable page id: 'calendar' | 'admin' | 'paycalc' | 'operations' | 'settings' | 'links' | 'trains' | 'newlink'
- * @param {string|null} [signedIn] - the member SIGNED IN on this device, or null. The only identity
- *        the admin exclusion trusts: a signed-in admin records NOTHING, so the figures reflect real
- *        staff rather than the developer's test loads.
- * @param {string|null} [selected] - the Calendar's SELECTED member when nobody is signed in (null
- *        on a first-run device, where the selection is only the default). A dedup key and nothing
- *        else — see the header for why it never excludes.
+ * @param {string|null} [signedIn] - the member SIGNED IN on this device, or null. A signed-in admin records
+ *        NOTHING, so the figures reflect real staff rather than the developer's test loads.
  */
-export function recordUsage(page, signedIn = null, selected = null) {
+export function recordUsage(page, signedIn = null) {
     // Exclude the developer/admin's own sessions (CONFIG.ADMIN_NAMES) so usage reflects real staff.
     if (signedIn && CONFIG.ADMIN_NAMES.includes(signedIn)) return;
     if (loadFollowedRelease()) return;
 
     try { recordPageView(page); } catch (_e) { /* best-effort */ }
 
-    // Whoever this device's member-device and address counts belong to. Never an admin: a signed-in
-    // one has already returned, and a SELECTED one is a roster on a screen, not a member to count.
-    const identity = signedIn || selected || null;
-    if (!identity || CONFIG.ADMIN_NAMES.includes(identity)) return;
-
-    // Which ADDRESS is this account using, and is it the installed app? (v19.23 — the migration
-    // metric.) Same identity, same dedup rule, same moved "+1" as the account metric below.
-    _recordOrigin(identity);
-
+    if (!signedIn) return;
     try {
         const now = new Date();
         // Device-level dedup keys, keyed by member name. They never leave the device; the server only sees
-        // the increment. Not paycalc-namespaced — per-account guards, not per-member financial data. The
-        // namespace is shared with the older signed-in-only counts on purpose: a member who reads the
-        // calendar and then opens Settings is one account, counted once.
-        const monthStoreKey = `myb_usage_m_${identity}`;
-        const rollStoreKey   = `myb_usage_d30_${identity}`;
+        // the increment. Not paycalc-namespaced — per-account guards, not per-member financial data. Shared
+        // by every page on purpose: a member who reads the calendar and then opens Settings is one account,
+        // counted once.
+        const monthStoreKey = `myb_usage_m_${signedIn}`;
+        const rollStoreKey   = `myb_usage_d30_${signedIn}`;
 
         const monthHit = shouldCountMonth(lsGet(monthStoreKey), now);
         // The rolling count MOVES to today rather than freezing for 30 days (v25.00 — `rollingMove`).
@@ -98,43 +77,6 @@ export function recordUsage(page, signedIn = null, selected = null) {
         const undo = [];
         if (monthHit) undo.push(_setFlag(monthStoreKey, monthKey(now)));
         if (move)     undo.push(_setFlag(rollStoreKey, String(now.getTime())));
-        _undoIfRefused(written, undo);
-    } catch (_e) { /* best-effort — usage tracking must never affect the app */ }
-}
-
-/**
- * Count this account once per rolling window per ADDRESS, and separately once per window per address for the
- * INSTALLED app — each count sitting on the latest day it was earned.
- *
- * The two flags are independent on purpose: a single flag would freeze whichever mode came first, so anyone
- * who opened a browser tab before the installed app would never be counted as installed — and that is the
- * whole question. localStorage is per-ORIGIN, so each address keeps its own flags for free. One exception: on
- * an iPhone the Home Screen app keeps storage SEPARATE from Safari on the same address, so a member using
- * both counts as two devices (KNOWN_LIMITATIONS → "iPhones keep two separate copies…") — an upper bound
- * there.
- * @param {string} identity the acting member's name (dedup only — never sent)
- */
-function _recordOrigin(identity) {
-    try {
-        const now = new Date();
-        const origin = originLabel(location.hostname);
-        const installed = isStandalone();
-
-        const seenKey = `myb_origin_seen_${identity}`;
-        const pwaKey  = `myb_origin_pwa_${identity}`;
-        const seen = rollingMove(parseInt(lsGet(seenKey) || '', 10), now);
-        const pwa  = installed ? rollingMove(parseInt(lsGet(pwaKey) || '', 10), now) : null;
-        if (!seen && !pwa) return;
-
-        // A pwa-only move still needs the day; no `seen` move simply means today already holds the visit.
-        const written = recordOriginUse({
-            day: dayKey(now), origin,
-            countVisit: !!seen, fromDay: seen ? seen.remove : null,
-            installed: !!pwa, fromPwaDay: pwa ? pwa.remove : null,
-        });
-        const undo = [];
-        if (seen) undo.push(_setFlag(seenKey, String(now.getTime())));
-        if (pwa)  undo.push(_setFlag(pwaKey,  String(now.getTime())));
         _undoIfRefused(written, undo);
     } catch (_e) { /* best-effort — usage tracking must never affect the app */ }
 }
@@ -179,8 +121,7 @@ function _undoIfRefused(written, undo) {
  * is not a stable key.
  * @param {string} itemId - stable open id (see list above)
  * @param {string|null} [signedIn] - the member SIGNED IN on this device, for the admin-exclusion
- *        check; null records anonymously. Never the Calendar's selected member (v25.00 — the header's
- *        "only a signed-in admin is left out" says why).
+ *        check; null records anonymously. Never the Calendar's selected member (the header says why).
  */
 export function recordOpen(itemId, signedIn = null) {
     if (signedIn && CONFIG.ADMIN_NAMES.includes(signedIn)) return;

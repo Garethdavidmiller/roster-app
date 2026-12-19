@@ -184,7 +184,7 @@
        box's WORDS to the padding's edge, not the box, so 8px for the shadow left a time box's top 4px under the heading
        (measured in WebKit); 20px clears the box. Only where the heading is sticky: a self-service member's is not. */
     html:has(> body.satinadmin:not(.member-locked)) { scroll-padding-top: calc(var(--week-head-h) + 20px); }
-    body.satinadmin:not(.member-locked) .selectors.is-stuck { box-shadow: 0 1px 0 var(--border-light), 0 6px 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent); }
+    body.satinadmin:not(.member-locked) .selectors.is-stuck { box-shadow: var(--shadow-stuck); }
     body.satinadmin .week-date-wrap { overflow: visible; }
     body.satinadmin .week-nav-label { z-index: 1; }
     body.satinadmin #bulkApplyHint { margin-top: 2px; }

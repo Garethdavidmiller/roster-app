@@ -225,8 +225,8 @@ describe('pageIsUsable — what counts as a working page', () => {
     });
 
     test('an unlock / sign-in card is usable — there is a next step on it', () => {
-        // Both v20.12's PIN card and v20.79's member sign-in card carry this id. Neither is a happy
-        // outcome, and both are a page the member can act on: reloading over them would be wrong.
+        // The member sign-in card (v20.79; the retired PIN card had it too) carries this id. It is not a happy
+        // outcome, but it is a page the member can act on: reloading over it would be wrong.
         assert.equal(usableWith({ lock: true }), true);
         // …and the card saying the sign-in form could not load, whose id is its own (whole-app review, 24 Nov 2026):
         // an id list missed it, so a working card was reloaded and then covered by the recovery panel.
@@ -273,18 +273,10 @@ describe('pageIsUsable — what counts as a working page', () => {
 });
 
 describe('the watchdog stands down on the RIGHT condition', () => {
-    test('it no longer retires on the splash alone', () => {
-        // The regression this file exists for. Before v20.80 the guard was
-        // `if (!splash || …|| splash.classList.contains('hidden')) return;` — a bare early return on
-        // the splash. It must now be a conjunction with the page check. The stand-down became a call
-        // at 7 Nov 2026 (it clears the reload flag, below), so the shape read here moved with it;
-        // the two cases after this one RUN the file, which this regex never could.
-        assert.ok(/pageIsUsable\(\)/.test(SRC), 'the watchdog no longer consults pageIsUsable()');
-        assert.ok(/if \(!splashUp && pageIsUsable\(\)\) \{ standDown\(\); return; \}/.test(SRC),
-            'the stand-down is not "splash gone AND something usable" — a splash-only guard is the ' +
-            'exact condition that retired the watchdog at the moment the blank window opened');
-    });
-
+    // The regression this file exists for: before v20.80 the guard was a bare early return on the splash
+    // (`if (!splash || … || splash.classList.contains('hidden')) return;`), which retired the watchdog at the
+    // moment the blank window opened. It must be "splash gone AND something usable"; the cases below RUN the
+    // file over a blank page, an empty calendar and nothing at all, and each fails on a splash-only guard.
     test('a splash that has gone over a BLANK page is still judged stuck — run, not read', () => {
         const w = launch({ page: 'blank' });
         w.fire();
