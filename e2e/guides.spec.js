@@ -210,12 +210,11 @@ function underStack(page, id) {
     }, id);
 }
 
-// THE WIDTHS ARE WHERE THE TITLE WRAPS. Before the chip bar, a deep link landed under the header only when the
-// header outgrew the stylesheet's 90px, which at one text step up is the title wrapping — "📘 Staff & Admin
-// Guide" does at 375px by 5px, a margin the machine's own emoji font decides (on CI's runner it stayed on one
-// line, 10 Nov 2026), so 360px, where it wraps by 20px; the Pay Calculator Guide's title wraps at 375px. The
-// bar under the header now puts the browser's own landing under the stack at any width, but these keep the
-// wrapped title: a header that grows is exactly what the measurement has to follow.
+// THE WIDTHS ARE WHERE THE TITLE USED TO WRAP. Before the chip bar, a deep link landed under the header only when
+// the header outgrew the stylesheet's 90px, which at one text step up was the title wrapping — "📘 Staff & Admin
+// Guide" did at 375px by 5px, so 360px, where it wrapped by 20px; the Pay Calculator Guide's at 375px. Since v29.24
+// the header holds only the masthead and the title is in the door (`.sp-gdoor`), so these are now simply narrow
+// widths at one text step up; the measurement follows whatever height the header and bar stack reach.
 const STAFF_GUIDE_ONE_STEP_UP = 360;
 for (const [guide, id, k, width] of /** @type {Array<[string, string, number, number]>} */ ([
     ['staff-guide', 'sg-change-a-shift', 1.15, STAFF_GUIDE_ONE_STEP_UP],
@@ -488,9 +487,9 @@ test('fip: the section chip-bar jumps to a section and marks it current', async 
     expect(errors, `fatal errors: ${errors.join('; ')}`).toEqual([]);
 });
 
-// A CHOSEN CHIP'S WORDS EASE WITH ITS FILL (whole-app review, Nov 2026). Choosing a section turns its chip navy with
-// white words, and the chip eased only its fill: for part of the 150ms the words were white on a still-white chip (and
-// navy on a still-navy one going back). The axe scan waits out transitions, so it cannot see this — frozen here a
+// A CHOSEN CHIP'S WORDS EASE WITH ITS FILL (whole-app review, Nov 2026). Choosing a section repaints its chip (navy
+// with white words then; a breath of navy with navy words since Satin, guide-shell.css), and the chip eased only its
+// fill: for part of the 150ms the words were white on a still-white chip (and navy on a still-navy one going back). The axe scan waits out transitions, so it cannot see this — frozen here a
 // tenth of the way into the change, where the words must still be told from the fill they sit on.
 test('guides: a section chip\'s label stays readable while the chip changes colour', async ({ page }) => {
     await page.goto('/railcard-guide.html');
@@ -2390,19 +2389,24 @@ test('staff guide: the iPhone install card says to add it from the Calendar, and
 // THE DATE IS READ FROM THE REGISTER, not written here (test audit, 7 Nov 2026 — UI-18). This
 // expected 'Checked Aug 2026' as a literal, and the Czech row is due for review again in December
 // 2026: the re-review it asks for — register row and card updated together, exactly as the static
-// test requires — would have broken this test for doing the right thing. The card's first cited row
-// is the one whose `Reviewed` it shows (guide-sources.test.mjs), so that is the date expected here.
+// test requires — would have broken this test for doing the right thing. A card citing several rows shows
+// the OLDEST `Reviewed` of them (guide-sources.test.mjs), so that is the date expected here — taken over every
+// row the card's own `data-guide-source` names, not the first alone, which agreed only while the two matched.
 test('fip: an opened country card shows its checked date', async ({ page }) => {
     const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const register = readFileSync(new URL('../docs/GUIDE_SOURCES.md', import.meta.url), 'utf8');
-    const row = register.split('\n').find(l => l.startsWith('| fip-cz |'));
-    expect(row, 'the fip-cz register row').toBeTruthy();
+    await page.goto('/fip-guide.html');
+    const ids = String(await page.locator('#country-cz').getAttribute('data-guide-source')).trim().split(/\s+/);
     // Columns: ID | Guide | Claim | Class | Reviewed | Next | Source — Reviewed is fifth.
-    const reviewed = String(row).split('|').slice(1, -1).map(c => c.trim())[4];
-    expect(reviewed, 'a YYYY-MM Reviewed date').toMatch(/^\d{4}-\d{2}$/);
+    const reviewed = ids.map((id) => {
+        const row = register.split('\n').find(l => l.startsWith(`| ${id} |`));
+        expect(row, `the ${id} register row`).toBeTruthy();
+        const r = String(row).split('|').slice(1, -1).map(c => c.trim())[4];
+        expect(r, `${id}: a YYYY-MM Reviewed date`).toMatch(/^\d{4}-\d{2}$/);
+        return r;
+    }).sort()[0];
     const [year, month] = reviewed.split('-').map(Number);
 
-    await page.goto('/fip-guide.html');
     await page.locator('#country-cz').evaluate(el => { el.open = true; });
     const line = page.locator('#country-cz .country-reviewed');
     await expect(line).toBeVisible();

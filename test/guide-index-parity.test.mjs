@@ -41,27 +41,14 @@ test('contract 2 — every drawer guide is in the index, and the index names no 
     // GUIDE_PAGES is built FROM NAV_GUIDES (scripts/app-pages.mjs), so the generator cannot name another set.
 });
 
-test('contract 3 — the provisional-marker vocabulary is guide-sources.test.mjs\'s own, both ways', () => {
-    // READ, NOT RESTATED (whole-app check, Nov 2026). This contract checked one direction — every
-    // marker the extractor knows is named somewhere in guide-sources.test.mjs — and pinned its own
-    // lists by value. So when guide-sources gained the FIP guide's conflict callout, the extractor
-    // never learned it and nothing failed: the Lithuania and Latvia cards were indexed with no
-    // evidence, and the drawer showed no "Source conflict" on either while the Rangers guide's
-    // conflicts kept theirs. The list is now read out of that file, so a marker added there fails
-    // here until the extractor has it, and one dropped there fails here too.
+test('contract 3 — the provisional markers: one list, and the unconfirmed badge is one the Rangers guide draws', () => {
+    // ONE LIST (whole-app check, Dec 2026). guide-sources.test.mjs, which polices the markers on the pages, imports
+    // PROVISIONAL_MARKERS rather than keeping its own copy, so the extractor cannot miss a marker the guides use
+    // (the FIP guide's conflict callout once reached the drawer unflagged that way). This read that copy's source
+    // and compared the two; with one list there is nothing left to compare.
     const src = read('test/guide-sources.test.mjs');
-    const block = src.match(/const PROVISIONAL = \{([\s\S]*?)\n\};/);
-    assert.ok(block, 'guide-sources.test.mjs: its PROVISIONAL marker list was not found — read it from wherever it went');
-    /** @type {Record<string, string[]>} */
-    const theirs = Object.fromEntries([...block[1].matchAll(/^\s*(\w+):\s*\[([^\]]*)\]/gm)]
-        .map(m => [m[1].toLowerCase(), [...m[2].matchAll(/'([^']+)'/g)].map(x => x[1]).sort()]));
-    assert.ok(Object.keys(theirs).length >= 2 && Object.values(theirs).every(l => l.length),
-        `guide-sources.test.mjs's marker list was read as ${JSON.stringify(theirs)} — the reading is wrong, not the list`);
-    const ours = Object.fromEntries(Object.entries(PROVISIONAL_MARKERS)
-        .filter(([state]) => state !== 'unconfirmed').map(([state, list]) => [state, [...list].sort()]));
-    assert.deepEqual(ours, theirs,
-        'scripts/guide-index-lib.mjs and guide-sources.test.mjs name different provisional markers — a claim the '
-        + 'page marks provisional would reach the drawer unflagged. Make PROVISIONAL_MARKERS match, in the same commit.');
+    assert.match(src, /import \{ PROVISIONAL_MARKERS \} from '\.\.\/scripts\/guide-index-lib\.mjs';/,
+        'guide-sources.test.mjs keeps its own provisional-marker list again — import PROVISIONAL_MARKERS instead');
     // `unconfirmed` is the Rangers guide's Marylebone badge, which guide-sources polices as a badge
     // (its `status--unconfirmed` checks) rather than through that list. Its markers must be badges
     // the Rangers stylesheet really draws, or the state could never be read off a page.

@@ -1263,7 +1263,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `guide-chips.js` — none
 - `guide-index.js` — `GUIDE_INDEX`
 - `guide-print.js` — none
-- `guide-search.js` — `tokeniseText` · `searchGuideIndex`
+- `guide-search.js` — `foldWords` · `tokeniseText` · `searchGuideIndex`
 - `html-utils.js` — `escapeHtml`
 - `huddle-table-grid.js` — `firstColumnMask`
 - `huddle.js` — `initHuddleUpload`

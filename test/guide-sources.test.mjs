@@ -2,7 +2,7 @@
 // guide-sources.test.mjs — structural guard for the GUIDE_SOURCES.md source register.
 //
 // The app enforces its CODE governance in CI; this test extends the same discipline to the
-// OPERATIONAL-CONTENT register that backs the Railcard and FIP guides (the v17.45 audit's
+// OPERATIONAL-CONTENT register that backs the Railcard, FIP and Rangers guides (the v17.45 audit's
 // "content assurance" gap). It parses the register table and fails the build if a high-risk
 // row loses its source, its review dates, or its National/Local classification — so the
 // register cannot silently rot back to "Verified <month>" with no per-section provenance.
@@ -17,6 +17,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
+import { PROVISIONAL_MARKERS } from '../scripts/guide-index-lib.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -62,10 +63,9 @@ const CLASSES = new Set(['National', 'Local', 'Tip', 'Fact', 'Contact', 'Draft',
 // has only ever needed the claim-level form (`rc-unsourced`), and the FIP page's first Conflict (Vilnius–Riga,
 // owner, 10 Nov 2026) is a claim-level callout too (`fip-unresolved`). What must not drift is the RULE:
 // a Draft and a Conflict may never share a marker, in either dialect.
-const PROVISIONAL = {
-    Draft:    ['rr-card--draft', 'rc-unsourced'],
-    Conflict: ['rr-card--conflict', 'rr-unresolved', 'fip-unresolved'],
-};
+// THE LIST IS THE SEARCH INDEX'S OWN (scripts/guide-index-lib.mjs → PROVISIONAL_MARKERS), keyed here by the
+// register's Class: one list, so a marker the guides police cannot be one the drawer's search does not read.
+const PROVISIONAL = { Draft: PROVISIONAL_MARKERS.draft, Conflict: PROVISIONAL_MARKERS.conflict };
 const COLS = ['ID', 'Guide', 'Section', 'Class', 'Reviewed', 'Next', 'Source'];
 
 /**
@@ -205,7 +205,7 @@ test('the railcard time-rule cards flagged in the audit are present and classifi
 // cross-referenced. Each high-risk guide block now carries a `data-guide-source="<id>"`
 // attribute naming its register row; these tests enforce the two-way contract:
 //   • every attribute in the HTML points at a real register row (no orphan refs), and
-//   • every railcard/fip register row is referenced by at least one block (no dead rows).
+//   • every anchored guide's register row is referenced by at least one block (no dead rows).
 // So a claim can no longer drift from the source that certifies it, in either direction.
 
 // Every guide page, by its register Guide value (railcard-guide.html is "railcard"). FROM THE ONE PAGE
@@ -265,7 +265,7 @@ test('a block cites a row from its OWN guide (railcard blocks cite railcard rows
     }
 });
 
-test('every railcard/fip register row is referenced by at least one guide block (no dead rows)', () => {
+test('every anchored guide\'s register row is referenced by at least one guide block (no dead rows)', () => {
     for (const [guide, file] of Object.entries(GUIDE_FILES)) {
         const referenced = new Set(refsByFile.get(file));
         for (const row of rows.filter(r => r.Guide === guide)) {
@@ -303,6 +303,22 @@ const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov
 // review for a row nobody re-read. A claim nested in a block keeps its own date, as it keeps its own
 // state (guide-pages.md → "Evidence is per CLAIM"), so only the block's own rows count.
 /**
+ * Is the block that `b` (a match of its opening tag, the tag name in group 1) opens still open at `at`?
+ * Counted by its own tag name, so a nested block of another kind does not close it.
+ * @param {string} html @param {RegExpMatchArray} b @param {number} at
+ */
+function openAt(html, b, at) {
+    const tags = new RegExp(`<(/?)${b[1]}\\b[^>]*>`, 'g');
+    tags.lastIndex = (b.index ?? 0) + b[0].length;
+    let depth = 1;
+    for (let t = tags.exec(html); t && t.index < at; t = tags.exec(html)) {
+        depth += t[1] ? -1 : 1;
+        if (depth === 0) return false;
+    }
+    return true;
+}
+
+/**
  * Every "checked <Mon> <Year>" a guide renders, with the register ids of the block it belongs to.
  * @param {string} file
  * @returns {{ line: number, month: string, year: string, ids: string[] }[]}
@@ -311,20 +327,9 @@ function renderedCheckedDates(file) {
     const html = readFileSync(new URL(`./${file}`, REPO_ROOT_URL), 'utf8')
         .replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, ' '));   // comments are not rendered
     const blocks = [...html.matchAll(/<([a-z]+)\b[^>]*\bdata-guide-source="([^"]+)"[^>]*>/g)];
-    /** Is the block that `b` opens still open at `at`? Counted by its own tag name. */
-    const openAt = (/** @type {RegExpMatchArray} */ b, /** @type {number} */ at) => {
-        const tags = new RegExp(`<(/?)${b[1]}\\b[^>]*>`, 'g');
-        tags.lastIndex = (b.index ?? 0) + b[0].length;
-        let depth = 1;
-        for (let t = tags.exec(html); t && t.index < at; t = tags.exec(html)) {
-            depth += t[1] ? -1 : 1;
-            if (depth === 0) return false;
-        }
-        return true;
-    };
     return [...html.matchAll(/\b[Cc]hecked(?:&nbsp;|\s)+(?:·(?:&nbsp;|\s)+)?([A-Z][a-z]{2})(?:&nbsp;|\s)+(\d{4})\b/g)].map((m) => {
         const at = m.index ?? 0;
-        const block = blocks.filter(b => (b.index ?? 0) < at && openAt(b, at)).at(-1);
+        const block = blocks.filter(b => (b.index ?? 0) < at && openAt(html, b, at)).at(-1);
         return { line: html.slice(0, at).split('\n').length, month: m[1], year: m[2], ids: block ? block[2].trim().split(/\s+/) : [] };
     });
 }
@@ -1205,8 +1210,7 @@ test('railcard: the Network area ends at Banbury, and Birmingham is outside it',
     // So the ORIGINAL guide was right and the "correction" was the error. What this test protects is
     // the answer, not either author: asserting Birmingham is inside would make a gateline accept
     // invalid tickets, which is the more expensive direction of the two.
-    const card = RC_HTML.slice(RC_HTML.indexOf('id="rc-network"'));
-    const body = card.slice(0, card.indexOf('<h2')).replace(/<!--[\s\S]*?-->/g, ' ');
+    const body = rcCard('rc-network');
 
     assert.match(body, /reaches <strong>Banbury and\s+Kings Sutton<\/strong> and stops/i,
         'the Network card must state where the area ends on our line');
@@ -1437,20 +1441,24 @@ test('railcard: Jobcentre Plus asserts no time rule its source does not publish'
     assert.doesNotMatch(rcText(card), /Physical only|Cardholder only/i, 'an unsourced Jobcentre Plus row is back (rc-jcp names neither)');
 });
 
-test('railcard: the banner\'s and footer\'s checked range is the register\'s', () => {
-    // "Sources checked July–November 2026" is split by <span class="keep-range">, so the checked-date
-    // scanner never reads it. The first re-review of a July row made "July" an over-claim and nothing
-    // failed (audit T3). The range is the oldest and newest Reviewed month of the railcard rows.
-    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-    const reviewed = rows.filter(r => r.Guide === 'railcard').map(r => r.Reviewed).sort();
-    const [first, last] = [reviewed[0], reviewed.at(-1)];
-    assert.equal(first.slice(0, 4), last.slice(0, 4), `the railcard rows span ${first} to ${last} — the banner states one year; reword it and this test`);
-    const range = `${MONTHS[Number(first.slice(5)) - 1]}–${MONTHS[Number(last.slice(5)) - 1]}`;
-    const said = [...RC_HTML.matchAll(/<span class="keep-range">([^<]+)<\/span> (\d{4})/g)].map(m => `${m[1]} ${m[2]}`);
-    assert.equal(said.length, 2, `premise: the banner and the footer each state a range (found ${said.length})`);
-    for (const s of said) assert.equal(s, `${range} ${first.slice(0, 4)}`, `the page says "Sources checked ${s}"; the railcard rows were reviewed ${first} to ${last}`);
-    assert.ok(RC_HTML.slice(0, 400).includes(`${range} ${first.slice(0, 4)}`), 'the head comment states a different range from the page');
-});
+// THE RANGERS GUIDE STATES ITS RANGE THE SAME WAY (whole-app check, Dec 2026): changing its banner's
+// "August–December" to "July–December" passed, so the one test reads both pages.
+for (const [guide, html] of /** @type {const} */ ([['railcard', RC_HTML], ['rangers', RR_HTML]])) {
+    test(`${guide}: the banner's and footer's checked range is the register's`, () => {
+        // "Sources checked July–November 2026" is split by <span class="keep-range">, so the checked-date
+        // scanner never reads it. The first re-review of a July row made "July" an over-claim and nothing
+        // failed (audit T3). The range is the oldest and newest Reviewed month of the guide's rows.
+        const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        const reviewed = rows.filter(r => r.Guide === guide).map(r => r.Reviewed).sort();
+        const [first, last] = [reviewed[0], reviewed.at(-1)];
+        assert.equal(first.slice(0, 4), last.slice(0, 4), `the ${guide} rows span ${first} to ${last} — the banner states one year; reword it and this test`);
+        const range = `${MONTHS[Number(first.slice(5)) - 1]}–${MONTHS[Number(last.slice(5)) - 1]}`;
+        const said = [...html.matchAll(/<span class="keep-range">([^<]+)<\/span> (\d{4})/g)].map(m => `${m[1]} ${m[2]}`);
+        assert.equal(said.length, 2, `premise: the banner and the footer each state a range (found ${said.length})`);
+        for (const s of said) assert.equal(s, `${range} ${first.slice(0, 4)}`, `the page says "Sources checked ${s}"; the ${guide} rows were reviewed ${first} to ${last}`);
+        assert.ok(html.slice(0, 400).includes(`${range} ${first.slice(0, 4)}`), 'the head comment states a different range from the page');
+    });
+}
 
 test('railcard: the quick check lists each card under the kind its own When row shows', () => {
     // No test read `.qc-cards` (audit T5): moving a card's rule, or adding a card with no group, passed.
@@ -1592,18 +1600,7 @@ test('fip: every red box and every refusal sits inside a block that cites its so
     const html = readFileSync(new URL('./fip-guide.html', REPO_ROOT_URL), 'utf8')
         .replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, ' '));
     const blocks = [...html.matchAll(/<([a-z]+)\b[^>]*\bdata-guide-source(?:-exempt)?="[^"]+"[^>]*>/g)];
-    /** Is the block `b` opens still open at `at`? Counted by its own tag name. */
-    const openAt = (/** @type {RegExpMatchArray} */ b, /** @type {number} */ at) => {
-        const tags = new RegExp(`<(/?)${b[1]}\\b[^>]*>`, 'g');
-        tags.lastIndex = (b.index ?? 0) + b[0].length;
-        let depth = 1;
-        for (let t = tags.exec(html); t && t.index < at; t = tags.exec(html)) {
-            depth += t[1] ? -1 : 1;
-            if (depth === 0) return false;
-        }
-        return true;
-    };
-    const cited = (/** @type {number} */ at) => blocks.some(b => (b.index ?? 0) <= at && openAt(b, at));
+    const cited = (/** @type {number} */ at) => blocks.some(b => (b.index ?? 0) <= at && openAt(html, b, at));
     const body = html.slice(html.indexOf('<main'));
     const offset = html.indexOf('<main');
     const places = [

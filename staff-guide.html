@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <!-- CSP mirrors the firebase.json header so the GitHub Pages mirror (which cannot serve HTTP headers) gets the same policy, and the CSP travels with the HTML through the SW cache. GENERATED: edit the header in firebase.json and run npm run generate:copies, never this line. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/mammoth@1.13.1/; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://firebasestorage.googleapis.com https://europe-west2-myb-roster.cloudfunctions.net https://garethdavidmiller.github.io; img-src 'self' data: https://firebasestorage.googleapis.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
-    <!-- A computer at the GitHub Pages mirror is sent to moved.html (mirror-gate.js), before anything else loads. -->
+    <!-- Every device at the GitHub Pages mirror is sent to moved.html (mirror-gate.js), before anything else loads. -->
     <script src="./mirror-gate.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="only light">
@@ -121,8 +121,7 @@
             <p data-calendar-key>The key under the calendar shows AL, Absent, Spare, RDW, Other, Easter and Christmas only in a month that has them.</p>
             <!-- CHRISTMAS LEAVE (christmas-leave.js, owner 5 Nov 2026). The 🎄 marks Christmas Day, as the
                  calendar's own key says; the day itself is no longer simply Rest. SCREEN-ONLY because this
-                 sheet has no room to spare on paper (e2e/print.spec.js), the same reason as the mirror
-                 note below; the printed marker is still true. "26 December", not the day's name: the
+                 sheet has no room to spare on paper (e2e/print.spec.js); the printed marker is still true. "26 December", not the day's name: the
                  search tip advertises "boxing day" as a way to reach the Pay Calculator Guide, and a match
                  here would outrank it, the Staff Guide being indexed first (guide-index-parity contract 6). -->
             <div class="info no-print"><strong>Christmas leave.</strong> From 2026, if your pattern has you on a shift on 25 or 26 December, the calendar shows that day as 🏖️&nbsp;AL &mdash; unless it is a Sunday, which is never contracted. Neither day can be a Spare day, so in a Spare week it is a rest day. There is nothing to book, and it does not come off your allowance. Work 26 December when you were due to, and you earn one day of leave in lieu. You can take it from 27 December; if that December does not need it, it is added to next year&rsquo;s allowance.</div>
@@ -182,7 +181,7 @@
             <p class="no-print"><strong>☰ → 🔁 New CEA Link</strong>, for colleagues on a normal CEA contract and the managers: the new link from January 2027, Balanced V6, week by week, beside the two other proposals that were shortlisted. <strong>☰ → 🗓️ Links Selector</strong> shows it as a calendar. Nothing on either changes your roster.</p>
 
             <!-- TRAINS (words review, Nov 2026). The menu tile named the page and nothing said what it held.
-                 SCREEN-ONLY, as the Christmas and mirror notes are: the printed Staff Guide has no room to spare
+                 SCREEN-ONLY, as the Christmas note is: the printed Staff Guide has no room to spare
                  (e2e/print.spec.js), and a section here printed a third sheet. Live running has ONE source, named as the
                  page names it: Next out's "Live departures on Realtime Trains" (trains-tips.js; owner, 15 Dec 2026). -->
             <div class="no-print">
@@ -215,14 +214,6 @@
                     <div class="install-steps"><span class="no-print">On the roster’s Calendar page, not this guide:<br></span>Share (□↑), or&nbsp;•••&nbsp;then&nbsp;Share<br>→ Add to Home Screen</div>
                 </div>
             </div>
-            <!-- THE MIRROR (whole-app review, Oct 2026). On garethdavidmiller.github.io the app never offers
-                 an install (install-prompt.js — it would create new installs on the address the roster
-                 is leaving), and the install notice sends people to the main address. The steps above,
-                 followed there, did the one thing both of those exist to prevent — so the paragraph
-                 names the address, on paper as well. The pay-data caveat below is SCREEN-ONLY: it is
-                 for the reader on the old address right now, and the printed Staff Guide has to stay
-                 on one A4 sheet (e2e/print.spec.js — a full box here printed a third). -->
-            <div class="info no-print">On <strong>garethdavidmiller.github.io</strong>? Move your Pay Calculator figures first — they stay at that address — with 💾&nbsp;<strong>Move Your Pay Data</strong> on the Pay page.</div>
             <!-- NOT "loads faster" (v22.38, external review). The app's own field data does not support it —
                  if anything the installed group shows a HIGHER proportion of slow opens, most likely because an
                  installed launch is more often a genuine cold start. A guide that claims a speed-up the app is

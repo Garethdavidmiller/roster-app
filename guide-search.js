@@ -33,31 +33,34 @@ const MIN_TOKEN_LEN = 2;
 /**
  * Letters whose mark is PART of the letter — a stroke or a ligature — so NFKD leaves them whole and the
  * accent strip cannot reach them ("Łódź" read as "odz", "København" as "benhavn"). Lower-case only, because
- * the text is lower-cased first. fip-guide.js's country finder folds with the same table, and
- * guide-search.test.mjs holds the two to one answer.
+ * the text is lower-cased first.
  * @type {Readonly<Record<string, string>>}
  */
 const WHOLE_LETTERS = Object.freeze({ 'ł': 'l', 'đ': 'd', 'ø': 'o', 'æ': 'ae', 'œ': 'oe', 'ß': 'ss' });
 
 /**
- * Lower-case, fold the whole letters above, strip accents, split on anything that is not a letter
- * or digit, drop short fragments, dedupe. The ONE tokeniser — the generator imports this; see rule
+ * The WORDS of a text: lower-case, fold the whole letters above, strip accents, split on anything that is
+ * not a letter or digit. Every word, one letter included, in order. The FIP guide's country finder reads a
+ * card and a query with this (fip-guide.js), where the first keystroke must already filter, so the drawer
+ * and the finder fold one way because there is one fold.
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function foldWords(text) {
+    if (typeof text !== 'string' || !text) return [];
+    return text.toLowerCase().replace(/[łđøæœß]/g, c => WHOLE_LETTERS[c])
+        .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+        .split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+/**
+ * `foldWords`, less short fragments, deduped. The ONE tokeniser — the generator imports this; see rule
  * 2 above.
  * @param {string} text
  * @returns {string[]} unique tokens, first-seen order
  */
 export function tokeniseText(text) {
-    if (typeof text !== 'string' || !text) return [];
-    const folded = text.toLowerCase().replace(/[łđøæœß]/g, c => WHOLE_LETTERS[c])
-        .normalize('NFKD').replace(/[̀-ͯ]/g, '');
-    const out = [];
-    const seen = new Set();
-    for (const raw of folded.split(/[^a-z0-9]+/)) {
-        if (raw.length < MIN_TOKEN_LEN || seen.has(raw)) continue;
-        seen.add(raw);
-        out.push(raw);
-    }
-    return out;
+    return [...new Set(foldWords(text).filter(w => w.length >= MIN_TOKEN_LEN))];
 }
 
 /**

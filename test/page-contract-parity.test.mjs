@@ -887,7 +887,7 @@ test('every guide has a chip bar, driven by the one shared script, whose chips a
      * header. ONE script drives every bar, guide-chips.js, loaded once: twice would bind every chip
      * twice — two scrolls, two focus moves, two observers writing the margins.
      *
-     * The FIP guide also loads its own page script, AFTER the shared one (Nov 2026). That script used
+     * The FIP guide also loads its own page script, a module, AFTER the shared one (Nov 2026). That script used
      * to carry its own copy of the bar, held to this one by four exact strings; it now carries none,
      * and the second half of this check keeps it so — a copy that came back would bind every chip
      * twice on that page.
@@ -903,8 +903,9 @@ test('every guide has a chip bar, driven by the one shared script, whose chips a
 
         const own = PAGE_SCRIPT[/** @type {keyof typeof PAGE_SCRIPT} */ (file)];
         const expected = own ? ['./guide-chips.js', own] : ['./guide-chips.js'];
-        const scripts = [...html.matchAll(/<script src="(\.\/[^"]+)" defer><\/script>/g)].map(m => m[1])
-            .filter(src => src !== './guide-back.js');
+        // Deferred classic scripts and modules run in one queue, in document order, so both kinds are read.
+        const scripts = [...html.matchAll(/<script (?:src="(\.\/[^"]+)" defer|type="module" src="(\.\/[^"]+)")><\/script>/g)]
+            .map(m => m[1] ?? m[2]).filter(src => src !== './guide-back.js' && src !== './guide-print.js');
         assert.deepEqual(scripts, expected,
             `${file} must load ${expected.join(' and then ')}, once each; it loads ${JSON.stringify(scripts)}`);
 
@@ -946,7 +947,7 @@ test('the chip bar is written once: the FIP guide\'s script keeps no copy, and t
      *
      * Two things keep it one. fip-guide.js must not grow the bar back: the calls only the bar makes are
      * named here. And guide-chips.js keeps its names off `window`: a classic script's top-level `var`
-     * and `function` are globals shared with every other classic script, and the FIP guide loads two.
+     * and `function` are globals shared with every other classic script, and every guide loads three.
      */
     const fip = read('./fip-guide.js').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
     for (const bar of ["'.chip-bar'", "'scrollend'", 'scrollMarginTop', 'ResizeObserver']) {
