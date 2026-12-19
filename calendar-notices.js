@@ -109,13 +109,14 @@ const NEWLINK_VOTE_RECORD = {
 /**
  * What App Notices keeps of the "vote now" notice (owner, 4 Dec 2026; RETIRED 7 Dec 2026, replaced by the result on 8 Dec). Listed
  * for 180 days, long after the vote has closed, so it never says "now" or "soon" (the notice's words did): it says when
- * voting opened and where to look, which stay true. Revised on every load, as the earlier New link records are.
+ * voting opened, what it chose and where to look, which stay true. It no longer says how to vote, nor names whose
+ * email told staff how (removed 19 Dec 2026, once voting had closed). Revised on every load, as the earlier New link records are.
  */
 const NEWLINK_VOTE_OPEN_RECORD = {
     id: 'newlink-vote-open-2026', section: 'New CEA Link', date: '4 Dec 2026',
     title: 'Voting on the new CEA link',
-    body: 'Voting on which of the three proposals becomes the new link opened on 4\u00a0December 2026 — for how to vote, '
-        + 'see Nathan’s email. Each proposal is on the New CEA Link page — open it from the menu: '
+    body: 'Voting on which of the three proposals becomes the new link opened on 4\u00a0December 2026, and Balanced V6 '
+        + 'was chosen on 8\u00a0December. Each proposal is on the New CEA Link page — open it from the menu: '
         + '☰\u00a0then 🔁\u00a0New\u00a0CEA\u00a0Link.',
 };
 
