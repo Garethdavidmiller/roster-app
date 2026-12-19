@@ -521,7 +521,8 @@ function _hasEntry(cat) {
  * boxes are the calendar's display-only suggestion (`refreshFromCalendarInBackground`), so the boxes alone cannot
  * say: a payslip with nothing saved read "Replace with calendar values" over its own suggestion (D1, the Pay plan
  * of 19 Dec 2026). Storage is read ONLY when no box holds a typed figure — a keystroke drops its pair's gold
- * first, so typing never reads it, and the read before a save stays the save's own. A saved period that cannot
+ * first, so typing a figure never reads it; EMPTYING the last typed box does, so the label is refreshed only after
+ * that keystroke's save has landed (paycalc-app.js → autosave). A saved period that cannot
  * be read counts as entered: something may be there, and the save line already says anything typed replaces it.
  * @param {number} pNum @param {string[]} cats @returns {boolean}
  */

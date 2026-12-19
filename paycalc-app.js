@@ -461,6 +461,10 @@ export function init() {
     function autosave() {
       const pNum = currentPeriodNum();   // SAVED before calculate() below: HPP and the year card read storage
       _savePeriod(pNum);
+      // The hint bar's "Replace with calendar values" asks what is the MEMBER'S, typed or SAVED, so it is refreshed
+      // after the save: refreshed before it (the hours card's capture listener, until the review of v29.74),
+      // emptying the last box left "Replace" over nothing of theirs, and nothing refreshed it after.
+      updateRosterHint();
       runCalcBackPay();   // the lump accrues from SAVED hours, so it re-prices from what was just saved (paycalc-2-2)
       calculate();
     }
@@ -793,7 +797,8 @@ export function init() {
       const pair = HM_PAIRS.find(p => p.hId === /** @type {HTMLElement} */ (e.target).id || p.mId === /** @type {HTMLElement} */ (e.target).id);
       if (!pair) return;
       for (const id of [pair.hId, pair.mId]) document.getElementById(id)?.classList.remove('roster-suggested');
-      updateRosterHint();
+      // The hint bar is NOT refreshed here: its label reads what is SAVED once no box holds a typed figure, and the
+      // keystroke is saved by the bubbling autosave, after this listener — which refreshes it (`autosave`).
     }, true);
 
     // Settings. The Grade box and the payslip a chosen grade starts from are ONE setting (paycalc-grade.js).
