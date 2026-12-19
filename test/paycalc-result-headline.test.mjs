@@ -77,17 +77,29 @@ describe('an estimate is never called an actual, and an actual is never called a
     test('the actual path says ACTUAL in every place it speaks', () => {
         const L = headlineLabels({ hasActual: true, payday: PAYDAY });
         assert.match(L.netLabel, /actual take-home pay/);
-        assert.match(L.stickyLabelHtml, /Actual take-home/);
-        assert.match(L.stickyWords, /Actual take-home/);
-        assert.ok(!/[Ee]stimated take-home/.test(L.stickyLabelHtml), 'the strip must not hedge a confirmed figure');
+        assert.match(L.stickyLabelHtml, /Actual · /);
+        assert.match(L.stickyWords, /^Actual, /);
+        assert.ok(!/[Ee]stimated/.test(L.stickyLabelHtml), 'the strip must not hedge a confirmed figure');
     });
 
     test('the estimate path says ESTIMATED in every place it speaks', () => {
         const L = headlineLabels({ hasActual: false, payday: PAYDAY });
         assert.match(L.netLabel, /Estimated/);
-        assert.match(L.stickyLabelHtml, /Estimated take-home/);
-        assert.match(L.stickyWords, /Estimated take-home/);
-        assert.ok(!/Actual take-home/.test(L.stickyLabelHtml));
+        assert.match(L.stickyLabelHtml, /Estimated · /);
+        assert.match(L.stickyWords, /^Estimated, /);
+        assert.ok(!/Actual/.test(L.stickyLabelHtml));
+    });
+
+    // "Estimated · 18 Dec payslip · £3,003.16 ›" (evolution plan, Release 7; review 2's finding 6): the confidence, then
+    // the payslip by its payday — never "Paid", which read as money already in the bank — then the £. The › is the
+    // stylesheet's (paycalc-panels.css), with empty alternative text. The name holds the same words, then the act.
+    test('the bar reads "Estimated · 18 Dec payslip", the £, and is named by the same words then "go to the result"', () => {
+        const els = fakeDom();
+        renderResultHeadline({ actual: null, net: 3003.16, payday: new Date(2026, 11, 18, 12) });
+        assert.equal(els.stickyLabel.innerHTML.replace(/<[^>]+>/g, ''), 'Estimated · 18\u00a0Dec payslip', 'the date held together by a no-break space');
+        assert.equal(els.stickyAmount.textContent, '£3,003.16');
+        assert.equal(els.stickyTotal.getAttribute('aria-label'), 'Estimated, 18 Dec payslip, £3,003.16 — go to the result');
+        assert.doesNotMatch(els.stickyLabel.innerHTML, /Paid|💷/u, 'no "Paid", and no glyph the words do not need');
     });
 
     test('the two branches are never confusable — no wording is shared', () => {
@@ -186,7 +198,7 @@ describe('the visible label and the accessible name say the same thing', () => {
             assert.match(L.stickyWords, new RegExp(word));
             // v18.14: the payday is the load-bearing half — a scrolled-away £ must name WHICH
             // payslip, because the back-pay lump lands on exactly one.
-            assert.match(L.stickyLabelHtml, /25 Sep/);
+            assert.match(L.stickyLabelHtml, /25\u00a0Sep/, 'the bar holds its date together');
             assert.match(L.stickyWords, /25 Sep/);
         });
     }

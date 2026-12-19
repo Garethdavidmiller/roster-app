@@ -75,7 +75,7 @@ import { wireBackPayInputs, wireHppInputs } from './paycalc-card-inputs.js';
 import { classifyPayKey } from './paycalc-inventory.js';
 
 import { setStatus } from './status-text.js';
-import { wireYtdLine } from './paycalc-result-headline.js';
+import { wireYtdLine, wireActualCheckSpeech } from './paycalc-result-headline.js';
 import { wireBannerTicks } from './paycalc-money-banner.js';
 import { initPaycalcStickyTotal } from './paycalc-sticky-total.js';
 import { createClearConfirm } from './paycalc-clear-confirm.js';
@@ -948,6 +948,7 @@ export function init() {
     // A link to #payslipCard (the premium notice's, from another page) opens that card, held in view.
     openCardNamedByHash('payslipCard', 'payslipCardBody', 'payslipCardToggle');
     wireYtdLine();   // the take-home's Year to Date line opens the same card (paycalc-result-headline.js)
+    wireActualCheckSpeech();   // the payslip check's verdict is spoken on `change`, never per keystroke
     wireSettingsCard({ openCardNamedByHash });   // its desktop place in the Tab order, and the banner's link to it
     // Pay data is localStorage-only and evictable until asked otherwise — see ls.js.
     requestPersistentStorage(pcPrefix());

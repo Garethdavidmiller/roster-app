@@ -142,6 +142,13 @@
     font-variant-numeric: tabular-nums;
     font-feature-settings: 'tnum' 1;
   }
+  /* The ›: the bar is a way to the result (Release 7, "Estimated · 18 Dec payslip · £3,003.16 ›"). Drawn here, not in
+     the markup, because the amount is rewritten on every run; its alternative text is empty, so it is never read (the
+     bar's name says "go to the result"). Muted, at the figure's size, and held to the £ so a wrap moves them together. */
+  #stickyTotal .sticky-amount::after {
+    content: '›'; content: '›' / '';
+    margin-left: 8px; color: var(--on-navy-muted); font-weight: 400; letter-spacing: 0;
+  }
   /* iOS soft keyboard: the bar is PINNED above it (hidden, the figure was gone while typing); the glue is
      _pinSticky (paycalc-sticky-total.js). This drops the safe-area padding, which sits UNDER the keyboard. */
   #stickyTotal.keyboard-up { padding-bottom: 10px; }
