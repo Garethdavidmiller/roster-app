@@ -847,7 +847,7 @@ silently breaks all Firebase Auth there (task #1 above).
 **The retired per-address counters — one console step left.** The Usage card's "Which address staff are on"
 section and its `analytics/origins` counters were retired with the mirror: the app stopped writing and reading
 them at v29.73, and their rule went at v29.75. **Left:** the `analytics/origins` document itself (anonymous counts; nothing prunes it),
-deleted by Operations' temporary **Delete retired data** button (v29.76; `MAINTENANCE_CALENDAR.md`). The devices' `myb_origin_*` flags are left to lapse.
+deleted by Operations' temporary **Retired data** card (Check, then **Delete it all**) (v29.76; `MAINTENANCE_CALENDAR.md`). The devices' `myb_origin_*` flags are left to lapse.
 
 ### ⚠️ The installed PWA masks live-site breakage — verify the URLs, not your phone
 

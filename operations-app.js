@@ -12,7 +12,7 @@
  * Edit here for: page-level session handling, card order, nav wiring.
  */
 
-import { auth, getLatestHuddle, getLatestCircular, getLatestNewsletter } from './firebase-client.js';
+import { auth, getLatestHuddle, getLatestCircular, getLatestNewsletter, db, collection, getDocs, getDoc, doc, writeBatch } from './firebase-client.js';
 import { initErrorLog } from './operations-errors.js';
 import { createAttentionStrip, reportLoginAccounts, withdrawLoginAccounts } from './operations-attention.js';
 import { initUsageCard } from './operations-usage.js';
@@ -23,6 +23,7 @@ import { functionUrl } from './function-url.js';
 import { initHuddleUpload } from './huddle.js';
 import { initDocumentUploadCards } from './operations-doc-uploads.js';
 import { initDocLinksCard, docLinksRequestInFlight } from './operations-doc-links.js';
+import { initRetiredDataCard, retiredDataRequestInFlight } from './operations-retired-data.js';
 import { initAlSheetCard, alSheetBusy, alSheetUnsaved } from './operations-al-sheet.js';
 import { initAccountStatus, createResetRequests } from './operations-accounts.js';
 import { initAuthSetup } from './operations-account-setup.js';
@@ -70,7 +71,8 @@ export function init() {
     // (`workAtRisk`), a document UPLOAD (`docUploadInFlight`), any WRITE on its way
     // (`writesInFlight`, an UNKNOWN outcome included — AUTH_AND_SESSIONS 22) and a Document links run, whose report is
     // its only record. An Annual Leave sheet check also holds an UPDATE; a tap is the reader's own choice.
-    const _opsBusy = () => workAtRisk() || docUploadInFlight() || writesInFlight() > 0 || docLinksRequestInFlight();
+    const _opsBusy = () => workAtRisk() || docUploadInFlight() || writesInFlight() > 0 || docLinksRequestInFlight()
+        || retiredDataRequestInFlight();
     registerServiceWorker({ beforeReload: () => reloadWhenNotBusy(() => _opsBusy() || alSheetBusy()), isBusy: _opsBusy });
     // Tear down a privileged Firebase identity whose local session has expired, so a deep link cannot
     // keep an old credential live. Fire-and-forget and login-safe.
@@ -125,6 +127,8 @@ export function init() {
     initHuddleUpload({ currentUser, afterUpload: () => chips.uploaded('huddle'), askToConfirm: confirmDialog });
     initDocumentUploadCards({ currentUser, afterUpload: kind => chips.uploaded(kind) });
     initDocLinksCard({ auth, askToConfirm: confirmDialog });
+    // TEMPORARY: goes with its rules in v29.77 (operations-retired-data.js).
+    initRetiredDataCard({ fs: { db, collection, getDocs, getDoc, doc, writeBatch }, askToConfirm: confirmDialog });
     initAlSheetCard();
 
     initRosterUpload({
@@ -150,6 +154,7 @@ export function init() {
     initCardCollapse('circularUploadToggleHeader',    'circularUploadBody',    'circularUploadChevron');
     initCardCollapse('newsletterUploadToggleHeader', 'newsletterUploadBody', 'newsletterUploadChevron');
     initCardCollapse('docLinksToggleHeader',       'docLinksBody',       'docLinksChevron');
+    initCardCollapse('retiredDataToggleHeader',    'retiredDataBody',    'retiredDataChevron');
     initCardCollapse('rosterUploadToggleHeader',   'rosterUploadBody',   'rosterUploadChevron');
     initCardCollapse('alSheetToggleHeader',        'alSheetBody',        'alSheetChevron');
     const authSetupCard = initCardCollapse('authSetupToggleHeader',   'authSetupBody',   'authSetupChevron');

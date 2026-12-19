@@ -527,7 +527,7 @@ overtimeWindows/{weekEnding}       one week, doc id = its week-ending Saturday
 Read and write: **no one writes it.** Until the deletion below has run, a TEMPORARY rule lets the admin alone
 read and delete every level of it; no other client can read it. Retention: the scheduled purge that deleted
 each week 91 days after its Saturday was removed at v29.75 (owner, 19 Dec 2026). What is left is deleted by
-Operations' temporary **Delete retired data** button (v29.76) — early deletion keeps the promise — and the
+Operations' temporary **Retired data** card (Check, then **Delete it all**) (v29.76) — early deletion keeps the promise — and the
 button, the rule and this entry go together once it has run (`MAINTENANCE_CALENDAR.md`).
 
 ### Authentication — what the rules above depend on

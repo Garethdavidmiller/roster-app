@@ -5231,6 +5231,73 @@ test('operations document links: Check changes nothing, Replace asks first, and 
     await expect(replace, 'a clean run puts the button away').toBeHidden();
 });
 
+// ── RETIRED DATA — TEMPORARY: goes with the card and its rules in v29.77 (operations-retired-data.js) ──────
+// Check counts and deletes nothing; Delete asks first, then deletes bottom-up — every document before the one it sits
+// under, the week LAST, because Firestore does not cascade — and the card reads back that nothing is left.
+test('operations retired data: Check deletes nothing, Delete asks first, deletes bottom-up and reads back that nothing is left', async ({ page }) => {
+    const W = 'overtimeWindows/2026-09-05';
+    const tree = {
+        overtimeWindows: [{ id: '2026-09-05' }],
+        [`${W}/submissions`]: [{ id: 'Q. Example' }],
+        [`${W}/submissions/Q. Example/revisions`]: [{ id: '000001' }, { id: '000002' }],
+        [`${W}/participants`]: [{ id: 'Q. Example' }, { id: 'R. Example' }],
+    };
+    await page.addInitScript((byPath) => { /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsByPath: byPath }; }, tree);
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    const check = page.locator('#retiredDataCheckBtn');
+    const del = page.locator('#retiredDataDeleteBtn');
+    const result = page.locator('#retiredDataResult');
+    await page.locator('#retiredDataChevron').click();
+    await expect(page.locator('#retiredDataBody')).toHaveClass(/\bopen\b/);
+    await expect(del, 'nothing to delete until a check has said what there is').toBeHidden();
+
+    // The old address counts exist too (a seeded single-document read).
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.getDocData = { daily: { '2026-12-01|web': 3 } }; });
+    await check.click();
+    await expect(result).toContainText('1 week of Overtime answers is stored: 6 records in all');
+    await expect(result).toContainText('The old count of which address staff used is still stored.');
+    await expect(result).toContainText('Nothing has been deleted yet.');
+    await expect(del).toBeVisible();
+    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.batchDeletes ?? []), 'a check deleted something').toEqual([]);
+
+    // Cancelling the question deletes nothing.
+    await del.click();
+    const dialog = page.locator('.lb-overlay.open');
+    await expect(dialog.locator('.dialog-message')).toHaveText(
+        'This deletes 1 week of Overtime answers (6 records) and the old count of which address staff used. It can’t be undone.');
+    await dialog.locator('.dialog-btn-cancel').click();
+    await expect(page.locator('.lb-overlay.open')).toHaveCount(0);
+    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.batchDeletes ?? []), 'a cancelled confirm deleted something').toEqual([]);
+
+    // Confirmed: the first batch is held while the store is emptied, as the server would be once it commits.
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.holdBatchCommits = true; });
+    await del.click();
+    await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
+    await expect(result).toContainText('Deleting');
+    await expect.poll(() => page.evaluate(() => typeof /** @type {any} */ (window).__E2E.releaseCommits)).toBe('function');
+    await page.evaluate(() => {
+        const e = /** @type {any} */ (window).__E2E;
+        e.docsByPath = Object.fromEntries(Object.keys(e.docsByPath).map(k => [k, []]));
+        e.getDocData = null;
+        e.holdBatchCommits = false;
+        e.releaseCommits();
+    });
+    await expect(result).toContainText('Deleted 6 Overtime records.');
+    await expect(result).toContainText('Deleted the old count of which address staff used.');
+    await expect(result, 'read back, not assumed').toContainText('Nothing is left to delete.');
+    await expect(result).toHaveClass(/huddle-feedback--ok/);
+    await expect(del, 'nothing left: the button goes').toBeHidden();
+    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.batchDeletes)).toEqual([
+        `${W}/submissions/Q. Example/revisions/000001`, `${W}/submissions/Q. Example/revisions/000002`, `${W}/submissions/Q. Example`,
+        `${W}/participants/Q. Example`, `${W}/participants/R. Example`,
+        W,
+        'analytics/origins',
+    ]);
+    const axe = await new AxeBuilder({ page }).include('#retiredDataCard').withTags(['wcag2a', 'wcag2aa']).analyze();
+    expect(axe.violations.map(v => v.id)).toEqual([]);
+});
+
 // A document whose stored link no longer opens its file (functions/doc-link-rotation.js): the check
 // says what that means for staff and that Replace mends it — and Replace is there to press.
 test('operations document links: a document whose link no longer opens its file is named, and Replace is offered', async ({ page }) => {

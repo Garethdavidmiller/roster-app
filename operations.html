@@ -252,6 +252,28 @@
             </div>
         </div>
     </div>
+
+    <!-- ==================== RETIRED DATA — TEMPORARY: goes with its rules in v29.77 (operations-retired-data.js) ==================== -->
+    <div class="card" id="retiredDataCard">
+        <div class="card-header card-header-toggle" id="retiredDataToggleHeader">
+            <div>
+                <h2><span aria-hidden="true">🗑️</span> Retired data</h2>
+                <span class="hint">Delete what the archived Overtime page and the old address counts stored</span>
+            </div>
+            <div class="card-header-actions">
+                <button type="button" class="btn-card-tips" data-card="retired-data" aria-label="Tips for Retired data">?</button>
+                <span class="collapse-chevron" id="retiredDataChevron">▾</span>
+            </div>
+        </div>
+        <div class="card-collapsible-body" id="retiredDataBody">
+            <div class="card-body">
+                <p class="auth-desc">The Overtime Availability page was archived on 4 December 2026, and the count of which address staff used stopped when the old address closed. What they stored is no longer used by anything. Check what is left, then delete it.</p>
+                <button type="button" id="retiredDataCheckBtn" class="huddle-upload-btn">Check</button>
+                <div id="retiredDataResult" class="huddle-feedback" role="status" aria-live="polite"></div>
+                <button type="button" id="retiredDataDeleteBtn" class="huddle-upload-btn" hidden>Delete it all</button>
+            </div>
+        </div>
+    </div>
     </section><!-- /ops-left-column -->
 
     <section class="ops-right-column">
