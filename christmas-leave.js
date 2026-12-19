@@ -99,13 +99,11 @@ export function isUncountedChristmasLeave(shift, dateStr, christmasLeave) {
  * The allowance a day in lieu for working Boxing Day `year` goes to when December leave does not need it: the
  * NEXT year's (owner, 15 Nov 2026; the clerk: valid for a year — in its own year it could be taken only in
  * the last days of December). Where it IS spent is `boxingDayLieuYear`. The surfaces that word a worked
- * Boxing Day name both years. The same for every grade (owner, 29 Nov 2026); `_member` is still taken so
- * callers need not change if a per-person rule returns.
- * @param {TeamMember|null|undefined} _member  teamMembers entry
+ * Boxing Day name both years. The same for every grade (owner, 29 Nov 2026), so it asks for no member.
  * @param {number|string} year  the Boxing Day's year
  * @returns {number}  the allowance year
  */
-export function allowanceForBoxingDay(_member, year) {
+export function allowanceForBoxingDay(year) {
     return Number(year) + 1;
 }
 

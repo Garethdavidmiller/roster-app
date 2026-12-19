@@ -280,7 +280,6 @@ describe('a Dispatcher earns the Boxing Day day as a CEA or a CES does (owner, 2
         assert.equal(boxingDayLieuDays(DISP_2028, 2029, worked), 1);
         assert.equal(entitlementFor(DISP_2028, 2028, worked), getALEntitlement(DISP_2028, 2028), 'nothing in 2028');
         assert.equal(entitlementFor(DISP_2028, 2029, worked), Number(getALEntitlement(DISP_2028, 2029)) + 1, 'and once in 2029');
-        assert.equal(allowanceForBoxingDay(DISP_2028, 2028), 2029);
     });
 
     test('the breakdown names a Boxing Day in lieu on its own, never as a bank-holiday day', () => {
@@ -301,10 +300,9 @@ describe('a Dispatcher earns the Boxing Day day as a CEA or a CES does (owner, 2
 
 describe('which allowance a Boxing Day goes into — one rule, asked from either end (15 Nov 2026)', () => {
     test('a Boxing Day adds to the next year; an allowance draws on the year before', () => {
-        assert.equal(allowanceForBoxingDay(CEA, 2026), 2027);
-        assert.equal(allowanceForBoxingDay(CEA, '2028'), 2029);
-        assert.equal(allowanceForBoxingDay(DISP_2026, 2026), 2027, 'Boxing Day 2026 is no bank holiday');
-        assert.equal(allowanceForBoxingDay(DISP_2028, 2028), 2029, 'a bank-holiday Boxing Day too, for every grade (owner, 29 Nov 2026)');
+        // The same for every grade (owner, 29 Nov 2026), a bank-holiday Boxing Day (2028) too: no member is asked.
+        assert.equal(allowanceForBoxingDay(2026), 2027);
+        assert.equal(allowanceForBoxingDay('2028'), 2029);
         assert.equal(boxingDayForAllowance(2027), 2026);
         assert.equal(boxingDayForAllowance('2030'), 2029);
     });
@@ -328,7 +326,7 @@ describe('which allowance a Boxing Day goes into — one rule, asked from either
             if (!isChristmasLeaveDay(m, date)) continue;
             const worked = [ov(m, formatISO(date), 'rdw', '06:00-14:00')];
             const raised = [y, y + 1].filter(yr => (entitlementFor(m, yr, worked) ?? 0) > (entitlementFor(m, yr, []) ?? 0));
-            assert.deepEqual(raised, [allowanceForBoxingDay(m, y)], `${m.name}, Boxing Day ${y}`);
+            assert.deepEqual(raised, [allowanceForBoxingDay(y)], `${m.name}, Boxing Day ${y}`);
             checked++;
         }
         assert.ok(checked > 50, `premise: enough people due at work on the Boxing Days checked (${checked})`);

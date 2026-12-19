@@ -742,7 +742,7 @@ export function buildCalendarContainer(month, year, opts = {}) {
         // A leave RECORD on a Christmas day — not the pattern's leave, and not counted either.
         else if (christmasNotCounted) dayCell.dataset.detailChristmasRecorded = String(currentDate.getDate());
         else if (christmasDue && currentDate.getDate() === 26 && isWorkedDay) {
-            dayCell.dataset.detailBoxingLieu = String(allowanceForBoxingDay(member, currentDate.getFullYear()));
+            dayCell.dataset.detailBoxingLieu = String(allowanceForBoxingDay(currentDate.getFullYear()));
             dayCell.dataset.detailBoxingYear = String(currentDate.getFullYear());
         }
         if (extras)       dayCell.dataset.detailExtras = extras;

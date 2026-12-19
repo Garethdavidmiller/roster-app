@@ -248,7 +248,7 @@ export function buildWeekGridInto(container, dateStr) {
             : xmasShows === 'AL'
                 ? `${xmasDay}: due at work, so on annual leave that is never counted — nothing to record`
             : date.getDate() === 26 && isWorkedShift(xmasShows)
-                ? boxingLieuNote(allowanceForBoxingDay(member, date.getFullYear()), date.getFullYear())
+                ? boxingLieuNote(allowanceForBoxingDay(date.getFullYear()), date.getFullYear())
             : '';
 
         // LEAVE SAVED OVER A REST DAY THE PATTERN DOES NOT HAVE (owner, 30 Nov 2026): the Base roster column

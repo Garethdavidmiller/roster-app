@@ -57,6 +57,10 @@ export const OTHER_FLAVOURS = {
  *  correct to the real hours (confirmed by Gareth, Jul 2026). Single source — never inline 480. */
 export const OTHER_RDW_DEFAULT_MINS = 480;
 
+/** "Training, Induction, …, Meeting or Spare": every flavour's full word, read from `OTHER_FLAVOURS`, then Spare
+ *  (its own type, but the same pill) — the list a "choose the type of Other day" refusal names. */
+export const OTHER_DAY_KINDS = `${Object.values(OTHER_FLAVOURS).map(f => f.full).join(', ')} or Spare`;
+
 // Anchored full-string grammar. Time range is bounded HH:MM (00-23 / 00-59) so an
 // impossible time can never ride in on an Other-family value. The flavour alternation is DERIVED
 // from OTHER_FLAVOURS, never hand-written: the composer accepts any OTHER_FLAVOURS key, so a literal
@@ -114,7 +118,7 @@ export function composeOtherValue(f) {
     // Force an explicit choice — no silent Training default (owner decision, v15.56): a manager
     // recording an induction who didn't tap a type would otherwise have it saved as Training.
     if (!Object.prototype.hasOwnProperty.call(OTHER_FLAVOURS, flavour)) {
-        return { error: 'choose the type of Other day (Training, Induction, Assessment, Team Day, Union, Meeting or Spare)' };
+        return { error: `choose the type of Other day (${OTHER_DAY_KINDS})` };
     }
     const rdw = (f.rdwTicked || f.baseIsRd) ? ' RDW' : '';
 

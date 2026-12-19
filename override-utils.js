@@ -7,7 +7,7 @@ import { isValidLeaveYear } from './leave-year.js';   // which year's allowance 
 import { isRestShift, OTHER_FLAVOURS, isOtherValue, parseOtherValue } from './other-day.js';
 export { nextLeaveYear } from './leave-year.js';      // beside its sibling `nextReplacedType`: what a rewrite carries
 export {
-    isRestShift, OTHER_FLAVOURS, OTHER_RDW_DEFAULT_MINS, isOtherValue, parseOtherValue, composeOtherValue, resolveOtherPay,
+    isRestShift, OTHER_FLAVOURS, OTHER_RDW_DEFAULT_MINS, OTHER_DAY_KINDS, isOtherValue, parseOtherValue, composeOtherValue, resolveOtherPay,
 } from './other-day.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 

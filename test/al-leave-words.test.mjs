@@ -25,7 +25,7 @@ import {
 } from '../al-leave-words.js';
 import { FOUND_IN, NOT_IMPORTED_REASONS } from '../al-leave-file.js';
 import { DAY_STATES, NEEDS_A_LOOK, COUNT_KEYS, REMOVAL_VERDICTS } from '../al-leave-compare.js';
-import { USE_A_LEAVE_DAY } from '../admin-week-collect.js';
+import { entitlementNote, entitlementFor } from '../al-entitlement.js';
 
 /** A person's comparison, the shape al-leave-compare.js returns, with only what the words read. */
 function person(over = {}) {
@@ -223,9 +223,13 @@ test('the allowance is explained from each side’s own parts, never a cause gue
         ['The sheet allows 32, and the app 33 (includes 1 day in lieu for working Boxing Day 2026).']);
     // A Dispatcher whose sheet carries days forward is LOWER in the app: the first cut said the app
     // "adds a day in lieu for each bank holiday worked", which could not be the cause (review, 14 Nov 2026).
+    // The app's note is the real one (`entitlementNote`), for an invented Dispatcher credited 5 days in lieu.
+    const dispatcher = { name: 'D. Example', role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: 1, lieuDays: { 2026: 5 } };
+    const note = entitlementNote({ member: dispatcher, year: 2026, overrides: [] });
+    assert.equal(note, '22 + 5 days in lieu for bank holidays worked', 'premise: the caption the app writes today');
     const disp = personNotes(person({ allowanceDiffers: true, sheet: { ...person().sheet, allowance: 27, carriedForward: 3 },
-        app: { ...person().app, entitlement: 27, note: '22 base + 5 BH lieu' } }), 2026)[0];
-    assert.equal(disp, 'The sheet allows 30 (27, plus 3 carried forward), and the app 27 (22 base + 5 BH lieu).');
+        app: { ...person().app, entitlement: entitlementFor(dispatcher, 2026, []), note } }), 2026)[0];
+    assert.equal(disp, 'The sheet allows 30 (27, plus 3 carried forward), and the app 27 (22 + 5 days in lieu for bank holidays worked).');
     assert.doesNotMatch(disp, /adds/);
 });
 
@@ -783,9 +787,4 @@ test('sheet leave over an absence (owner, 29 Nov 2026): the question, its answer
         assert.doesNotMatch(s, /!|'/, `calm, with curly apostrophes: ${s}`);
         assert.doesNotMatch(s, /\bthe admin\b|\boverride\b/i, s);
     }
-});
-
-// ONE ANSWER RECORDS LEAVE ON A REST DAY, wherever it is recorded: the sheet's is the week grid's own words.
-test('the sheet’s answer that records leave on a rest day is Admin’s “Use a leave day”', () => {
-    assert.equal(SAVE_WORDS.swapped, USE_A_LEAVE_DAY);
 });

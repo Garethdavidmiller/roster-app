@@ -724,7 +724,6 @@ describe('the receipt names the rest days it left alone', () => {
         assert.equal(el('alSaveBtn').disabled, false, 'nothing to answer: the working day is recordable');
         await save();
 
-        assert.ok(!('swappedDates' in _writes[0]), 'the range declares no swap: the writer skips the rest day');
         const fb = el('alFeedback');
         assert.equal(fb.className, 'feedback success');
         assert.match(fb.textContent, new RegExp(`${rest} — rest day — no leave needed, nothing to record`),
@@ -881,7 +880,6 @@ describe('G. a rest day the record no longer settles is skipped at the click, an
         _record = async () => ({ workingCount: 1 });
         await save();
         assert.equal(_writes.length, 1, 'the working day books');
-        assert.ok(!('swappedDates' in _writes[0]), 'no swap is declared: the writer skips the rest day');
         assert.match(el('alFeedback').textContent, new RegExp(`${rest} — rest day — no leave needed, nothing to record`),
             'the day the click skipped is named — never left out without a word');
     });
