@@ -120,8 +120,57 @@ test('premium (C2): the fill from a 2026/27 payslip fills 2025/26 — what the s
     const from2526 = await fill(pc);
     expect(from2627.y2526, '2025/26’s keys equal the same act on a 2025/26 payslip').toEqual(from2526.y2526);
     expect(from2627.shown).toBe(from2526.shown);
+
+    // The receipt is a status region: a recalculation must not write it again (it would be read out again) …
+    await page.locator('#hppFillReceipt').evaluate(el => {
+        const w = /** @type {any} */ (window);
+        w.__receiptWrites = 0;
+        new MutationObserver(() => { w.__receiptWrites++; }).observe(el, { childList: true, characterData: true, subtree: true });
+    });
+    await page.locator('#otH').fill('3');                    // re-prices the page, and the card with it
+    await expect(page.locator('#hppFillReceipt')).toBeVisible();
+    expect(await page.evaluate(() => /** @type {any} */ (window).__receiptWrites), 'the receipt was rewritten by a recalculation').toBe(0);
+    // … and it goes once the source changes, and does not come back with it.
+    await page.locator('#hppModeYtd').check();
+    await expect(page.locator('#hppFillReceipt')).toBeHidden();
+    await page.locator('#hppModeHours').check();
+    await expect(page.locator('#hppFillReceipt'), 'a receipt for another source is not shown again').toBeHidden();
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
+
+test('premium: the confirm made from a 2025/26 payslip in January 2027 is 2025/26\'s — never the year before it', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const pc = await open(page, CEA, '2027-01-20T09:00:00Z', payslips(37, 49), '2026-03-13');
+    await expect(page.locator('#hppYearChip')).toHaveText('25/26');
+    const box = page.locator('#priorHppActualInput');
+    await expect(box).toBeEnabled();
+    await box.fill('401.10');
+    await box.press('Tab');
+    await expect(page.locator('#hppLedger')).toBeVisible();
+    expect(await keys(page, pc, '^hpp_actual_'), 'confirmed into 2025/26, the lead year').toEqual({ hpp_actual_2025_26: '401.10' });
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+// AN INCOMPLETE FIGURE BESIDE A COMPLETE ONE (review of Release 1). A 2025/26 payslip that cannot be read makes the
+// year's figure partial; the complete one on record is what the January payslip adds. The partial is SAID — in a
+// sunken tile, never the green headline — with the complete figure named as the one January adds, or used.
+for (const { when, clock, says } of [
+    { when: 'before that payday', clock: '2027-01-12T09:00:00Z',
+      says: 'Your 15 January 2027 payslip adds £1,234.56, the last complete estimate, when you tick it in its green note.' },
+    { when: 'after that payday', clock: '2027-01-20T09:00:00Z',
+      says: 'Your 15 January 2027 payslip used £1,234.56, the last complete estimate, if you ticked it.' },
+]) {
+    test(`premium: a partial figure beside a complete one on record is said, not headlined — ${when}`, async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        await open(page, CEA, clock, { ...payslips(37, 49), p45: '{not json', hpp_est_2025_26: '1234.56', hpp_inc_2025_26: '1' }, '2027-01-15');
+        await expect(page.locator('#hppTile')).toHaveClass(/hpp-result--none/);
+        await expect(page.locator('#hppLabel')).toHaveText('2025/26 premium · from the payslips that could be read');
+        await expect(page.locator('#hppBasis')).toContainText('Couldn’t read 1 saved payslip, so this may be too low');
+        await expect(page.locator('#hppBasis')).toContainText(says);
+        await expect(page.locator('#hppBannerText'), 'the January payslip adds the complete figure').toContainText('£1,234.56');
+        expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+    });
+}
 
 test('premium (§3.3): confirmed on 20 Jan from the 12 Feb payslip — written to 2025/26, the estimate kept beside it, the box still open', async ({ page }) => {
     const errors = collectFatalErrors(page);

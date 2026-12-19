@@ -392,7 +392,7 @@ test('paycalc: Year to Date figures that could not be read never delete the Holi
     await expect(page.locator('#saveStatus')).toHaveText(YTD_UNREAD);
     await expect(page.locator('#hppNextModeYtd'), '2026/27’s own choice, in its own block').toBeChecked();
     await expect(page.locator('#hppNextAmount')).toHaveText('Not estimated yet');
-    await expect(page.locator('#hppNextBasis'), 'never "fill in the card" over figures it holds').toHaveText("No estimate until this tax year’s Year to Date figures have loaded.");
+    await expect(page.locator('#hppNextBasis'), 'never "fill in the card" over figures it holds — and the year named (C10)').toHaveText('No estimate until your 2026/27 Year to Date figures have loaded.');
     expect(await page.evaluate((k) => localStorage.getItem(k), est), 'the stored premium is kept').toBe('150.00');
     await page.locator('#saveRetryBtn').click();
     await expect(page.locator('#hppNextBasis')).toContainText('Rough estimate from your Year to Date pay');

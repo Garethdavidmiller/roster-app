@@ -77,9 +77,15 @@ function _fillBlock(block, button, calculate) {
     const ty = hppBlockYear(block);
     if (!ty) return;
     const receipt = document.getElementById(HPP_BLOCKS[block].receipt);
-    const hadFocus = document.activeElement === button || document.activeElement === document.body;
     const land = (/** @type {string[]} */ lines) => setHppFillReceipt(ty.label, lines);
+    // Focus moves to the receipt at the END of the fill, and only when it has nowhere else to be — still on the
+    // button, on the page body (Safari never focuses a tapped button), or nowhere — as the year card's fill decides
+    // (`_focusIsFree`). A member who went on to another field while the fill ran keeps their place.
+    const toReceipt = () => {
+        const a = document.activeElement;
+        if ((!a || a === document.body || a === button) && receipt && !receipt.hidden) receipt.focus();
+    };
     runFillForYear({ ty, button, onReceipt: land,
-        onError: (lines) => { land(lines); calculate(); },
-        afterRefresh: () => { if (hadFocus && receipt && !receipt.hidden) receipt.focus(); } });
+        onError: (lines) => { land(lines); calculate(); toReceipt(); },
+        afterRefresh: toReceipt });
 }

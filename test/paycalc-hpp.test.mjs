@@ -728,7 +728,11 @@ describe('the lead block says what its figure was built from (paycalc-2-4)', () 
         _fail.add(periodKey(45));
         paintAt(t, new Date(2026, 10, 10, 10), NOT_JAN);
         assert.match(_els.hppBasis.textContent, /Couldn’t read 1 saved payslip, so this may be too low — open that period above to load it again\./);
-        assert.match(_els.hppBasis.textContent, /Your January payslip uses £999\.00, the last complete estimate\./);
+        // The partial is SAID, not headlined in green: the tile is sunken, and the complete figure is the one
+        // January adds (review of Release 1). Before that payday, "adds … when you tick it".
+        assert.equal(_els.hppTile.classList.contains('hpp-result--none'), true, 'an incomplete figure is never the green headline');
+        assert.equal(_els.hppLabel.textContent, '2025/26 premium · from the payslips that could be read');
+        assert.match(_els.hppBasis.textContent, /Your 15 January 2027 payslip adds £999\.00, the last complete estimate, when you tick it in its green note\./);
         assert.equal(_ls.get(hppEstKey(TY25)), '999.00', 'a partial figure is never stored over the one on record');
         _fail.clear();
         _ls.set(periodKey(45), 'not json{');
@@ -1367,7 +1371,7 @@ describe('a calculation held by an unread read stores and deletes no premium', (
         whileUnread(() => calcHPP({ hold: true, ytdRead: false }));
         assert.equal(_ls.get(hppEstKey(TY26)), '150.00', 'deleted because an unread box read as £0');
         assert.equal(blockEl('amount').textContent, 'Not estimated yet');
-        assert.equal(blockEl('basis').textContent, "No estimate until this tax year’s Year to Date figures have loaded.");
+        assert.equal(blockEl('basis').textContent, 'No estimate until your 2026/27 Year to Date figures have loaded.', 'a named year, never "this tax year’s" (C10)');
     });
 
     test('held with the figures read: a blank Taxable Pay box deletes nothing either', (t) => {

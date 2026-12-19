@@ -23,7 +23,7 @@ import { HPP_PERCENT } from './paycalc-calc.js';
 import { getPeriods, payslipMayBeInHand } from './paycalc-periods.js';
 import { fmt, fdList, fdLong } from './paycalc-format.js';
 import { formatISO } from './date-format.js';
-import { skippedAdvice, unreadNote } from './paycalc-unread.js';
+import { skippedAdvice } from './paycalc-unread.js';
 import { hppPayslipForTaxYear, periodsInTaxYear } from './paycalc-hpp-schedule.js';
 /** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
 /** @typedef {import('./paycalc-periods.js').Period} Period */
@@ -47,11 +47,16 @@ export const HPP_BLOCKS = /** @type {const} */ ({
     exactLabel: 'hppNextExactLabel', exactHint: 'hppNextExactHint' },
 });
 
-/** What the fill under a block's source list did last, by tax year — shown until the year changes. */
-const _receipts = /** @type {Map<string, string[]>} */ (new Map());
+/** What the fill under a block's source list did last, by tax year, each with a serial — shown until the block's
+ *  year or source changes (`_paintHoursAct`), and written into its status region only when it is NEW, so a
+ *  recalculation never re-announces it. */
+const _receipts = /** @type {Map<string, { lines: string[], id: number }>} */ (new Map());
+let _receiptSerial = 0;
+/** What each block last showed: its year and source. */
+const _shownAs = /** @type {Record<string, string>} */ ({});
 
 /** Keep a fill's receipt lines for a tax year's block (the next render shows them). @param {string} tyLabel @param {string[]} lines */
-export function setHppFillReceipt(tyLabel, lines) { _receipts.set(tyLabel, lines); }
+export function setHppFillReceipt(tyLabel, lines) { _receipts.set(tyLabel, { lines, id: ++_receiptSerial }); }
 
 /** @param {string} id */
 const $ = id => document.getElementById(id);
@@ -107,21 +112,21 @@ function _hoursBasis(r) {
   return html;
 }
 
-/** Why there is no figure yet, said for the source chosen. @param {HppFigure} r @param {HppCtx} ctx @returns {string} */
-function _noneBasis(r, ctx) {
+/** Why there is no figure yet, said for the source chosen. @param {HppFigure} r @returns {string} */
+function _noneBasis(r) {
   const y = r.ty.label;
   if (r.choice === 'exact') return `Type your ${y} figure below.`;
-  if (r.choice === 'ytd') return _ytdRefusal(r, ctx);
+  if (r.choice === 'ytd') return _ytdRefusal(r);
   const h = r.hours;
   if (h.pCount > 0) return `No overtime, Rest Day Working or other extra pay in the ${h.pCount} ${y} payslip${h.pCount === 1 ? '' : 's'} entered.`;
   if (h.total === 0) return `No payslips of yours in ${y} yet.`;
   return h.total === 1 ? `Your ${y} payslip has no hours entered yet.` : `None of your ${h.total} payslips for ${y} has hours entered yet.`;
 }
 
-/** The rough route's refusals — each names what is missing, and for which year's payslip. @param {HppFigure} r @param {HppCtx} ctx @returns {string} */
-function _ytdRefusal(r, ctx) {
+/** The rough route's refusals — each names what is missing, and for which year's payslip. @param {HppFigure} r @returns {string} */
+function _ytdRefusal(r) {
   const y = r.ty.label, t = r.ytd;
-  if (r.ytdUnread) return r.ty.label === ctx.viewedTy?.label ? unreadNote('ytd') : `No estimate until your ${y} Year to Date figures have loaded.`;
+  if (r.ytdUnread) return `No estimate until your ${y} Year to Date figures have loaded.`;   // a named year (C10), never "this tax year's"
   if (t.taxable <= 0) return `No Taxable Pay for ${y} yet — see below for the payslip it comes from.`;
   if (t.early) return `Your ${y} Year to Date figures were entered before your first ${y} payslip, so they can’t be used for this. In the Year to Date Figures card on a ${y} payslip, choose which payslip they came from, or copy in the figures from your latest payslip.`;
   if (t.count === 0) return `No ${y} payslips have been paid yet, so there’s nothing to estimate from — try again once the year is under way.`;
@@ -166,24 +171,35 @@ function _warnings(r, isLead) {
     html += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Your saved choice of where this figure comes from couldn’t be read, so this shows the estimate from your hours. ${r.stored > 0
       ? `Your saved figure of ${fmt(r.stored)} stays in use until you choose an option below.`
       : 'Choose an option below to keep one.'}</span>`;
-  } else if (isLead && r.partial && !r.hasActual && r.stored > 0 && fmt(r.stored) !== fmt(r.amount)) {
-    html += ` <span class="hpp-partial-hint">Your January payslip uses ${fmt(r.stored)}, the last complete estimate.</span>`;
+  } else if (isLead && _incomplete(r)) {
+    const c = hppPayslipForTaxYear(r.ty, getPeriods());
+    const on = c ? `your ${fdLong(c.payday)} payslip` : `your January ${r.ty.hppPaidJan} payslip`;
+    html += ` <span class="hpp-partial-hint">${c && c.payday <= new Date()
+      ? `${on[0].toUpperCase()}${on.slice(1)} used ${fmt(r.stored)}, the last complete estimate, if you ticked it.`
+      : `${on[0].toUpperCase()}${on.slice(1)} adds ${fmt(r.stored)}, the last complete estimate, when you tick it in its green note.`}</span>`;
   }
   return html;
 }
 
-/** Part 2: the tile — green with the figure, or sunken with "Not estimated yet" and why. @param {HppBlock} block
- *  @param {HppFigure} r @param {HppCtx} ctx */
-function _paintTile(block, r, ctx) {
+/** A figure worked out with a payslip that could not be read, beside a COMPLETE one on record: the complete one is
+ *  what the January payslip adds, so the partial is said, never headlined in green (review of Release 1).
+ *  @param {HppFigure} r */
+const _incomplete = r => r.partial && !r.hasActual && !r.damaged && r.stored > 0 && fmt(r.stored) !== fmt(r.amount);
+
+/** Part 2: the tile — green with the figure, or sunken with "Not estimated yet" (or an incomplete figure) and why.
+ *  @param {HppBlock} block @param {HppFigure} r */
+function _paintTile(block, r) {
   const ids = HPP_BLOCKS[block], y = r.ty.label;
   const known = r.source !== 'none';
-  $(ids.tile)?.classList.toggle('hpp-result--none', !known);
-  _text(ids.label, r.source === 'confirmed' ? `${y} premium · confirmed` : r.source === 'exact' ? `${y} premium · your figure` : `${y} premium`);
+  const incomplete = block === 'lead' && _incomplete(r);
+  $(ids.tile)?.classList.toggle('hpp-result--none', !known || incomplete);
+  _text(ids.label, incomplete ? `${y} premium · from the payslips that could be read`
+    : r.source === 'confirmed' ? `${y} premium · confirmed` : r.source === 'exact' ? `${y} premium · your figure` : `${y} premium`);
   const amountEl = $(ids.amount);
   _markRow(amountEl, `hpp-est-${y}`);
   if (amountEl) amountEl.textContent = known ? fmt(r.amount) : 'Not estimated yet';
   const basisEl = $(ids.basis);
-  if (basisEl) basisEl.innerHTML = (known ? _knownBasis(r) : _noneBasis(r, ctx)) + _warnings(r, block === 'lead');
+  if (basisEl) basisEl.innerHTML = (known ? _knownBasis(r) : _noneBasis(r)) + _warnings(r, block === 'lead');
 }
 
 // ── PART 3 — MAKE IT CLOSER ──────────────────────────────────────────────────────────────────────
@@ -207,6 +223,10 @@ function _paintAmounts(block, r) {
 function _paintHoursAct(block, r) {
   const ids = HPP_BLOCKS[block], h = r.hours;
   const missing = h.missingPaid.length;
+  // The receipt belongs to the year and source it was made under: either changing on this block retires it.
+  const now = `${r.ty.label}|${r.choice}`, was = _shownAs[block];
+  if (was && was !== now) _receipts.delete(was.split('|')[0]);
+  _shownAs[block] = now;
   const receipt = _receipts.get(r.ty.label);
   const btn = /** @type {HTMLButtonElement|null} */ ($(ids.fillBtn));
   _hide(ids.hoursWrap, r.choice !== 'hours' || missing === 0);
@@ -215,10 +235,12 @@ function _paintHoursAct(block, r) {
     _text(ids.fillLabel, h.pCount === 0 && h.skipped.length === 0 ? `Fill the ${missing} from your calendar` : `Fill the ${missing} missing from your calendar`);
   }
   const rEl = $(ids.receipt);
-  if (rEl) {
-    rEl.hidden = !receipt;
-    rEl.innerHTML = receipt ? receipt.map(l => `<div>${l}</div>`).join('') : '';
-  }
+  if (!rEl) return;
+  rEl.hidden = !receipt;
+  const rid = receipt ? String(receipt.id) : '';
+  if (rEl.dataset.rid === rid) return;   // the same receipt: its status region is left alone
+  rEl.dataset.rid = rid;
+  rEl.innerHTML = receipt ? receipt.lines.map(l => `<div>${l}</div>`).join('') : '';
 }
 
 /** The rough source's need: the Taxable Pay from the year's LAST payslip, whose Year to Date box covers the whole
@@ -266,7 +288,7 @@ export function renderHppLead(ty, r, ctx) {
   if (when) when.innerHTML = hppWhenHtml(ty, hppPayslipForTaxYear(ty, getPeriods()));
   const note = $('hppNote');
   if (note) note.innerHTML = _noteHtml(ty);
-  _paintTile('lead', r, ctx);
+  _paintTile('lead', r);
   _paintSources('lead', r, ctx);
 }
 
@@ -285,7 +307,7 @@ export function renderHppNext(ty, r, ctx) {
   if (toggle) toggle.hidden = false;
   _text('hppNextToggleLabel', `${ty.label}’s premium (January ${ty.hppPaidJan})`);
   _hide('hppNextBody', toggle?.getAttribute('aria-expanded') !== 'true');
-  _paintTile('next', r, ctx);
+  _paintTile('next', r);
   _paintSources('next', r, ctx);
 }
 
