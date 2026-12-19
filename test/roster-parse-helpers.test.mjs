@@ -2316,7 +2316,7 @@ describe('summariseSignIns', () => {
             user('b.two@myb-roster.local', 20),     // within 30 only
             user('c.three@myb-roster.local', 200),  // neither
         ], NOW, ROSTER);
-        assert.deepEqual(stats, { total: 3, last7: 1, last30: 2, neverSignedIn: 0 });
+        assert.deepEqual(stats, { total: 3, last7: 1, last30: 2, neverSignedIn: 0, active7: 1, active30: 2 });
     });
 
     // Uniqueness is a property of the DATA here, not something the function enforces — Firebase has
@@ -2338,7 +2338,7 @@ describe('summariseSignIns', () => {
             { email: 'c.three@myb-roster.local', metadata: {} },       // metadata, no field
             { email: 'd.four@myb-roster.local', metadata: { lastSignInTime: 'not a date' } },
         ], NOW, ROSTER);
-        assert.deepEqual(stats, { total: 4, last7: 0, last30: 0, neverSignedIn: 4 });
+        assert.deepEqual(stats, { total: 4, last7: 0, last30: 0, neverSignedIn: 4, active7: 0, active30: 0 });
     });
 
     // A leaver is not a provisioned account waiting to be used. Counting them in `total` would
@@ -2349,7 +2349,7 @@ describe('summariseSignIns', () => {
             user('b.two@myb-roster.local', 1, /* disabled */ true),
             user('c.three@myb-roster.local', null, /* disabled */ true),
         ], NOW, ROSTER);
-        assert.deepEqual(stats, { total: 1, last7: 1, last30: 1, neverSignedIn: 0 });
+        assert.deepEqual(stats, { total: 1, last7: 1, last30: 1, neverSignedIn: 0, active7: 1, active30: 1 });
     });
 
     // THE v18.97 FIX (external review). Disabling leavers is a MANUAL admin action ("Set up accounts
@@ -2362,7 +2362,7 @@ describe('summariseSignIns', () => {
             user('gone.leaver@myb-roster.local', 400),      // enabled orphan, sweep not yet run
             user('never.leaver@myb-roster.local', null),    // enabled orphan, never used
         ], NOW, ROSTER);
-        assert.deepEqual(stats, { total: 1, last7: 1, last30: 1, neverSignedIn: 0 });
+        assert.deepEqual(stats, { total: 1, last7: 1, last30: 1, neverSignedIn: 0, active7: 1, active30: 1 });
     });
 
     test('a non-roster account of any kind in the project is excluded', () => {
@@ -2371,7 +2371,7 @@ describe('summariseSignIns', () => {
             user('someone@gmail.com', 1),
             user('service-account@example.com', null),
         ], NOW, ROSTER);
-        assert.deepEqual(stats, { total: 1, last7: 1, last30: 1, neverSignedIn: 0 });
+        assert.deepEqual(stats, { total: 1, last7: 1, last30: 1, neverSignedIn: 0, active7: 1, active30: 1 });
     });
 
     // Mirrors recordUsage's write-time CONFIG.ADMIN_NAMES filter — the figures must reflect real
@@ -2382,12 +2382,35 @@ describe('summariseSignIns', () => {
             user('G.Miller@MYB-Roster.local', 1),   // admin: not in ROSTER
             user('A.One@MYB-Roster.local', 1),      // roster member, mixed case
         ], NOW, ROSTER);
-        assert.deepEqual(stats, { total: 1, last7: 1, last30: 1, neverSignedIn: 0 });
+        assert.deepEqual(stats, { total: 1, last7: 1, last30: 1, neverSignedIn: 0, active7: 1, active30: 1 });
     });
 
     test('an account with no email is skipped rather than counted as never-signed-in', () => {
         const stats = summariseSignIns([{ metadata: { lastSignInTime: null } }], NOW, ROSTER);
-        assert.deepEqual(stats, { total: 0, last7: 0, last30: 0, neverSignedIn: 0 });
+        assert.deepEqual(stats, { total: 0, last7: 0, last30: 0, neverSignedIn: 0, active7: 0, active30: 0 });
+    });
+
+    // ACTIVE PEOPLE (19 Dec 2026): the later of the sign-in and the last token refresh. A member who signed in
+    // 50 days ago and has used the app every day since is ACTIVE, though not a recent sign-in — the gap the
+    // card used to spend three sentences explaining.
+    test('active7 / active30 read the last token refresh, so a long session still counts as in use', () => {
+        const withRefresh = (email, signInAgo, refreshAgo) => ({ email, disabled: false, metadata: {
+            lastSignInTime: new Date(NOW - signInAgo * DAY).toUTCString(),
+            lastRefreshTime: refreshAgo === null ? null : new Date(NOW - refreshAgo * DAY).toUTCString() } });
+        const stats = summariseSignIns([
+            withRefresh('a.one@myb-roster.local', 50, 1),       // old sign-in, used yesterday
+            withRefresh('b.two@myb-roster.local', 50, 20),      // old sign-in, used 20 days ago
+            withRefresh('c.three@myb-roster.local', 3, null),   // no refresh recorded: the sign-in stands
+            withRefresh('d.four@myb-roster.local', 2, 90),      // a refresh OLDER than the sign-in never hides it
+            withRefresh('e.five@myb-roster.local', 120, 100),   // neither
+        ], NOW, ROSTER);
+        assert.deepEqual(stats, { total: 5, last7: 2, last30: 2, neverSignedIn: 0, active7: 3, active30: 4 });
+    });
+
+    test('an unreadable refresh time falls back to the sign-in, never to "inactive"', () => {
+        const stats = summariseSignIns([{ email: 'a.one@myb-roster.local', metadata: {
+            lastSignInTime: new Date(NOW - DAY).toUTCString(), lastRefreshTime: 'not a date' } }], NOW, ROSTER);
+        assert.equal(stats.active7, 1);
     });
 
     // Inclusive boundary, same convention as shouldRecordResetRequest.
@@ -2405,16 +2428,16 @@ describe('summariseSignIns', () => {
     // Clock skew must never make a real member vanish from the count.
     test('a future sign-in timestamp counts as recent, not as an error', () => {
         const stats = summariseSignIns([user('a.one@myb-roster.local', -5)], NOW, ROSTER);
-        assert.deepEqual(stats, { total: 1, last7: 1, last30: 1, neverSignedIn: 0 });
+        assert.deepEqual(stats, { total: 1, last7: 1, last30: 1, neverSignedIn: 0, active7: 1, active30: 1 });
     });
 
     test('an empty or junk user list yields zeroes rather than throwing', () => {
         for (const bad of [[], null, undefined, 'nope', {}]) {
             assert.deepEqual(summariseSignIns(/** @type {any} */ (bad), NOW, ROSTER),
-                             { total: 0, last7: 0, last30: 0, neverSignedIn: 0 });
+                             { total: 0, last7: 0, last30: 0, neverSignedIn: 0, active7: 0, active30: 0 });
         }
         assert.deepEqual(summariseSignIns([null, undefined], NOW, ROSTER),
-                         { total: 0, last7: 0, last30: 0, neverSignedIn: 0 });
+                         { total: 0, last7: 0, last30: 0, neverSignedIn: 0, active7: 0, active30: 0 });
     });
 
     // Fail CLOSED on a missing allowlist: a visibly-wrong zero beats a plausible number counted from
@@ -2423,7 +2446,7 @@ describe('summariseSignIns', () => {
         const users = [user('a.one@myb-roster.local', 1), user('b.two@myb-roster.local', null)];
         for (const list of [new Set(), null, undefined]) {
             assert.deepEqual(summariseSignIns(users, NOW, /** @type {any} */ (list)),
-                             { total: 0, last7: 0, last30: 0, neverSignedIn: 0 });
+                             { total: 0, last7: 0, last30: 0, neverSignedIn: 0, active7: 0, active30: 0 });
         }
     });
 
@@ -2437,7 +2460,7 @@ describe('summariseSignIns', () => {
         ], NOW, ROSTER);
         assert.ok(stats.last7 <= stats.last30, 'last7 must be a subset of last30');
         assert.ok(stats.last30 + stats.neverSignedIn <= stats.total, 'windows cannot exceed the total');
-        assert.deepEqual(stats, { total: 5, last7: 2, last30: 3, neverSignedIn: 1 });
+        assert.deepEqual(stats, { total: 5, last7: 2, last30: 3, neverSignedIn: 1, active7: 2, active30: 3 });
     });
 });
 

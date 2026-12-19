@@ -16,7 +16,7 @@
 
 const { onRequest } = require('firebase-functions/v2/https');
 const { nameToEmail } = require('./roster-parse-helpers');
-const { resolveRosterAuthConfig, summariseSignIns, summariseAccountGaps } = require('./account-rules');
+const { resolveRosterAuthConfig, summariseSignIns, summarisePushDevices, summariseAccountGaps } = require('./account-rules');
 const { requireAdmin } = require('./request-helpers');
 const { fieldsOf } = require('./caught');
 const { REGION } = require('./region');
@@ -68,6 +68,12 @@ function buildAccountReadEndpoints({ ADMIN_FUNCTION_ORIGINS, rosterMembers, now 
  * The one genuinely actionable number here is `neverSignedIn`: accounts provisioned by Set up
  * accounts that have never been used — staff who quite possibly do not know the app exists.
  *
+ * SINCE 19 DEC 2026 IT ALSO ANSWERS "HOW MANY PEOPLE USE IT": `active7` / `active30` read `lastRefreshTime`
+ * beside `lastSignInTime` (`summariseSignIns` says why that is activity), and `notifDevices` / `notifApple`
+ * count the `pushSubscriptions` records (`summarisePushDevices`). Still integers only. The two notification
+ * figures are best-effort: a failed read of that collection leaves them OUT of the reply rather than failing
+ * the sign-in figures, and the card shows that section only when both are there.
+ *
  * Auth: a fresh admin ID token as a Bearer header, `checkRevoked` — same shape as
  * resetMemberPassword. GET (it is a pure read), and CORS-restricted like the other admin functions.
  */
@@ -91,7 +97,20 @@ const getSignInStats = onRequest(
             const adminSet = new Set(cfg.admin);
             const allowedEmails = new Set(
                 cfg.processMembers.filter(n => !adminSet.has(n)).map(n => nameToEmail(n).toLowerCase()));
-            const stats = summariseSignIns(await listAllUsers(), now(), allowedEmails);
+            const users = await listAllUsers();
+            const stats = summariseSignIns(users, now(), allowedEmails);
+            // The admins' own devices are left out of the notification count, by account (`owner`).
+            const adminEmails = new Set(cfg.admin.map(n => nameToEmail(n).toLowerCase()));
+            const adminUids = new Set(users
+                .filter(u => typeof u.email === 'string' && adminEmails.has(u.email.toLowerCase()))
+                .map(u => u.uid));
+            try {
+                const { getFirestore } = require('firebase-admin/firestore');
+                const snap = await getFirestore().collection('pushSubscriptions').select('endpoint', 'owner').get();
+                Object.assign(stats, summarisePushDevices(snap.docs.map(d => d.data()), adminUids));
+            } catch (e) {
+                console.error('[getSignInStats] notification count failed', fieldsOf(e).code, e);
+            }
             console.log('[getSignInStats]', JSON.stringify(stats));
             res.json(stats);
             return;
