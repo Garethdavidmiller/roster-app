@@ -20,6 +20,7 @@ import { typeCensus } from './satin-type.js';
 import { legacyResidue } from './satin-residue.js';
 import { CONFIG } from '../roster-data.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
+import { CHOSEN } from '../newlink-config.js';
 import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, ROSTER_REVIEW_PARSE, stubUsageReads, stubPerfReads, sheetAction, clickDialogConfirm } from './helpers.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
@@ -1106,10 +1107,17 @@ test('satin pages: New CEA Link — the card page with its own tiles, choices an
     await expect(page.locator('.nl-flag').first()).toBeVisible();
     await expect(page.locator('.nl-flag > [aria-hidden="true"]').first()).toBeHidden();
     await expect(page.locator('.nl-flag').first()).toHaveCSS('border-top-style', 'none');
-    // Another proposal's weeks are drawn afresh, and its way to the calendar still leads with the Selector's tile.
-    await page.locator('#nlWeeksTabs button').nth(2).click();
-    await expect(page.locator('.nl-weeks-one.is-chosen .nl-onward .sp-ptile[data-page="selector"]')).toHaveCount(1);
-    await expect(page.locator('.nl-weeks-one.is-chosen .nl-onward .nl-file-icon')).toHaveCount(0);
+    // The chosen proposal's way to the calendar leads with the Selector's tile. Another proposal's weeks are drawn afresh
+    // with no way there: the Selector shows the chosen link alone (newlink-render.js, the whole-app check, 18 Dec 2026).
+    const onward = page.locator('.nl-weeks-one.is-chosen .nl-onward');
+    const tabs = page.locator('#nlWeeksTabs button');
+    await tabs.filter({ hasText: CHOSEN }).click();
+    await expect(onward.locator('.sp-ptile[data-page="selector"]')).toHaveCount(1);
+    await expect(onward.locator('.nl-file-icon')).toHaveCount(0);
+    const other = tabs.filter({ hasNotText: CHOSEN }).first();
+    await other.click();
+    await expect(other).toHaveAttribute('aria-pressed', 'true');
+    await expect(onward, 'another proposal does not lead to the Selector').toHaveCount(0);
 });
 
 // NEW CEA LINK'S OTHER STATES (owner, 8 Dec 2026: "Are all states … rendered in … satin"): its sign-in door named
