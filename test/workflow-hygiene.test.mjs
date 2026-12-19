@@ -2057,14 +2057,18 @@ describe('every workflow that installs also caches the install', () => {
     // better; it is NOT a cure for a slow install, and deploy-hosting still spent 6m05s installing
     // WITH it enabled (measured 4 Sep 2026). Guarded because a missing one is invisible: the job
     // just takes longer, which reads as ordinary CI slowness rather than as a missing line.
+    // PER JOB (whole-app check, 18 Dec 2026): matched anywhere in the file, one job's cache passed for a job without.
     for (const f of readdirSync(WF_DIR).filter(n => n.endsWith('.yml'))) {
         const src = readFileSync(join(WF_DIR, f), 'utf8');
         if (!/npm ci\b/.test(src)) continue;
-        test(`${f} caches npm`, () => {
-            assert.match(src, /cache:\s*'?npm'?/,
-                `${f} runs 'npm ci' with no npm cache on any setup-node step. Add `
-                + "`cache: 'npm'` — it is keyed on the lockfile, so a dependency change still "
-                + 'invalidates it.');
+        test(`${f}: every job that installs caches npm`, () => {
+            const body = src.slice(src.search(/^jobs:/m));
+            const heads = [...body.matchAll(/^ {2}([A-Za-z_][\w-]*):[ \t]*$/gm)];
+            const uncached = heads.map((h, i) => [h[1], body.slice(h.index, heads[i + 1]?.index ?? body.length)])
+                .filter(([, job]) => /^[ \t]+(?:run:[ \t]+)?npm ci\b/m.test(job) && !/^[ \t]+cache:\s*'?npm'?\s*$/m.test(job))
+                .map(([name]) => name);
+            assert.deepEqual(uncached, [], `${f}: ${uncached.join(', ')} run 'npm ci' with no npm cache on any setup-node step. Add `
+                + "`cache: 'npm'` — it is keyed on the lockfile, so a dependency change still invalidates it.");
         });
     }
 });

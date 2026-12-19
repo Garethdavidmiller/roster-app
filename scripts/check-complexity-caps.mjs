@@ -5,6 +5,7 @@
  * ESLint's own `complexity` count, so it and the lint rule cannot disagree. Kept apart from the caps because the ESLint
  * config imports them (see there).
  */
+import { pathToFileURL } from 'node:url';
 import { CEILING, CAPS, SCOPE } from './complexity-caps.mjs';
 
 /** Each file's worst function, by ESLint's own count. @returns {Promise<Record<string, number>>} */
@@ -35,7 +36,9 @@ export function slack(worst, caps = CAPS) {
     return out;
 }
 
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+// pathToFileURL, as every other script: a checkout path holding `%` or `#` read as a URL never matched, and the
+// check silently did not run under `npm run lint` (whole-app check, 18 Dec 2026).
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     const found = slack(await measureWorst());
     if (found.length) {
         console.error(`complexity caps: ${found.length} above what their file holds (scripts/complexity-caps.mjs):\n  ${found.join('\n  ')}`);
