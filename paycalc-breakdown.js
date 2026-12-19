@@ -341,7 +341,9 @@ function unrecognisedCodeLine(ad, gap, plainCode, used) {
     const pensionNote = typeof pension !== 'number' || !Number.isFinite(pension) ? ''
         : used.pensionProven ? ' Your pension matches your payslip.'
         : ` This estimate also takes ${pension > 0 ? `a pension of <strong>${fmt(pension)}</strong>` : '<strong>no pension</strong>'} — compare it with the "Smart RPS CR Scheme" line.`;
-    return `<div class="check-actual-line check-near">Your payslip pays ${gap} ${notKnown}${pensionNote} If both are right, check ${LOOK_FURTHER}</div>`;
+    // With the pension proven, only the code is left to be right.
+    const ifRight = used.pensionProven && pensionNote ? 'If the tax code is right' : 'If both are right';
+    return `<div class="check-actual-line check-near">Your payslip pays ${gap} ${notKnown}${pensionNote} ${ifRight}, check ${LOOK_FURTHER}</div>`;
 }
 
 /** A big gap's "check the settings first" sentence: the tax code ALWAYS, and the pension unless the typed lines prove

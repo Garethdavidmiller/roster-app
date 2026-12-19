@@ -61,6 +61,8 @@ import { openCard } from './card-collapse.js';
 export function headlineLabels({ hasActual, payday, bpThisPeriod = 0, hppForPeriod = 0,
                                  bpIsEstimate = false, hppIsEstimate = false }) {
     const when = payday ? fdShort(payday) : null;
+    // On the bar the date never splits ("18" over "Dec" at 320px and 2× text): a no-break space inside it.
+    const barWhen = when ? when.replace(' ', '\u00a0') : null;
     // The accessible name says the same thing as the visible label, built from the same branch: a
     // screen-reader user and a sighted user must not be told different things about whether the number is
     // confirmed. `stickyWords` is the strip's own label as plain text, and the bar's NAME leads with it, then
@@ -73,7 +75,7 @@ export function headlineLabels({ hasActual, payday, bpThisPeriod = 0, hppForPeri
             // Two weights (v18.15): the payslip is the load-bearing half, so it renders semibold while the
             // descriptor stays muted. App-built markup, no user content.
             stickyLabelHtml: when
-                ? `<span class="s-desc">Actual · </span><span class="s-pay">${when} payslip</span>`
+                ? `<span class="s-desc">Actual · </span><span class="s-pay">${barWhen} payslip</span>`
                 : '<span class="s-desc">Actual take-home</span>',
             stickyWords: when ? `Actual, ${when} payslip` : 'Actual take-home',
             // The button changes JOB, not just wording: with an actual on screen the panel below is
@@ -99,7 +101,7 @@ export function headlineLabels({ hasActual, payday, bpThisPeriod = 0, hppForPeri
         // payslip by its payday — never "Paid", which read as money already paid. No emoji: a glyph on navy at 13px
         // said nothing the words do not.
         stickyLabelHtml: when
-            ? `<span class="s-desc">Estimated · </span><span class="s-pay">${when} payslip</span>`
+            ? `<span class="s-desc">Estimated · </span><span class="s-pay">${barWhen} payslip</span>`
             : `<span class="s-desc">${suffix ? `Estimated take-home (${suffix})` : 'Estimated take-home'}</span>`,
         stickyWords: when ? `Estimated, ${when} payslip`
             : suffix ? `Estimated take-home (${suffix})` : 'Estimated take-home',

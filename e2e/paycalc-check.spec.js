@@ -9,11 +9,15 @@
  *  · OWNER'S CALL 3 through the page: a pension the typed payslip line proves right to the penny is not asked about; the
  *    tax code always is; the verdict is never red. The words are paycalc-breakdown.test.mjs's, the rule
  *    paycalc-check-evidence.test.mjs's; this pins the WIRING — the typed box and the estimate's own pension reach it.
+ *  · A LUMP'S GREEN NOTE ("add this to the estimate?") sits with the take-home figure it changes, ABOVE the check: a
+ *    member checking the premium's payslip reads why the figure may differ before the gap (the review of Release 7).
  *  · The verdict spoken only on `change` is e2e/screen-reader.spec.js's.
  * The clock is frozen on 19 Dec 2026, the day after the 18 Dec payslip paid, so that payslip is in hand.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, seedSession, isTouchProject } from './helpers.js';
+import { PT_QUIET, payPageReady } from './paycalc-helpers.js';
+import { memberSlug } from '../paycalc-migrations.js';
 
 /** The 18 Dec 2026 payslip, in hand, its figure drawn — for a returning member, whose settings are confirmed, so the
  *  payslip band heads the work column (no setup banner, no first-visit note). @param {import('@playwright/test').Page} page */
@@ -33,10 +37,11 @@ async function openInHand(page) {
 test('paycalc: the payslip check sits under the take-home tile and its share bar, above the ledger', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await openInHand(page);
-    // In the markup: the tile, the share bar and its legend, the check, then the ledger — one order for every width.
+    // In the markup: the tile, the share bar and its legend, the green notes (hidden here), the check, then the ledger —
+    // one order for every width.
     const order = await page.evaluate(() => [...document.querySelectorAll('.result-card > *')].map(el => el.id || el.className));
-    expect(order.slice(0, 5), 'tile, share bar, its legend, the check, then the ledger').toEqual(
-        ['result-net', 'payBreakBar', 'payBreakLegend', 'checkActualWrap', 'summary']);
+    expect(order.slice(0, 7), 'tile, share bar, its legend, the lumps\' green notes, the check, then the ledger').toEqual(
+        ['result-net', 'payBreakBar', 'payBreakLegend', 'bpActiveBanner', 'hppActiveBanner', 'checkActualWrap', 'summary']);
     expect(order.indexOf('bdBtn'), 'and the breakdown after the ledger').toBeGreaterThan(order.indexOf('summary'));
     // And drawn in that order: the check below the share bar's legend, the ledger's first row below the check.
     const y = await page.evaluate(() => {
@@ -114,3 +119,44 @@ test('paycalc: a pension the typed payslip line proves right is not asked about;
             'the verdict is not drawn in red').toBe(false);
     }
 });
+
+// A LUMP'S GREEN NOTE COMES BEFORE THE CHECK (the review of Release 7). An invented member with a year of saved payslips
+// (premium hours in each), on 12 Jan 2027: the 15 Jan payslip, which carries the 2025/26 premium, is past its cut-off and
+// in hand. Read at every width; on a computer the tile still heads column 3 level with the payslip band's tabs.
+/** A saved payslip with some premium hours, in the page's own schema. @param {number} n */
+const hours = n => JSON.stringify({ satH: n % 3 === 0 ? 7 : 0, satM: 0, sunH: n % 4 === 0 ? 8 : 0, sunM: 0, bhH: 0, bhM: 0,
+    bhOtH: 0, bhOtM: 0, otH: 2, otM: 0, rdwH: n % 2 ? 8 : 0, rdwM: 0, boxH: 0, boxM: 0, peer: 0, slSkip: false, otherAdj: 0,
+    noSpecialHours: false, actualNet: null, actualGross: null, actualTax: null, actualNi: null, actualPension: null });
+for (const size of [{ width: 375, height: 812 }, { width: 1366, height: 768 }, { width: 1440, height: 900 }]) {
+    test(`paycalc ${size.width}: on a lump's payslip, its green note sits under the take-home tile, before the payslip check`, async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        await page.setViewportSize(size);
+        const name = await withInventedMember(page, { name: 'C. Checkexample', currentWeek: 1, rosterType: 'main', role: 'CEA' });
+        const pc = `myb_pc_${memberSlug(name)}_`;
+        await page.clock.setFixedTime(new Date('2027-01-12T09:00:00Z'));
+        await seedSession(page, name);
+        await page.addInitScript(PT_QUIET);
+        await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), docs: [] }; });
+        const seed = { setup: '1', setup_2025_26: '1', setup_2026_27: '1', code: '1257L',
+            ...Object.fromEntries(Array.from({ length: 13 }, (_, i) => [`p${37 + i}`, hours(37 + i)])) };
+        await page.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); },
+            Object.fromEntries(Object.entries(seed).map(([k, v]) => [`${pc}${k}`, v])));
+        await page.goto('/paycalc.html?payday=2027-01-15');
+        await payPageReady(page);
+        await expect(page.locator('#hppActiveBanner'), 'premise: the premium lands on this payslip').toBeVisible();
+        await expect(page.locator('#checkActualWrap'), 'premise: and the payslip is in hand').toBeVisible();
+        const m = await page.evaluate(() => {
+            const el = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s));
+            const r = (/** @type {string} */ s) => el(s).getBoundingClientRect();
+            return { domBefore: !!(el('#hppActiveBanner').compareDocumentPosition(el('#checkActualWrap')) & Node.DOCUMENT_POSITION_FOLLOWING),
+                     legend: r('#payBreakLegend').bottom, banner: r('#hppActiveBanner'), check: r('#checkActualWrap').top,
+                     tile: r('.result-net').top, tabs: r('#tyTabs').top, side: r('.pc-side').left, work: r('.pc-work').right };
+        });
+        expect(m.domBefore, 'the green note before the check in the markup, so in the Tab order').toBe(true);
+        expect(m.banner.top, 'under the share bar').toBeGreaterThanOrEqual(m.legend);
+        expect(m.banner.bottom, 'and drawn above the check').toBeLessThanOrEqual(m.check);
+        if (m.side >= m.work && size.width >= 1024)
+            expect(Math.abs(m.tile - m.tabs), `the tile at ${m.tile}px, the tabs at ${m.tabs}px`).toBeLessThanOrEqual(1);
+        expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+    });
+}

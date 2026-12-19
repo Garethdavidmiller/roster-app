@@ -810,6 +810,21 @@
     </div>
     <div id="payBreakBar" aria-hidden="true"></div>
     <div id="payBreakLegend" aria-hidden="true"></div>
+    <!-- The lump's green note — "add this to the estimate?" for back pay and the Holiday Pay Premium — sits with the
+         take-home figure it changes, ABOVE the payslip check (Release 7's review): a member checking a lump's payslip
+         reads why the figure may differ before the gap. The "Coming up" rows keep their own slot below the ledger. -->
+    <div class="bp-active-banner" id="bpActiveBanner" style="display:none">
+      <span class="banner-text" id="bpBannerText"></span>
+      <label class="banner-optin"><input type="checkbox" id="bpBannerTick"><span>Add this lump sum to this payslip’s take-home estimate</span></label>
+      <button type="button" class="banner-link" id="bpBannerViewLink">Open Pay Rise Back Pay</button>
+      <div class="bp-banner-note" id="bpBannerNote"></div>
+    </div>
+    <div class="hpp-active-banner" id="hppActiveBanner" style="display:none">
+      <span class="banner-text" id="hppBannerText"></span>
+      <label class="banner-optin"><input type="checkbox" id="hppBannerTick"><span>Add this to this payslip’s take-home estimate</span></label>
+      <button type="button" class="banner-link" id="hppBannerViewLink">Open Holiday Pay Premium</button>
+      <div class="bp-banner-note" id="hppBannerNote"></div>
+    </div>
     <!-- Check against the real payslip (v18.42 — review item 3): the member types the actual
          take-home printed on this payslip; a calm verdict states how close the estimate is.
          Shown from the payslip's CUT-OFF, because a payslip arrives before its payday (v24.87 — it was
@@ -860,18 +875,6 @@
       </div>
     </div>
     <div class="summary" id="summary"></div>
-    <div class="bp-active-banner" id="bpActiveBanner" style="display:none">
-      <span class="banner-text" id="bpBannerText"></span>
-      <label class="banner-optin"><input type="checkbox" id="bpBannerTick"><span>Add this lump sum to this payslip’s take-home estimate</span></label>
-      <button type="button" class="banner-link" id="bpBannerViewLink">Open Pay Rise Back Pay</button>
-      <div class="bp-banner-note" id="bpBannerNote"></div>
-    </div>
-    <div class="hpp-active-banner" id="hppActiveBanner" style="display:none">
-      <span class="banner-text" id="hppBannerText"></span>
-      <label class="banner-optin"><input type="checkbox" id="hppBannerTick"><span>Add this to this payslip’s take-home estimate</span></label>
-      <button type="button" class="banner-link" id="hppBannerViewLink">Open Holiday Pay Premium</button>
-      <div class="bp-banner-note" id="hppBannerNote"></div>
-    </div>
     <!-- "Coming up" (evolution plan, Release 4; call 6): in the green-note slot, a row for each lump whose green note
          is hidden — the premium either side of its January payslip, back pay on its award year's payslips — that
          opens the lump's card at its first part. Written by calculate() (paycalc-lumps-coming.js); empty, it takes

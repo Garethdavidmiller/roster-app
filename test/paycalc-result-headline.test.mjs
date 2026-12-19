@@ -96,7 +96,7 @@ describe('an estimate is never called an actual, and an actual is never called a
     test('the bar reads "Estimated · 18 Dec payslip", the £, and is named by the same words then "go to the result"', () => {
         const els = fakeDom();
         renderResultHeadline({ actual: null, net: 3003.16, payday: new Date(2026, 11, 18, 12) });
-        assert.equal(els.stickyLabel.innerHTML.replace(/<[^>]+>/g, ''), 'Estimated · 18 Dec payslip');
+        assert.equal(els.stickyLabel.innerHTML.replace(/<[^>]+>/g, ''), 'Estimated · 18\u00a0Dec payslip', 'the date held together by a no-break space');
         assert.equal(els.stickyAmount.textContent, '£3,003.16');
         assert.equal(els.stickyTotal.getAttribute('aria-label'), 'Estimated, 18 Dec payslip, £3,003.16 — go to the result');
         assert.doesNotMatch(els.stickyLabel.innerHTML, /Paid|💷/u, 'no "Paid", and no glyph the words do not need');
@@ -198,7 +198,7 @@ describe('the visible label and the accessible name say the same thing', () => {
             assert.match(L.stickyWords, new RegExp(word));
             // v18.14: the payday is the load-bearing half — a scrolled-away £ must name WHICH
             // payslip, because the back-pay lump lands on exactly one.
-            assert.match(L.stickyLabelHtml, /25 Sep/);
+            assert.match(L.stickyLabelHtml, /25\u00a0Sep/, 'the bar holds its date together');
             assert.match(L.stickyWords, /25 Sep/);
         });
     }

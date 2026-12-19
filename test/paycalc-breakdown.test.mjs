@@ -595,7 +595,8 @@ describe('buildActualCheck: a pension the typed lines prove right is not asked a
         // An unrecognised code: named as that, and the pension acknowledged rather than asked about.
         const odd = text(buildActualCheck(2800, 3033.40, { taxCode: 'OT', recognised: false, pension: 151.86, pensionProven: true }));
         assert.match(odd, /The tax code in Your Settings, OT, isn’t one the calculator recognises/);
-        assert.match(odd, /Your pension matches your payslip\. If both are right/);
+        assert.match(odd, /Your pension matches your payslip\. If the tax code is right, check this payslip’s hours are complete/);
+        assert.doesNotMatch(odd, /both/, 'one setting is left to check, so never "both"');
         assert.doesNotMatch(odd, /£151\.86|Smart RPS CR Scheme/);
     });
     test('the tax code is ALWAYS named, whatever is proven', () => {
