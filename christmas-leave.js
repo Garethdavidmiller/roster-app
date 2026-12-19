@@ -243,6 +243,14 @@ export function christmasLeaveByYear({ member, overrides, thisYear }) {
 }
 
 /**
+ * The day panel's line for 25 or 26 December when the day is due at work — the Calendar's (calendar-al-lightbox.js) and
+ * the Links Selector's (links-selector-app.js), one sentence so the two pages explain the rule alike.
+ * @param {'Christmas Day'|'Boxing Day'} dayName
+ * @returns {string}
+ */
+export const christmasDueLine = (dayName) => `${dayName}: due at work, so this is annual leave. It does not come off the allowance.`;
+
+/**
  * The words for a member's Christmas leave days, or null when there are none — one phrasing for every surface
  * that lists them. Not "free", and not "not counted" either (counted against what?): the reader's question is
  * whether it came off their allowance, so the line says that, in the day panel's own words. Each day's name

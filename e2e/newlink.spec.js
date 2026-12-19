@@ -1,16 +1,24 @@
 // @ts-check
 /**
- * newlink.spec.js — the new link page (newlink.html): the three shortlisted proposals, presented evenly, to every colleague
- * on a normal CEA contract and the managers (open since v25.60; before that, the admin's and S. Silva's preview).
+ * newlink.spec.js — the new link page (newlink.html): the new CEA link, chosen by the vote, with the other two shortlisted
+ * beside it as the record, to every colleague on a normal CEA contract and the managers (open since v25.60; before that,
+ * the admin's and S. Silva's preview).
  *
  * What only a browser can show: that the page REACHES its audience and turns everybody else away, that the two choices on it
  * redraw what they say they do, and that a proposal's weeks are drawn as a proposal. The words and figures themselves
  * are pinned in Node (newlink-render.test.mjs, newlink-data.test.mjs); this drives the real page through them.
  */
-import { test, expect, withLinksDesigners, chooseNewLink } from './fixtures.js';
+import { test, expect, withLinksDesigners } from './fixtures.js';
 import { collectFatalErrors, isTouchProject, scaleText, seedSession, signInThroughOverlay, waitForPageSettled } from './helpers.js';
 import { PACK } from '../newlink-data.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
+import { chosenProposal } from '../newlink-config.js';
+import { PROPOSALS, proposalDisplayName } from '../link-designer-proposals.js';
+
+/** The design the vote chose, as the page reads it (newlink-config.js → CHOSEN), and one that was not chosen. */
+const WON = chosenProposal();
+const NAME = proposalDisplayName(WON);
+const OTHER = /** @type {import('../link-designer-proposals.js').Proposal} */ (PROPOSALS.find(p => p !== WON));
 
 /**
  * Somebody on the roster who fits, found rather than named so a leaver cannot break a test, and never the admin or a named
@@ -23,8 +31,8 @@ function someone(what, fits) {
 }
 
 test.describe('new link', () => {
-    // THE PAGE SPEAKS OF TODAY (owner, 10 Nov 2026): from the link's start with nothing chosen it stops asking for views, so
-    // every test reads it on a day it is open — one that needs another day sets its own, which wins.
+    // THE PAGE SPEAKS OF TODAY: its status turns on the start's month, so every test reads it on one day — one that needs
+    // another day sets its own, which wins.
     test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date('2026-11-16T09:00:00Z')); });
 
     test('the admin sees the page, the three proposals A to Z, and no recommendation anywhere', async ({ page }) => {
@@ -38,7 +46,7 @@ test.describe('new link', () => {
         await expect(page.locator('#nlPreview, .nl-preview')).toHaveCount(0);
         await expect(page.locator('body')).not.toContainText(/Preview —|Who it would reach/);
         await expect(page.locator('.nl-name-title')).toHaveText(['Balanced V6', 'Level Crossing', 'Middle Ground']);
-        await expect(page.locator('#nlStatus')).toContainText('Have your say before the decision is made.');
+        await expect(page.locator('#nlStatus')).toContainText(`${NAME} has been chosen.`);
         // EVENLY: nothing on the page names a recommendation (owner, 2 Nov 2026: "No, three evenly")
         await expect(page.locator('main')).not.toContainText(/recommend/i);
         // what all three share — gains AND costs
@@ -50,18 +58,18 @@ test.describe('new link', () => {
     // The page passes TODAY to the status line (test audit, 7 Nov 2026). The tenses are renderStatus's unit tests; what only
     // a browser can show is that the page hands it the real date — before this it had no date logic at all, and once the
     // link's start had come it would still have said the link "starts on" it.
-    // From the link's start with nothing chosen, the status no longer says nothing is decided (owner, 10 Nov 2026 — below).
-    for (const [day, lead, says, never] of /** @type {[string, string, RegExp|null, RegExp][]} */ ([
-        ['2026-12-20T09:00:00Z', 'Nothing is decided.', /The new link starts in January\s2027, and today’s link carries on until then\. The new timetable started in December\./, /comes first/],
-        ['2027-01-04T09:00:00Z', 'The outcome will be confirmed by Sara Silva.', null, /starts (on|in)|carries on until then|Nothing is decided/],
+    for (const [day, says, never] of /** @type {[string, RegExp, RegExp][]} */ ([
+        ['2026-12-20T09:00:00Z', /The new link starts in January\s2027, and today’s link carries on until then\. The new timetable started in December\./, /comes first/],
+        ['2027-01-04T09:00:00Z', /The new link starts in January\s2027\./, /carries on until then|comes first/],
+        ['2027-02-02T09:00:00Z', /The new link started in January\s2027\./, /starts (on|in)|carries on until then/],
     ])) {
         test(`the status line on ${day.slice(0, 10)} speaks of the dates as they then are`, async ({ page }) => {
             await page.clock.setFixedTime(new Date(day));
             await seedSession(page, 'G. Miller');
             await page.goto('/newlink.html');
             const status = page.locator('#nlStatus');
-            await expect(status).toContainText(lead);
-            if (says) await expect(status).toContainText(says);
+            await expect(status).toContainText(`${NAME} has been chosen.`);
+            await expect(status).toContainText(says);
             await expect(status).not.toContainText(never);
         });
     }
@@ -87,61 +95,58 @@ test.describe('new link', () => {
         await setVisibility('visible');
         await expect(status.locator('.nl-name').first()).toBeFocused();
 
-        // A fortnight later, the link has started: the sentence about it goes — and, with nothing chosen, so does every
-        // invitation to have a say (owner, 10 Nov 2026): the status's own, the hint's and the card's.
+        // A fortnight later, the link's month has come: "until then" goes, and the start is said as it now stands.
         await setVisibility('hidden');
         await page.clock.setFixedTime(new Date('2027-01-04T09:00:00Z'));
         await setVisibility('visible');
-        await expect(status).not.toContainText(/starts (on|in)|carries on until then|Nothing is decided|Have your say/);
-        await expect(status).toContainText('The outcome will be confirmed by Sara Silva.');
-        await expect(page.locator('#nlStatusHint')).toHaveText('');
-        await expect(page.locator('#nlSayCard')).toBeHidden();
+        await expect(status).not.toContainText(/carries on until then/);
+        await expect(status).toContainText(/The new link starts in January\s2027\./);
         await expect(status.locator('.nl-name'), 'the tiles are drawn again, and still open their weeks').toHaveCount(3);
         await status.locator('.nl-name').first().click();
         await expect(page.locator('#nlWeeksStatus')).toContainText('Showing Balanced V6’s');
     });
 
-    // ── THE DECIDED STATE AND THE SAFETY NET (owner, 10 Nov 2026: "Add a 'decided' state") ─────────────────────────────
-    // The page's own clock, in London: the last minute of December is open, the first of January is not. The rules are
-    // statusPhase's unit tests; what only a browser shows is that the page hands it the real date, and that the hint and
-    // the Have your say card — the coordinator's, not the status card's — go with it.
+    // A PAGE LEFT OPEN PAST MIDNIGHT (a station computer) moves its words with the date, as the Links Selector's month does
+    // (the audit of 18 Dec 2026): the status and the weeks turn on 1 February 2027, and a tab left open was redrawn only on a
+    // return to it.
+    test('a page left open past midnight says what the new date makes true', async ({ page }) => {
+        await page.clock.install({ time: new Date('2027-01-31T23:59:00') });
+        await seedSession(page, 'G. Miller');
+        await page.goto('/newlink.html');
+        await expect(page.locator('#nlStatus')).toContainText(/The new link starts in January\s2027\./);
+        await expect(page.locator('#nlWeeksHint')).toHaveText('The new link and the other two proposals, week by week — not your roster yet');
+        await page.clock.runFor(2 * 60 * 1000);
+        await expect(page.locator('#nlStatus')).toContainText(/The new link started in January\s2027\./);
+        await expect(page.locator('#nlWeeksHint')).toHaveText('The new link and the other two proposals, week by week');
+        await expect(page.locator(`.nl-weeks-one[data-weeks="${WON.id}"] .nl-flag`)).toHaveText(/^\s*(⚠️)?\s*The new link$/);
+    });
+
+    // THE TENSE ON A LONDON CLOCK: the last minute of December still says what carries on until the start; the first of
+    // January, the month the link starts, no longer does.
     test.describe('on a London clock', () => {
         test.use({ timezoneId: 'Europe/London' });
-        for (const [at, open] of /** @type {[string, boolean][]} */ ([['2026-12-31T23:59:00Z', true], ['2027-01-01T00:01:00Z', false]])) {
-            test(`with nothing chosen, ${open ? 'the last minute of 2026 still asks for views' : 'the first of January stops asking'}`, async ({ page }) => {
+        for (const [at, before] of /** @type {[string, boolean][]} */ ([['2026-12-31T23:59:00Z', true], ['2027-01-01T00:01:00Z', false]])) {
+            test(`${before ? 'the last minute of 2026 says today\'s link carries on' : 'the first of January says the link starts this month'}`, async ({ page }) => {
                 await page.clock.setFixedTime(new Date(at));
                 await seedSession(page, 'G. Miller');
                 await page.goto('/newlink.html');
                 const status = page.locator('#nlStatus');
                 await expect(status.locator('.nl-name')).toHaveCount(3);
-                if (open) {
-                    await expect(status).toContainText('Nothing is decided.');
-                    await expect(status).toContainText('Have your say before the decision is made.');
-                    await expect(page.locator('#nlStatusHint')).toHaveText('For discussion, not a decision');
-                    await expect(page.locator('#nlSayCard')).toBeVisible();
-                } else {
-                    await expect(status).toContainText('The outcome will be confirmed by Sara Silva.');
-                    await expect(status).not.toContainText(/Nothing is decided|Have your say|has been chosen/);
-                    await expect(page.locator('#nlStatusHint')).toHaveText('');
-                    await expect(page.locator('#nlSayCard')).toBeHidden();
-                }
+                await expect(status).toContainText(`${NAME} has been chosen.`);
+                if (before) await expect(status).toContainText('today’s link carries on until then');
+                else await expect(status).not.toContainText('carries on until then');
             });
         }
     });
 
-    // CHOSEN is one line in newlink-config.js; the browser is served a copy with it set (`chooseNewLink`, fixtures.js — every
-    // other test is served nothing chosen), so the decided page is driven through the real coordinator.
-    test('once a design is chosen the page says so, says when the link starts, and asks for no views', async ({ page }) => {
-        chooseNewLink(page, 'Middle Ground');
+    test('the page says which design was chosen and when the link starts, and asks for no views', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-12-20T09:00:00Z'));
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
         const status = page.locator('#nlStatus');
-        await expect(status).toContainText('Middle Ground has been chosen.');
+        await expect(status).toContainText(`${NAME} has been chosen.`);
         await expect(status).toContainText(/The new link starts in January\s2027, and today’s link carries on until then\./);
-        await expect(status).not.toContainText(/Nothing is decided|Have your say|a date to be agreed|before the decision is made/);
-        await expect(page.locator('#nlStatusHint')).toHaveText('');
-        await expect(page.locator('#nlSayCard')).toBeHidden();
+        await expect(page.locator('main')).not.toContainText(/Nothing is decided|Have your say|a date to be agreed|before the decision is made|For discussion/);
         // the three are still there to read, A to Z, each opening its weeks
         await expect(status.locator('.nl-name-title')).toHaveText(['Balanced V6', 'Level Crossing', 'Middle Ground']);
     });
@@ -150,22 +155,20 @@ test.describe('new link', () => {
     // for ever, so from February the top card said the link had started above weeks saying it was not on your roster yet.
     for (const [day, started] of /** @type {[string, boolean][]} */ ([['2026-12-20T09:00:00Z', false], ['2027-02-02T09:00:00Z', true]])) {
         test(`the chosen one's weeks on ${day.slice(0, 10)} say ${started ? 'only that it is the new link' : 'it is not on your roster yet'}`, async ({ page }) => {
-            chooseNewLink(page, 'Middle Ground');
             await page.clock.setFixedTime(new Date(day));
             await seedSession(page, 'G. Miller');
             await page.goto('/newlink.html');
-            const flag = page.locator('.nl-weeks-one[data-weeks="proposal:MG-26-T8"] .nl-flag');
+            const flag = page.locator(`.nl-weeks-one[data-weeks="${WON.id}"] .nl-flag`);
             await expect(flag).toHaveText(started ? /^\s*(⚠️)?\s*The new link$/ : /The new link — not on your roster yet/);
             await expect(page.locator('#nlWeeksHint')).toHaveText(started ? 'The new link and the other two proposals, week by week'
                 : 'The new link and the other two proposals, week by week — not your roster yet');
-            await expect(page.locator('.nl-weeks-one[data-weeks="proposal:LC-26-T10"] .nl-flag')).toContainText('A proposal — not your roster');
+            await expect(page.locator(`.nl-weeks-one[data-weeks="${OTHER.id}"] .nl-flag`)).toContainText('A proposal — not your roster');
         });
     }
 
     // ON PAPER THE CHOSEN ONE IS STILL MARKED (15 Dec 2026): the print rules turned its teal edge grey and dropped its
     // "Chosen" pill's fill, so the three names printed alike.
     test('on paper the chosen name keeps its teal edge and its "Chosen" pill', async ({ page }) => {
-        chooseNewLink(page, 'Middle Ground');
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
         await page.emulateMedia({ media: 'print' });
@@ -191,37 +194,37 @@ test.describe('new link', () => {
         expect(m.pill, 'the pill\'s fill prints with background graphics off').toBe('exact');
     });
 
-    // ONCE ONE IS CHOSEN IT LEADS (owner, 6 Dec 2026: "Winner leads") — for EACH of the three, as the vote could name any: the
-    // titles that spoke of a choice to come speak of it, its tile says so, its weeks open first and say they are the new link,
-    // and the other two stay as the record.
-    for (const [won, code] of /** @type {const} */ ([['Balanced V6', 'MB-26-V6'], ['Level Crossing', 'LC-26-T10'], ['Middle Ground', 'MG-26-T8']])) {
-        test(`${won} chosen: it leads the page, and the other two stay as the record`, async ({ page }) => {
-            const errors = collectFatalErrors(page);
-            chooseNewLink(page, won);
-            await page.clock.setFixedTime(new Date('2026-12-08T09:00:00Z'));
-            await seedSession(page, 'G. Miller');
-            await page.goto('/newlink.html');
-            await expect(page.locator('#nlStatusTitle')).toHaveText(`The new link: ${won}`);
-            await expect(page.locator('#nlStatus')).toContainText(`${won} has been chosen.`);
-            await expect(page.locator('#nlStatus .nl-name', { hasText: won }).locator('.nl-name-won')).toHaveText('Chosen');
-            await expect(page.locator('#nlStatus .nl-name-won')).toHaveCount(1);
-            await expect(page.locator('#nlStatus .nl-name--won'), 'its tile is outlined, and no other').toHaveCount(1);
-            await expect(page.locator('#nlStatus .nl-name--won .nl-name-title')).toHaveText(won);
-            await expect(page.locator('#nlStatus')).toContainText('See the new link as a calendar');
-            await expect(page.locator('#nlCommonTitle')).toHaveText('What it means for everyone');
-            await expect(page.locator('#nlWeeksHint')).toContainText('The new link and the other two proposals');
-            // its weeks first (on a phone, the one shown under the tabs), saying they are the new link
-            const shown = page.locator('#nlWeeksPanel .nl-weeks-one.is-chosen');
-            await expect(shown.locator('caption')).toContainText(won);
-            await expect(shown.locator('.nl-flag')).toHaveText(/The new link — not on your roster yet/);
-            await expect(page.locator('#nlWeeksPanel .nl-flag', { hasText: 'A proposal — not your roster' })).toHaveCount(2);
-            await expect(page.locator(`#nlWeeksTabs [data-design="proposal:${code}"]`)).toHaveAttribute('aria-pressed', 'true');
-            await page.locator('.btn-card-tips[data-card="status"]').click();
-            await expect(page.locator('#tipsLbTitle')).toHaveText(`The new link: ${won}`);
-            await expect(page.locator('#tipsLightbox')).toContainText(`${won} was chosen as the new link.`);
-            expect(errors).toEqual([]);
-        });
-    }
+    // THE CHOSEN ONE LEADS (owner, 6 Dec 2026: "Winner leads"): the titles speak of it, its tile says so, its weeks open
+    // first and say they are the new link, and the other two stay as the record.
+    test(`${NAME} leads the page, and the other two stay as the record`, async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        await page.clock.setFixedTime(new Date('2026-12-08T09:00:00Z'));
+        await seedSession(page, 'G. Miller');
+        await page.goto('/newlink.html');
+        await expect(page.locator('#nlStatusTitle')).toHaveText(`The new link: ${NAME}`);
+        await expect(page.locator('#nlStatus')).toContainText(`${NAME} has been chosen.`);
+        await expect(page.locator('#nlStatus .nl-name', { hasText: NAME }).locator('.nl-name-won')).toHaveText('Chosen');
+        await expect(page.locator('#nlStatus .nl-name-won')).toHaveCount(1);
+        await expect(page.locator('#nlStatus .nl-name--won'), 'its tile is outlined, and no other').toHaveCount(1);
+        await expect(page.locator('#nlStatus .nl-name--won .nl-name-title')).toHaveText(NAME);
+        await expect(page.locator('#nlStatus')).toContainText('See the new link as a calendar');
+        await expect(page.locator('#nlCommonTitle')).toHaveText('What it means for everyone');
+        await expect(page.locator('#nlWeeksHint')).toContainText('The new link and the other two proposals');
+        // its weeks first (on a phone, the one shown under the tabs), saying they are the new link
+        const shown = page.locator('#nlWeeksPanel .nl-weeks-one.is-chosen');
+        await expect(shown.locator('caption')).toContainText(NAME);
+        await expect(shown.locator('.nl-flag')).toHaveText(/The new link — not on your roster yet/);
+        await expect(page.locator('#nlWeeksPanel .nl-flag', { hasText: 'A proposal — not your roster' })).toHaveCount(2);
+        await expect(page.locator(`#nlWeeksTabs [data-design="${WON.id}"]`)).toHaveAttribute('aria-pressed', 'true');
+        await page.locator('.btn-card-tips[data-card="status"]').click();
+        await expect(page.locator('#tipsLbTitle')).toHaveText(`The new link: ${NAME}`);
+        await expect(page.locator('#tipsLightbox')).toContainText(`${NAME} was chosen as the new link.`);
+        // who leads the change: Sara Silva, as the RMT rep — never the admin (owner, 4 Nov 2026), named in full as
+        // colleagues know her (owner, 8 Nov 2026)
+        await expect(page.locator('#tipsLightbox')).toContainText('Sara Silva, the RMT rep, is leading the change.');
+        await expect(page.locator('#tipsLightbox')).not.toContainText(/admin|managers decide/i);
+        expect(errors).toEqual([]);
+    });
 
     test('choosing a way of working shows its sentence and figures; Everything shows all six; pressing again goes back', async ({ page }) => {
         await seedSession(page, 'G. Miller');
@@ -255,16 +258,16 @@ test.describe('new link', () => {
         await expect(earlies).toBeFocused();
     });
 
-    test('the weeks are drawn as a proposal, 26 to a design: one at a time on a phone, all three side by side when wide', async ({ page }) => {
+    test('the weeks are drawn as weeks, 26 to a design: one at a time on a phone, all three side by side when wide', async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
 
         const weeks = page.locator('#nlWeeksPanel');
         await expect(weeks.locator('.nl-weeks-one')).toHaveCount(3);
         const chosen = weeks.locator('.nl-weeks-one.is-chosen');
-        await expect(chosen.locator('.nl-flag')).toHaveText(/A proposal — not your roster/);
-        // the first A to Z, never the recommendation — the page presents the three evenly
-        await expect(chosen.locator('caption')).toContainText('Balanced V6');
+        // the new link's weeks first, flagged as not on anybody's roster yet; it is also the first A to Z
+        await expect(chosen.locator('.nl-flag')).toHaveText(/The new link — not on your roster yet/);
+        await expect(chosen.locator('caption')).toContainText(NAME);
         await expect(chosen.locator('tbody tr')).toHaveCount(26);
         await expect(chosen.locator('tbody tr.nl-wk-cover')).toHaveCount(5);
         // numbered, never dated
@@ -334,8 +337,8 @@ test.describe('new link', () => {
     });
 
     test('a label that wraps does not knock its tile out of line: the names share a foot, the seven icons a line', async ({ page }) => {
-        // Desktop audit, Nov 2026: "Common Ground" wraps at every desktop width, so its "See its weeks" sat 18px lower than
-        // its neighbours'; at 1024 "Swap for overtime" wraps, and its emoji rose above the other six.
+        // Desktop audit, Nov 2026: a design name that wraps (then "Common Ground", since dropped from the shortlist) sat its
+        // "See its weeks" 18px lower than its neighbours'; at 1024 "Swap for overtime" wraps, and its emoji rose above the other six.
         await seedSession(page, 'G. Miller');
         for (const width of [1024, 1366]) {
             await page.setViewportSize({ width, height: 900 });
@@ -438,8 +441,6 @@ test.describe('new link', () => {
         }
     });
 
-    // A SCROLLING FRAME A KEYBOARD CAN REACH (axe scrollable-region-focusable, as Team View's week table): when the 26 weeks
-    // are too wide for the screen, Tab reaches the frame and the arrow keys scroll it. It is named for its proposal.
     // A CARD'S OPEN/CLOSE CONTROL IS NAMED FOR ITS TITLE AS THE PAGE SHOWS IT (15 Dec 2026): the cards were wired before the
     // page rewrote their titles, so a screen reader heard "Toggle The weeks" beside "The 26 weeks".
     test('each card\'s open and close control is named for the title on screen', async ({ page }) => {
@@ -471,6 +472,8 @@ test.describe('new link', () => {
         }
     });
 
+    // A SCROLLING FRAME A KEYBOARD CAN REACH (axe scrollable-region-focusable, as Team View's week table): when the 26 weeks
+    // are too wide for the screen, Tab reaches the frame and the arrow keys scroll it. It is named for its proposal.
     test('the 26 weeks\' frame is a named tab stop, so a keyboard can scroll it', async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
@@ -530,8 +533,8 @@ test.describe('new link', () => {
 
     // A ROW PUTS ITS TAG UNDER ITS NAME (29 Nov 2026 polish): beside it at 320px, "PDF · 15 pages" left "The" alone on the
     // name's first line. Satin's file row (Satin only since 2.3) is a tile, the name, and the tag under it at every width.
-    for (const [width, under] of /** @type {const} */ ([[320, true], [390, true]])) {
-        test(`a pack file's tag sits ${under ? 'under' : 'beside'} its name at ${width}px`, async ({ page }) => {
+    for (const width of [320, 390]) {
+        test(`a pack file's tag sits under its name at ${width}px`, async ({ page }) => {
             await page.setViewportSize({ width, height: 800 });
             await seedSession(page, 'G. Miller');
             await page.goto('/newlink.html');
@@ -542,7 +545,7 @@ test.describe('new link', () => {
                 const name = r('.nl-file-name'), meta = r('.nl-file-meta');
                 return { below: meta.top >= name.bottom - 1, nameHeight: name.height, fontSize: parseFloat(getComputedStyle(a).fontSize) };
             });
-            expect(at.below, 'where the tag sits').toBe(under);
+            expect(at.below, 'the tag sits under the name').toBe(true);
             expect(at.nameHeight, '"The presentation" on one line').toBeLessThan(at.fontSize * 2);
         });
     }
@@ -953,7 +956,7 @@ test.describe('new link', () => {
         const card = page.locator('#nlNotForYou');
         await expect(card.locator('h2')).toHaveText('The new link doesn’t apply to your contract');
         await expect(card, 'the app\'s one refusal card, as Admin\'s and Pay\'s').toHaveClass(/\brole-card\b/);
-        await expect(card).toContainText('The three shortlisted proposals for the new CEA link');
+        await expect(card).toContainText(`${NAME} is the new CEA link from January 2027.`);
         await expect(card).toContainText('The page is for colleagues on a normal CEA contract, and the managers.');
         // …and not invited to read the chosen one "beside the other two" (15 Dec 2026): the page is not theirs to read
         await expect(card).not.toContainText('Read it beside');
@@ -986,12 +989,13 @@ test.describe('new link', () => {
 
     // ONCE A DESIGN IS CHOSEN THE CARD STILL SAYS WHAT THE PAGE IS, BUT DOES NOT INVITE A COLLEAGUE IT IS NOT FOR TO READ IT
     // (15 Dec 2026): the first line follows the vote, and "Read it beside the other two" sat above "doesn't apply to your contract".
-    test('with a design chosen, a colleague it is not for is told which, and not asked to read it beside the other two', async ({ page }) => {
-        chooseNewLink(page, 'Middle Ground');
+    test('a colleague it is not for is told which design was chosen, and not asked to read it beside the other two', async ({ page }) => {
         await seedSession(page, someone('a CES', m => m.role === 'CES'));
         await page.goto('/newlink.html');
         const card = page.locator('#nlNotForYou');
-        await expect(card).toContainText('Middle Ground is the new CEA link from January 2027.');
+        await expect(card).toContainText(`${NAME} is the new CEA link from January 2027.`);
+        await expect(card).toContainText('It is the new rota for colleagues on a normal CEA contract');
+        await expect(card).not.toContainText('proposed');
         await expect(card).not.toContainText('Read it beside');
     });
 
@@ -1024,7 +1028,7 @@ test.describe('new link', () => {
             const errors = collectFatalErrors(page);
             await page.goto('/newlink.html');
             const about = page.locator('#loginAbout');
-            await expect(about).toContainText('The three shortlisted proposals for the new CEA link, to read and compare.');
+            await expect(about).toContainText(`${NAME} is the new CEA link from January 2027.`);
             await expect(about).toContainText('The page is for colleagues on a normal CEA contract, and the managers.');
             await expect(page.locator('#loginOverlay')).toHaveAttribute('aria-describedby', 'loginAbout');
             await signInThroughOverlay(page, someone(who, fits));
@@ -1071,8 +1075,8 @@ test.describe('new link', () => {
         const errors = collectFatalErrors(page);
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
-        // EACH TAP THAT TAKES THE PAGE TO A CARD IS WAITED OUT TO ITS END (flaky under load until 25 Nov 2026). The tile
-        // and the "Have your say" link scroll the page SMOOTHLY — measured at 0.8 s on the desktop and 1.2 s on the Pixel
+        // EACH TAP THAT TAKES THE PAGE TO A CARD IS WAITED OUT TO ITS END (flaky under load until 25 Nov 2026). A name
+        // tile scrolls the page SMOOTHLY — measured at 0.8 s on the desktop and 1.2 s on the Pixel
         // — and the assertions after each are true while it is still moving. A tap pressed while the page moves under it
         // can be released over something else, and a click goes to what the press and the release share, so the chevron
         // tapped next was never clicked and its card stayed open. So the wait is for the page to come to REST, never a
@@ -1097,18 +1101,6 @@ test.describe('new link', () => {
         await expect(page.locator('[data-design="proposal:MG-26-T8"]')).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('#nlWeeksPanel .is-chosen caption')).toBeInViewport();
 
-        // "Have your say" at the top opens its card, folded or not, and takes the reader there
-        await page.locator('#nlSayChevron').click();
-        await expect(page.locator('#nlSayBody')).not.toHaveClass(/\bopen\b/);
-        await tapAndLand(page.locator('#nlStatus [data-open-card="nlSay"]'));
-        await expect(page.locator('#nlSayBody')).toHaveClass(/\bopen\b/);
-        await expect(page.locator('#nlSayCard h2')).toBeFocused();
-        // who leads the change: Sara Silva, as the RMT rep — never the admin; and how the choice is made is left vague (owner, 4 Nov
-        // 2026). Named in full, as colleagues know her, not as the roster spells her (owner, 8 Nov 2026)
-        await expect(page.locator('#nlSayList')).toContainText('Tell Sara Silva or your manager what worries you');
-        await expect(page.locator('#nlSayList')).toContainText('Sara Silva, the RMT rep, is leading the change.');
-        await expect(page.locator('#nlSayCard')).not.toContainText(/admin|managers decide/i);
-        await expect(page.locator('#nlSayCard')).toBeInViewport();
 
         // the drawer's logo opens About — it threw, while the page took initAboutLightbox's object for a function
         // A computer wears the menu as a rail beside the page, with no ☰ (Satin; the page is Satin only since 2.3).
@@ -1134,8 +1126,8 @@ test.describe('new link', () => {
     });
 
     // WHO DECIDES IS NEVER SAID TO BE THE ADMIN — ANYWHERE ON THE PAGE, IN ANY STATE IT SHOWS (test audit, 7 Nov 2026,
-    // LNK-8). The test above reads only the Have-your-say card, so "The admin will choose one of the three." added after
-    // "Nothing is decided." in the status line passed every lane. This reads the page's whole text as it opens and with
+    // LNK-8). A test that read only one card let "The admin will choose one of the three." added to the status line
+    // pass every lane. This reads the page's whole text as it opens and with
     // every way of working drawn in full — the changes, what all three share, the notes, the six personas and all three
     // proposals' weeks are all in it then (the weeks are drawn for all three; the tabs only choose which one shows). No
     // place on it may name the admin now: the preview banner, which told S. Silva "only you and the admin can see this
@@ -1150,7 +1142,7 @@ test.describe('new link', () => {
                 return (main.textContent || '').replace(/\s+/g, ' ');
             });
             const opened = await pageText();
-            expect(opened, 'premise: the status line, the changes and the notes are on the page').toContain('Nothing is decided.');
+            expect(opened, 'premise: the status line, the changes and the notes are on the page').toContain(`${NAME} has been chosen.`);
             expect(opened, 'as the page opens').not.toMatch(/admin|managers decide/i);
 
             await page.locator('[data-persona="all"]').click();
@@ -1199,6 +1191,6 @@ test('a session lost mid-visit brings the standard card: the reason, the name ke
     const card = page.locator('#loginOverlay');
     await expect(card).toBeVisible({ timeout: 8000 });
     await expect(card.locator('#loginNotice')).toHaveText('You’ve been signed out on this device. Sign in again to carry on.');   // page-session.js SIGNED_OUT_NOTICE
-    await expect(card.locator('.login-about-line').first()).toHaveText('The three shortlisted proposals for the new CEA link, to read and compare.');
+    await expect(card.locator('.login-about-line').first()).toHaveText(`${NAME} is the new CEA link from January 2027. Read it beside the other two on the shortlist.`);
     await expect(card).toContainText('G. Miller');
 });

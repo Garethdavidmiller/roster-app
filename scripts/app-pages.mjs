@@ -90,10 +90,10 @@ export const APP_PAGES = Object.freeze([
     // name, Link Designer, in v27.10.
     app('link-designer.html', 'links', { coordinator: 'link-designer-app.js', boot: 'link-designer-boot.js', preloads: true, pausedBy: 'LINK_DESIGNER_ENABLED' }),
     app('trains.html', 'trains'),
-    // The new link (the December link until v25.10): the three shortlisted proposals, for the colleagues who will work the new link. An admin
-    // preview from v25.06; open to the normal CEA contract and the managers since v25.60 (newlink-config.js → PHASE).
+    // The new link (the December link until v25.10): the chosen design and the other two shortlisted, for the colleagues who will work the new
+    // link. An admin preview from v25.06; open to the normal CEA contract and the managers since v25.60 (auth-policy.js → PAGE_POLICIES.newlink).
     app('newlink.html', 'newlink'),
-    // The Links Selector (owner, 27 Nov 2026): a proposal drawn as the Calendar draws a month. Not built from cards — it is
+    // The Links Selector (owner, 27 Nov 2026): the new link drawn as the Calendar draws a month. Not built from cards — it is
     // the Calendar's grid, so it loads index.css as well as its own sheet (`alsoCss`). Open to New CEA Link's audience
     // since v27.28 (CONFIG.LINKS_SELECTOR_OPEN).
     app('links-selector.html', 'selector', { coordinator: 'links-selector-app.js', boot: 'links-selector-boot.js', cards: false, alsoCss: ['index.css'] }),

@@ -12,6 +12,7 @@
  * calendar-notices.test.mjs reads the Calendar's DONE keys from calendar-notices.js and fails when one is missing
  * here, or when a seeder spells a key instead of reading the list.
  */
+import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 
 /** The Calendar's notices — each is a notice's own DONE key in calendar-notices.js. */
 export const CALENDAR_NOTICE_FLAGS = Object.freeze([
@@ -49,7 +50,7 @@ export const PAGE_NOTICE_FLAGS = Object.freeze([
     'myb_pc_ytd_notice_2_shown',              // the Pay page's Year to Date notice
     'myb_pc_hpp_notice_2526_shown',           // the Pay page's premium notice, 16 Nov 2026 – 8 Jan 2027
     'myb_links_welcome_seen',                 // the Link Designer's "How the Link Designer works" panel
-    'myb_links_selector_welcome_seen',        // the Links Selector's ? panel (links-selector.spec.js clears it for a first visit)
+    SELECTOR_WELCOME_SEEN,                    // the Links Selector's ? panel (links-selector.spec.js clears it for a first visit)
 ]);
 
 /** Everything a seeded session marks done. */

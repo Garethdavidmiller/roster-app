@@ -19,6 +19,7 @@ import { openAbout } from './calendar-helpers.js';
 import { drawerAsDialog } from './admin-helpers.js';
 import { alSheetFixture } from './al-sheet-fixture.js';
 import { SAVE_WORDS } from '../al-leave-words.js';
+import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
 // The Calendar opens only for a signed-in member (the staff PIN, which opened it too from v20.12, was
@@ -773,13 +774,13 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(v.length, report(v)).toBe(0);
     });
 
-    // The Links Selector (27 Nov 2026): a proposal on the Calendar's grid. Scanned on its first month — sixteen blank days,
-    // then the proposal's — and again with a day's panel open, the page's one dialog besides the pickers.
+    // The Links Selector (27 Nov 2026): the new link on the Calendar's grid. Scanned on its first month — sixteen blank days,
+    // then the new link's — and again with a day's panel open, the page's one dialog besides the week picker.
     test('links selector (admin) — January 2027, then a day\'s panel', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
         await seedSession(page, 'G. Miller');
-        await page.addInitScript(() => localStorage.removeItem('myb_links_selector_welcome_seen'));   // a first visit (helpers.js seeds it seen)
-        await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+        await page.addInitScript((k) => localStorage.removeItem(k), SELECTOR_WELCOME_SEEN);   // a first visit (helpers.js seeds it seen)
+        await page.goto('/links-selector.html?proposal=MB-26-V6&line=7');
         // A first visit opens the ? panel by itself: scanned open, then closed for the page beneath it.
         await expect(page.locator('#tipsLightbox')).toBeVisible();
         let tipsV = await scan(page, { exclude: ['.other-month'] });
@@ -796,35 +797,21 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(v.length, report(v)).toBe(0);
     });
 
-    // ⚖️ Compare (owner, 28 Nov 2026): the proposals side by side, one table, the chosen column in the page's sky blue.
-    test('links selector — Compare all, January and February 2027', async ({ page }) => {
-        await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
-        await seedSession(page, 'G. Miller');
-        await page.goto('/links-selector.html?proposal=LC-26-T10&line=7&view=compare');
-        await expect(page.locator('.cmp-table')).toBeVisible();
-        let v = await scan(page);
-        expect(v.length, report(v)).toBe(0);
-        await page.locator('#nextMonth').click();
-        await expect(page.locator('.month-year')).toHaveText('February 2027');
-        v = await scan(page);
-        expect(v.length, report(v)).toBe(0);
-    });
-
     // 📆 Year (owner, 28 Nov 2026): twelve small months, each day a coloured square that says aloud what it is.
     test('links selector — Year, 2027', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
         await seedSession(page, 'G. Miller');
-        await page.goto('/links-selector.html?proposal=LC-26-T10&line=7&view=year');
+        await page.goto('/links-selector.html?proposal=MB-26-V6&line=7&view=year');
         await expect(page.locator('.yr-month')).toHaveCount(12);
         const v = await scan(page);
         expect(v.length, report(v)).toBe(0);
     });
 
-    // 👤 Compare with mine (owner, 28 Nov 2026): the reader's roster today beside a proposal, its heading in the Calendar's gold.
+    // 👤 With mine (owner, 28 Nov 2026): the reader's roster today beside the new link, its heading in the Calendar's gold.
     test('links selector — Compare with mine, January and February 2027', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
         await seedSession(page, 'G. Miller');
-        await page.goto('/links-selector.html?proposal=LC-26-T10&line=7&view=mine');
+        await page.goto('/links-selector.html?proposal=MB-26-V6&line=7&view=mine');
         await expect(page.locator('.cmp-table thead th.cmp-mine')).toBeVisible();
         let v = await scan(page);
         expect(v.length, report(v)).toBe(0);
@@ -1112,7 +1099,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         ['links', '/link-designer.html', '#generatorToggleHeader', () => localStorage.setItem('myb_links_welcome_seen', '1')],
         ['trains', '/trains.html', '#trNextHint'],
         ['newlink', '/newlink.html', '[data-persona="all"]'],
-        ['selector', '/links-selector.html', '.calendar-grid', () => localStorage.setItem('myb_links_selector_welcome_seen', '1')],
+        ['selector', '/links-selector.html', '.calendar-grid'],   // past its first visit: helpers.js seeds SELECTOR_WELCOME_SEEN
     ])) {
         test(`About lightbox open (${name}) — the page's badge is readable on the panel`, async ({ page }) => {
             await seedSession(page, 'G. Miller');

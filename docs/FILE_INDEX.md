@@ -79,7 +79,7 @@ stale export line. A task that needs a file nobody would guess gets a line in th
 | Document links card (ops page) — a new key for every stored Huddle, Circular and Newsletter file, so every old copy of a link stops working | `operations-doc-links.js` (the card) · `functions/documents.js` (`rotateDocumentLinks`, the endpoint) · `functions/doc-link-rotation.js` (the rules) |
 | Annual Leave sheet card (ops page) — the clerks' workbook against the app, day by day, and a Save per confirmed person | `operations-al-sheet.js` (the card) · `operations-al-save.js` (answers, confirmations, receipt, Undo) · `al-leave-file.js` (the file and its seal) · `al-leave-compare.js` (each day, by the app's rules) · `al-leave-plan.js` (what a Save writes) · `al-leave-log.js` (its upload log and Undo) · `al-leave-save.js` (Save, log and Undo against Firestore) · `al-leave-words.js` (every sentence) · the file from `scripts/make-leave-file.mjs` · decisions `docs/DECISIONS.md` → The annual leave uploader |
 | Link Designer design workspace — the rotation design grid (`ROTATING_LINES` lines), paint mode, hourly coverage heat map, design checks, the generator (Build a link) | `link-designer-app.js` + `link-designer.html` + `link-designer.css`; the grid `link-designer-grid.js`, the paint bar `link-designer-brush-bar.js`, the window editor `link-designer-window-editor.js`, the Build press `link-designer-build-button.js`, the paused page `link-designer-paused.js`, About and orientation `link-designer-orientation.js`, the actions' words `link-designer-action-words.js`, the print masthead `link-designer-print-masthead.js`, the status lines `link-designer-save-row.js`, the working state `link-designer-working-state.js` |
-| Links Selector — a shortlisted proposal and a start week as the Calendar's months, with its swipe; Year, Compare and With mine, never the opening view (open to New CEA Link's audience, `CONFIG.LINKS_SELECTOR_OPEN`; the two pages lead to each other); its refusal is `role-card.js` | the rules `links-selector-core.js` (`compareRows`, `rosterDayOn`); the month and the side-by-side table `links-selector-render.js` (the Calendar's own cells, Team Week View's); the `?` panel and first-visit orientation `links-selector-tips.js`; the page `links-selector-app.js` + `links-selector.html` + `links-selector.css` (with `index.css`); the swipe is `calendar-swipe.js`'s `months` option |
+| Links Selector — the new link (the chosen design alone) and a start week as the Calendar's months, with its swipe; Year and With mine, never the opening view (open to New CEA Link's audience, `CONFIG.LINKS_SELECTOR_OPEN`; the two pages lead to each other); its refusal is `role-card.js` | the rules `links-selector-core.js` (`tableRows`, `rosterDayOn`); the month and the side-by-side table `links-selector-render.js` (the Calendar's own cells, Team Week View's); the `?` panel and first-visit orientation `links-selector-tips.js`; the page `links-selector-app.js` + `links-selector.html` + `links-selector.css` (with `index.css`); the swipe is `calendar-swipe.js`'s `months` option |
 | Link-design maths — shift classification, custom-time validation, coverage counting (per-type + hour-by-hour), the rest between two duties, design quality checks | `link-designer-design.js` (pure — no DOM/Firebase, imports nothing; tested by `link-designer-design.test.mjs`) |
 | The link generator — the two constructions, the contract gate, the minimum-rest repair | `link-designer-generate.js` (pure; imports its constants from `link-designer-design.js`; tested by `link-designer-design.test.mjs` and `link-designer-contract.test.mjs`) |
 | Annual Leave Booking section | `admin-al.js` |
@@ -485,7 +485,7 @@ roster-app/
 ├── trains-next.js          ← PURE: "Next out" — the next trains to leave Marylebone from the clock, by the page's own rules (railway day, the timetable a date runs on, Christmas, the books' end). Tested by trains-next.test.mjs
 ├── trains-service-day.js   ← PURE: what a timetabled departure IS, decided once for every Trains card: a holiday, the date it leaves on, whether its time is only a reference
 ├── trains-next-card.js     ← draws Next out, the first card on trains.html: timetabled times, live running handed to Realtime Trains. Proven by e2e/trains.spec.js and trains-next-card.test.mjs
-├── newlink.html            ← the new link page: the three shortlisted proposals for the new CEA link (from January 2027), presented evenly, and the pack. Signed-in only
+├── newlink.html            ← the new link page: the new CEA link (from January 2027) leading, the other two shortlisted beside it as the record, and the pack. Signed-in only
 ├── newlink.css             ← CSS for newlink.html
 ├── newlink-app.js          ← coordinator for newlink.html: the gate (`requirePage('newlink')`), session wiring and the two choices; decides nothing
 ├── newlink-boot.js         ← 2-line bootstrap for newlink.html (CSP blocks inline module scripts)
@@ -493,12 +493,12 @@ roster-app/
 ├── newlink-data.js         ← GENERATED by docs/links-26/tooling/newlink-data.mjs — the figures and pack list the new link page shows. Pinned by newlink-data.test.mjs
 ├── newlink-render.js       ← the new link page's HTML as strings, ordering the proposals A to Z itself. Pure; escapes everything
 ├── newlink-tips.js         ← CARD_TIPS for newlink.html's `?` panels. Pure data. See also tips-content.test.mjs
-├── links-selector.html     ← the Links Selector: one shortlisted proposal and a start line, drawn month by month as the Calendar draws a month, with its swipe. Open to New CEA Link's audience (`CONFIG.LINKS_SELECTOR_OPEN`). Loads index.css (`alsoCss`)
+├── links-selector.html     ← the Links Selector: the new link and a start line, drawn month by month as the Calendar draws a month, with its swipe. Open to New CEA Link's audience (`CONFIG.LINKS_SELECTOR_OPEN`). Loads index.css (`alsoCss`)
 ├── links-selector.css      ← the page's own sheet on top of the Calendar's: the views' layout, its Satin dress on screen and paper, and its High Contrast marks
-├── links-selector-app.js   ← coordinator for links-selector.html: the gate (`requirePage('selector')`), the two pickers, the views, months, swipe and day panel; decides nothing
+├── links-selector-app.js   ← coordinator for links-selector.html: the gate (`requirePage('selector')`), the week picker, the views, months, swipe and day panel; decides nothing
 ├── links-selector-boot.js  ← 2-line bootstrap for links-selector.html (CSP blocks inline module scripts)
 ├── links-selector-core.js  ← the Links Selector's RULES: which line a date falls on, blank before `STARTS`, Christmas, what the address and device keep. Pure; links-selector-core.test.mjs
-├── links-selector-render.js ← one proposal month from the Calendar's own cell builders (calendar-renderer.js); why not `buildCalendarContainer` is its header
+├── links-selector-render.js ← one month of the new link from the Calendar's own cell builders (calendar-renderer.js); why not `buildCalendarContainer` is its header
 ├── links-selector-tips.js  ← CARD_TIPS for the Links Selector's one `?` panel — what it is and how to read it — which is also its first-visit orientation
 ├── pdf-viewer.js           ← the in-app PDF viewer (`#pdfViewer`, newlink.html), drawing with PDF.js; why it exists is pdf-viewer-core.js's header. See also newlink.spec.js.
 ├── pdf-viewer-core.js      ← the PDF viewer's pure rules, including never offering to open a file inside an installed app's scope, and what a phone too old for PDF.js is told
@@ -905,8 +905,8 @@ roster-app/
 │   ├── trains-stations.test.mjs ← the Trains page from a station, and its words
 │   ├── trains-routes.test.mjs ← which route a train runs and which lines call at a station — the new design's route colours
 │   ├── newlink-data.test.mjs ← the new link page says what the pack says (the generator in `--check` mode)
-│   ├── newlink-config.test.mjs ← the new link page's switch held to its gate and audience
-│   ├── newlink-render.test.mjs ← every surface the new link page can show: evenly, not your roster, taught in place
+│   ├── newlink-config.test.mjs ← the new link page's settings: the chosen design, the start, and the gate held to its audience
+│   ├── newlink-render.test.mjs ← every surface the new link page can show: evenly, the chosen one named, not your roster, taught in place
 │   ├── newlink-boundary.test.mjs ← a proposal never reaches a roster surface, by the real import graph — the Links Selector's modules included
 │   ├── links-selector-core.test.mjs ← the Links Selector's rules: the rotation against every proposal's grid, blank before the start, Christmas, a clock change, and a choice that names nothing
 │   ├── links-selector-render.test.mjs ← the Links Selector's drawing on a parsed page: the days before the start, a month's cells, With mine's heading, a fixed shift kind, the Year, and every word escaped
@@ -1010,7 +1010,7 @@ roster-app/
 │   ├── glossary.spec.js    ← the glossary from the drawer and from a `?` panel's foot, in the page's own panel
 │   ├── trains.spec.js ← the Trains page through its real coordinator — the wiring half of the trains-change and trains-stations tests
 │   ├── newlink.spec.js ← the new link page through its real coordinator, including who is sent back
-│   ├── links-selector.spec.js ← the Links Selector through its real coordinator: the month, the pickers, the address and device memory, Next/Prev/swipe, the day panel, Christmas, and who is refused
+│   ├── links-selector.spec.js ← the Links Selector through its real coordinator: the month, the week picker, the address and device memory, Next/Prev/swipe, the day panel, Christmas, and who is refused
 │   ├── link-designer-shortlist.spec.js ← the Link Designer "Keep only the shortlist" row pressed for real
 │   ├── responsive.spec.js  ← desktop geometry at 1024–1440px, no horizontal overflow
 │   ├── iphone-audit.spec.js ← every page on an iPhone SE, 15 and 15 Pro Max, the busiest also in landscape, the drawer and each page's sheet open: no sideways scroll, no cut-off words, nothing under 24px, no field that makes Safari zoom. Real WebKit in branch CI's mobile-safari lane
@@ -1236,7 +1236,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-team-week.js` — `getSunday` · `weekStartForMonth` · `weekAfterDateChange` · `getTeamWeekDates` · `formatTeamWeekLabel`
 - `calendar-tips.js` — `CARD_TIPS`
 - `card-collapse.js` — `initCardCollapse` · `openCard` · `openCardNamedByHash`
-- `christmas-leave.js` — `CHRISTMAS_LEAVE_FROM_YEAR` · `isChristmasLeaveDay` · `isChristmasDueByPattern` · `isChristmasClosureDate` · `isUncountedChristmasLeave` · `allowanceForBoxingDay` · `boxingDayForAllowance` · `allowanceYearsOf` · `boxingDayLieuDays` · `resolveDayShift` · `dayKindOn` · `christmasLeaveDates` · `christmasLeaveByYear` · `christmasLeaveLine`
+- `christmas-leave.js` — `CHRISTMAS_LEAVE_FROM_YEAR` · `isChristmasLeaveDay` · `isChristmasDueByPattern` · `isChristmasClosureDate` · `isUncountedChristmasLeave` · `allowanceForBoxingDay` · `boxingDayForAllowance` · `allowanceYearsOf` · `boxingDayLieuDays` · `resolveDayShift` · `dayKindOn` · `christmasLeaveDates` · `christmasLeaveByYear` · `christmasDueLine` · `christmasLeaveLine`
 - `claim-retry.js` — `isClaimRetryable` · `isAccessFailure` · `runWithClaimRetry` · `* from ./write-gate.js` · `* from ./own-writes.js` · `NO_SERVER_CODES` · `saveFailureMessage` · `failureAdvice` · `writeFailureLine` · `abandonOnSignOut` · `runWatchedClaimRetry` · `watchIdentityLoss`
 - `client-errors.js` — `shouldReport` · `CLIENT_ERROR_RETENTION_MS` · `isResolvedErrorExpired` · `expiredResolvedIds` · `orderClientErrors` · `DIAGNOSTIC_PREFIX` · `isDiagnosticEntry` · `capUnresolvedErrors` · `groupClientErrors` · `groupSeenLine` · `isMidLoadUpdateError` · `errorContext` · `parseErrorContext` · `errorPageId` · `deviceLabel`
 - `clock-input.js` — `isClockTime` · `formatClockInput` · `finaliseClockInput` · `noteClockBoxBefore` · `shapeClockBox` · `shapeClockBoxInPlace` · `settleClockBox` · `clockTextStatus` · `readClockBox` · `timePairError` · `composeTimedValue`
@@ -1320,7 +1320,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `link-designer-working-state.js` — `createWorkingState`
 - `links-selector-app.js` — `init`
 - `links-selector-boot.js` — none
-- `links-selector-core.js` — `STARTS` · `FIRST_MONTH` · `LAST_MONTH` · `startDate` · `lineOn` · `dayOn` · `rosterDayOn` · `proposalsAtoZ` · `selectorProposals` · `isCoverLine` · `lineOptions` · `monthLines` · `shiftTypesInMonth` · `shiftTypesInMonthAll` · `compareRows` · `shiftTypesInYear` · `countedDates` · `dayKind` · `dayTotals` · `totalsWords` · `totalsRows` · `hasBlankDays` · `inRange` · `openingMonth` · `initialChoice` · `ignoredWords` · `refusalWords` · `VIEW_PARAM` · `MONTH_VIEW` · `YEAR_VIEW` · `COMPARE_VIEW` · `MINE_VIEW` · `MONTH_PARAM` · `monthParam` · `parseMonthParam` · `choiceQuery`
+- `links-selector-core.js` — `STARTS` · `FIRST_MONTH` · `LAST_MONTH` · `startDate` · `lineOn` · `dayOn` · `rosterDayOn` · `isCoverLine` · `lineOptions` · `monthLines` · `shiftTypesInMonth` · `tableRows` · `shiftTypesInYear` · `countedDates` · `dayKind` · `dayTotals` · `totalsWords` · `totalsRows` · `hasBlankDays` · `inRange` · `openingMonth` · `initialChoice` · `ignoredWords` · `refusalWords` · `VIEW_PARAM` · `MONTH_VIEW` · `YEAR_VIEW` · `MINE_VIEW` · `MONTH_PARAM` · `monthParam` · `parseMonthParam` · `choiceQuery`
 - `links-selector-render.js` — `buildSelectorMonth` · `buildSelectorTable` · `buildSelectorYear`
 - `links-selector-tips.js` — `CARD_TIPS`
 - `login-core.js` — `SIGN_IN_GIVE_UP_MS` · `runNamedSignIn` · `isAboutLinkAllowed` · `resetRequestFailureLine` · `holdPasswordMarker` · `releasePasswordMarker` · `SHARED_SCREEN` · `signInAboutFor`
@@ -1340,9 +1340,9 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `nav-rail.js` — `isNavRail` · `setNavRail`
 - `newlink-app.js` — `init`
 - `newlink-boot.js` — none
-- `newlink-config.js` — `START_DAY` · `START_DAY_CONFIRMED` · `STARTS` · `startQualifier` · `TIMETABLE_STARTS` · `CONTACT` · `CONTACT_ROLE` · `CHOSEN` · `PHASE` · `pageLine` · `FOR_WHOM` · `chosenProposal` · `CLOSES` · `AUDIENCE` · `audienceNames` · `PACK_BASE` · `HAVE_YOUR_SAY`
+- `newlink-config.js` — `START_DAY` · `START_DAY_CONFIRMED` · `STARTS` · `startQualifier` · `TIMETABLE_STARTS` · `CONTACT` · `CONTACT_ROLE` · `CHOSEN` · `pageLine` · `FOR_WHOM` · `chosenProposal` · `AUDIENCE` · `audienceNames` · `PACK_BASE`
 - `newlink-data.js` — `COLUMNS` · `GAINS` · `COSTS` · `DIFFERS` · `DIFFER_RULE` · `PERSONAS` · `NOTES` · `PACK`
-- `newlink-render.js` — `SELECTOR_URL` · `selectorHref` · `designName` · `aToZ` · `FOR_ALL_THREE` · `closesWords` · `startsWords` · `statusPhase` · `statusHint` · `linkStarted` · `weeksHint` · `renderStatus` · `renderList` · `renderCommon` · `renderDiffers` · `ifYou` · `renderFigures` · `figuresKey` · `renderPersonas` · `renderPersonaChips` · `dutyKind` · `renderWeeks` · `renderAllWeeks` · `renderWeeksKey` · `renderWeeksTabs` · `fileRow` · `renderPack` · `glanceFile` · `personaStatus` · `weeksStatus` · `weeksTitle`
+- `newlink-render.js` — `SELECTOR_URL` · `selectorHref` · `designName` · `aToZ` · `FOR_ALL_THREE` · `startsWords` · `linkStarted` · `weeksHint` · `renderStatus` · `renderList` · `renderCommon` · `renderDiffers` · `ifYou` · `renderFigures` · `figuresKey` · `renderPersonas` · `renderPersonaChips` · `dutyKind` · `renderWeeks` · `renderAllWeeks` · `renderWeeksKey` · `renderWeeksTabs` · `fileRow` · `renderPack` · `glanceFile` · `personaStatus` · `weeksStatus` · `weeksTitle`
 - `newlink-tips.js` — `CARD_TIPS`
 - `newsletter-recency.js` — `NEWSLETTER_RECENT_DAYS` · `NEWSLETTER_LATEST_KEY` · `isRecentIssue` · `latestNewsletterDate` · `newsletterInMenu` · `recordLatestNewsletter` · `DOC_DATES_CHANGED` · `announceDocDates` · `noteNewsletterUploaded` · `checkLatestNewsletter`
 - `notice-archive.js` — `noticeDateInFull` · `isNoticeExpired` · `archiveNotice` · `reviseArchivedNotice` · `readArchivedNotices` · `READ_AGAIN_IDS` · `noticeReadsAgain` · `READ_AGAIN_PARAM` · `readAgainHref`
@@ -1460,12 +1460,12 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `settings-status.js` — `CARD_ORDER` · `shouldOpen` · `installNeed` · `summarise`
 - `settings-tips.js` — `CARD_TIPS` · `cardTipsFor`
 - `sheet-drag.js` — `SHEET_CLOSE_FRACTION` · `FLICK_PX_PER_MS` · `FLICK_MIN_PX` · `isSheet` · `dragOutcome` · `wireSheetDrag`
-- `shift-words.js` — `shiftWords` · `shiftExplanation` · `splitShiftLine` · `CHRISTMAS_LEAVE_WORDS`
+- `shift-words.js` — `shiftWords` · `shiftExplanation` · `splitShiftLine` · `COVER_WEEK_WORDS` · `SUNDAY_OVERTIME_WORDS` · `CHRISTMAS_LEAVE_WORDS`
 - `silent-sign-in.js` — `AUTH_RESTORE_TIMEOUT_MS` · `noDefaultKey` · `RESET_RECHECK_MS` · `planSilentAttempt` · `afterRecheck` · `remembersRefusal` · `SIGN_IN_CLOCK_SKEW_MS` · `sessionStartMs` · `RENEW_STEP_MS` · `renewedExpiry`
 - `slow-save.js` — `SLOW_SAVE_MS` · `SLOW_SAVE_TEXT` · `SLOW_SAVE_TEXT_BATCHED` · `SLOW_SAVE_TEXT_ONLINE` · `SLOW_SAVE_TEXT_BATCHED_ONLINE` · `SLOW_SAVE_TEXT_UNHELD` · `SLOW_SAVE_TEXT_UNHELD_ONLINE` · `slowSaveText` · `SLOW_SAVE_EVENT` · `watchSlowCommit` · `trackHiddenTime` · `trackOwnWritesWaits` · `writesInFlight` · `withSlowSaveNotice`
 - `splash-watchdog.js` — none
 - `status-text.js` — `STATUS_GLYPHS` · `splitStatusGlyph` · `setStatus` · `speakAfterMount`
-- `storage-keys.js` — `SELECTED_MEMBER` · `TEAM_VIEW` · `CALENDAR_SNAPSHOT` · `NOTIF_PROMPT_DONE` · `PW_FORCE_PENDING_PREFIX` · `SW_UPDATE_RELOAD`
+- `storage-keys.js` — `SELECTED_MEMBER` · `TEAM_VIEW` · `CALENDAR_SNAPSHOT` · `NOTIF_PROMPT_DONE` · `PW_FORCE_PENDING_PREFIX` · `SW_UPDATE_RELOAD` · `SELECTOR_CHOICE` · `SELECTOR_WELCOME_SEEN`
 - `storage-utils.js` — `isSafeStorageUrl` · `isDocxUpload` · `officeViewerUrl` · `SIGNED_URL_MARGIN_MS` · `resolveDocumentOpenUrl` · `sixMonthCutoffISO` · `legacyDocPath` · `versionedDocPath` · `uploadMimeType`
 - `sw-register.js` — `_resetForTest` · `hasPendingUpdate` · `lazyImport` · `reloadWhileHidden` · `reloadWhenNotBusy` · `reloadForUpdate` · `registerServiceWorker`
 - `team-overlap.js` — `DAY_MINUTES` · `MAX_DUTY_MINUTES` · `shiftSpan` · `workedTimes` · `clockAt` · `whoIsOnWith` · `togetherWords`

@@ -1,24 +1,21 @@
 // @ts-check
 // @lane hygiene
 /**
- * newlink-config.test.mjs — the new link page's settings, and the one switch that must not be flipped alone.
+ * newlink-config.test.mjs — the new link page's settings: the chosen design, the start, the contact, and the gate.
  * Run: node scripts/run-tests.mjs test/newlink-config.test.mjs   (part of `npm run test:hygiene`)
  *
- * `PHASE` is the page's lifecycle switch: 'preview' until v25.59 (the admin and the named previewers, CONFIG.NEWLINK_PREVIEW,
- * S. Silva since v25.33), 'open' since v25.60 (owner, 9 Nov 2026: "send the new links section live for everyone with a cea
- * contract and the managers"), and 'decided' once CHOSEN names the design chosen (owner, 10 Nov 2026). Two failures are possible and both are silent in the app — the policy widened ahead of the
- * switch, or the switch flipped to a phase whose gate does not exist, so the page tells colleagues it is open while nobody
- * but the admin can reach it. And since the gate's audience is written in auth-policy.js (which may not import this file),
- * a third: the two copies of who the page is for drifting apart. This file holds the switch, the policy, the pill and the
- * two copies to one story.
+ * The page has been open since v25.60 (owner, 9 Nov 2026: "send the new links section live for everyone with a cea
+ * contract and the managers") and decided since the vote (8 Dec 2026, CHOSEN). The gate is auth-policy.js's `newlink`
+ * policy; since its audience is written there (auth-policy.js may not import this file), the failure held here is the
+ * two copies of who the page is for drifting apart — and a CHOSEN that names no design on the shortlist.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as config from '../newlink-config.js';
-import { PHASE, CHOSEN, CLOSES, STARTS, START_DAY, START_DAY_CONFIRMED, startQualifier, TIMETABLE_STARTS, CONTACT, CONTACT_ROLE, AUDIENCE, audienceNames, PACK_BASE, HAVE_YOUR_SAY } from '../newlink-config.js';
+import { CHOSEN, STARTS, START_DAY, START_DAY_CONFIRMED, startQualifier, TIMETABLE_STARTS, CONTACT, CONTACT_ROLE, AUDIENCE, audienceNames, PACK_BASE, chosenProposal } from '../newlink-config.js';
 import { CHANGE_DATE } from '../trains-data.js';
-import { closesWords, startsWords, designName } from '../newlink-render.js';
+import { startsWords, designName } from '../newlink-render.js';
 import { PROPOSALS } from '../link-designer-proposals.js';
 import { PAGE_POLICIES, requirePage, canOpenNewlink, rolesFor } from '../auth-policy.js';
 import { teamMembers, CONFIG } from '../roster-data.js';
@@ -27,11 +24,7 @@ import { NAV_PAGES } from '../nav-destinations.js';
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
-test('the page is open — the switch, the policy and the pill agree', () => {
-    // Past 'preview' exactly while the policy admits the audience: the switch and its gate move together or this fails.
-    // 'decided' (owner, 10 Nov 2026) is open to the same people: it changes what the page says, never who may read it.
-    assert.equal(PHASE, CHOSEN === null ? 'open' : 'decided', 'open since v25.60 (owner, 9 Nov 2026), decided once CHOSEN names the design');
-    assert.equal(PAGE_POLICIES.newlink.role.includes('newlinkAudience'), PHASE !== 'preview', 'the switch and the gate have parted');
+test('the page is open — the policy and the pill agree', () => {
     assert.deepEqual(PAGE_POLICIES.newlink.role, ['admin', 'newlinkPreview', 'newlinkAudience']);
     assert.equal(PAGE_POLICIES.newlink.requireNamed, true, 'signed-in only (owner, 2 Nov 2026: "No, signed-in only")');
     assert.equal(NAV_PAGES.find(p => p.id === 'newlink')?.newlinkAudienceOnly, true, 'the pill has its own gate, read through canOpenNewlink');
@@ -80,28 +73,17 @@ test('the pill is offered to exactly the people the page admits — every name o
     }
 });
 
-// THE DECIDED STATE IS ONE LINE (owner, 10 Nov 2026: "Add a 'decided' state"), and the line can be mistyped. The page refuses a
-// name that is not on the shortlist — it goes on as though nothing were chosen (newlink-render.test.mjs) — so a typo would
-// ship silently as "no decision"; this is where it fails instead, before it ships.
-test('the chosen design is one of the shortlist by its name on the page, or null — and the phase follows it', () => {
+// THE CHOSEN DESIGN IS ONE LINE (the vote, 8 Dec 2026), and the line can be mistyped. Both pages read it through
+// `chosenProposal`, which throws on a name off the shortlist — so a typo fails here, before it ships, rather than
+// breaking both pages for every colleague.
+test('the chosen design is one of the shortlist, by its name on the page — and anything else is refused loudly', () => {
     const names = PROPOSALS.map(designName);
     assert.deepEqual([...names].sort(), ['Balanced V6', 'Level Crossing', 'Middle Ground'], 'premise: the shortlist the setting names from');
-    assert.ok(CHOSEN === null || names.includes(CHOSEN), `CHOSEN is "${CHOSEN}", which is not one of the shortlist — spell it as the page does: ${names.join(', ')}`);
-    assert.equal(PHASE === 'decided', CHOSEN !== null, 'PHASE follows CHOSEN, so the two cannot disagree');
-});
-
-test('the closing date is a real day, or null — "a date to be agreed"', () => {
-    // Both branches check something (test audit, 7 Nov 2026). This returned early while CLOSES is null — the setting as
-    // it ships today — so it passed having checked nothing, not even that the page then says "a date to be agreed".
-    if (CLOSES === null) {
-        assert.equal(closesWords(CLOSES), 'a date to be agreed');
-        return;
+    assert.ok(names.includes(CHOSEN), `CHOSEN is "${CHOSEN}", which is not one of the shortlist — spell it as the page does: ${names.join(', ')}`);
+    assert.equal(designName(chosenProposal()), CHOSEN);
+    for (const typo of ['Short Run', 'balanced v6', 'Balanced V6 — Dec 2026', 'MB-26-V6', ' Balanced V6', '']) {
+        assert.throws(() => chosenProposal(typo), /not one of the shortlist/, JSON.stringify(typo));
     }
-    assert.match(CLOSES, /^\d{4}-\d{2}-\d{2}$/);
-    const [y, mo, d] = CLOSES.split('-').map(Number);
-    const day = new Date(y, mo - 1, d);
-    assert.ok(day.getFullYear() === y && day.getMonth() === mo - 1 && day.getDate() === d, `${CLOSES} is not a day`);
-    assert.notEqual(closesWords(CLOSES), 'a date to be agreed', 'a set date is said as a date');
 });
 
 test('the audience: null stands for everyone on a normal CEA contract, not a CEA bilingual contract; a list must name real people', () => {
@@ -133,28 +115,11 @@ test('the pack base is the served docs folder, over https', () => {
     assert.match(PACK_BASE, /^https:\/\/[^/]+\/.*docs\/links-26\/$/);
 });
 
-test('the drafted words promise nothing the page does not do, and name no recommendation', () => {
-    const words = HAVE_YOUR_SAY.join(' ');
-    assert.doesNotMatch(words, /recommend/i);
-    // Who leads the change is said in the card where views are asked for — Sara Silva, as the RMT rep, never the admin
-    // (owner, 4 Nov 2026) — and nothing more about how the choice is made: "It is deliberately vague."
-    assert.equal(CONTACT_ROLE, 'the RMT rep');
-    assert.match(words, /Sara Silva, the RMT rep, is leading the change\./);
-    assert.doesNotMatch(words, /\badmin\b|G\. Miller|managers decide/i, 'nothing gives the impression that the admin, or the managers, choose among the three');
-    // A vote decides it (owner, 28 Nov 2026, as the Calendar's notice says), and HOW the vote is run is not settled, so
-    // nothing is said about that: the one "decided by" is the vote's.
-    assert.match(words, /Which of the three proposals goes forward will be decided by a vote\./);
-    assert.doesNotMatch(words.replace('decided by a vote', ''), /final call|\bdecides?\b|decided by|goes to the managers/i, 'and no more');
-    assert.doesNotMatch(words, /ballot|online|in person|polling|how to vote/i, 'nothing about how the vote is run');
-    assert.match(words, /does not collect/, 'and that the page itself collects nothing');
-    // Every other state of the page is held to the same two patterns in newlink-render.test.mjs ("S. SILVA LEADS").
-});
-
-test('the new link starts in January 2027, the day not yet known — not with the timetable, which changes in December', () => {
+test('the new link starts on the pack\'s day — not with the timetable, which changes in December', () => {
     // Owner, 2 Nov 2026: "Whilst the new timetable will start in December, the new cea link design will be from January 1st."
-    // 8 Nov 2026: "Needs to be changed everywhere that the new link will start in January 2027. We don't now know exactly
-    // what day."
-    assert.equal(STARTS, '2027-01');
+    // 8 Nov 2026: "Needs to be changed everywhere that the new link will start in January 2027." When the day is agreed
+    // the setting changes (newlink-config.js → START_DAY), so the rule held is the pack's copy, not today's value.
+    assert.ok(TIMETABLE_STARTS < START_DAY, 'the new link follows the timetable');
     // ONE START, PAGE AND PACK: the sheets, the read-me and the decks say docs/links-26/tooling/link.mjs → LINK_STARTS
     const pack = /^export const LINK_STARTS = '([^']+)';$/m.exec(readFileSync(new URL('./docs/links-26/tooling/link.mjs', REPO_ROOT_URL), 'utf8'))?.[1];
     assert.ok(pack, 'link.mjs states when the new link starts');
@@ -183,13 +148,9 @@ test('the contact is Sara Silva, S. Silva on the roster — a real member, and t
     const rostered = CONTACT.replace(/^(\p{Lu})\p{Ll}+ /u, '$1. ');   // the roster's spelling: an initial and the surname
     assert.equal(rostered, 'S. Silva');
     assert.ok(teamMembers.some(m => m.name === rostered && !m.hidden), 'the person named is on the roster, as S. Silva');
-    const words = HAVE_YOUR_SAY.join(' ');
-    assert.match(HAVE_YOUR_SAY[0], /^Tell Sara Silva or your manager/, 'Have your say names the contact, in full');
-    assert.match(HAVE_YOUR_SAY[1], /^Sara Silva, the RMT rep, is leading the change\.$/);
-    // no member is named by the roster's own spelling: the contact is named in full, and nobody else is named at all
-    const named = teamMembers.map(m => m.name)
-        .filter(n => words.includes(n) || (n !== rostered && words.includes(n.split(' ').pop())));
-    assert.deepEqual(named, [], 'no other member is named as the person to ask');
+    // Who leads the change is the RMT rep, never the admin (owner, 4 Nov 2026); the words are held where colleagues read
+    // them (newlink-render.test.mjs, "S. SILVA LEADS").
+    assert.equal(CONTACT_ROLE, 'the RMT rep');
 });
 
 test('nothing is written on the canvas under the last card — the footer line was not needed', () => {
@@ -226,13 +187,12 @@ test('once a design is chosen, the Calendar no longer tells anyone the choice is
     const notice = start < 0 ? '' : html.slice(start, end < 0 ? undefined : start + 1 + end)
         .replace(/<[^>]+>/g, ' ').replace(/&nbsp;|\u00a0/g, ' ').replace(/\s+/g, ' ');
     const says = /\bnothing is decided\b|\b(?:will|is still to|still to|to) be (?:decided|chosen)\b|\bvot(?:e|ing)\b/i.test(notice);
-    if (CHOSEN === null) assert.ok(says, 'premise: while nothing is chosen the notice says so — if it has been retired, this test can go with it');
-    else assert.ok(!says, `CHOSEN is ${CHOSEN}, but the Calendar's New link notice still says the choice is to come: reword or retire it (/new-notice)`);
+    assert.ok(!says, `CHOSEN is ${CHOSEN}, but the Calendar's New link notice still says the choice is to come: reword or retire it (/new-notice)`);
 });
 
 // THE PAGE'S HEAD IS ITS OWN MARKUP (docs/SATIN_ONLY_PLAN.md 2.3), and its line follows the vote (owner, 10 Dec 2026).
-// newlink-app.js writes pageLine() over it as the page starts, so a page served another choice says so; the markup's copy
-// is what shows before then. Naming a design in CHOSEN (or moving STARTS) without the markup would draw the old line first.
+// newlink-app.js writes pageLine() over it as the page starts; the markup's copy is what shows before then. Moving STARTS
+// (or CHOSEN) without the markup would draw the old line first.
 test('the page head\'s line in newlink.html is pageLine(), its last two words held together', () => {
     const html = readFileSync(new URL('newlink.html', REPO_ROOT_URL), 'utf8');
     const m = html.match(/<main[^>]*>\s*(?:<!--[^]*?-->\s*)*<div class="sp-door-head sp-page-head">[^]*?<div class="sp-door-line">([^<]*)<\/div><\/div>/);
@@ -241,17 +201,13 @@ test('the page head\'s line in newlink.html is pageLine(), its last two words he
         'the head in the markup says what newlink-config.js → pageLine() says');
 });
 
-// THE LINE NAMES ONLY WHAT THE PAGE SHOWS (15 Dec 2026): it went straight from CHOSEN and STARTS, so a typo in CHOSEN named a
-// design the status card (which refuses it) called undecided, and an unreadable STARTS read "from undefined NaN".
-test('pageLine names a design and a month only when both are readable, as the status card does', () => {
-    const open = 'The three shortlisted proposals for the new CEA link, to read and compare.';
-    assert.equal(config.pageLine('Typo', '2027-01'), open, 'a name not on the shortlist');
-    assert.equal(config.pageLine('Balanced V6', 'soon'), open, 'a start that is not a month');
-    assert.equal(config.pageLine('Balanced V6', '2027-13'), open, 'a month that does not exist');
-    assert.equal(config.pageLine(null, '2027-01'), open, 'nothing chosen');
-    assert.equal(config.pageLine('Level Crossing', '2027-01'), 'Level Crossing is the new CEA link from January 2027. Read it beside the other two on the shortlist.');
-    assert.equal(config.pageLine('Level Crossing', '2027-01-17'), 'Level Crossing is the new CEA link from January 2027. Read it beside the other two on the shortlist.');
-    assert.equal(config.pageLine('Level Crossing', '2027-01', { invite: false }), 'Level Crossing is the new CEA link from January 2027.',
+// THE LINE NAMES THE CHOSEN DESIGN AND THE MONTH IT STARTS, whichever is set — from a month or a whole day.
+test('pageLine names the chosen design and the month it starts, and leaves out the invitation for a reader it is not for', () => {
+    const lc = chosenProposal('Level Crossing');
+    assert.equal(config.pageLine(lc, '2027-01'), 'Level Crossing is the new CEA link from January 2027. Read it beside the other two on the shortlist.');
+    assert.equal(config.pageLine(lc, '2027-01-17'), 'Level Crossing is the new CEA link from January 2027. Read it beside the other two on the shortlist.');
+    assert.equal(config.pageLine(lc, '2027-08-01'), 'Level Crossing is the new CEA link from August 2027. Read it beside the other two on the shortlist.');
+    assert.equal(config.pageLine(lc, '2027-01', { invite: false }), 'Level Crossing is the new CEA link from January 2027.',
         'a colleague the page is not for is not asked to read it');
 });
 

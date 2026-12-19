@@ -62,6 +62,16 @@ export const PW_FORCE_PENDING_PREFIX = 'myb_pw_force_pending_';
  */
 export const SW_UPDATE_RELOAD = 'myb_perf_sw_reload';
 
+/**
+ * The Links Selector's two keys, here although one module writes them (links-selector-app.js): the browser specs spell
+ * them too (seeding a first visit, reading what this device kept), and a page module cannot be imported outside a page.
+ * One spelling, so a renamed key fails the specs rather than leaving them seeding a key nothing reads.
+ * `SELECTOR_CHOICE` — the week this device last chose ({ line }), nothing about the person.
+ * `SELECTOR_WELCOME_SEEN` — the ? panel has opened by itself on a first visit, so it does not open by itself again.
+ */
+export const SELECTOR_CHOICE = 'myb_links_selector_choice';
+export const SELECTOR_WELCOME_SEEN = 'myb_links_selector_welcome_seen';
+
 /*
  * `NOTICE_PW_OWN_DONE` is gone on purpose: the replacement notice is addressed to the SIGNED-OUT
  * (`calendar-access-core.js` → `noticeAudienceAllows`), so no second page has to retire it. Devices still

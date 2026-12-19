@@ -22,6 +22,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { seedMemberSession, seedSession } from './helpers.js';
+import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 
 const STAFF = 'C. Francisco-Charles';   // a member with a long name, on the main link
 const ADMIN = 'G. Miller';
@@ -154,7 +155,7 @@ async function settled(page, sel) {
         test(`iPhone audit: ${p.page} in ${design} — no sideways scroll, no cut-off words, nothing too small, no zooming field, every sheet on screen`, async ({ page }, info) => {
             test.setTimeout(120_000);
             if (p.who === ADMIN) await seedSession(page, ADMIN); else await seedMemberSession(page, p.who);
-            await page.addInitScript(() => { try { for (const f of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_cfranciscocharles_setup', 'myb_links_selector_welcome_seen']) localStorage.setItem(f, '1'); } catch { /* */ } });
+            await page.addInitScript((keys) => { try { for (const f of keys) localStorage.setItem(f, '1'); } catch { /* */ } }, ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_cfranciscocharles_setup', SELECTOR_WELCOME_SEEN]);
             /** @type {string[]} */ const findings = [];
             for (const size of sizes) {
                 await page.setViewportSize({ width: size.width, height: size.height });

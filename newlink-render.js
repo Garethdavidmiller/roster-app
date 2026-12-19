@@ -8,9 +8,11 @@
  *
  * ── THREE RULES THE PAGE KEEPS ─────────────────────────────────────────────────────────────────
  *
- *  1. EVENLY. The three proposals appear A to Z everywhere, in the same colour, and nothing names a recommendation
- *     (owner, 2 Nov 2026: "No, three evenly"). The one mark that singles a design out is the sheet's own — bold green
- *     on the best of the three FOR ONE KIND OF COLLEAGUE, row by row — and it lands on each of the three somewhere.
+ *  1. EVENLY, THE CHOSEN ONE NAMED. The three proposals appear A to Z everywhere, in the same colour, and nothing
+ *     names a recommendation (owner, 2 Nov 2026: "No, three evenly"). Two marks single a design out: the sheet's own —
+ *     bold green on the best of the three FOR ONE KIND OF COLLEAGUE, row by row, which lands on each of the three
+ *     somewhere — and, since the vote, the chosen one's outlined tile, its "Chosen" pill and its weeks shown first
+ *     (owner, 6 Dec 2026: "Winner leads").
  *  2. NOT YOUR ROSTER. A proposal's weeks are labelled as a proposal wherever drawn, numbered by week rather than
  *     dated, and framed unlike any roster surface — a dashed edge no roster wears (newlink.css) — so a screenshot cannot
  *     be mistaken for a roster.
@@ -25,14 +27,14 @@ import { proposalDisplayName, proposalsAtoZ } from './link-designer-proposals.js
 // The shift rules are the Link Designer's, read rather than restated: a local copy counted a cover week only when all
 // SEVEN days were SPARE, while `isCoverWeek` deliberately ignores Sunday. link-designer-design.js already loads here
 // via link-designer-proposals.js.
-import { DAYS, isCoverWeek, startMinutes, classifyShift } from './link-designer-design.js';
-import { formatDayMonthYear, DAY_NAMES, DAY_NAMES_FULL } from './date-format.js';
+import { DAYS, DAY_SHORT, DAY_LONG, isCoverWeek, startMinutes, classifyShift } from './link-designer-design.js';
+import { SUNDAY_OVERTIME_WORDS } from './shift-words.js';
 
 /**
  * THE WAY TO THE LINKS SELECTOR (owner, 28 Nov 2026: "There needs to be a link from New CEA Link to Links Selector and
- * vice versa"), the page that draws a proposal on DATES. Its address takes the sheet code as `proposal`
- * (links-selector-core.js → initialChoice and choiceQuery; newlink-render.test.mjs holds the two to one word) and keeps
- * the line this device last chose, so a link names the proposal and nothing else.
+ * vice versa"), the page that draws the new link on DATES. Its address takes the sheet code as `proposal`
+ * (links-selector-core.js → initialChoice and choiceQuery; links-selector-core.test.mjs holds the two to one word) and
+ * keeps the line this device last chose, so a link names the proposal and nothing else.
  */
 export const SELECTOR_URL = './links-selector.html';
 /** The Links Selector, opened on one proposal. @param {Proposal} p */
@@ -52,11 +54,6 @@ function selectorRow(words, href, hidden = '') {
 /** @typedef {import('./newlink-data.js').Row} Row */
 /** @typedef {import('./newlink-data.js').PackFile} PackFile */
 /** @typedef {import('./link-designer-proposals.js').Proposal} Proposal */
-
-/** A day key ('sun', 'mon' …) as date-format.js names it, short ('Sun') or whole ('Sunday'). @param {string} d */
-const dayAt = (d) => DAY_NAMES.findIndex(n => n.toLowerCase() === d);
-const DAY_SHORT = (/** @type {string} */ d) => DAY_NAMES[dayAt(d)];
-const DAY_LONG = (/** @type {string} */ d) => DAY_NAMES_FULL[dayAt(d)];
 
 /** Short on screen, whole to a screen reader. @param {string} shown @param {string} said */
 const short = (shown, said) => `<span aria-hidden="true">${esc(shown)}</span><span class="visually-hidden">${esc(said)}</span>`;
@@ -86,16 +83,6 @@ function parseIsoDay(iso) {
 }
 
 /**
- * The closing date in words, with its year ("Monday 30 November 2026") — or "a date to be agreed" while there is none
- * (owner: "Not set yet"), or one that cannot be read.
- * @param {string|null} closes 'YYYY-MM-DD'
- */
-export function closesWords(closes) {
-    const d = parseIsoDay(closes);
-    return d ? `${d.toLocaleDateString('en-GB', { weekday: 'long' })} ${formatDayMonthYear(d)}` : 'a date to be agreed';
-}
-
-/**
  * When the new link starts, with its preposition: "in January 2027" for a month 'YYYY-MM' (the day is not known yet —
  * owner, 8 Nov 2026), or "on 18 January 2027" for a day 'YYYY-MM-DD'. Null for anything else, so the page says nothing
  * rather than something untrue.
@@ -112,33 +99,6 @@ export function startsWords(starts) {
 }
 
 /**
- * Where the page's story is, from its settings and today (owner, 10 Nov 2026: "Add a 'decided' state"):
- *   - 'decided' — `chosen` names one of the shortlist: the page says so and invites no more views;
- *   - 'open' — nothing chosen, start not yet come: "Nothing is decided", and "Have your say";
- *   - 'waiting' — nothing chosen and the start HAS come: the safety net the owner asked for. No more inviting views or
- *     saying nothing is decided; only who will confirm the outcome — never a decision of its own. A month ('YYYY-MM')
- *     is reached on its first day.
- * A name not on the shortlist is REFUSED (treated as nothing chosen), so a typo can never announce a design nobody
- * chose (newlink-config.test.mjs). `today` is 'YYYY-MM-DD'; without it, nothing has come.
- * @param {{ proposals: ReadonlyArray<Proposal>, chosen?: string|null, starts?: string|null, today?: string|null }} o
- * @returns {{ phase: 'open'|'decided'|'waiting', chosen: Proposal|null }}
- */
-export function statusPhase({ proposals, chosen = null, starts = null, today = null }) {
-    const picked = chosen ? proposals.find(p => designName(p) === chosen) ?? null : null;
-    if (picked) return { phase: 'decided', chosen: picked };
-    const begun = !!startsWords(starts) && !!today && today >= /** @type {string} */ (starts);
-    return { phase: begun ? 'waiting' : 'open', chosen: null };
-}
-
-/**
- * The status card's hint for a phase: "For discussion, not a decision" only while views are asked for. Once chosen it
- * is untrue, and once the start has come with none it claims what the page no longer may (owner, 10 Nov 2026) — so it
- * is empty, and the card's first line says where things stand.
- * @param {'open'|'decided'|'waiting'} phase
- */
-export const statusHint = (phase) => phase === 'open' ? 'For discussion, not a decision' : '';
-
-/**
  * Whether the new link has certainly started, as the status card's "started" reads it (`startIsPast`): false for a start
  * the page cannot read, or no today. The weeks' flag and the card's hint follow it (newlink-app.js).
  * @param {string|null|undefined} starts @param {string|null|undefined} today 'YYYY-MM-DD'
@@ -146,12 +106,11 @@ export const statusHint = (phase) => phase === 'open' ? 'For discussion, not a d
 export const linkStarted = (starts, today) => !!startsWords(starts) && !!today && startIsPast(/** @type {string} */ (starts), today);
 
 /**
- * The weeks card's hint, as the flags say it: with a design chosen, the new link "not your roster yet" until it has
- * started; with none, the proposals.
- * @param {{ winner: boolean, started?: boolean }} o
+ * The weeks card's hint, as the flags say it: the new link "not your roster yet" until it has started.
+ * @param {boolean} started from `linkStarted`
  */
-export const weeksHint = ({ winner, started = false }) => !winner ? 'Each proposal week by week — proposals, not your roster'
-    : started ? 'The new link and the other two proposals, week by week' : 'The new link and the other two proposals, week by week — not your roster yet';
+export const weeksHint = (started) => started ? 'The new link and the other two proposals, week by week'
+    : 'The new link and the other two proposals, week by week — not your roster yet';
 
 /**
  * Whether the link's start is certainly behind us: a day from that day; a month (day unknown) only from the next month
@@ -165,29 +124,23 @@ function startIsPast(starts, today) {
 }
 
 /**
- * The status card's body: what the page is, the three names (one equal tile each, A to Z), and — while views are wanted
- * — by when. `timetable` and `today` are 'YYYY-MM-DD'. `chosen` and `contact` are the settings `statusPhase` and the
- * safety net read (newlink-config.js). `calendar`: offer the way to the Links Selector only to a reader it admits
- * (auth-policy.js → `canOpenSelector`), so nobody is offered a page that would refuse them.
- * @param {{ proposals: ReadonlyArray<Proposal>, closes: string|null, starts?: string|null, timetable?: string|null, today?: string|null,
- *   chosen?: string|null, contact?: string, calendar?: boolean }} o
+ * The status card's body: which design was chosen, when the new link starts, and the three names (one equal tile each,
+ * A to Z, the chosen one outlined and pilled). `timetable` and `today` are 'YYYY-MM-DD'. `calendar`: offer the way to
+ * the Links Selector only to a reader it admits (auth-policy.js → `canOpenSelector`), so nobody is offered a page that
+ * would refuse them.
+ * @param {{ proposals: ReadonlyArray<Proposal>, chosen: Proposal, starts?: string|null, timetable?: string|null,
+ *   today?: string|null, calendar?: boolean }} o
  */
-export function renderStatus({ proposals, closes, starts = null, timetable = null, today = null, chosen = null, contact = '', calendar = false }) {
+export function renderStatus({ proposals, chosen, starts = null, timetable = null, today = null, calendar = false }) {
     // Each tile is pressable, and looks it (a name with "See its weeks ›" under it): it opens that proposal's weeks —
     // tiles that looked pressable and did nothing broke the page's own rule. The name only: the sheet code told a colleague nothing
     // and took a second line on a phone, so it lives on the weeks' caption.
-    // THE THREE STATES (`statusPhase`), read once: what the lead says, below, and — ONCE ONE IS CHOSEN — its tile, in the
-    // A to Z order the three were shown in.
-    const { phase, chosen: picked } = statusPhase({ proposals, chosen, starts, today });
-    const tiles = aToZ(proposals).map(p => `<li><button type="button" class="nl-name${p === picked ? ' nl-name--won' : ''}" data-open-weeks="${esc(p.id)}"><span class="nl-name-title">${esc(designName(p))}</span>${p === picked ? '<span class="nl-name-won">Chosen</span>' : ''}<span class="nl-name-go">See its weeks</span></button></li>`).join('');
-    // "Have your say" is a way there, as the name tiles are. The link and the timetable change on DIFFERENT dates
-    // (owner, 2 Nov 2026), and the gap is the next question — which link do I work in between? Today's, until the new
-    // one starts.
+    const tiles = aToZ(proposals).map(p => `<li><button type="button" class="nl-name${p === chosen ? ' nl-name--won' : ''}" data-open-weeks="${esc(p.id)}"><span class="nl-name-title">${esc(designName(p))}</span>${p === chosen ? '<span class="nl-name-won">Chosen</span>' : ''}<span class="nl-name-go">See its weeks</span></button></li>`).join('');
+    // The link and the timetable change on DIFFERENT dates (owner, 2 Nov 2026), and the gap is the next question —
+    // which link do I work in between? Today's, until the new one starts.
     const from = startsWords(starts);
     // THE TENSE FOLLOWS THE DATE, or in January the line would still say the link "starts on 1 January 2027". ISO dates
-    // compare as strings. Once the link's start has come the sentence goes rather than guessing what happened next —
-    // say nothing rather than something untrue. A MONTH ('YYYY-MM') is reached on its first day (a 'YYYY-MM-DD' today
-    // compares at or after it).
+    // compare as strings. A MONTH ('YYYY-MM') is reached on its first day (a 'YYYY-MM-DD' today compares at or after it).
     const reached = (/** @type {string|null} */ iso) => !!(iso && today && today >= iso);
     const timetableLine = reached(timetable) ? 'The new timetable started in December' : 'The new timetable comes first, in December';
     // The two words after the preposition stay together with a no-break space ("18 January", "January 2027"); at 390px
@@ -195,32 +148,14 @@ export function renderStatus({ proposals, closes, starts = null, timetable = nul
     // "then" was December, reading as today's link ending with the timetable.
     const held = (/** @type {string} */ words) => esc(words).replace(/^(in|on) (\S+) /, '$1 $2\u00a0');
     const when = from && !reached(starts) ? ` The new link starts ${held(from)}, and today’s link carries on until then. ${timetableLine}.` : '';
-    // THE THREE STATES (`statusPhase`). Once CHOSEN the start is still said — no longer a guess about a decision to
-    // come: "starts" through a month whose day is unknown, "started" once that month (or the set day) is past. With
-    // nothing chosen by the start the page WAITS: it neither invents an outcome nor goes on saying nothing is decided,
-    // only who will confirm it (owner, 10 Nov 2026).
-    const began = phase === 'decided' && from && reached(starts) ? ` The new link ${startIsPast(/** @type {string} */ (starts), /** @type {string} */ (today)) ? 'started' : 'starts'} ${held(from)}.` : '';
-    const lead = phase === 'decided' ? `<strong>${esc(designName(/** @type {Proposal} */ (picked)))} has been chosen.</strong>${when}${began}
-        These were the three on the shortlist, in alphabetical order.`
-        : phase === 'waiting' ? `<strong>${contact ? `The outcome will be confirmed by ${esc(contact)}.` : 'The outcome is still to be confirmed.'}</strong>
-        These are the three proposals on the shortlist, in alphabetical order.`
-        : `<strong>Nothing is decided.</strong>${when}
-        These are the three proposals on the shortlist, in alphabetical order.`;
-    // "BY" A DAY THAT HAS GONE IS UNTRUE (owner, 9 Nov 2026). The closing date is the last day for views, so the line
-    // shows on it and goes the day after; with no readable date it reads "before the decision is made" and never goes
-    // while the page is open. Outside 'open' views are not asked for, and the coordinator removes the Have your say
-    // card with the line.
-    // THE CARD OUTLIVES THE DATE (owner, 22 Nov 2026: "Keep until decided"): past the closing date the line drops its
-    // "by", but the card stays until a design is chosen or the start comes with none. Pinned by newlink-render.test.mjs
-    // and e2e/newlink.spec.js.
-    const dated = closesWords(closes) !== closesWords(null);
-    const passed = dated && !!today && today > /** @type {string} */ (closes);
-    const until = dated ? `by <strong>${esc(closesWords(closes))}</strong>` : 'before the decision is made';
-    const say = passed || phase !== 'open' ? '' : ` <button type="button" class="nl-inline" data-open-card="nlSay">Have your say</button> ${until}.`;
-    return `<p class="nl-callout note-box note-box--gold">${lead}</p>
-    <div class="nl-picks"><ul class="nl-names" aria-label="The three proposals">${tiles}</ul>${calendar ? selectorRow(picked ? 'See the new link as a calendar' : 'See one as a calendar', SELECTOR_URL) : ''}</div>
+    // Once the start has come: "starts" through a month whose day is unknown, "started" once that month (or the set day)
+    // is past. An unreadable start says nothing rather than something untrue.
+    const began = from && reached(starts) ? ` The new link ${startIsPast(/** @type {string} */ (starts), /** @type {string} */ (today)) ? 'started' : 'starts'} ${held(from)}.` : '';
+    return `<p class="nl-callout note-box note-box--gold"><strong>${esc(designName(chosen))} has been chosen.</strong>${when}${began}
+        These were the three on the shortlist, in alphabetical order.</p>
+    <div class="nl-picks"><ul class="nl-names" aria-label="The three proposals">${tiles}</ul>${calendar ? selectorRow('See the new link as a calendar', SELECTOR_URL) : ''}</div>
     ${weeksShape(proposals)}
-    <p class="nl-lead">Nothing on this page changes your roster.${say}</p>`;
+    <p class="nl-lead">Nothing on this page changes your roster.</p>`;
 }
 
 /**
@@ -271,7 +206,7 @@ export function renderCommon({ gains, costs }) {
  * Where the three differ: for each proposal, A to Z, what it does better than BOTH others and worse — the at-a-glance
  * sheet's points by its rule (newlink-data.js → DIFFERS, from edge-cost.mjs). Asked for by the owner (12 Nov 2026).
  *
- * EVENLY (rule 1): every proposal gets the same two panels, drawn as "Whichever is chosen" draws a gain and a cost
+ * EVENLY (rule 1): every proposal gets the same two panels, drawn as "What it means for everyone" draws a gain and a cost
  * (`.nl-side`), so the shape favours none. The LENGTHS are the rule's — a point is listed only where a figure is
  * clearly better, or worse, than both others — and the rule beneath says so, with what a count of points does NOT mean
  * ("which has the most ticks?" is the hurried reader's first move). The one-page comparison is offered as the pack card
@@ -427,15 +362,16 @@ function dayCell(s) {
 /**
  * One proposal's weeks, Sunday to Saturday as the paper rosters run. A cover week (`isCoverWeek`: SPARE Monday to
  * Saturday) is one cell across the week, its four shifts not yet set. Its Sunday is not contracted, so one written as
- * anything but SPARE keeps its own cell beside it. `calendar`: end with the way to see these weeks as a calendar in the
- * Links Selector. `winner`: the id of the proposal chosen as the new link, whose flag says so — "not on your roster yet"
- * until it has started (`started`, from `linkStarted`), and then simply the new link, never claiming to BE anybody's
- * roster — while the other two keep theirs.
+ * anything but SPARE keeps its own cell beside it. `winner`: the id of the proposal chosen as the new link, whose flag
+ * says so — "not on your roster yet" until it has started (`started`, from `linkStarted`), and then simply the new link,
+ * never claiming to BE anybody's roster — while the other two keep theirs. `calendar`: under the WINNER's weeks only,
+ * the way to see them as a calendar in the Links Selector — which shows the winner alone, so a row under either of the
+ * other two opened a page showing a different design from the one above it.
  * @param {Proposal} p @param {{ calendar?: boolean, winner?: string|null, started?: boolean }} [opts]
  */
 export function renderWeeks(p, { calendar = false, winner = null, started = false } = {}) {
     const weeks = Object.keys(p.patterns).sort((a, b) => +a - +b);
-    const head = `<thead><tr><th scope="col">${short('Wk', 'Week')}</th>${DAYS.map(d => `<th scope="col">${short(DAY_SHORT(d), DAY_LONG(d))}</th>`).join('')}</tr></thead>`;
+    const head = `<thead><tr><th scope="col">${short('Wk', 'Week')}</th>${DAYS.map(d => `<th scope="col">${short(DAY_SHORT[d], DAY_LONG[d])}</th>`).join('')}</tr></thead>`;
     const rows = weeks.map(w => {
         const row = p.patterns[w];
         const lead = `<th scope="row">${esc(w)}</th>`;
@@ -449,14 +385,14 @@ export function renderWeeks(p, { calendar = false, winner = null, started = fals
     <div class="nl-weeks-wrap" tabindex="0" role="group" aria-label="${esc(designName(p))}’s ${weeks.length} weeks"><table class="nl-weeks">
         <caption>${esc(designName(p))} <span class="nl-ref">${esc(p.ref)}</span></caption>
         ${head}<tbody>${rows}</tbody>
-    </table></div>${calendar ? selectorRow('See it as a calendar', selectorHref(p), designName(p)) : ''}`;
+    </table></div>${calendar && p.id === winner ? selectorRow('See it as a calendar', selectorHref(p), designName(p)) : ''}`;
 }
 
 /**
  * Every proposal's weeks, A to Z, the chosen one marked. A phone shows the chosen one and its tabs; a wide screen shows
  * all three side by side with no tabs (newlink.css) — a default tab gave the first name in the alphabet the first look.
- * Each keeps its own flag, so any one cropped still says what it is. Under each grid, for a reader the Links Selector
- * admits (`calendar`), the way to see it on dates.
+ * Each keeps its own flag, so any one cropped still says what it is. Under the winner's grid, for a reader the Links
+ * Selector admits (`calendar`), the way to see it on dates.
  * @param {ReadonlyArray<Proposal>} proposals @param {string} chosen  a proposal id @param {{ calendar?: boolean, winner?: string|null, started?: boolean }} [opts]
  */
 export function renderAllWeeks(proposals, chosen, opts = {}) {
@@ -480,7 +416,7 @@ export function renderWeeksKey(proposals = []) {
         <li><span class="nl-swatch nl-d--rest" aria-hidden="true"></span>RD — rest day</li>
         <li><span class="nl-swatch nl-d--cover" aria-hidden="true"></span>Cover week — four shifts between Monday and Saturday, to cover leave and absence</li>
     </ul>
-    <p class="nl-note">Sunday shifts are overtime. The weeks are numbered, not dated: who starts on which week is decided later.
+    <p class="nl-note">${SUNDAY_OVERTIME_WORDS} The weeks are numbered, not dated: who starts on which week is decided later.
         The code beside each name matches its printed proposal sheet. On the printed sheets a week is called a <strong>line</strong>,
         and a cover week is marked <strong>SP</strong>.</p>`;
 }
@@ -494,7 +430,7 @@ export function renderWeeksKey(proposals = []) {
  */
 export function renderWeeksTabs(proposals, chosen) {
     return aToZ(proposals).map(p => `<button type="button" class="nl-tab" data-design="${esc(p.id)}" aria-pressed="${p.id === chosen}">${esc(designName(p))}</button>`).join('')
-        + `<div class="nl-tabs-days" aria-hidden="true">${DAYS.map(d => `<span data-day="${esc(d)}">${esc(DAY_SHORT(d))}</span>`).join('')}</div>`;
+        + `<div class="nl-tabs-days" aria-hidden="true">${DAYS.map(d => `<span data-day="${esc(d)}">${esc(DAY_SHORT[d])}</span>`).join('')}</div>`;
 }
 
 /**

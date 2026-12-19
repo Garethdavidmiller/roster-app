@@ -1490,20 +1490,19 @@ test('Ctrl+P on Admin says what the note says, and offers the Calendar, instead 
     expect(await page.evaluate(() => window.__prints), 'nothing was printed').toBe(0);
 });
 
-test('satin paper: the Links Selector\'s masthead — the Year view\'s line has no stray comma, and Compare all its own title @print', async ({ page }) => {
+test('satin paper: the Links Selector\'s masthead — the Year view\'s line has no stray comma, and With mine its own title @print', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await page.goto('/links-selector.html');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
     await page.locator('#selectorViewYear').click();
     await expect.poll(async () => (await readMast(page)).sub).toMatch(/the year \d{4}/);
     expect((await readMast(page)).sub, 'no stray comma before the year').toMatch(/^[^,]+ · the year \d{4} · /);
-    await page.locator('#selectorViewCompare').click();
-    await expect.poll(async () => (await readMast(page)).title).toBe('Every proposal side by side');
-    expect((await readMast(page)).sub).toMatch(/^starting in week \d/);
+    await page.locator('#selectorViewMine').click();
+    await expect.poll(async () => (await readMast(page)).title).toMatch(/^Your roster today beside /);
 });
 
-// ── THE LINKS SELECTOR'S COMPARISONS START ON THE FIRST SHEET (an outside review, 11 Dec 2026) ─────────────────────
-// Compare and With mine printed a blank first sheet in Satin, and in today's design a first sheet holding only
+// ── THE LINKS SELECTOR'S TABLE STARTS ON THE FIRST SHEET (an outside review, 11 Dec 2026) ─────────────────────────
+// Compare all (retired with the vote) and With mine printed a blank first sheet in Satin, and in today's design a first sheet holding only
 // the heading: the Calendar's print rules keep its month whole on one sheet, and a comparison is taller than one, so the
 // browser moved it whole to the second (links-selector.css → A COMPARISON FLOWS FROM SHEET TO SHEET). February 2027 is
 // the month the review found printing the key alone on a third sheet. The sheets are READ, with the PDF.js the project
@@ -1523,8 +1522,8 @@ async function sheetWords(pdf) {
 }
 // ONE RUN EACH: the page has one design since the move to Satin only (v29.19) — the fixture serves it Satin whatever the
 // old switch says (fixtures.js → SATIN_ONLY_PAGES) — so a second run "in today's design" printed the same page again.
-for (const [view, title] of /** @type {const} */ ([['Compare', 'Every proposal side by side'], ['Mine', 'Your roster today beside']])) {
-    test(`the Links Selector's ${view === 'Compare' ? 'Compare' : 'With mine'} prints from the first sheet, February 2027 @print`, async ({ page, browserName }) => {
+for (const [view, title] of /** @type {const} */ ([['Mine', 'Your roster today beside']])) {
+    test(`the Links Selector's With mine prints from the first sheet, February 2027 @print`, async ({ page, browserName }) => {
         test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
         // A FIXED TODAY (an outside review, 12 Dec 2026): the page opens on the current month and the loop below only steps
         // FORWARD, so from March 2027 it could never reach February. December 2026 is when the review was made.
@@ -1533,10 +1532,8 @@ for (const [view, title] of /** @type {const} */ ([['Compare', 'Every proposal s
         await seedSession(page, 'G. Miller');
         await page.goto('/links-selector.html');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
-        // The review's choice: Balanced V6, starting in week 5 — set as the page reads it, on its own selects.
-        for (const [id, value] of [['selectorProposal', 'proposal:MB-26-V6'], ['selectorLine', '5']]) {
-            await page.evaluate(([i, v]) => { const s = /** @type {HTMLSelectElement} */ (document.getElementById(i)); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }, [id, value]);
-        }
+        // The review's choice: Balanced V6 (the new link), starting in week 5 — set as the page reads it, on its own select.
+        await page.evaluate(() => { const s = /** @type {HTMLSelectElement} */ (document.getElementById('selectorLine')); s.value = '5'; s.dispatchEvent(new Event('change', { bubbles: true })); });
         const head = page.locator('.month-year').first();
         for (let i = 0; i < 24 && !(await head.textContent() || '').includes('February 2027'); i++) await page.locator('#nextMonth').click();
         await expect(head).toContainText('February 2027');
@@ -1553,7 +1550,7 @@ for (const [view, title] of /** @type {const} */ ([['Compare', 'Every proposal s
         for (let d = 1; d <= 28; d++) expect(all, `1–28 February, each printed: ${d}`).toMatch(new RegExp(`\\b(Sun|Mon|Tue|Wed|Thu|Fri|Sat) ${d}\\b`));
         expect(all, 'the month\'s totals').toContain('February in total');
         // PDF.js gives a sheet's words in the order they were drawn, not read, so a sheet is asked to CARRY the heads.
-        const heads = view === 'Compare' ? ['Day', 'Balanced V6', 'Level Crossing', 'Middle Ground'] : ['Day', 'Your roster today', 'Balanced V6'];
+        const heads = ['Day', 'Your roster today', 'Balanced V6'];
         sheets.slice(1).forEach((s, i) => { for (const h of heads) expect(s, `sheet ${i + 2} carries the column heads: ${h}`).toContain(h); });
         if (sheets.length > 1) expect(sheets[sheets.length - 1], 'the key never stands alone: the totals come with it').toContain('in total');
     });

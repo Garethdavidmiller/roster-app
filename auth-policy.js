@@ -81,8 +81,8 @@ export const PAGE_POLICIES = Object.freeze({
     trains:     { requireNamed: true,  role: null, otherStaff: true },
     // The new link: OPEN (owner, 9 Nov 2026: "send the new links section live for everyone with a cea
     // contract and the managers") — `newlinkAudience`, every colleague on a normal CEA contract, and the
-    // managers, plus the preview list (CONFIG.NEWLINK_PREVIEW). newlink-config.js → PHASE says 'open' — or
-    // 'decided', which follows CHOSEN — with it, and newlink-config.test.mjs fails if the two part. Signed-in
+    // managers, plus the preview list (CONFIG.NEWLINK_PREVIEW). This line IS the switch: 'newlinkAudience' out of
+    // it closes the page, and newlink-config.test.mjs holds it to newlink-config.js → audienceNames(). Signed-in
     // only (owner, 2 Nov 2026: "No, signed-in only").
     newlink:    { requireNamed: true,  role: NEWLINK_ROLES },
     // The Links Selector (owner, 27 Nov 2026): a beta for the admin until CONFIG.LINKS_SELECTOR_OPEN, then exactly the New

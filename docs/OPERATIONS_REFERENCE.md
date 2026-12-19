@@ -1260,20 +1260,20 @@ Reminders ran themselves before the 13 December 2026 change:
 
 ## The new link page
 
-`newlink.html` shows colleagues the three shortlisted proposals for the new CEA link — **which starts in
+`newlink.html` shows colleagues the new CEA link — **Balanced V6**, chosen by the vote (8 Dec 2026) — with the other two
+shortlisted proposals beside it as the record. The link **starts in
 January 2027, not with the timetable** (owner, 2 Nov 2026; the day not yet set, owner, 8 Nov 2026). **Open**
 since v25.60 to everyone on the normal CEA contract and the managers (owner, 9 Nov 2026), and to the names
 in `CONFIG.NEWLINK_PREVIEW` (`roster-data.js`).
 
 **Every setting is one line in `newlink-config.js`** — `CHOSEN`, `START_DAY` and `START_DAY_CONFIRMED` (`STARTS` follows them), `TIMETABLE_STARTS`, `CONTACT`,
-`CONTACT_ROLE`, `CLOSES`, `AUDIENCE`, `PHASE`, `PACK_BASE` and the "Have your say" lines — each an owner
-decision recorded beside its line.
+`CONTACT_ROLE`, `AUDIENCE` and `PACK_BASE` — each an owner decision recorded beside its line.
 
-**When a design is chosen, name it in `CHOSEN`** — 'Balanced V6', 'Level Crossing' or 'Middle Ground',
-spelt as the page shows it (owner, 10 Nov 2026). `PHASE` follows it to 'decided': the status card says
-which design and when the link starts, and the page stops asking for views. A name off the shortlist is
-refused by `newlink-config.test.mjs`. **Chosen: 'Balanced V6'** (the vote, 8 Dec 2026; v28.43). **If nothing is chosen by `STARTS`, the page stops asking anyway**
-and says only that the contact will confirm the outcome; it never names a design by itself.
+**`CHOSEN` names the design chosen** — 'Balanced V6' (the vote, 8 Dec 2026; v28.43), spelt as the page shows
+it. Both pages read it through `chosenProposal`: the status card says which design and when the link starts,
+and the Links Selector shows it alone. A name off the shortlist throws, and `newlink-config.test.mjs` fails on
+it first. The page's pre-vote state ("Have your say", a closing date, a phase switch) was retired on 18 Dec
+2026; git history has it.
 
 **Who is in charge is part of the wording.** The contact leads the change (`CONTACT_ROLE`, owner, 4 Nov
 2026); the admin built the page and the tooling and decides neither, so **no line may name the admin as
@@ -1289,8 +1289,8 @@ through `canOpenNewlink`, the drawer's pill. It follows the roster: **a new star
 contract gets the page once on the roster, and a leaver loses it when `hidden` is set.** It lives in
 `auth-policy.js` because `newlink-boundary.test.mjs` keeps the page's modules out of every roster page;
 `newlink-config.test.mjs` fails unless the role and `audienceNames()` agree. So **setting `AUDIENCE` to the
-26 means changing the role in the same commit**, and closing the page means `PHASE = 'preview'` and
-`'newlinkAudience'` out of the `newlink` policy together.
+26 means changing the role in the same commit**, and closing the page is the policy line alone:
+`'newlinkAudience'` out of the `newlink` policy.
 
 **Letting somebody outside the audience in is one line**: their name, spelt as the roster spells it, in
 `CONFIG.NEWLINK_PREVIEW` (`roster-data.js`), then bump and release. It is page access only — no claim, no

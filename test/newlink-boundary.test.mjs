@@ -23,6 +23,12 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8');
 
+/** Every root module the app serves — the service worker's own list, so a module added to a page is in it by itself. */
+const SERVED = (read('service-worker.js').match(/'[\w.-]+\.js'/g) ?? []).map(f => f.slice(1, -1)).filter(f => existsSync(new URL(`./${f}`, REPO_ROOT_URL)));
+
+/** A page's own modules, by the name they share — never a hand-kept list, which missed newlink-tips.js (audit, 18 Dec 2026). */
+const pageModules = (/** @type {string} */ prefix) => SERVED.filter(f => f.startsWith(prefix));
+
 /** Every root module a module can load, by relative static or dynamic import, followed to the end. @param {string} entry */
 function reach(entry) {
     const seen = new Set();
@@ -39,8 +45,7 @@ function reach(entry) {
 
 /** The proposals, and everything that exists only to show them — the Links Selector's modules too (27 Nov 2026), which put a
  *  proposal on DATES and so are the likelier of the two to be mistaken for a roster if one ever reached a roster page. */
-const PROPOSAL_MODULES = ['link-designer-proposals.js', 'newlink-data.js', 'newlink-render.js', 'newlink-config.js', 'newlink-app.js',
-    'links-selector-core.js', 'links-selector-render.js', 'links-selector-app.js', 'links-selector-tips.js'];
+const PROPOSAL_MODULES = ['link-designer-proposals.js', ...pageModules('newlink'), ...pageModules('links-selector')];
 
 /** Each roster page, and the surfaces in it a member reads as their own roster — named so the walk is checked to cover them. */
 const ROSTER_PAGES = {
@@ -65,11 +70,10 @@ for (const [page, surfaces] of Object.entries(ROSTER_PAGES)) {
 test('the page\'s own modules are loaded by the page alone', () => {
     // A module beside the coordinator that something else starts importing is the first step of the leak above, taken
     // somewhere this file does not walk. link-designer-proposals.js is the Link Designer's too, which is where it began.
-    const own = ['newlink-data.js', 'newlink-render.js', 'newlink-config.js', 'newlink-app.js'];
+    const own = pageModules('newlink');
+    assert.ok(own.includes('newlink-tips.js') && own.includes('newlink-config.js'), `premise: the page's modules are found by name — ${own.join(', ')}`);
     const importers = /** @type {Record<string, string[]>} */ ({});
-    for (const f of readFileSync(new URL('./service-worker.js', REPO_ROOT_URL), 'utf8').match(/'[\w.-]+\.js'/g) ?? []) {
-        const file = f.slice(1, -1);
-        if (!existsSync(new URL(`./${file}`, REPO_ROOT_URL))) continue;
+    for (const file of SERVED) {
         const src = read(file);
         for (const m of own) if (file !== m && new RegExp(`['"]\\./${m.replace('.', '\\.')}['"]`).test(src)) (importers[m] ??= []).push(file);
     }
@@ -86,11 +90,11 @@ test('the page\'s own modules are loaded by the page alone', () => {
 test('the Links Selector\'s modules are loaded by the Links Selector alone', () => {
     // It borrows the Calendar's cell builders and swipe (links-selector-render.js says why it does not borrow the Calendar's
     // month); the borrowing runs one way only. A roster module importing one of these is the leak above, a step early.
-    const own = ['links-selector-core.js', 'links-selector-render.js', 'links-selector-app.js', 'links-selector-tips.js'];
+    const own = pageModules('links-selector');
+    assert.ok(own.includes('links-selector-tips.js'), `premise: the page's modules are found by name — ${own.join(', ')}`);
     /** @type {string[]} */ const strangers = [];
-    for (const f of readFileSync(new URL('./service-worker.js', REPO_ROOT_URL), 'utf8').match(/'[\w.-]+\.js'/g) ?? []) {
-        const file = f.slice(1, -1);
-        if (file.startsWith('links-selector') || !existsSync(new URL(`./${file}`, REPO_ROOT_URL))) continue;
+    for (const file of SERVED) {
+        if (file.startsWith('links-selector')) continue;
         const src = read(file);
         for (const m of own) if (new RegExp(`['"]\\./${m.replace('.', '\\.')}['"]`).test(src)) strangers.push(`${file} → ${m}`);
     }

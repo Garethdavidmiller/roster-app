@@ -6,7 +6,7 @@
  * Owns what its access gate shows a colleague it is not for (the gate and session wiring are page-start.js's), and
  * which view is on screen — the kind of colleague chosen in "What it means if you…" and the proposal whose weeks are
  * drawn. Every word of HTML is `newlink-render.js`; every figure the generated `newlink-data.js`
- * (docs/links-26/tooling/newlink-data.mjs); every decision — phase, closing date, audience — `newlink-config.js`. The
+ * (docs/links-26/tooling/newlink-data.mjs); every decision — the design chosen, the start, the audience — `newlink-config.js`. The
  * proposals read offline once opened; the page still signs in (and reads the password status) and records usage, timing
  * and errors as every page does. Only the pack's files need a connection, opening in the app's PDF viewer
  * (pdf-viewer.js).
@@ -22,7 +22,7 @@
  * ── WHO IT IS FOR ──────────────────────────────────────────────────────────────────────────────
  *
  * Every colleague on a normal CEA contract and the managers (owner, 9 Nov 2026), with the admin and the named previewers
- * (CONFIG.NEWLINK_PREVIEW), whether or not a design has been chosen (auth-policy.js `newlink`, nav-destinations.js
+ * (CONFIG.NEWLINK_PREVIEW) (auth-policy.js `newlink`, nav-destinations.js
  * `newlinkAudienceOnly`, both through `canOpenNewlink`). The sign-in is the ordinary front door,
  * not a protection — the proposals are public files — and the retired station PIN never read this page (owner: "No,
  * signed-in only").
@@ -55,21 +55,20 @@ import { initPdfViewer } from './pdf-viewer.js';
 import { isPlainClick } from './pdf-viewer-core.js';
 import { PROPOSALS } from './link-designer-proposals.js';
 import { COLUMNS, GAINS, COSTS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK } from './newlink-data.js';
-import { CLOSES, STARTS, TIMETABLE_STARTS, PACK_BASE, HAVE_YOUR_SAY, CHOSEN, CONTACT, FOR_WHOM, chosenProposal, pageLine } from './newlink-config.js';
-import { renderStatus, statusPhase, statusHint, renderList, renderCommon, renderDiffers, renderPersonas, renderPersonaChips,
-    renderAllWeeks, renderWeeksKey, renderWeeksTabs, renderPack, aToZ, designName, glanceFile, personaStatus, weeksStatus, weeksTitle,
+import { STARTS, TIMETABLE_STARTS, PACK_BASE, FOR_WHOM, chosenProposal, pageLine } from './newlink-config.js';
+import { renderStatus, renderList, renderCommon, renderDiffers, renderPersonas, renderPersonaChips,
+    renderAllWeeks, renderWeeksKey, renderWeeksTabs, renderPack, designName, glanceFile, personaStatus, weeksStatus, weeksTitle,
     linkStarted, weeksHint, FOR_ALL_THREE } from './newlink-render.js';
 
 /**
- * The proposal chosen as the new link, or null while nothing is chosen. ONCE ONE IS CHOSEN IT LEADS (owner, 6 Dec 2026:
- * "Winner leads"): the top card names it (`renderStatus`), its weeks open first, its grid says it is the new link, and
- * the titles that spoke of a choice to come speak of it. The other two stay, A to Z as they were, as the record of what
- * was shortlisted.
+ * The proposal chosen as the new link. IT LEADS (owner, 6 Dec 2026: "Winner leads"): the top card names it
+ * (`renderStatus`), its weeks open first and its grid says it is the new link. The other two stay, A to Z as they were,
+ * as the record of what was shortlisted.
  */
 const WINNER = chosenProposal();
 
 /** The collapsible cards, by the id prefix their header, body and chevron share. */
-const CARDS = ['nlCommon', 'nlDiffer', 'nlMeans', 'nlWeeks', 'nlSay', 'nlPack', 'nlHow'];
+const CARDS = ['nlCommon', 'nlDiffer', 'nlMeans', 'nlWeeks', 'nlPack', 'nlHow'];
 
 /**
  * What the page is and who it is for — on the sign-in card (login-overlay.js → `about`) and, without the invitation to
@@ -151,8 +150,17 @@ function start(member, admitted) {
     wirePack();
     markPageReady();
     // The status speaks of TODAY — which dates have come — and an installed app is not reloaded when it is reopened:
-    // iOS keeps it resident for days (iPhone audit, Nov 2026). So it is drawn again whenever the page comes back.
+    // iOS keeps it resident for days (iPhone audit, Nov 2026). So it is drawn again whenever the page comes back…
     onReturnToPage(0, drawStatus);
+    // …and on a page LEFT OPEN past midnight (a station computer), as the Links Selector's month is
+    // (links-selector-app.js → armMidnight): one second past it, so the date has turned; re-aimed each night, and the
+    // return above covers a timer a backgrounded tab held back. `drawStatus` does nothing on the same day.
+    const armMidnight = () => {
+        const n = new Date();
+        const next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 1);
+        setTimeout(() => { drawStatus(); armMidnight(); }, Math.max(1000, next.getTime() - n.getTime()));
+    };
+    armMidnight();
     // The error reporter, the usage and latency counts and the forced set-password step are the start-up's.
 }
 
@@ -175,8 +183,8 @@ function showNotForYou(member) {
         icon: '🔁',
         title: other ? 'The new link is for the CEA roster' : 'The new link doesn’t apply to your contract',
         why: other
-            ? 'It is the proposed new rota for colleagues on a normal CEA contract. An Other Staff login has no roster line, so there is nothing here for it.'
-            : 'It is the proposed new rota for colleagues on a normal CEA contract, and yours keeps its own link.',
+            ? 'It is the new rota for colleagues on a normal CEA contract. An Other Staff login has no roster line, so there is nothing here for it.'
+            : 'It is the new rota for colleagues on a normal CEA contract, and yours keeps its own link.',
         about: NOT_FOR_YOU,
         help: other ? 'The Calendar, Trains and Settings work as normal.' : 'Your own roster carries on as it is.',
     }));
@@ -189,17 +197,12 @@ function showNotForYou(member) {
  */
 function renderStatic() {
     drawStatus();
-    // Both ways round, so newlink.html's own words are only the first paint: once the choice is made the markup says
-    // what follows, and a page served with nothing chosen (e2e/fixtures.js does it for every test) still reads as open.
-    setText('nlStatusTitle', WINNER ? `The new link: ${designName(WINNER)}` : 'The new link: three proposals');
-    setText('nlCommonTitle', WINNER ? 'What it means for everyone' : 'Whichever is chosen');
-    setText('nlCommonHint', WINNER ? 'What the new link gives everyone, and what it costs, against today'
-        : 'What all three give everyone, and what they cost, against today');
+    // The design's name from the one setting (newlink-config.js → CHOSEN); newlink.html's copy is the first paint.
+    setText('nlStatusTitle', `The new link: ${designName(WINNER)}`);
     setHTML('nlCommonList', renderCommon({ gains: GAINS, costs: COSTS }));
     setHTML('nlDifferList', renderDiffers({ differs: DIFFERS, rule: DIFFER_RULE, glance: glanceFile(PACK), base: PACK_BASE }));
     setText('nlWeeksTitle', weeksTitle(PROPOSALS));
     setHTML('nlWeeksKey', renderWeeksKey(PROPOSALS));
-    setHTML('nlSayList', renderList(HAVE_YOUR_SAY));
     setHTML('nlPackList', renderPack(PACK, PACK_BASE));
     setHTML('nlHowList', renderList(NOTES));
 }
@@ -240,25 +243,18 @@ let redrawWeeks = null;
 
 /**
  * The status card, for today — redrawn only when the day has moved, so a same-day return leaves it (and a focused name
- * tile) as it was; its taps are delegated to the card (`wireChoices`). The day can move the page out of 'open' (the
- * start coming with nothing chosen — `statusPhase`), so "For discussion, not a decision" and the Have your say card,
- * shown only while open (owner, 10 Nov 2026), are settled here too.
+ * tile) as it was; its taps are delegated to the card (`wireChoices`).
  */
 function drawStatus() {
     const today = formatISO(new Date());
     if (today === statusDay) return;
     statusDay = today;
-    setHTML('nlStatus', renderStatus({ proposals: PROPOSALS, closes: CLOSES, starts: STARTS, timetable: TIMETABLE_STARTS, today, chosen: CHOSEN, contact: CONTACT, calendar: calendarLinks }));
-    const { phase } = statusPhase({ proposals: PROPOSALS, chosen: CHOSEN, starts: STARTS, today });
-    setText('nlStatusHint', statusHint(phase));   // words, not `hidden`: `.card-header .hint` is display:block, which outranks it
-    // While 'open' the card stays, past the closing date too, until the decision (owner, 22 Nov 2026: "Keep until decided" —
-    // renderStatus says why only its "by" line goes)
-    el('nlSayCard')?.toggleAttribute('hidden', phase !== 'open');
+    setHTML('nlStatus', renderStatus({ proposals: PROPOSALS, chosen: WINNER, starts: STARTS, timetable: TIMETABLE_STARTS, today, calendar: calendarLinks }));
     // THE WEEKS SAY "NOT YOUR ROSTER YET" ONLY WHILE IT IS TRUE: from the month after the start (as the card's "started"),
     // the chosen one's flag and the card's hint stop saying it. Redrawn only when that turns, so a return on another day
     // leaves the weeks, and a focused tab, as they were.
-    const started = !!WINNER && linkStarted(STARTS, today);
-    setText('nlWeeksHint', weeksHint({ winner: !!WINNER, started }));
+    const started = linkStarted(STARTS, today);
+    setText('nlWeeksHint', weeksHint(started));
     if (started !== weeksStarted) { weeksStarted = started; redrawWeeks?.(); }
 }
 
@@ -271,16 +267,16 @@ function wireChoices(cards) {
     // ARRIVING FROM THE LINKS SELECTOR (`?weeks=` and a proposal's sheet code, links-selector-app.js): that proposal's weeks,
     // shown and scrolled to. A code that names no proposal is ignored — the page opens as it always does.
     const asked = PROPOSALS.find(p => p.code === new URLSearchParams(location.search).get(WEEKS_PARAM)) ?? null;
-    let design = asked?.id ?? WINNER?.id ?? aToZ(PROPOSALS)[0].id;   // A to Z: the first is first in the alphabet, not first in anyone's estimation (the page sorts for itself, whatever order the built-in list keeps)
+    let design = asked?.id ?? WINNER.id;
 
     const drawPersonas = () => {
         setHTML('nlPersonaChips', renderPersonaChips(PERSONAS, persona));
         setHTML('nlPersonaPanel', renderPersonas(PERSONAS, COLUMNS, persona));
     };
     const drawWeeks = () => {
-        const p = PROPOSALS.find(x => x.id === design) ?? aToZ(PROPOSALS)[0];
+        const p = PROPOSALS.find(x => x.id === design) ?? WINNER;
         setHTML('nlWeeksTabs', renderWeeksTabs(PROPOSALS, p.id));
-        setHTML('nlWeeksPanel', renderAllWeeks(PROPOSALS, p.id, { calendar: calendarLinks, winner: WINNER?.id ?? null, started: weeksStarted }));
+        setHTML('nlWeeksPanel', renderAllWeeks(PROPOSALS, p.id, { calendar: calendarLinks, winner: WINNER.id, started: weeksStarted }));
     };
     redrawWeeks = drawWeeks;
     drawPersonas();
@@ -328,25 +324,17 @@ function wireChoices(cards) {
         showWeeks(/** @type {string} */ (b.dataset.design));
         focusChosenWeeks();   // the tabs are redrawn: back onto the new copy of the one pressed
     });
-    // The two ways on from the top card: a name tile opens that proposal's weeks, and "Have your say" its card — each card
-    // opens if it was folded, and the page scrolls to it.
+    // The way on from the top card: a name tile opens that proposal's weeks — the card opens if it was folded, and the
+    // page scrolls to it.
     const reveal = (/** @type {string} */ cardId) => el(cardId)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     el('nlStatus')?.addEventListener('click', (e) => {
         const target = /** @type {HTMLElement} */ (e.target);
         const weeks = /** @type {HTMLElement|null} */ (target.closest('[data-open-weeks]'));
-        if (weeks) {
-            cards.nlWeeks?.setOpen(true);
-            showWeeks(/** @type {string} */ (weeks.dataset.openWeeks));
-            reveal('nlWeeksCard');
-            focusChosenWeeks();
-            return;
-        }
-        const card = /** @type {HTMLElement|null} */ (target.closest('[data-open-card]'));
-        if (!card) return;
-        const id = /** @type {string} */ (card.dataset.openCard);
-        cards[id]?.setOpen(true);
-        reveal(`${id}Card`);
-        /** @type {HTMLElement|null} */ (el(`${id}Card`)?.querySelector('h2') ?? null)?.focus({ preventScroll: true });
+        if (!weeks) return;
+        cards.nlWeeks?.setOpen(true);
+        showWeeks(/** @type {string} */ (weeks.dataset.openWeeks));
+        reveal('nlWeeksCard');
+        focusChosenWeeks();
     });
     if (asked) {
         cards.nlWeeks?.setOpen(true);

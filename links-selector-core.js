@@ -4,11 +4,12 @@
  *
  * ── WHAT THE PAGE IS FOR ───────────────────────────────────────────────────────────────────────
  *
- * Colleagues asked to SEE a proposal as a calendar (owner, 27 Nov 2026): choose a shortlisted proposal and a starting
+ * Colleagues asked to SEE a proposal as a calendar (owner, 27 Nov 2026); since the vote (8 Dec 2026) it is the new link,
+ * the chosen design alone (newlink-config.js → `chosenProposal`; owner, 6 Dec 2026: "Winner only"). Choose a starting
  * line, and the page draws your months as the Calendar does — same grid, badges and swipe. The New CEA Link page shows
- * the same proposals as WEEK NUMBERS on purpose (newlink-boundary.test.mjs: a proposal must never be read as somebody's
- * roster); this page puts them on DATES and is built to be unmistakable instead: its own name, a proposal note on every
- * month, and nobody's records. Nothing here reads or writes Firestore.
+ * the proposals as WEEK NUMBERS on purpose (newlink-boundary.test.mjs: a proposal must never be read as somebody's
+ * roster); this page puts the new link on DATES and is built to be unmistakable instead: its own name, a "not on your
+ * roster yet" note on every month, and nobody's records. Nothing here reads or writes Firestore.
  *
  * ── THE ROTATION ───────────────────────────────────────────────────────────────────────────────
  *
@@ -30,17 +31,16 @@
  * ── WHAT IT REMEMBERS ──────────────────────────────────────────────────────────────────────────
  *
  * The choice travels in the address (`?proposal=MB-26-V6&line=7&month=2027-02`) so a colleague can send the exact view
- * — the MONTH included, since a comparison sent for February opening on January was easy to miss — and the proposal and
- * line are kept on this device so the page reopens where it was left. A choice naming no real proposal or line is
- * ignored, never guessed; an address with no month, or one outside the page's months, opens on `openingMonth`. The
- * month is never kept on this device: a fresh page starts at today's month.
+ * — the MONTH included, since a view sent for February opening on January was easy to miss — and the line is kept on
+ * this device so the page reopens where it was left. A choice naming no line, or a proposal that is not the new link, is
+ * ignored and said, never guessed; an address with no month, or one outside the page's months, opens on
+ * `openingMonth`. The month is never kept on this device: a fresh page starts at today's month.
  */
 
-import { PROPOSALS, proposalsAtoZ as aToZ } from './link-designer-proposals.js';
 import { DAYS, ROTATING_LINES, isCoverWeek } from './link-designer-design.js';
 import { isChristmasRD, getBaseShift, getShiftClass, isWorkedShift } from './roster-data.js';
 import { isChristmasDueByPattern, isChristmasLeaveDay } from './christmas-leave.js';
-import { START_DAY } from './newlink-config.js';
+import { START_DAY, chosenProposal } from './newlink-config.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
@@ -124,22 +124,6 @@ export function rosterDayOn(member, date) {
     return { blank: false, shift: christmasLeave ? 'AL' : getBaseShift(member, date), line: 0, christmasLeave };
 }
 
-/** The shortlisted proposals in the order the page lists them: A to Z by the name shown (link-designer-proposals.js →
- *  `proposalsAtoZ`), as the New CEA Link page lists them. */
-export const proposalsAtoZ = () => aToZ(PROPOSALS);
-
-/**
- * ── ONCE ONE IS CHOSEN, THE PAGE SHOWS THAT ONE ALONE (owner, 6 Dec 2026: "Winner only") ────────────────────────────
- *
- * The vote settles which proposal becomes the new link (newlink-config.js → CHOSEN, `chosenProposal`). From then the
- * question a colleague brings here is "what will MY months be", so the page draws the chosen design and nothing else:
- * no proposal to pick, no Compare, and an address or a device naming another opens the chosen one and says so. The
- * other two stay on the New CEA Link page, as the record. Every rule below takes `chosen` — the proposal, or null while
- * nothing is chosen — so the two states are one function each, tested side by side.
- * @param {{ id: string }|null} [chosen]
- */
-export const selectorProposals = (chosen = null) => (chosen ? [/** @type {import('./link-designer-proposals.js').Proposal} */ (chosen)] : proposalsAtoZ());
-
 /**
  * Is this line a cover week? The Link Designer's rule (`isCoverWeek`: spare Monday to Saturday, whatever the Sunday),
  * which the New CEA Link page reads too, so the two cannot count cover weeks differently.
@@ -199,34 +183,20 @@ export function shiftTypesInMonth(proposal, startLine, year, month) {
 }
 
 /**
- * The kinds of day a month draws across EVERY proposal shown side by side (Compare): the key under the table names what
- * any column has, by the same rule as one proposal's (`shiftTypesInMonth`), so it never names a day no column shows.
- * @param {ReadonlyArray<{ patterns: Record<string, Record<string, string>> }>} proposals @param {number} startLine
- * @param {number} year @param {number} month 0-indexed
- * @returns {Set<string>}
- */
-export function shiftTypesInMonthAll(proposals, startLine, year, month) {
-    const types = new Set();
-    for (const p of proposals) for (const t of shiftTypesInMonth(p, startLine, year, month)) types.add(t);
-    return types;
-}
-
-/**
  * @typedef {{ kind: 'before', first: Date, last: Date }
  *   | { kind: 'week', line: number }
- *   | { kind: 'day', date: Date }} CompareRow
+ *   | { kind: 'day', date: Date }} TableRow
  */
 
 /**
- * The rows of Compare for one month (owner, 28 Nov 2026: the proposals side by side, same month, same week). One row
- * per date from the link's start, each week headed by its number — the SAME in every column, as all start from one week
- * — and the days before the start folded into one row. Each cell is `dayOn`, asked per column, so a column never
- * disagrees with that proposal's own month.
+ * The rows of With mine's table for one month (owner, 28 Nov 2026: side by side, same month, same week). One row per
+ * date from the link's start, each week headed by the new link's week number, and the days before the start folded
+ * into one row. Each cell is its column's own `dayAt`, so a column never disagrees with that column's own month.
  * @param {number} startLine @param {number} year @param {number} month 0-indexed
- * @returns {CompareRow[]}
+ * @returns {TableRow[]}
  */
-export function compareRows(startLine, year, month) {
-    /** @type {CompareRow[]} */
+export function tableRows(startLine, year, month) {
+    /** @type {TableRow[]} */
     const rows = [];
     const days = new Date(year, month + 1, 0).getDate();
     /** @type {Date|null} */ let beforeFirst = null;
@@ -391,66 +361,56 @@ export function openingMonth(today = new Date()) {
 }
 
 /**
- * The choice to open with: the address's, else this device's, else the first proposal on line 1. Each half is taken
- * only when real, and the two sources are read SEPARATELY, so a link naming only a line keeps this device's proposal.
+ * The choice to open with: the address's line, else this device's, else line 1 — of the new link, the only proposal
+ * there is (`chosen`). A line is taken only when real.
  *
- * `ignored` names each half the ADDRESS gave that could not be used (a dropped proposal, a mistyped line), so the page
- * says so rather than quietly show something else (`ignoredWords`). What this device kept is never reported — a stale
- * note is simply replaced.
+ * `ignored` names each part the ADDRESS gave that could not be used, so the page says so rather than quietly show
+ * something else (`ignoredWords`): another proposal (a link shared before the vote), a mistyped line, or a view that is
+ * not here — Compare all, retired with the vote, among them. What this device kept is never reported — a stale note is
+ * simply replaced.
  *
  * `month` is the address's month, or null when none or unshowable — then `openingMonth`, as for older links. An
- * unshowable month is not in `ignored`: the proposal and week shown are still the ones sent.
- *
- * ONCE ONE IS CHOSEN (`chosen`) it is the only proposal there is: an address naming any other — a link shared before the
- * vote — is `ignored`, the chosen one is shown, and Compare, which no longer exists, opens the month and is `ignored`
- * as 'view', so the page says why the side-by-side it was sent is not there.
+ * unshowable month is not in `ignored`: the week shown is still the one sent.
  * @param {string} search the page's `location.search`
- * @param {{ proposal?: unknown, line?: unknown }|null} stored what this device kept
- * @param {{ id: string, code: string }|null} [chosen] the chosen proposal, or null while nothing is chosen
- * @returns {{ proposalId: string, line: number, ignored: Array<'proposal'|'line'|'view'>, view: 'month'|'year'|'compare'|'mine',
+ * @param {{ line?: unknown }|null} stored what this device kept
+ * @param {{ code: string }} [chosen] the new link; the pages pass nothing
+ * @returns {{ line: number, ignored: Array<'proposal'|'line'|'view'>, view: 'month'|'year'|'mine',
  *   month: { year: number, month: number }|null }}
  */
-export function initialChoice(search, stored, chosen = null) {
+export function initialChoice(search, stored, chosen = chosenProposal()) {
     const params = new URLSearchParams(search || '');
-    const codes = new Set(chosen ? [chosen.code] : PROPOSALS.map(p => p.code));
-    const pick = (/** @type {unknown} */ v) => (typeof v === 'string' && codes.has(v) ? v : null);
     const num = (/** @type {unknown} */ v) => {
         const n = typeof v === 'number' ? v : typeof v === 'string' && /^\d{1,2}$/.test(v) ? Number(v) : NaN;
         return Number.isInteger(n) && n >= 1 && n <= ROTATING_LINES ? n : null;
     };
-    const code = pick(params.get('proposal')) ?? pick(stored?.proposal) ?? chosen?.code ?? proposalsAtoZ()[0].code;
     const line = num(params.get('line')) ?? num(stored?.line) ?? 1;
     /** @type {Array<'proposal'|'line'|'view'>} */
     const ignored = [];
-    if (params.has('proposal') && pick(params.get('proposal')) === null) ignored.push('proposal');
+    if (params.has('proposal') && params.get('proposal') !== chosen.code) ignored.push('proposal');
     if (params.has('line') && num(params.get('line')) === null) ignored.push('line');
-    // Neither side-by-side view is where the page OPENS by itself (owner: "not as the default view"): only an address that
-    // asks for one — a shared link, or a reload of one — and this device never remembers it.
+    // Neither the Year nor With mine is where the page OPENS by itself (owner: "not as the default view"): only an address
+    // that asks for one — a shared link, or a reload of one — and this device never remembers it.
     const asked = params.get(VIEW_PARAM);
-    const view = (asked === COMPARE_VIEW && !chosen) || asked === MINE_VIEW || asked === YEAR_VIEW ? asked : MONTH_VIEW;
+    const view = asked === MINE_VIEW || asked === YEAR_VIEW ? asked : MONTH_VIEW;
     if (asked !== null && asked !== MONTH_VIEW && view === MONTH_VIEW) ignored.push('view');
-    return { proposalId: /** @type {import('./link-designer-proposals.js').Proposal} */ (PROPOSALS.find(p => p.code === code)).id, line, ignored, view,
-        month: parseMonthParam(params.get(MONTH_PARAM)) };
+    return { line, ignored, view, month: parseMonthParam(params.get(MONTH_PARAM)) };
 }
 
 /**
  * What the page says when the address named something it could not show, or ''. It says what IS shown instead, so a
  * colleague following a link knows they are not looking at what was sent. "The address", never "the link": on this page
  * the link is the roster (review, 15 Dec 2026: one sentence used "link" for the address and the roster both).
- * Once one is chosen (`decided`), an address naming another was most likely sent before the vote: it says the one shown
- * is the new link, never "isn't on the shortlist", which would be untrue of the two that were.
- * A VIEW it cannot show (Compare once one is chosen; With mine for a reader with no roster line, which the page adds)
- * opens the month, and says so after whatever else it says.
+ * An address naming another proposal was most likely sent before the vote: it says the one shown is the new link,
+ * never "isn't on the shortlist", which would be untrue of the two that were.
+ * A VIEW it cannot show (Compare all, retired with the vote; With mine for a reader with no roster line, which the page
+ * adds) opens the month, and says so after whatever else it says.
  * @param {ReadonlyArray<'proposal'|'line'|'view'>} ignored from `initialChoice`, with 'view' added by the page
- * @param {string} proposalName the proposal shown
+ * @param {string} proposalName the new link's name
  * @param {number} line the line shown
- * @param {boolean} [decided] one proposal has been chosen
  */
-export function ignoredWords(ignored, proposalName, line, decided = false) {
+export function ignoredWords(ignored, proposalName, line) {
     const proposal = ignored.includes('proposal'), badLine = ignored.includes('line'), view = ignored.includes('view');
-    const first = decided && proposal ? `The address you opened names another proposal. ${proposalName} was chosen as the new link, so this shows it${badLine ? `, from week ${line}` : ''}.`
-        : proposal && badLine ? `The address you opened names a proposal and a week that aren’t here, so this shows ${proposalName} from week ${line}.`
-        : proposal ? `The address you opened names a proposal that isn’t on the shortlist, so this shows ${proposalName}.`
+    const first = proposal ? `The address you opened names another proposal. ${proposalName} was chosen as the new link, so this shows it${badLine ? `, from week ${line}` : ''}.`
         : badLine ? `The address you opened names a week that isn’t one of the ${ROTATING_LINES}, so this shows week ${line}.`
         : '';
     if (!view) return first;
@@ -462,14 +422,13 @@ export function ignoredWords(ignored, proposalName, line, decided = false) {
  * The refusal card's words for a signed-in colleague the page does not admit — three answers, each true for its reader:
  * an Other Staff login has no roster line; a colleague outside the New CEA Link page's audience (a bilingual contract,
  * a Dispatcher) keeps their own link, so the page will never be for them ("not open to you yet" would promise what it
- * never will); everybody else waits for the beta to end. `newlink` is true only for that last reader, the one who can
- * open the New CEA Link page. No count of proposals: a number here is a copy waiting to drift from PROPOSALS. Once one
- * is chosen (`decided`) the rota is no longer "proposed".
- * @param {{ otherStaff: boolean, inAudience: boolean, decided?: boolean }} who `inAudience`: would the page admit them once it opens?
+ * never will); everybody else waits for the beta to end (CONFIG.LINKS_SELECTOR_OPEN back to false). `newlink` is true
+ * only for that last reader, the one who can open the New CEA Link page.
+ * @param {{ otherStaff: boolean, inAudience: boolean }} who `inAudience`: would the page admit them once it opens?
  * @returns {{ title: string, why: string, newlink: boolean }}
  */
-export function refusalWords({ otherStaff, inAudience, decided = false }) {
-    const rota = decided ? 'the new rota' : 'the proposed new rota';
+export function refusalWords({ otherStaff, inAudience }) {
+    const rota = 'the new rota';
     if (otherStaff) return { title: 'The Links Selector is for the CEA roster',
         why: `It shows ${rota} for colleagues on a normal CEA contract. An Other Staff login has no roster line, so there is nothing here for it.`,
         newlink: false };
@@ -477,16 +436,15 @@ export function refusalWords({ otherStaff, inAudience, decided = false }) {
         why: `It shows ${rota} for colleagues on a normal CEA contract, and yours keeps its own link.`,
         newlink: false };
     return { title: 'The Links Selector isn’t open to you yet',
-        why: `It is being tried out before it opens. In the meantime, you can ${decided ? 'read about the new link' : 'compare the proposals'} on the New CEA Link page.`,
+        why: 'It is being tried out before it opens. In the meantime, you can read about the new link on the New CEA Link page.',
         newlink: true };
 }
 
-/** The address's word for the view, and its values: `?view=year` is the Year, `?view=compare` is Compare, `?view=mine`
- *  is With mine, and no `view` is the month. */
+/** The address's word for the view, and its values: `?view=year` is the Year, `?view=mine` is With mine, and no `view`
+ *  is the month. (`?view=compare`, Compare all, went with the vote: such an address opens the month, said.) */
 export const VIEW_PARAM = 'view';
 export const MONTH_VIEW = 'month';
 export const YEAR_VIEW = 'year';
-export const COMPARE_VIEW = 'compare';
 export const MINE_VIEW = 'mine';
 
 /** The address's word for the month on screen: `?month=2027-02`, the year and the month numbered from 1, as the app writes

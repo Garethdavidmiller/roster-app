@@ -7,7 +7,7 @@
  * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
  * calendar-access.spec.js.
  */
-import { test, expect, chooseNewLink } from './fixtures.js';
+import { test, expect } from './fixtures.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
 import { collectFatalErrors, seedSession, seedMember, seedCalendarMember, seedMemberSession, isTouchProject, clearNoticeFlags, waitForOverlayAtRest, asMirror } from './helpers.js';
 import { CALENDAR_NOTICE_FLAGS } from './notice-flags.js';
@@ -333,7 +333,6 @@ const NEWLINK_COLLEAGUE = rosterSomeone('CEA on a normal contract', m => m.role 
 const NOT_NEWLINK       = rosterSomeone('CEA on a bilingual contract', m => m.role === 'CEA' && m.bilingualContract);
 
 test('New link notice: a colleague the page is for is told the result, and its link opens its weeks (v25.61; the result, 7 Dec 2026)', async ({ page }) => {
-    chooseNewLink(page, 'Balanced V6');   // the page its link opens, as it ships once the result is in
     const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(NEWLINK_NOTICE_DAY);
     await seedSession(page, NEWLINK_COLLEAGUE);

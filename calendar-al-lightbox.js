@@ -26,7 +26,7 @@ import { getDisplayYear } from './calendar-state.js';
 import { db, collection, query, where, getDocs, COLLECTIONS } from './firebase-client.js';
 import { paydayForCutoff, CONFIG } from './roster-data.js';
 import { countedAlDates, alPosition, entitlementNote, balanceFace, boxingDayLieuYear, boxingDayLieuIn } from './al-entitlement.js';
-import { christmasLeaveDates, christmasLeaveLine, boxingDayForAllowance, CHRISTMAS_LEAVE_FROM_YEAR } from './christmas-leave.js';
+import { christmasLeaveDates, christmasLeaveLine, christmasDueLine, boxingDayForAllowance, CHRISTMAS_LEAVE_FROM_YEAR } from './christmas-leave.js';
 import { carryLine } from './leave-year.js';
 import { onWithOffered } from './calendar-team-onwith.js';
 import { readLeaveBalance, saveLeaveBalance, sweepRetiredLeaveKeys } from './calendar-snapshot.js';
@@ -636,7 +636,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
       const lieuLine = !lieu ? ''
         : !boxingYear || lieu === boxingYear ? `Boxing Day worked when due at work: one extra day of annual leave, in place of this one, is added to the ${lieu} allowance.`
         : `Boxing Day worked when due at work: one extra day of annual leave, in place of this one, can be taken from 27 December. If leave later in December ${boxingYear} runs past that year’s allowance, it covers that; otherwise it is added to the ${lieu} allowance.`;
-      xmasEl.textContent = day ? `${day}: due at work, so this is annual leave. It does not come off the allowance.`
+      xmasEl.textContent = day ? christmasDueLine(day)
         : kept ? `${kept}: annual leave recorded here does not come off the allowance.`
         : lieuLine;
       xmasEl.hidden = !(day || kept || lieu);

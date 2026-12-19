@@ -15,6 +15,7 @@
  */
 import { test, expect, appTab } from './fixtures.js';
 import { seedCalendarMember, seedSession } from './helpers.js';
+import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 
 const PHONE = { width: 375, height: 812 };
 const DESK = { width: 1280, height: 800 };
@@ -90,9 +91,9 @@ async function deskVeil(page) {
 
 /** The Links Selector, signed in, past its first visit's ? panel. @param {import('@playwright/test').Page} page */
 async function openLinksSelector(page) {
-    await page.addInitScript(() => localStorage.setItem('myb_links_selector_welcome_seen', '1'));
+    await page.addInitScript((k) => localStorage.setItem(k, '1'), SELECTOR_WELCOME_SEEN);
     await seedSession(page, 'G. Miller');
-    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await page.goto('/links-selector.html?proposal=MB-26-V6&line=7');
     await expect(page.locator('.month-year')).toHaveText('January 2027');
 }
 

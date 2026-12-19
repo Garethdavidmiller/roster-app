@@ -16,27 +16,24 @@
  *    newlink-render.js); a panel cannot, so it says only what stays true: the page decides nothing, and who leads.
  * 3. **The roster words link to the glossary by themselves**: a panel that says "Spare" or "RDW" ends with "What
  *    these words mean" (glossary.js), so no tip needs to define them again.
- * 4. **Once one is chosen, the status panel names it** (newlink-config.js → `chosenProposal`, read once, as the page reads
- *    it): a fact that stays true, unlike the page's own dated lines, so rule 2 still holds.
+ * 4. **The status panel names the chosen design** (newlink-config.js → `chosenProposal`, as the page reads it): a fact
+ *    that stays true, unlike the page's own dated lines, so rule 2 still holds.
  */
 
 import { CONTACT, CONTACT_ROLE, chosenProposal } from './newlink-config.js';
 import { proposalDisplayName } from './link-designer-proposals.js';
+import { COVER_WEEK_WORDS } from './shift-words.js';
 
-/** The proposal chosen as the new link, by name, or '' while nothing is chosen (rule 4). */
-const WINNER = chosenProposal();
-const WON = WINNER ? proposalDisplayName(WINNER) : '';
+/** The proposal chosen as the new link, by name (rule 4). */
+const WON = proposalDisplayName(chosenProposal());
 
 export const CARD_TIPS = Object.freeze({
     status: {
-        title: WON ? `The new link: ${WON}` : 'The new link: three proposals',
+        title: `The new link: ${WON}`,
         sections: [
             { heading: 'What this page is', items: [
                 { icon: '🔁', html: 'A <strong>link</strong> is the set of weeks everyone works through in turn, one week each, then on to the next. The new link replaces today’s for colleagues on a normal CEA contract (not the bilingual contract).' },
-                { icon: '📋', html: WON ? `<strong>${WON}</strong> was chosen as the new link. The three proposals that were shortlisted are still shown A to Z, as they were. Tap a name to see its weeks.`
-                    : 'The three proposals are shown A to Z, never ranked. Tap a name to see its weeks.' },
-                // No invitation: the page stops inviting views once a design is chosen or the start has come (newlink-config.js →
-                // CHOSEN), and a static panel cannot know which (regression review, 26 Nov 2026). "Have your say" invites, while it may.
+                { icon: '📋', html: `<strong>${WON}</strong> was chosen as the new link. The three proposals that were shortlisted are still shown A to Z, as they were. Tap a name to see its weeks.` },
                 { icon: '💬', html: `This page decides nothing: it shows the proposals and what they would mean. ${CONTACT}, ${CONTACT_ROLE}, is leading the change.` },
             ] },
             { heading: 'Your own roster', items: [
@@ -60,7 +57,7 @@ export const CARD_TIPS = Object.freeze({
             { items: [
                 { icon: '➡️', html: 'Each row is one week. Next week you move to the row below, and from the last row back to the first.' },
                 { icon: '🎨', html: 'The colours are in the key above the weeks: Early, Late and RD, a rest day.' },
-                { icon: '📋', html: 'A <strong>cover week</strong> is a Spare week: four shifts between Monday and Saturday, set nearer the time, to cover leave and absence.' },
+                { icon: '📋', html: `A <strong>cover week</strong> is a Spare week: ${COVER_WEEK_WORDS}` },
                 { icon: '💼', html: 'A Sunday shift is overtime, worked as RDW, because Sundays are not part of the contract.' },
                 { icon: '🔢', html: 'The weeks are numbered, not dated: who starts on which week is decided later.' },
             ] },

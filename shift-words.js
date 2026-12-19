@@ -83,6 +83,17 @@ export function splitShiftLine(text) {
     return m ? { words: (text || '').slice(0, m.index), time: m[1] } : { words: text || '', time: '' };
 }
 
+/**
+ * WHAT A COVER WEEK IS, after its own lead-in ("A cover week: …", "Spare is a cover week: …") — one sentence for every
+ * surface that explains a cover week's spare day: the Links Selector's day panel, its table's foot and its ? panel, and
+ * New CEA Link's weeks panel. One constant, so the pages cannot drift into two explanations of one thing.
+ */
+export const COVER_WEEK_WORDS = 'four shifts between Monday and Saturday, set nearer the time, to cover leave and absence.';
+
+/** What a Sunday shift is, said wherever one is drawn: the Links Selector's day panel, table foot and ? panel, and New
+ *  CEA Link's weeks key. (CLAUDE.md → "Sundays are non-contracted".) */
+export const SUNDAY_OVERTIME_WORDS = 'Sunday shifts are overtime.';
+
 /** The full words for leave on a Christmas day that is never counted — the day cell's name, tooltip and panel, Team
  *  Week View's cell, and the Links Selector (links-selector-render.js), which draws a proposal's Christmas the Calendar's way. */
 export const CHRISTMAS_LEAVE_WORDS = 'Annual Leave (Christmas, not counted)';

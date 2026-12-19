@@ -2,26 +2,25 @@
 /**
  * links-selector-app.js — coordinator for links-selector.html, the Links Selector.
  *
- * Choose a shortlisted proposal and a starting week and see your months as the Calendar shows them, with its swipe
- * (Month) — or Year (twelve small months, buildSelectorYear), Compare (every proposal side by side, same month, same
- * week) or With mine (the reader's own roster today beside the chosen proposal, buildSelectorTable). None of the three
- * is ever where the page opens by itself (owner, 28 Nov 2026: "not as the default view"): only its button or an address
- * asking for it (`?view=year|compare|mine`), and this device never keeps one. The rules are links-selector-core.js,
- * the month links-selector-render.js; this file wires the page: the sign-in gate, the two pickers, the views, the
- * month buttons and swipe, and the day panel.
+ * Choose a starting week and see the new CEA link month by month as the Calendar shows your roster, with its swipe
+ * (Month) — or Year (twelve small months, buildSelectorYear) or With mine (the reader's own roster today beside the new
+ * link, buildSelectorTable). Neither is ever where the page opens by itself (owner, 28 Nov 2026: "not as the default
+ * view"): only its button or an address asking for it (`?view=year|mine`), and this device never keeps one. The rules
+ * are links-selector-core.js, the month links-selector-render.js; this file wires the page: the sign-in gate, the week
+ * picker, the views, the month buttons and swipe, and the day panel.
  *
  * ── WHO IT IS FOR ──────────────────────────────────────────────────────────────────────────────
  *
  * The New CEA Link page's audience (owner: "Same as new link page"), behind one switch, `CONFIG.LINKS_SELECTOR_OPEN`,
  * read by auth-policy.js for the page and its drawer pill together.
  *
- * ── ONCE ONE IS CHOSEN ─────────────────────────────────────────────────────────────────────────
+ * ── THE NEW LINK ALONE ─────────────────────────────────────────────────────────────────────────
  *
- * Naming the chosen design (newlink-config.js → CHOSEN, read through `chosenProposal`) turns the page from "a proposal"
- * to "the new link" (owner, 6 Dec 2026: "Winner only"): its name stands where the proposal picker was, Compare
- * goes, and every sentence that said "a proposal, not your roster" says the new link is not on the roster yet — the
- * note, the day panel, the printout, About, the ? panel and the sign-in card. The rules are links-selector-core.js's
- * (`selectorProposals`, `initialChoice`); this file only words and hides.
+ * The vote chose the design (newlink-config.js → CHOSEN, read through `chosenProposal`), so the page shows that one
+ * alone (owner, 6 Dec 2026: "Winner only"): its name where a proposal picker stood before the vote, no Compare all, and
+ * every sentence saying the new link is not on the roster yet — the note, the day panel, the printout, About, the ?
+ * panel and the sign-in card. An address naming another proposal opens the new link and says so
+ * (links-selector-core.js → `initialChoice`, `ignoredWords`).
  *
  * ── WHAT IT NEVER DOES ─────────────────────────────────────────────────────────────────────────
  *
@@ -44,6 +43,7 @@ import { initTipsLightbox } from './tips-lightbox.js';
 import { registerServiceWorker } from './sw-register.js';
 import { markPageReady, clearLoginStart } from './perf-reporter.js';
 import { enhanceSelect } from './select-sheet.js';
+import { SELECTOR_CHOICE, SELECTOR_WELCOME_SEEN } from './storage-keys.js';
 import { wireSheetDrag } from './sheet-drag.js';
 import { liftDayAboveSheet, daySheetKind } from './calendar-day-sheet.js';
 import { initSwipeHandler, isSwipeCooldown, isSwipeGestureActive } from './calendar-swipe.js';
@@ -53,65 +53,37 @@ import { initCalendarTooltip, initCalendarKeyboard, initCalendarShortcuts } from
 import { initMonthJump } from './calendar-month-jump.js';
 import { initMonthHeads } from './calendar-month-head.js';
 import { lsGet, lsSet, lsAvailable } from './ls.js';
+import { christmasDueLine } from './christmas-leave.js';
+import { COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS } from './shift-words.js';
 import { CARD_TIPS } from './links-selector-tips.js';
 import { formatDayMonth, formatDayMonthYear, formatClock, printedStamp, DAY_NAMES_FULL } from './date-format.js';
-import { proposalById, proposalDisplayName } from './link-designer-proposals.js';
+import { proposalDisplayName } from './link-designer-proposals.js';
 import { chosenProposal, startQualifier } from './newlink-config.js';
 import { buildSelectorMonth, buildSelectorTable, buildSelectorYear } from './links-selector-render.js';
-import { FIRST_MONTH, LAST_MONTH, inRange, openingMonth, shiftTypesInMonth, shiftTypesInMonthAll, hasBlankDays, initialChoice, choiceQuery, lineOptions, proposalsAtoZ, selectorProposals, startDate,
-    lineOn, ignoredWords, refusalWords, rosterDayOn, isCoverLine, dayOn, shiftTypesInYear, countedDates, MONTH_VIEW, YEAR_VIEW, COMPARE_VIEW, MINE_VIEW } from './links-selector-core.js';
+import { FIRST_MONTH, LAST_MONTH, inRange, openingMonth, shiftTypesInMonth, hasBlankDays, initialChoice, choiceQuery, lineOptions, startDate,
+    lineOn, ignoredWords, refusalWords, rosterDayOn, isCoverLine, dayOn, shiftTypesInYear, countedDates, MONTH_VIEW, YEAR_VIEW, MINE_VIEW } from './links-selector-core.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** New CEA Link, opened on one proposal's weeks: its `weeks` word (newlink-app.js → WEEKS_PARAM), then a sheet code. */
 const NEWLINK_WEEKS = './newlink.html?weeks=';
 
-/** Where this device keeps the last choice — a proposal code and a line, nothing about the person. */
-const STORE_KEY = 'myb_links_selector_choice';
-
-/** Set once the ? panel has opened by itself on a first visit, so it does not open by itself again. Two browser specs
- *  spell it out (this module cannot be imported outside a page); they fail if the three part. */
-const WELCOME_KEY = 'myb_links_selector_welcome_seen';
-
 /** How long after the session settles the first-visit panel waits: the notices' own delay (/new-notice → "Show delay"). */
 const WELCOME_DELAY_MS = 1500;
 
-/** The proposal chosen as the new link, or null while nothing is chosen (the header, ONCE ONE IS CHOSEN). */
+/** The proposal chosen as the new link (the header, THE NEW LINK ALONE). */
 const WINNER = chosenProposal();
 
 /** What the page is and who it is for, on the sign-in card and on the card a colleague it is not for is shown. */
 const ABOUT = Object.freeze({
-    lines: Object.freeze(WINNER ? [
+    lines: Object.freeze([
         `The new CEA link, ${proposalDisplayName(WINNER)}, shown month by month as the Calendar shows your roster.`,
         'Choose the week you would start on.',
         'Not on your roster yet: your own roster carries on as it is until the new link starts.',
-    ] : [
-        'A shortlisted proposal for the new CEA link, shown month by month as the Calendar shows your roster.',
-        'Choose a proposal and the week you would start on.',
-        'A proposal, not your roster: your own roster carries on as it is.',
     ]),
 });
 
-/**
- * The page's fixed words that name proposals, once one is chosen: About's tips and its way to New CEA Link, the With
- * mine button's spoken name, and what the month is to a screen reader. Changed where they stand, before anything is
- * drawn, for a reader the page admits and one it refuses alike (About is open to both). Nothing changes while nothing
- * is chosen.
- */
-function wordDecided() {
-    if (!WINNER) return;
-    document.getElementById('selectorTipCompare')?.remove();   // Compare is not offered
-    const onward = document.getElementById('selectorOnwardWords');
-    if (onward) onward.textContent = 'Read about the new link';
-    const mine = document.getElementById('selectorTipMine')?.firstElementChild;
-    if (mine) mine.textContent = 'With mine puts your roster today beside the new link';
-    document.getElementById('selectorViewMine')?.setAttribute('aria-label', 'With mine: my roster beside the new link');
-    const toNewlink = document.getElementById('selectorNewlinkWords');
-    if (toNewlink) toNewlink.textContent = NEWLINK_WORDS;
-    document.getElementById('calendarDisplay')?.setAttribute('aria-label', 'The new link, month by month');
-}
-
-/** The way to New CEA Link, in About and on the refusal card: what is there for this reader to read. */
-const NEWLINK_WORDS = WINNER ? 'Read about the new link on New CEA Link' : 'Compare the proposals on New CEA Link';
+/** The way to New CEA Link on the refusal card: About's own words (links-selector.html → #selectorNewlinkWords). */
+const NEWLINK_WORDS = 'Read about the new link on New CEA Link';
 
 /**
  * Satin's start: what every page shares (satin-dress-cards.js) at once, and its watcher (satin-common.js) handed on, for
@@ -158,7 +130,6 @@ function start(member, admitted) {
     // The ? panel's words, and the drawer's Glossary, which shares the panel: one set-up for both paths (a refusal
     // removes the ? button, so only the Glossary opens it there).
     const tips = initTipsLightbox(CARD_TIPS);
-    wordDecided();
     if (!admitted) {
         showNotForYou(member);
         markPageReady();
@@ -175,7 +146,7 @@ function showNotForYou(member) {
     // (`selectorRoles(true)`)? Asked of `CONFIG.LINKS_SELECTOR_OPEN`, a bilingual-contract colleague was told it "isn't
     // open to you yet" — a promise it will never keep.
     const roles = /** @type {Record<string, boolean>} */ (rolesFor(member));
-    const { title, why, newlink } = refusalWords({ otherStaff: roles.otherStaff === true, inAudience: selectorRoles(true).some(r => roles[r] === true), decided: !!WINNER });
+    const { title, why, newlink } = refusalWords({ otherStaff: roles.otherStaff === true, inAudience: selectorRoles(true).some(r => roles[r] === true) });
     // The way to New CEA Link, worded as the About panel's own (#selectorNewlinkLink), for the one reader who may open
     // that page. Its own line, so it never sits beside the way back. Everybody else is refused there too, so About's
     // link goes: it would lead to a second refusal (newlink-app.js keeps its way here to those who may follow it).
@@ -203,9 +174,9 @@ const SELECTOR_ROW_QUERY = '(min-width: 1024px)';
 
 /**
  * THE SELECTOR'S CONTROLS IN THE PAGE ON A COMPUTER (owner, 10 Dec 2026: "Do it", approving the prototype). On a phone
- * Start and the four views are the floating bar, where a thumb is. From 1024px — where the Calendar's month and Admin's
+ * Start and the three views are the floating bar, where a thumb is. From 1024px — where the Calendar's month and Admin's
  * panel take their computer layout (the end of shared-cards.css) — the bar is a row in the sheet, straight under the
- * proposal and week pickers and above the grid: Start the quiet act on its own, the views one segmented track. Laid
+ * new link's name and the week picker and above the grid: Start the quiet act on its own, the views one segmented track. Laid
  * over the grid, the bar covered the week under it (17–23 January at 1366 × 768); in the page, the duties get the
  * screen to themselves. The same element moves, so every listener, name and state goes with it; the window can be
  * narrowed or widened, so it moves back.
@@ -259,7 +230,7 @@ function showBareControls() {
 }
 
 /**
- * THE DAY PANEL — the Calendar's, with what a proposal day has. On a phone a bottom sheet, as the Calendar's (owner, 29
+ * THE DAY PANEL — the Calendar's, with what a day of the new link has. On a phone a bottom sheet, as the Calendar's (owner, 29
  * Nov 2026): same handle and drag, the tapped day ringed and kept in view above it (calendar-day-sheet.js), the ring
  * removed as it closes. Every word is read from the cell (links-selector-render.js writes them).
  * @param {(id: string) => HTMLElement} el
@@ -273,7 +244,6 @@ function wireDayPanel(el) {
         onClose() { openCell?.classList.remove('dd-open-day'); openCell = null; },
     });
     wireSheetDrag({ handle: el('dayDetailGrab'), panel: el('dayDetailContent'), close: dayLb.close });
-    if (WINNER) el('selectorDayNote').textContent = 'The new link, not on your roster yet.';
     return function openDayDetail(cell) {
         const d = cell.dataset;
         if (!d.detailDay) return;   // a day before the start: nothing to show, and Enter on one opens nothing
@@ -288,15 +258,15 @@ function wireDayPanel(el) {
         glyph.hidden = !glyph.textContent;
         const xmas = el('dayDetailChristmas');
         const xmasDay = d.detailChristmas === '25' ? 'Christmas Day' : d.detailChristmas === '26' ? 'Boxing Day' : '';
-        xmas.textContent = xmasDay ? `${xmasDay}: due at work, so this is annual leave. It does not come off the allowance.` : '';
+        xmas.textContent = xmasDay ? christmasDueLine(xmasDay) : '';
         xmas.hidden = !xmasDay;
         const cover = el('selectorCoverLine');
         cover.textContent = d.detailCover === 'sunday' ? 'The Sunday of a cover week. Its four shifts fall between Monday and Saturday.'
-            : d.detailCover === 'week' ? 'A cover week: four shifts between Monday and Saturday, set nearer the time, to cover leave and absence.'
+            : d.detailCover === 'week' ? `A cover week: ${COVER_WEEK_WORDS}`
             : '';
         cover.hidden = !cover.textContent;
         const sunday = el('selectorSundayLine');
-        sunday.textContent = d.detailSunday === 'overtime' ? 'Sunday shifts are overtime.' : '';
+        sunday.textContent = d.detailSunday === 'overtime' ? SUNDAY_OVERTIME_WORDS : '';
         sunday.hidden = !sunday.textContent;
         const extras = el('dayDetailExtras');
         /** @type {Array<{ icon: string, label: string }>} */
@@ -321,27 +291,19 @@ function wireDayPanel(el) {
 }
 
 /**
- * WHAT EACH VIEW IS, the note above it: what you are looking at, then the one thing it could mislead about — the same
- * week number is not a promise of the same start in each proposal, and "your roster today" is the pattern without
- * anything recorded. SHORT, every one (owner, 28 Nov 2026: the top looked "messy"); how the weeks turn over, and why the
- * first fortnight is your own, are the ? panel's. "Date not final" while the day is provisional (`startQualifier`). Once
- * one is chosen it is "the new link", not yet on anybody's roster, and there is no Compare to word.
+ * WHAT EACH VIEW IS, the note above it: what you are looking at, then the one thing it could mislead about — the new
+ * link is not on anybody's roster yet, and "your roster today" is the pattern without anything recorded. SHORT, every
+ * one (owner, 28 Nov 2026: the top looked "messy"); how the weeks turn over, and why the first fortnight is your own,
+ * are the ? panel's. "Date not final" while the day is provisional (`startQualifier`).
  * @param {Date} startDay the Sunday the new link starts
- * @returns {Partial<Record<string, [string, string]>>} the view → its bold lead and the rest
+ * @returns {Record<string, [string, string]>} the view → its bold lead and the rest
  */
 function notesFor(startDay) {
     const from = `${DAY_NAMES_FULL[startDay.getDay()]} ${formatDayMonthYear(startDay)}${startQualifier()}`;
-    return WINNER ? {
+    return {
         [MONTH_VIEW]: ['The new link, not on your roster yet.', ` Choose the week you’d start on, from ${from}. Who starts on which week is decided later.`],
         [YEAR_VIEW]: ['The new link, not on your roster yet.', ' The whole year, each day coloured by what it is. Select a month to see it day by day.'],
         [MINE_VIEW]: ['Your roster beside the new link.', ' Left, your roster today, without leave or changed shifts. Right, the new link, '
-            + 'from the week you chose. Who starts on which week is decided later, so try a few.'],
-    } : {
-        [MONTH_VIEW]: ['A proposal, not your roster.', ` Choose a proposal and the week you’d start on, from ${from}. Who starts on which week is decided later.`],
-        [YEAR_VIEW]: ['A proposal, not your roster.', ' The whole year, each day coloured by what it is. Select a month to see it day by day.'],
-        [COMPARE_VIEW]: ['Proposals, not your roster.', ' A column for each proposal, all from the week you chose. '
-            + 'Who starts on which week is decided later, and it may differ in each, so try a few.'],
-        [MINE_VIEW]: ['Your roster beside a proposal.', ' Left, your roster today, without leave or changed shifts. Right, the proposal, '
             + 'from the week you chose. Who starts on which week is decided later, so try a few.'],
     };
 }
@@ -363,7 +325,7 @@ function rosterTypesInMonth(member, y, m) {
 
 /** The stored choice, or null — never throws on a value another version wrote. @returns {any} */
 function storedChoice() {
-    try { return JSON.parse(lsGet(STORE_KEY) || 'null'); } catch { return null; }
+    try { return JSON.parse(lsGet(SELECTOR_CHOICE) || 'null'); } catch { return null; }
 }
 
 /**
@@ -373,7 +335,6 @@ function storedChoice() {
  */
 function runSelector(member, tips) {
     const el = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
-    const proposalSel = /** @type {HTMLSelectElement} */ (document.getElementById('selectorProposal'));
     const lineSel = /** @type {HTMLSelectElement} */ (document.getElementById('selectorLine'));
     const display = el('calendarDisplay');
     const announcer = document.getElementById('ariaAnnouncer');
@@ -385,7 +346,7 @@ function runSelector(member, tips) {
     satinReady?.then(dressSelector).catch(err => { showBareControls(); throw err; });
 
     const choice = initialChoice(location.search, storedChoice(), WINNER);
-    let proposal = /** @type {NonNullable<ReturnType<typeof proposalById>>} */ (proposalById(choice.proposalId));
+    const proposal = WINNER;
     let line = choice.line;
     // The reader's own roster line, for With mine: a teamMembers row that is not an Other Staff login; without one the
     // button is not offered, and an address asking for that view opens the month and says so. A MANAGER'S ROW IS NOT A
@@ -401,26 +362,10 @@ function runSelector(member, tips) {
     // the page cannot show, opens where it always has (links-selector-core.js → initialChoice).
     let { year, month } = choice.month ?? openingMonth();
 
+    // The new link's name, from the one setting (newlink-config.js → CHOSEN), where the markup labels it.
+    el('selectorChosenName').textContent = proposalDisplayName(proposal);
     // Chosen as the option is made, so the picker is never told one value and shown another.
-    for (const p of selectorProposals(WINNER)) proposalSel.add(new Option(proposalDisplayName(p), p.id, false, p.id === proposal.id));
-    const fillLines = () => {
-        lineSel.replaceChildren(...lineOptions(proposal).map(o => new Option(o.label, o.value)));
-        lineSel.value = String(line);
-    };
-    fillLines();
-    // ONCE ONE IS CHOSEN there is nothing to pick: the row says what it is ("The new link") where the picker's label was,
-    // and its name stands where the picker was — words, not a field, right-aligned as the week below it, so the two
-    // rows read alike. The label leaves its select (kept only as the value the page reads, never offered), so it names
-    // nothing hidden.
-    const paintProposal = WINNER ? () => {} : enhanceSelect(proposalSel, { title: 'Which proposal?', placeholder: 'Choose a proposal', createLightbox });
-    if (WINNER) {
-        proposalSel.hidden = true;
-        const label = proposalSel.labels?.[0];
-        if (label) { label.textContent = 'The new link'; label.htmlFor = ''; label.id = 'selectorChosenLabel'; }
-        const named = Object.assign(document.createElement('p'), { id: 'selectorChosenName', className: 'selector-chosen-name', textContent: proposalDisplayName(WINNER) });
-        proposalSel.after(Object.assign(document.createElement('div'), { className: 'selector-chosen' }));
-        /** @type {HTMLElement} */ (proposalSel.nextElementSibling).append(named);
-    }
+    lineSel.replaceChildren(...lineOptions(proposal).map(o => new Option(o.label, o.value, false, o.value === String(line))));
     const paintLine = enhanceSelect(lineSel, { title: 'Which week do you start on?', placeholder: 'Choose a week', searchLabel: 'Search weeks', createLightbox });
 
     const startDay = startDate();
@@ -432,35 +377,24 @@ function runSelector(member, tips) {
     };
     // An address that named something this page cannot show says so, and what it shows instead — never a quiet swap.
     const linkNote = el('selectorLinkNote');
-    linkNote.textContent = ignoredWords(ignored, proposalDisplayName(proposal), line, !!WINNER);
+    linkNote.textContent = ignoredWords(ignored, proposalDisplayName(proposal), line);
     linkNote.hidden = !linkNote.textContent;
     el('selectorStartDate').textContent = formatDayMonth(startDay);
     // It goes to the MONTH the new link starts (in the Year view, its year): said as what it does.
     el('selectorStartBtn').setAttribute('aria-label', `${formatDayMonth(startDay)}: go to the month the new link starts`);
-    // The key's dashed swatch names what those days show: the reader's own roster, where they have a roster line.
-    if (myRow) {
-        const blankWords = document.querySelector('#selectorLegendBlank .legend-text');
-        if (blankWords) blankWords.textContent = 'Your roster, before the new link';
-    }
 
     const openDayDetail = wireDayPanel(el);
 
     // ── the month ───────────────────────────────────────────────────────────────────────────────
-    /** A proposal as a side-by-side column, from the chosen week. @param {import('./link-designer-proposals.js').Proposal} p @returns {import('./links-selector-render.js').TableColumn} */
-    const proposalColumn = (p) => ({ name: proposalDisplayName(p), kind: 'proposal', chosen: p.id === proposal.id,
-        dayAt: (d) => dayOn(p, line, d), isCover: (n) => isCoverLine(p, n) });
     /**
      * WHAT THE VIEW SHOWS, in one place: the table's caption, the printout's title and what is said on a change of view
-     * all read it, so the three cannot drift. The month and the Year are the proposal by name.
+     * all read it, so the three cannot drift. The month and the Year are the new link by name.
      */
-    const caption = () => view === COMPARE_VIEW ? 'Every proposal side by side'
-        : view === MINE_VIEW ? `Your roster today beside ${proposalDisplayName(proposal)}`
-        : proposalDisplayName(proposal);
+    const caption = () => view === MINE_VIEW ? `Your roster today beside ${proposalDisplayName(proposal)}` : proposalDisplayName(proposal);
     const build = (/** @type {number} */ y, /** @type {number} */ m) => {
-        if (view === COMPARE_VIEW) return buildSelectorTable(proposalsAtoZ().map(proposalColumn), line, y, m, { caption: caption() });
         if (view === MINE_VIEW && myRow) return buildSelectorTable([
             { name: 'Your roster today', kind: 'mine', member: myRow, dayAt: (d) => rosterDayOn(myRow, d) },
-            { ...proposalColumn(proposal), chosen: true },
+            { name: proposalDisplayName(proposal), kind: 'proposal', chosen: true, dayAt: (d) => dayOn(proposal, line, d), isCover: (n) => isCoverLine(proposal, n) },
         ], line, y, m, { caption: caption(), weeksOf: proposalDisplayName(proposal) });
         if (view === YEAR_VIEW) return buildSelectorYear(proposal, line, y,
             { firstMonth: y === FIRST_MONTH.year ? FIRST_MONTH.month : 0, lastMonth: y === LAST_MONTH.year ? LAST_MONTH.month : 11 });
@@ -489,11 +423,8 @@ function runSelector(member, tips) {
     /** The printed masthead's words (links-selector.html → #selectorPrintChoice): the choice, and when it was printed. */
     function stampPrint() {
         const now = new Date();
-        const what = view === COMPARE_VIEW ? caption()
-            : view === YEAR_VIEW ? `${caption()} (${proposal.ref}), the year ${year}`
-            : `${caption()} (${proposal.ref})`;
-        const not = WINNER ? (view === MINE_VIEW ? 'the new link is not on your roster yet' : 'the new link, not on your roster yet')
-            : view === COMPARE_VIEW ? 'proposals are not rosters' : view === MINE_VIEW ? 'the proposal is not a roster' : 'a proposal, not a roster';
+        const what = view === YEAR_VIEW ? `${caption()} (${proposal.ref}), the year ${year}` : `${caption()} (${proposal.ref})`;
+        const not = view === MINE_VIEW ? 'the new link is not on your roster yet' : 'the new link, not on your roster yet';
         el('selectorPrintChoice').textContent = `${what} · starting in week ${line} · ${not} · ${printedStamp(now, formatClock(now))}`;
         refreshPrintMast();   // the masthead reads these words; it is told now, not a frame later
     }
@@ -503,9 +434,8 @@ function runSelector(member, tips) {
     // where today has a line — not before the link starts.
     const legend = createLegend({
         getCurrentMember: () => ({}),
-        // Compare: what ANY column has. With mine: what either column has. Year: what any month has.
+        // With mine: what either column has. Year: what any month has.
         getShiftTypesInMonth: (_m, y, mo) => view === YEAR_VIEW ? shiftTypesInYear(proposal, line, y)
-            : view === COMPARE_VIEW ? shiftTypesInMonthAll(proposalsAtoZ(), line, y, mo)
             : view === MINE_VIEW && myRow ? new Set([...shiftTypesInMonth(proposal, line, y, mo), ...rosterTypesInMonth(myRow, y, mo)])
             : shiftTypesInMonth(proposal, line, y, mo),
         getDisplayYear: () => year,
@@ -514,10 +444,17 @@ function runSelector(member, tips) {
         displayVerdict: () => 'render',
         isTeamViewMode: () => false,
     });
+    const blankKey = document.getElementById('selectorLegendBlank');
+    const blankWords = blankKey?.querySelector('.legend-text');
     function updateLegend() {
         legend.update();
-        const blankKey = document.getElementById('selectorLegendBlank');
-        if (blankKey) blankKey.style.display = (view === YEAR_VIEW ? hasBlankDays(year, 0) : hasBlankDays(year, month)) ? '' : 'none';
+        // The days before the start: the Year's first month drawn (its first is the start's month, `build`), else the
+        // month shown — never January by itself, which the Year does not draw for a start later in the year.
+        const blanks = view === YEAR_VIEW ? hasBlankDays(year, year === FIRST_MONTH.year ? FIRST_MONTH.month : 0) : hasBlankDays(year, month);
+        if (blankKey) blankKey.style.display = blanks ? '' : 'none';
+        // The dashed swatch names what those days show: the reader's own roster, which only the MONTH draws in them (the
+        // Year's squares carry the date alone; the table folds them into "Before the new link starts").
+        if (blankWords) blankWords.textContent = view === MONTH_VIEW && myRow ? 'Your roster, before the new link' : 'Before the new link';
         const todayKey = document.getElementById('selectorLegendToday');
         const now = new Date();
         // In the Year view today is on whichever small month holds it, not the month the page last showed (review, 28 Nov 2026).
@@ -583,36 +520,31 @@ function runSelector(member, tips) {
         if (changeMonth(delta)) { render(); announce(); }
     }
 
-    /** The way to New CEA Link opens on the weeks of the proposal shown (newlink-app.js reads `weeks`). */
-    function aimOnward() {
-        const onward = /** @type {HTMLAnchorElement|null} */ (document.getElementById('selectorOnward'));
-        if (onward) onward.href = `${NEWLINK_WEEKS}${encodeURIComponent(proposal.code)}`;
-        // The proposal it opens on is read in a visually-hidden span after the words. A screen reader reads a gap before that
-        // span, so it starts with a word, never a comma or a colon: ", starting with" was read "proposal , starting with"
-        // (screen-reader pass, 16 Dec 2026). The visible words stay first and in order in the name, as axe's
-        // label-content-name-mismatch asks.
-        const from = document.getElementById('selectorOnwardFrom');
-        if (from) from.textContent = WINNER ? `— ${proposalDisplayName(proposal)}` : `starting with ${proposalDisplayName(proposal)}`;
-    }
+    // The way to New CEA Link opens on the new link's weeks (newlink-app.js reads `weeks`). Its name is read in a
+    // visually-hidden span after the words. A screen reader reads a gap before that span, so it starts with a word or a
+    // dash, never a comma or a colon: ", starting with" was read "proposal , starting with" (screen-reader pass, 16 Dec
+    // 2026). The visible words stay first and in order in the name, as axe's label-content-name-mismatch asks.
+    /** @type {HTMLAnchorElement} */ (el('selectorOnward')).href = `${NEWLINK_WEEKS}${encodeURIComponent(proposal.code)}`;
+    el('selectorOnwardFrom').textContent = `— ${proposalDisplayName(proposal)}`;
 
-    // ── the four views: Month | Year | Compare | With mine ─────────────────────────────────────────
+    // ── the three views: Month | Year | With mine ──────────────────────────────────────────────────
     // Every one always named, the shown one pressed (Team Week View's grade tabs). A press on the shown one does
-    // nothing. With mine only for a reader with a roster line; Compare only while there is more than one to compare.
+    // nothing. With mine only for a reader with a roster line.
     const viewBtns = /** @type {Array<[HTMLElement, string]>} */ ([[el('selectorViewMonth'), MONTH_VIEW], [el('selectorViewYear'), YEAR_VIEW],
-        [el('selectorViewCompare'), COMPARE_VIEW], [el('selectorViewMine'), MINE_VIEW]]);
+        [el('selectorViewMine'), MINE_VIEW]]);
     el('selectorViewMine').hidden = !myRow;
-    el('selectorViewCompare').hidden = !!WINNER;   // one design: nothing to set beside it
     function paintView() {
         for (const [btn, v] of viewBtns) btn.setAttribute('aria-pressed', v === view ? 'true' : 'false');
-        document.body.classList.toggle('selector-compare-active', view === COMPARE_VIEW || view === MINE_VIEW);
+        // The table's class (links-selector.css), named when the table was Compare all's too.
+        document.body.classList.toggle('selector-compare-active', view === MINE_VIEW);
         document.body.classList.toggle('selector-year-active', view === YEAR_VIEW);
         writeNote();
     }
-    /** This device keeps the proposal and week on screen — never the view or the month (the address carries those). */
-    const remember = () => lsSet(STORE_KEY, JSON.stringify({ proposal: proposal.code, line }));
+    /** This device keeps the week on screen — never the view or the month (the address carries those). */
+    const remember = () => lsSet(SELECTOR_CHOICE, JSON.stringify({ line }));
     /**
-     * A NEW VIEW of the same choice: drawn, and said. The proposal and week are kept as a choice's are, but a note about
-     * the address followed stays: it is still true of what is shown (`chosen` is for a new proposal or week).
+     * A NEW VIEW of the same choice: drawn, and said. The week is kept as a choice's is, but a note about the address
+     * followed stays: it is still true of what is shown (`chosen` is for a new week).
      * @param {string} v
      */
     function showView(v) {
@@ -638,23 +570,14 @@ function runSelector(member, tips) {
         rovingCellFor(display, null)?.focus({ preventScroll: true });
     });
 
-    /** A new proposal or week: kept in the address (the redraw writes it) and on this device, then drawn. Compare, and
-     *  the month, stay in the ADDRESS only. What the address followed named is behind the reader now. */
+    /** A new week: kept in the address (the redraw writes it) and on this device, then drawn. The view and the month
+     *  stay in the ADDRESS only. What the address followed named is behind the reader now. */
     function chosen() {
         remember();
         linkNote.hidden = true;
-        aimOnward();
         render();
     }
 
-    proposalSel.addEventListener('change', () => {
-        const p = proposalById(proposalSel.value);
-        if (!p) return;
-        proposal = p;
-        fillLines();   // the cover-week labels are the proposal's own
-        paintLine();
-        chosen();
-    });
     lineSel.addEventListener('change', () => {
         const n = Number(lineSel.value);
         if (!Number.isInteger(n)) return;
@@ -741,14 +664,11 @@ function runSelector(member, tips) {
     };
     armMidnight();
 
-    paintProposal();
     paintLine();
     paintView();
-    aimOnward();
     // The address says what is shown, from the first paint (render writes it) — a link copied straight away is the view
     // on screen, its month included.
     render();
-    if (!satinReady) showBareControls();
 
     // ── what it is and how to read it ─────────────────────────────────────────────────────────
     // The app's own ? and Tips panel (tips-lightbox.js); the FIRST-VISIT ORIENTATION is that panel opened by itself
@@ -759,9 +679,9 @@ function runSelector(member, tips) {
     // AFTER THE SESSION HAS SETTLED, plus the notices' 1500ms (/new-notice): a colleague whose password was just reset
     // is asked for a new one (password-force.js) then, and the panel opened at once would sit UNDER that card, closing
     // on its Escape. Asked then, `openNoticeIfClear` sees the card and waits a visit.
-    if (tips && !lsGet(WELCOME_KEY) && lsAvailable()) {
+    if (tips && !lsGet(SELECTOR_WELCOME_SEEN) && lsAvailable()) {
         sessionReady.catch(() => {}).finally(() => setTimeout(() => {
-            if (openNoticeIfClear({ open: () => tips.open('selector') })) lsSet(WELCOME_KEY, '1');
+            if (openNoticeIfClear({ open: () => tips.open('selector') })) lsSet(SELECTOR_WELCOME_SEEN, '1');
         }, WELCOME_DELAY_MS));
     }
 }

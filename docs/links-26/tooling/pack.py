@@ -101,13 +101,12 @@ for _name, _tool in (('links-26-what-it-means.pdf', 'what-it-means-sheet.mjs'), 
     _sheet = f'{ROOT}/{_name}'
     _older = [os.path.basename(s) for s, _ in files if s.endswith('-for-colleagues.pptx') and os.path.getmtime(s) > os.path.getmtime(_sheet) + 60]
     if _older: raise SystemExit(f'pack: {_name} is older than {_older}; run {_tool} after deck-polish.py')
-# WHO TO TELL (owner, 5 Nov 2026: "Match the New link page"). The colleagues' ask is the page's and the colleague decks' last
-# slide's, and the name and role are newlink-config.js's, read as deck-polish.py reads them
+# WHO TO TELL (owner, 5 Nov 2026: "Match the New link page"). The colleagues' ask is the colleague decks' last slide's (the
+# page asked it too until the vote; its "Have your say" card was retired on 18 Dec 2026), and the name and role are
+# newlink-config.js's, read as deck-polish.py reads them
 CFG = open('newlink-config.js', encoding='utf-8').read()
 CONTACT = re.search(r"export const CONTACT = '([^']+)'", CFG).group(1)
 CONTACT_ROLE = re.search(r"export const CONTACT_ROLE = '([^']+)'", CFG).group(1)
-if 'Tell ${CONTACT} or your manager what worries you' not in CFG:
-    raise SystemExit('pack: the New link page no longer says "Tell <contact> or your manager what worries you", which the read-me repeats')
 # EACH ONE'S EDGE AND ITS PRICE, SAID SHORTER (5 Nov 2026). The read-me's first section repeats the shortlist sheet's "How to
 # choose", whose figures that sheet checks (claim() in shortlist-sheet.mjs), and the few figures it types are the New link
 # page's own sentences, each asserted against the rotas by newlink-data.mjs. It refuses to build if either source stops

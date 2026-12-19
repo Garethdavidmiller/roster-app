@@ -1185,7 +1185,7 @@ test('links selector — January 2027 (mobile 390)', async ({ page }) => {
 
 test('links selector — February 2027 (desktop 1280)', async ({ page }) => {
     await prep(page, { width: 1280, height: 1300 });
-    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await page.goto('/links-selector.html?proposal=MB-26-V6&line=7');
     await settle(page, '.calendar-grid');
     await page.locator('#nextMonth').click();
     await settle(page, '.calendar-day[data-detail-day="Monday 1 February 2027"]');

@@ -59,9 +59,11 @@ const NAMESPACED = 'myb_pc_';
  *  exceptions — a read-only legacy fallback is a real shape and refusing it would only move the
  *  key back to a bare literal, which is worse. */
 const SINGLE_CONSUMER_OK = {
-    // Empty since the v24.28 review: the one entry, SELECTED_MEMBER_LEGACY (`adminLastMember`), was
-    // a one-release read fallback kept from v16.81 — some eighty releases past its own "safe to
-    // delete" note. The worst a device still holding only the old key sees is the default member.
+    // One module writes these, and the BROWSER SPECS read and seed them (e2e/notice-flags.js, links-selector.spec.js
+    // and others): a page module cannot be imported outside a page, so before 18 Dec 2026 each spec spelt them by
+    // hand, and a renamed key would have left them seeding a key nothing reads (storage-keys.js says so).
+    SELECTOR_CHOICE: 'the Links Selector\'s kept week — read by its specs',
+    SELECTOR_WELCOME_SEEN: 'the Links Selector\'s first-visit flag — seeded by every browser seeder',
 };
 
 /** Comments are documentation, not use. Both forms, and the `//` case guards the `://` in a URL. */

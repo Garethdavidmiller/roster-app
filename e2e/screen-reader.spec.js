@@ -29,7 +29,7 @@ const PAGES = [
     ['Operations', async page => { await seedSession(page, 'G. Miller'); await page.goto('/operations.html'); await expect(page.locator('#huddleUploadCard')).toBeVisible(); }],
     ['Trains', async page => { await seedSession(page); await page.goto('/trains.html'); }],
     ['New CEA Link', async page => { await seedSession(page); await page.goto('/newlink.html'); }],
-    ['the Links Selector', async page => { await seedSession(page); await page.goto('/links-selector.html?proposal=LC-26-T10&line=7'); await expect(page.locator('#selectorOnwardFrom')).toHaveText(/^starting with /); }],
+    ['the Links Selector', async page => { await seedSession(page); await page.goto('/links-selector.html?proposal=MB-26-V6&line=7'); await expect(page.locator('#selectorOnwardFrom')).toHaveText(/^— /); }],
     ['the Link Designer', async page => { await seedSession(page); await page.goto('/link-designer.html'); }],
     ...Object.keys(GUIDE).map(g => /** @type {[string, (page: any) => Promise<void>]} */ ([g, async page => { await page.goto(`/${g}.html`); }])),
 ];
