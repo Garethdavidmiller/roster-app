@@ -603,9 +603,10 @@ test('the menu button ☰ takes a tap anywhere in a 44px square round its centre
 test('no card\'s chip covers its title in larger text, on any card page', async ({ page }) => {
     // A header's actions cluster (chip, `?`, arrow) keeps its width, so under a phone's larger text the
     // title block shrank beneath it: Settings' "🔑 Password" read "Pas" under "Using surname" at 320px
-    // from 1.15 times, and Admin's "2026: 32 left" sat on "Record Annual Leave" at 1.5 times. Below 18em
-    // of its own text a header with a chip now gives the chip, `?` and arrow a row of their own
-    // (shared.css → "LARGER TEXT: A CHIP NEVER SITS ON ITS TITLE"). Text is SCALED, not the viewport
+    // from 1.15 times, and Admin's "2026: 32 left" sat on "Record Annual Leave" at 1.5 times. Satin's
+    // header grid now gives a chip the hint's row, or the title's when it fits (satin-common.js →
+    // chipsBesideTitles); the shared sheet's 18em container query went at the whole-app check (18 Dec
+    // 2026), when no chip was left where it looked. Text is SCALED, not the viewport
     // narrowed — Android enlarges fonts and leaves the screen alone (the `@layout` tests below say why).
     // Each title's own LINE BOXES are measured, not its h2's box: a clipped word overflows the box it
     // was squeezed into, so the box alone can look clear of a chip the words run under.

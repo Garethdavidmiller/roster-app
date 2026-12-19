@@ -142,7 +142,7 @@ test('no app stylesheet sets a half-pixel font-size, bar the one that was measur
 // axe has no rule for a focus zoom.
 //
 // This reads the STYLESHEET instead, so laziness is irrelevant. It resolves `var(--type-*)` to the
-// declared px and flags any text-entry rule under 16 — UNLESS a `@media (pointer: coarse)` block
+// PHONE px (`phoneTypeScale`) and flags any text-entry rule under 16 — UNLESS a `@media (pointer: coarse)` block
 // raises the same selector, which is the app's established pattern for controls that are dense on
 // a mouse and comfortable on a thumb (`.gen-input`, `.hhmm-field input`). Checkbox/radio and the
 // `::before`/`::after` pseudo-elements are out of scope: they carry no text and cannot be typed in,
@@ -172,12 +172,20 @@ test('the markup scan finds the text fields it is there for', () => {
     for (const c of ['li-paste', 'pt-paste']) assert.ok(TEXT_FIELD_CLASSES.has(c), `${c} is not recognised as a text field`);
 });
 
+/** Each `--type-*` token's PHONE size, in px: shared.css's top-level `:root` alone. The scale is
+ *  redefined further down for a computer beside the menu's rail (≥1200px, `--type-body` 16px), and
+ *  reading every declaration let that one win — a field at `var(--type-body)`, 14px on every phone,
+ *  passed as 16px (whole-app check, 18 Dec 2026). The zoom is a phone's, so the phone's sizes decide. */
+function phoneTypeScale() {
+    const root = /:root\s*\{([^}]*)\}/.exec(stripComments(read('shared.css')));
+    return new Map([...(root?.[1] ?? '').matchAll(/(--type-[a-z]+):\s*([0-9.]+)px/g)].map(m => [m[1], parseFloat(m[2])]));
+}
+
 test('no text-entry field is under 16px without a coarse-pointer override', () => {
-    const px = new Map();                       // --type-* → number
-    for (const file of APP_CSS) {
-        for (const m of read(file).matchAll(/(--type-[a-z]+):\s*([0-9.]+)px/g)) px.set(m[1], parseFloat(m[2]));
-    }
+    const px = phoneTypeScale();                // --type-* → number
     assert.ok(px.size > 3, 'no type tokens resolved — this test is checking nothing');
+    assert.equal(px.get('--type-body'), 14,
+        '--type-body did not resolve to its phone size — the scale must be read from :root, not the desktop rail');
 
     const offenders = [];
     for (const file of APP_CSS) {
@@ -467,12 +475,15 @@ test('every grey chip wears its tier\'s fill and ink, and the same hairline edge
 // became 7. What is left is not depth: two white RINGS round the app icon, and five EDGE shadows that mark
 // where content scrolls under something pinned (the drawer's side, Admin's sticky member bar, the Link
 // Designer's save row, sticky column and table head). Each has a direction or a negative spread that no
-// preset has, and the ratchet holds them at seven.
+// preset has.
 //
-// WHAT COUNTS. A `box-shadow` whose value carries a literal `rgba(`/`rgb(` colour and no token. Not
-// counted: `none`, the `--shadow-*` presets, the `--focus-*` rings (focus-ring-parity owns those), and
-// recipes built entirely from colour tokens (`var(--gold-glow)`, an `oklch(...)` today glow, an inset rule
-// in `var(--primary-blue)`) — those already move with the palette, which is what a token is for. Comments
+// WHAT COUNTS. A `box-shadow` whose value carries a literal `rgba(`/`rgb(` colour and no token, or a
+// layer that casts depth in a colour mixed to `transparent` (`isMixedDrop` — Satin's spelling, which the
+// count missed until the whole-app check of 18 Dec 2026; its four copies of the stuck bar became
+// `--shadow-stuck`/`--shadow-stuck-up` then). Not counted: `none`, the `--shadow-*` presets, the
+// `--focus-*` rings (focus-ring-parity owns those), an inset edge or a ring with no blur, and recipes
+// built entirely from colour tokens (`var(--gold-glow)`, an `oklch(...)` today glow, an inset rule in
+// `var(--primary-blue)`) — those already move with the palette, which is what a token is for. Comments
 // are stripped first, so a recipe quoted in a comment is not a recipe.
 //
 // SCOPE. The stylesheets that load shared.css, where the tokens are in scope. The guide stylesheets carry
@@ -481,13 +492,38 @@ test('every grey chip wears its tier\'s fill and ink, and the same hairline edge
 // guides.
 
 /** The ratchet's ceiling. It only ever moves down. */
-const SHADOW_CEILING = 6;   // 7 → 6 at 2.10: the drawer's side shadow, which Satin's replaced on every page, went
+const SHADOW_CEILING = 16;   // the measured count since the ratchet learnt Satin's color-mix spelling (18 Dec 2026)
+
+/** A `box-shadow` value's layers — split on the commas BETWEEN layers, not those inside a function.
+ *  @param {string} value */
+function shadowLayers(value) {
+    const layers = [''];
+    let depth = 0;
+    for (const ch of value) {
+        if (ch === '(') depth++;
+        else if (ch === ')') depth--;
+        if (ch === ',' && depth === 0) layers.push('');
+        else layers[layers.length - 1] += ch;
+    }
+    return layers.map(l => l.trim());
+}
+
+/** A layer that casts depth in a colour made by hand: outside the box, blurred, and mixed to
+ *  `transparent` (`0 2px 8px color-mix(in srgb, var(--primary-blue) 14%, transparent)`). Satin spells
+ *  its depth this way, and a ratchet that read only `rgba()` let fifteen of them past (whole-app check,
+ *  18 Dec 2026). An inset edge and a spread-only ring cast nothing, so they stay out.
+ *  @param {string} layer */
+function isMixedDrop(layer) {
+    if (/^inset\b/.test(layer) || !/,\s*transparent\s*\)\s*$/.test(layer)) return false;
+    const lengths = layer.replace(/color-mix\(.*$/, '').trim().split(/\s+/).map(parseFloat);
+    return lengths.length >= 3 && lengths[2] > 0;
+}
 
 /** @param {string} value the declaration's value, trimmed */
 function isHandRolled(value) {
     if (value === 'none' || value.startsWith('none ')) return false;
     if (value.includes('var(--shadow') || value.includes('var(--focus')) return false;
-    return /\brgba?\(/.test(value);
+    return /\brgba?\(/.test(value) || shadowLayers(value).some(isMixedDrop);
 }
 
 /** Every hand-rolled shadow in the app stylesheets, as `file: value`. */
@@ -505,18 +541,18 @@ function handRolledShadows() {
 /** The figure the doc states, from the one sentence that states it. */
 function documentedShadowCount() {
     const doc = read('.claude/rules/css-tokens.md');
-    const m = doc.match(/\*\*(\d+)\*\* hand-rolled `rgba\(\)` shadows/);
+    const m = doc.match(/\*\*(\d+)\*\* hand-rolled shadows/);
     assert.ok(m, 'css-tokens.md no longer states the hand-rolled shadow count in the form this ' +
-        'test reads — `**N** hand-rolled `rgba()` shadows`. Keep the sentence, or move this reader.');
+        'test reads — `**N** hand-rolled shadows`. Keep the sentence, or move this reader.');
     return Number(m[1]);
 }
 
 test('the --shadow-* presets are defined once, in shared.css', () => {
     const root = stripComments(read('shared.css'));
-    for (const t of ['--shadow-1', '--shadow-2', '--shadow-3', '--shadow-up']) {
+    for (const t of ['--shadow-1', '--shadow-2', '--shadow-3', '--shadow-up', '--shadow-stuck', '--shadow-stuck-up']) {
         assert.match(root, new RegExp(`${t}:\\s*[^;]+;`), `${t} missing from shared.css`);
     }
-    assert.deepEqual(redefinitions(/--shadow-(?:[123]|up):/g), [], 'a page stylesheet redefines a shadow preset — that forks the depth system');
+    assert.deepEqual(redefinitions(/--shadow-(?:[123]|up|stuck|stuck-up):/g), [], 'a page stylesheet redefines a shadow preset — that forks the depth system');
 });
 
 test('css-tokens.md states the hand-rolled shadow count the stylesheets actually carry', () => {
@@ -533,7 +569,7 @@ test('no NEW hand-rolled shadow — new depth uses the --shadow-* tokens', () =>
     const shadows = handRolledShadows();
     assert.ok(shadows.length <= SHADOW_CEILING,
         `a hand-rolled box-shadow has been added (${shadows.length} against a ceiling of ${SHADOW_CEILING}). New ` +
-        'shadows use var(--shadow-1|2|3|up) — see css-tokens.md. If a fourth preset is genuinely ' +
+        'shadows use var(--shadow-1|2|3|up|stuck|stuck-up) — see css-tokens.md. If another preset is genuinely ' +
         'needed, add it to shared.css rather than a one-off recipe:\n  ' + shadows.join('\n  '));
 });
 

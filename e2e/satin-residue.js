@@ -11,7 +11,7 @@
  *   · DRAWN BOX — a box edged by a GREY CSS border on three or four sides. Satin edges a neutral thing with an inset
  *     hairline (`box-shadow: inset 0 0 0 1px`) or not at all (SATIN_DESIGN_LANGUAGE.md §4); a grey-bordered box is
  *     today's card, today's outlined button, today's chip. An edge in a colour is a Satin tile's (16% fill, 46% edge —
- *     the year card, a kind's tile), however it is drawn. Fields are exempt: `--field-border` is Satin's field (§4.4);
+ *     the year card, a kind's tile), however it is drawn. Fields are exempt: `--field-border` is Satin's field (§3.3);
  *     so are the Calendar's day cells and the key's swatches, whose edge is their kind's (Rest's grey is "rest").
  *   · ACCENT STRIPE — a 3px-or-wider coloured edge down one side, today's "accent card". Satin says a state with a
  *     tile's tint, never a stripe (§3.4).

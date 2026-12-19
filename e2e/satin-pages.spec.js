@@ -5,11 +5,10 @@
  * pop-ups and sign-in screens every page shares (satin-common.js), and the guides (their own markup since v29.24). The Calendar's own
  * tests are satin-calendar.spec.js.
  *
- * What it must never do, first:
- *   · OFF, every page is today's, and none of the Satin modules is even downloaded.
- *   · ON, a page's own controls are MOVED, never replaced — so each one still does what it did: Admin's Today, the
- *     Selector's views and arrows, the Settings switch, a guide's back link and PDF button with their own labels.
- *   · The SIGN-IN screen wears it too, before anybody is signed in: the switch is the device's.
+ * What it must never do, first (every page is Satin only since docs/SATIN_ONLY_PLAN.md Part 2; there is no "off"):
+ *   · A page's own controls are MOVED, never replaced — so each one still does what it did: Admin's Today, the
+ *     Selector's views and arrows, a guide's back link and PDF button with their own labels.
+ *   · The SIGN-IN screen wears it too, before anybody is signed in.
  *   · A COMPUTER wears it too (owner, 9 Dec 2026), with a layout of its own: the menu stands down the left as a RAIL —
  *     shown, announced as the page's navigation and never hidden from a screen reader — and the burger gives way to it.
  *     The tests that measure the PHONE's layout still run on the phone project only.
@@ -28,6 +27,13 @@ const SELECTOR_WELCOME_KEY = 'myb_links_selector_welcome_seen';
 
 /** @param {import('@playwright/test').TestInfo} info */
 const onPhone = info => test.skip(!isTouchProject(info), 'these measure the phone\'s layout; a computer\'s is tested below');
+/** At rest: two frames for the page's own placing (a pill beside its title), then every finite animation and transition
+ *  ended. Not a fixed wait "for Satin's class": every page carries its classes in its markup since Part 2.
+ *  @param {import('@playwright/test').Page} page */
+const atRest = async page => {
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity));
+};
 /** Was this module downloaded on this page? @param {import('@playwright/test').Page} page @param {string} file */
 const loaded = (page, file) => page.evaluate(f => performance.getEntriesByType('resource').some(e => e.name.endsWith(`/${f}`)), file);
 
@@ -48,7 +54,7 @@ test('satin pages: every device wears Satin — one whose old switch was off inc
 });
 
 // ("Off, Admin is today's" went with Admin's move to Satin only, docs/SATIN_ONLY_PLAN.md 2.9: no card page has a previous
-// design left; the Calendar's own "off" tests, satin-calendar.spec.js, hold the seam.)
+// design left, and the Calendar's went at 2.11.)
 
 test('satin pages: a computer wears it, with the menu as a rail beside the page — shown, and never hidden from a screen reader', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'the rail is a computer\'s (the end of shared-cards.css, from RAIL_MIN_WIDTH)');
@@ -587,8 +593,8 @@ test('satin pages: signed out, a card page\'s sign-in card shows at once — the
 });
 
 // ── FOUND WHEN SATIN BECAME THE DEFAULT (10 Dec 2026): the whole phone suite run once with Satin on, and every failure
-// sorted into today's design measured (most) and a real fault in Satin (these). Each is pinned here, in Satin, because
-// the rest of the suite keeps today's design as its default (fixtures.js).
+// sorted into today's design measured (most) and a real fault in Satin (these). Each is pinned here, where it was found;
+// every page is Satin only now, so the rest of the suite sees Satin too (fixtures.js).
 
 test('satin pages: signed out, the sign-in card\'s first field takes the focus once the sheet lifts', async ({ page }) => {
     // The card asked for focus while Satin's sheet still held the page at visibility:hidden, and a hidden control takes
@@ -1078,7 +1084,7 @@ test('satin pages: the Links Selector speaks the owner\'s shorter words, and eac
 // way to the Links Selector leads with THAT page's tile on every draw, a chosen tile is raised paper (never the page's
 // solid teal), the costs are a warning's orange, and the grid's label is no warning at all.
 test('satin pages: New CEA Link — the card page with its own tiles, choices and grid', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
+    onPhone(info);
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/newlink.html');
     await expect(page.locator('.nl-name-title')).toHaveCount(3);
@@ -1836,7 +1842,7 @@ test('satin pages: a one-line choice is the compact segment — 32px to see, 44p
         const first = page.locator(sel).first();
         await expect(first).toBeVisible();
         await first.scrollIntoViewIfNeeded();
-        await page.waitForTimeout(400);   // Satin's class lands after load
+        await atRest(page);
         const m = await page.locator(sel).evaluateAll(bs => bs.map(b => {
             const r = b.getBoundingClientRect(), x = r.left + r.width / 2;
             const hit = (/** @type {number} */ y) => b.contains(document.elementFromPoint(x, y));
@@ -1895,7 +1901,7 @@ test('satin pages: Pay\'s quiet act, field and group label are the ones Trains a
 
     await page.goto('/paycalc.html');
     await expect(page.locator('body')).toHaveClass(/satinpay/);
-    // Satin's class lands after load and colours transition into it. A fixed wait was not enough on CI's WebKit, which
+    // Colours transition into their rest. A fixed wait was not enough on CI's WebKit, which
     // read Pay mid-change (Show more still in today's grey; once an hours box still holding focus, in today's gold): wait
     // for every finite animation and transition to end, and read each role at rest — nothing focused or under the pointer.
     const settle = async () => {
@@ -1941,7 +1947,7 @@ test('satin pages: a field\'s name is one label on every card page — Pay, Trai
         ['/operations.html', /satinops/, 'label[for="alSheetPaste"]']])) {
         await page.goto(url);
         await expect(page.locator('body')).toHaveClass(body);
-        await page.waitForTimeout(600);   // Satin's class lands after load; colours transition into it
+        await atRest(page);   // colours transition into their rest
         seen[`${url} ${sel}`] = await page.locator(sel).evaluate((e, ps) => {
             const cs = getComputedStyle(e); return Object.fromEntries(ps.map(p => [p, cs.getPropertyValue(p)]));
         }, LABEL);
@@ -2079,7 +2085,7 @@ test('satin pages: every card page opens the same way — its name in one place,
             const glyph = b.classList.contains('collapse-chevron') ? (cs.fontSize === '0px' && getComputedStyle(b, '::before').borderRightStyle === 'solid' ? ' drawn' : ' glyph') : '';
             return `${Math.round(box.width)}x${Math.round(box.height)} ${cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? 'empty' : 'filled'}${ringed ? ' ringed' : ''}${glyph} reach ${box.width - 2 * parseFloat(reach.top)}`;
         }))].sort());
-        // Polled: Satin's class lands after load, and today's fill fades out of the circles over a transition.
+        // Polled: a fill settles over a transition.
         await expect.poll(helpers, { message: `${url}: every ? and open/close` }).toEqual(['28x28 filled drawn reach 44', '28x28 filled reach 44']);
     }
     // The Links Selector opens on its name too (owner, 9 Dec 2026: "Selector doesn't even have a heading"), in the same
@@ -2148,7 +2154,7 @@ test('satin pages: one look — no box sits on a line, every pill is the one pil
     for (const url of ['/admin.html', '/settings.html', '/trains.html', '/paycalc.html', '/newlink.html', '/operations.html', '/links-selector.html?proposal=LC-26-T10&line=7']) {
         await page.goto(url);
         await expect(page.locator('.sp-page-head').first()).toBeVisible();
-        await page.waitForTimeout(800);   // Satin's class lands after load; colours and sizes settle
+        await atRest(page);   // colours and sizes settle
         const found = await page.evaluate(() => {
             const vis = (/** @type {Element} */ e) => e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
             const lines = [];

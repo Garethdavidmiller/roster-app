@@ -46,8 +46,8 @@ const MOVED_SHEETS = new Set(['settings.css', 'links-selector.css', 'newlink.css
 
 const MARK = /\/\*\s*SATIN-MOVE\s+(\S+)\s+(\S+?):[^]*?\*\//y;
 
-/** Today's served stylesheets: every root sheet but Satin's own (`*-satin.css`, written by the join). */
-const sheets = readdirSync(ROOT).filter(f => f.endsWith('.css') && !f.endsWith('-satin.css'))
+/** Every served stylesheet at the root (the join's `*-satin.css` sheets went with Part 2). */
+const sheets = readdirSync(ROOT).filter(f => f.endsWith('.css'))
     .map(f => ({ f, css: readFileSync(join(ROOT, f), 'utf8') }));
 
 /**

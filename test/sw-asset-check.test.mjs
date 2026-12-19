@@ -625,26 +625,15 @@ test('no unused CSS custom properties defined in :root', () => {
         }
     }
 
-    // Tokens intentionally defined but not yet referenced via var() in CSS.
-    // Each entry below is a known gap — document the reason so future reviewers
-    // know these are decisions, not accidents. Fix by either using the token or
-    // deleting it; do not grow this list without a documented reason.
-    const ALLOWED_DEAD_TOKENS = new Set([
-        // The three-surface model names --surface-canvas as the body background alias
-        // for --primary-blue. All 6 page CSS files currently use var(--primary-blue)
-        // directly. Align in a future pass by replacing body background references.
-        '--surface-canvas',
-        // Reserved type-scale step above --type-large (18px). No component needs it yet.
-        '--type-xl',
-        // Mid-range navy reference colour; no component uses it yet.
-        '--navy-mid',
-        // Hover variants for raspberry and indigo UI elements. No interactive
-        // raspberry/indigo elements exist yet.
-        '--raspberry-hover',
-        '--indigo-hover',
-        // Reserved for a row-selection UI pattern; not yet implemented.
-        '--row-selected-bg',
-    ]);
+    // Tokens intentionally defined but not yet referenced via var() in CSS — none today. An entry
+    // needs a documented reason beside it, and must still be declared and still unused (checked
+    // below), so the list cannot go stale: by 18 Dec 2026 four of its six had become used or gone
+    // (whole-app check), and the other two were deleted.
+    /** @type {Set<string>} */
+    const ALLOWED_DEAD_TOKENS = new Set([]);
+    const stale = [...ALLOWED_DEAD_TOKENS].filter(token => !defined.some(d => d.token === token)
+        || Object.values(cssText).some(css => css && css.includes(`var(${token})`)));
+    assert.deepEqual(stale, [], 'ALLOWED_DEAD_TOKENS names a token that is no longer declared, or is now used — take it off the list');
 
     // Every (file, token) definition must appear in a var() call within a stylesheet it is
     // actually linked with. Same-named tokens in unlinked files no longer count as usage.

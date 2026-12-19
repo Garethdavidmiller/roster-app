@@ -47,7 +47,7 @@
         if (on && wait !== null) document.documentElement.classList.add('satin-wait');
         if (on && wait) {
             // …and starts Satin now, rather than after the page's own script and all of Firebase (satin-boot.js says
-            // why). Added only here, so a device on today's design never fetches it. Pay's head asks for 121 modules
+            // why). Added only here, so only a page that waits behind the loading sheet fetches it early. Pay's head asks for 121 modules
             // up front, and the browser queued Satin's few behind every one of them: fetched at high priority, they
             // come first. The list is the starter's graph (its dress included), less what the page preloads already
             // (test/satin-early.test.mjs walks the imports and holds them equal).

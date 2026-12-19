@@ -1446,7 +1446,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `roster-review-states.js` — `CHRISTMAS_NOTE` · `RDW_PREFIX` · `isRdwEncoded` · `stripRdw` · `UNKNOWN_PREFIX` · `isUnknownEncoded` · `stripUnknown` · `alignmentOf` · `computeCellStates` · `guardCopy` · `swapQuestionApplies` · `guardedWriteValue` · `replacedFromState` · `guardedWrites` · `restOverRest` · `answerIsBase` · `collectRosterWrites` · `reviewOutcome` · `outcomeHtml` · `personSummary` · `guardedRowHtml` · `unreadableTagClass` · `carryReviewAnswers` · `pressTick` · `skipRow` · `answerSwap` · `pickReading` · `toggleEntryOpen` · `pickConflict` · `unsavedWork`
 - `roster-roles.js` — `roleOn` · `rolesInRange`
 - `satin-boot.js` — `BOOT_PAGES` · `bootPage`
-- `satin-common.js` — `RAIL_MIN_WIDTH` · `railWhenWide` · `el` · `hide` · `watch` · `PAGE_DRAWN_EVENT` · `dressSubMasthead` · `chipsIntoHints` · `chipsBesideTitles` · `chipsBesideTitlesOnResize` · `dressShared` · `printedStamp` · `printDocument` · `refreshPrintMast` · `startPrintMast` · `dressPageHead` · `satinTipWords`
+- `satin-common.js` — `RAIL_MIN_WIDTH` · `railWhenWide` · `el` · `hide` · `watch` · `PAGE_DRAWN_EVENT` · `dressSubMasthead` · `chipsBesideTitles` · `chipsBesideTitlesOnResize` · `dressShared` · `refreshPrintMast` · `startPrintMast`
 - `satin-dress-cards.js` — `startSatinPage`
 - `satin-early.js` — none
 - `satin-flag.js` — `legacyForTests` · `satinWanted` · `startWhenParsed`

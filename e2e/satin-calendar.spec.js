@@ -52,7 +52,7 @@ test('satin: an Other Staff login\'s first visit shows the name picker it asks f
 
 // A WORKED CHRISTMAS DAY'S TIMES STAY CLEAR OF THE 🎄 (the Satin check, 11 Dec 2026). Today's design gives the tree room
 // at the cell's foot; Satin's cell has none, so the tree sat on "17:00" on a phone and on a tall computer screen. The
-// tree takes the corner on a worked 25 December (design/satin/index/calendar.css). Measured as the tree's box (placed from its
+// tree takes the corner on a worked 25 December (index-loading.css, the Calendar's Satin rules). Measured as the tree's box (placed from its
 // computed `top` and `font-size`: a pseudo-element's own box cannot be read) against the finish time's.
 for (const size of [null, { width: 1440, height: 1000 }]) {
     test(`satin: a worked Christmas Day's finish time stays clear of the 🎄${size ? ` at ${size.width}×${size.height}` : ''}`, async ({ page }, info) => {
@@ -307,7 +307,7 @@ test('satin: Team Week View opens with today clear of the names, and its gold ed
 });
 
 // THE DAY SHEET WEARS THE DAY (owner's screenshot, 9 Dec 2026: "Shouldn't these be their shift colour"). On a phone
-// the sheet is a bottom sheet, and join-satin.py copies its `.lb-sheet` rule into the phone's block, AFTER the
+// the sheet is a bottom sheet, and its `.lb-sheet` rule (index-loading.css) sits in the phone's block, AFTER the
 // kinds: a neutral default in that rule turned every day's card grey on exactly the screen Satin is for. This reads
 // the PAINT: the card is the same tint as the day it opened from, through a canvas, as Satin's colours are
 // color-mix()es an engine may report in OKLAB.
@@ -492,7 +492,7 @@ for (const width of [375, 320]) test(`satin: the Satin skeleton is the sheet abo
 // ── THE MONTH, WITHHELD (owner, 11 Dec 2026: "Turn the prototypes into reality") ─────────────────────────────────────
 // While a month is checked, or could not be, Satin draws its EMPTY shape — the weekday row and a tile a day, no shift in
 // any of them — with the message on a card over it, so the page keeps the month's height and nothing jumps when the month
-// comes. Today's design is unchanged: no ghost, the message laid out as before.
+// comes.
 for (const [state, setup] of /** @type {const} */ ([['checking', { docsDelayMs: 60_000 }], ['could not check', { failGetDocs: true }]])) {
     test(`satin: a month ${state} keeps the month's shape, with no shift in it, and its message on a card`, async ({ page }) => {
         await page.setViewportSize({ width: 393, height: 851 });

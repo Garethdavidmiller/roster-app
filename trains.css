@@ -937,7 +937,7 @@ body:not(.auth-ready) #trainsMain { display: none; }
     body.satintrains .tr-jr-stops > summary { min-height: 0; position: relative; }
     body.satintrains .tr-jr-stops > summary::before { content: ''; position: absolute; inset: -14px -4px; }
     body.satintrains .card .tr-jr-first { padding: 10px 14px 16px; }
-    body.satintrains .tr-grid-stick { border-bottom: 0; box-shadow: 0 1px 0 var(--border-light), 0 6px 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent); }
+    body.satintrains .tr-grid-stick { border-bottom: 0; box-shadow: var(--shadow-stuck); }
     @media (min-width: 1024px) {
         body.satintrains .tr-tabs:not(.tr-tabs--seg):not(.tr-tabs--in-card) .tr-tab { min-height: 48px; }
     }
@@ -1022,8 +1022,8 @@ body:not(.auth-ready) #trainsMain { display: none; }
     body.satintrains .tr-total-n strong { font-size: var(--type-large); letter-spacing: -0.02em; }
     body.satintrains .tr-total-was { min-width: 0; }
     /* LARGER TEXT: A DAY'S NAME NEVER LEAVES ITS TILE. The name and its change share the tile's top row, which a 320px
-       phone at 1.3 times could not give "Saturdays" (8px over). The list asks its own width in em, as a card's header
-       does (shared-cards.css, "A CHIP NEVER SITS ON ITS TITLE"): the row needs "Saturdays" (4.6em), a chip (1.8em) and
+       phone at 1.3 times could not give "Saturdays" (8px over). The list asks its own width in em (css-tokens.md →
+       "Larger text"): the row needs "Saturdays" (4.6em), a chip (1.8em) and
        the tile's 28px, so below 17em — MEASURED: 15.5em failed, 17.5em fitted — the change takes a line of its own
        under the name, still above the figures it describes. Pinned by e2e/trains.spec.js → "the weekday rows…". */
     body.satintrains .tr-totals-days { container: tr-totals / inline-size; }

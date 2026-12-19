@@ -42,10 +42,9 @@
 // already loaded from the OLD one. A named import the older file lacks stops this module linking at all ("Importing
 // binding name 'startWhenParsed' is not found"); taken whole, a missing helper is simply not there, the starter does
 // nothing, and the page's own call starts the design as it always does. Its own dress (satin-dress-cards.js) is named,
-// and so can fail to link the same way across that changeover: the page modules it imports (v29.04) ask satin-common.js
-// for dressPageHead and satinTipWords, which an older satin-common.js lacks. Then too the starter does nothing and the
-// page's own import() starts the design, one task later, all from the new version — the same graceful failure, never a
-// half-dressed page.
+// and so can fail to link the same way across that changeover, when it asks satin-common.js for a helper an older copy
+// lacks. Then too the starter does nothing and the page's own import() starts the design, one task later, all from the
+// new version — the same graceful failure, never a half-dressed page.
 import * as flag from './satin-flag.js';
 import { startSatinPage } from './satin-dress-cards.js';
 

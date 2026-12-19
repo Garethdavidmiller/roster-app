@@ -16,7 +16,7 @@ moved between parts can change what wins (app pages' links are generated). Below
 
 Depth comes from three layered surfaces, defined in `shared.css :root`:
 
-- **canvas** (`--surface-canvas` = navy `--primary-blue`) — the page `body` on every page
+- **canvas** (navy `--primary-blue` itself) — the page `body` on every page
 - **card** (`--surface` = `oklch(98% 0.004 250deg)`) — a barely-tinted off-white; cards "sit into" the canvas
 - **sunken** (`--surface-sunken` = `oklch(96.3% 0.006 250deg)`) — a more visibly cool-tinted off-white for recessed elements *inside* cards
 
@@ -160,9 +160,10 @@ or a `BASE_OUTLINE_DECORATIONS` entry saying why it is never a Tab stop.
 **Every primary button** (calendar `.controls button`, paycalc `.btn-primary`/`.nav-pill`/`.ty-tab`,
 admin `.btn-save`, settings/operations `.btn-action`, shared `#loginSubmit`) shares one press:
 `:active { transform: scale(var(--press-scale)) }` with `transform` in its `transition`; `--press-scale`
-is `0.97`, `1` under a single `@media (prefers-reduced-motion: reduce)` block — **not** a global
-transition-killer, which would break the lightbox's `transitionend`-driven close. Nav-drawer
-pills/links keep their opacity-based press — do not scale them.
+is `0.97`, `1` under reduced motion. **The Satin block also shortens every transition and animation
+to 0.01ms under reduced motion** (shared-cards.css, guide-shell.css); that still fires `transitionend`,
+so a lightbox's close lands. Keeping it or the per-component rules is the owner's call (18 Dec 2026).
+Nav-drawer pills/links keep their opacity-based press — do not scale them.
 
 ## Chips — pill radius, and the weight tiers
 
@@ -539,9 +540,10 @@ hues would cost more than they gain.
 **Depth is three levels** (owner, "Do 4", v28.25). **Flat**: inside a card (day headers, shift
 badges) — no shadow. **Card**: `--shadow-1` at rest, `--shadow-2` lifted (a hover, tooltip, banner).
 **Sheet**: `--shadow-3`, anything floating over the page. A bar pinned to the screen's foot takes
-`--shadow-up`. The app stylesheets (`css-scale-parity.test.mjs` reads them from `scripts/app-pages.mjs`)
-carry **5** hand-rolled `rgba()` shadows, none of them depth: two white rings round the app icon and
-the rest EDGE shadows where content scrolls under something pinned (the drawer's went at 2.10). **The figure is measured, not remembered** —
+`--shadow-up`; a stuck bar `--shadow-stuck` (`-up` at the foot; Satin §6.10). The app stylesheets
+carry **16** hand-rolled shadows — a literal `rgba()`, or a blurred layer mixed to `transparent`: two
+white rings round the app icon, three Link Designer EDGE shadows, and eleven Satin soft drops (day
+hovers, chosen segments, app icons, the Today button, the waiting card). **The figure is measured, not remembered** —
 `css-scale-parity.test.mjs` fails if this sentence disagrees with the stylesheets or a new one-off is
 added (a ratchet: it only comes down). It counts hand-rolled recipes only — not shadows on the presets,
 focus rings on their own tokens, or `none`. The guide stylesheets are out of scope: they do not load
@@ -599,12 +601,9 @@ tests in `e2e/pages.spec.js`, which create the scaled-text condition because not
 narrow FOR ITS TEXT?" An em in a container query is the container's own font size, so the same 320px
 phone gives a row 21.4em at the normal size and 16.5em at 1.3 times: the query answers for width AND
 text size, where a width query sees neither the text nor the box. Set each threshold BELOW what a 320px
-phone measures at 1 times, and the normal-size page cannot change (screenshot it). The first
-use, with the measurements, is `trains.css` → "A phone's larger text"; the second is every card header
-(`shared.css` → "LARGER TEXT: A CHIP NEVER SITS ON ITS TITLE", 18em), whose next step, 18–30em, gives a
-header's hint a full-width row of its own under a chip (→ "A CHIP SHARES THE TITLE'S ROW"); the tests ask in both engines,
-because Safari's engine draws a 1.5px border at full width and Chromium's test browser rounds it to
-1px. `text-scale.js` stays the Calendar's answer — it stamps a tier on `<html>` — and is not a pattern
+phone measures at 1 times, and the normal-size page cannot change (screenshot it). The worked
+example, with the measurements, is `trains.css` → "A phone's larger text". Ask in both engines:
+Safari draws a 1.5px border at full width and Chromium's test browser rounds it to 1px. `text-scale.js` stays the Calendar's answer — it stamps a tier on `<html>` — and is not a pattern
 to copy: a container query needs no probe and no script.
 
 ## Prose is left-aligned once it passes ~2 lines
