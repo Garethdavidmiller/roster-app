@@ -3192,11 +3192,11 @@ describe('analytics', () => {
             assert.equal(writes.length, n, 'the batcher wrote');
         };
         // The shapes perf-reporter.js writes: a page metric, and sign-in time under the page id `login`.
-        client.recordPerfSample({ page: 'calendar', metric: 'ready', bucket: 'lt500ms', mode: 'standalone', conn: '4g' });
-        client.recordPerfSample({ page: 'login', metric: 'loginTotal', bucket: '1-3s', mode: 'browser', conn: 'unknown' });
+        client.recordPerfSample({ page: 'calendar', metric: 'ready', bucket: 'lt500ms', mode: 'standalone', device: '4g' });
+        client.recordPerfSample({ page: 'login', metric: 'loginTotal', bucket: '1-3s', mode: 'browser', device: 'unknown' });
         await flushed(1);
         await assertSucceeds(writes[0]);
-        client.recordPerfSample({ page: 'calendar', metric: 'readyUpdate', bucket: 'lt500ms', mode: 'standalone', conn: '4g' });
+        client.recordPerfSample({ page: 'calendar', metric: 'readyUpdate', bucket: 'lt500ms', mode: 'standalone', device: '4g' });
         await flushed(2);
         await assertSucceeds(writes[1]);
     });

@@ -53,11 +53,11 @@ const clock = { now: 0 };
  * every instance gets them.
  * @param {string} tag
  * @param {{ hidden?: boolean, prerendering?: boolean, nav?: any, paint?: number|null, visTimeline?: any[]|null,
- *           raf?: boolean, standalone?: boolean, conn?: string, readyState?: string }} [env]
+ *           raf?: boolean, standalone?: boolean, ua?: string, readyState?: string }} [env]
  */
 async function load(tag, env = {}) {
     const { hidden = false, prerendering = false, nav = null, paint = null, visTimeline = null,
-        raf = false, standalone = false, conn, readyState = 'complete' } = env;
+        raf = false, standalone = false, ua, readyState = 'complete' } = env;
     _samples.length = 0; _ss.clear(); _marks.clear(); _docListeners = {}; _rafQueue = [];
     clock.now = 0;
     global.performance = /** @type {any} */ ({
@@ -80,7 +80,7 @@ async function load(tag, env = {}) {
     };
     global.document = doc;
     global.window = /** @type {any} */ ({ matchMedia: () => ({ matches: standalone }), navigator: {} });
-    Object.defineProperty(global, 'navigator', { value: conn ? { connection: { effectiveType: conn } } : {}, configurable: true });
+    Object.defineProperty(global, 'navigator', { value: ua ? { userAgent: ua, maxTouchPoints: 5 } : {}, configurable: true });
     if (raf) global.requestAnimationFrame = /** @type {any} */ ((/** @type {Function} */ cb) => { _rafQueue.push(cb); return 1; });
     else delete global.requestAnimationFrame;
     return import(`../perf-reporter.js?case=${tag}`);
@@ -358,7 +358,7 @@ describe('sign-in time ends when the page is USABLE, not when the reading runs',
 
 describe('after a release — the wait somebody had (App Speed review, Oct 2026)', () => {
     test('a reload watched from its start records `readyUpdate` BESIDE `ready`, from the same reading', async () => {
-        const { recordPageLatency, markPageReady } = await load('rel-visible', { standalone: true, conn: '3g' });
+        const { recordPageLatency, markPageReady } = await load('rel-visible', { standalone: true, ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' });
         _ss.set(SW_KEY, String(T - 150));
         recordPageLatency('admin', 'S. Siexample');
         clock.now = 1800;
@@ -366,9 +366,9 @@ describe('after a release — the wait somebody had (App Speed review, Oct 2026)
         await settle();
         const ready = sample('ready'), upd = sample('readyUpdate');
         assert.ok(ready && upd);
-        for (const k of ['bucket', 'page', 'mode', 'conn']) assert.equal(upd[k], ready[k], k);
+        for (const k of ['bucket', 'page', 'mode', 'device']) assert.equal(upd[k], ready[k], k);
         assert.equal(upd.mode, 'standalone');
-        assert.equal(upd.conn, '3g');
+        assert.equal(upd.device, 'ios', 'the kind of device, from the user agent');
     });
 
     test('a reload that ran while HIDDEN is timed from the member coming back — minutes later', async () => {

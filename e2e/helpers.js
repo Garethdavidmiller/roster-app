@@ -726,7 +726,7 @@ export function usageStats(overrides = {}) {
  * @param {import('@playwright/test').Page} page
  * @param {{ usage?: any, signIn?: any, holdSignIn?: boolean }} [o]
  */
-export async function stubUsageReads(page, { usage = usageStats(), signIn = { last30: 28, last7: 19, total: 41, neverSignedIn: 5 }, holdSignIn = false } = {}) {
+export async function stubUsageReads(page, { usage = usageStats(), signIn = { last30: 28, last7: 19, total: 41, neverSignedIn: 5, active7: 24, active30: 33, notifDevices: 22, notifApple: 9 }, holdSignIn = false } = {}) {
     /** @param {string} file @param {string} anchor @param {string} inject */
     const patch = (file, anchor, inject) => page.route(`**/${file}`, async route => {
         const res = await route.fetch();

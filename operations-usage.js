@@ -9,6 +9,7 @@
 import { sessionReady } from './session.js';
 import { withClaimRetry, getUsageStats, getSignInStats } from './firebase-client.js';
 import { escapeHtml } from './html-utils.js';
+import { storedCount } from './usage-stats.js';
 import { PRIVACY_FOOTER, PAGE_META, OPEN_META, metaFor, reportHeading, popularityRows, cardLoadError, monthToggle, monthLabel } from './operations-reports.js';
 
 // ============================================
@@ -23,46 +24,38 @@ async function initUsageCard() {
         const stats = await withClaimRetry(getUsageStats);
         content.innerHTML = '';
 
-        // Active-use headline numbers: the DEVICE-deduped trend. A member on a phone and a laptop counts
-        // twice, the price of the server never learning who was active; the exact unique count is the
-        // separate section below. Both blocks are headed, so it is plain how they relate and which is
-        // authoritative.
-        //
-        // ── WHY THIS IS NOT CALLED "ACCOUNTS ACTIVE" ─────────────────────────────────────────────
-        // Above a block headed "Accounts that have signed in", that label read as the same measure at a
-        // different precision. It is neither. The unit is a MEMBER ON A DEVICE (a phone and a laptop are
-        // two). "Accounts" is this app's word for a provisioned Firebase identity, which is precisely what
-        // this is not counting.
+        // ── PEOPLE FIRST (19 Dec 2026) ───────────────────────────────────────────────────────────────
+        // The question the admin brings to this card is "how many staff use the app?", and since the server
+        // reads each account's last token refresh (`getSignInStats`, functions/account-rules.js) that has an
+        // EXACT answer: one person, however many devices. It leads; the device trend below it is the history
+        // that answer does not have. Appended detached, holding its place — see `_appendPeopleSection`.
+        const chip = document.getElementById('usageStatusChip');
+        _appendPeopleSection(content, chip);
+
+        // The DEVICE-deduped trend: a member on a phone and a laptop counts twice, the price of the server
+        // never learning who was active — but it has a month-by-month history, which the exact count does not.
         //
         // ── THE UNIT IS IN THE HEADING, AND THE LABELS ARE TIME WINDOWS ─────────────────────────────
-        // Both boxes name only their window, under a heading that names the unit once — a unit on one box and
-        // another word on the other read as two measures. Last month's full figure sits beside this month's,
-        // named by its month so it cannot be confused with "last 30 days": early in a month it is the only
-        // thing that says whether a small number is small. Absent when there is no last month on record.
-        content.appendChild(reportHeading(3, '\u{1F465}', 'Roster in use — member-devices'));
-        const prevMonthCount = Number((stats.monthsHistory || {})[stats.prevMonth]) || 0;
+        // Both boxes name only their window, under a heading that names the unit once. Last month's full
+        // figure sits beside this month's, named by its month so it cannot be confused with "last 30 days":
+        // early in a month it is the only thing that says whether a small number is small. Absent when there
+        // is no last month on record. Every figure through `storedCount`: the counters are written by any
+        // signed-in session and a forged `true` or 1e308 must not print as a count.
+        content.appendChild(reportHeading(3, '\u{1F4F1}', 'Member-devices in use', { rule: true }));
+        const prevMonthCount = storedCount((stats.monthsHistory || {})[stats.prevMonth]);
         const accounts = document.createElement('div');
         accounts.className = 'usage-stats';
-        accounts.append(_stat(stats.accountsThisMonth, 'this month'));
-        if (prevMonthCount) {
+        accounts.append(_stat(storedCount(stats.accountsThisMonth), 'this month'));
+        if (prevMonthCount > 0) {
             const prev = _stat(prevMonthCount, `in ${monthLabel(stats.prevMonth, { year: false })}`);
             prev.classList.add('usage-stat--context');
             accounts.appendChild(prev);
         }
-        accounts.appendChild(_stat(stats.accountsLast30, 'last 30 days'));
+        accounts.appendChild(_stat(Math.max(0, storedCount(stats.accountsLast30)), 'last 30 days'));
         content.appendChild(accounts);
-        // The folded row's chip (operations-status-chips.js's rule): this month's figure, a plain fact, so the sunken
-        // neutral pill.
-        const chip = document.getElementById('usageStatusChip');
-        if (chip) chip.textContent = `${Number(stats.accountsThisMonth || 0).toLocaleString('en-GB')} this month`;
-        // No note here: "counts twice… a trend, not a headcount" is the card's own ? panel, which exists for
-        // the standing caveats — dense grey micro-copy is what makes a card read as cluttered.
-
-        // Exact unique accounts, from Firebase Auth's own lastSignInTime: its own section, NOT merged into
-        // the numbers above, because it measures sign-ins rather than activity. Appended asynchronously and
-        // independently — a second network call to a Cloud Function must never delay or break the card that
-        // already has its data.
-        _appendSignInSection(content);
+        // The folded row's chip (operations-status-chips.js's rule) says this month's device figure until the
+        // exact count of people arrives, which replaces it: the plain fact the admin opens the card for.
+        if (chip) chip.textContent = `${storedCount(stats.accountsThisMonth).toLocaleString('en-GB')} this month`;
 
         // Page popularity — This month / Last month toggle (trend; stable early in a month).
         /** @type {'this'|'last'} */ let popActive = 'this';
@@ -175,75 +168,88 @@ function _stat(num, label) {
 }
 
 /**
- * Append the EXACT unique-account sign-in figures to the Usage card.
+ * Append the EXACT figures, from the server (`getSignInStats`): people who used the app in the last 7 and 30
+ * days, accounts never signed in, and the devices notifications reach.
  *
- * Deliberately its own section rather than more numbers in the row above, because it answers a
- * different question. The figures above count ACTIVITY, deduped per device; these count distinct
- * accounts that have SIGNED IN, which Firebase Auth already tracks exactly. Both are true and
- * neither replaces the other, so the card says which is which rather than picking one.
+ * ── PEOPLE, NOT SIGN-INS (19 Dec 2026) ──────────────────────────────────────────────────────────────────
+ * "Active" here is an account's last token refresh (Firebase's `lastRefreshTime`, "the time at which the user
+ * was last active"), which every open after an hour away renews — so a member on a 60-day session who opens
+ * the app daily counts, where the sign-in count it replaces missed them. One account, however many devices.
+ * `neverSignedIn` stays beside it: the one figure the admin can act on.
  *
- * Runs detached and swallows its own failure: it is a second network call (a Cloud Function, not
- * Firestore) hanging off a card that already has everything else it needs. A slow or failed call
- * must degrade to "this section is absent", never to a failed Usage card — so this is intentionally
- * NOT awaited by initUsageCard and never calls cardLoadError.
+ * Runs detached and swallows its own failure: it is a second network call (a Cloud Function, not Firestore)
+ * hanging off a card that already has everything else it needs. A slow or failed call degrades to "this
+ * section is absent", never to a failed Usage card — so it is intentionally NOT awaited by initUsageCard and
+ * never calls cardLoadError. The NOTIFICATION figures are optional in the reply (the server leaves them out
+ * when its read of them fails), so they go alone and the people figures stay.
  *
  * @param {HTMLElement} content
+ * @param {HTMLElement|null} chip the folded row's chip — replaced by the people figure when it lands
  * @returns {void}
  */
-function _appendSignInSection(content) {
+function _appendPeopleSection(content, chip) {
     const wrap = document.createElement('div');
     wrap.className = 'usage-signin';
-    // A PLACEHOLDER, NOT A HOLE. Appearing only when the Cloud Function answered (a second or more on a cold
-    // start), the section arrived ABOVE a section the admin may already be reading and pushed it down.
-    // It holds its place from the start: the heading and three boxes with a dash, and the figures land in
-    // them. A failure still removes the whole section, which is rare and is the jump this cannot avoid.
+    // A PLACEHOLDER, NOT A HOLE: the heading and boxes hold their place with a dash, and the figures land in
+    // them — appearing only when the Cloud Function answered (a second or more on a cold start), the section
+    // pushed down whatever the admin was reading. A failure still removes the whole section.
     wrap.setAttribute('aria-busy', 'true');
-    wrap.appendChild(reportHeading(3, '\u{1F511}', 'Accounts that have signed in', { rule: true }));
+    wrap.appendChild(reportHeading(3, '\u{1F465}', 'People using the app'));
     const nums = document.createElement('div');
     nums.className = 'usage-stats';
-    // Labels are terse ("last 30 days", not "in the last 30 days"): at 375px the longer form wrapped to three
-    // lines. The section heading already supplies the verb.
-    const boxes = [_stat('—', 'last 30 days'), _stat('—', 'last 7 days'), _stat('—', 'never signed in')];
+    // Terse labels: at 375px a longer form wrapped to three lines. The heading supplies the verb.
+    const boxes = [_stat('—', 'last 7 days'), _stat('—', 'last 30 days'), _stat('—', 'never signed in')];
     nums.append(...boxes);
     const note = document.createElement('p');
     note.className = 'usage-note';
     // Close in length to the sentence that replaces it, so the section does not change height when the
-    // figures land; the dashes and `aria-busy` say it is still loading. Where the count comes from is said in
-    // the reader's words, not the service's name — and no LONGER than that sentence: a longer one wrapped at
-    // 375px and moved the sections below (e2e/operations.spec.js, "holds its place").
-    note.textContent = 'Exact count from sign-in records — counts sign-ins, not opens.';
-    wrap.append(nums, note);
+    // figures land (e2e/operations.spec.js, "holds its place").
+    note.textContent = 'Each person counted once, however many devices they use.';
+    // Notifications: its own small block, so a missing pair removes only itself.
+    const notif = document.createElement('div');
+    notif.className = 'usage-notif';
+    notif.appendChild(reportHeading(4, '\u{1F514}', 'Notifications on'));
+    const notifNums = document.createElement('div');
+    notifNums.className = 'usage-stats';
+    const notifBoxes = [_stat('—', 'devices'), _stat('—', 'on Apple devices')];
+    notifNums.append(...notifBoxes);
+    notif.appendChild(notifNums);
+    wrap.append(nums, note, notif);
     content.appendChild(wrap);
+
+    /** @param {HTMLElement} box @param {number} v */
+    const fill = (box, v) => { const n = box.querySelector('.usage-stat-num'); if (n) n.textContent = Number(v).toLocaleString('en-GB'); };
 
     getSignInStats().then(s => {
         // Guard against a re-render finishing first (retry, or a second initUsageCard): if this
         // wrapper is no longer in the document, its card has been replaced — drop the result.
         if (!wrap.isConnected) return;
-        // A reply missing a figure is a failed call, not "NaN" or "across undefined staff accounts": the
+        // A reply missing a figure is a failed call, not "NaN" or "of undefined staff accounts": the
         // Functions and the page deploy in parallel.
-        if (![s?.last30, s?.last7, s?.neverSignedIn, s?.total].every(Number.isFinite)) {
+        if (![s?.active7, s?.active30, s?.neverSignedIn, s?.total].every(Number.isFinite)) {
             throw new Error('sign-in stats reply is missing a figure');
         }
-        [s.last30, s.last7, s.neverSignedIn].forEach((v, i) => {
-            const n = boxes[i].querySelector('.usage-stat-num');
-            if (n) n.textContent = Number(v).toLocaleString('en-GB');
-        });
-        // State the caveats rather than let the number be read as "active staff". Sessions last 60 days
-        // (`SESSION_MS`, session.js), renewed on each open in the installed app, so someone can sign in once
-        // and use the app daily for months without re-entering this window: the count misses active people as
-        // well as including stopped ones. It is a sign-in count and nothing more, which is what the visible
-        // note says; do not re-add a claim about active staff in either direction unless the window is
-        // derived from SESSION_MS. `neverSignedIn` is the actionable one: provisioned staff who may not know
-        // the app exists.
-        // "staff accounts", never "active accounts": THIS CARD already uses "active" for the device-deduped
-        // figure above, and reusing it would make two different numbers look like one measure.
-        note.textContent =
-            `Exact count across ${s.total} staff accounts — counts sign-ins, not opens.`;
+        fill(boxes[0], s.active7);
+        fill(boxes[1], s.active30);
+        fill(boxes[2], s.neverSignedIn);
+        // "staff accounts", the population the figures are out of: the server's roster minus the admin.
+        note.textContent = `Each person counted once, however many devices — of ${s.total} staff accounts.`;
+        if ([s.notifDevices, s.notifApple].every(Number.isFinite)) {
+            fill(notifBoxes[0], s.notifDevices);
+            fill(notifBoxes[1], s.notifApple);
+        } else {
+            notif.remove();
+        }
+        if (chip) chip.textContent = `${Number(s.active30).toLocaleString('en-GB')} people active`;
         wrap.removeAttribute('aria-busy');
     }).catch(e => {
         // Silent by design — see the docstring. Logged for the developer only.
         console.error('[Usage] sign-in stats', e);
+        // The section after it then leads the card, so its divider goes too: a rule above the first
+        // section is a line with nothing to divide.
+        const next = wrap.nextElementSibling;
         wrap.remove();
+        if (next && next.classList.contains('speed-subhead--rule')) next.classList.remove('speed-subhead--rule');
     });
 }
 export { initUsageCard };

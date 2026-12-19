@@ -3,7 +3,7 @@
 // Run with: node scripts/run-tests.mjs test/perf-stats.test.mjs   (part of test:hygiene)
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { THIN_SAMPLE, bucketDuration, perfSampleKey, parsePerfSampleKey, summarisePerf, summarisePerfBy, PERF_DIMENSIONS, perfVerdict, loginDurationBucket, LOGIN_MAX_MS, EARLY_ROSTER, summariseEarlyRoster, EARLY_ROSTER_FROM, earlyRosterShareLabel, shareLabel, compactPct, UPDATE_OPENS, UPDATE_OPENS_FROM, summariseUpdateOpens, CLEAN_TIMINGS_FROM, shareMeasuredBefore, perfRecordFullness, createPerfBatcher } from '../perf-stats.js';
+import { THIN_SAMPLE, bucketDuration, perfSampleKey, parsePerfSampleKey, summarisePerf, summarisePerfBy, PERF_DIMENSIONS, perfVerdict, loginDurationBucket, LOGIN_MAX_MS, EARLY_ROSTER, summariseEarlyRoster, EARLY_ROSTER_FROM, earlyRosterShareLabel, shareLabel, compactPct, UPDATE_OPENS, UPDATE_OPENS_FROM, summariseUpdateOpens, CLEAN_TIMINGS_FROM, perfRecordFullness, createPerfBatcher, deviceClass } from '../perf-stats.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 
@@ -11,7 +11,7 @@ import { THIN_SAMPLE, bucketDuration, perfSampleKey, parsePerfSampleKey, summari
 function samplesFrom(rows) {
     /** @type {Record<string, number>} */ const s = {};
     for (const [page, metric, bucket, count] of rows) {
-        s[perfSampleKey({ version: '14.89', page, metric, bucket, mode: 'browser', conn: '4g' })] = count;
+        s[perfSampleKey({ version: '14.89', page, metric, bucket, mode: 'browser', device: '4g' })] = count;
     }
     return s;
 }
@@ -43,20 +43,20 @@ describe('bucketDuration', () => {
 
 describe('perfSampleKey / parsePerfSampleKey', () => {
     test('joins all six dimensions, sanitising the version dots → underscores', () => {
-        const key = perfSampleKey({ version: '14.88', page: 'admin', metric: 'domReady', bucket: '1-3s', mode: 'standalone', conn: '4g' });
+        const key = perfSampleKey({ version: '14.88', page: 'admin', metric: 'domReady', bucket: '1-3s', mode: 'standalone', device: '4g' });
         assert.equal(key, '14_88|admin|domReady|1-3s|standalone|4g');
         // parse returns the SANITISED version (a display label, not re-parsed); other fields round-trip.
         assert.deepEqual(parsePerfSampleKey(key),
-            { version: '14_88', page: 'admin', metric: 'domReady', bucket: '1-3s', mode: 'standalone', conn: '4g' });
+            { version: '14_88', page: 'admin', metric: 'domReady', bucket: '1-3s', mode: 'standalone', device: '4g' });
     });
 
     test('key contains no "." so it is a safe Firestore map key (no field-path hazard)', () => {
-        const key = perfSampleKey({ version: '14.88', page: 'calendar', metric: 'ttfb', bucket: 'over8s', mode: 'browser', conn: 'unknown' });
+        const key = perfSampleKey({ version: '14.88', page: 'calendar', metric: 'ttfb', bucket: 'over8s', mode: 'browser', device: 'unknown' });
         assert.ok(!key.includes('.'), 'no dot in the key');
     });
 
     test('sanitises a dot/pipe in ANY component (e.g. a non-conforming connection value)', () => {
-        const key = perfSampleKey({ version: '14.88', page: 'calendar', metric: 'domReady', bucket: '1-3s', mode: 'browser', conn: 'weird.type|x' });
+        const key = perfSampleKey({ version: '14.88', page: 'calendar', metric: 'domReady', bucket: '1-3s', mode: 'browser', device: 'weird.type|x' });
         assert.ok(!key.includes('.'), 'no dot');
         assert.equal(key.split('|').length, 6, 'still exactly six components (pipe in a value was neutralised)');
     });
@@ -124,8 +124,7 @@ describe('summarisePerf', () => {
         const r = summarisePerf(s, { metric: 'domReady' });
         assert.equal(r.total, r.overall.quick + r.overall.ok + r.overall.slow, 'the total is the sum of its bands');
         assert.equal(r.total, 3);
-        // …and the same table answers the other readers: the share before a release, the closer-look rows.
-        assert.equal(shareMeasuredBefore({ [bogus('domReady')]: 50, '25_00|calendar|domReady|lt500ms|browser|4g': 50 }, '24_98'), 0);
+        // …and the same table answers the other readers: the closer-look rows.
         const upd = summariseUpdateOpens({ [`${UPDATE_OPENS_FROM.replace('.', '_')}|calendar|readyUpdate|constructor|browser|4g`]: 9,
             [`${UPDATE_OPENS_FROM.replace('.', '_')}|calendar|readyUpdate|1-3s|browser|4g`]: 4 }, { page: 'calendar' });
         assert.equal(upd.total, 4);
@@ -442,9 +441,9 @@ describe('loginDurationBucket', () => {
     });
 });
 
-const mk = (page, metric, bucket, n) => [perfSampleKey({ version: 'v21.29', page, metric, bucket, mode: 'standalone', conn: '4g' }), n];
+const mk = (page, metric, bucket, n) => [perfSampleKey({ version: 'v21.29', page, metric, bucket, mode: 'standalone', device: '4g' }), n];
 /** The same, at a chosen version — the summaries that read only from one release on need it. */
-const mkAt = (version, page, metric, bucket, n) => [perfSampleKey({ version, page, metric, bucket, mode: 'standalone', conn: '4g' }), n];
+const mkAt = (version, page, metric, bucket, n) => [perfSampleKey({ version, page, metric, bucket, mode: 'standalone', device: '4g' }), n];
 
 describe('summariseEarlyRoster', () => {
     test('the stored copy\'s paint is its own row, on the card\'s usual bands', () => {
@@ -478,7 +477,7 @@ describe('summariseEarlyRoster', () => {
 // versions that CANNOT report a copy sat under it. This is the reviewer's case, to the percent.
 describe('earlyRosterShareLabel', () => {
     const at = (version, metric, n, page = 'calendar') =>
-        [perfSampleKey({ version, page, metric, bucket: 'lt500ms', mode: 'standalone', conn: '4g' }), n];
+        [perfSampleKey({ version, page, metric, bucket: 'lt500ms', mode: 'standalone', device: '4g' }), n];
     const label = (rows) => earlyRosterShareLabel(Object.fromEntries(rows), { page: 'calendar' });
 
     test('only versions that can report a copy are divided — 60%, not the 19% mixed versions printed', () => {
@@ -726,26 +725,29 @@ describe('shareLabel', () => {
     });
 });
 
-describe('shareMeasuredBefore — the month the measurement changed', () => {
-    const at = (version, metric, n, page = 'calendar') =>
-        [perfSampleKey({ version, page, metric, bucket: 'lt500ms', mode: 'browser', conn: '4g' }), n];
-
-    test('the share of code-loaded opens timed by versions before the change', () => {
-        const samples = Object.fromEntries([at('v24.97', 'domReady', 300), at('v24.98', 'domReady', 60), at('v24.99', 'domReady', 40, 'paycalc')]);
-        assert.equal(shareMeasuredBefore(samples, '24.98'), 0.75);
-        assert.equal(shareMeasuredBefore(samples), 0.75, 'CLEAN_TIMINGS_FROM by default');
-        // The App Speed card names this release by WHEN it shipped, "late October 2026" (`TIMING_CHANGED`,
-        // operations-speed.js): a new value here needs new words there.
-        assert.equal(CLEAN_TIMINGS_FROM, '24.98', 'the release that stopped counting unwatched loads and typing');
+describe('deviceClass — the kind of device, and nothing narrower (19 Dec 2026)', () => {
+    test('an iPhone, an iPad asking for the desktop site, Android and a computer', () => {
+        assert.equal(deviceClass({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15' }), 'ios');
+        // An iPad reports itself as a Mac; its touch screen is what tells them apart.
+        assert.equal(deviceClass({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15', maxTouchPoints: 5 }), 'ios');
+        assert.equal(deviceClass({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15', maxTouchPoints: 0 }), 'computer');
+        assert.equal(deviceClass({ userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/131 Mobile' }), 'android');
+        assert.equal(deviceClass({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131' }), 'computer');
     });
 
-    test('only `domReady` is counted — every watched open records it, on every page', () => {
-        const samples = Object.fromEntries([at('v24.97', 'ready', 900), at('v24.97', 'fcp', 900), at('v24.98', 'domReady', 10)]);
-        assert.equal(shareMeasuredBefore(samples, '24.98'), 0);
+    test('a browser that says nothing is unknown, never a guess', () => {
+        assert.equal(deviceClass({}), 'unknown');
+        assert.equal(deviceClass(null), 'unknown');
+        assert.equal(deviceClass({ userAgent: 42 }), 'unknown');
     });
 
-    test('nothing to divide gives 0', () => {
-        assert.equal(shareMeasuredBefore({}, '24.98'), 0);
+    test('the breakdown reads an older key\'s connection class as not recorded', () => {
+        const key = (device, n) => [perfSampleKey({ version: '30.06', page: 'calendar', metric: 'ready', bucket: 'lt500ms', mode: 'browser', device }), n];
+        const samples = Object.fromEntries([key('ios', 30), key('android', 20), key('4g', 7), key('unknown', 3), key('__proto__', 1)]);
+        const { total, rows } = summarisePerfBy(samples, { page: 'calendar', metric: 'ready', dimension: 'device' });
+        assert.equal(total, 61);
+        assert.deepEqual(rows.map(r => [r.value, r.label, r.total]),
+            [['ios', 'iPhone or iPad', 30], ['android', 'Android', 20], ['unknown', 'Not recorded', 11]]);
     });
 });
 
@@ -771,21 +773,20 @@ describe('perfRecordFullness — how close the month\'s record is to Firestore\'
     });
 
     test('it grows with every key, as every release adds keys', () => {
-        const one = { [perfSampleKey({ version: '24.98', page: 'calendar', metric: 'ready', bucket: 'lt500ms', mode: 'standalone', conn: '4g' })]: 3 };
-        const two = { ...one, [perfSampleKey({ version: '24.99', page: 'calendar', metric: 'ready', bucket: 'lt500ms', mode: 'standalone', conn: '4g' })]: 1 };
+        const one = { [perfSampleKey({ version: '24.98', page: 'calendar', metric: 'ready', bucket: 'lt500ms', mode: 'standalone', device: '4g' })]: 3 };
+        const two = { ...one, [perfSampleKey({ version: '24.99', page: 'calendar', metric: 'ready', bucket: 'lt500ms', mode: 'standalone', device: '4g' })]: 1 };
         assert.ok(perfRecordFullness(two) > perfRecordFullness(one));
     });
 });
 
 describe('a stored count must be a count — sample values are written by any signed-in session', () => {
     const key = (bucket, metric = 'domReady') =>
-        perfSampleKey({ version: '24.98', page: 'calendar', metric, bucket, mode: 'browser', conn: '4g' });
+        perfSampleKey({ version: '24.98', page: 'calendar', metric, bucket, mode: 'browser', device: '4g' });
 
     test('true, "7", a fraction, a negative and an absurd number are not opens', () => {
         const samples = { [key('lt500ms')]: true, [key('500ms-1s')]: '7', [key('1-3s')]: 2.5, [key('3-8s')]: -3, [key('over8s')]: 1e308 };
         assert.equal(summarisePerf(/** @type {any} */ (samples)).total, 0);
         assert.equal(summarisePerfBy(/** @type {any} */ (samples), { page: 'calendar', dimension: 'mode' }).total, 0);
-        assert.equal(shareMeasuredBefore(/** @type {any} */ (samples)), 0);
     });
 
     test('two absurd values can no longer sum to "∞ page opens"', () => {
@@ -801,7 +802,7 @@ describe('a stored count must be a count — sample values are written by any si
 
 describe('summarisePerfBy — no version row crosses the change in how pages are timed', () => {
     const at = (version, bucket, n) =>
-        [perfSampleKey({ version, page: 'calendar', metric: 'ready', bucket, mode: 'browser', conn: '4g' }), n];
+        [perfSampleKey({ version, page: 'calendar', metric: 'ready', bucket, mode: 'browser', device: '4g' }), n];
     const rows = (entries, splitAt) => summarisePerfBy(Object.fromEntries(entries),
         { page: 'calendar', metric: 'ready', dimension: 'version', minSamples: 20, splitAt }).rows;
 
@@ -881,7 +882,7 @@ describe('perfVerdict — the empty and thin sentences name no month', () => {
 
 describe('a version label never doubles its "v"', () => {
     test('a key carrying a leading v prints once, as the dot-swapped form does', () => {
-        const at = (version, n) => [perfSampleKey({ version, page: 'calendar', metric: 'ready', bucket: 'lt500ms', mode: 'browser', conn: '4g' }), n];
+        const at = (version, n) => [perfSampleKey({ version, page: 'calendar', metric: 'ready', bucket: 'lt500ms', mode: 'browser', device: '4g' }), n];
         const rows = summarisePerfBy(Object.fromEntries([at('v24.98', 30), at('24.97', 30)]),
             { page: 'calendar', metric: 'ready', dimension: 'version', minSamples: 20 }).rows;
         assert.deepEqual(rows.map(r => r.label), ['v24.98', 'v24.97'], 'it printed "vv24.98"');

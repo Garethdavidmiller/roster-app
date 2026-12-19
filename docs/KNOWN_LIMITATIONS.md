@@ -451,10 +451,12 @@ member using it at least every two months never signs in again; a browser tab or
 fixed 60 days. **Do not restore an inactivity cutoff** on the assumption it was load-bearing. `session.test.mjs` pins the properties;
 `createdAt` is no second clock, only compared with the member's last reset (`sessionPredatesReset`).
 
-- **What reads FROM this number:** Operations → Usage's "Accounts that have signed in — last 30
-  days", which counts sign-ins, not people (`_appendSignInSection`). The forced password step no longer
-  does: it asks on an ordinary open too (AUTH_AND_SESSIONS.md → "The forced password overlay"). Do not restore an active-people claim
-  unless the window is derived from `SESSION_MS`.
+- **What reads FROM this number:** nothing on the Usage card any more. Its "People using the app" counts
+  each account's last token REFRESH (Firebase's `lastRefreshTime`, read by `getSignInStats`), which every
+  open after an hour away renews, so a long session no longer hides a daily user (19 Dec 2026 — it replaced
+  "Accounts that have signed in", which counted sign-ins and was capped by this 60-day clock). Do not count
+  active people from `lastSignInTime` again. The forced password step does not read it either: it asks on
+  an ordinary open too (AUTH_AND_SESSIONS.md → "The forced password overlay").
 - **Who notices:** a LEAVER whose device holds a session keeps the signed-in *UI* for up to 60 days —
   in the installed app, 60 days from the last renewal, which stops within the hour of their account being
   disabled (a renewal needs a token the server issued within the hour).
@@ -508,12 +510,12 @@ Each month's speed counters are ONE Firestore document keyed partly by version, 
 shipped about a hundred versions. Firestore refuses a document over 1 MiB or 20,000 fields, the app
 swallows the error (best-effort analytics), and the card would silently stop changing for the month.
 
-- **Who notices:** the card states how full the record is (`perfRecordFullness`), amber from three
-  quarters. The counters are exempt from indexing (`firestore.indexes.json`), which removed the nearer
-  40,000-index-entry ceiling.
-- **Fix, not built:** cheapest is to stop recording the connection class, which every key carries and
-  nothing reads (DECISIONS.md → "The App Speed card answers live questions only"); else shard by week,
-  or fold old versions into one key. Nothing yet says the limit is near.
+- **Who notices:** the card states how full the record is (`perfRecordFullness`) once it is half full,
+  amber from three quarters. The counters are exempt from indexing (`firestore.indexes.json`), which
+  removed the nearer 40,000-index-entry ceiling.
+- **Fix, not built:** shard by week, or fold old versions into one key. The connection class is no longer
+  spare to drop — its slot holds the kind of device since 19 Dec 2026, which the card reads (DECISIONS.md →
+  "The App Speed card answers live questions only"). Nothing yet says the limit is near.
 
 ### The Usage counts are a trend, and not comparable across v25.00 — accepted
 

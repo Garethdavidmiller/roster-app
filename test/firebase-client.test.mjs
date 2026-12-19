@@ -604,7 +604,7 @@ describe('fire-and-forget writers never throw into the page', () => {
         try {
             fc.recordPageView('calendar');
             fc.recordActiveAccount({ month: '2026-09', day: '2026-09-25' });
-            fc.recordPerfSample({ page: 'calendar', metric: 'ready', bucket: 'lt1s', mode: 'browser', conn: '4g' });
+            fc.recordPerfSample({ page: 'calendar', metric: 'ready', bucket: 'lt1s', mode: 'browser', device: '4g' });
             mock.timers.tick(1000);   // the perf batch's flush (see the next test)
         } finally { mock.timers.reset(); }
         await new Promise((r) => setImmediate(r));
@@ -619,9 +619,9 @@ describe('fire-and-forget writers never throw into the page', () => {
         signIn({ uid: 'uid_spexample', email: 'l.spexample@myb-roster.local' });
         mock.timers.enable({ apis: ['setTimeout'] });
         try {
-            fc.recordPerfSample({ page: 'calendar', metric: 'fcp',   bucket: 'lt500ms', mode: 'browser', conn: '4g' });
-            fc.recordPerfSample({ page: 'calendar', metric: 'ready', bucket: '1-3s',    mode: 'browser', conn: '4g' });
-            fc.recordPerfSample({ page: 'calendar', metric: 'ready', bucket: '1-3s',    mode: 'browser', conn: '4g' });
+            fc.recordPerfSample({ page: 'calendar', metric: 'fcp',   bucket: 'lt500ms', mode: 'browser', device: '4g' });
+            fc.recordPerfSample({ page: 'calendar', metric: 'ready', bucket: '1-3s',    mode: 'browser', device: '4g' });
+            fc.recordPerfSample({ page: 'calendar', metric: 'ready', bucket: '1-3s',    mode: 'browser', device: '4g' });
             await new Promise((r) => setImmediate(r));
             assert.deepEqual(writes('analytics/perf_'), [], 'nothing is written while the page is still starting');
             mock.timers.tick(1000);
@@ -718,7 +718,7 @@ describe('the Error Log read', () => {
 describe('the App Speed read', () => {
     const now = new Date();
     const key = (bucket, metric = 'ready', page = 'calendar') =>
-        perfSampleKey({ version: '24.26', page, metric, bucket, mode: 'pwa', conn: '4g' });
+        perfSampleKey({ version: '24.26', page, metric, bucket, mode: 'pwa', device: '4g' });
 
     test('it reads THIS month and LAST month, each from its own document', async () => {
         state.docs.set(`analytics/perf_${monthKey(now)}`,     { samples: { [key('lt500ms')]: 3, [key('over8s')]: 1 } });

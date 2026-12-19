@@ -26,7 +26,7 @@
  * waited for — from coming back to the page until it was usable, or a token instant if it was ready first.
  *
  * Privacy: NO member identity is ever recorded — only coarse dimensions (version, page, metric, duration
- * BUCKET, PWA display mode, connection class). Call once per page from the coordinator where recordUsage()
+ * BUCKET, PWA display mode, kind of device). Call once per page from the coordinator where recordUsage()
  * runs (after the Firebase Auth session is being established), so the write satisfies the analytics rule
  * (`isKnownIdentity` — a member or the admin).
  *
@@ -34,7 +34,7 @@
  */
 
 import { recordPerfSample } from './firebase-client.js';
-import { bucketDuration, loginDurationBucket } from './perf-stats.js';
+import { bucketDuration, loginDurationBucket, deviceClass } from './perf-stats.js';
 import { CONFIG } from './roster-data.js';
 import { SW_UPDATE_RELOAD as SW_RELOAD_KEY } from './storage-keys.js';
 import { isStandalone } from './display-mode.js';
@@ -292,12 +292,12 @@ export function markPageReady() {
     stamp();
 }
 
-/** Read non-identifying environment dimensions (PWA display mode + connection class). */
+/** Read non-identifying environment dimensions: PWA display mode, and the kind of device (`deviceClass`). */
 function envContext() {
     const mode = isStandalone() ? 'standalone' : 'browser';
-    let conn = 'unknown';
-    try { conn = /** @type {any} */ (navigator).connection?.effectiveType || 'unknown'; } catch { /* no Network Information API */ }
-    return { mode, conn };
+    let device = 'unknown';
+    try { device = deviceClass(/** @type {any} */ (globalThis).navigator); } catch { /* no navigator */ }
+    return { mode, device };
 }
 
 /**
@@ -334,7 +334,7 @@ export function recordPageLatency(page, identity = null) {
         // CONSUME both one-shot markers below, so an excluded load can't leave one to mis-time or mis-label a
         // later staff load.
         const excluded = !!(identity && CONFIG.ADMIN_NAMES.includes(identity));
-        const { mode, conn } = envContext();
+        const { mode, device } = envContext();
 
         // Sign-in time: from pressing "Sign in" until this page was USABLE (its `ready` mark). Attributed to
         // the synthetic page id 'login' (one number, not split by destination). The marker is ALWAYS cleared;
@@ -347,7 +347,7 @@ export function recordPageLatency(page, identity = null) {
                     _pageReady.then((readyAt) => {
                         if (!_watched(readyAt)) return;
                         const bucket = loginDurationBucket(t0, _loadStartEpoch() + readyAt);
-                        if (bucket) recordPerfSample({ page: 'login', metric: 'loginTotal', bucket, mode, conn });
+                        if (bucket) recordPerfSample({ page: 'login', metric: 'loginTotal', bucket, mode, device });
                     }).catch(() => { /* never rejects */ });
                 }
             }
@@ -361,7 +361,7 @@ export function recordPageLatency(page, identity = null) {
 
         // First Contentful Paint (metric 'fcp') — when the user first SEES content. From the Paint
         // Timing API, a separate timeline to Navigation Timing, so recorded independently of it.
-        recordFcp(page, mode, conn);
+        recordFcp(page, mode, device);
 
         // ── `ready`, WHENEVER IT ARRIVES ────────────────────────────────────────────────────────
         // A load watched until usable, with nobody asked to type first, is recorded; a release reload watched
@@ -370,8 +370,8 @@ export function recordPageLatency(page, identity = null) {
             if (!_watched(readyAt) || !_beforeTyping(readyAt)) return;
             const bucket = bucketDuration(readyAt);
             if (!bucket) return;
-            recordPerfSample({ page, metric: 'ready', bucket, mode, conn });
-            if (afterUpdate) recordPerfSample({ page, metric: 'readyUpdate', bucket, mode, conn });
+            recordPerfSample({ page, metric: 'ready', bucket, mode, device });
+            if (afterUpdate) recordPerfSample({ page, metric: 'readyUpdate', bucket, mode, device });
         };
         let readyNow;
         try { readyNow = performance.getEntriesByName?.(PAGE_READY_MARK)?.[0]?.startTime; }
@@ -387,7 +387,7 @@ export function recordPageLatency(page, identity = null) {
                 if (readyAt > seenAt && readyAt >= _hiddenAgainAt) return;
                 if (!_beforeTyping(readyAt)) return;
                 const bucket = bucketDuration(Math.max(1, readyAt - seenAt));
-                if (bucket) recordPerfSample({ page, metric: 'readyUpdate', bucket, mode, conn });
+                if (bucket) recordPerfSample({ page, metric: 'readyUpdate', bucket, mode, device });
             }).catch(() => { /* never rejects */ });
         }
 
@@ -397,7 +397,7 @@ export function recordPageLatency(page, identity = null) {
             const write = (/** @type {number} */ t) => {
                 if (!_watched(t) || !_beforeTyping(t)) return;
                 const b = bucketDuration(t);
-                if (b) recordPerfSample({ page, metric: id, bucket: b, mode, conn });
+                if (b) recordPerfSample({ page, metric: id, bucket: b, mode, device });
             };
             let now;
             try { now = performance.getEntriesByName?.(MILESTONE_MARKS[id])?.[0]?.startTime; }
@@ -412,7 +412,7 @@ export function recordPageLatency(page, identity = null) {
             const dcl = nav.domContentLoadedEventEnd;
             if (!_watched(dcl)) return;
             const bucket = bucketDuration(dcl);
-            if (bucket) recordPerfSample({ page, metric: 'domReady', bucket, mode, conn });
+            if (bucket) recordPerfSample({ page, metric: 'domReady', bucket, mode, device });
         });
     } catch { /* best-effort — latency telemetry must never affect the app */ }
 }
@@ -420,14 +420,14 @@ export function recordPageLatency(page, identity = null) {
 /**
  * Record First Contentful Paint for `page` (bucketed), best-effort: the existing paint entry, else one late
  * paint observed. A paint after the page was first hidden is not recorded. Never throws.
- * @param {string} page @param {string} mode @param {string} conn
+ * @param {string} page @param {string} mode @param {string} device
  */
-function recordFcp(page, mode, conn) {
+function recordFcp(page, mode, device) {
     try {
         const report = (/** @type {number} */ startTime) => {
             if (!_watched(startTime)) return;
             const bucket = bucketDuration(startTime);
-            if (bucket) recordPerfSample({ page, metric: 'fcp', bucket, mode, conn });
+            if (bucket) recordPerfSample({ page, metric: 'fcp', bucket, mode, device });
         };
         const existing = (performance.getEntriesByType?.('paint') || [])
             .find(e => e.name === 'first-contentful-paint');
