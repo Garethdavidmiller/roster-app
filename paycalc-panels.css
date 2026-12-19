@@ -196,6 +196,7 @@
     background: var(--al-confirm-bg); border: 1.5px solid var(--accent-gold);
     border-left-width: 4px;
     border-radius: var(--radius-sm); padding: 12px; margin-bottom: 10px;
+    container-type: inline-size;   /* the rows' one-line layout is chosen by the card's own width (below) */
   }
   .roster-card-header {   /* short of room the chip drops under the title whole, never "From your / calendar" */
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
@@ -212,29 +213,55 @@
   .roster-state-badge.base-only { background: var(--boxing-day-bg); color: var(--badge-pending-text); }
   /* Roster "From your calendar" rows — discrete cards, matching the hours-row +
      admin day-card treatment (white on the cream card, hairline border, var(--radius) corners). */
-  .roster-rows { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  /* THE ROWS ARE ONE TABLE (polish pass 2, the owner's 15 Jan 2027 screenshot: "Bank Holiday Rostered 17h" broke its
+     "2 days" onto a line of its own, and the day counts stood at three different places down the card). Each row is a
+     SUBGRID of this grid, so every column — the name, the hours, the day count — is as wide as its widest row and
+     starts at one place on every row. On a phone a row is two lines, the same two on every row: its name, then its
+     hours and day count under the name; where the box is wide (a computer), one line: name, hours, days. The first
+     grid-template-columns is the fallback for an engine without subgrid (each row then lines up only with itself). */
+  .roster-rows { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 6px 8px; margin-bottom: 8px; }
+  .roster-rows > * { grid-column: 1 / -1; }
   /* The calendar's "none": shown only when a stale figure is waiting for Replace to clear it. */
   .roster-none-note { margin: 0; font-size: var(--type-small); color: var(--text-mid); line-height: 1.45; }
   /* The row WRAPS: what does not fit moves to a second line instead of being squeezed. At 360px a
      "Bank holiday overtime" row whose hours differ needed ~56px more than it had, and with nothing
      allowed to wrap the meta column was crushed to 0 and painted over the arrow and past the row. */
   .roster-row {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; width: 100%; min-height: 44px;
+    display: grid; grid-template-columns: auto auto minmax(0, 1fr); grid-template-columns: subgrid;
+    align-items: baseline; row-gap: 2px; width: 100%; min-height: 44px;
     position: relative; padding: 8px 29px 8px 10px;   /* the right 29px: the arrow's place, below */
     background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius);
     font-family: inherit; text-align: left;
     cursor: pointer; touch-action: manipulation; transition: background var(--dur-fast), border-color var(--dur-fast);
   }
-  .roster-row-icon  { font-size: var(--type-body); flex-shrink: 0; min-width: 20px; text-align: center; }   /* min: the emoji's own width at larger text */
-  .roster-row-label { font-size: var(--type-small); font-weight: 600; color: var(--text-dark); min-width: 0; }
-  /* One width for every label where the row has the room, so the day counts line up. Not on a narrow phone:
-     there the longest label would be squeezed onto two lines (e2e paycalc-calendar-fill → "fit a 360px phone"). */
-  @media (min-width: 420px) { .roster-row-label { flex: none; min-width: 10.5em; } }
-  .roster-row-total { font-size: var(--type-small); font-weight: 700; color: var(--primary-blue); min-width: 52px; flex-shrink: 0; }
+  .roster-row-icon  { grid-column: 1; grid-row: 1 / span 2; align-self: center; font-size: var(--type-body); min-width: 20px; text-align: center; }   /* min: the emoji's own width at larger text */
+  /* The name has the whole line to itself on a phone, so "Bank Holiday Overtime" keeps one line at 360px
+     (e2e paycalc-calendar-fill → "fit a 360px phone"). */
+  .roster-row-label { grid-column: 2 / -1; grid-row: 1; font-size: var(--type-small); font-weight: 600; color: var(--text-dark); min-width: 0; }
+  .roster-row-total { grid-column: 2; grid-row: 2; font-size: var(--type-small); font-weight: 700; color: var(--primary-blue); white-space: nowrap; font-variant-numeric: tabular-nums; }
   /* The meta column is a WRAPPING flex row: too narrow for its text and the chip, the chip drops to its own
      line WHOLE. No " · " (the fill is the separator); below its longest word it takes the next line, never 0px. */
-  .roster-row-meta  { font-size: var(--type-micro); color: var(--text-light); flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+  .roster-row-meta  { grid-column: 3; grid-row: 2; min-width: 0; font-size: var(--type-micro); color: var(--text-light); display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
   .roster-row-meta > span:not(.conf-badge) { white-space: nowrap; }   /* "2 days" whole, never "2 / days" */
+  .roster-row-meta > :first-child { min-width: 3.7em; }   /* "10 days" wide, so what follows a count starts at one place */
+  /* The thresholds are in em, so larger text moves down a step before anything is squeezed (measured, polish pass 2:
+     the box's em is 14px on a phone, 16px on a computer). Under 20em — a 320px phone, or a 375px one at 1.3× text —
+     the day count takes a third line of its own: beside the hours, "Calendar: 16h 30m" or "Suggested, not saved"
+     would run out of its column. From 32em the row is one line: the longest name ("Bank Holiday Overtime"), the
+     longest hours ("16h 30m entered") and "Calendar: 16h 30m" side by side. */
+  @container (max-width: 20em) {
+    .roster-row-icon { grid-row: 1 / span 3; }
+    .roster-row-meta { grid-column: 2 / -1; grid-row: 3; }
+    .roster-row-meta > span.roster-row-unsaved { white-space: normal; }   /* at 2× on 320px even its own line is too short */
+  }
+  @container (min-width: 32em) {
+    .roster-rows, .roster-row { grid-template-columns: auto auto auto minmax(0, 1fr); }
+    .roster-row { grid-template-columns: subgrid; }
+    .roster-row-icon  { grid-row: 1; }
+    .roster-row-label { grid-column: 2; }
+    .roster-row-total { grid-column: 3; grid-row: 1; }
+    .roster-row-meta  { grid-column: 4; grid-row: 1; }
+  }
   .roster-cat-arrow { font-size: var(--type-small); font-weight: 700; color: var(--primary-blue); flex-shrink: 0; }
   /* The → or ✓ sits at the row's right edge, out of the wrapping flow (as the last flex item it wrapped
      alone onto a line of its own); the row's 29px right padding is the 11px glyph and its 8px gap. */
