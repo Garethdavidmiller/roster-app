@@ -47,6 +47,7 @@ import { sheetFiles } from '../scripts/app-pages.mjs';
 
 import { shiftBadgeParts, getWeekNumberForDate, teamMembers } from '../roster-data.js';
 import { OTHER_FLAVOURS } from '../override-utils.js';
+import { inventedRow } from '../test-fixtures/invented-members.mjs';
 
 const RENDERER = readFileSync('./calendar-renderer.js', 'utf8');
 // The Calendar's whole sheet, its files joined (STYLESHEET_PARTS): the cell markers are index.css's, the panel index-panels.css's.
@@ -284,17 +285,24 @@ describe('the panel has somewhere to put each explanation', () => {
 });
 
 describe('the roster week: stated where it is true, silent where it is not', () => {
+    /** INVENTED colleagues (test-fixtures/invented-members.mjs), one of each shape the panel tells apart. */
+    const SHAPES = {
+        'D. Irexample': inventedRow({ name: 'D. Irexample', rosterType: 'bilingual', currentWeek: 3, bilingualContract: true }),
+        'C. Reexample': inventedRow({ name: 'C. Reexample', rosterType: 'fixed' }),
+        'S. Boyexample': inventedRow({ name: 'S. Boyexample', currentWeek: 10,
+            rosterChanges: [{ from: new Date(2026, 5, 28), rosterType: 'fixed', currentWeek: 4 }] }),
+    };
     /** @param {string} name */
     const member = (name) => {
-        const m = teamMembers.find(x => x.name === name);
-        assert.ok(m, `${name} is no longer on the roster — pick another member of the same type`);
+        const m = /** @type {Record<string, any>} */ (SHAPES)[name] ?? teamMembers.find(x => x.name === name);
+        assert.ok(m, `${name} is no longer on the roster`);
         return m;
     };
     const D = (y, mo, d) => new Date(y, mo, d);
 
     test('a rotating member gets their roster\'s own words and that date\'s number', () => {
         // Every rotating type, because the prefix is per-roster and the panel must not invent one.
-        for (const [name, prefix] of [['G. Miller', 'CEA Week'], ['D. Irvine', 'BL Week']]) {
+        for (const [name, prefix] of [['G. Miller', 'CEA Week'], ['D. Irexample', 'BL Week']]) {
             const out = weekContext(member(name), D(2026, 8, 18));
             assert.match(out, new RegExp(`^${prefix} \\d+$`),
                 `${name} should read "${prefix} N", got "${out}"`);
@@ -302,26 +310,25 @@ describe('the roster week: stated where it is true, silent where it is not', () 
     });
 
     test('a FIXED line says nothing — its number names a PATTERN, not a position in a cycle', () => {
-        // C. Reen sits on fixed pattern 1. `getWeekNumberForDate` returns 1 for them, and printed
+        // C. Reexample sits on fixed pattern 1. `getWeekNumberForDate` returns 1 for them, and printed
         // as "Week 1" that reads as the first week of a rotation they are not on. The header makes
         // the same call from the same empty `weekPrefix`, which is what keeps the two consistent.
-        const reen = member('C. Reen');
-        assert.equal(getWeekNumberForDate(D(2026, 8, 18), reen), 1,
+        const reexample = member('C. Reexample');
+        assert.equal(getWeekNumberForDate(D(2026, 8, 18), reexample), 1,
             'precondition: the number function still returns the pattern id, which is the trap');
-        assert.equal(weekContext(reen, D(2026, 8, 18)), '',
+        assert.equal(weekContext(reexample, D(2026, 8, 18)), '',
             'a fixed line has no rotating week and the panel must not state one');
     });
 
     test('it resolves per DATE, so a scheduled roster move is honoured on both sides of it', () => {
-        // S. Boyle moves from the main rotation onto a fixed line on 28 Jun 2026. One member, two
+        // S. Boyexample moves from the main rotation onto a fixed line on 28 Jun 2026. One member, two
         // answers, decided by the date — which is the whole reason this is not read off the member
         // record. It is also where the panel BEATS the header: that month is a transition month, so
         // the header suppresses its week label entirely and the panel is the only place left to ask.
-        const boyle = member('S. Boyle');
-        assert.ok(boyle.rosterChanges?.length, 'precondition: S. Boyle still has a scheduled move');
-        assert.match(weekContext(boyle, D(2026, 5, 1)), /^CEA Week \d+$/,
+        const boyexample = member('S. Boyexample');
+        assert.match(weekContext(boyexample, D(2026, 5, 1)), /^CEA Week \d+$/,
             'before the move they are on the rotation');
-        assert.equal(weekContext(boyle, D(2026, 6, 1)), '',
+        assert.equal(weekContext(boyexample, D(2026, 6, 1)), '',
             'after it they are on a fixed line, and the week must fall silent');
     });
 

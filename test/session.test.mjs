@@ -693,14 +693,14 @@ describe('ensureFirebaseSession identity tracking', () => {
 
     test('gated dual-attempt (v26.12): a SHORT surname typed as the form asks signs in with ONE request — the padded default', async () => {
         // "Your surname in lowercase", says the form. For a surname under six letters that is never
-        // the password: the default is padded ("bibi" → "bibibi"). Every such sign-in paid a doomed
-        // first request before v26.12.
+        // the password: the default is padded ("exam" → "examex"). Every such sign-in paid a doomed
+        // first request before v26.12. (An invented colleague with a four-letter surname.)
         _signInCalls = 0; _signInPasswords = [];
-        _signInBehavior = accountWithPassword('bibibi');
-        const ok = await ensureFirebaseSession('T. Bibi', undefined, 'bibi');
+        _signInBehavior = accountWithPassword('examex');
+        const ok = await ensureFirebaseSession('T. Exam', undefined, 'exam');
         assert.equal(ok, true);
         assert.equal(getFirebaseIdentity(), 'named');
-        assert.deepEqual(_signInPasswords, ['bibibi']);
+        assert.deepEqual(_signInPasswords, ['examex']);
     });
 
     test('gated dual-attempt: a member with a CHOSEN password who types their surname is refused after both — the typed value is still tried', async () => {
@@ -743,7 +743,7 @@ describe('ensureFirebaseSession identity tracking', () => {
     });
 
     test('replaces a DIFFERENT named member’s session (shared device) with the new member', async () => {
-        _existingUser   = { isAnonymous: false, email: nameToEmail('A. Panchal') };
+        _existingUser   = { isAnonymous: false, email: nameToEmail('A. Paexample') };
         _signInBehavior = 'ok';
         const ok = await ensureFirebaseSession('G. Miller');
         assert.equal(_signOutCalled, true, 'the other member’s session must be signed out first');
@@ -944,7 +944,7 @@ describe('silent-sign-in.js — what the sign-in nobody typed may try', () => {
         assert.equal(sessionStartMs(user(NOW - SIGN_IN_CLOCK_SKEW_MS), me, NOW), NOW - SIGN_IN_CLOCK_SKEW_MS, 'three days away is still this sign-in');
         assert.equal(sessionStartMs(user(NOW + SIGN_IN_CLOCK_SKEW_MS), me, NOW), NOW + SIGN_IN_CLOCK_SKEW_MS);
         assert.equal(sessionStartMs(user(NOW - SIGN_IN_CLOCK_SKEW_MS - 1000), me, NOW), NOW, 'further is not');
-        assert.equal(sessionStartMs(user(NOW - 1000, 's.silva@myb-roster.local'), me, NOW), NOW, 'another account says nothing about this session');
+        assert.equal(sessionStartMs(user(NOW - 1000, 's.siexample@myb-roster.local'), me, NOW), NOW, 'another account says nothing about this session');
         for (const odd of [null, undefined, {}, { email: me }, { email: me, metadata: { lastSignInTime: 'not a date' } }]) {
             assert.equal(sessionStartMs(odd, me, NOW), NOW, JSON.stringify(odd));
         }
@@ -1270,10 +1270,10 @@ describe('primeAuth + currentUser fast path', () => {
         // identity out of it survived the whole file while failing this test run alone
         // (test audit, 7 Nov 2026).
         const s = await import('../session.js?primed-timing');
-        _existingUser = { isAnonymous: false, email: nameToEmail('A. Panchal') };
+        _existingUser = { isAnonymous: false, email: nameToEmail('A. Paexample') };
         s.primeAuth();
         await new Promise(r => setTimeout(r, 5));
-        mockAuth.currentUser = null;                    // A. Panchal has since been signed out
+        mockAuth.currentUser = null;                    // A. Paexample has since been signed out
         _existingUser        = null;
 
         const ok = await s.ensureFirebaseSession('G. Miller');
@@ -1323,7 +1323,7 @@ describe('primeAuth + currentUser fast path', () => {
     });
 
     test('…while ANOTHER member\'s restored account is still signed out before the typed password', async () => {
-        auth.currentUser = { isAnonymous: false, email: nameToEmail('S. Silva') };
+        auth.currentUser = { isAnonymous: false, email: nameToEmail('S. Siexample') };
         _signOutCalled   = false;
         _signInBehavior  = 'auth/invalid-credential';
         assert.equal(await ensureFirebaseSession('G. Miller', undefined, 'Not-the-Passw0rd'), false);
@@ -1409,7 +1409,7 @@ describe('auth generation guard', () => {
         const late = ensureFirebaseSession('G. Miller');
         await signInEntered(1);
         _signInGate = null;
-        assert.equal(await ensureNamedSession('S. Boyle', { delayMs: 0 }), true);
+        assert.equal(await ensureNamedSession('S. Boyexample', { delayMs: 0 }), true);
         _signOutCalled = false;
         releaseGate();
         assert.equal(await late, false);
@@ -1661,8 +1661,8 @@ describe('B5: superseded login is identity-honest, not a spurious failure', () =
         await signInEntered(1);
         _signInGate = null;
 
-        auth.currentUser = { isAnonymous: false, email: nameToEmail('A. Panchal') };
-        await ensureFirebaseSession('A. Panchal');                       // G2 — wins as a different member
+        auth.currentUser = { isAnonymous: false, email: nameToEmail('A. Paexample') };
+        await ensureFirebaseSession('A. Paexample');                       // G2 — wins as a different member
         assert.equal(getFirebaseIdentity(), 'named');
 
         releaseGate();
@@ -1702,7 +1702,7 @@ describe('B5: superseded login is identity-honest, not a spurious failure', () =
 describe('a restored account this browser cannot sign out', () => {
     beforeEach(() => {
         store.clear(); _resetAuthStateForTest();
-        _existingUser = { isAnonymous: false, email: nameToEmail('A. Panchal') };
+        _existingUser = { isAnonymous: false, email: nameToEmail('A. Paexample') };
         _signInBehavior = 'ok'; _signInCalls = 0; _signOutCalls = 0;
     });
     afterEach(() => { _signOutBehavior = 'ok'; _existingUser = null; });
@@ -1923,7 +1923,7 @@ describe('a silent re-sign-in after an admin reset', () => {
     test('no record of the sign-in, another member\'s account, a record days away, or nobody: the device clock, as before', () => {
         for (const [why, set] of /** @type {const} */ ([
             ['no metadata', () => { mockAuth.currentUser = { uid: 'uid-miller', isAnonymous: false, email: nameToEmail('G. Miller') }; }],
-            ['another account', () => signedInAt(Date.now() - 86_400_000, nameToEmail('S. Silva'))],
+            ['another account', () => signedInAt(Date.now() - 86_400_000, nameToEmail('S. Siexample'))],
             ['four days away', () => signedInAt(Date.now() - 4 * 86_400_000)],
             ['nobody signed in', () => { mockAuth.currentUser = null; }],
         ])) {

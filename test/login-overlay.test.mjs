@@ -335,7 +335,7 @@ describe('signInDeps → runNamedSignIn: the real sign-in path, classified (sess
     const releaseSettles = async (/** @type {number} */ want) => { for (let i = 0; i < 50 && releases < want; i++) await new Promise(r => setTimeout(r, 2)); };
     test('…but a failed sign-in by ANOTHER member clears the session this device held, and releases its push record', async () => {
         releases = 0;
-        holdSession('S. Silva');
+        holdSession('S. Siexample');
         signInCode = 'auth/invalid-credential';
         assert.equal((await attempt()).kind, 'credential', 'premise: the sign-in failed');
         assert.equal(store.has('myb_admin_session'), false, 'somebody else\'s session survived a failed sign-in on their device');

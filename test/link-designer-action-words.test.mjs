@@ -25,9 +25,9 @@ const at1405 = { toDate: () => new Date(2026, 10, 30, 14, 5) };
 
 describe('the save conversation\'s questions', () => {
     test('a colleague\'s version is named, with its time, and "Replace" opens on the safe side', () => {
-        const q = overwriteQuestion({ by: 'S. Silva', at: at1405 }, 'G. Miller');
+        const q = overwriteQuestion({ by: 'S. Siexample', at: at1405 }, 'G. Miller');
         assert.equal(q.title, 'Someone else saved');
-        assert.equal(q.message, 'S. Silva saved a different version at 14:05 after you opened this page.\n\nSave anyway and replace their changes?');
+        assert.equal(q.message, 'S. Siexample saved a different version at 14:05 after you opened this page.\n\nSave anyway and replace their changes?');
         assert.equal(q.confirmLabel, 'Replace');
         assert.equal(q.danger, true);
     });
@@ -41,21 +41,21 @@ describe('the save conversation\'s questions', () => {
 
     test('an unreadable time is left out, never "at Invalid Date"', () => {
         for (const at of [null, undefined, {}, { toDate: () => new Date(NaN) }]) {
-            assert.equal(overwriteQuestion({ by: 'S. Silva', at }, 'G. Miller').message,
-                'S. Silva saved a different version after you opened this page.\n\nSave anyway and replace their changes?');
+            assert.equal(overwriteQuestion({ by: 'S. Siexample', at }, 'G. Miller').message,
+                'S. Siexample saved a different version after you opened this page.\n\nSave anyway and replace their changes?');
         }
     });
 
     test('a design deleted elsewhere: binned names who did it, removed for good says so, and both offer a NEW design', () => {
-        const binned = deletedElsewhereQuestion({ deletedBy: ' S. Silva ' });
-        assert.equal(binned.message, 'S. Silva deleted this design while you had it open. It is in Recently deleted.\n\nYour version can be saved as a NEW design so your work is not lost.');
+        const binned = deletedElsewhereQuestion({ deletedBy: ' S. Siexample ' });
+        assert.equal(binned.message, 'S. Siexample deleted this design while you had it open. It is in Recently deleted.\n\nYour version can be saved as a NEW design so your work is not lost.');
         assert.match(deletedElsewhereQuestion({ deletedBy: '' }).message, /^Someone deleted this design/);
         assert.match(deletedElsewhereQuestion(null).message, /^Someone removed this design for good while you had it open\.\n\n/);
         assert.deepEqual([binned.title, binned.confirmLabel, binned.cancelLabel], ['This design was deleted', 'Save mine as new', 'Not now']);
     });
 
     test('declining "Replace" keeps both, worded like the dialog it answers', () => {
-        assert.match(keepBothQuestion({ by: 'S. Silva' }, 'G. Miller').message, /^Their version stays as it is\./);
+        assert.match(keepBothQuestion({ by: 'S. Siexample' }, 'G. Miller').message, /^Their version stays as it is\./);
         assert.match(keepBothQuestion({ by: 'G. Miller' }, 'G. Miller').message, /^That version stays as it is\./);
         assert.match(keepBothQuestion(null, 'G. Miller').message, /^Their version/);
         assert.equal(keepBothQuestion(null, 'G. Miller').confirmLabel, 'Save mine as new');

@@ -316,7 +316,7 @@ describe('an ambiguous commit is resolved by READING, never by re-issuing blind'
 describe('the retry cannot overwrite somebody who committed while it was deciding', () => {
 
     test('THE BUG: a competitor landing inside the retry window is refused, not overwritten', async () => {
-        const theirs = { storagePath: 'huddles/2026-09-01-THEIRS.pdf', fileType: 'pdf', uploadedBy: 'S. Silva' };
+        const theirs = { storagePath: 'huddles/2026-09-01-THEIRS.pdf', fileType: 'pdf', uploadedBy: 'S. Siexample' };
         const h = harness({
             setDocFails: n => (n === 1 ? 'unavailable' : null),
             liveAfterFailure: null,                       // the reconciliation read sees nothing live
@@ -418,7 +418,7 @@ describe('when we cannot SEE, we write nothing and undo nothing', () => {
                 const ours = store.get(KEY);                 // A's committed metadata
                 if (!ours || ours.storagePath === 'circulars/2026-09-01-BBB.pdf') return;
                 objects.delete(ours.storagePath);            // B deletes A's superseded object
-                store.set(KEY, { ...ours, storagePath: 'circulars/2026-09-01-BBB.pdf', uploadedBy: 'S. Silva' });
+                store.set(KEY, { ...ours, storagePath: 'circulars/2026-09-01-BBB.pdf', uploadedBy: 'S. Siexample' });
             },
             getDocThrows: ({ reconciling }) => reconciling,   // A cannot read any of it
         });

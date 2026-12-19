@@ -594,7 +594,7 @@ const change = (/** @type {string} */ who, /** @type {string} */ date) =>
     ({ id: `${who}-${date}`, memberName: who, date, type: 'annual_leave', value: 'AL', source: 'manual' });
 
 const MINE   = [change('G. Miller', '2026-09-01'), change('G. Miller', '2026-09-02')];
-const THEIRS = [change('S. Silva', '2026-09-03'), change('S. Silva', '2026-09-04'), change('S. Silva', '2026-09-05')];
+const THEIRS = [change('S. Siexample', '2026-09-03'), change('S. Siexample', '2026-09-04'), change('S. Siexample', '2026-09-05')];
 
 /** Put a member in the page's member field, the way the Admin page always has one selected. */
 function selectMember(/** @type {string} */ name) { el('fieldMember').value = name; }
@@ -916,11 +916,11 @@ const renderedDates = () => el('overrideTableBody')._kids.map((/** @type {any} *
 test('a row\'s Select, Edit and Delete name the day in words, never the stored ISO date', () => {
     // The page hands in `formatDisplay` (admin-app.js); this stands in for its words.
     setup({ isAdmin: true, formatDate: (/** @type {string} */ s) => (s === '2026-09-03' ? '3 September 2026' : s) });
-    selectMember('S. Silva');
+    selectMember('S. Siexample');
     _rows = [THEIRS[0]];
     renderTable();
     const html = el('overrideTableBody')._kids.map((/** @type {any} */ c) => c.innerHTML).join('');
-    for (const what of ['Select', 'Edit', 'Delete']) assert.match(html, new RegExp(`aria-label="${what} S\\. Silva 3 September 2026"`), what);
+    for (const what of ['Select', 'Edit', 'Delete']) assert.match(html, new RegExp(`aria-label="${what} S\\. Siexample 3 September 2026"`), what);
     assert.doesNotMatch(html, /aria-label="[^"]*2026-09-03/);
     assert.match(html, /data-date="2026-09-03"/);
 });
@@ -928,9 +928,9 @@ test('a row\'s Select, Edit and Delete name the day in words, never the stored I
 describe('9. an empty list for a member whose records were never read says so', () => {
     test('still loading: the loading state, never "No recorded changes"', () => {
         setup({ isAdmin: true });
-        selectMember('S. Silva');
+        selectMember('S. Siexample');
         _rows = [...MINE];          // the cache holds somebody else
-        _authority = false;         // S. Silva's read has not landed
+        _authority = false;         // S. Siexample's read has not landed
         renderTable();
         assert.doesNotMatch(el('overrideTableBody').innerHTML, /No recorded changes/);
         assert.match(el('overrideTableBody').innerHTML, /Loading saved changes/);
@@ -940,7 +940,7 @@ describe('9. an empty list for a member whose records were never read says so', 
 
     test('a failed read says so, and its Try again asks for THAT member', async () => {
         setup({ isAdmin: true });
-        selectMember('S. Silva');
+        selectMember('S. Siexample');
         _authority = false; _loadFailed = true;
         renderTable();
         assert.match(el('overrideTableBody').innerHTML, /Couldn’t load saved changes\./);
@@ -949,14 +949,14 @@ describe('9. an empty list for a member whose records were never read says so', 
         assert.match(el('overrideTableBody').innerHTML, /<button type="button" class="btn-action btn-secondary card-retry-btn" data-retry-member>↻ Try again<\/button>/,
             'a real button, as the Operations cards draw it: Enter and Space click it');
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });
-        assert.deepEqual(_loads, [{ everyone: false, member: 'S. Silva' }]);
+        assert.deepEqual(_loads, [{ everyone: false, member: 'S. Siexample' }]);
     });
 
     test('the lasting case: All staff tapped again after both reads failed keeps the failure and its Retry', async () => {
         // The second tap ASKS AGAIN (block 5: it once turned the list "off" instead), and every redraw while
         // the reads fail is still the member's failure with its Retry, never "No recorded changes".
         setup({ isAdmin: true });
-        selectMember('S. Silva');
+        selectMember('S. Siexample');
         _authority = false; _loadFailed = true; _coversAll = false;
         await fire('showAllOverridesBtn', 'click');    // on: starts a collection read (which fails)
         renderTable();                                 // the store redraws on its failure
@@ -969,14 +969,14 @@ describe('9. an empty list for a member whose records were never read says so', 
 
     test('a member who HAS been read and has nothing still gets the empty sentence', () => {
         setup({ isAdmin: true });
-        selectMember('S. Silva');
+        selectMember('S. Siexample');
         renderTable();
-        assert.match(el('overrideTableBody').innerHTML, /No recorded changes yet for S\. Silva/);
+        assert.match(el('overrideTableBody').innerHTML, /No recorded changes yet for S\. Siexample/);
     });
 
     test('rows a capped all-staff read left in the cache are still listed', () => {
         setup({ isAdmin: false, isManager: false });
-        selectMember('S. Silva');
+        selectMember('S. Siexample');
         _rows = [...THEIRS]; _authority = false;
         renderTable();
         assert.equal(el('listCount').textContent, '3 saved changes');
@@ -1003,7 +1003,7 @@ describe('9. an empty list for a member whose records were never read says so', 
         assert.equal(el('overridesCountChip').textContent, '5+');
 
         setup({ isAdmin: true });
-        selectMember('S. Silva');
+        selectMember('S. Siexample');
         _rows = [...THEIRS]; _truncated = true; _authority = false;   // never read on their own: what the cap kept
         renderTable();
         assert.equal(el('listCount').textContent, `3 saved changes${CAP_NOTE}`);
@@ -1022,7 +1022,7 @@ describe('10. the list is newest first, whatever order the cache is in', () => {
 
     test('everybody\'s rows on one date are in name order, and the cache itself is not reordered', () => {
         setup({ isAdmin: false, isManager: false });
-        _rows = [change('S. Silva', '2026-09-01'), change('A. Adams', '2026-09-01'), change('G. Miller', '2026-09-03')];
+        _rows = [change('S. Siexample', '2026-09-01'), change('A. Adams', '2026-09-01'), change('G. Miller', '2026-09-03')];
         const before = _rows.map(o => o.id);
         renderTable();   // no member selected: everyone's rows
         assert.deepEqual(renderedDates(), ['2026-09-03', '2026-09-01', '2026-09-01']);
@@ -1085,11 +1085,11 @@ describe('13. every member starts on this month, as the Tip says', () => {
         const now = new Date();
         const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
         const chosen = () => el('overridesMonthFilter')._kids.find((/** @type {any} */ o) => o.selected)?.value ?? '';
-        _rows = [change('G. Miller', '2025-01-05'), change('S. Silva', `${ym}-05`)];
+        _rows = [change('G. Miller', '2025-01-05'), change('S. Siexample', `${ym}-05`)];
         selectMember('G. Miller');
         resetTableMemberFilter();
         assert.equal(chosen(), '', 'premise: nothing this month for the first member, so "All months"');
-        selectMember('S. Silva');
+        selectMember('S. Siexample');
         resetTableMemberFilter();
         assert.equal(chosen(), ym, 'the next member starts on this month again');
     });

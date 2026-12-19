@@ -35,7 +35,7 @@ beforeEach(() => store.clear());
 
 describe('writing the copy', () => {
     test('keeps the member\'s own rows, trimmed to what a paint needs', () => {
-        snap.saveSnapshotMonths('G. Miller', { '2026-10': [rec('G. Miller', '2026-10-06'), rec('S. Boyle', '2026-10-07')] }, NOW);
+        snap.saveSnapshotMonths('G. Miller', { '2026-10': [rec('G. Miller', '2026-10-06'), rec('S. Boyexample', '2026-10-07')] }, NOW);
         const s = stored();
         assert.equal(s.member, 'G. Miller');
         assert.deepEqual(s.months['2026-10'].days, {
@@ -76,7 +76,7 @@ describe('writing the copy', () => {
     });
 
     test('a write for a different member REPLACES the copy rather than merging into it', () => {
-        snap.saveSnapshotMonths('S. Boyle', { '2026-11': [rec('S. Boyle', '2026-11-03')] }, NOW);
+        snap.saveSnapshotMonths('S. Boyexample', { '2026-11': [rec('S. Boyexample', '2026-11-03')] }, NOW);
         snap.saveSnapshotMonths('G. Miller', { '2026-10': [] }, NOW);
         assert.equal(stored().member, 'G. Miller');
         assert.deepEqual(Object.keys(stored().months), ['2026-10']);
@@ -116,7 +116,7 @@ describe('reading the copy — each refusal', () => {
     });
 
     test('anybody else gets nothing — and the copy is DELETED', () => {
-        assert.equal(snap.readSnapshot('S. Boyle', NOW), null);
+        assert.equal(snap.readSnapshot('S. Boyexample', NOW), null);
         assert.equal(store.has(CALENDAR_SNAPSHOT), false);
     });
 

@@ -60,18 +60,18 @@ describe('the rules', () => {
     test('the dialog says the shortlist stays, and names every design that moves and who last saved it', () => {
         const msg = keepOnlyShortlistMessage([
             { name: 'Closing Time — copy', updatedBy: ME },
-            { name: 'Option B', updatedBy: 'S. Silva' },
+            { name: 'Option B', updatedBy: 'S. Siexample' },
         ], { currentUser: ME, dirty: false });
         assert.match(msg, /^Balanced V6, Level Crossing and Middle Ground stay in the list as they are now — built in and read-only\./);
         assert.match(msg, /These 2 older designs move to Recently deleted, where anyone can restore them:/);
         assert.match(msg, /• Closing Time — copy \(last saved by you\)/);
-        assert.match(msg, /• Option B \(last saved by S\. Silva\)/);
+        assert.match(msg, /• Option B \(last saved by S\. Siexample\)/);
         assert.doesNotMatch(msg, /unsaved/);
         assert.match(keepOnlyShortlistMessage([{ name: 'A', updatedBy: ME }], { currentUser: ME, dirty: true }), /This older design moves[\s\S]*Your unsaved changes to the open design will be lost\.$/);
     });
 
     test('a long list is cut at LISTED_IN_DIALOG and the rest are COUNTED, not dropped', () => {
-        const many = Array.from({ length: LISTED_IN_DIALOG + 3 }, (_, i) => ({ name: `D${i}`, updatedBy: 'M. Robson' }));
+        const many = Array.from({ length: LISTED_IN_DIALOG + 3 }, (_, i) => ({ name: `D${i}`, updatedBy: 'M. Roexample' }));
         const msg = keepOnlyShortlistMessage(many, { currentUser: ME, dirty: false });
         assert.equal((msg.match(/^• D\d+/gm) || []).length, LISTED_IN_DIALOG);
         assert.match(msg, /^• and 3 more$/m);
@@ -112,7 +112,7 @@ function makeDb(initial) {
 
 describe('the move (the store\'s binIfStill, asked with isOlderDesign)', () => {
     test('an older design is SOFT-deleted by merge — it keeps its name and patterns for a restore', async () => {
-        const { store, writes, now } = makeDb({ name: 'Option B', patterns: { '1': { mon: '06:20-14:20' } }, updatedAt: ts(BEFORE), updatedBy: 'S. Silva' });
+        const { store, writes, now } = makeDb({ name: 'Option B', patterns: { '1': { mon: '06:20-14:20' } }, updatedAt: ts(BEFORE), updatedBy: 'S. Siexample' });
         assert.equal(await store.binIfStill('d1', ME, isOlderDesign), 'moved');
         assert.equal(writes.length, 1);
         assert.ok(writes[0].merge, 'a replace would lose the patterns');
@@ -122,7 +122,7 @@ describe('the move (the store\'s binIfStill, asked with isOlderDesign)', () => {
     });
 
     test('a design a colleague SAVED after the dialog opened is spared — the rule is asked again in the transaction', async () => {
-        const { store, writes } = makeDb({ name: 'Option B', patterns: {}, updatedAt: ts(AFTER), updatedBy: 'S. Silva' });
+        const { store, writes } = makeDb({ name: 'Option B', patterns: {}, updatedAt: ts(AFTER), updatedBy: 'S. Siexample' });
         assert.equal(await store.binIfStill('d1', ME, isOlderDesign), 'skipped');
         assert.deepEqual(writes, []);
     });

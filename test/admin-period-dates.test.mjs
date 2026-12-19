@@ -174,7 +174,7 @@ describe('the days a refused save names', () => {
 
 // ── A DATE, A PAIR OF TIMES OR A NAME STAYS ON ONE LINE (polish, 29 Nov 2026) ─────────────────────────
 // At 320px the page's lines broke "RDW 13:30–" / "21:00", "4 December 2026 – 6" / "December 2026" and
-// "for D." / "Minto". Each such run is wrapped whole; the words between are left free to wrap.
+// "for D." / "Miexample". Each such run is wrapped whole; the words between are left free to wrap.
 describe('keepWholeParts / keepWholeHtml', () => {
     test('a pair of times, with an en dash or a hyphen, is one piece', () => {
         assert.deepEqual(keepWholeParts('28 November 2026: RDW 13:30–21:00 → Rest day'),
@@ -189,8 +189,8 @@ describe('keepWholeParts / keepWholeHtml', () => {
     });
 
     test('a name is one piece wherever it appears, and nothing else is touched', () => {
-        assert.deepEqual(keepWholeParts('Recorded for D. Minto today', ['D. Minto']),
-            [['Recorded for ', false], ['D. Minto', true], [' today', false]]);
+        assert.deepEqual(keepWholeParts('Recorded for D. Miexample today', ['D. Miexample']),
+            [['Recorded for ', false], ['D. Miexample', true], [' today', false]]);
         assert.deepEqual(keepWholeParts('Rest day → Annual Leave'), [['Rest day → Annual Leave', false]]);
     });
 

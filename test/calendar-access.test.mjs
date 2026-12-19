@@ -749,7 +749,7 @@ describe('initCalendarAccess', () => {
         const { nameToEmail } = await import('../auth-identity.js');
         assert.equal(await initCalendarAccess({ onGranted: () => {} }), 'none');
         sessionValue = { name: 'G. Miller' };
-        emitAuth({ uid: 'uid-silva', isAnonymous: false, email: nameToEmail('S. Silva') });
+        emitAuth({ uid: 'uid-siexample', isAnonymous: false, email: nameToEmail('S. Siexample') });
         await new Promise(r => setTimeout(r, 0));
         assert.equal(getAccessType(), 'none', 'a colleague\'s late account was granted under G. Miller\'s session');
         emitAuth({ uid: 'uid-miller', isAnonymous: false, email: nameToEmail('G. Miller') });

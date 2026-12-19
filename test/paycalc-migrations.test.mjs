@@ -116,8 +116,8 @@ describe('pcPrefix / setPaycalcNamespace', () => {
     });
 
     test('strips punctuation/spaces consistently and is reversible to unnamespaced', () => {
-        setPaycalcNamespace('C. Francisco-Charles');
-        assert.equal(pcPrefix(), 'myb_pc_cfranciscocharles_');
+        setPaycalcNamespace('C. Frexample-Chexample');
+        assert.equal(pcPrefix(), 'myb_pc_cfrexamplechexample_');
         setPaycalcNamespace('');           // back to legacy
         assert.equal(pcPrefix(), 'myb_pc_');
         assert.equal(SK.rate, 'myb_pc_rate');
@@ -217,7 +217,7 @@ describe('per-member namespace ownership', () => {
     test('once resolved, a different member on the same device is not prompted', () => {
         seedShared();
         resolveLegacyMigration('G. Miller', 'mine');
-        assert.equal(hasPendingLegacyMigration('S. Silva'), false); // guard short-circuits
+        assert.equal(hasPendingLegacyMigration('S. Siexample'), false); // guard short-circuits
     });
 
     test('with no logged-in member, runMigrations leaves data shared and the namespace legacy', () => {
@@ -340,7 +340,7 @@ describe('a member namespace the roster no longer names is never claimable', () 
         assert.ok(!Object.keys(moved).some(k => k.startsWith(`myb_pc_gmiller_${OLD}_`)), 're-keyed with the old slug left in');
 
         global.localStorage = makeLocalStorage({ ...FORMER, 'myb_pc_rate': '99' });
-        resolveLegacyMigration('A. Panchal', 'fresh');
+        resolveLegacyMigration('A. Paexample', 'fresh');
         const kept = global.localStorage.dump();
         assert.equal(kept['myb_pc_rate'], undefined, 'premise: genuine legacy data is still cleared');
         for (const [k, v] of Object.entries(FORMER)) assert.equal(kept[k], v, `${k} was deleted by somebody else's "No — delete it"`);

@@ -59,7 +59,7 @@ describe('recordUsage — admin exclusion + page-view/active-account gating', ()
     });
 
     test('a real staff member records a page view AND (first time) an active account', () => {
-        recordUsage('paycalc', 'S. Silva');
+        recordUsage('paycalc', 'S. Siexample');
         assert.deepEqual(_pageViews, ['paycalc']);
         assert.equal(_activeAccounts.length, 1, 'first load this month/window counts the account');
     });
@@ -72,8 +72,8 @@ describe('recordUsage — admin exclusion + page-view/active-account gating', ()
     });
 
     test('a second same-day load by the same member does NOT double-count the account', () => {
-        recordUsage('paycalc', 'S. Silva');   // first — counts
-        recordUsage('paycalc', 'S. Silva');   // same day — deduped
+        recordUsage('paycalc', 'S. Siexample');   // first — counts
+        recordUsage('paycalc', 'S. Siexample');   // same day — deduped
         assert.deepEqual(_pageViews, ['paycalc', 'paycalc'], 'page views always count');
         assert.equal(_activeAccounts.length, 1, 'active account deduped for the window');
     });
@@ -81,8 +81,8 @@ describe('recordUsage — admin exclusion + page-view/active-account gating', ()
     test('the calendar and another page are ONE account, not two', () => {
         // The dedup keys are shared across every page on purpose. Reading the roster and then
         // opening Settings is one person having one day, and a per-page key would inflate every figure.
-        recordUsage('calendar', 'S. Silva');
-        recordUsage('settings', 'S. Silva');
+        recordUsage('calendar', 'S. Siexample');
+        recordUsage('settings', 'S. Siexample');
         assert.equal(_activeAccounts.length, 1);
     });
 });
@@ -92,19 +92,19 @@ describe('a release reload is not a visit (v25.00)', () => {
         // About one Calendar open in seven in September was this reload, which runs while the page
         // is hidden. It is the app reloading itself, not somebody opening a page.
         _release = true;
-        recordUsage('calendar', 'S. Silva');
+        recordUsage('calendar', 'S. Siexample');
         assert.deepEqual(_pageViews, []);
         assert.deepEqual(_activeAccounts, []);
     });
 
     test('an ordinary load records as before', () => {
-        recordUsage('calendar', 'S. Silva');
+        recordUsage('calendar', 'S. Siexample');
         assert.deepEqual(_pageViews, ['calendar']);
     });
 
     test('an OPEN is a tap, not a load — a release reload never suppresses one', () => {
         _release = true;
-        recordOpen('huddle', 'S. Silva');
+        recordOpen('huddle', 'S. Siexample');
         assert.deepEqual(_pageViews, ['huddle']);
     });
 });
@@ -115,7 +115,7 @@ describe('the rolling count moves to the latest active day (v25.00)', () => {
 
     test('the first open places the count on today, taking nothing back', (t) => {
         t.mock.timers.enable({ apis: ['Date'], now: oct(1) });
-        recordUsage('calendar', 'S. Silva');
+        recordUsage('calendar', 'S. Siexample');
         assert.deepEqual(_activeAccounts, [{ month: '2026-10', day: '2026-10-01', fromDay: null }]);
     });
 
@@ -123,36 +123,36 @@ describe('the rolling count moves to the latest active day (v25.00)', () => {
         // The rule this release adds. It used to freeze on the first day for 30 days, so anyone
         // whose count aged out while they kept opening the app vanished from "last 30 days".
         t.mock.timers.enable({ apis: ['Date'], now: oct(1) });
-        recordUsage('calendar', 'S. Silva');
+        recordUsage('calendar', 'S. Siexample');
         t.mock.timers.setTime(oct(9).getTime());
-        recordUsage('calendar', 'S. Silva');
+        recordUsage('calendar', 'S. Siexample');
         assert.deepEqual(_activeAccounts[1], { month: null, day: '2026-10-09', fromDay: '2026-10-01' });
     });
 
     test('a second open on the same day moves nothing — at most one write a day', (t) => {
         t.mock.timers.enable({ apis: ['Date'], now: oct(9) });
-        recordUsage('calendar', 'S. Silva');
+        recordUsage('calendar', 'S. Siexample');
         t.mock.timers.setTime(oct(9).getTime() + 8 * 3600_000);
-        recordUsage('paycalc', 'S. Silva');
+        recordUsage('paycalc', 'S. Siexample');
         assert.equal(_activeAccounts.length, 1);
     });
 
     test('a count that has already left the window is not taken back — its day no longer counts', (t) => {
         // And may already have been pruned, where a -1 would recreate the key below zero.
-        _ls.set('myb_usage_d30_S. Silva', String(new Date(2026, 8, 1, 9).getTime()));   // 1 Sep
-        _ls.set('myb_usage_m_S. Silva', '2026-10');
+        _ls.set('myb_usage_d30_S. Siexample', String(new Date(2026, 8, 1, 9).getTime()));   // 1 Sep
+        _ls.set('myb_usage_m_S. Siexample', '2026-10');
         t.mock.timers.enable({ apis: ['Date'], now: oct(26) });
-        recordUsage('calendar', 'S. Silva');
+        recordUsage('calendar', 'S. Siexample');
         assert.deepEqual(_activeAccounts, [{ month: null, day: '2026-10-26', fromDay: null }]);
     });
 
     test('a flag the OLD code wrote is read as it is: its day is the day its count sits on', (t) => {
         // No migration step: the flag still means "when the count was placed". A device updating
         // mid-window moves its existing count rather than adding a second one.
-        _ls.set('myb_usage_d30_S. Silva', String(oct(16).getTime()));
-        _ls.set('myb_usage_m_S. Silva', '2026-10');
+        _ls.set('myb_usage_d30_S. Siexample', String(oct(16).getTime()));
+        _ls.set('myb_usage_m_S. Siexample', '2026-10');
         t.mock.timers.enable({ apis: ['Date'], now: oct(26) });
-        recordUsage('calendar', 'S. Silva');
+        recordUsage('calendar', 'S. Siexample');
         assert.deepEqual(_activeAccounts, [{ month: null, day: '2026-10-26', fromDay: '2026-10-16' }]);
     });
 });
@@ -167,11 +167,11 @@ describe('a REFUSED write is not counted as done', () => {
         // refuse every counter write. The flags used to stand regardless, so the member's sign-in later
         // that month was never counted.
         _answer = false;
-        recordUsage('paycalc', 'S. Silva');
+        recordUsage('paycalc', 'S. Siexample');
         await settle();
         assert.equal(_ls.size, 0, 'no flag may outlive a refused write');
         _answer = true;
-        recordUsage('paycalc', 'S. Silva');
+        recordUsage('paycalc', 'S. Siexample');
         assert.equal(_activeAccounts.length, 2, 'the account is counted once the write can land');
         await settle();
         assert.equal(_ls.size, 2, 'and from then on it is deduped as before');
@@ -180,12 +180,12 @@ describe('a REFUSED write is not counted as done', () => {
     test('a refused MOVE puts the earlier flags back, not nothing', async (t) => {
         // Taking a flag back to empty would re-add +1 for the month already counted.
         t.mock.timers.enable({ apis: ['Date'], now: oct(1) });
-        recordUsage('calendar', 'S. Silva');
+        recordUsage('calendar', 'S. Siexample');
         await settle();
         const before = new Map(_ls);
         t.mock.timers.setTime(oct(9).getTime());
         _answer = false;
-        recordUsage('calendar', 'S. Silva');
+        recordUsage('calendar', 'S. Siexample');
         // The flags are set AS the write goes: offline it is queued and lands later, and a second load
         // before then must not queue a second +1.
         assert.notDeepEqual(new Map(_ls), before, 'set as the write goes');
@@ -198,7 +198,7 @@ describe('a REFUSED write is not counted as done', () => {
         // The refused write's flag, then a newer value written over it (another tab, a later load) before the
         // refusal arrives: the undo must leave the newer one where it is.
         _answer = false;
-        recordUsage('paycalc', 'S. Silva');
+        recordUsage('paycalc', 'S. Siexample');
         const keys = [..._ls.keys()];
         for (const k of keys) _ls.set(k, `newer-${k}`);
         await settle();
@@ -206,9 +206,9 @@ describe('a REFUSED write is not counted as done', () => {
     });
 
     test('a write that is not refused keeps its flag — offline it is queued, not lost', async () => {
-        recordUsage('paycalc', 'S. Silva');
+        recordUsage('paycalc', 'S. Siexample');
         await settle();
-        recordUsage('paycalc', 'S. Silva');
+        recordUsage('paycalc', 'S. Siexample');
         assert.equal(_activeAccounts.length, 1);
     });
 });
@@ -219,7 +219,7 @@ describe('recordOpen — admin exclusion, no dedup', () => {
         assert.deepEqual(_pageViews, []);
     });
     test('a real staff member records the open', () => {
-        recordOpen('huddle', 'S. Silva');
+        recordOpen('huddle', 'S. Siexample');
         assert.deepEqual(_pageViews, ['huddle']);
     });
     test('a null identity records anonymously', () => {
@@ -227,8 +227,8 @@ describe('recordOpen — admin exclusion, no dedup', () => {
         assert.deepEqual(_pageViews, ['circular']);
     });
     test('every open counts — NO dedup (unlike active accounts)', () => {
-        recordOpen('guide-fip', 'S. Silva');
-        recordOpen('guide-fip', 'S. Silva');
+        recordOpen('guide-fip', 'S. Siexample');
+        recordOpen('guide-fip', 'S. Siexample');
         assert.deepEqual(_pageViews, ['guide-fip', 'guide-fip']);
     });
 });

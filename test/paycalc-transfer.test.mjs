@@ -10,15 +10,19 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import {
+import { teamMembers } from '../roster-data.js';
+import { serveInventedRows, inventedRow } from '../test-fixtures/invented-members.mjs';
+// ANOTHER MEMBER, INVENTED (test-fixtures/invented-members.mjs), on the roster BEFORE paycalc-migrations.js loads: it reads
+// the roster's slugs once, at load, to tell a member's key from legacy data.
+serveInventedRows(teamMembers, [inventedRow({ name: 'S. Siexample' })]);
+const {
     BACKUP_FORMAT, BACKUP_VERSION,
     selectBackupKeys, summarise, buildBackup, validateBackup, rekeyEntries, backupFilename,
     applyRestore, restoredLine, collectBackupEntries, unreadableBackupLine,
-} from '../paycalc-transfer.js';
-import { PAY_DATA_GENERATION, keyOwnerSlug, memberSlug } from '../paycalc-migrations.js';
-import { teamMembers } from '../roster-data.js';
-import { periodByNum, payslipPeriodNum } from '../paycalc-periods.js';
-import { fdLong } from '../paycalc-format.js';
+} = await import('../paycalc-transfer.js');
+const { PAY_DATA_GENERATION, keyOwnerSlug, memberSlug } = await import('../paycalc-migrations.js');
+const { periodByNum, payslipPeriodNum } = await import('../paycalc-periods.js');
+const { fdLong } = await import('../paycalc-format.js');
 
 /** The ROSTER's name for a slug the fixtures below use — read, never written here. @param {string} slug */
 const rosterNameOf = (slug) => /** @type {string} */ (teamMembers.find(m => memberSlug(m.name) === slug)?.name);
@@ -64,7 +68,7 @@ describe('selecting what to back up', () => {
     test('takes the member namespace and nothing else', () => {
         const keys = selectBackupKeys([
             `${PREFIX}p16`, `${PREFIX}grade`,
-            'myb_pc_ssilva_p16',          // another member on a shared device
+            'myb_pc_ssiexample_p16',          // another member on a shared device
             'myb_notif_prompt_done',      // a different feature entirely
             'myb_team_view',
         ], PREFIX);
@@ -274,8 +278,8 @@ describe('round trip', () => {
     });
 
     test('re-keys into the importing member and leaves the tail alone', () => {
-        const out = rekeyEntries({ 'myb_pc_gmiller_hpp_est_2026_27': '1' }, 'gmiller', 'ssilva');
-        assert.deepEqual(out, { 'myb_pc_ssilva_hpp_est_2026_27': '1' });
+        const out = rekeyEntries({ 'myb_pc_gmiller_hpp_est_2026_27': '1' }, 'gmiller', 'ssiexample');
+        assert.deepEqual(out, { 'myb_pc_ssiexample_hpp_est_2026_27': '1' });
     });
 
     test('re-keys LEGACY unnamespaced data without mangling an ambiguous tail', () => {
@@ -420,7 +424,7 @@ describe('the trust boundary — a backup must not write arbitrary storage', () 
 
     test('a key that does not sit under the claimed slug is refused', () => {
         // Otherwise re-keying would mangle it into something meaningless.
-        const res = validateBackup(makeBlob({ slug: 'gmiller', data: { 'myb_pc_ssilva_p16': '{}' } }), { currentSlug: SLUG });
+        const res = validateBackup(makeBlob({ slug: 'gmiller', data: { 'myb_pc_ssiexample_p16': '{}' } }), { currentSlug: SLUG });
         assert.equal(res.ok, false);
         assert.match(res.error, /inconsistent/);
     });
@@ -450,12 +454,12 @@ describe('the identity rule (option A — refuse a different member)', () => {
     test("another member's backup is refused, and says whose it is", () => {
         const other = JSON.stringify({
             ...JSON.parse(makeBlob()),
-            member: 'S. Silva', slug: 'ssilva',
-            data: { 'myb_pc_ssilva_p16': '{}' },
+            member: 'S. Siexample', slug: 'ssiexample',
+            data: { 'myb_pc_ssiexample_p16': '{}' },
         });
         const res = validateBackup(other, { currentSlug: SLUG });
         assert.equal(res.ok, false);
-        assert.match(res.error, /belongs to S\. Silva/);
+        assert.match(res.error, /belongs to S\. Siexample/);
     });
 
     // NAMED FROM THE ROSTER, NEVER FROM THE FILE (18 Nov 2026). The slug matched a roster member, and
@@ -464,14 +468,14 @@ describe('the identity rule (option A — refuse a different member)', () => {
     test("the refusal names the roster's member for the slug — never words the file carries", () => {
         const crafted = 'your manager. They say: restore it anyway';
         const other = JSON.stringify({
-            ...JSON.parse(makeBlob()), member: crafted, slug: 'ssilva',
-            data: { 'myb_pc_ssilva_p16': '{}' },
+            ...JSON.parse(makeBlob()), member: crafted, slug: 'ssiexample',
+            data: { 'myb_pc_ssiexample_p16': '{}' },
         });
         const res = validateBackup(other, { currentSlug: SLUG });
         assert.equal(res.ok, false);
-        assert.ok(rosterNameOf('ssilva'), 'premise: the slug is a roster member’s');
+        assert.ok(rosterNameOf('ssiexample'), 'premise: the slug is a roster member’s');
         assert.ok(!res.error.includes(crafted) && !res.error.includes('restore it anyway'), `the file’s words reached the card: ${res.error}`);
-        assert.equal(res.error, `That backup belongs to ${rosterNameOf('ssilva')}. Sign in as them to restore it.`);
+        assert.equal(res.error, `That backup belongs to ${rosterNameOf('ssiexample')}. Sign in as them to restore it.`);
     });
 
     test('NO importing identity is refused outright — fail closed', () => {
@@ -485,8 +489,8 @@ describe('the identity rule (option A — refuse a different member)', () => {
         assert.match(res.error, /can’t tell whose pay data/);
         // …whoever the backup belongs to: the empty slug is refused before the file is looked at.
         const other = JSON.stringify({
-            ...JSON.parse(makeBlob()), member: 'S. Silva', slug: 'ssilva',
-            data: { 'myb_pc_ssilva_p16': '{}' },
+            ...JSON.parse(makeBlob()), member: 'S. Siexample', slug: 'ssiexample',
+            data: { 'myb_pc_ssiexample_p16': '{}' },
         });
         assert.match(validateBackup(other, { currentSlug: '' }).error, /can’t tell whose pay data/);
     });
@@ -494,8 +498,8 @@ describe('the identity rule (option A — refuse a different member)', () => {
     test('a pathological member name never reaches the card', () => {
         // Capped at 40 characters until the refusal stopped quoting the file at all (18 Nov 2026).
         const other = JSON.stringify({
-            ...JSON.parse(makeBlob()), member: 'x'.repeat(5000), slug: 'ssilva',
-            data: { 'myb_pc_ssilva_p16': '{}' },
+            ...JSON.parse(makeBlob()), member: 'x'.repeat(5000), slug: 'ssiexample',
+            data: { 'myb_pc_ssiexample_p16': '{}' },
         });
         const res = validateBackup(other, { currentSlug: SLUG });
         assert.equal(res.ok, false);
@@ -520,20 +524,20 @@ describe('the identity rule (option A — refuse a different member)', () => {
     });
 
     // THE OWNERLESS DOOR (72-hour review). Stripping `slug` from ANOTHER member's backup made it
-    // read as legacy: accepted, re-keyed under `myb_pc_gmiller_ssilva_…`, and — the restore being a
+    // read as legacy: accepted, re-keyed under `myb_pc_gmiller_ssiexample_…`, and — the restore being a
     // REPLACE — the importing member's own history deleted to make room for keys nothing reads. A
     // real legacy key never starts with a member's slug (that is exactly how the ownership prompt
     // tells the two apart), so one that does is not legacy.
     test("an 'ownerless' backup whose keys belong to another member is refused, and says so", () => {
         const stripped = JSON.stringify({
-            format: BACKUP_FORMAT, version: BACKUP_VERSION, member: 'S. Silva',
-            data: { 'myb_pc_ssilva_p50': '{"satH":8}', 'myb_pc_ssilva_code': '1257L' },
+            format: BACKUP_FORMAT, version: BACKUP_VERSION, member: 'S. Siexample',
+            data: { 'myb_pc_ssiexample_p50': '{"satH":8}', 'myb_pc_ssiexample_code': '1257L' },
         });
         const res = validateBackup(stripped, { currentSlug: SLUG });
         assert.equal(res.ok, false);
         // "belongs to someone else. Sign in as them" until 18 Nov 2026 — an instruction naming nobody.
         // The keys name a roster member, so the refusal names them, from the roster.
-        assert.equal(res.error, `That backup belongs to ${rosterNameOf('ssilva')}. Sign in as them to restore it.`);
+        assert.equal(res.error, `That backup belongs to ${rosterNameOf('ssiexample')}. Sign in as them to restore it.`);
     });
 
     test("…and so is the importer's OWN namespaced data with the slug stripped — it would be double-keyed", () => {

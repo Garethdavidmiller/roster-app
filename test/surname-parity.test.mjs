@@ -52,18 +52,18 @@ const expectedPassword = (/** @type {string} */ name) => {
     return s.length >= 6 ? s : s.padEnd(6, s);
 };
 
-// Real teamMembers names + deliberate edge cases (hyphen, apostrophe, multi-word
+// INVENTED names in the roster's shapes + deliberate edge cases (hyphen, apostrophe, multi-word
 // surname, short surname needing padding, accented letters).
 const NAMES = [
     'G. Miller',             // miller
-    'C. Francisco-Charles',  // franciscocharles
-    'M. De Silva',           // desilva
+    'C. Example-Sample',     // examplesample
+    'M. De Example',         // deexample
     "C. O'Brien",            // obrien
-    'L. Atrakimaviciene',    // atrakimaviciene
-    'S. Boyle',              // boyle
-    'K. Jedlinski',          // jedlinski
-    'N. Bedingfield',        // bedingfield
-    'A. Tuck',               // tuck → padded to tucktu
+    'L. Exampleviciene',     // exampleviciene
+    'S. Sampleby',           // sampleby
+    'K. Exampleski',         // exampleski
+    'N. Exampleford',        // exampleford
+    'A. Exam',               // exam → padded to examex
 ];
 
 describe('surname derivation — browser ↔ functions parity', () => {
@@ -75,9 +75,9 @@ describe('surname derivation — browser ↔ functions parity', () => {
     });
 
     test('short surnames are padded to the Firebase 6-char minimum', () => {
-        // "A. Tuck" → "tuck" (4) → padEnd(6,'tuck') → "tucktu"
-        assert.equal(nameToPassword('A. Tuck'), 'tucktu');
-        assert.ok(nameToPassword('A. Tuck').length >= 6);
+        // "A. Exam" → "exam" (4) → padEnd(6,'exam') → "examex"
+        assert.equal(nameToPassword('A. Exam'), 'examex');
+        assert.ok(nameToPassword('A. Exam').length >= 6);
     });
 
     test('client surnamePassword (the actual login credential) matches functions nameToPassword', () => {
@@ -199,7 +199,7 @@ describe('nameToEmail parity across the browser / functions boundary', () => {
     test('the derived email is always a usable Firebase identifier', () => {
         // Guards the shape rather than the spelling: whatever the rule becomes, it has to stay a
         // lowercase local-part on the synthetic domain, or Firebase rejects the account outright.
-        for (const n of ['G. Miller', "S. O'Brien", 'A. Tuck']) {
+        for (const n of ['G. Miller', "S. O'Brien", 'A. Exam']) {
             assert.match(fnEmail(n), /^[a-z]+\.[a-z]+@myb-roster\.local$/,
                 `nameToEmail("${n}") = "${fnEmail(n)}" is not a valid synthetic account email`);
         }

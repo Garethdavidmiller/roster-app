@@ -1241,7 +1241,7 @@ describe('fetchOverridesForRangeFromCache', () => {
         _mockCacheDocs = [_cacheDoc('c1', 'G. Miller', '2026-08-10', 'annual_leave', 'AL')];
         await fetchOverridesForRangeFromCache('2026-08-01', '2026-08-31');
         // A second, staler cache read no longer carrying that date must leave it alone.
-        _mockCacheDocs = [_cacheDoc('c2', 'S. Silva', '2026-08-12', 'sick', 'SICK')];
+        _mockCacheDocs = [_cacheDoc('c2', 'S. Siexample', '2026-08-12', 'sick', 'SICK')];
         await fetchOverridesForRangeFromCache('2026-08-01', '2026-08-31');
         assert.ok(rosterOverridesCache.get('G. Miller|2026-08-10'),
             'a cache subset must never delete live data — only the server read may evict');

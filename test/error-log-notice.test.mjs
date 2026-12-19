@@ -27,7 +27,7 @@ const NOW = Date.UTC(2026, 10, 13, 20, 0);
 const HOUR = 60 * 60 * 1000;
 /** An entry as the Error Log stores it — the fields the reporter writes. */
 const entry = (/** @type {string} */ message, extra = {}) => ({
-    memberName: 'A. Hared', page: 'admin.html', message, appVersion: '26.03', userAgent: 'x', resolved: false, ...extra,
+    memberName: 'A. Haexample', page: 'admin.html', message, appVersion: '26.03', userAgent: 'x', resolved: false, ...extra,
 });
 const SLOW = 'Slow save (diagnostic): the save took 8.1s to be confirmed — a save while the phone said it was online';
 
@@ -140,14 +140,14 @@ describe('rules 4–5 — the words: counts, and nothing a lock screen should no
 
     test('from the entries to the payload, no name, page or message reaches the notice (rule 5)', () => {
         const entries = [
-            entry('TypeError: cannot read memberName of K. Jedlinski', { memberName: 'K. Jedlinski', page: 'paycalc.html' }),
-            entry(`${SLOW} · A. Hared's week`, { memberName: 'A. Hared' }),
+            entry('TypeError: cannot read memberName of K. Jeexample', { memberName: 'K. Jeexample', page: 'paycalc.html' }),
+            entry(`${SLOW} · A. Haexample's week`, { memberName: 'A. Haexample' }),
         ];
         const words = noticeWords(summariseNewEntries(entries));
         assert.ok(words);
         const payload = buildPushPayload({ feature: 'errorLog', ...words, url: 'https://myb-roster.web.app/operations.html#error-log' });
         const shown = JSON.stringify(payload);
-        for (const secret of ['Jedlinski', 'Hared', 'paycalc', 'TypeError', 'memberName', 'took 8.1s']) {
+        for (const secret of ['Jeexample', 'Haexample', 'paycalc', 'TypeError', 'memberName', 'took 8.1s']) {
             assert.ok(!shown.includes(secret), `"${secret}" reached the notification: ${shown}`);
         }
     });

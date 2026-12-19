@@ -398,7 +398,7 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
     const TUE = '2026-06-16';
     /** A record as the review loaded it — and, unless a test says otherwise, as the server still holds it. */
     const rec = (/** @type {string} */ id, /** @type {any} */ extra = {}) => ({ id, memberName: 'G. Miller', date: MON, type: 'shift',
-        value: '23:00-06:00', note: '', source: 'manual', changedBy: 'S. Silva', createdAt: 1_700_000_000_000, ...extra });
+        value: '23:00-06:00', note: '', source: 'manual', changedBy: 'S. Siexample', createdAt: 1_700_000_000_000, ...extra });
     const shownOf = (/** @type {any[]} */ ...rows) => new Map(rows.map(r => [r.id, r]));
     const useNew = (/** @type {string} */ replaceId, /** @type {any} */ extra = {}) =>
         ({ memberName: 'G. Miller', date: MON, value: '13:00-21:00', baseShift: 'RD', replaceId, alsoDelete: [], ...extra });
@@ -578,9 +578,9 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
             'Nothing was saved: G. Miller on Tue 4 Aug changed after the roster was read. The review now shows that day as it is — check, then save again.');
         assert.equal(refusalLine(one),
             'Nothing was saved: G. Miller on Tue 4 Aug changed after the roster was read. Read the roster again to see the latest, then save again.');
-        const two = [...one, { memberName: 'S. Silva', date: '2026-08-05' }];
+        const two = [...one, { memberName: 'S. Siexample', date: '2026-08-05' }];
         assert.match(refusalLine(two, { savedEarlier: true, redrawn: true }),
-            /^Part of the roster was saved, but not the rest: G\. Miller on Tue 4 Aug and S\. Silva on Wed 5 Aug changed .* those days as they are/);
+            /^Part of the roster was saved, but not the rest: G\. Miller on Tue 4 Aug and S\. Siexample on Wed 5 Aug changed .* those days as they are/);
         const six = Array.from({ length: 6 }, (_, i) => ({ memberName: 'G. Miller', date: `2026-08-0${i + 2}` }));
         assert.match(refusalLine(six), /Sun 2 Aug, G\. Miller on Mon 3 Aug, G\. Miller on Tue 4 Aug, G\. Miller on Wed 5 Aug and 2 more changed/);
     });
@@ -715,7 +715,7 @@ describe('fetchOverridesForWeek — fail-closed conflict read (v16.25 regression
         _getDocsImpl = async () => ({
             docs: [
                 { id: 'o1', data: () => ({ memberName: 'G. Miller', date: '2026-06-15', value: 'AL', source: 'manual' }) },
-                { id: 'o2', data: () => ({ memberName: 'S. Boyle',  date: '2026-06-16', value: 'SICK', source: 'manual' }) },
+                { id: 'o2', data: () => ({ memberName: 'S. Boyexample',  date: '2026-06-16', value: 'SICK', source: 'manual' }) },
             ],
         });
         const rows = await fetchOverridesForWeek(['2026-06-15', '2026-06-16']);

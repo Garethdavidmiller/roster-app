@@ -21,20 +21,20 @@ const SAVED = new Date(2026, 10, 28, 16, 30);
 /** The masthead for a saved design, with `over` changed. @param {Record<string, any>} [over] */
 const html = (over = {}) => printMastheadHtml({
     name: 'Option A', staffedWindow: DEFAULT_WINDOW, proposal: null,
-    savedBy: 'S. Silva', savedAt: SAVED, dirty: false, now: NOW, ...over,
+    savedBy: 'S. Siexample', savedAt: SAVED, dirty: false, now: NOW, ...over,
 });
 
 describe('printMastheadHtml', () => {
     test('a saved design: its name, who saved it and when, and the time it was printed', () => {
         const h = html();
         assert.match(h, /<span class="print-design-title">Option A<\/span>/);
-        assert.ok(h.includes(`Last saved by S. Silva · ${formatDayMonthYear(SAVED)} · `), h);
+        assert.ok(h.includes(`Last saved by S. Siexample · ${formatDayMonthYear(SAVED)} · `), h);
         assert.ok(h.includes('Printed Tue 1 December 2026 · 09:07'), 'the printing time, on the 24-hour clock');
         assert.doesNotMatch(h, /unsaved/);
     });
 
     test('UNSAVED edits are said on the paper, whatever the version', () => {
-        assert.match(html({ dirty: true }), /Last saved by S\. Silva · [^<]* · includes unsaved changes · /);
+        assert.match(html({ dirty: true }), /Last saved by S\. Siexample · [^<]* · includes unsaved changes · /);
         assert.match(html({ dirty: true, savedBy: null }), /Not saved yet · includes unsaved changes · /);
         assert.match(html({ dirty: true, proposal: { ref: 'P3' } }), /Shortlisted proposal P3, built into the app · includes unsaved changes · /);
     });
@@ -55,7 +55,7 @@ describe('printMastheadHtml', () => {
 
     test('never saved, or saved with no usable time', () => {
         assert.match(html({ savedBy: undefined }), /Not saved yet · /);
-        assert.match(html({ savedAt: null }), /Last saved by S\. Silva · Printed /, 'no date, straight on to the printing time');
+        assert.match(html({ savedAt: null }), /Last saved by S\. Siexample · Printed /, 'no date, straight on to the printing time');
     });
 
     test('the staffed window is stated, and a MOVED one says so', () => {

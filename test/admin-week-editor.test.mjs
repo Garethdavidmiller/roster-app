@@ -120,6 +120,9 @@ const { _hasStagedEdits, buildWeekGridInto, renderWeekGrid, updateSaveBtn, initW
     = await import('../admin-week-editor.js');
 const { rosteredWords } = await import('../admin-week-row-state.js');
 const { teamMembers, getBaseShift, getShiftBadge } = await import('../roster-data.js');
+// An INVENTED colleague on fixed pattern 3, the training pattern (a bare TRG Mon–Fri) — test-fixtures/invented-members.mjs.
+const { serveInventedRows, inventedRow } = await import('../test-fixtures/invented-members.mjs');
+serveInventedRows(teamMembers, [inventedRow({ name: 'M. Caexample', rosterType: 'fixed', currentWeek: 3 })]);
 const { formatISO } = await import('../date-format.js');
 const { isChristmasLeaveDay } = await import('../christmas-leave.js');
 
@@ -487,12 +490,12 @@ describe('the "Base roster" column says what the day WAS', () => {
     });
 
     test('a training day\'s RDW warning names the day in words, never the raw code (6 Nov 2026 review)', () => {
-        // M. Campbell's base is a bare TRG Mon–Fri from 21 Sep to 6 Nov 2026. Ticking RDW on an Other
+        // M. Caexample's base is a bare TRG Mon–Fri (fixed pattern 3). Ticking RDW on an Other
         // day there showed "Originally rostered TRG this day".
         const MON = '2026-10-05';
-        assert.equal(getBaseShift(teamMembers.find(m => m.name === 'M. Campbell'), new Date(MON + 'T12:00:00')), 'TRG',
+        assert.equal(getBaseShift(teamMembers.find(m => m.name === 'M. Caexample'), new Date(MON + 'T12:00:00')), 'TRG',
             'premise: a training day on her base roster');
-        const row = buildWeek('M. Campbell', MON).find(r => r.dataset.date === MON);
+        const row = buildWeek('M. Caexample', MON).find(r => r.dataset.date === MON);
         assert.ok(row, `no row was built for ${MON}`);
         assert.match(row.innerHTML, /Originally rostered Training this day/);
         assert.doesNotMatch(row.innerHTML, /rostered TRG/);
@@ -625,11 +628,11 @@ describe('the "Base roster" column says what the day WAS', () => {
     // Leave saved over a rest day the pattern does not have names the pattern's day as the Base roster column does.
     // Every day that was not a time read "Spare day" — the training pattern's Training days included (5 Dec 2026).
     test('leave saved over a rest day names the pattern’s Training day, not a Spare day', () => {
-        const campbell = teamMembers.find(m => m.name === 'M. Campbell');
-        assert.equal(getBaseShift(campbell, new Date(2026, 8, 22)), 'TRG', 'premise: Tue 22 Sep 2026 is a Training day on her pattern');
-        _dateMap = new Map([['2026-09-22', { memberName: 'M. Campbell', date: '2026-09-22', type: 'annual_leave', value: 'AL', replacedType: 'correction' }]]);
+        const caexample = teamMembers.find(m => m.name === 'M. Caexample');
+        assert.equal(getBaseShift(caexample, new Date(2026, 8, 22)), 'TRG', 'premise: Tue 22 Sep 2026 is a Training day on her pattern');
+        _dateMap = new Map([['2026-09-22', { memberName: 'M. Caexample', date: '2026-09-22', type: 'annual_leave', value: 'AL', replacedType: 'correction' }]]);
         try {
-            const tue = buildWeek('M. Campbell', '2026-09-22').slice(1).find(r => r.dataset.date === '2026-09-22');
+            const tue = buildWeek('M. Caexample', '2026-09-22').slice(1).find(r => r.dataset.date === '2026-09-22');
             assert.match(tue.innerHTML,
                 /class="free-leave-note">This leave was saved over a rest day, not the Training day on the pattern, so it uses none of the allowance</);
         } finally { _dateMap = new Map(); }

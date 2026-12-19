@@ -330,8 +330,8 @@ describe('a caller cancel during the body read', () => {
 // ── A REFUSAL IS AN ANSWER, NOT A RETRY (whole-app review, Oct 2026) ────────────────────────────
 describe('serverRefusal', () => {
     test('a 4xx carries the server\'s own sentence', () => {
-        const e = new Error('Server responded 404: {"error":"No Firebase account for \\"B. Toth\\" — run Set up accounts first"}');
-        assert.deepEqual(serverRefusal(e), { status: 404, reason: 'No Firebase account for "B. Toth" — run Set up accounts first' });
+        const e = new Error('Server responded 404: {"error":"No Firebase account for \\"B. Toexample\\" — run Set up accounts first"}');
+        assert.deepEqual(serverRefusal(e), { status: 404, reason: 'No Firebase account for "B. Toexample" — run Set up accounts first' });
     });
     test('a body that is not JSON is the reason itself', () => {
         assert.deepEqual(serverRefusal(new Error('Server responded 403: Forbidden')), { status: 403, reason: 'Forbidden' });

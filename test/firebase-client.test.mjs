@@ -55,7 +55,7 @@ const fc = await import('../firebase-client.js');
 // The same module instance firebase-client.js imports, so its write gate is the one read here.
 const { hasUnconfirmedWrite, _resetUnconfirmedWrites } = await import('../claim-retry.js');
 
-const MEMBER = 'L. Springer';
+const MEMBER = 'L. Spexample';
 beforeEach(() => {
     resetState();
     fetches.length = 0;
@@ -71,10 +71,10 @@ const subscription = (endpoint, { p256dh = keyBytes(65, 1), auth = keyBytes(16, 
 
 describe('a push subscription carries its owner', () => {
     test('the signed-in uid is stamped, so only that identity can delete it', async () => {
-        signIn({ uid: 'uid_springer' });
+        signIn({ uid: 'uid_spexample' });
         await fc.savePushSubscription(subscription('https://push.example/abc'));
         const [w] = writes('pushSubscriptions/');
-        assert.equal(w.data.owner, 'uid_springer');
+        assert.equal(w.data.owner, 'uid_spexample');
         assert.equal(w.data.subscribedAt, SERVER_TS, 'the server clock, never the device');
     });
 
@@ -292,13 +292,13 @@ describe('every member\'s password status (the admin\'s table)', () => {
 // into "we couldn't confirm" wherever commits were slow. The forced overlay times this call.
 describe('changing your own password, with the stamp left to finish on its own', () => {
     test('resolves once the password has changed, while its stamp is still unacknowledged', async () => {
-        signIn({ uid: 'uid_springer' });
+        signIn({ uid: 'uid_spexample' });
         /** @type {(v?: any) => void} */ let acknowledge = () => {};
         state.holdNext.set('passwordStatus/', new Promise((r) => { acknowledge = r; }));
         // Raced, so a call that waits for the stamp FAILS here rather than hanging the file.
         const out = await Promise.race([fc.changeOwnPassword(MEMBER, 'a-new-passphrase'),
             new Promise((_, reject) => setTimeout(() => reject(new Error('it waited for the stamp')), 1000))]);
-        assert.deepEqual(state.authOps.find((o) => o.op === 'updatePassword'), { op: 'updatePassword', uid: 'uid_springer', pw: 'a-new-passphrase' });
+        assert.deepEqual(state.authOps.find((o) => o.op === 'updatePassword'), { op: 'updatePassword', uid: 'uid_spexample', pw: 'a-new-passphrase' });
         let settled = false;
         out.stamp.then(() => { settled = true; });
         await new Promise((r) => setImmediate(r));
@@ -316,9 +316,9 @@ describe('changing your own password, with the stamp left to finish on its own',
     // Sign-in sends what was typed TRIMMED (credentialCandidatesFor), so the one door every surface sets a password
     // through stores it trimmed too: a pasted trailing space kept would be a password nobody could ever send.
     test('the new password is stored trimmed, as sign-in will send it', async () => {
-        signIn({ uid: 'uid_springer' });
+        signIn({ uid: 'uid_spexample' });
         await fc.changeOwnPassword(MEMBER, ' Abcdefgh1 ');
-        assert.deepEqual(state.authOps.find((o) => o.op === 'updatePassword'), { op: 'updatePassword', uid: 'uid_springer', pw: 'Abcdefgh1' });
+        assert.deepEqual(state.authOps.find((o) => o.op === 'updatePassword'), { op: 'updatePassword', uid: 'uid_spexample', pw: 'Abcdefgh1' });
     });
 
     test('a stamp that fails settles false — it never rejects, because the password changed', async () => {
@@ -354,7 +354,7 @@ describe('own-password.js — the factory behind the two re-exports', () => {
             updatePassword: async (/** @type {any} */ u, /** @type {string} */ pw) => { updates.push([u.uid, pw]); },
             savePasswordSetAt: async () => {}, trackBackgroundWrite: (/** @type {any} */ p) => p });
         await assert.rejects(client.changeOwnPassword(MEMBER, 'a-new-passphrase'), /Not signed in/);
-        auth.currentUser = { uid: 'uid_later', email: 'l.springer@myb-roster.local' };
+        auth.currentUser = { uid: 'uid_later', email: 'l.spexample@myb-roster.local' };
         await client.changeOwnPassword(MEMBER, 'a-new-passphrase');
         assert.deepEqual(updates, [['uid_later', 'a-new-passphrase']]);
     });
@@ -372,7 +372,7 @@ describe('the password calls act on the page member\'s OWN account, or send noth
         test(`${who}: both refuse, coded, before anything is sent`, async () => {
             signIn(/** @type {any} */ (user));
             await assert.rejects(fc.changeOwnPassword(MEMBER, 'a-new-passphrase'), coded);
-            await assert.rejects(fc.reauthenticateWithPassword(MEMBER, 'SPRINGER'), coded);
+            await assert.rejects(fc.reauthenticateWithPassword(MEMBER, 'SPEXAMPLE'), coded);
             assert.deepEqual(state.authOps.filter((o) => o.op === 'updatePassword' || o.op === 'reauthenticate'), [],
                 'a credential call went to an account that is not the page member\'s');
             assert.deepEqual(writes('passwordStatus/'), [], 'a stamp was started for a password that was not changed');
@@ -404,31 +404,31 @@ describe('re-authentication before a password change', () => {
 
     test('an un-migrated member typing the surname in capitals re-authenticates at the FIRST attempt, with the default', async () => {
         signIn();
-        state.reauthRejects.set('SPRINGER', 'auth/wrong-password');   // the typed text is not the password
-        await fc.reauthenticateWithPassword(MEMBER, 'SPRINGER');
-        assert.deepEqual(reauthTried(), ['springer']);
+        state.reauthRejects.set('SPEXAMPLE', 'auth/wrong-password');   // the typed text is not the password
+        await fc.reauthenticateWithPassword(MEMBER, 'SPEXAMPLE');
+        assert.deepEqual(reauthTried(), ['spexample']);
     });
 
     test('a member with a chosen password who types the surname is refused after BOTH candidates', async () => {
         signIn();
-        state.reauthRejects.set('springer', 'auth/wrong-password');
-        state.reauthRejects.set('SPRINGER', 'auth/wrong-password');
-        await assert.rejects(fc.reauthenticateWithPassword(MEMBER, 'SPRINGER'), (e) => e.code === 'auth/wrong-password');
-        assert.deepEqual(reauthTried(), ['springer', 'SPRINGER'], 'the typed value is still tried, after the default');
+        state.reauthRejects.set('spexample', 'auth/wrong-password');
+        state.reauthRejects.set('SPEXAMPLE', 'auth/wrong-password');
+        await assert.rejects(fc.reauthenticateWithPassword(MEMBER, 'SPEXAMPLE'), (e) => e.code === 'auth/wrong-password');
+        assert.deepEqual(reauthTried(), ['spexample', 'SPEXAMPLE'], 'the typed value is still tried, after the default');
     });
 
     test('a TRANSIENT failure stops at once — the typed value is not tried behind a network error', async () => {
         // Retrying on a rate-limit or an outage duplicates traffic and ends on a misleading error.
         signIn();
-        state.reauthRejects.set('springer', 'auth/network-request-failed');
-        await assert.rejects(fc.reauthenticateWithPassword(MEMBER, 'SPRINGER'), (e) => e.code === 'auth/network-request-failed');
-        assert.deepEqual(reauthTried(), ['springer']);
+        state.reauthRejects.set('spexample', 'auth/network-request-failed');
+        await assert.rejects(fc.reauthenticateWithPassword(MEMBER, 'SPEXAMPLE'), (e) => e.code === 'auth/network-request-failed');
+        assert.deepEqual(reauthTried(), ['spexample']);
     });
 
     test('it re-authenticates the SIGNED-IN account, with that account\'s email', async () => {
-        signIn({ email: 'l.springer@myb-roster.local' });
+        signIn({ email: 'l.spexample@myb-roster.local' });
         await fc.reauthenticateWithPassword(MEMBER, 'my-password');
-        assert.equal(state.authOps.find((o) => o.op === 'reauthenticate').email, 'l.springer@myb-roster.local');
+        assert.equal(state.authOps.find((o) => o.op === 'reauthenticate').email, 'l.spexample@myb-roster.local');
     });
 });
 
@@ -599,7 +599,7 @@ describe('fire-and-forget writers never throw into the page', () => {
     test('the analytics writers carry no identity', async () => {
         // The Usage card is deliberately anonymous: the server receives increments and never learns
         // who. A member name reaching one of these documents would reverse that design.
-        signIn({ uid: 'uid_springer', email: 'l.springer@myb-roster.local' });
+        signIn({ uid: 'uid_spexample', email: 'l.spexample@myb-roster.local' });
         mock.timers.enable({ apis: ['setTimeout'] });
         try {
             fc.recordPageView('calendar');
@@ -610,13 +610,13 @@ describe('fire-and-forget writers never throw into the page', () => {
         await new Promise((r) => setImmediate(r));
         const text = JSON.stringify(writes('analytics/'));
         assert.equal(writes('analytics/').length, 3);
-        for (const id of ['uid_springer', 'springer', 'Springer']) assert.ok(!text.includes(id), `found ${id}`);
+        for (const id of ['uid_spexample', 'spexample', 'Spexample']) assert.ok(!text.includes(id), `found ${id}`);
     });
 
     test('perf samples from one open go as ONE merged write, after the burst (review F5)', async () => {
         // A Calendar open records a dozen or more samples; each used to be its own setDoc on
         // Firestore's single queue beside the roster's own reads.
-        signIn({ uid: 'uid_springer', email: 'l.springer@myb-roster.local' });
+        signIn({ uid: 'uid_spexample', email: 'l.spexample@myb-roster.local' });
         mock.timers.enable({ apis: ['setTimeout'] });
         try {
             fc.recordPerfSample({ page: 'calendar', metric: 'fcp',   bucket: 'lt500ms', mode: 'browser', conn: '4g' });
@@ -937,31 +937,31 @@ describe('authBootstrap — a restored member is kept on this device', () => {
 // could not be confirmed, and the caller withholds that (AUTH_AND_SESSIONS 23). The catch answering 0
 // survived fourteen suites — a phone that lost the network mid-probe would have been let back in.
 describe('probeResetAtMs — every way the probe ends', () => {
-    const EMAIL = 'l.springer@myb-roster.local';
+    const EMAIL = 'l.spexample@myb-roster.local';
     const json = (status, body) => new Response(JSON.stringify(body), { status });
     const replies = (...rs) => { fetchReply = () => { const r = rs.shift(); if (r instanceof Error) throw r; return r; }; };
 
     test('a network failure is unknown', async () => {
         replies(new TypeError('Failed to fetch'));
-        assert.equal(await fc.probeResetAtMs(EMAIL, 'springer', MEMBER, 2_000), null);
+        assert.equal(await fc.probeResetAtMs(EMAIL, 'spexample', MEMBER, 2_000), null);
     });
     test('a failure on the second request is unknown too', async () => {
         replies(json(200, { idToken: 'rest-token' }), new TypeError('Failed to fetch'));
-        assert.equal(await fc.probeResetAtMs(EMAIL, 'springer', MEMBER, 2_000), null);
+        assert.equal(await fc.probeResetAtMs(EMAIL, 'spexample', MEMBER, 2_000), null);
     });
     test('a rejected password, and a throttle, are named as such', async () => {
         replies(json(400, { error: { message: 'INVALID_LOGIN_CREDENTIALS' } }));
-        assert.equal(await fc.probeResetAtMs(EMAIL, 'springer', MEMBER, 2_000), 'credential');
+        assert.equal(await fc.probeResetAtMs(EMAIL, 'spexample', MEMBER, 2_000), 'credential');
         replies(json(400, { error: { message: 'TOO_MANY_ATTEMPTS_TRY_LATER' } }));
-        assert.equal(await fc.probeResetAtMs(EMAIL, 'springer', MEMBER, 2_000), 'throttled');
+        assert.equal(await fc.probeResetAtMs(EMAIL, 'spexample', MEMBER, 2_000), 'throttled');
     });
     test('a member never reset is 0, and a reset is its time — read with the probe\'s own token', async () => {
         replies(json(200, { idToken: 'rest-token' }), json(404, {}));
-        assert.equal(await fc.probeResetAtMs(EMAIL, 'springer', MEMBER, 2_000), 0);
+        assert.equal(await fc.probeResetAtMs(EMAIL, 'spexample', MEMBER, 2_000), 0);
         replies(json(200, { idToken: 'rest-token' }), json(200, { fields: { resetAt: { timestampValue: '2026-11-01T09:00:00Z' } } }));
-        assert.equal(await fc.probeResetAtMs(EMAIL, 'springer', MEMBER, 2_000), Date.parse('2026-11-01T09:00:00Z'));
+        assert.equal(await fc.probeResetAtMs(EMAIL, 'spexample', MEMBER, 2_000), Date.parse('2026-11-01T09:00:00Z'));
         assert.equal(fetches.at(-1).init.headers.Authorization, 'Bearer rest-token');
-        assert.match(fetches.at(-1).url, /passwordStatus\/L\.%20Springer$/);
+        assert.match(fetches.at(-1).url, /passwordStatus\/L\.%20Spexample$/);
     });
 });
 
@@ -1088,7 +1088,7 @@ describe('every field a writer sends is one its collection\'s rules allow (hasOn
         assert.equal(allowed('passwordStatus').top.length, 2, 'both the create list and the update\'s affectedKeys were read');
     });
     test('pushSubscriptions — savePushSubscription, its keys map included', async () => {
-        signIn({ uid: 'uid_springer' });
+        signIn({ uid: 'uid_spexample' });
         await fc.savePushSubscription(subscription('https://push.example/abc'));
         const [w] = writes('pushSubscriptions/');
         const rules = allowed('pushSubscriptions');

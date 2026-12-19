@@ -74,11 +74,11 @@ describe('every shape carries the window (v19.55)', () => {
 
     test('the full round trip — doc → entry → bin → restore → payload — keeps it', () => {
         // The v19.55 route, walked end to end. Every step looked right on its own.
-        const doc = { name: 'Option A', patterns: PATTERNS, window: MOVED, updatedAt: 'T1', updatedBy: 'S. Silva' };
+        const doc = { name: 'Option A', patterns: PATTERNS, window: MOVED, updatedAt: 'T1', updatedBy: 'S. Siexample' };
         const entry    = designFromDoc('d1', doc);
-        const binned   = binEntryFrom(entry, 'M. Robson');
-        const restored = liveEntryFrom(binned, { updatedAt: 'T2', updatedBy: 'M. Robson' });
-        const payload  = docPayload(restored, { updatedBy: 'M. Robson', updatedAt: 'T2' });
+        const binned   = binEntryFrom(entry, 'M. Roexample');
+        const restored = liveEntryFrom(binned, { updatedAt: 'T2', updatedBy: 'M. Roexample' });
+        const payload  = docPayload(restored, { updatedBy: 'M. Roexample', updatedAt: 'T2' });
         assert.equal(payload.window.sun.end, '22:00');
         assert.deepEqual(payload.patterns, entry.patterns);
     });
@@ -200,7 +200,7 @@ describe('the working copy is genuinely a copy', () => {
         // Those describe the SAVED document. Holding them on the live copy is how a printed sheet
         // ends up carrying somebody else's "Last saved by" over your unsaved edits.
         const live = workingCopy({ id: 'd1', name: 'A', patterns: PATTERNS, window: MOVED,
-                                   updatedAt: 'T1', updatedBy: 'S. Silva' });
+                                   updatedAt: 'T1', updatedBy: 'S. Siexample' });
         assert.deepEqual(Object.keys(live).sort(), ['id', 'name', 'patterns', 'window']);
     });
 });
@@ -295,8 +295,8 @@ describe('lastSavedLabel — an old save must not read as a recent one', () => {
     });
 
     test('a different year gains the year — proposals get read months later', () => {
-        assert.match(lastSavedLabel('S. Silva', new Date(2025, 11, 3, 9, 0), NOW), /2025/);
-        assert.doesNotMatch(lastSavedLabel('S. Silva', new Date(2026, 0, 3, 9, 0), NOW), /2026/,
+        assert.match(lastSavedLabel('S. Siexample', new Date(2025, 11, 3, 9, 0), NOW), /2025/);
+        assert.doesNotMatch(lastSavedLabel('S. Siexample', new Date(2026, 0, 3, 9, 0), NOW), /2026/,
             'the current year is not worth the width');
     });
 
@@ -319,7 +319,7 @@ describe('lastSavedLabel — an old save must not read as a recent one', () => {
 describe('recordSave — the list entry takes what was WRITTEN', () => {
     test('patterns, window, author and revision all move; a missing stamp keeps the old one', () => {
         const entry = /** @type {any} */ ({ id: 'd1', name: 'A', patterns: { 1: 'old' }, window: 'old-w',
-            updatedBy: 'S. Silva', updatedAt: 'then', revision: 2 });
+            updatedBy: 'S. Siexample', updatedAt: 'then', revision: 2 });
         const landedAt = new Date(2026, 8, 26, 9, 0);
         recordSave(entry, { patterns: { 1: 'new' }, window: 'new-w' }, 'G. Miller', null, 3, landedAt);
         assert.deepEqual(entry, { id: 'd1', name: 'A', patterns: { 1: 'new' }, window: 'new-w',
@@ -437,6 +437,6 @@ describe('saveWhenWords — the save row and the pill read a date alike', () => 
     test('the save row says it in those words', () => {
         const when = new Date(2026, 11, 3, 9, 5);
         const { date, time } = saveWhenWords(when, NOW);
-        assert.equal(lastSavedLabel('S. Silva', when, NOW), `Last saved by S. Silva · ${date} at ${time}`);
+        assert.equal(lastSavedLabel('S. Siexample', when, NOW), `Last saved by S. Siexample · ${date} at ${time}`);
     });
 });

@@ -36,10 +36,10 @@ describe('reduceAuthState — each event', () => {
         assert.deepEqual(s, { status: 'named', member: 'G. Miller', error: null });
     });
     test('NAMED without an explicit member falls back to the member being resolved', () => {
-        const prev = { status: 'resolving', member: 'S. Boyle', error: null };
+        const prev = { status: 'resolving', member: 'S. Boyexample', error: null };
         const s = reduceAuthState(prev, { type: 'NAMED' });
         assert.equal(s.status, 'named');
-        assert.equal(s.member, 'S. Boyle');
+        assert.equal(s.member, 'S. Boyexample');
     });
     test('ANONYMOUS → anonymous, member null', () => {
         const prev = { status: 'resolving', member: null, error: null };

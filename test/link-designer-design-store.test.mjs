@@ -29,7 +29,7 @@ import { runGatedWrite, _resetUnconfirmedWrites, SIGNED_OUT_CODE, UNCONFIRMED_CO
 
 const ID = 'design-1';
 const ME = 'G. Miller';
-const THEM = 'S. Silva';
+const THEM = 'S. Siexample';
 const ts = (ms) => ({ toMillis: () => ms, toDate: () => new Date(ms) });
 
 /**
@@ -100,7 +100,7 @@ function makeDb({ initial = null, onRead = null, failTx = null, cache = /** @typ
 
 describe('a co-editor\'s save is never lost to a RENAME', () => {
     test('the baseline does not advance when somebody saved underneath us', async () => {
-        // The audit's interleaving. We hold revision 1000. Between our read and our write, S. Silva
+        // The audit's interleaving. We hold revision 1000. Between our read and our write, S. Siexample
         // saves revision 2000. The rename is a merge, so their patterns survive it — the damage is
         // to our BASELINE, and it only shows up on our NEXT save, which is why it went unnoticed.
         const { api } = makeDb({
@@ -253,13 +253,13 @@ describe('a SAVE never downgrades its guarantee while online', () => {
         // The old force was an unconditional `setDoc`: R3 was destroyed, Alice never saw it, and
         // Charlie found out on reopening. Consent names ONE revision, so anything else comes back
         // as a fresh conflict for the workspace to ask about on its own terms.
-        const { api, writes } = makeDb({ initial: { name: 'A', updatedAt: ts(3000), updatedBy: 'C. Reen' } });
+        const { api, writes } = makeDb({ initial: { name: 'A', updatedAt: ts(3000), updatedBy: 'C. Reexample' } });
         const res = await createDesignStore(api).save({
             id: ID, buildPayload: () => ({ name: 'mine' }), baseline: 1000, baselineUnknown: false,
             currentUser: ME, forcing: true, forceAgainstUpdatedAt: 2000,   // they approved replacing R2
         });
         assert.equal(res.status, 'conflict', "R3 is not the version they agreed to replace");
-        assert.equal(res.conflict.by, 'C. Reen', 'and the second ask names the RIGHT person');
+        assert.equal(res.conflict.by, 'C. Reexample', 'and the second ask names the RIGHT person');
         assert.deepEqual(writes, [], 'nothing was written');
     });
 
@@ -269,7 +269,7 @@ describe('a SAVE never downgrades its guarantee while online', () => {
         // rule — a pre-read-then-write would pass the test above and fail this one.
         const { api, writes } = makeDb({
             initial: { name: 'A', updatedAt: ts(2000), updatedBy: THEM },
-            onRead: (n, setStore) => { if (n === 1) setStore({ name: 'A', updatedAt: ts(3000), updatedBy: 'C. Reen' }); },
+            onRead: (n, setStore) => { if (n === 1) setStore({ name: 'A', updatedAt: ts(3000), updatedBy: 'C. Reexample' }); },
         });
         const res = await createDesignStore(api).save({
             id: ID, buildPayload: () => ({ name: 'mine' }), baseline: 1000, baselineUnknown: false,
@@ -476,7 +476,7 @@ describe('creating and restoring ARM the baseline', () => {
         const win = { monSat: { start: '06:20', end: '23:55' }, sun: { start: '07:15', end: '23:25' } };
         const { api } = makeDb({ initial: {
             name: 'Renamed by B', patterns: theirs, window: win,
-            deletedAt: ts(500), deletedBy: 'S. Silva', revision: 9,
+            deletedAt: ts(500), deletedBy: 'S. Siexample', revision: 9,
         } });
         const res = await createDesignStore(api).restore(ID, ME);
         assert.equal(res.status, 'ok');
@@ -597,7 +597,7 @@ describe('creating and restoring ARM the baseline', () => {
         assert.deepEqual(writes, []);
     });
     test('binIfStill does not re-delete a design already in the bin, or recreate a gone one', async () => {
-        const binned = makeDb({ initial: { name: 'A', deletedAt: ts(500), deletedBy: 'S. Silva' } });
+        const binned = makeDb({ initial: { name: 'A', deletedAt: ts(500), deletedBy: 'S. Siexample' } });
         assert.equal(await createDesignStore(binned.api).binIfStill(ID, ME, () => true), 'skipped');
         assert.deepEqual(binned.writes, [], 'the bin keeps who really deleted it');
         const gone = makeDb({ initial: null });
@@ -933,7 +933,7 @@ describe('a RENAME of a design deleted elsewhere renames nothing (whole-app fix,
 });
 
 describe('a rename on a STALE baseline does not sign a colleague\'s save as ours', () => {
-    // We hold revision 4; S. Silva saved 5. Our rename cannot advance our baseline — correct — but
+    // We hold revision 4; S. Siexample saved 5. Our rename cannot advance our baseline — correct — but
     // it wrote `updatedBy: us`, so our next save's conflict dialog named US as the person who "saved
     // a different version", and we replaced it believing it was our own. It was their content.
     test('the merge carries the name and the revision, and leaves updatedBy alone', async () => {
@@ -960,7 +960,7 @@ describe('a rename on a STALE baseline does not sign a colleague\'s save as ours
 });
 
 describe('a QUEUED write can never wear a revision a colleague also holds', () => {
-    // We are offline holding revision 2. S. Silva saves online: revision 3. Our queued write used to
+    // We are offline holding revision 2. S. Siexample saves online: revision 3. Our queued write used to
     // land as (2 + 1) = 3 — the same number — so her next save matched, raised no conflict and wrote
     // straight over ours. The number a queued write stamps must be one no transactional save
     // produces from the same starting point.
@@ -978,7 +978,7 @@ describe('a QUEUED write can never wear a revision a colleague also holds', () =
         const rev = writes[0].payload.revision;
         assert.ok(Number.isInteger(rev) && rev > 2, `a positive integer above ours (rules: int >= 1): ${rev}`);
         assert.notEqual(rev, 3, 'not the revision a colleague\'s online save from 2 would produce');
-        // And the consequence: S. Silva, holding the 3 she committed, is ASKED.
+        // And the consequence: S. Siexample, holding the 3 she committed, is ASKED.
         assert.ok(conflictOf({ revision: rev, updatedBy: ME }, true,
             { loadedRevision: 3, loadedUpdatedAt: null, baselineUnknown: false, currentUser: THEM }));
     });
@@ -1219,7 +1219,7 @@ describe('rule 6 — a queued save says how it ENDED', () => {
 describe('offline: our own queued rename is not a colleague\'s save, and Replace still works', () => {
     // Whole-app review, Oct 2026. Offline, a save consults the CACHE — and the cache showed our own
     // queued rename on top of the last saver's name, so the save after an offline rename read as
-    // "S. Silva saved a different version". And the Replace that dialog offered ran a transaction,
+    // "S. Siexample saved a different version". And the Replace that dialog offered ran a transaction,
     // which cannot run without a server, so it failed every time it was offered offline.
     const offlineDb = (/** @type {any} */ initial) => {
         const db = makeDb({ initial, failTx: { code: 'unavailable', message: 'client is offline' } });
@@ -1239,7 +1239,7 @@ describe('offline: our own queued rename is not a colleague\'s save, and Replace
     });
 
     test('a colleague\'s save the cache held BEFORE our rename is still caught, and named', async () => {
-        // We loaded 5; S. Silva's 6 reached this device; then we renamed, offline.
+        // We loaded 5; S. Siexample's 6 reached this device; then we renamed, offline.
         const { api } = offlineDb({ name: 'A', updatedAt: ts(2000), updatedBy: THEM, revision: 6 });
         const store = createDesignStore(api);
         await store.rename({ id: ID, name: 'B', by: ME, preBaseline: 1000, preRevision: 5 });
@@ -1249,11 +1249,11 @@ describe('offline: our own queued rename is not a colleague\'s save, and Replace
     });
 
     test('a colleague\'s save that synced UNDER our queued rename is still caught (48-hour review)', async () => {
-        // We loaded 5 and renamed offline. S. Silva saved 6 meanwhile, and our queued rename merged on
+        // We loaded 5 and renamed offline. S. Siexample saved 6 meanwhile, and our queued rename merged on
         // top of it when it synced: her content, her stamp and name, OUR revision. A later read cached
         // that, and we saved offline again. Matching on the revision alone took it for our own rename
         // and queued an overwrite of her save with no question.
-        const db = offlineDb({ name: 'A', updatedAt: ts(1000), updatedBy: 'M. Robson', revision: 5 });
+        const db = offlineDb({ name: 'A', updatedAt: ts(1000), updatedBy: 'M. Roexample', revision: 5 });
         const store = createDesignStore(db.api);
         await store.rename({ id: ID, name: 'B', by: ME, preBaseline: 1000, preRevision: 5 });
         const ours = db.writes.at(-1)?.payload.revision;
@@ -1274,9 +1274,9 @@ describe('offline: our own queued rename is not a colleague\'s save, and Replace
     });
 
     // ── …AND ONLINE (whole-app fix, Nov 2026) ───────────────────────────────────────────────────
-    // The rename above synced: the server holds OUR clock revision over S. Silva's untouched content,
+    // The rename above synced: the server holds OUR clock revision over S. Siexample's untouched content,
     // stamp and name. The next save is ONLINE, so it runs the TRANSACTION — which compared the raw
-    // document with our baseline and said "S. Silva saved a different version … after you opened this
+    // document with our baseline and said "S. Siexample saved a different version … after you opened this
     // page", about our own rename. Only the offline consult saw through it.
     const renamedOfflineThenBackOnline = async (/** @type {any} */ initial) => {
         const db = makeDb({ initial });
@@ -1292,17 +1292,17 @@ describe('offline: our own queued rename is not a colleague\'s save, and Replace
         offline = false;   // the queued merge has landed (the fake applied it) and the signal is back
         return { db, store, ours: db.current().revision };
     };
-    const SILVA_5 = { name: 'A', updatedAt: ts(1000), updatedBy: THEM, revision: 5 };
+    const SIEXAMPLE_5 = { name: 'A', updatedAt: ts(1000), updatedBy: THEM, revision: 5 };
 
     test('online, the first save after our own queued rename is a SAVE, not a conflict', async () => {
-        const { store, ours } = await renamedOfflineThenBackOnline(SILVA_5);
+        const { store, ours } = await renamedOfflineThenBackOnline(SIEXAMPLE_5);
         const res = await save(store);
         assert.equal(res.status, 'saved', `nobody but us has touched it since we loaded it — not ${THEM}`);
         assert.equal(res.baseline?.loadedRevision, ours + 1, 'and the counter moves on from the revision really there');
     });
 
     test('online: a colleague\'s save that synced UNDER our rename is still caught, and named', async () => {
-        const { db, store, ours } = await renamedOfflineThenBackOnline(SILVA_5);
+        const { db, store, ours } = await renamedOfflineThenBackOnline(SIEXAMPLE_5);
         db.setStore({ name: 'B', updatedAt: ts(2000), updatedBy: THEM, revision: ours });
         const res = await save(store);
         assert.equal(res.status, 'conflict', 'her save sits under our revision — it is not our rename');
@@ -1310,15 +1310,15 @@ describe('offline: our own queued rename is not a colleague\'s save, and Replace
     });
 
     test('online: a colleague\'s save AFTER our rename synced is still caught', async () => {
-        const { db, store, ours } = await renamedOfflineThenBackOnline(SILVA_5);
-        db.setStore({ name: 'B', updatedAt: ts(3000), updatedBy: 'M. Robson', revision: ours + 1 });
+        const { db, store, ours } = await renamedOfflineThenBackOnline(SIEXAMPLE_5);
+        db.setStore({ name: 'B', updatedAt: ts(3000), updatedBy: 'M. Roexample', revision: ours + 1 });
         const res = await save(store);
         assert.equal(res.status, 'conflict');
-        assert.equal(res.conflict?.by, 'M. Robson');
+        assert.equal(res.conflict?.by, 'M. Roexample');
     });
 
     test('online: Replace, given against the version the cache showed under our rename, writes', async () => {
-        // The cache held S. Silva's 6 before we renamed offline, so the dialog named her 6. Back online,
+        // The cache held S. Siexample's 6 before we renamed offline, so the dialog named her 6. Back online,
         // the server holds our revision over that 6 — the version agreed to, under our own rename.
         const { store } = await renamedOfflineThenBackOnline({ name: 'A', updatedAt: ts(2000), updatedBy: THEM, revision: 6 });
         const res = await save(store, { forcing: true, forceAgainstRev: 6, forceAgainstUpdatedAt: 2000 });
@@ -1326,7 +1326,7 @@ describe('offline: our own queued rename is not a colleague\'s save, and Replace
     });
 
     test('online: a second rename after our queued one advances the baseline, as a fresh rename does', async () => {
-        const { store } = await renamedOfflineThenBackOnline(SILVA_5);
+        const { store } = await renamedOfflineThenBackOnline(SIEXAMPLE_5);
         const res = await store.rename({ id: ID, name: 'C', by: ME, preBaseline: 1000, preRevision: 5 });
         assert.equal(res.baselineFresh, true, 'left stale, the save after it met the same false conflict');
         assert.equal(typeof res.revision, 'number');
@@ -1348,11 +1348,11 @@ describe('offline: our own queued rename is not a colleague\'s save, and Replace
         const db = offlineDb({ name: 'A', updatedAt: ts(2000), updatedBy: THEM, revision: 6 });
         const store = createDesignStore(db.api);
         const res = await save(store);
-        db.setStore({ name: 'A2', updatedAt: ts(3000), updatedBy: 'M. Robson', revision: 7 });
+        db.setStore({ name: 'A2', updatedAt: ts(3000), updatedBy: 'M. Roexample', revision: 7 });
         const forced = await save(store, { forcing: true, forceAgainstRev: res.conflict.rev,
             forceAgainstUpdatedAt: res.conflict.at?.toMillis?.() ?? null });
         assert.equal(forced.status, 'conflict');
-        assert.equal(forced.conflict?.by, 'M. Robson');
+        assert.equal(forced.conflict?.by, 'M. Roexample');
         assert.equal(db.writes.length, 0, 'nothing queued over a version nobody was asked about');
     });
 });

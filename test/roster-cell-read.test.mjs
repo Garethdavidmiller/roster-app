@@ -47,10 +47,10 @@ describe('buildCellTable — all or nothing, per document', () => {
     });
 
     test('ONE member the grid cannot place falls the WHOLE document back', () => {
-        const t = buildCellTable(geo(row('G. Miller', '', 'RD', '', '', '', '', '')), ['G. Miller', 'S. Silva']);
+        const t = buildCellTable(geo(row('G. Miller', '', 'RD', '', '', '', '', '')), ['G. Miller', 'S. Siexample']);
         assert.equal(t.usable, false, 'a partial table is the one shape that must not ship');
         assert.equal(t.reason, 'incomplete');
-        assert.deepEqual(t.unmatched, ['S. Silva']);
+        assert.deepEqual(t.unmatched, ['S. Siexample']);
     });
 
     test('a short cells array is a MISS, not a week of blanks', () => {

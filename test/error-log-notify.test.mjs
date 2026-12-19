@@ -47,7 +47,7 @@ const later = (/** @type {Ts} */ a, /** @type {Ts} */ b) => a.ms > b.ms || (a.ms
 
 /** An Error Log entry as the reporter writes it, at `ms` (+ sub-millisecond `nanos`). */
 const entry = (/** @type {number} */ ms, /** @type {string} */ message, extra = {}) => ({
-    memberName: 'A. Hared', page: 'admin.html', message, appVersion: '26.03', userAgent: 'x', stack: '',
+    memberName: 'A. Haexample', page: 'admin.html', message, appVersion: '26.03', userAgent: 'x', stack: '',
     resolved: false, timestamp: new Ts(ms, 123_456), ...extra,
 });
 const SLOW = 'Slow save (diagnostic): the save took 8.1s to be confirmed — a save while the phone said it was online';
@@ -177,12 +177,12 @@ describe('who is told: the admin, and nobody else', () => {
 
     test('nothing an entry says reaches the lock screen', async () => {
         const w = seeded({ entries: [
-            entry(T0 - 20_000, 'TypeError: cannot read K. Jedlinski', { memberName: 'K. Jedlinski', page: 'paycalc.html' }),
-            entry(T0 - 10_000, SLOW, { memberName: 'J. Sumaili' }),
+            entry(T0 - 20_000, 'TypeError: cannot read K. Jeexample', { memberName: 'K. Jeexample', page: 'paycalc.html' }),
+            entry(T0 - 10_000, SLOW, { memberName: 'J. Suexample' }),
         ] });
         await w.check();
         const shown = JSON.stringify(w.sends[0].payload);
-        for (const secret of ['Jedlinski', 'Sumaili', 'Hared', 'paycalc', 'TypeError', '8.1s']) {
+        for (const secret of ['Jeexample', 'Suexample', 'Haexample', 'paycalc', 'TypeError', '8.1s']) {
             assert.ok(!shown.includes(secret), `"${secret}" reached the notification`);
         }
     });

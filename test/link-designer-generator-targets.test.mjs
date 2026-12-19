@@ -73,9 +73,9 @@ const server = {
     /** `getDocs` fails, as a list read on a dropped connection does */ readFails: false,
 };
 const stamp = () => { const n = ++server.clock; return { toMillis: () => n }; };
-const SILVA = { name: 'Winter', createdBy: 'S. Silva', updatedBy: 'S. Silva', spareLines: 5,
+const SIEXAMPLE = { name: 'Winter', createdBy: 'S. Siexample', updatedBy: 'S. Siexample', spareLines: 5,
     slots: [{ time: '06:20-14:20', weekday: 3, sat: 2, sun: 1 }, { time: '15:25-23:55', weekday: 3, sat: 2, sun: 1 }] };
-const MINE = { name: 'Spring', createdBy: 'M. Robson', updatedBy: 'M. Robson', spareLines: 4,
+const MINE = { name: 'Spring', createdBy: 'M. Roexample', updatedBy: 'M. Roexample', spareLines: 4,
     slots: [{ time: '07:15-15:45', weekday: 2, sat: 1, sun: 1 }] };
 
 mock.module('../firebase-client.js', { namedExports: {
@@ -129,12 +129,12 @@ mock.module('../select-sheet.js', { namedExports: { enhanceSelect: () => {} } })
 
 const { createTargetPanel, customShiftRefusal } = await import('../link-designer-generator-targets.js');
 
-/** A fresh card for M. Robson (not the admin), with the setups list read and on screen. */
+/** A fresh card for M. Roexample (not the admin), with the setups list read and on screen. */
 async function openCard() {
     els = new Map();
     el('genSpareLines').max = '25';
     const panel = createTargetPanel({
-        getActiveDesignId: () => 'd1', currentUser: 'M. Robson', isAdmin: false,
+        getActiveDesignId: () => 'd1', currentUser: 'M. Roexample', isAdmin: false,
         sessionReady: Promise.resolve(), buildShiftOptions: () => '', defaultSlotTime: '06:20-14:20',
     });
     await settle();
@@ -151,7 +151,7 @@ const remembered = () => JSON.parse(stored.get('myb_links_gen_d1') ?? 'null');
 
 beforeEach(() => {
     stored.clear();
-    server.sets = new Map([['W', { ...SILVA, updatedAt: stamp() }], ['S', { ...MINE, updatedAt: stamp() }]]);
+    server.sets = new Map([['W', { ...SIEXAMPLE, updatedAt: stamp() }], ['S', { ...MINE, updatedAt: stamp() }]]);
     server.writes = []; server.hangAdd = false; server.txFails = null; server.gate = null; server.readFails = false;
     dialogs.confirm = true; dialogs.prompt = null; dialogs.asked = []; dialogs.prompted = 0; dialogs.promptAt = null;
 });
@@ -195,7 +195,7 @@ describe('the sets row says where the table is relative to the setup', () => {
         await pick('W');
         await fire('genSetLoadBtn', 'click');
         assert.match(hint(), /still matches it/, 'premise: loaded and matching');
-        server.sets.set('W', { ...SILVA, slots: [{ time: '06:20-14:20', weekday: 9, sat: 9, sun: 9 }], updatedAt: stamp() });
+        server.sets.set('W', { ...SIEXAMPLE, slots: [{ time: '06:20-14:20', weekday: 9, sat: 9, sun: 9 }], updatedAt: stamp() });
         await fire('genSetRetryBtn', 'click');
         await settle();
         await pick('W');
@@ -246,7 +246,7 @@ describe('a setup write that cannot finish', () => {
 
     test('a second press while a save is on its way starts no second setup', async () => {
         const panel = await openCard();
-        await pick('S');   // M. Robson's own, so Use setup, Save changes and Delete are all on offer
+        await pick('S');   // M. Roexample's own, so Use setup, Save changes and Delete are all on offer
         for (const id of ['genSetLoadBtn', 'genSetSaveBtn', 'genSetDeleteBtn', 'genSetSaveAsBtn']) {
             assert.equal(el(id).disabled, false, `premise: ${id} is on offer before the write`);
         }
@@ -398,7 +398,7 @@ describe('each working copy keeps its own table', () => {
     async function openFor(active) {
         els = new Map();
         el('genSpareLines').max = '25';
-        const panel = createTargetPanel({ getActiveDesignId: () => active.id, currentUser: 'M. Robson', isAdmin: false,
+        const panel = createTargetPanel({ getActiveDesignId: () => active.id, currentUser: 'M. Roexample', isAdmin: false,
             sessionReady: Promise.resolve(), buildShiftOptions: () => '', defaultSlotTime: '06:20-14:20' });
         await settle();
         return panel;
@@ -452,7 +452,7 @@ describe('a setup save that lands after the table has moved on', () => {
             source: 'default', ver: 'x', setName: '', setId: '' };
         els = new Map();
         el('genSpareLines').max = '25';
-        const panel = createTargetPanel({ getActiveDesignId: () => active.id, currentUser: 'M. Robson', isAdmin: false,
+        const panel = createTargetPanel({ getActiveDesignId: () => active.id, currentUser: 'M. Roexample', isAdmin: false,
             sessionReady: Promise.resolve(), buildShiftOptions: () => '', defaultSlotTime: '06:20-14:20' });
         await settle();
         await pick('S');

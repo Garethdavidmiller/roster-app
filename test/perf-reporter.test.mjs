@@ -138,7 +138,7 @@ describe('`ready` — the page usable, timed from the start of the load', () => 
         // The real shape: the code loaded at 700ms, the roster on screen at 2630ms. A fallback to
         // domReady would republish the very number this metric exists to contradict.
         const { recordPageLatency, markPageReady } = await load('ready-own', { nav: { domContentLoadedEventEnd: 700 } });
-        recordPageLatency('calendar', 'S. Silva');
+        recordPageLatency('calendar', 'S. Siexample');
         clock.now = 2630;
         markPageReady();
         await settle();
@@ -149,7 +149,7 @@ describe('`ready` — the page usable, timed from the start of the load', () => 
 
     test('a mark that arrives AFTER the reading still records (v21.16)', async () => {
         const { recordPageLatency, markPageReady } = await load('ready-late');
-        recordPageLatency('calendar', 'S. Silva');
+        recordPageLatency('calendar', 'S. Siexample');
         await settle();
         assert.equal(sample('ready'), undefined, 'nothing to record yet');
         clock.now = 640;
@@ -160,7 +160,7 @@ describe('`ready` — the page usable, timed from the start of the load', () => 
 
     test('a page that never marks records no `ready` — a gap, never a borrowed figure', async () => {
         const { recordPageLatency } = await load('ready-none', { nav: { domContentLoadedEventEnd: 700 } });
-        recordPageLatency('paycalc', 'S. Silva');
+        recordPageLatency('paycalc', 'S. Siexample');
         await settle();
         assert.ok(metrics().includes('domReady'));
         assert.ok(!metrics().includes('ready'));
@@ -172,7 +172,7 @@ describe('`ready` — the page usable, timed from the start of the load', () => 
         markPageReady();
         clock.now = 4000;
         markPageReady();
-        recordPageLatency('calendar', 'S. Silva');
+        recordPageLatency('calendar', 'S. Siexample');
         await settle();
         assert.equal(_samples.filter(s => s.metric === 'ready').length, 1);
         assert.equal(sample('ready').bucket, '500ms-1s', 'the FIRST call decided it');
@@ -211,7 +211,7 @@ describe('a load nobody was watching records no timings (App Speed review, Oct 2
             { hidden: true, nav: { domContentLoadedEventEnd: 900 }, paint: 400 });
         clock.now = 1200;
         markMilestone('rosterSnapshot');
-        recordPageLatency('calendar', 'S. Silva');
+        recordPageLatency('calendar', 'S. Siexample');
         clock.now = 2500;
         markPageReady();
         await settle();
@@ -221,7 +221,7 @@ describe('a load nobody was watching records no timings (App Speed review, Oct 2
     test('a page hidden part-way records what came before, and nothing after', async () => {
         const { recordPageLatency, markPageReady } = await load('hidden-mid',
             { nav: { domContentLoadedEventEnd: 700 }, paint: 300 });
-        recordPageLatency('calendar', 'S. Silva');
+        recordPageLatency('calendar', 'S. Siexample');
         setVisibility('hidden', 1000);
         clock.now = 9000;
         markPageReady();                        // stamped while hidden
@@ -236,7 +236,7 @@ describe('a load nobody was watching records no timings (App Speed review, Oct 2
             paint: 30, nav: { domContentLoadedEventEnd: 600 },
             visTimeline: [{ name: 'visible', startTime: 0 }, { name: 'hidden', startTime: 50 }],
         });
-        recordPageLatency('calendar', 'S. Silva');
+        recordPageLatency('calendar', 'S. Siexample');
         clock.now = 800;
         markPageReady();
         await settle();
@@ -246,7 +246,7 @@ describe('a load nobody was watching records no timings (App Speed review, Oct 2
     test('a Chrome PRERENDER is left out by the same rule', async () => {
         const { recordPageLatency, markPageReady } = await load('prerender',
             { prerendering: true, nav: { domContentLoadedEventEnd: 600 }, paint: 200 });
-        recordPageLatency('calendar', 'S. Silva');
+        recordPageLatency('calendar', 'S. Siexample');
         clock.now = 900;
         markPageReady();
         await settle();
@@ -272,7 +272,7 @@ describe('time spent typing is not load time (App Speed review, Oct 2026)', () =
 
     test('a sign-in form that appears AFTER the page was usable does not drop it', async () => {
         const { recordPageLatency, markPageReady, markAwaitingInput } = await load('typed-after');
-        recordPageLatency('settings', 'S. Silva');
+        recordPageLatency('settings', 'S. Siexample');
         clock.now = 700;
         markPageReady();
         clock.now = 900;
@@ -313,7 +313,7 @@ describe('sign-in time ends when the page is USABLE, not when the reading runs',
         const { recordPageLatency, markPageReady } = await load('login-ready');
         _ss.set(LOGIN_KEY, String(T + 300));
         clock.now = 500;
-        recordPageLatency('admin', 'S. Silva');
+        recordPageLatency('admin', 'S. Siexample');
         await settle();
         assert.equal(sample('loginTotal'), undefined, 'nothing until the page is usable');
         assert.equal(_ss.has(LOGIN_KEY), false, 'the marker is consumed at once regardless');
@@ -328,7 +328,7 @@ describe('sign-in time ends when the page is USABLE, not when the reading runs',
     test('a sign-in whose page was hidden before it was usable is not timed', async () => {
         const { recordPageLatency, markPageReady } = await load('login-hidden');
         _ss.set(LOGIN_KEY, String(T - 200));
-        recordPageLatency('admin', 'S. Silva');
+        recordPageLatency('admin', 'S. Siexample');
         setVisibility('hidden', 1000);
         clock.now = 30000;
         markPageReady();
@@ -339,7 +339,7 @@ describe('sign-in time ends when the page is USABLE, not when the reading runs',
     test('an abandoned marker over two minutes old is ignored', async () => {
         const { recordPageLatency, markPageReady } = await load('login-stale');
         _ss.set(LOGIN_KEY, String(T - 3 * 60 * 1000));
-        recordPageLatency('admin', 'S. Silva');
+        recordPageLatency('admin', 'S. Siexample');
         clock.now = 800;
         markPageReady();
         await settle();
@@ -348,7 +348,7 @@ describe('sign-in time ends when the page is USABLE, not when the reading runs',
 
     test('no marker, no sign-in sample', async () => {
         const { recordPageLatency, markPageReady } = await load('login-none');
-        recordPageLatency('calendar', 'S. Silva');
+        recordPageLatency('calendar', 'S. Siexample');
         clock.now = 800;
         markPageReady();
         await settle();
@@ -360,7 +360,7 @@ describe('after a release — the wait somebody had (App Speed review, Oct 2026)
     test('a reload watched from its start records `readyUpdate` BESIDE `ready`, from the same reading', async () => {
         const { recordPageLatency, markPageReady } = await load('rel-visible', { standalone: true, conn: '3g' });
         _ss.set(SW_KEY, String(T - 150));
-        recordPageLatency('admin', 'S. Silva');
+        recordPageLatency('admin', 'S. Siexample');
         clock.now = 1800;
         markPageReady();
         await settle();
@@ -376,7 +376,7 @@ describe('after a release — the wait somebody had (App Speed review, Oct 2026)
         // check dropped the label from exactly these loads, which stay frozen until the member returns.
         const { recordPageLatency, markPageReady } = await load('rel-hidden', { hidden: true });
         _ss.set(SW_KEY, String(T - 200));
-        recordPageLatency('calendar', 'S. Silva');
+        recordPageLatency('calendar', 'S. Siexample');
         setVisibility('visible', 300000);       // five minutes away
         clock.now = 300400;
         markPageReady();
@@ -388,7 +388,7 @@ describe('after a release — the wait somebody had (App Speed review, Oct 2026)
     test('ready before they came back is a token instant — the fastest band', async () => {
         const { recordPageLatency, markPageReady } = await load('rel-hidden-ready', { hidden: true });
         _ss.set(SW_KEY, String(T - 100));
-        recordPageLatency('calendar', 'S. Silva');
+        recordPageLatency('calendar', 'S. Siexample');
         clock.now = 2000;
         markPageReady();                        // stamped while hidden
         setVisibility('visible', 120000);
@@ -399,7 +399,7 @@ describe('after a release — the wait somebody had (App Speed review, Oct 2026)
     test('leaving again before it was usable leaves no wait to report', async () => {
         const { recordPageLatency, markPageReady } = await load('rel-left', { hidden: true });
         _ss.set(SW_KEY, String(T - 100));
-        recordPageLatency('calendar', 'S. Silva');
+        recordPageLatency('calendar', 'S. Siexample');
         setVisibility('visible', 1000);
         setVisibility('hidden', 1500);
         clock.now = 3000;
@@ -424,7 +424,7 @@ describe('after a release — the wait somebody had (App Speed review, Oct 2026)
     test('a marker written well before this load started is refused — the declined-confirm case', async () => {
         const { recordPageLatency, markPageReady } = await load('rel-stale');
         _ss.set(SW_KEY, String(T - 11 * 1000));
-        recordPageLatency('calendar', 'S. Silva');
+        recordPageLatency('calendar', 'S. Siexample');
         clock.now = 900;
         markPageReady();
         await settle();
@@ -436,7 +436,7 @@ describe('after a release — the wait somebody had (App Speed review, Oct 2026)
     test('a marker from AFTER the load started is refused, beyond a second of clock slack', async () => {
         let mod = await load('rel-future');
         _ss.set(SW_KEY, String(T + 5000));
-        mod.recordPageLatency('calendar', 'S. Silva');
+        mod.recordPageLatency('calendar', 'S. Siexample');
         clock.now = 900;
         mod.markPageReady();
         await settle();
@@ -444,7 +444,7 @@ describe('after a release — the wait somebody had (App Speed review, Oct 2026)
 
         mod = await load('rel-skew');
         _ss.set(SW_KEY, String(T + 500));
-        mod.recordPageLatency('calendar', 'S. Silva');
+        mod.recordPageLatency('calendar', 'S. Siexample');
         clock.now = 900;
         mod.markPageReady();
         await settle();
@@ -453,7 +453,7 @@ describe('after a release — the wait somebody had (App Speed review, Oct 2026)
 
     test('no marker, no `readyUpdate`; and the marker is one-shot', async () => {
         const { recordPageLatency, markPageReady } = await load('rel-none');
-        recordPageLatency('calendar', 'S. Silva');
+        recordPageLatency('calendar', 'S. Siexample');
         clock.now = 900;
         markPageReady();
         await settle();
@@ -461,7 +461,7 @@ describe('after a release — the wait somebody had (App Speed review, Oct 2026)
 
         const mod = await load('rel-oneshot');
         _ss.set(SW_KEY, String(T - 100));
-        mod.recordPageLatency('calendar', 'S. Silva');
+        mod.recordPageLatency('calendar', 'S. Siexample');
         assert.equal(_ss.has(SW_KEY), false, 'consumed by the load it labels');
     });
 
@@ -474,7 +474,7 @@ describe('after a release — the wait somebody had (App Speed review, Oct 2026)
         assert.equal(mod.loadFollowedRelease(), true, 'the usage counter asks first');
         assert.equal(_ss.has(SW_KEY), false, 'and the marker is gone');
         assert.equal(mod.loadFollowedRelease(), true, 'the answer is remembered for the load');
-        mod.recordPageLatency('calendar', 'S. Silva');
+        mod.recordPageLatency('calendar', 'S. Siexample');
         clock.now = 900;
         mod.markPageReady();
         await settle();
@@ -494,21 +494,21 @@ describe('the stored-copy paint (`rosterSnapshot`, v24.85)', () => {
         const { recordPageLatency, markMilestone } = await load('snap-hit');
         clock.now = 350;
         markMilestone('rosterSnapshot');
-        recordPageLatency('calendar', 'S. Silva');
+        recordPageLatency('calendar', 'S. Siexample');
         await settle();
         assert.equal(sample('rosterSnapshot')?.bucket, 'lt500ms');
     });
 
     test('an open with no stored copy has no such moment', async () => {
         const { recordPageLatency } = await load('snap-miss');
-        recordPageLatency('calendar', 'S. Silva');
+        recordPageLatency('calendar', 'S. Siexample');
         await settle();
         assert.ok(!metrics().includes('rosterSnapshot'));
     });
 
     test('the retired rungs cannot be marked any more', async () => {
         const { recordPageLatency, markMilestone } = await load('snap-retired');
-        recordPageLatency('calendar', 'S. Silva');
+        recordPageLatency('calendar', 'S. Siexample');
         for (const id of ['authBoot', 'access', 'rosterCached', 'rosterLive']) markMilestone(/** @type {any} */ (id));
         await settle();
         assert.deepEqual(metrics(), []);
@@ -520,7 +520,7 @@ describe('code loaded and first paint', () => {
         // The fastest opens of all lost the metric: called from inside the boot, the field still read 0.
         const nav = { domContentLoadedEventEnd: 0 };
         const { recordPageLatency } = await load('dcl-wait', { nav, readyState: 'loading' });
-        recordPageLatency('calendar', 'S. Silva');
+        recordPageLatency('calendar', 'S. Siexample');
         await settle();
         assert.ok(!metrics().includes('domReady'));
         nav.domContentLoadedEventEnd = 420;
@@ -533,7 +533,7 @@ describe('code loaded and first paint', () => {
         const { recordPageLatency } = await load('fcp-hidden', {
             paint: 900, visTimeline: [{ name: 'hidden', startTime: 400 }],
         });
-        recordPageLatency('calendar', 'S. Silva');
+        recordPageLatency('calendar', 'S. Siexample');
         await settle();
         assert.ok(!metrics().includes('fcp'));
     });
@@ -551,7 +551,7 @@ describe('the retired metrics are never written (App Speed review, Oct 2026)', (
         _marks.set('myb-sdk-ready', { name: 'myb-sdk-ready', startTime: 500 });
         clock.now = 600;
         markMilestone('rosterSnapshot');
-        recordPageLatency('calendar', 'S. Silva');
+        recordPageLatency('calendar', 'S. Siexample');
         clock.now = 1500;
         /** @type {any} */ (markPageReady)('cached');
         await settle();

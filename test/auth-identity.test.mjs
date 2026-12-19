@@ -22,8 +22,8 @@ const ts = (/** @type {number} */ ms) => ({ toMillis: () => ms });
 describe('normaliseSurname', () => {
     test('everything after the first word, lowercased, letters only', () => {
         assert.equal(normaliseSurname('G. Miller'), 'miller');
-        assert.equal(normaliseSurname('C. Francisco-Charles'), 'franciscocharles');
-        assert.equal(normaliseSurname('L. Atrakimaviciene'), 'atrakimaviciene');
+        assert.equal(normaliseSurname('C. Example-Sample'), 'examplesample');
+        assert.equal(normaliseSurname('L. Exampleviciene'), 'exampleviciene');
     });
     test('joins a multi-word surname without spaces', () => {
         assert.equal(normaliseSurname('A. Van Der Berg'), 'vanderberg');
@@ -39,8 +39,8 @@ describe('normaliseSurname', () => {
 describe('nameToEmail', () => {
     test('initial.surname@myb-roster.local', () => {
         assert.equal(nameToEmail('G. Miller'), 'g.miller@myb-roster.local');
-        assert.equal(nameToEmail('C. Francisco-Charles'), 'c.franciscocharles@myb-roster.local');
-        assert.equal(nameToEmail('L. Atrakimaviciene'), 'l.atrakimaviciene@myb-roster.local');
+        assert.equal(nameToEmail('C. Example-Sample'), 'c.examplesample@myb-roster.local');
+        assert.equal(nameToEmail('L. Exampleviciene'), 'l.exampleviciene@myb-roster.local');
     });
     test('the initial is the first letter of the first word, non-alpha stripped', () => {
         assert.equal(nameToEmail('A. Van Der Berg'), 'a.vanderberg@myb-roster.local');
@@ -75,13 +75,13 @@ describe('nameToEmail', () => {
 describe('surnamePassword — the padded surname credential', () => {
     test('surnames ≥6 chars are used verbatim', () => {
         assert.equal(surnamePassword('G. Miller'), 'miller');
-        assert.equal(surnamePassword('K. Jedlinski'), 'jedlinski');
+        assert.equal(surnamePassword('K. Exampleski'), 'exampleski');
     });
     test('short surnames are repeated to the Firebase 6-char minimum', () => {
-        assert.equal(surnamePassword('A. Tuck'), 'tucktu');       // tuck → tucktu
-        assert.equal(surnamePassword('T. Bibi'), 'bibibi');       // bibi → bibibi
-        assert.ok(surnamePassword('C. Reen').length >= 6);        // reen → reenre
-        assert.equal(surnamePassword('C. Reen'), 'reenre');
+        assert.equal(surnamePassword('A. Exam'), 'examex');       // exam → examex
+        assert.equal(surnamePassword('T. Samp'), 'sampsa');       // samp → sampsa
+        assert.ok(surnamePassword('C. Ample').length >= 6);       // ample → amplea
+        assert.equal(surnamePassword('C. Ample'), 'amplea');
     });
     test('no surname → an unusable all-x password (never throws, unlike functions)', () => {
         assert.equal(surnamePassword('Madonna'), 'xxxxxx');
@@ -102,10 +102,10 @@ describe('credentialCandidatesFor — gated dual-attempt (AUTH_AND_SESSIONS.md �
     test('a short surname typed as the form asks (lower case) → the PADDED default first, then the raw value', () => {
         // The case v26.12 is for: the sign-in form says "your surname in lowercase", and for a surname
         // under six letters that is never the account's password — the padded default is.
-        assert.deepEqual(credentialCandidatesFor('T. Bibi', 'bibi'), ['bibibi', 'bibi']);
-        assert.deepEqual(credentialCandidatesFor('T. Bibi', 'Bibi'), ['bibibi', 'Bibi']);
+        assert.deepEqual(credentialCandidatesFor('T. Samp', 'samp'), ['sampsa', 'samp']);
+        assert.deepEqual(credentialCandidatesFor('T. Samp', 'Samp'), ['sampsa', 'Samp']);
         // typing the padded form itself dedupes to one
-        assert.deepEqual(credentialCandidatesFor('T. Bibi', 'bibibi'), ['bibibi']);
+        assert.deepEqual(credentialCandidatesFor('T. Samp', 'sampsa'), ['sampsa']);
     });
     test('WHY the default goes first: whenever it is added, the typed text is a password nobody may choose', () => {
         // The order is only safe while this holds. Raw-first existed for a member whose OWN password
@@ -260,14 +260,14 @@ describe('validateNewPassword', () => {
 // in Confirm under a message about the NEW password. Tied to validateNewPassword's own messages, so a
 // reordered rule cannot leave the caret pointing at the wrong box.
 describe('newPasswordProblemField — the caret follows the refusal', () => {
-    const NAME = 'L. Springer';
+    const NAME = 'L. Examples';
     const cases = [
         ['short', ''],                // too short, Confirm empty — the reported case
         ['short', 'short'],           // too short and matching
         ['longenough1', ''],          // long enough, Confirm empty — asked to type it again, in Confirm
         ['longenough1', 'longenough2'],
-        ['springer', 'springer'],     // matching, refused as the surname
-        ['Springer!!', 'Springer!!'],
+        ['examples', 'examples'],     // matching, refused as the surname
+        ['Examples!!', 'Examples!!'],
         // THE BOUNDARY, both sides: exactly the minimum and mismatched is a Confirm problem; one short of
         // it is a New problem. No case sat on it, so `>` for `>=` sent an 8-character password's caret to
         // the wrong box with this table green.

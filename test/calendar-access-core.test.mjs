@@ -33,7 +33,7 @@ describe('decideAccess', () => {
         const { nameToEmail } = await import('../auth-identity.js');
         const s = { name: 'G. Miller' };
         assert.equal(decideAccess({ session: s, firebaseUser: { uid: 'a', isAnonymous: false, email: nameToEmail('G. Miller') } }), 'named');
-        assert.equal(decideAccess({ session: s, firebaseUser: { uid: 'b', isAnonymous: false, email: nameToEmail('S. Silva') } }), 'none',
+        assert.equal(decideAccess({ session: s, firebaseUser: { uid: 'b', isAnonymous: false, email: nameToEmail('S. Siexample') } }), 'none',
             'another tab signed a colleague in: the page must not show G. Miller over their reads');
     });
 
@@ -143,7 +143,7 @@ describe('personalActionsAllowed — a button that says "yours" must mean it', (
         // that is what the member selector is — so this is not an edge case, it is the report.
         for (const type of ['named', 'none']) {
             assert.equal(
-                personalActionsAllowed({ ...OWN, accessType: type, shownMember: 'S. Silva' }), false,
+                personalActionsAllowed({ ...OWN, accessType: type, shownMember: 'S. Siexample' }), false,
                 `${type}: a colleague's day must offer no personal action`);
         }
     });

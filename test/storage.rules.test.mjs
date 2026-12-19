@@ -87,7 +87,7 @@ function memberStorage() {
 }
 /** A manager: a named member with the `manager` claim, who writes leave and shifts on anyone's behalf — never documents. */
 function managerStorage() {
-    return testEnv.authenticatedContext('uid_manager', memberClaims('S. Boyle', { manager: true })).storage();
+    return testEnv.authenticatedContext('uid_manager', memberClaims('S. Boyexample', { manager: true })).storage();
 }
 /** The shared Calendar PIN session. */
 function viewerStorage() {

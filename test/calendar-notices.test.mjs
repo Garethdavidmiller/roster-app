@@ -312,6 +312,9 @@ const inFinalWeek = (/** @type {{ finalWeek: number|null }} */ n) => n.finalWeek
 /** Would the Pay Calculator price this session's member? The real test (pay-audience.js, by the role
  *  at the time — today's, as the notices ask it), from the real roster. */
 const { teamMembers, CONFIG, isOtherStaff, hasTeamGradeLine } = await import('../roster-data.js');
+// An INVENTED Dispatcher (test-fixtures/invented-members.mjs) for the install notice's "Dispatcher or CEA alike".
+const { serveInventedRows, inventedRow } = await import('../test-fixtures/invented-members.mjs');
+serveInventedRows(teamMembers, [inventedRow({ name: 'D. Miexample', rosterType: 'dispatcher', role: 'Dispatcher' })]);
 const { payCalculatorPrices } = await import('../pay-audience.js');
 function payCalcFor(/** @type {{ name: string } | null} */ session) {
     return payCalculatorPrices(teamMembers.find(m => m.name === session?.name) ?? null);
@@ -635,8 +638,8 @@ describe('5 · the install notice: a phone browser, third in line, and the right
     });
 
     test('on a member\'s phone browser it opens on the first load — Dispatcher or CEA alike — nothing flagged yet', async () => {
-        assert.equal(rosterRole('D. Minto'), 'Dispatcher', 'precondition: D. Minto is no longer a Dispatcher — name a current one');
-        for (const name of ['G. Miller', 'D. Minto']) {
+        assert.equal(rosterRole('D. Miexample'), 'Dispatcher', 'premise: the invented Dispatcher is served');
+        for (const name of ['G. Miller', 'D. Miexample']) {
             await wire({ ...SHOWN, session: { name } });
             await settleAccess();
             assert.ok(opened(), `${name}: held back`);

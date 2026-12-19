@@ -105,7 +105,7 @@ const clickBin = async (kind, id) => {
     await settle();
 };
 
-const BINNED = (/** @type {string} */ id, /** @type {string} */ name) => ({ id, name, patterns: {}, window: null, deletedAt: null, deletedBy: 'S. Silva' });
+const BINNED = (/** @type {string} */ id, /** @type {string} */ name) => ({ id, name, patterns: {}, window: null, deletedAt: null, deletedBy: 'S. Siexample' });
 
 describe('the bin is the library\'s, and the coordinator reaches it through the interface', () => {
     test('setBin / addToBin / upsertBin keep one list, newest first, no duplicates', () => {
@@ -452,7 +452,7 @@ test('opening ··· More stamps the Keep only the shortlist row with OLDER_BEFO
 // THE PRESS, THROUGH ITS LISTENERS (T1, whole-app check, Dec 2026). These replaced static scans of the library's source
 // in link-designer-shortlist.test.mjs: the harness ignored the rule a move was asked with, so only a text match saw it.
 describe('Keep only the shortlist: the row, the press and the rule each move is asked with', () => {
-    const OLD = { id: 'old1', name: 'Old', updatedBy: 'S. Silva', updatedAt: { toMillis: () => Date.UTC(2026, 8, 1) } };
+    const OLD = { id: 'old1', name: 'Old', updatedBy: 'S. Siexample', updatedAt: { toMillis: () => Date.UTC(2026, 8, 1) } };
     const RECENT = { id: 'new1', name: 'Recent', updatedBy: 'G. Miller', updatedAt: { toMillis: () => Date.UTC(2026, 10, 9) } };
     test('each move is the store\'s binIfStill, asked with the SAME rule that listed it, by whoever pressed', async () => {
         const s = setup({ activeId: () => null });
@@ -491,7 +491,7 @@ describe('Keep only the shortlist: the row, the press and the rule each move is 
 describe('Keep only the shortlist warns about unsaved work only when the open design moves (links-design-10)', () => {
     // `removeDesigns` replaces the working copy only when the open design is one of those moving, so
     // "Your unsaved changes to the open design will be lost" was false for every other open design.
-    const OLD = { id: 'old1', name: 'Old', updatedBy: 'S. Silva', updatedAt: { toMillis: () => Date.UTC(2026, 8, 1) } };
+    const OLD = { id: 'old1', name: 'Old', updatedBy: 'S. Siexample', updatedAt: { toMillis: () => Date.UTC(2026, 8, 1) } };
     const RECENT = { id: 'new1', name: 'Recent', updatedBy: 'G. Miller', updatedAt: { toMillis: () => Date.UTC(2026, 10, 9) } };
     const press = async (/** @type {any} */ activeId) => {
         const s = setup({ activeId });
@@ -521,7 +521,7 @@ describe('Keep only the shortlist warns about unsaved work only when the open de
 // coordinator decides from where the page stood as the moves BEGAN — so the snapshot is taken after the
 // question and before the first move, and handed to the removal — and the line says what was kept.
 describe('Keep only the shortlist keeps edits made while its moves run', () => {
-    const OLD = { id: 'old1', name: 'Old', updatedBy: 'S. Silva', updatedAt: { toMillis: () => Date.UTC(2026, 8, 1) } };
+    const OLD = { id: 'old1', name: 'Old', updatedBy: 'S. Siexample', updatedAt: { toMillis: () => Date.UTC(2026, 8, 1) } };
     test('the page is marked after the question and before the first move, and the mark reaches the removal', async () => {
         const s = setup({ activeId: () => 'old1' });
         s.designs.push(OLD);
@@ -576,7 +576,7 @@ describe('Keep only the shortlist keeps edits made while its moves run', () => {
 // left this file green. Each outcome a colleague settled re-reads both lists exactly once, before saying so; the
 // library's own outcomes, which change nothing it does not already know, do not.
 describe('the library re-reads the lists exactly when a colleague settled something', () => {
-    const OLD = { id: 'old1', name: 'Old', updatedBy: 'S. Silva', updatedAt: { toMillis: () => Date.UTC(2026, 8, 1) } };
+    const OLD = { id: 'old1', name: 'Old', updatedBy: 'S. Siexample', updatedAt: { toMillis: () => Date.UTC(2026, 8, 1) } };
     for (const status of ['gone', 'already-restored']) {
         test(`a restore that finds the design ${status === 'gone' ? 'removed for good' : 'already restored'} re-reads them once, then says so`, async () => {
             const s = setup({ restore: async () => ({ status }) });

@@ -678,7 +678,7 @@ describe('winningEntriesOfType', () => {
 
     test('another member\'s overrides are never returned', () => {
         const overrides = [
-            { id: 'x', memberName: 'S. Silva', type: 'annual_leave', date: '2026-06-15', value: 'AL' },
+            { id: 'x', memberName: 'S. Siexample', type: 'annual_leave', date: '2026-06-15', value: 'AL' },
         ];
         assert.deepEqual(winningEntriesOfType(overrides, 'G. Miller', 'annual_leave'), []);
     });

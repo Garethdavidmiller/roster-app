@@ -15,6 +15,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { getBankHolidays, isBankHoliday, isChristmasDay, isEasterSunday, getPaydaysAndCutoffs, isPayday, isCutoffDate, isWorkedShift, projectAnnualLeaveOverage, validateRosterPatterns, isChristmasRD, isEarlyShift, isNightShift, getShiftKind, getShiftClass, getShiftBadge, shiftBadgeParts, getWeekNumberForDate, getRosterForMember, resolveMemberRoster, getBaseShift, teamMembers, hasTeamGradeLine, computeEaster, avatarInitials, avatarHue, getSpecialDayBadges, CONFIG, fixedRoster, FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS, weeklyRoster, bilingualRoster, cesRoster, dispatcherRoster, getMembersForGrade, signInMembers, isOtherStaff } from '../roster-data.js';
 import { formatISO } from '../date-format.js';
+import { inventedRow } from '../test-fixtures/invented-members.mjs';
 // The grade on a day lives beside the data it reads, in a module of its own (roster-data.js is at its size cap).
 import { roleOn, rolesInRange } from '../roster-roles.js';
 // The contract allowance left roster-data.js for a module of its own (Nov 2026 — its header says why).
@@ -775,40 +776,34 @@ test('getWeekNumberForDate: G. Miller 8 weeks after reference (5 Apr 2026) → w
     assert.equal(getWeekNumberForDate(d(2026, 4, 5), miller), 11);
 });
 
-test('getWeekNumberForDate: T. Nsuala (week 20) advances past cycle end → wraps to week 1', () => {
-    // T. Nsuala is on week 20 as of the reference date.  One week later she wraps to 1.
-    const nsuala = teamMembers.find(m => m.name === 'T. Nsuala');
-    assert.ok(nsuala, 'T. Nsuala not found');
-    assert.equal(getWeekNumberForDate(d(2026, 2, 8),  nsuala), 20); // on reference date
-    assert.equal(getWeekNumberForDate(d(2026, 2, 15), nsuala),  1); // wraps
+// The wrap tests take INVENTED members on the line they need (test-fixtures/invented-members.mjs): the arithmetic is
+// the rule under test, not any colleague's row.
+test('getWeekNumberForDate: a member on week 20 advances past cycle end → wraps to week 1', () => {
+    const last = inventedRow({ currentWeek: 20 });
+    assert.equal(getWeekNumberForDate(d(2026, 2, 8),  last), 20); // on reference date
+    assert.equal(getWeekNumberForDate(d(2026, 2, 15), last),  1); // wraps
 });
 
-test('getWeekNumberForDate: L. Springer (week 1) goes back before reference → wraps to week 20', () => {
-    const springer = teamMembers.find(m => m.name === 'L. Springer');
-    assert.ok(springer, 'L. Springer not found');
-    assert.equal(getWeekNumberForDate(d(2026, 2, 8), springer),  1); // on reference date
-    assert.equal(getWeekNumberForDate(d(2026, 2, 1), springer), 20); // wraps backward
+test('getWeekNumberForDate: a member on week 1 goes back before reference → wraps to week 20', () => {
+    const first = inventedRow({ currentWeek: 1 });
+    assert.equal(getWeekNumberForDate(d(2026, 2, 8), first),  1); // on reference date
+    assert.equal(getWeekNumberForDate(d(2026, 2, 1), first), 20); // wraps backward
 });
 
-// CES roster — separate reference date (Sun 15 Feb 2026, F. Mohamed on CES Week 1)
+// CES roster — separate reference date (Sun 15 Feb 2026, CES Week 1)
+const CES_WEEK_1 = inventedRow({ rosterType: 'ces', role: 'CES', currentWeek: 1 });
 
-test('getWeekNumberForDate: F. Mohamed on CES reference date (15 Feb 2026) → week 1', () => {
-    const mohamed = teamMembers.find(m => m.name === 'F. Mohamed');
-    assert.ok(mohamed, 'F. Mohamed not found');
-    assert.equal(getWeekNumberForDate(d(2026, 2, 15), mohamed), 1);
+test('getWeekNumberForDate: CES week 1 on the CES reference date (15 Feb 2026) → week 1', () => {
+    assert.equal(getWeekNumberForDate(d(2026, 2, 15), CES_WEEK_1), 1);
 });
 
-test('getWeekNumberForDate: F. Mohamed one week after CES reference (22 Feb 2026) → week 2', () => {
-    const mohamed = teamMembers.find(m => m.name === 'F. Mohamed');
-    assert.ok(mohamed);
-    assert.equal(getWeekNumberForDate(d(2026, 2, 22), mohamed), 2);
+test('getWeekNumberForDate: CES week 1 one week after the CES reference (22 Feb 2026) → week 2', () => {
+    assert.equal(getWeekNumberForDate(d(2026, 2, 22), CES_WEEK_1), 2);
 });
 
-test('getWeekNumberForDate: F. Mohamed one week before CES reference (8 Feb 2026) → wraps to week 10', () => {
+test('getWeekNumberForDate: CES week 1 one week before the CES reference (8 Feb 2026) → wraps to week 10', () => {
     // CES cycle is 10 weeks.  Week 1 minus 1 = week 10.
-    const mohamed = teamMembers.find(m => m.name === 'F. Mohamed');
-    assert.ok(mohamed);
-    assert.equal(getWeekNumberForDate(d(2026, 2, 8), mohamed), 10);
+    assert.equal(getWeekNumberForDate(d(2026, 2, 8), CES_WEEK_1), 10);
 });
 
 // ---------------------------------------------------------------------------
@@ -925,7 +920,7 @@ test('getBaseShift follows the LATER of two changes, not the first', () => {
     const member = {
         name: 'X', rosterType: 'main', currentWeek: 3,
         rosterChanges: [
-            { from: new Date(2026, 5, 1), rosterType: 'fixed', currentWeek: 1 },   // C. Reen's 12:00–19:00 line
+            { from: new Date(2026, 5, 1), rosterType: 'fixed', currentWeek: 1 },   // the 12:00–19:00 line
             { from: new Date(2026, 6, 1), rosterType: 'fixed', currentWeek: 2 },   // the Mon–Fri 09:00–16:00 line
         ],
     };
@@ -994,9 +989,8 @@ test('getBaseShift: fixed-roster member on a weekend returns RD', () => {
 });
 
 test('getBaseShift: startDate suppression — returns RD before member joins', () => {
-    // M. Okeke has startDate = new Date(2026, 3, 20) = 20 Apr 2026
-    const member = teamMembers.find(m => m.name === 'M. Okeke');
-    assert.ok(member, 'M. Okeke not found in teamMembers');
+    // An INVENTED joiner with startDate = new Date(2026, 3, 20) = 20 Apr 2026
+    const member = inventedRow({ currentWeek: 5, startDate: new Date(2026, 3, 20) });
     // One day before startDate
     const shiftBefore = getBaseShift(member, d(2026, 4, 19)); // 19 Apr 2026
     assert.equal(shiftBefore, 'RD', 'Expected RD for date before startDate');
@@ -1182,8 +1176,8 @@ test('avatarInitials: "G. Miller" → "GM"', () => {
     assert.equal(avatarInitials('G. Miller'), 'GM');
 });
 
-test('avatarInitials: "C. Reen" → "CR"', () => {
-    assert.equal(avatarInitials('C. Reen'), 'CR');
+test('avatarInitials: "C. Example" → "CE"', () => {
+    assert.equal(avatarInitials('C. Example'), 'CE');
 });
 
 test('avatarInitials: single word uses first letter only', () => {
@@ -1191,8 +1185,8 @@ test('avatarInitials: single word uses first letter only', () => {
 });
 
 test('avatarInitials: hyphenated surname uses first letter of last token', () => {
-    // 'C. Francisco-Charles' → parts = ['C.','Francisco-Charles'], first='C', last='F'
-    assert.equal(avatarInitials('C. Francisco-Charles'), 'CF');
+    // 'C. Sample-Example' → parts = ['C.','Sample-Example'], first='C', last='S'
+    assert.equal(avatarInitials('C. Sample-Example'), 'CS');
 });
 
 test('avatarInitials: result is always uppercase', () => {
@@ -1215,7 +1209,7 @@ test('avatarHue: same name always produces the same colour', () => {
 
 test('avatarHue: different names produce different hues (probabilistic)', () => {
     // Not exhaustive — just a basic sanity check that the hash varies
-    assert.notEqual(avatarHue('G. Miller'), avatarHue('C. Reen'));
+    assert.notEqual(avatarHue('G. Miller'), avatarHue('C. Example'));
 });
 
 test('avatarHue: empty/null name returns a valid oklch string (h=0)', () => {

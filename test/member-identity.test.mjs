@@ -33,11 +33,11 @@ test('a name arriving any other way is nobody', () => {
         { name: 'G. Miller', calendarViewer: true, firebase: { sign_in_provider: 'custom' } },
         { name: 'G. Miller', email: 'attacker@myb-roster.local', firebase: { sign_in_provider: 'password' } },
         { name: 'G. Miller', email: nameToEmail('G. Miller'), firebase: { sign_in_provider: 'google.com' } },
-        { name: 'G. Miller', email: nameToEmail('S. Silva'), firebase: { sign_in_provider: 'password' } },
+        { name: 'G. Miller', email: nameToEmail('S. Siexample'), firebase: { sign_in_provider: 'password' } },
         { name: '', email: 'x', firebase: { sign_in_provider: 'password' } },
         // v24.27 — self-registered at the derived email: everything v24.23 checked, no server stamp.
         { name: 'G. Miller', email: nameToEmail('G. Miller'), firebase: { sign_in_provider: 'password' } },
-        { name: 'G. Miller', member: 'S. Silva', email: nameToEmail('G. Miller'), firebase: { sign_in_provider: 'password' } },
+        { name: 'G. Miller', member: 'S. Siexample', email: nameToEmail('G. Miller'), firebase: { sign_in_provider: 'password' } },
         { name: 'G. Miller', member: true, email: nameToEmail('G. Miller'), firebase: { sign_in_provider: 'password' } },
         null, undefined, 'G. Miller', {},
     ];
@@ -57,7 +57,7 @@ test('the server\'s `member` stamp is not enough on its own — the provider and
         stamped({ email: nameToEmail('G. Miller'), firebase: { sign_in_provider: 'custom' } }),
         stamped({ email: nameToEmail('G. Miller') }),
         // the right way in, somebody else's address — or none
-        stamped({ email: nameToEmail('S. Silva'), firebase: { sign_in_provider: 'password' } }),
+        stamped({ email: nameToEmail('S. Siexample'), firebase: { sign_in_provider: 'password' } }),
         stamped({ email: 'attacker@myb-roster.local', firebase: { sign_in_provider: 'password' } }),
         stamped({ firebase: { sign_in_provider: 'password' } }),
     ];
@@ -77,14 +77,14 @@ test('an account whose claims name another member is somebody else\'s; this addr
     for (const { name } of teamMembers) {
         assert.equal(claimedByAnotherMember(at(name, { name, member: name })), null, `${name} refused on their own account`);
     }
-    assert.equal(claimedByAnotherMember(at('A. Hared', { name: 'L. Springer', member: 'L. Springer' })), 'L. Springer');
-    assert.equal(claimedByAnotherMember(at('A. Hared', { name: 'L. Springer' })), 'L. Springer', 'a pre-`member` account too');
-    assert.equal(claimedByAnotherMember(at('L. Springer', { name: 'l. SPRINGER', member: 'l. SPRINGER' })), null,
+    assert.equal(claimedByAnotherMember(at('A. Haexample', { name: 'L. Spexample', member: 'L. Spexample' })), 'L. Spexample');
+    assert.equal(claimedByAnotherMember(at('A. Haexample', { name: 'L. Spexample' })), 'L. Spexample', 'a pre-`member` account too');
+    assert.equal(claimedByAnotherMember(at('L. Spexample', { name: 'l. SPEXAMPLE', member: 'l. SPEXAMPLE' })), null,
         'a respelling that derives the same address is the same person');
     for (const c of [null, undefined, {}, { admin: true }, { stamped: true }]) {
-        assert.equal(claimedByAnotherMember(at('L. Springer', c)), null, `${JSON.stringify(c)} names nobody`);
+        assert.equal(claimedByAnotherMember(at('L. Spexample', c)), null, `${JSON.stringify(c)} names nobody`);
     }
-    assert.equal(claimedByAnotherMember({ email: undefined, customClaims: { name: 'L. Springer' } }), 'L. Springer',
+    assert.equal(claimedByAnotherMember({ email: undefined, customClaims: { name: 'L. Spexample' } }), 'L. Spexample',
         'an account with no address is never assumed to be the claimed member\'s');
 });
 

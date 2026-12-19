@@ -1331,8 +1331,8 @@ test('no doc writes down a repo-derived count that grows with the repo', () => {
 
 // ── CONTRACT 3d: a doc may not write down the SIZE of a roster-owned list ──────────────────────
 //
-// Found by a line-by-line read on 28 Aug 2026, twelve days after `N. Sobers` was added as a seventh
-// manager. Nine sentences across `SECURITY_RELEASE_PLAN.md` and `KNOWN_LIMITATIONS.md` still said
+// Found by a line-by-line read on 28 Aug 2026, twelve days after a seventh manager was added to
+// the list. Nine sentences across `SECURITY_RELEASE_PLAN.md` and `KNOWN_LIMITATIONS.md` still said
 // six, and two derived figures moved with them ("7 of the 50 active accounts", "7 people opening
 // Settings → Password"). One of those sentences is the C5 chase-list — "chase the 6 managers
 // directly" — so a milestone built from it would have reported complete with a privileged account

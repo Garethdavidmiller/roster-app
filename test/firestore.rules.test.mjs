@@ -86,12 +86,12 @@ function memberClaims(name, extra = {}) {
     return { name, member: name, email: nameToEmail(name), firebase: { sign_in_provider: 'password' }, ...extra };
 }
 /** A real member — the identity the telemetry and device collections ask for since v24.56. */
-function memberDb(uid = 'uid_staff') { return namedDb('S. Boyle', uid); }
+function memberDb(uid = 'uid_staff') { return namedDb('S. Boyexample', uid); }
 function namedDb(name, uid = 'uid_n')  { return testEnv.authenticatedContext(uid, memberClaims(name)).firestore(); }
 /** Authenticated manager (manager + name claims) — writes overrides on behalf of any member (B2). */
 function managerDb(name, uid = 'uid_mgr') { return testEnv.authenticatedContext(uid, memberClaims(name, { manager: true })).firestore(); }
 /** Authenticated links designer (linksDesigner + name claims) — writes linkDesigns (H2). */
-function designerDb(name = 'S. Silva', uid = 'uid_designer') { return testEnv.authenticatedContext(uid, memberClaims(name, { linksDesigner: true })).firestore(); }
+function designerDb(name = 'S. Siexample', uid = 'uid_designer') { return testEnv.authenticatedContext(uid, memberClaims(name, { linksDesigner: true })).firestore(); }
 /** A LEFTOVER staff-PIN session (v20.12; the PIN retired 23 Nov 2026). The token its custom-token
  *  sign-in carries: exactly one claim, `calendarViewer`, and no `name`. It was a CAPABILITY that could
  *  read the Calendar; since the PIN's server release it grants NOTHING, and a device may still hold one
@@ -461,7 +461,7 @@ describe('overrides — replacedType (v21.55)', () => {
         await assertFails(setDoc(doc(adminDb(), 'overrides', uid()), WITH(null)));
     });
     test('a member may still only stamp it on their OWN override', async () => {
-        await assertFails(setDoc(doc(namedDb('S. Boyle'), 'overrides', uid()),
+        await assertFails(setDoc(doc(namedDb('S. Boyexample'), 'overrides', uid()),
             { ...WITH('shift'), memberName: 'G. Miller' }));
     });
 });
@@ -484,7 +484,7 @@ describe('overrides — leaveYear (v25.18)', () => {
         await assertSucceeds(setDoc(doc(adminDb(), 'overrides', uid()), JAN()));
     });
     test('a member CANNOT do it on a colleague\'s leave', async () => {
-        await assertFails(setDoc(doc(namedDb('S. Boyle'), 'overrides', uid()), JAN()));
+        await assertFails(setDoc(doc(namedDb('S. Boyexample'), 'overrides', uid()), JAN()));
     });
     test('both ends of January are accepted', async () => {
         await assertSucceeds(setDoc(doc(adminDb(), 'overrides', uid()), JAN({ date: '2027-01-01' })));
@@ -573,7 +573,7 @@ describe('overrides — the real builder, and provenance the writer cannot forge
     // sends it, and refuse a mark anybody else could use to make their change look like the Save's.
     describe('uploadId — the leave sheet Save\'s mark on its own writes (v26.14)', () => {
         const ID = 'Ab3dEf6hIj9kLm2nOp5q';   // the shape of a Firestore auto-id, which the log's id is
-        const LEAVE = { memberName: 'S. Boyle', type: 'annual_leave', value: 'AL', changedBy: 'G. Miller' };
+        const LEAVE = { memberName: 'S. Boyexample', type: 'annual_leave', value: 'AL', changedBy: 'G. Miller' };
         /** The Save's write of a day, exactly as the builder makes it. @param {any} [f] @param {any} [uploadId] */
         const marked = (f = {}, uploadId = ID) => buildOverrideWrite({
             memberName: 'G. Miller', date: '2026-06-25', type: 'shift', value: '06:30-14:30', source: 'manual', changedBy: 'G. Miller',
@@ -581,16 +581,16 @@ describe('overrides — the real builder, and provenance the writer cannot forge
         }, serverTimestamp(), { uploadId });
 
         test('the admin\'s leave, on behalf, carrying the log\'s id: created, and updated at the fixed id', async () => {
-            const ref = fixed(namedAdminDb(), 'S. Boyle');
+            const ref = fixed(namedAdminDb(), 'S. Boyexample');
             assert.equal(marked().uploadId, ID, 'the builder sends the mark');
             await assertSucceeds(setDoc(ref, marked()));
             await assertSucceeds(setDoc(ref, marked({ replacedType: 'shift' })));   // the Save's "swapped" rewrite
-            const jan = doc(namedAdminDb(), 'overrides', manualOverrideId('S. Boyle', '2027-01-05'));
+            const jan = doc(namedAdminDb(), 'overrides', manualOverrideId('S. Boyexample', '2027-01-05'));
             await assertSucceeds(setDoc(jan, marked({ date: '2027-01-05', leaveYear: 2026 })));   // a next-January day
         });
 
         test('any other save of the day replaces the record whole, and the mark goes with it', async () => {
-            const ref = fixed(namedAdminDb(), 'S. Boyle');
+            const ref = fixed(namedAdminDb(), 'S. Boyexample');
             await assertSucceeds(setDoc(ref, marked()));
             // The admin's own leave card, the same day, the same name: everything the Save wrote but the mark.
             await assertSucceeds(setDoc(ref, build({ ...LEAVE })));
@@ -601,21 +601,21 @@ describe('overrides — the real builder, and provenance the writer cannot forge
 
         test('only the admin may write one — never a member on their own leave, never a manager on behalf', async () => {
             await assertFails(setDoc(fixed(namedDb('G. Miller')), marked({ memberName: 'G. Miller', changedBy: 'G. Miller' })));
-            await assertFails(setDoc(fixed(managerDb('S. Stewart'), 'S. Boyle'), marked({ changedBy: 'S. Stewart' })));
+            await assertFails(setDoc(fixed(managerDb('S. Stewart'), 'S. Boyexample'), marked({ changedBy: 'S. Stewart' })));
             // Guard the guard: the same writes without the mark are the ordinary saves, and pass.
             await assertSucceeds(setDoc(fixed(namedDb('G. Miller')), build({ ...LEAVE, memberName: 'G. Miller', changedBy: 'G. Miller' })));
-            await assertSucceeds(setDoc(fixed(managerDb('S. Stewart'), 'S. Boyle'), build({ ...LEAVE, changedBy: 'S. Stewart' })));
+            await assertSucceeds(setDoc(fixed(managerDb('S. Stewart'), 'S. Boyexample'), build({ ...LEAVE, changedBy: 'S. Stewart' })));
         });
 
         test('only on manual annual leave — the Save writes nothing else', async () => {
-            const ref = fixed(namedAdminDb(), 'S. Boyle');
+            const ref = fixed(namedAdminDb(), 'S. Boyexample');
             await assertFails(setDoc(ref, marked({ type: 'shift', value: '06:30-14:30' })));
             await assertFails(setDoc(ref, marked({ type: 'sick', value: 'SICK' })));
             await assertFails(setDoc(doc(namedAdminDb(), 'overrides', uid()), marked({ source: 'roster_import' })));
         });
 
         test('only an id of the log\'s own shape: twenty letters and digits', async () => {
-            const ref = fixed(namedAdminDb(), 'S. Boyle');
+            const ref = fixed(namedAdminDb(), 'S. Boyexample');
             for (const bad of [ID.slice(1), ID + 'x', 'Ab3dEf6hIj9kLm2nOp5-', 'Ab3dEf6hIj9kLm2nOp5_', 'Ab3dEf6hIj9kLm2n p5q']) {
                 await assertFails(setDoc(ref, marked({}, bad)));
             }
@@ -659,7 +659,7 @@ describe('overrides — the real builder, and provenance the writer cannot forge
         const cases = [
             { db: namedDb('G. Miller'), member: 'G. Miller', changedBy: 'G. Miller', who: 'a member, their own day' },
             { db: managerDb('S. Stewart'), member: 'G. Miller', changedBy: 'S. Stewart', who: 'a manager, on behalf' },
-            { db: namedAdminDb(), member: 'S. Boyle', changedBy: 'G. Miller', who: 'the admin, on behalf' },
+            { db: namedAdminDb(), member: 'S. Boyexample', changedBy: 'G. Miller', who: 'the admin, on behalf' },
         ];
         for (const [i, c] of cases.entries()) {
             const date = `2026-07-0${i + 1}`;
@@ -683,10 +683,10 @@ describe('overrides — per-member isolation (STRICT, B3)', () => {
     const OWN = (name) => ({ ...VALID_OVERRIDE(), memberName: name });
 
     test('named staff CAN write their OWN override', async () => {
-        await assertSucceeds(setDoc(doc(namedDb('S. Boyle'), 'overrides', uid()), OWN('S. Boyle')));
+        await assertSucceeds(setDoc(doc(namedDb('S. Boyexample'), 'overrides', uid()), OWN('S. Boyexample')));
     });
     test('named staff CANNOT write another member\'s override', async () => {
-        await assertFails(setDoc(doc(namedDb('S. Boyle'), 'overrides', uid()), OWN('G. Miller')));
+        await assertFails(setDoc(doc(namedDb('S. Boyexample'), 'overrides', uid()), OWN('G. Miller')));
     });
     test('admin CAN write another member\'s override (on-behalf bypass)', async () => {
         await assertSucceeds(setDoc(doc(adminDb(), 'overrides', uid()), OWN('G. Miller')));
@@ -713,14 +713,14 @@ describe('overrides — per-member isolation (STRICT, B3)', () => {
     test('named staff CANNOT overwrite another member\'s override (update-path isolation)', async () => {
         const id = uid();
         await setDoc(doc(adminDb(), 'overrides', id), OWN('G. Miller'));
-        // S. Boyle tries to seize G. Miller's doc by relabelling it to themselves.
-        await assertFails(setDoc(doc(namedDb('S. Boyle'), 'overrides', id), OWN('S. Boyle')));
+        // S. Boyexample tries to seize G. Miller's doc by relabelling it to themselves.
+        await assertFails(setDoc(doc(namedDb('S. Boyexample'), 'overrides', id), OWN('S. Boyexample')));
     });
     test('named staff CAN update their OWN existing override', async () => {
         const id = uid();
-        await setDoc(doc(namedDb('S. Boyle'), 'overrides', id), OWN('S. Boyle'));
-        await assertSucceeds(setDoc(doc(namedDb('S. Boyle'), 'overrides', id),
-            { ...OWN('S. Boyle'), note: 'edited' }));
+        await setDoc(doc(namedDb('S. Boyexample'), 'overrides', id), OWN('S. Boyexample'));
+        await assertSucceeds(setDoc(doc(namedDb('S. Boyexample'), 'overrides', id),
+            { ...OWN('S. Boyexample'), note: 'edited' }));
     });
     test('manager CAN update another member\'s existing override (on-behalf)', async () => {
         const id = uid();
@@ -735,33 +735,33 @@ describe('overrides — per-member isolation (STRICT, B3)', () => {
     const mId = (name, date) => `m_${date}_${encodeURIComponent(name)}`;
     test('a member CANNOT squat a colleague\'s fixed id with their own name', async () => {
         const id = mId('G. Miller', VALID_OVERRIDE().date);
-        await assertFails(setDoc(doc(namedDb('S. Boyle'), 'overrides', id), OWN('S. Boyle')));
+        await assertFails(setDoc(doc(namedDb('S. Boyexample'), 'overrides', id), OWN('S. Boyexample')));
         await assertSucceeds(setDoc(doc(namedDb('G. Miller'), 'overrides', id), OWN('G. Miller')));
     });
     test('a fixed id whose date is not the record\'s date is refused', async () => {
-        await assertFails(setDoc(doc(namedDb('S. Boyle'), 'overrides', mId('S. Boyle', '2026-01-02')),
-            { ...OWN('S. Boyle'), date: '2026-01-03' }));
+        await assertFails(setDoc(doc(namedDb('S. Boyexample'), 'overrides', mId('S. Boyexample', '2026-01-02')),
+            { ...OWN('S. Boyexample'), date: '2026-01-03' }));
     });
     test('a member, a manager and the admin CAN write the fixed id that names the record', async () => {
         const d = VALID_OVERRIDE().date;
-        await assertSucceeds(setDoc(doc(namedDb('S. Boyle'), 'overrides', mId('S. Boyle', d)), OWN('S. Boyle')));
+        await assertSucceeds(setDoc(doc(namedDb('S. Boyexample'), 'overrides', mId('S. Boyexample', d)), OWN('S. Boyexample')));
         await assertSucceeds(setDoc(doc(managerDb('S. Stewart'), 'overrides', mId('G. Miller', d)), OWN('G. Miller')));
-        await assertSucceeds(setDoc(doc(adminDb(), 'overrides', mId('S. Silva', d)), OWN('S. Silva')));
+        await assertSucceeds(setDoc(doc(adminDb(), 'overrides', mId('S. Siexample', d)), OWN('S. Siexample')));
     });
     test('even the admin cannot file a record under a fixed id naming somebody else', async () => {
-        await assertFails(setDoc(doc(adminDb(), 'overrides', mId('G. Miller', VALID_OVERRIDE().date)), OWN('S. Silva')));
+        await assertFails(setDoc(doc(adminDb(), 'overrides', mId('G. Miller', VALID_OVERRIDE().date)), OWN('S. Siexample')));
     });
 
     // deletes mirror the same three-tier check against the EXISTING doc's memberName
     test('named staff CANNOT delete another member\'s override', async () => {
         const id = uid();
         await setDoc(doc(adminDb(), 'overrides', id), OWN('G. Miller'));
-        await assertFails(deleteDoc(doc(namedDb('S. Boyle'), 'overrides', id)));
+        await assertFails(deleteDoc(doc(namedDb('S. Boyexample'), 'overrides', id)));
     });
     test('named staff CAN delete an override that is already gone — a no-op (v25.07)', async () => {
         // The replace path deletes ids from the member's cached overrides; a manager may have deleted
         // one a moment earlier, and the null `resource` used to refuse the member's whole save.
-        await assertSucceeds(deleteDoc(doc(namedDb('S. Boyle'), 'overrides', goneId())));
+        await assertSucceeds(deleteDoc(doc(namedDb('S. Boyexample'), 'overrides', goneId())));
     });
     test('a session with no member name still CANNOT delete, even a missing override', async () => {
         await assertFails(deleteDoc(doc(anonDb(), 'overrides', goneId())));
@@ -769,8 +769,8 @@ describe('overrides — per-member isolation (STRICT, B3)', () => {
     });
     test('named staff CAN delete their OWN override', async () => {
         const id = uid();
-        await setDoc(doc(namedDb('S. Boyle'), 'overrides', id), OWN('S. Boyle'));
-        await assertSucceeds(deleteDoc(doc(namedDb('S. Boyle'), 'overrides', id)));
+        await setDoc(doc(namedDb('S. Boyexample'), 'overrides', id), OWN('S. Boyexample'));
+        await assertSucceeds(deleteDoc(doc(namedDb('S. Boyexample'), 'overrides', id)));
     });
     test('manager CAN delete another member\'s override', async () => {
         const id = uid();
@@ -921,7 +921,7 @@ describe('huddles', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('linkDesigns — designer-write enforcement (H2)', () => {
-    const DESIGN = () => ({ name: 'Line 1', patterns: {}, updatedAt: serverTimestamp(), updatedBy: 'S. Silva' });
+    const DESIGN = () => ({ name: 'Line 1', patterns: {}, updatedAt: serverTimestamp(), updatedBy: 'S. Siexample' });
 
     test('anon cannot read', async () => {
         await assertFails(getDocs(collection(anonDb(), 'linkDesigns')));
@@ -933,13 +933,13 @@ describe('linkDesigns — designer-write enforcement (H2)', () => {
     // a name claim, and a designer whose token predates the linksDesigner claim can still LOAD — which
     // is the whole reason the read is not simply narrowed to isLinksWriter().
     test('a NAMED member can READ', async () => {
-        await assertSucceeds(getDocs(collection(namedDb('J. Davies'), 'linkDesigns')));
+        await assertSucceeds(getDocs(collection(namedDb('J. Daexample'), 'linkDesigns')));
     });
     test('a name-less authenticated session CANNOT READ (the Calendar\'s old anonymous session)', async () => {
         await assertFails(getDocs(collection(staffDb(), 'linkDesigns')));
     });
     test('a designer on a token with `name` but NOT yet linksDesigner can still READ (self-heal path)', async () => {
-        await assertSucceeds(getDocs(collection(namedDb('S. Silva', 'uid_stale'), 'linkDesigns')));
+        await assertSucceeds(getDocs(collection(namedDb('S. Siexample', 'uid_stale'), 'linkDesigns')));
     });
     test('an admin can READ', async () => {
         await assertSucceeds(getDocs(collection(adminDb(), 'linkDesigns')));
@@ -951,7 +951,7 @@ describe('linkDesigns — designer-write enforcement (H2)', () => {
         await assertSucceeds(setDoc(doc(adminDb(), 'linkDesigns', uid()), DESIGN()));
     });
     test('a plain authenticated user (name only, no designer/admin) CANNOT WRITE', async () => {
-        await assertFails(setDoc(doc(namedDb('J. Davies'), 'linkDesigns', uid()), DESIGN()));
+        await assertFails(setDoc(doc(namedDb('J. Daexample'), 'linkDesigns', uid()), DESIGN()));
     });
     test('a name-less authenticated session CANNOT WRITE', async () => {
         await assertFails(setDoc(doc(staffDb(), 'linkDesigns', uid()), DESIGN()));
@@ -1009,7 +1009,7 @@ describe('linkDesigns — designer-write enforcement (H2)', () => {
         // the bin that also carries a window and a revision is an ordinary state, not a corner.
         await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', uid()), {
             ...DESIGN(), revision: 7, window: { monSat: {} },
-            deletedAt: serverTimestamp(), deletedBy: 'S. Silva',
+            deletedAt: serverTimestamp(), deletedBy: 'S. Siexample',
         }));
     });
 
@@ -1027,7 +1027,7 @@ describe('linkDesigns — designer-write enforcement (H2)', () => {
         const id = uid();
         await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), DESIGN()));
         await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-            { ...DESIGN(), deletedAt: serverTimestamp(), deletedBy: 'S. Silva' }));
+            { ...DESIGN(), deletedAt: serverTimestamp(), deletedBy: 'S. Siexample' }));
         await assertSucceeds(deleteDoc(doc(designerDb(), 'linkDesigns', id)));
     });
     // Soft delete (v19.41). `deletedAt`/`deletedBy` are OPTIONAL — the live documents that
@@ -1036,7 +1036,7 @@ describe('linkDesigns — designer-write enforcement (H2)', () => {
         const id = uid();
         await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), DESIGN()));
         await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-            { deletedAt: serverTimestamp(), deletedBy: 'S. Silva' }, { merge: true }));
+            { deletedAt: serverTimestamp(), deletedBy: 'S. Siexample' }, { merge: true }));
     });
     test('a LIVE design still writes with neither field (they are optional, not required)', async () => {
         await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', uid()), DESIGN()));
@@ -1048,7 +1048,7 @@ describe('linkDesigns — designer-write enforcement (H2)', () => {
     test('a designer CAN restore through the store\'s merge, and a full write over a binned design is refused', async () => {
         const id = uid();
         await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-            { ...DESIGN(), revision: 3, deletedAt: serverTimestamp(), deletedBy: 'S. Silva' }));
+            { ...DESIGN(), revision: 3, deletedAt: serverTimestamp(), deletedBy: 'S. Siexample' }));
         // What a queued save sends: new content, at a clock-sized revision (`queuedRevision`).
         await assertFails(setDoc(doc(designerDb(), 'linkDesigns', id),
             { ...DESIGN(), patterns: { 1: { sun: 'SPARE' } }, revision: Date.now() }));
@@ -1056,7 +1056,7 @@ describe('linkDesigns — designer-write enforcement (H2)', () => {
         await assertFails(setDoc(doc(designerDb(), 'linkDesigns', id), { ...DESIGN(), revision: Date.now() }));
         await assertFails(setDoc(doc(designerDb(), 'linkDesigns', id), { ...DESIGN(), patterns: { 1: { sun: 'SPARE' } }, revision: 4 }));
         await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-            { deletedAt: deleteField(), deletedBy: deleteField(), revision: 4, updatedAt: serverTimestamp(), updatedBy: 'S. Silva' },
+            { deletedAt: deleteField(), deletedBy: deleteField(), revision: 4, updatedAt: serverTimestamp(), updatedBy: 'S. Siexample' },
             { merge: true }));
         // NOTE what the rules CANNOT see: a full write leaving the grid and name exactly as binned, at the next
         // revision and stamped now, produces the very document a restore does, so it is accepted as one. No client
@@ -1067,9 +1067,9 @@ describe('linkDesigns — designer-write enforcement (H2)', () => {
         // re-sent over a binned design cannot pass as a restore; nor can a restore that edits the grid.
         const id = uid();
         await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-            { ...DESIGN(), revision: 3, deletedAt: serverTimestamp(), deletedBy: 'S. Silva' }));
+            { ...DESIGN(), revision: 3, deletedAt: serverTimestamp(), deletedBy: 'S. Siexample' }));
         const unbin = (/** @type {Record<string, any>} */ extra) => setDoc(doc(designerDb(), 'linkDesigns', id),
-            { deletedAt: deleteField(), deletedBy: deleteField(), updatedAt: serverTimestamp(), updatedBy: 'S. Silva', ...extra },
+            { deletedAt: deleteField(), deletedBy: deleteField(), updatedAt: serverTimestamp(), updatedBy: 'S. Siexample', ...extra },
             { merge: true });
         await assertFails(unbin({ revision: Date.now() }));
         await assertFails(unbin({ revision: 3 }));
@@ -1080,9 +1080,9 @@ describe('linkDesigns — designer-write enforcement (H2)', () => {
     test('a design with NO revision restores to revision 1, as nextRevision answers', async () => {
         const id = uid();
         await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-            { ...DESIGN(), deletedAt: serverTimestamp(), deletedBy: 'S. Silva' }));
+            { ...DESIGN(), deletedAt: serverTimestamp(), deletedBy: 'S. Siexample' }));
         await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-            { deletedAt: deleteField(), deletedBy: deleteField(), revision: 1, updatedAt: serverTimestamp(), updatedBy: 'S. Silva' },
+            { deletedAt: deleteField(), deletedBy: deleteField(), revision: 1, updatedAt: serverTimestamp(), updatedBy: 'S. Siexample' },
             { merge: true }));
     });
     test('a designer CANNOT write a non-timestamp deletedAt', async () => {
@@ -1107,7 +1107,7 @@ describe('linkDesigns — designer-write enforcement (H2)', () => {
         // bin is the one a hard delete is aimed at, so it is the one a non-designer must be refused.
         const id = uid();
         await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-            { ...DESIGN(), deletedAt: serverTimestamp(), deletedBy: 'S. Silva' }));
+            { ...DESIGN(), deletedAt: serverTimestamp(), deletedBy: 'S. Siexample' }));
         for (const db of [namedDb('A. Person'), managerDb('Q. Example'), staffDb()]) {
             await assertFails(deleteDoc(doc(db, 'linkDesigns', id)));
         }
@@ -1116,8 +1116,8 @@ describe('linkDesigns — designer-write enforcement (H2)', () => {
     test('a NON-designer cannot soft-delete either (same gate as a hard delete)', async () => {
         const id = uid();
         await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), DESIGN()));
-        await assertFails(setDoc(doc(namedDb('J. Davies'), 'linkDesigns', id),
-            { deletedAt: serverTimestamp(), deletedBy: 'J. Davies' }, { merge: true }));
+        await assertFails(setDoc(doc(namedDb('J. Daexample'), 'linkDesigns', id),
+            { deletedAt: serverTimestamp(), deletedBy: 'J. Daexample' }, { merge: true }));
     });
 
     test('a designer CAN rename via merge:true (merge keeps patterns, so hasOnly still holds)', async () => {
@@ -1127,7 +1127,7 @@ describe('linkDesigns — designer-write enforcement (H2)', () => {
         const id = uid();
         await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), { ...DESIGN(), revision: 1 }));
         await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-            { name: 'Renamed', revision: 2, updatedAt: serverTimestamp(), updatedBy: 'S. Silva' }, { merge: true }));
+            { name: 'Renamed', revision: 2, updatedAt: serverTimestamp(), updatedBy: 'S. Siexample' }, { merge: true }));
     });
 
     // "SAVED BY" AND "DELETED BY" ARE THE WRITER'S, AT THE SERVER'S TIME (22 Nov 2026). The store's
@@ -1135,11 +1135,11 @@ describe('linkDesigns — designer-write enforcement (H2)', () => {
     // read `updatedAt`, so a pair a client could choose let one designer sign a colleague's name or
     // backdate a design into the bin. Each refusal below has its legitimate twin beside it.
     describe('the save and delete stamps', () => {
-        const M = () => designerDb('M. Robson', 'uid_robson');
+        const M = () => designerDb('M. Roexample', 'uid_roexample');
         const past = () => Timestamp.fromMillis(Date.UTC(2026, 0, 1));
         test('a save signed with a colleague\'s name is refused; the writer\'s own is accepted', async () => {
-            await assertFails(setDoc(doc(M(), 'linkDesigns', uid()), { ...DESIGN(), updatedBy: 'S. Silva' }));
-            await assertSucceeds(setDoc(doc(M(), 'linkDesigns', uid()), { ...DESIGN(), updatedBy: 'M. Robson' }));
+            await assertFails(setDoc(doc(M(), 'linkDesigns', uid()), { ...DESIGN(), updatedBy: 'S. Siexample' }));
+            await assertSucceeds(setDoc(doc(M(), 'linkDesigns', uid()), { ...DESIGN(), updatedBy: 'M. Roexample' }));
         });
         test('a backdated updatedAt is refused, on a create and on a save', async () => {
             await assertFails(setDoc(doc(designerDb(), 'linkDesigns', uid()), { ...DESIGN(), updatedAt: past() }));
@@ -1151,15 +1151,15 @@ describe('linkDesigns — designer-write enforcement (H2)', () => {
             const id = uid();
             await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), DESIGN()));
             await assertSucceeds(setDoc(doc(M(), 'linkDesigns', id),
-                { deletedAt: serverTimestamp(), deletedBy: 'M. Robson' }, { merge: true }));
+                { deletedAt: serverTimestamp(), deletedBy: 'M. Roexample' }, { merge: true }));
         });
         test('a soft delete signed with someone else\'s name, or backdated, is refused', async () => {
             const id = uid();
             await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), DESIGN()));
             await assertFails(setDoc(doc(M(), 'linkDesigns', id),
-                { deletedAt: serverTimestamp(), deletedBy: 'S. Silva' }, { merge: true }));
+                { deletedAt: serverTimestamp(), deletedBy: 'S. Siexample' }, { merge: true }));
             await assertFails(setDoc(doc(M(), 'linkDesigns', id),
-                { deletedAt: past(), deletedBy: 'M. Robson' }, { merge: true }));
+                { deletedAt: past(), deletedBy: 'M. Roexample' }, { merge: true }));
         });
         test('a rename on a stale baseline leaves the pair as it was, and is accepted', async () => {
             // link-designer-design-store.js writes only { name, revision } then, so the colleague's save is
@@ -1181,7 +1181,7 @@ describe('linkDesigns — designer-write enforcement (H2)', () => {
                 { name: 'Renamed', patterns: { 1: { sun: 'RD' } }, revision: 2 }, { merge: true }));
             // …the same content change, stamped by its writer now, is an ordinary save.
             await assertSucceeds(setDoc(doc(M(), 'linkDesigns', id),
-                { patterns: { 1: { sun: 'RD' } }, revision: 2, updatedAt: serverTimestamp(), updatedBy: 'M. Robson' }, { merge: true }));
+                { patterns: { 1: { sun: 'RD' } }, revision: 2, updatedAt: serverTimestamp(), updatedBy: 'M. Roexample' }, { merge: true }));
         });
         test('a write that keeps the old time but swaps in another name is refused', async () => {
             const id = uid();
@@ -1198,20 +1198,20 @@ describe('linkDesigns — designer-write enforcement (H2)', () => {
             // binned design with new content, which is exactly what a save queued offline does on sync.
             const id = uid();
             await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-                { ...DESIGN(), revision: 1, deletedAt: serverTimestamp(), deletedBy: 'S. Silva' }));
+                { ...DESIGN(), revision: 1, deletedAt: serverTimestamp(), deletedBy: 'S. Siexample' }));
             await assertFails(setDoc(doc(M(), 'linkDesigns', id),
-                { name: 'Line 1', patterns: { 1: { sun: 'SPARE' } }, updatedAt: serverTimestamp(), updatedBy: 'M. Robson', revision: 2 }));
+                { name: 'Line 1', patterns: { 1: { sun: 'SPARE' } }, updatedAt: serverTimestamp(), updatedBy: 'M. Roexample', revision: 2 }));
         });
         test('the restore the store writes — a merge clearing the deleter with deleteField() — is accepted, and only stamped now', async () => {
             // link-designer-design-store.js's restore is THIS write, not the full set above: a merge, so the
             // rule sees the stored pattern and name plus the cleared pair.
             const id = uid();
             await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-                { ...DESIGN(), revision: 1, deletedAt: serverTimestamp(), deletedBy: 'S. Silva' }));
-            const restore = (/** @type {any} */ at, by = 'M. Robson') => setDoc(doc(M(), 'linkDesigns', id),
+                { ...DESIGN(), revision: 1, deletedAt: serverTimestamp(), deletedBy: 'S. Siexample' }));
+            const restore = (/** @type {any} */ at, by = 'M. Roexample') => setDoc(doc(M(), 'linkDesigns', id),
                 { deletedAt: deleteField(), deletedBy: deleteField(), revision: 2, updatedAt: at, updatedBy: by }, { merge: true });
             await assertFails(restore(past()));                       // backdated
-            await assertFails(restore(serverTimestamp(), 'S. Silva'));  // signed as somebody else
+            await assertFails(restore(serverTimestamp(), 'S. Siexample'));  // signed as somebody else
             await assertSucceeds(restore(serverTimestamp()));
         });
         test('the admin may stamp without a bound name — a break-glass token — but never another time', async () => {
@@ -1248,7 +1248,7 @@ describe('staffContact', () => {
     });
 
     test('auth with mismatched name claim cannot read another member doc', async () => {
-        await assertFails(getDoc(doc(namedDb('S. Silva'), 'staffContact', MEMBER)));
+        await assertFails(getDoc(doc(namedDb('S. Siexample'), 'staffContact', MEMBER)));
     });
 
     test('admin can read any doc', async () => {
@@ -1259,7 +1259,7 @@ describe('staffContact', () => {
     // read rule left every rules test green — managers were tested only on overrides and Overtime).
     // Staff are told "only you and the admin can see this email", so a manager reading it is a broken promise.
     test("a manager cannot read a colleague's work email", async () => {
-        await assertFails(getDoc(doc(managerDb('D. Watts'), 'staffContact', MEMBER)));
+        await assertFails(getDoc(doc(managerDb('D. Waexample'), 'staffContact', MEMBER)));
     });
 
     // ON A MEMBER'S BEHALF (whole-app fix, 10 Nov 2026). Operations → Account status saves a work
@@ -1267,11 +1267,11 @@ describe('staffContact', () => {
     // WRITE — the rule's comment said only that the admin "can read all records", so tidying the rule
     // to match it would have broken that save with every case here green. The manager stays out.
     test("the admin CAN save and replace a member's work email on their behalf; a manager cannot", async () => {
-        const save = (/** @type {any} */ db, /** @type {string} */ workEmail) => setDoc(doc(db, 'staffContact', 'S. Boyle'),
-            { memberName: 'S. Boyle', workEmail, updatedAt: serverTimestamp() }, { merge: true });
+        const save = (/** @type {any} */ db, /** @type {string} */ workEmail) => setDoc(doc(db, 'staffContact', 'S. Boyexample'),
+            { memberName: 'S. Boyexample', workEmail, updatedAt: serverTimestamp() }, { merge: true });
         await assertSucceeds(save(adminDb(), 'first@chilternrailways.co.uk'));
         await assertSucceeds(save(adminDb(), 'second@chilternrailways.co.uk'));
-        await assertFails(save(managerDb('D. Watts'), 'third@chilternrailways.co.uk'));
+        await assertFails(save(managerDb('D. Waexample'), 'third@chilternrailways.co.uk'));
     });
 
     test('auth with name claim can create valid contact', async () => {
@@ -1297,7 +1297,7 @@ describe('staffContact', () => {
     test('cannot create when memberName field does not match doc ID', async () => {
         await assertFails(
             setDoc(doc(namedDb(MEMBER), 'staffContact', MEMBER), {
-                ...VALID_CONTACT(MEMBER), memberName: 'S. Silva',
+                ...VALID_CONTACT(MEMBER), memberName: 'S. Siexample',
             })
         );
     });
@@ -1443,7 +1443,7 @@ describe('resetRequests (the reset-request queue)', () => {
     // A MANAGER IS NOT AN ADMIN for this collection (test audit, 7 Nov 2026: adding `|| manager` to the
     // read rule left every rules test green — managers were tested only on overrides and Overtime).
     test('a manager cannot read the reset-request queue', async () => {
-        await assertFails(getDoc(doc(managerDb('D. Watts'), 'resetRequests', NAME)));
+        await assertFails(getDoc(doc(managerDb('D. Waexample'), 'resetRequests', NAME)));
     });
 
     test('NO client may create — not anon, not the member, not even the admin', async () => {
@@ -1491,12 +1491,12 @@ describe('passwordStatus (AUTH_AND_SESSIONS.md → "Password migration status")'
         await assertSucceeds(getDoc(doc(adminDb(), 'passwordStatus', NAME)));
     });
     test("a DIFFERENT named member cannot read someone else's record", async () => {
-        await assertFails(getDoc(doc(namedDb('S. Silva'), 'passwordStatus', NAME)));
+        await assertFails(getDoc(doc(namedDb('S. Siexample'), 'passwordStatus', NAME)));
     });
     // A MANAGER IS NOT AN ADMIN for this collection (test audit, 7 Nov 2026: adding `|| manager` to the
     // read rule left every rules test green — managers were tested only on overrides and Overtime).
     test("a manager cannot read a colleague's password record", async () => {
-        await assertFails(getDoc(doc(managerDb('D. Watts'), 'passwordStatus', NAME)));
+        await assertFails(getDoc(doc(managerDb('D. Waexample'), 'passwordStatus', NAME)));
     });
     test('the owner CREATEs with only passwordSetAt == server time', async () => {
         await assertSucceeds(setDoc(doc(namedDb(NAME), 'passwordStatus', NAME), { passwordSetAt: serverTimestamp() }));
@@ -1514,15 +1514,15 @@ describe('passwordStatus (AUTH_AND_SESSIONS.md → "Password migration status")'
         return name;
     };
     test('the owner CANNOT create with resetAt (a client can never set the reset flag)', async () => {
-        const who = await freshRecord('N. Sobers');
+        const who = await freshRecord('N. Soexample');
         await assertFails(setDoc(doc(namedDb(who), 'passwordStatus', who), { passwordSetAt: serverTimestamp(), resetAt: serverTimestamp() }));
     });
     test('a fixed (non-server) passwordSetAt is rejected — must be pinned to request.time', async () => {
-        const who = await freshRecord('H. Croft');
+        const who = await freshRecord('H. Crexample');
         await assertFails(setDoc(doc(namedDb(who), 'passwordStatus', who), { passwordSetAt: new Date('2020-01-01') }));
     });
     test("a non-owner cannot write another member's record", async () => {
-        await assertFails(setDoc(doc(namedDb('S. Silva'), 'passwordStatus', NAME), { passwordSetAt: serverTimestamp() }));
+        await assertFails(setDoc(doc(namedDb('S. Siexample'), 'passwordStatus', NAME), { passwordSetAt: serverTimestamp() }));
     });
     test('the owner may UPDATE passwordSetAt without touching a server-written resetAt', async () => {
         await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -1545,7 +1545,7 @@ describe('passwordStatus (AUTH_AND_SESSIONS.md → "Password migration status")'
         // self-write; another member's doc still fails even WITH the admin claim (the `adminDb()` case
         // above passes partly because it has no name claim — this proves the constraint on the real token).
         const adminNamed = testEnv.authenticatedContext('uid_admin', memberClaims('G. Miller', { admin: true })).firestore();
-        await assertFails(setDoc(doc(adminNamed, 'passwordStatus', 'S. Silva'), { passwordSetAt: serverTimestamp() }));
+        await assertFails(setDoc(doc(adminNamed, 'passwordStatus', 'S. Siexample'), { passwordSetAt: serverTimestamp() }));
         // …and CAN still stamp their OWN record (an admin is also a member setting their own password).
         // merge:true so it's an update touching ONLY passwordSetAt — this suite has no clearFirestore,
         // so G. Miller's doc already carries a resetAt from earlier tests; a non-merge replace would
@@ -1566,7 +1566,7 @@ describe('clientErrors', () => {
     // A MANAGER IS NOT AN ADMIN for this collection (test audit, 7 Nov 2026: adding `|| manager` to the
     // read rule left every rules test green — managers were tested only on overrides and Overtime).
     test('a manager cannot read the error log', async () => {
-        await assertFails(getDoc(doc(managerDb('D. Watts'), 'clientErrors', 'any')));
+        await assertFails(getDoc(doc(managerDb('D. Waexample'), 'clientErrors', 'any')));
     });
 
     test('anon cannot create', async () => {
@@ -1675,7 +1675,7 @@ describe('clientErrors', () => {
     // too until the PIN's server release. A refusal for a member is one the reporter would swallow,
     // leaving the Error Log empty exactly when something is wrong.
     test('the real error writer is accepted at the reporter\'s caps for a member, and refused for a leftover PIN session', async () => {
-        for (const [db, memberName, accepted] of [[memberDb(), 'S. Boyle', true], [viewerDb(), 'unknown', false]]) {
+        for (const [db, memberName, accepted] of [[memberDb(), 'S. Boyexample', true], [viewerDb(), 'unknown', false]]) {
             /** @type {Promise<unknown>[]} */ const writes = [];
             realAnalyticsClient(db, { addDoc: recording(addDoc, writes) }).logClientError({
                 memberName, page: 'index.html', message: 'm'.repeat(300), stack: 's'.repeat(800),
@@ -1702,13 +1702,13 @@ describe('errorLogNotice (the Error Log notification record)', () => {
     const RECORD = () => ({ announcedThrough: Timestamp.fromMillis(0), lastAttemptAt: null });
 
     test('no client reads it — not even the admin, whose notification it is', async () => {
-        for (const db of [adminDb(), memberDb(), managerDb('D. Watts'), viewerDb(), anonDb()]) {
+        for (const db of [adminDb(), memberDb(), managerDb('D. Waexample'), viewerDb(), anonDb()]) {
             await assertFails(getDoc(doc(db, 'errorLogNotice', 'state')));
         }
     });
 
     test('no client writes it — not even the admin', async () => {
-        for (const db of [adminDb(), memberDb(), managerDb('D. Watts'), viewerDb(), anonDb()]) {
+        for (const db of [adminDb(), memberDb(), managerDb('D. Waexample'), viewerDb(), anonDb()]) {
             await assertFails(setDoc(doc(db, 'errorLogNotice', 'state'), RECORD()));
             await assertFails(deleteDoc(doc(db, 'errorLogNotice', 'state')));
         }
@@ -1716,7 +1716,7 @@ describe('errorLogNotice (the Error Log notification record)', () => {
 
     test('oneOffPushes, the one-off notification send record, is closed the same way (v26.94)', async () => {
         // A client that could write it could block the send, or delete the claim and let a second run send again.
-        for (const db of [adminDb(), memberDb(), managerDb('D. Watts'), viewerDb(), anonDb()]) {
+        for (const db of [adminDb(), memberDb(), managerDb('D. Waexample'), viewerDb(), anonDb()]) {
             await assertFails(getDoc(doc(db, 'oneOffPushes', 'newlink-vote-2026')));
             await assertFails(setDoc(doc(db, 'oneOffPushes', 'newlink-vote-2026'), { outcome: 'sent' }));
             await assertFails(deleteDoc(doc(db, 'oneOffPushes', 'newlink-vote-2026')));
@@ -2257,33 +2257,33 @@ describe('linkTargetSets — saved generator target sets, per-creator write (v21
         testEnv.authenticatedContext('uid_' + uidSuffix, memberClaims(name, { linksDesigner: true })).firestore();
 
     test('read matches linkDesigns: named yes, admin yes, anonymous and claim-less no', async () => {
-        await assertSucceeds(getDocs(collection(namedDb('S. Silva'), 'linkTargetSets')));
+        await assertSucceeds(getDocs(collection(namedDb('S. Siexample'), 'linkTargetSets')));
         await assertSucceeds(getDocs(collection(adminDb(), 'linkTargetSets')));
         await assertFails(getDocs(collection(anonDb(), 'linkTargetSets')));
         await assertFails(getDocs(collection(staffDb(), 'linkTargetSets')));
     });
 
     test('a designer can CREATE a set owned as THEMSELVES', async () => {
-        await assertSucceeds(setDoc(doc(designerAs('S. Silva', 'silva'), 'linkTargetSets', uid()),
-            SET('S. Silva')));
+        await assertSucceeds(setDoc(doc(designerAs('S. Siexample', 'siexample'), 'linkTargetSets', uid()),
+            SET('S. Siexample')));
     });
 
     test('a designer CANNOT create a set owned as somebody else — ownership is not forgeable', async () => {
-        await assertFails(setDoc(doc(designerAs('S. Silva', 'silva'), 'linkTargetSets', uid()),
-            SET('G. Miller', 'S. Silva')));
+        await assertFails(setDoc(doc(designerAs('S. Siexample', 'siexample'), 'linkTargetSets', uid()),
+            SET('G. Miller', 'S. Siexample')));
     });
 
     test('THE PROMISE: a colleague cannot overwrite the creator\'s set', async () => {
         const id = uid();
         await seedSet(id, 'G. Miller');
-        await assertFails(setDoc(doc(designerAs('S. Silva', 'silva'), 'linkTargetSets', id),
-            { ...SET('G. Miller', 'S. Silva') }));
+        await assertFails(setDoc(doc(designerAs('S. Siexample', 'siexample'), 'linkTargetSets', id),
+            { ...SET('G. Miller', 'S. Siexample') }));
     });
 
     test('…and cannot delete it either — losing the set is the whole thing being prevented', async () => {
         const id = uid();
         await seedSet(id, 'G. Miller');
-        await assertFails(deleteDoc(doc(designerAs('S. Silva', 'silva'), 'linkTargetSets', id)));
+        await assertFails(deleteDoc(doc(designerAs('S. Siexample', 'siexample'), 'linkTargetSets', id)));
     });
 
     test('the creator CAN overwrite and delete their own set', async () => {
@@ -2296,9 +2296,9 @@ describe('linkTargetSets — saved generator target sets, per-creator write (v21
 
     test('the ADMIN can overwrite and delete anyone\'s set (break-glass, as the design bin has)', async () => {
         const id = uid();
-        await seedSet(id, 'S. Silva');
+        await seedSet(id, 'S. Siexample');
         const adminNamed = testEnv.authenticatedContext('uid_admin', memberClaims('G. Miller', { admin: true })).firestore();
-        await assertSucceeds(setDoc(doc(adminNamed, 'linkTargetSets', id), SET('S. Silva', 'G. Miller')));
+        await assertSucceeds(setDoc(doc(adminNamed, 'linkTargetSets', id), SET('S. Siexample', 'G. Miller')));
         await assertSucceeds(deleteDoc(doc(adminNamed, 'linkTargetSets', id)));
     });
 
@@ -2308,21 +2308,21 @@ describe('linkTargetSets — saved generator target sets, per-creator write (v21
         // Even the creator cannot hand the set to somebody else (nor, more to the point, can a
         // future client bug silently re-own every set it touches).
         await assertFails(setDoc(doc(designerAs('G. Miller', 'miller'), 'linkTargetSets', id),
-            SET('S. Silva', 'G. Miller')));
+            SET('S. Siexample', 'G. Miller')));
     });
 
     test('a plain named member (no designer claim) cannot create', async () => {
-        await assertFails(setDoc(doc(namedDb('J. Davies'), 'linkTargetSets', uid()), SET('J. Davies')));
+        await assertFails(setDoc(doc(namedDb('J. Daexample'), 'linkTargetSets', uid()), SET('J. Daexample')));
     });
 
     test('shape is validated: extra keys, bad types and empty tables are refused', async () => {
-        const db = designerAs('S. Silva', 'silva');
-        await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Silva'), extra: 1 }));
-        await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Silva'), slots: [] }));
-        await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Silva'), slots: 'x' }));
-        await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Silva'), spareLines: 2.5 }));
-        await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Silva'), name: '' }));
-        await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Silva'), updatedAt: 'now' }));
+        const db = designerAs('S. Siexample', 'siexample');
+        await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Siexample'), extra: 1 }));
+        await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Siexample'), slots: [] }));
+        await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Siexample'), slots: 'x' }));
+        await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Siexample'), spareLines: 2.5 }));
+        await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Siexample'), name: '' }));
+        await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Siexample'), updatedAt: 'now' }));
     });
 
     // THE REAL PAYLOAD (test audit, 7 Nov 2026). Every case above writes SET(), a literal; the store
@@ -2331,7 +2331,7 @@ describe('linkTargetSets — saved generator target sets, per-creator write (v21
     // the most spare lines. A cap raised on the client and not in the rules, or a field the builder
     // gains, would permission-deny every save of a full table; it fails here instead.
     test('the real payload builder is accepted at its own caps, on a create and an overwrite', async () => {
-        const db = designerAs('S. Silva', 'silva');
+        const db = designerAs('S. Siexample', 'siexample');
         const id = uid();
         const table = {
             name: '  ' + 'n'.repeat(MAX_SET_NAME + 20),
@@ -2339,10 +2339,10 @@ describe('linkTargetSets — saved generator target sets, per-creator write (v21
             spareLines: SPARE_WEEKS_CAP,
         };
         await assertSucceeds(setDoc(doc(db, 'linkTargetSets', id),
-            targetSetPayload(table, 'S. Silva', 'S. Silva', serverTimestamp())));
+            targetSetPayload(table, 'S. Siexample', 'S. Siexample', serverTimestamp())));
         // An overwrite passes the existing `createdBy` through, as link-designer-generator-targets.js does.
         await assertSucceeds(setDoc(doc(db, 'linkTargetSets', id),
-            targetSetPayload({ ...table, spareLines: 0 }, 'S. Silva', 'S. Silva', serverTimestamp())));
+            targetSetPayload({ ...table, spareLines: 0 }, 'S. Siexample', 'S. Siexample', serverTimestamp())));
     });
 
     // THE SAVE STAMP IS THE WRITER'S, AT THE SERVER'S TIME (16 Dec 2026), as a design's is.
@@ -2351,26 +2351,26 @@ describe('linkTargetSets — saved generator target sets, per-creator write (v21
     describe('the save stamp', () => {
         const past = () => Timestamp.fromMillis(Date.UTC(2026, 0, 1));
         test('a backdated updatedAt is refused, on a create and an overwrite', async () => {
-            const db = designerAs('S. Silva', 'silva');
-            await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Silva'), updatedAt: past() }));
+            const db = designerAs('S. Siexample', 'siexample');
+            await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Siexample'), updatedAt: past() }));
             const id = uid();
-            await seedSet(id, 'S. Silva');
-            await assertFails(setDoc(doc(db, 'linkTargetSets', id), { ...SET('S. Silva'), updatedAt: past() }));
-            await assertSucceeds(setDoc(doc(db, 'linkTargetSets', id), SET('S. Silva')));   // the control
+            await seedSet(id, 'S. Siexample');
+            await assertFails(setDoc(doc(db, 'linkTargetSets', id), { ...SET('S. Siexample'), updatedAt: past() }));
+            await assertSucceeds(setDoc(doc(db, 'linkTargetSets', id), SET('S. Siexample')));   // the control
         });
         test('an updatedBy naming somebody else is refused', async () => {
-            const db = designerAs('S. Silva', 'silva');
-            await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), SET('S. Silva', 'G. Miller')));
+            const db = designerAs('S. Siexample', 'siexample');
+            await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), SET('S. Siexample', 'G. Miller')));
             const id = uid();
-            await seedSet(id, 'S. Silva');
-            await assertFails(setDoc(doc(db, 'linkTargetSets', id), SET('S. Silva', 'G. Miller')));
+            await seedSet(id, 'S. Siexample');
+            await assertFails(setDoc(doc(db, 'linkTargetSets', id), SET('S. Siexample', 'G. Miller')));
         });
         test('the admin may stamp an overwrite without a bound name — never another time', async () => {
             // adminDb() carries `admin` and no memberName (a break-glass token): the client writes `currentUser ?? ''`.
             const id = uid();
-            await seedSet(id, 'S. Silva');
-            await assertSucceeds(setDoc(doc(adminDb(), 'linkTargetSets', id), SET('S. Silva', '')));
-            await assertFails(setDoc(doc(adminDb(), 'linkTargetSets', id), { ...SET('S. Silva', ''), updatedAt: past() }));
+            await seedSet(id, 'S. Siexample');
+            await assertSucceeds(setDoc(doc(adminDb(), 'linkTargetSets', id), SET('S. Siexample', '')));
+            await assertFails(setDoc(doc(adminDb(), 'linkTargetSets', id), { ...SET('S. Siexample', ''), updatedAt: past() }));
         });
     });
 });
@@ -2387,8 +2387,8 @@ describe('linkTargetSets — saved generator target sets, per-creator write (v21
 // writes (`ownWritesSent` answering false), which sends the save down its queued path with nothing
 // cached to consult — the case where the server is the only thing left to say no.
 describe('linkDesigns — the design store\'s real writes', () => {
-    const ME = 'M. Robson';
-    const meDb = () => designerDb(ME, 'uid_robson');
+    const ME = 'M. Roexample';
+    const meDb = () => designerDb(ME, 'uid_roexample');
     /** A design as `by` would save it — written by `by`'s own session, so its stamp is accepted. @param {string} by */
     const DESIGN_FOR = (by) => ({ name: 'Line 1', patterns: {}, updatedAt: serverTimestamp(), updatedBy: by });
     /** @param {any} db @param {{ unsent?: boolean }} [o] */
@@ -2431,24 +2431,24 @@ describe('linkDesigns — the design store\'s real writes', () => {
 
     test('a rename on a STALE baseline writes only { name, revision }, and is accepted', async () => {
         const id = uid();
-        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), { ...DESIGN_FOR('S. Silva'), revision: 5 }));
+        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), { ...DESIGN_FOR('S. Siexample'), revision: 5 }));
         const r = await storeFor(meDb()).rename({ id, name: 'Renamed', by: ME, preBaseline: null, preRevision: 4 });
         assert.equal(r.baselineFresh, false);
         const after = await serverCopy(id);
         assert.equal(after.name, 'Renamed');
-        assert.equal(after.updatedBy, 'S. Silva', 'the colleague\'s content is not signed as ours');
+        assert.equal(after.updatedBy, 'S. Siexample', 'the colleague\'s content is not signed as ours');
     });
 
     test('A SAVE QUEUED WHILE A COLLEAGUE BINNED THE DESIGN IS REFUSED, and the store says it failed', async () => {
         const id = uid();
         await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-            { ...DESIGN_FOR('S. Silva'), revision: 2, deletedAt: serverTimestamp(), deletedBy: 'S. Silva' }));
+            { ...DESIGN_FOR('S. Siexample'), revision: 2, deletedAt: serverTimestamp(), deletedBy: 'S. Siexample' }));
         const res = await storeFor(meDb(), { unsent: true }).save({ id, buildPayload: payload('Option A', { 1: { sun: 'SPARE' } }),
             baseline: null, baselineUnknown: false, currentUser: ME, loadedRevision: 2 });
         assert.equal(res.status, 'queued', 'offline, the store queues it');
         assert.equal(await res.settled, 'failed', 'the server refused it — rule 6 keeps the work and says not saved');
         const after = await serverCopy(id);
-        assert.equal(after.deletedBy, 'S. Silva', 'the colleague\'s delete stands');
+        assert.equal(after.deletedBy, 'S. Siexample', 'the colleague\'s delete stands');
         assert.deepEqual(after.patterns, {}, 'and the binned content is untouched');
     });
 
@@ -2609,7 +2609,7 @@ describe('huddles / circulars / newsletters — the stored link moves only with 
         test(`${coll}: a non-admin is still refused, even writing exactly what is there`, async () => {
             const id = uid();
             await seed(coll, id, record(coll, OURS, FIRST));
-            await assertFails(setDoc(doc(namedDb('S. Boyle'), coll, id), record(coll, OURS, FIRST)));
+            await assertFails(setDoc(doc(namedDb('S. Boyexample'), coll, id), record(coll, OURS, FIRST)));
         });
     }
 });
@@ -2645,7 +2645,7 @@ describe('huddles / circulars / newsletters — the real upload writer', () => {
     test('a non-admin\'s upload is still refused', async () => {
         // …and reported as the refusal it is (13 Nov 2026): the engine reads a refused write back from
         // the server before believing it, finds no record of its own, and lets the refusal stand.
-        await assert.rejects(realDocumentClient(namedDb('S. Boyle')).uploadCircular('2025-03-07', pdf(), 'S. Boyle'),
+        await assert.rejects(realDocumentClient(namedDb('S. Boyexample')).uploadCircular('2025-03-07', pdf(), 'S. Boyexample'),
             (/** @type {any} */ e) => e.code === 'permission-denied');
     });
 
@@ -3013,7 +3013,7 @@ describe('analytics', () => {
 
     test('staff (non-admin) cannot read — a member, and a manager, whose claim is for leave and shifts', async () => {
         await assertFails(getDoc(doc(memberDb(), 'analytics', pvId())));
-        await assertFails(getDoc(doc(managerDb('S. Boyle'), 'analytics', pvId())));
+        await assertFails(getDoc(doc(managerDb('S. Boyexample'), 'analytics', pvId())));
     });
 
     test('anon cannot read', async () => {
@@ -3441,7 +3441,7 @@ describe('a leftover staff-PIN session — refused everywhere', () => {
         // The on-behalf path is the manager/admin bypass. A viewer reaching it would mean anyone
         // with the staff code could book somebody else's leave.
         await assertFails(setDoc(doc(viewerDb(), 'overrides', uid()),
-            { ...VALID_OVERRIDE(), memberName: 'S. Silva' }));
+            { ...VALID_OVERRIDE(), memberName: 'S. Siexample' }));
     });
 
     test('it CANNOT read a work email — its own, or anybody\'s', async () => {
@@ -3537,7 +3537,7 @@ describe('a leftover staff-PIN session — refused everywhere', () => {
         // everything to everybody would satisfy all of them.
         await assertSucceeds(setDoc(doc(namedDb('G. Miller'), 'overrides', uid()), VALID_OVERRIDE()));
         await assertSucceeds(getDocs(collection(namedDb('G. Miller'), 'overrides')));
-        await assertSucceeds(setDoc(doc(managerDb('S. Silva'), 'overrides', uid()), VALID_OVERRIDE()));
+        await assertSucceeds(setDoc(doc(managerDb('S. Siexample'), 'overrides', uid()), VALID_OVERRIDE()));
         await assertSucceeds(getDocs(collection(adminDb(), 'huddles')));
         await assertSucceeds(setDoc(doc(memberDb(), 'clientErrors', uid()), VALID_ERROR()));
     });
@@ -3580,7 +3580,7 @@ describe('overtimeWindows (archived)', () => {
 
     test('nobody reads any level of it — admin, manager, member, PIN or anonymous', async () => {
         await seed();
-        for (const db of [adminDb(), managerDb('H. Croft'), namedDb('G. Miller'), viewerDb(), anonDb()]) {
+        for (const db of [adminDb(), managerDb('H. Crexample'), namedDb('G. Miller'), viewerDb(), anonDb()]) {
             for (const [, path] of PATHS) await assertFails(getDoc(doc(db, ...path)));
             await assertFails(getDocs(collection(db, 'overtimeWindows')));
         }
@@ -3588,7 +3588,7 @@ describe('overtimeWindows (archived)', () => {
 
     test('nobody writes or deletes', async () => {
         await seed();
-        for (const db of [adminDb(), managerDb('H. Croft'), namedDb('G. Miller'), viewerDb(), anonDb()]) {
+        for (const db of [adminDb(), managerDb('H. Crexample'), namedDb('G. Miller'), viewerDb(), anonDb()]) {
             await assertFails(setDoc(doc(db, 'overtimeWindows', WEEK), { weekEnding: WEEK }));
             await assertFails(setDoc(doc(db, 'overtimeWindows', WEEK, 'submissions', 'G. Miller'), { currentRevision: 9 }));
             await assertFails(deleteDoc(doc(db, 'overtimeWindows', WEEK, 'submissions', 'G. Miller', 'revisions', '000001')));
@@ -3630,7 +3630,7 @@ describe('a name claim is believed only from the member\'s own account (v24.23)'
         // everything v24.23 checked. Only the server-set `member` claim tells them apart.
         'self-registered at the derived email': { name: 'G. Miller', email: nameToEmail('G. Miller'), firebase: { sign_in_provider: 'password' } },
         // A `member` claim that names somebody else — no single stamp may be read as another person.
-        'member claim for someone else': { name: 'G. Miller', member: 'S. Silva', email: nameToEmail('G. Miller'), firebase: { sign_in_provider: 'password' } },
+        'member claim for someone else': { name: 'G. Miller', member: 'S. Siexample', email: nameToEmail('G. Miller'), firebase: { sign_in_provider: 'password' } },
     };
 
     for (const [label, claims] of Object.entries(IMPOSTORS)) {
@@ -3657,8 +3657,8 @@ describe('a name claim is believed only from the member\'s own account (v24.23)'
 
     test('the real member of a hyphenated name is bound the same way', async () => {
         // nameToEmail strips the hyphen; the rules copy must too, or this member is locked out.
-        const real = namedDb('C. Francisco-Charles');
-        await assertSucceeds(setDoc(doc(real, 'overrides', uid()), alFor('C. Francisco-Charles')));
+        const real = namedDb('C. Frexample-Chexample');
+        await assertSucceeds(setDoc(doc(real, 'overrides', uid()), alFor('C. Frexample-Chexample')));
     });
 
     test('EVERY name on the roster is recognised on its own account — nobody is locked out', async () => {
@@ -3676,7 +3676,7 @@ describe('a name claim is believed only from the member\'s own account (v24.23)'
     });
 
     test('a real member still cannot write somebody else\'s leave', async () => {
-        await assertFails(setDoc(doc(namedDb('G. Miller'), 'overrides', uid()), alFor('S. Silva')));
+        await assertFails(setDoc(doc(namedDb('G. Miller'), 'overrides', uid()), alFor('S. Siexample')));
     });
 
     // LETTERS OUTSIDE A–Z, not a person (whole-app fix, 10 Nov 2026). The roster holds plain A–Z

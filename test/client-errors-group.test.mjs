@@ -15,7 +15,7 @@ const rec = (/** @type {string} */ id, /** @type {object} */ o = {}) => ({ id, p
 
 describe('groupClientErrors: one row a fault', () => {
     test('the same page and message are one fault, its first entry the row, every id carried', () => {
-        const g = groupClientErrors([rec('a'), rec('b', { memberName: 'A. Hared' }), rec('c')]);
+        const g = groupClientErrors([rec('a'), rec('b', { memberName: 'A. Haexample' }), rec('c')]);
         assert.equal(g.length, 1);
         assert.equal(g[0].first.id, 'a', 'the newest entry (first in order) is the representative');
         assert.deepEqual(g[0].ids, ['a', 'b', 'c'], 'resolving the row resolves every copy');

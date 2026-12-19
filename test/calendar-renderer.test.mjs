@@ -1076,7 +1076,7 @@ describe('a chained change says which value it is showing', () => {
         _mockGetBaseShift = () => 'RD';
         _overrideCache.set('G. Miller|2026-01-02', {
             type: 'annual_leave', value: 'AL', note: '', source: 'manual',
-            changedBy: 'S. Silva', replacedType: 'shift',
+            changedBy: 'S. Siexample', replacedType: 'shift',
         });
         const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
 
@@ -1096,7 +1096,7 @@ describe('a chained change says which value it is showing', () => {
     test('the ordinary single change is unharmed — the base IS the previous value there', () => {
         _mockGetBaseShift = () => '06:00-14:00';
         _overrideCache.set('G. Miller|2026-01-02',
-            { type: 'annual_leave', value: 'AL', note: '', source: 'manual', changedBy: 'S. Silva' });
+            { type: 'annual_leave', value: 'AL', note: '', source: 'manual', changedBy: 'S. Siexample' });
         const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
         assert.equal(cell?.dataset.detailBaseShift, '06:00-14:00');
         assert.equal(cell?.dataset.detailNowShift, 'AL');
@@ -1110,9 +1110,9 @@ describe('who changed the day', () => {
     test('a manual change names the person who made it', () => {
         _mockGetBaseShift = () => '06:00-14:00';
         _overrideCache.set('G. Miller|2026-01-02',
-            { type: 'annual_leave', value: 'AL', note: '', source: 'manual', changedBy: 'S. Silva' });
+            { type: 'annual_leave', value: 'AL', note: '', source: 'manual', changedBy: 'S. Siexample' });
         const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
-        assert.equal(cell?.dataset.detailBy, 'Last saved by S. Silva');
+        assert.equal(cell?.dataset.detailBy, 'Last saved by S. Siexample');
     });
 
     test('a ROSTER UPLOAD does not name the uploader — it names the roster', () => {

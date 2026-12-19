@@ -191,8 +191,8 @@ async function wire(response) {
 const CLEAN   = { setUp: [], leavers: [] };
 const REFUSED = { refused: 'no-accounts-visible', setUp: [], leavers: [] };
 const GAPPY   = {
-    setUp: [{ name: 'B. Toth', why: 'no-account' }, { name: 'S. Silva', why: 'claims' }],
-    leavers: ['B. Khalil'],
+    setUp: [{ name: 'B. Toexample', why: 'no-account' }, { name: 'S. Siexample', why: 'claims' }],
+    leavers: ['B. Khexample'],
 };
 
 beforeEach(() => { _calls = 0; _setupSent = []; _claims = { admin: true }; _signedIn = true; _tokenFails = false; });
@@ -258,15 +258,15 @@ describe('and the gaps themselves reach both the card and the strip', () => {
 
     test('the block NAMES people — a count alone cannot be acted on', async () => {
         const { gaps } = await wire(GAPPY);
-        assert.match(gaps.textContent, /B\. Toth/);
-        assert.match(gaps.textContent, /S\. Silva/);
-        assert.match(gaps.textContent, /B\. Khalil/);
+        assert.match(gaps.textContent, /B\. Toexample/);
+        assert.match(gaps.textContent, /S\. Siexample/);
+        assert.match(gaps.textContent, /B\. Khexample/);
     });
 
     test('each name carries WHY, in words rather than the wire value', async () => {
         const { gaps } = await wire(GAPPY);
-        assert.match(gaps.textContent, /B\. Toth \(no account\)/);
-        assert.match(gaps.textContent, /S\. Silva \(wrong permissions\)/);
+        assert.match(gaps.textContent, /B\. Toexample \(no account\)/);
+        assert.match(gaps.textContent, /S\. Siexample \(wrong permissions\)/);
         assert.ok(!/no-account/.test(gaps.textContent), 'the code is for the wire, not for a person');
     });
 
@@ -279,14 +279,14 @@ describe('and the gaps themselves reach both the card and the strip', () => {
     });
 
     test('a leaver alone does not claim anybody needs setting up', async () => {
-        const { gaps, reported } = await wire({ setUp: [], leavers: ['B. Khalil'] });
+        const { gaps, reported } = await wire({ setUp: [], leavers: ['B. Khexample'] });
         assert.ok(!/not set up/.test(gaps.textContent));
         assert.match(gaps.textContent, /can still sign in/);
         assert.deepEqual(reported, [{ setUp: 0, leavers: 1 }]);
     });
 
     test('one of each is singular, two is plural', async () => {
-        const { gaps } = await wire({ setUp: [{ name: 'B. Toth', why: 'disabled' }], leavers: ['B. Khalil'] });
+        const { gaps } = await wire({ setUp: [{ name: 'B. Toexample', why: 'disabled' }], leavers: ['B. Khexample'] });
         assert.match(gaps.textContent, /1 member is not set up/);
         assert.match(gaps.textContent, /1 leaver can still sign in/);
     });
@@ -305,18 +305,18 @@ describe('the members Set up accounts will reset are named, before it is pressed
 
     test('no permissions and a disabled account say what pressing will do to them, by name, each on its own line', async () => {
         const { gaps, reported } = await wire({ setUp: [
-            { name: 'B. Toth', why: 'no-account' }, { name: 'S. Silva', why: 'unstamped' }, { name: 'B. Khalil', why: 'disabled' },
+            { name: 'B. Toexample', why: 'no-account' }, { name: 'S. Siexample', why: 'unstamped' }, { name: 'B. Khexample', why: 'disabled' },
         ], leavers: [] });
-        assert.match(gaps.textContent, /S\. Silva \(no permissions\)/);
-        assert.match(gaps.textContent, /B\. Khalil \(account disabled\)/);
+        assert.match(gaps.textContent, /S\. Siexample \(no permissions\)/);
+        assert.match(gaps.textContent, /B\. Khexample \(account disabled\)/);
         assert.deepEqual(remedies(gaps), ['Press Set up accounts below.',
-            'It will reset the passwords of S. Silva and B. Khalil to their surnames and sign them out — tell them afterwards.']);
+            'It will reset the passwords of S. Siexample and B. Khexample to their surnames and sign them out — tell them afterwards.']);
         assert.deepEqual(reported, [{ setUp: 3, leavers: 0 }], 'the strip counts every gap, reset or not');
     });
 
     test('one member is told in the singular', async () => {
-        const { gaps } = await wire({ setUp: [{ name: 'B. Khalil', why: 'disabled' }], leavers: [] });
-        assert.equal(remedies(gaps)[1], 'It will reset B. Khalil’s password to their surname and sign them out — tell them afterwards.');
+        const { gaps } = await wire({ setUp: [{ name: 'B. Khexample', why: 'disabled' }], leavers: [] });
+        assert.equal(remedies(gaps)[1], 'It will reset B. Khexample’s password to their surname and sign them out — tell them afterwards.');
     });
 
     test('three are listed as a sentence lists them', async () => {
@@ -325,14 +325,14 @@ describe('the members Set up accounts will reset are named, before it is pressed
     });
 
     test('a wrong tier, or no account at all, warns of no reset — neither is put back on a surname by the press', async () => {
-        const { gaps } = await wire({ setUp: [{ name: 'B. Toth', why: 'no-account' }, { name: 'S. Silva', why: 'claims' }], leavers: [] });
+        const { gaps } = await wire({ setUp: [{ name: 'B. Toexample', why: 'no-account' }, { name: 'S. Siexample', why: 'claims' }], leavers: [] });
         assert.deepEqual(remedies(gaps), ['Press Set up accounts below.']);
-        assert.match(gaps.textContent, /S\. Silva \(wrong permissions\)/, 'an older server sends this for no permissions too, and it still reads');
+        assert.match(gaps.textContent, /S\. Siexample \(wrong permissions\)/, 'an older server sends this for no permissions too, and it still reads');
     });
 
     test('a reason this page does not know is shown as the server sent it, and warns of nothing', async () => {
-        const { gaps } = await wire({ setUp: [{ name: 'B. Toth', why: 'something-new' }], leavers: [] });
-        assert.match(gaps.textContent, /B\. Toth \(something-new\)/);
+        const { gaps } = await wire({ setUp: [{ name: 'B. Toexample', why: 'something-new' }], leavers: [] });
+        assert.match(gaps.textContent, /B\. Toexample \(something-new\)/);
         assert.deepEqual(remedies(gaps), ['Press Set up accounts below.']);
     });
 });
@@ -349,25 +349,25 @@ describe('the gap Set up accounts cannot mend says so, with its own remedy', () 
 
     test('it is named in words, and its remedy is the refusal\'s — the press is not offered for it alone', async () => {
         const { gaps, reported } = await wire({ setUp: [
-            { name: 'S. Silva', why: 'other-member' }, { name: 'A. Hared', why: 'other-member' },
+            { name: 'S. Siexample', why: 'other-member' }, { name: 'A. Haexample', why: 'other-member' },
         ], leavers: [] });
-        assert.match(gaps.textContent, /S\. Silva \(account claimed for another member\)/);
+        assert.match(gaps.textContent, /S\. Siexample \(account claimed for another member\)/);
         assert.doesNotMatch(gaps.textContent, /wrong permissions/);
         assert.deepEqual(remedies(gaps), [
-            'S. Silva and A. Hared: the account at that address is claimed for another member, so Set up accounts will not adopt it. Check it in the Firebase console.',
+            'S. Siexample and A. Haexample: the account at that address is claimed for another member, so Set up accounts will not adopt it. Check it in the Firebase console.',
         ]);
         assert.deepEqual(reported, [{ setUp: 2, leavers: 0 }], 'still counted: each is a member who cannot sign in properly');
     });
 
     test('beside a gap the press DOES mend, the press is offered first', async () => {
-        const { gaps } = await wire({ setUp: [{ name: 'B. Toth', why: 'no-account' }, { name: 'S. Silva', why: 'other-member' }], leavers: [] });
+        const { gaps } = await wire({ setUp: [{ name: 'B. Toexample', why: 'no-account' }, { name: 'S. Siexample', why: 'other-member' }], leavers: [] });
         const r = remedies(gaps);
         assert.equal(r[0], 'Press Set up accounts below.');
-        assert.match(r[1], /^S\. Silva: the account at that address is claimed for another member/);
+        assert.match(r[1], /^S\. Siexample: the account at that address is claimed for another member/);
     });
 
     test('a reason no server sends any more reads as itself, never as the PIN account (27 Nov 2026)', async () => {
-        const { gaps } = await wire({ setUp: [{ name: 'B. Toth', why: 'viewer-linked' }], leavers: [] });
+        const { gaps } = await wire({ setUp: [{ name: 'B. Toexample', why: 'viewer-linked' }], leavers: [] });
         assert.doesNotMatch(gaps.textContent, /staff PIN/);
     });
 });
@@ -568,12 +568,12 @@ describe('the retired staff PIN lockout is not on the card', () => {
 describe('the audit is asked again on demand', () => {
     test('refresh asks again, and draws the newer answer — a deep link on a page already open', async () => {
         const { gaps, reported, card } = await wire(CLEAN);
-        assert.doesNotMatch(gaps.textContent, /B\. Toth/, 'premise: no gap when the page loaded');
+        assert.doesNotMatch(gaps.textContent, /B\. Toexample/, 'premise: no gap when the page loaded');
         _next = GAPPY;
         await card.refresh();
         await drain();
         assert.equal(_calls, 2, 'the tap asked the server again');
-        assert.match(gaps.textContent, /B\. Toth/);
+        assert.match(gaps.textContent, /B\. Toexample/);
         assert.deepEqual(reported.at(-1), { setUp: 2, leavers: 1 });
     });
 
@@ -585,11 +585,11 @@ describe('the audit is asked again on demand', () => {
         _next = GAPPY;                                     // …and a later one that answers first
         await card.refresh();
         await drain();
-        assert.match(gaps.textContent, /B\. Toth/);
+        assert.match(gaps.textContent, /B\. Toexample/);
         land(CLEAN);                                       // the earlier answer lands after it
         await earlier;
         await drain();
-        assert.match(gaps.textContent, /B\. Toth/, 'an answer from before was painted over the one after');
+        assert.match(gaps.textContent, /B\. Toexample/, 'an answer from before was painted over the one after');
         assert.deepEqual(reported.at(-1), { setUp: 2, leavers: 1 });
         assert.equal(reported.length, 2, 'and the stale answer reported nothing to the strip');
     });
@@ -779,11 +779,11 @@ test('an earlier check that FAILS after a later one answered draws nothing, and 
     _next = GAPPY;                                            // …and a later one that answers first
     await card.refresh();
     await drain();
-    assert.match(gaps.textContent, /B\. Toth/);
+    assert.match(gaps.textContent, /B\. Toexample/);
     fail(new Error('offline'));                               // the earlier one fails after it
     await earlier;
     await drain();
-    assert.match(gaps.textContent, /B\. Toth/, '"Couldn’t check" was painted over the answer after it');
+    assert.match(gaps.textContent, /B\. Toexample/, '"Couldn’t check" was painted over the answer after it');
     assert.equal(withdrawals.length, 0, 'and the strip lost counts the later check had just given it');
     assert.deepEqual(reported.at(-1), { setUp: 2, leavers: 1 });
 });
