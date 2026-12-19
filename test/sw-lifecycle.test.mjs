@@ -99,7 +99,7 @@ const never = () => new Promise(() => {});
 /**
  * Boot the real worker. `network` answers every fetch the worker makes, and is handed the request's
  * abort signal. `readBodies`: see makeCaches.
- * @param {{ seed: Record<string, Record<string, string>>, network: (url: string, signal?: AbortSignal) => Promise<Response>, readBodies?: boolean, navigationPreload?: any }} o
+ * @param {{ seed: Record<string, Record<string, string>>, network: (url: string, signal?: AbortSignal) => Promise<Response>, readBodies?: boolean, navigationPreload?: any, scope?: string, pushManager?: any }} o
  */
 function boot(o) {
     const { stores, api } = makeCaches(o.seed, o.readBodies);
@@ -124,7 +124,7 @@ function boot(o) {
     };
     const ctx = {
         self: {
-            registration: { scope: SCOPE, navigationPreload: o.navigationPreload ?? null },
+            registration: { scope: o.scope ?? SCOPE, navigationPreload: o.navigationPreload ?? null, pushManager: o.pushManager },
             location: { origin: ORIGIN },
             addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { listeners[t] = fn; },
             skipWaiting() { skipped = true; },
@@ -201,6 +201,64 @@ describe('service worker — install and activate never wait for the precache (v
         const r = await fire(w.listeners.activate);
         assert.equal(r.settled, true);
         assert.deepEqual(calls, ['disable']);
+    });
+});
+
+// THE PAGES MIRROR TAKES NO NOTIFICATIONS (owner, 19 Dec 2026). Its worker gives its own subscription up on
+// activate, and does not take a renewed one; the main address's worker does neither.
+describe('service worker — the Pages mirror gives up its push subscription; the main address keeps its own', () => {
+    const MIRROR = 'https://garethdavidmiller.github.io/roster-app/';
+    /** A push manager holding one live subscription, recording what is done to it. */
+    const pushManager = (failUnsubscribe = false) => {
+        const calls = /** @type {string[]} */ ([]);
+        return {
+            calls,
+            getSubscription: async () => ({ unsubscribe: async () => { calls.push('unsubscribe'); if (failUnsubscribe) throw new Error('no'); return true; } }),
+            subscribe: async () => { calls.push('subscribe'); return {}; },
+        };
+    };
+    const settle = () => new Promise(r => setTimeout(r, 20));
+    const marker = { [CACHE]: { './__precache-complete': '1' } };
+
+    test('on the mirror, activate unsubscribes — and still waits only for the claim', async () => {
+        const pm = pushManager();
+        const w = boot({ seed: marker, network: never, scope: MIRROR, pushManager: pm });
+        const r = await fire(w.listeners.activate);
+        assert.equal(r.settled, true, 'activate must not wait on the unsubscribe');
+        await settle();
+        assert.deepEqual(pm.calls, ['unsubscribe']);
+    });
+
+    test('on the main address, activate leaves the subscription alone', async () => {
+        const pm = pushManager();
+        const w = boot({ seed: marker, network: never, pushManager: pm });
+        await fire(w.listeners.activate);
+        await settle();
+        assert.deepEqual(pm.calls, []);
+    });
+
+    test('a renewed subscription is taken on the main address and refused on the mirror', async () => {
+        const event = () => {
+            const waits = /** @type {Promise<any>[]} */ ([]);
+            return { waits, oldSubscription: { options: { applicationServerKey: new Uint8Array([1]) } }, waitUntil: (/** @type {Promise<any>} */ p) => waits.push(p) };
+        };
+        const main = pushManager();
+        const m = boot({ seed: marker, network: never, pushManager: main });
+        const e1 = event(); m.listeners.pushsubscriptionchange(e1); await Promise.all(e1.waits);
+        assert.deepEqual(main.calls, ['subscribe'], 'premise: the main address re-subscribes');
+        const mirror = pushManager();
+        const w = boot({ seed: marker, network: never, scope: MIRROR, pushManager: mirror });
+        const e2 = event(); w.listeners.pushsubscriptionchange(e2); await Promise.all(e2.waits);
+        assert.deepEqual(mirror.calls, []);
+    });
+
+    test('an unsubscribe that fails is swallowed: the worker still activates', async () => {
+        const pm = pushManager(true);
+        const w = boot({ seed: marker, network: never, scope: MIRROR, pushManager: pm });
+        const r = await fire(w.listeners.activate);
+        assert.equal(r.settled, true);
+        await settle();
+        assert.deepEqual(pm.calls, ['unsubscribe']);
     });
 });
 

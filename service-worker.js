@@ -6,7 +6,7 @@
 //   Anything under docs/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '29.79';
+const APP_VERSION = '29.80';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -692,7 +692,29 @@ self.addEventListener("activate", event => {
             : null,
     ]));
     startWarmup();
+    retireMirrorPush();   // detached, like the warm-up: waitUntil holds only the claim
 });
+
+// ============================================
+// THE PAGES MIRROR TAKES NO NOTIFICATIONS (owner, 19 Dec 2026: "turn notifications off on the old github
+// pages mirror … left on the firebase main version")
+// ============================================
+// A push subscription belongs to the address it was made at, and the server cannot tell the mirror's from
+// the main address's: a record holds an endpoint and keys, nothing more. So the mirror's own worker gives
+// its subscription up. The next send to it meets 410 Gone, and the server deletes that record as it
+// deletes any dead one (functions/push.js). The main address is never touched: this runs only where the
+// worker's own scope is github.io. A mirror device that never opens the mirror again still gets this
+// worker: a push is itself an occasion for the browser to check for an update, so at most one more
+// notification arrives there. Remove this, and the guard in `pushsubscriptionchange`, once Pages is off.
+const ON_PAGES_MIRROR = /(^|\.)github\.io$/i.test(new URL(self.registration.scope).hostname);
+
+/** On the Pages mirror, give up this worker's push subscription (the header above). Never rejects. */
+function retireMirrorPush() {
+    if (!ON_PAGES_MIRROR || !self.registration.pushManager) return Promise.resolve(false);
+    return self.registration.pushManager.getSubscription()
+        .then(sub => (sub ? sub.unsubscribe() : false))
+        .catch(err => { console.warn(`[SW ${APP_VERSION}] mirror push retire failed:`, err && err.message); return false; });
+}
 
 // ============================================
 // FETCH — HTML/JS/CSS from this version's cache (fetched on a miss only), cache-first for SDK + stable assets
@@ -1072,6 +1094,7 @@ function askIfBusy(client, targetUrl) {
 // notif.js re-saves the server record at once when the live endpoint differs from the one it last
 // saved. Full account: .claude/rules/notifications.md → "When the push service rotates a subscription".
 self.addEventListener("pushsubscriptionchange", event => {
+    if (ON_PAGES_MIRROR) return;   // the mirror takes no notifications: a lapsed subscription there stays lapsed
     const oldSub = event.oldSubscription;
     const key = oldSub && oldSub.options && oldSub.options.applicationServerKey;
     const renewed = event.newSubscription

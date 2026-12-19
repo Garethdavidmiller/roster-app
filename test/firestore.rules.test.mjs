@@ -3547,7 +3547,7 @@ describe('a leftover staff-PIN session — refused everywhere', () => {
 // ── overtimeWindows — ARCHIVED with the Overtime page (owner, 4 Dec 2026) ─────────────────────
 //
 // Nobody writes what the beta stored. Until the owner's temporary "Delete retired data" button has run (v29.78,
-// both it and this rule gone in v29.79), the ADMIN alone may read and delete it, at every level, because the
+// both it and this rule to go once it has run), the ADMIN alone may read and delete it, at every level, because the
 // button walks the tree bottom-up. Each level is tried by name: a rule that "obviously" covers every level is
 // exactly the kind of claim that has turned out wrong here before.
 describe('overtimeWindows (archived)', () => {

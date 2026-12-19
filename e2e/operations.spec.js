@@ -5231,7 +5231,7 @@ test('operations document links: Check changes nothing, Replace asks first, and 
     await expect(replace, 'a clean run puts the button away').toBeHidden();
 });
 
-// ── RETIRED DATA — TEMPORARY: goes with the card and its rules in v29.79 (operations-retired-data.js) ──────
+// ── RETIRED DATA — TEMPORARY: goes with the card and its rules once it has run (operations-retired-data.js) ──────
 // Check counts and deletes nothing; Delete asks first, then deletes bottom-up — every document before the one it sits
 // under, the week LAST, because Firestore does not cascade — and the card reads back that nothing is left.
 test('operations retired data: Check deletes nothing, Delete asks first, deletes bottom-up and reads back that nothing is left', async ({ page }) => {
