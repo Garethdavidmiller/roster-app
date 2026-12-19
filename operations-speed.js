@@ -430,7 +430,7 @@ async function initPageSpeedCard() {
 
             // Section 1 — Signing in (a distinct journey).
             body.appendChild(reportHeading(3, '🔑', 'Signing in'));
-            body.appendChild(noteLine('Timed from pressing “Sign in” until the page is usable. Only fresh sign-ins count — normally fewer than the accounts on the Usage card, since a saved session opens the app without signing in again.'));
+            body.appendChild(noteLine('Timed from pressing “Sign in” until the page is usable. Only fresh sign-ins count — normally far fewer than the people on the Usage card, since a saved session opens the app without signing in again.'));
             body.appendChild(panel(w.login, 'login', 'sign-ins'));
             if (w.login.total) body.appendChild(overallBar(w.login.overall));
 

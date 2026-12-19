@@ -205,7 +205,7 @@ export const CARD_TIPS = {
             { heading: 'What it shows', items: [
                 { icon: '⚡', html: 'How long pages took to <strong>open</strong> for staff, with a <strong>This month / Last month</strong> switch, grouped into <strong>Quick</strong> (under 1s), <strong>A moment</strong> (1–3s) and <strong>Slow</strong> (over 3s). The big number on each panel is the share that was <strong>quick</strong>, with last month’s beside it.' },
                 { icon: '📄', html: '<strong>Usable</strong> — when the page’s own content is on screen — is the one to read as how fast the app is. The table under it adds, for each page, when it <strong>first appears</strong> and when its <strong>code has loaded</strong>, which help tell a slow connection from a slow page.' },
-                { icon: '🔑', html: '<strong>Signing in</strong> is timed from pressing Sign in until the page is usable, and counts only <strong>fresh sign-ins</strong> — normally fewer than the accounts on the Usage card, because most staff open the app on a saved session.' },
+                { icon: '🔑', html: '<strong>Signing in</strong> is timed from pressing Sign in until the page is usable, and counts only <strong>fresh sign-ins</strong> — normally far fewer than the people on the Usage card, because most staff open the app on a saved session.' },
             ]},
             { heading: 'A closer look', items: [
                 { icon: '🔍', html: 'The <strong>busiest page</strong> — usually the Calendar — in more detail.' },
