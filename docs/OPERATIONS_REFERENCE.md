@@ -1,6 +1,6 @@
 # Operations Reference — Marylebone Roster
 
-*Last updated: December 2026 — v29.70 · Updated every 0.10 version*
+*Last updated: December 2026 — v29.80 · Updated every 0.10 version*
 
 How the app is run day to day: the steps and facts an operator or an editor needs. Referenced from
 `CLAUDE.md`. What changed at which version is in git, not here.
@@ -749,6 +749,11 @@ Friday 18 December, `mirror-gate.js`, first in the head of every app page and gu
 device. At the main address `moved.html` sends anyone straight back to the page they asked for. The rules:
 `mirror-gate.js`'s header; tested by `mirror-gate.test.mjs`, `e2e/mirror-gate.spec.js` and `npm run test:live`.
 
+**No notifications** (owner, 19 Dec 2026). A device subscribed at the mirror is unsubscribed by the mirror's
+own service worker the next time it updates (a push is itself an update check, so at most one more arrives
+there), and the server then deletes that dead record. The main address keeps its notifications.
+`.claude/rules/notifications.md` → "The Pages mirror takes no notifications".
+
 **What it still serves:**
 
 - **The Pay Calculator's one way through.** A browser holding Pay Calculator figures at the mirror is told so
@@ -1098,7 +1103,7 @@ Until then the admin alone may read and delete that collection; nobody may write
 **Running it** (v29.78 onwards): Operations → **Retired data** → **Check** (counts only) → **Delete it all** →
 confirm. It deletes every week's revisions, answers and participants before the week itself, then
 `analytics/origins`, and checks again: the card must end on **Nothing is left to delete**. If it stops part way,
-Check again and delete the rest — running it twice is safe. Then the card and both TEMPORARY rules go in v29.79.
+Check again and delete the rest — running it twice is safe. Then the card and both TEMPORARY rules go in the next release.
 
 ---
 
