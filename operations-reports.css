@@ -592,8 +592,12 @@
        shrink, the row ran out of the card and "opens" was cut at its edge. Asked of the box in em (§8), below what a
        320px phone measures at the normal size (20em), so the normal page is unchanged: where the row is narrow FOR
        ITS TEXT, the page's name takes a line of its own over its bars, and the three bars and the count share the
-       whole width. e2e/operations-drawing.spec.js measures it at 320 × 1.3 and 360 × 1.5. */
-    @container speed-rows (width < 19em) {
+       whole width. e2e/operations-drawing.spec.js measures it at 320 × 1.3 and 360 × 1.5.
+       AND AT 320 AT NORMAL TEXT (Operations polish, 19 Dec 2026): 19em was 266px there and the table 282, so the
+       row stayed on one line and ran 7px past it, "opens" against the card's rim — the test measured the card's
+       outer edge, so the padding hid it. 21em (294px) takes a 320px phone's card and leaves a 360px one (322px)
+       as it was; the test now measures the table's own box, at normal text too. */
+    @container speed-rows (width < 21em) {
         body.satinops .speed-row--dual { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(5ch, auto); }
         body.satinops .speed-row--dual > :first-child { grid-column: 1 / -1; }
     }
