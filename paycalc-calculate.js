@@ -259,6 +259,8 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     // UI
     /** @type {HTMLElement} */ (document.getElementById('netDisplay')).textContent = fmt(net);
     /** @type {HTMLElement} */ (document.getElementById('pensionRef')).textContent = pension.toFixed(2);
+    // No pension, no note: Taxable Pay then equals Total pay, which is why the breakdown drops its row too.
+    /** @type {HTMLElement} */ (document.getElementById('payslipNote')).hidden = !(pension > 0);
 
     // Check against the real payslip (paycalc-result-headline.js → renderActualCheck): the pension
     // the estimate DEDUCTED (sacGross floors at zero), and the payslip its Year to Date figures came from.
