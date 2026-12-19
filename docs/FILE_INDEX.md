@@ -874,6 +874,7 @@ roster-app/
 │   ├── coordinator-ratchet.test.mjs ← **coordinators coordinate; domain modules decide** — a size RATCHET; each cap's history is in git (`git show efaaad32e:docs/archive/COORDINATOR_RATCHET.md`)
 │   ├── any-ratchet.test.mjs ← a served script may not hold more `{any}` (or checker opt-outs) than it does today — a RATCHET, not a ban, and why
 │   ├── stylesheet-ratchet.test.mjs ← the stylesheet size ratchet
+│   ├── test-size-ratchet.test.mjs ← the test-suite size ratchet: `test/` and `e2e/` may not quietly grow; a raise is argued beside its figure
 │   ├── doc-size-ratchet.test.mjs ← every document's size ceiling in characters, so a document cannot quietly grow
 │   ├── update-ratchets.test.mjs ← `scripts/update-ratchets.mjs`, run on a scratch tree: it lowers, never raises, keeps every comment
 │   ├── public-data-classification.test.mjs ← **`roster-data.js` is served to anyone who asks**: every field needs a classification
@@ -1091,7 +1092,7 @@ roster-app/
 │   ├── generate-sri.mjs            ← after a Mammoth move: the CDN build's SRI hash (`--apply` patches huddle.js)
 │   ├── classic-scripts.mjs / doc-stamps.mjs ← the classic page scripts, read from the pages; THE stamped documents and their 0.10 check
 │   ├── module-exports.mjs          ← what each module exports, read from its code, and the format of this file's generated export list
-│   ├── update-ratchets.mjs       ← `npm run ratchets:update` — lowers the four ratchet tests' figures in place; never raises one
+│   ├── update-ratchets.mjs       ← `npm run ratchets:update` — lowers the five ratchet tests' figures in place; never raises one
 │   ├── ratchet-rules.mjs         ← how those ratchets measure a file and round a figure, shared by the tests and that tool
 │   ├── complexity-caps.mjs       ← how tangled one served function may be: a ceiling, and the files already past it held to their worst (read by eslint.config.js)
 │   ├── check-complexity-caps.mjs ← run by `npm run lint`: each complexity cap is its file's worst function today, so a simpler function gives its room back
