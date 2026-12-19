@@ -316,6 +316,16 @@ describe('renderJourney — a date Chiltern is still changing carries the page\'
         assert.equal((html(day(12, 24)).match(/Christmas and New Year times/g) ?? []).length, 1, 'said once');
         assert.equal(timetableOn(day(12, 24), dates).festive, true);
     });
+    // Short, with the planner a tap away; not where a holiday's own line already sends the reader there (polish pass 2,
+    // 19 Dec 2026: Boxing Day said "check the journey planner" twice, back to back).
+    test('short, with the planner; and on Boxing Day, whose own line sends the reader there, not at all', () => {
+        const html = (/** @type {Date} */ d) => renderJourney(ask('AYS', '17:15', d), { crs: 'AYS', stations: STATIONS, asked: 'time', now: d });
+        assert.match(words(html(day(12, 22))), /Christmas and New Year times are not on this page\. Until 10&nbsp;January, check the journey planner ?\./);
+        const boxing = html(day(12, 26));
+        assert.match(words(boxing), /Boxing Day’s trains are not on this page/);
+        assert.doesNotMatch(boxing, line);
+        assert.equal((boxing.match(/>the journey planner</g) ?? []).length, 1, 'the planner once');
+    });
 });
 
 describe('parseJourney and findStation — the gaps', () => {

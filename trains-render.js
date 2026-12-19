@@ -101,6 +101,13 @@ export const changesTitle = (started) => started ? 'What changed' : 'What’s ch
  *  (trains-app.js → `refocus`), so the two read one number (whole-app review, 24 Nov 2026). */
 export const HEADLINES_SHOWN = 5;
 
+/**
+ * What a "Show more" button says it will add — in figures, the one form for every list on the page (polish pass 2,
+ * 19 Dec 2026): What changed said "Show 4 more" and Next out "Show six more", and a figure reads at a glance.
+ * @param {number} n  how many it adds, never more than it will
+ */
+export const showMoreWords = (n) => `Show ${n} more`;
+
 /** The note shown until the new timetable's stops are published, its month from the change date. */
 export const partialStopsNote = () => `Where ${monthWords(CHANGE_DATE)}’s trains stop is not published yet, `
     + 'so each train is compared by where it ends. Through stations fill in when it is.';
@@ -121,9 +128,15 @@ export function leadWords(change, started) {
         + 'Both are Chiltern’s published timetables, not live running information.';
 }
 
+/** The note's first sentence, the fact a reader must not miss: which times the page lacks. @param {string} holidays */
+const furtherChangesLead = (holidays) => holidays
+    ? `<strong>${esc(holidays)} times are not on this page.</strong>`
+    : '<strong>Chiltern’s further changes are not on this page.</strong>';
+
 /**
- * The note for the weeks after the change in which Chiltern says it will change times again (`#trFestive`,
- * shown until `FURTHER_CHANGES_UNTIL`). Its dates and the holidays it names come from the two dates
+ * The note for the weeks after the change in which Chiltern says it will change times again, in full — the `?`
+ * panels' (trains-tips.js), shown until `FURTHER_CHANGES_UNTIL`; over an answer the page says it short
+ * (`furtherChangesShort`). Its dates and the holidays it names come from the two dates
  * (`holidaysWithin`), so the next books' dates never leave it saying "Christmas" in May.
  * @param {string} change  'YYYY-MM-DD'
  * @param {string} until   'YYYY-MM-DD', the last day of the further changes
@@ -138,9 +151,24 @@ export function renderFurtherChanges(change, until) {
     // It is the holidays' TIMES that are missing, not the holidays — and "changing times again" had no "first
     // time" before the change. The present tense holds on both sides of 13 December: an arrangement before
     // it, what is happening during it.
-    return holidays
-        ? `<strong>${esc(holidays)} times are not on this page.</strong> Chiltern is changing some times ${when}, most of all over the holidays.`
-        : `<strong>Chiltern’s further changes are not on this page.</strong> Chiltern is changing some times ${when}.`;
+    return `${furtherChangesLead(holidays)} Chiltern is changing some times ${when}${holidays ? ', most of all over the holidays' : ''}.`;
+}
+
+/**
+ * The same note SHORT, where it stands over an answer — Next out (#trFestive) and a Find a train answer for one of those
+ * dates: the fact, and what to do, in two short sentences with the planner a tap away (polish pass 2, 19 Dec 2026: four
+ * lines above the first train until 10 January, and two more in every answer, for a colleague in a hurry). Why — Chiltern
+ * changing some times, most of all over the holidays — is the `?` panels' (trains-tips.js, `renderFurtherChanges`), as is
+ * every other depth on the page. Before the change it names both dates, as "until" alone would take in today's trains too.
+ * @param {string} change  'YYYY-MM-DD'
+ * @param {string} until   'YYYY-MM-DD', the last day of the further changes
+ * @param {boolean} started  the new timetable has started
+ * @returns {string} HTML
+ */
+export function furtherChangesShort(change, until, started) {
+    const together = (/** @type {string} */ words) => esc(words).replace(/ /g, '&nbsp;');
+    const when = started ? `Until ${together(dateWords(until))}` : `From ${together(dateWords(change))} to ${together(dateWords(until))}`;
+    return `${furtherChangesLead(holidaysWithin(change, until))} ${when}, check <a href="${JOURNEY_PLANNER_URL}" target="_blank" rel="noopener noreferrer">the journey planner</a>.`;
 }
 
 /**
@@ -209,7 +237,7 @@ export function renderHeadlines(items, { showAll, partial }) {
     // say how many more LINES, and where the small changes are. A row is "a change", as the `?` panel calls
     // it: on a railway page, "choose a line" read as the Aylesbury line.
     const more = !showAll && items.length > shown.length
-        ? `<button type="button" class="tr-more" id="trHeadsMore">Show ${items.length - shown.length} more</button>` : '';
+        ? `<button type="button" class="tr-more" id="trHeadsMore">${showMoreWords(items.length - shown.length)}</button>` : '';
     const small = items.length
         ? '<p class="card-explainer tr-note">The biggest changes only. A train a few minutes earlier or later is on its station’s card — choose a change above, or use Stations.</p>'
         : '';

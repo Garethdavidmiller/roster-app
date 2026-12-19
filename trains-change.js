@@ -515,13 +515,14 @@ export function daysUntil(today, changeDate) {
 }
 
 /**
- * A number of minutes in a change's words — "1 min", "6 mins" — whichever way it moved: the sign is said
- * by the word after it ("later", "earlier"). The figures table writes a journey as "24 min", a unit after
- * a figure; a change is a count, and takes the plural.
+ * A number of minutes in a change's words — "1 min", "6 min" — whichever way it moved: the sign is said
+ * by the word after it ("later", "earlier"). ONE FORM ON THE PAGE (polish pass 2, 19 Dec 2026): the change
+ * said "2 mins earlier" beside the countdown's "in 13 min" and the journey's "53 min"; "min" is the unit
+ * after a figure, as a timetable prints it, and takes no plural. A sentence spells the word out.
  * @param {number} n
  * @returns {string}
  */
-export const minsWords = (n) => `${Math.abs(n)} min${Math.abs(n) === 1 ? '' : 's'}`;
+export const minsWords = (n) => `${Math.abs(n)} min`;
 
 /**
  * The wording for one PAIRED train's change (station-card chip and lookup answer); other change words live in

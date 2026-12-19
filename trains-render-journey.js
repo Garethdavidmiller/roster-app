@@ -8,7 +8,7 @@
  * cannot find (`renderNoStation`), a time it cannot read (`timeHint`) and the words those share.
  *
  * It borrows three things from trains-render.js, which never imports this file: the day tabs' names
- * (`DAY_NAMES`), the overview's Christmas line (`renderFurtherChanges`) and the rule that keeps a station's
+ * (`DAY_NAMES`), Next out's Christmas line, short (`furtherChangesShort`), and the rule that keeps a station's
  * name whole on a line (`wholeNameHtml`), so each is still written once.
  */
 
@@ -19,7 +19,7 @@ import { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from './trains-da
 import { questionText, parseQuestion, NAMED_DAYS, DATE_TYPED } from './trains-question.js';
 import { isoDate, dayWord, christmasTrain } from './trains-journey.js';
 import { holidayOf, referenceOf } from './trains-service-day.js';
-import { DAY_NAMES, renderFurtherChanges, wholeNameHtml } from './trains-render.js';
+import { DAY_NAMES, furtherChangesShort, wholeNameHtml } from './trains-render.js';
 import { townStations } from './trains-station-search.js';
 
 /** What Find a train says of Christmas Day, when no Chiltern train runs (owner, 28 Nov 2026; `renderJourney`). */
@@ -53,7 +53,8 @@ const PLANNER = `<a href="${JOURNEY_PLANNER_URL}" target="_blank" rel="noopener 
 /** …as a part `html` puts in as it is. */
 const planner = safe(PLANNER);
 
-/** Where Boxing Day's trains are — Christmas Day's answer after its "no trains", alone where a line above says that. */
+/** Where Boxing Day's trains are — Christmas Day's answer after its "no trains". (Next out says neither where the
+ *  Christmas line above it already does: trains-next-card.js.) */
 export const BOXING_DAY_LINE = `<p class="card-explainer tr-lead">For Boxing Day’s trains, check ${PLANNER}.</p>`;
 
 /** Christmas Day's whole answer, for a journey or a time alone: no train, and where Boxing Day's are. */
@@ -263,9 +264,13 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
     const choose = others.length ? stationChips('Or did you mean', others, stations) : '';
     const sched = (/** @type {import('./trains-journey.js').JourneyDay} */ day) => refOf(day) ? ''
         : html`<p class="card-explainer tr-note">Scheduled means Chiltern’s published time, not live running: on the day a train can still be late or cancelled.</p>`;
-    // The overview's own Christmas line (`renderFurtherChanges`), under the date it is about — said once.
-    const festive = (/** @type {import('./trains-journey.js').JourneyDay|null} */ day) => day?.timetable.festive
-        ? html`<p class="card-explainer tr-note tr-festive">${safe(renderFurtherChanges(CHANGE_DATE, FURTHER_CHANGES_UNTIL))}</p>` : '';
+    // Next out's own Christmas line, short (`furtherChangesShort`), under the date it is about — said once. KEPT IN THE
+    // ANSWER (polish pass 2, 19 Dec 2026, measured on the screenshots): with an answer on screen, Next out's line is a
+    // screen above it on a phone and on a 1366 laptop alike, and "Find a train" at the top jumps past it — and this is
+    // the time a colleague tells a customer. Not where a holiday's own line already sends the reader to the planner
+    // (`holidayNote`, from `meta`): Boxing Day said "check the journey planner" twice, back to back.
+    const festive = (/** @type {import('./trains-journey.js').JourneyDay|null} */ day) => day?.timetable.festive && !refOf(day)
+        ? html`<p class="card-explainer tr-note tr-festive">${safe(furtherChangesShort(CHANGE_DATE, FURTHER_CHANGES_UNTIL, true))}</p>` : '';
     // The day sentences only for words that name a day; the route sentence only where the answer names each train's
     // route (`via`) — of Gerrards Cross no train here says one.
     const shownVia = j.trains.length ? j.via : !!j.next?.via;

@@ -54,6 +54,25 @@ describe('the words', () => {
         draw('2026-12-15T10:00:00Z', { more: false });
         assert.equal(hint.textContent, 'It is 10:00 · Weekday timetable · Scheduled times only');
     });
+    // One form for "Show more" on the page (polish pass 2, 19 Dec 2026): What changed said "Show 4 more", this "Show six more".
+    test('Show more says what it adds in figures, as What changed\'s does', () => {
+        draw('2026-12-14T17:31:00Z', { more: false });
+        assert.equal(document.getElementById('trNextMore')?.textContent, 'Show 6 more');
+    });
+    // Christmas Day: the line above the card (#trFestive) says no trains run and sends the reader to the planner, so the
+    // card adds nothing under it; without that line, the card says both (polish pass 2: "…check the journey planner"
+    // stood under "…check the journey planner").
+    test('on Christmas Day, under the Christmas line, the card does not send the reader to the planner again', () => {
+        const festive = /** @type {HTMLElement} */ (document.getElementById('trFestive'));
+        festive.hidden = false;
+        try {
+            draw('2026-12-25T10:00:00Z', { more: false });
+            assert.equal(rows().length, 0, 'premise: no trains');
+            assert.equal(box.querySelectorAll('a').length, 0, box.textContent ?? '');
+        } finally { festive.hidden = true; }
+        draw('2026-12-25T10:00:00Z', { more: false });
+        assert.match(box.textContent ?? '', /^No Chiltern trains run on Christmas Day\.\s*For Boxing Day’s trains, check the journey planner/);
+    });
     test('Boxing Day keeps "Saturday", a name', () => {
         draw('2026-12-26T13:00:00Z', { more: false });
         assert.equal(hint.textContent, 'It is 13:00 · Boxing Day · Usual Saturday times shown');
@@ -161,7 +180,7 @@ describe('what a redraw keeps', () => {
         draw('2026-12-24T22:30:00Z', state);
         state.more = true;
         draw('2026-12-24T22:30:00Z', state);
-        assert.equal(rows().length, 8, 'premise: Show two more added two');
+        assert.equal(rows().length, 8, 'premise: Show 2 more added two');
         draw('2026-12-24T22:41:00Z', state);   // the list runs into Christmas Day: six left
         const more = /** @type {HTMLElement} */ (document.getElementById('trNextMore'));
         assert.equal(more.textContent, 'Show fewer');

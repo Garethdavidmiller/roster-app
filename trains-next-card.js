@@ -11,7 +11,7 @@
  * A tap opens the line's tag — the same tags as the station cards — and every stop with its time. Nothing is guessed: no platform and no length, which a
  * passenger timetable does not print (the roadmap's open question for the owner).
  *
- * The notes are the page's own words, reused rather than retyped: Christmas Day's (`CHRISTMAS_ANSWER`, `BOXING_DAY_LINE`,
+ * The notes are the page's own words, reused rather than retyped: Christmas Day's (`CHRISTMAS_ANSWER`,
  * `NO_TRAINS_CHRISTMAS`) and a holiday's (`holidayNote`), from trains-render-journey.js. The further changes until 10 January
  * are not this module's: they are the Christmas caveat under the card's header (#trFestive), which trains-cards.js →
  * `renderOverview` writes (`festiveLine`) on every whole-page draw, and which this card only reads.
@@ -27,7 +27,8 @@ import { STATIONS, TIMETABLES, TIMETABLE_DATES as DATES } from './trains-data.js
 import { escapeHtml as esc } from './html-utils.js';
 import { routeTag } from './trains-routes.js';
 import { nextOut, countdownWords, NEXT_COUNT } from './trains-next.js';
-import { holidayNote, CHRISTMAS_ANSWER, BOXING_DAY_LINE, NO_TRAINS_CHRISTMAS } from './trains-render-journey.js';
+import { holidayNote, CHRISTMAS_ANSWER, NO_TRAINS_CHRISTMAS } from './trains-render-journey.js';
+import { showMoreWords } from './trains-render.js';
 import { holidayOf } from './trains-service-day.js';
 import { JOURNEY_PLANNER_URL, clockOf } from './trains-change.js';
 
@@ -44,10 +45,6 @@ const capital = (name) => name.charAt(0).toUpperCase() + name.slice(1);
 const PLANNER = `<a href="${JOURNEY_PLANNER_URL}" target="_blank" rel="noopener noreferrer">the journey planner</a>`;
 /** How many stops a row names before "and N more". */
 const FIRST_STOPS = 3;
-/** What Show more adds, in words: never more than it will add — and in figures past ten, never "Show undefined more". */
-const MORE_WORDS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
-/** @param {number} n */
-const moreWords = (n) => MORE_WORDS[n] ?? String(n);
 /** The card's HTML as last written, so a draw that would write the same writes nothing (the header). */
 const written = new WeakMap();
 
@@ -125,13 +122,17 @@ export function renderNext(now, state) {
         : ref ? `It is ${clock} · ${refName} · Usual ${KIND_INLINE[lead.kind]} times shown`
         : `It is ${clock} · ${KIND_WORDS[lead.kind]} timetable · ${laterRef ? 'Usual times from midnight' : 'Scheduled times only'}`;
     // The Christmas caveat above the fold (#trFestive, the overview's renderOverview writes it) already leads with "no
-    // trains today" on Christmas Day, so the answer below it does not say it again — only where Boxing Day's trains are.
+    // trains today" on Christmas Day, and sends the reader to the journey planner for the days after — so the card says
+    // nothing more: "For Boxing Day's trains, check the journey planner" stood straight under "…check the journey
+    // planner" (polish pass 2, 19 Dec 2026). Without the caveat, the answer says both.
     const festive = document.getElementById('trFestive');
     const saidAbove = !!festive && !festive.hidden && holidayOf(now) === 'Christmas Day';
+    const noneLeft = r.ended || (!r.trains.length && r.booksEnd);
+    const christmasDay = !noneLeft && (r.holiday === 'Christmas Day' || (r.christmas && !r.trains.length));
     /** @type {string[]} */
     const notes = [];
-    if (r.ended || (!r.trains.length && r.booksEnd)) notes.push('<p class="card-explainer tr-lead">There are no next trains to show. Use Realtime Trains, below, for today’s.</p>');
-    else if (r.holiday === 'Christmas Day' || (r.christmas && !r.trains.length)) notes.push(saidAbove ? BOXING_DAY_LINE : CHRISTMAS_ANSWER);
+    if (noneLeft) notes.push('<p class="card-explainer tr-lead">There are no next trains to show. Use Realtime Trains, below, for today’s.</p>');
+    else if (christmasDay) notes.push(saidAbove ? '' : CHRISTMAS_ANSWER);
     // What the trains SHOWN are, first: a holiday's trains filed under it are an ordinary day's (`holidayNote`) — said only
     // while one is listed, never of the morning after them.
     else {
@@ -144,7 +145,7 @@ export function renderNext(now, state) {
     const list = shown.length ? `<ol class="tr-next-list">${shown.map(t => rowHtml(t, t.reference ? USUAL : null)).join('')}</ol>` : '';
     // Where the list stops short of a holiday, it says why. Christmas Day has no trains at all; on Christmas Day itself
     // the answer above already points at Boxing Day's, so nothing is said twice.
-    const christmasShown = notes.includes(CHRISTMAS_ANSWER) || notes.includes(BOXING_DAY_LINE);
+    const christmasShown = christmasDay;
     const stopped = !reachesEnd ? '' : !r.stoppedAt || christmasShown
         ? (r.booksEnd && r.trains.length ? '<p class="card-explainer tr-note tr-next-stopped"><strong>The timetables on this page end here.</strong> For later trains, use Realtime Trains, below.</p>' : '')
         : r.stoppedAt === 'Christmas Day' ? `<p class="card-explainer tr-note tr-next-stopped"><strong>${NO_TRAINS_CHRISTMAS}</strong> The list ends with Christmas Eve’s last train.</p>`
@@ -157,7 +158,7 @@ export function renderNext(now, state) {
     // "Show fewer" stays whenever more is shown, even where the longer list has since run into a stop — or it could
     // not be folded back (the review, 13 Dec 2026).
     const moreBtn = state.more || extra > 0
-        ? `<button type="button" class="tr-more" id="trNextMore" aria-expanded="${state.more}">${state.more ? 'Show fewer' : `Show ${moreWords(extra)} more`}</button>` : '';
+        ? `<button type="button" class="tr-more" id="trNextMore" aria-expanded="${state.more}">${state.more ? 'Show fewer' : showMoreWords(extra)}</button>` : '';
     // A row someone has opened to read its stops stays open through the minute's redraw (it is keyed by its train),
     // and so does the focus — on a row, or on Show more just pressed — otherwise the list snapped shut under the reader
     // every minute, and a press of Show more dropped the focus to the page. (`details[open]`, not `:has`, so a browser

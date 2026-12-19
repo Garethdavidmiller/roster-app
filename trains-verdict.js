@@ -10,7 +10,7 @@
  * (`verdictFor`), and a gain is never said without its cost (`balanceFacts`).
  */
 
-import { serviceMinutes, dateWords, monthWords } from './trains-change.js';
+import { serviceMinutes, dateWords, monthWords, minsWords } from './trains-change.js';
 import { CHANGE_DATE } from './trains-data.js';
 import { REAL_DAY, runsOn } from './trains-weekdays.js';
 
@@ -55,7 +55,7 @@ const countWords = (/** @type {number} */ was, /** @type {number} */ is) => {
  * WHERE THE WEEKDAYS DISAGREE, `days` NAMES THE DAYS (the header): the sentence is the real day's, so it says
  * whose — "Tuesday to Thursday, 1 fewer train a day: 46, was 47." — and each other group of days gets one
  * line after the rest: its count, then whatever of its own balance the lines above do not say, as one
- * sentence its days begin — "Mondays and Fridays, 1 more train a day: 55, was 54; fastest journey 2 minutes
+ * sentence its days begin — "Mondays and Fridays, 1 more train a day: 55, was 54; fastest journey 2 min
  * longer: 24 min, was 22." One sentence, because a second would read as every day's.
  * @param {StationSummary} now
  * @param {StationSummary|null} dec
@@ -161,7 +161,7 @@ export function balanceFacts(now, dec, lead) {
     }
     if (now.fastest !== null && dec.fastest !== null && Math.abs(dec.fastest - now.fastest) >= JOURNEY_SHIFT_MIN) {
         const d = dec.fastest - now.fastest;
-        facts.push({ text: `Fastest journey ${Math.abs(d)} minutes ${d < 0 ? 'shorter' : 'longer'}: ${dec.fastest} min, was ${now.fastest}.`, better: d < 0 });
+        facts.push({ text: `Fastest journey ${minsWords(d)} ${d < 0 ? 'shorter' : 'longer'}: ${dec.fastest} min, was ${now.fastest}.`, better: d < 0 });
     }
     const shift = (/** @type {string|null} */ a, /** @type {string|null} */ b) => a && b ? serviceMinutes(b) - serviceMinutes(a) : 0;
     const first = shift(now.first, dec.first);

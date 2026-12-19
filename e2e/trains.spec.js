@@ -81,8 +81,8 @@ test.describe('trains', () => {
         await expect(page.locator('#trViewChanges')).toBeHidden();
         await expect(page.locator('#trStationTitle')).toHaveText('Aylesbury');
         // The answer, then the rest of what changed, a line each — the cost of the gain read with it.
-        await expect(page.locator('#trStation .tr-verdict')).toHaveText('6 more trains a day: 47, was 41. First train earlier: 06:01, was 06:35. Fastest journey 2 minutes longer: 53 min, was 51.');
-        await expect(page.locator('#trStation .tr-verdict-also')).toHaveText(['First train earlier: 06:01, was 06:35.', 'Fastest journey 2 minutes longer: 53 min, was 51.']);
+        await expect(page.locator('#trStation .tr-verdict')).toHaveText('6 more trains a day: 47, was 41. First train earlier: 06:01, was 06:35. Fastest journey 2 min longer: 53 min, was 51.');
+        await expect(page.locator('#trStation .tr-verdict-also')).toHaveText(['First train earlier: 06:01, was 06:35.', 'Fastest journey 2 min longer: 53 min, was 51.']);
         const daily = page.locator('#trStation .tr-st-table tbody tr', { hasText: 'Trains a day' });
         await expect(daily.locator('td').nth(0)).toHaveText('41');
         await expect(daily.locator('td').nth(1)).toHaveText('47');
@@ -100,7 +100,7 @@ test.describe('trains', () => {
         await page.locator('[data-sdir="arr"]').click();
         await expect(page.locator('#trStationHint')).toHaveText('Weekdays · Aylesbury → London Marylebone');
         await expect(page.locator('#trStation')).toContainText('Daytime, leaves Aylesbury at');
-        await expect(page.locator('#trStation .tr-verdict')).toHaveText('More trains in the daytime: usually 2 an hour, was 1 to 3. 5 more trains a day: 42, was 37. Fastest journey 3 minutes shorter: 55 min, was 58.');
+        await expect(page.locator('#trStation .tr-verdict')).toHaveText('More trains in the daytime: usually 2 an hour, was 1 to 3. 5 more trains a day: 42, was 37. Fastest journey 3 min shorter: 55 min, was 58.');
         // Train by train: only the trains that change, the rest one tap away.
         await page.locator('#trStation .tr-route-sum').click();
         await expect(page.locator('#trStation .tr-trains tbody tr').first()).toBeVisible();
@@ -121,7 +121,7 @@ test.describe('trains', () => {
         // 2026 the sentence names the days it is true of, and a Monday's and a Friday's count follows. 12 since the
         // Trains review (Nov 2026): a stop moved from one train to another is one of December's trains, not two.
         await expect(page.locator('#trStation .tr-verdict')).toHaveText('Tuesday to Thursday, same number of trains a day, but 12 are different — see Train by train below. '
-            + 'Fastest journey 3 minutes shorter: 21 min, was 24. Mondays and Fridays, 1 more train a day: 53, was 52.');
+            + 'Fastest journey 3 min shorter: 21 min, was 24. Mondays and Fridays, 1 more train a day: 53, was 52.');
         const bcfDaily = page.locator('#trStation .tr-st-table tbody tr', { hasText: 'Trains a day' });
         await expect(bcfDaily.locator('td').nth(0)).toHaveText('53 (Mon and Fri: 52)');
         await expect(bcfDaily.locator('td').nth(0).locator('.tr-days')).toBeVisible();
@@ -139,7 +139,7 @@ test.describe('trains', () => {
         await expect(page.locator('#trStationTitle')).toHaveText('Princes Risborough');
         await findStation(page, 'oxf');
         await page.locator('#trStationPicks .tr-pick', { hasText: /^Oxford$/ }).click();
-        await expect(page.locator('#trStation .tr-verdict')).toHaveText('1 more train a day: 37, was 36. Fastest journey 4 minutes shorter: 68 min, was 72.');
+        await expect(page.locator('#trStation .tr-verdict')).toHaveText('1 more train a day: 37, was 36. Fastest journey 4 min shorter: 68 min, was 72.');
         await expect(page.locator('#trStation .tr-sub')).toHaveCount(0);
         await expect(page.locator('#trStation .tr-route')).toHaveCount(1);
 
@@ -383,7 +383,7 @@ test.describe('trains', () => {
         await page.locator('#trStation .tr-route-sum').click();
         const twin = page.locator('#trStation .tr-trains tbody tr', { hasText: 'Mon and Fri only' });
         await expect(twin).toContainText('17:37');
-        await expect(twin).toContainText('4 mins earlier');
+        await expect(twin).toContainText('4 min earlier');
         await expect(page.locator('#trStation .tr-trains')).not.toContainText(/No longer runs|Will stop running/);
     });
 
@@ -841,14 +841,14 @@ test.describe('trains', () => {
             expect(await overflow(), 'a station, every train').toBeLessThanOrEqual(1);
             expect(await clipped(), 'a station, every train').toBeLessThanOrEqual(1);
             // Banbury coming back holds the widest of them: a London arrival under every time, and
-            // "Same time, gets in 11 mins later".
+            // "Same time, gets in 11 min later".
             await findStation(page, 'banbury');
             await page.locator('#trStationInput').press('Enter');
             await page.locator('[data-sdir="arr"]').click();
             // "Train by train" is still open from Aylesbury — it stays as the member left it (`showTrains`).
             await expect(page.locator('#trStation .tr-route')).toHaveAttribute('open', '');
             await page.locator('#trAllTrains').click();
-            await expect(page.locator('#trStation .tr-trains')).toContainText('Same time, gets in 11 mins later');
+            await expect(page.locator('#trStation .tr-trains')).toContainText('Same time, gets in 11 min later');
             expect(await clipped(), 'Banbury coming back, every train').toBeLessThanOrEqual(1);
             await page.locator('[data-view="grid"]').click();
             for (const mode of ['now', 'dec']) {
@@ -1724,7 +1724,7 @@ test.describe('trains: the words review', () => {
         await expect(result.locator('.tr-near-only').first()).toBeVisible();
         await expect(result.locator('.tr-note')).toHaveText('A highlighted train is in only one of the two lists: a new train, one that stops running, or one whose time or destination is different.');
         await page.locator('#trLookupInput').fill('1637');
-        await expect(result.locator('.tr-answer')).toContainText('The 16:37 to Stourbridge Junction: 4 mins later (16:41), will end at Birmingham Moor Street.');
+        await expect(result.locator('.tr-answer')).toContainText('The 16:37 to Stourbridge Junction: 4 min later (16:41), will end at Birmingham Moor Street.');
     });
 
     test('the overview says what changed ON the day, and a station whose trains all keep their times lists them in one tap', async ({ page }) => {
@@ -2802,7 +2802,7 @@ test.describe('trains — Next out, and the page as the timetable', () => {
         return r.trains.map(t => `${t.dep} ${STATIONS[t.to]}`);
     };
 
-    test('the next six from the running timetable, counted down, with Show six more and the way to live running', async ({ page }) => {
+    test('the next six from the running timetable, counted down, with Show 6 more and the way to live running', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-12-14T17:31:00Z'));
         await seedSession(page, 'G. Miller');
         const drawn = page.waitForResponse(res => new URL(res.url()).pathname.endsWith('/trains-next-card.js'));
@@ -2843,7 +2843,10 @@ test.describe('trains — Next out, and the page as the timetable', () => {
         expect(parseFloat(stops.at(-1)?.fill ?? '0'), 'the last stop\'s ring filled by its border (5.5px, drawn to a whole pixel)').toBeGreaterThanOrEqual(5);
         // Labelled as the timetable, and live running is Realtime Trains', in a new tab.
         const live = page.locator('#trNextLive');
-        await expect(page.locator('#trNextLiveLead')).toHaveText('Times from the timetable, not live. For delays, platforms and cancellations:');
+        await expect(page.locator('#trNextLiveLead')).toHaveText('For delays, platforms and cancellations:');
+        // "Not live" is said once, in the line every glance reads (polish pass 2).
+        await expect(page.locator('#trNextCard').getByText(/not live/i)).toHaveCount(0);
+        await expect(page.locator('#trNextHint')).toContainText('Scheduled times only');
         await expect(live).toHaveText(/Live departures on Realtime Trains/);
         await expect(live).toHaveAttribute('href', 'https://www.realtimetrains.co.uk/search/simple/gb-nr:MYB');
         await expect(live).toHaveAttribute('target', '_blank');
@@ -2877,7 +2880,7 @@ test.describe('trains — Next out, and the page as the timetable', () => {
         await page.goto('/trains.html');
         const more = page.locator('#trNextMore');
         // Eight trains are left before Christmas Day: it offers the two it will add, never "six" (an outside review, 14 Dec 2026).
-        await expect(more).toHaveText('Show two more');
+        await expect(more).toHaveText('Show 2 more');
         await more.focus();
         await page.keyboard.press('Enter');
         await expect(more, 'the redrawn button, focused').toBeFocused();
@@ -2960,13 +2963,16 @@ test.describe('trains — Next out, and the page as the timetable', () => {
         await expect(page.locator('#trNext .tr-next-in')).toHaveCount(0);
     });
 
-    test('on Christmas Day it says there are no trains once, and where Boxing Day\'s are', async ({ page }) => {
+    // …and sends the reader to the journey planner once: the Christmas line's planner covers Boxing Day, so the card
+    // under it no longer adds "For Boxing Day's trains, check the journey planner" (polish pass 2, 19 Dec 2026).
+    test('on Christmas Day it says there are no trains once, and the journey planner once', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-12-25T10:00:00Z'));
         await seedSession(page, 'G. Miller');
         await page.goto('/trains.html');
         await expect(page.locator('#trNextHint')).toHaveText('It is 10:00 · Christmas Day');
         await expect(page.locator('#trFestive')).toContainText('No Chiltern trains run today, Christmas Day.');
-        await expect(page.locator('#trNext')).toContainText('For Boxing Day’s trains, check the journey planner.');
+        await expect(page.locator('#trFestive')).toContainText('Until 10 January, check the journey planner.');
+        await expect(page.locator('#trNextCard').getByRole('link', { name: 'the journey planner' }), 'said once').toHaveCount(1);
         await expect(page.locator('#trNextCard').getByText(/No Chiltern trains run/), 'said once').toHaveCount(1);
         await expect(page.locator('#trNext .tr-next-row')).toHaveCount(0);
     });
