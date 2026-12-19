@@ -668,6 +668,12 @@ test('satin pages: Trains after the change — Last trains fits a 360px and a 37
         const over = await page.evaluate(() => { const f = /** @type {HTMLElement} */ (document.getElementById('trLast')); return f.scrollWidth - f.clientWidth; });
         expect(over, `at ${width}px the table fits its card, nothing behind a sideways scroll`).toBeLessThanOrEqual(0);
     }
+    // The second step (17.2em, the card's old 19.5em measured on the table's own box) stays clear of a 320px phone at Android's
+    // "Large" text: at 18em it switched `overflow-wrap: anywhere` on there and broke "Beaconsfie|ld" mid-word (review, pass 1).
+    await page.setViewportSize({ width: 320, height: 900 });
+    await scaleText(page, 1.15);
+    const wrap = await page.locator('#trLast .tr-last tbody th').first().evaluate(th => getComputedStyle(th).overflowWrap);
+    expect(wrap, 'at 320px under 1.15× text no station name may break inside a word').not.toBe('anywhere');
 });
 
 test('satin pages: a guide\'s header keeps the app\'s name on a 320px phone under 1.5× text', async ({ page }, info) => {

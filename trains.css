@@ -408,7 +408,7 @@ text stays its label alone. */
     transition: border-color var(--dur-med), color var(--dur-med);
 }
 .tr-more::after { content: '▾'; display: inline-block; font-size: var(--type-micro); transition: transform var(--dur-base) var(--ease-standard); }
-/* Next out's Show more is a fold: open, its ▾ turns over, as every other fold on the page does (shared.css →
+/* Next out's Show more is a fold: open, its ▾ turns over, as every other fold on the page does (shared-cards.css →
    `.disclosure-arrow`). "Show fewer ▾" pointed the way the list had just gone (polish pass 1, 19 Dec 2026). */
 .tr-more[aria-expanded="true"]::after { transform: rotate(180deg); }
 /* The two that ACT rather than reveal — "Change station" and the grid's "Show every station" — are
@@ -1015,10 +1015,13 @@ body:not(.auth-ready) #trainsMain { display: none; }
     body.satintrains .tr-jr-stoplist { margin-top: 8px; }
     body.satintrains .tr-jr-stoplist li { position: relative; padding: 4px 0 4px 24px; border-bottom: 0; }
     body.satintrains .tr-jr-stoplist li::before { content: ''; position: absolute; left: 6px; top: 0; bottom: 0; border-left: 3px solid var(--r, var(--primary-blue)); }
-    body.satintrains .tr-jr-stoplist li:first-child::before { top: 50%; }
-    body.satintrains .tr-jr-stoplist li:last-child::before { bottom: 50%; }
-    body.satintrains .tr-jr-stoplist li::after { content: ''; position: absolute; left: 2px; top: 50%; width: 11px; height: 11px; margin-top: -5.5px; box-sizing: border-box; border: 3px solid var(--r, var(--primary-blue)); border-radius: 50%; background: white; }
-    body.satintrains .tr-jr-stoplist li.tr-jr-here::after { width: 15px; height: 15px; margin-top: -7.5px; left: 0; border-width: 4px; background: var(--r-ink, var(--primary-blue)); }
+    /* The ring stands beside a stop's FIRST line (its time), never halfway down a name that wraps: half a line (`lh`) below the
+       row's 4px top. A lone stop draws no line (polish pass 1 review). */
+    body.satintrains .tr-jr-stoplist li:first-child::before { top: calc(4px + 0.5lh); }
+    body.satintrains .tr-jr-stoplist li:last-child::before { bottom: auto; height: calc(4px + 0.5lh); }
+    body.satintrains .tr-jr-stoplist li:only-child::before { display: none; }
+    body.satintrains .tr-jr-stoplist li::after { content: ''; position: absolute; left: 2px; top: calc(4px + 0.5lh); width: 11px; height: 11px; margin-top: -5.5px; box-sizing: border-box; border: 3px solid var(--r, var(--primary-blue)); border-radius: 50%; background: white; }
+    body.satintrains .tr-jr-stoplist li.tr-jr-here::after { width: 15px; height: 15px; margin-top: -7.5px; left: 0; border-width: 7.5px; border-color: var(--r-ink, var(--primary-blue)); background: var(--r-ink, var(--primary-blue)); }
     body.satintrains .tr-jr-stoplist li.tr-jr-here { color: var(--r-ink, var(--primary-blue)); }
     body.satintrains .tr-jr-stoplist .tr-near-time { display: inline-block; min-width: 3.1em; }
     body.satintrains .tr-totals-days { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: none; padding: 0; background: none; border-radius: 0; }
@@ -1047,7 +1050,9 @@ body:not(.auth-ready) #trainsMain { display: none; }
         body.satintrains .tr-last thead th { white-space: normal; }
         body.satintrains .tr-last th, body.satintrains .tr-last td { padding-right: 6px; }
     }
-    @container tr-last (max-width: 18em) {
+    /* 17.2em: the card's old 19.5em step measured on the table's own box. 18em reached a 320px phone at 1.15× text (Android's
+       "Large", 17.5em), where `anywhere` broke station names mid-word ("Beaconsfie|ld") rather than scroll 4px (review, pass 1). */
+    @container tr-last (max-width: 17.2em) {
         body.satintrains .tr-last tbody th { overflow-wrap: anywhere; }
         body.satintrains .tr-last td { white-space: normal; }
     }
@@ -1079,10 +1084,11 @@ body:not(.auth-ready) #trainsMain { display: none; }
     body.satintrains .tr-next-stops { list-style: none; margin: 4px 0 10px 26px; padding: 0; }
     body.satintrains .tr-next-stops li { position: relative; padding: 4px 0 4px 24px; font-size: var(--type-label); color: var(--text-dark); }
     body.satintrains .tr-next-stops li::before { content: ''; position: absolute; left: 6px; top: 0; bottom: 0; border-left: 3px solid var(--r); }
-    body.satintrains .tr-next-stops li:first-child::before { top: 50%; }
-    body.satintrains .tr-next-stops li:last-child::before { bottom: 50%; }
-    body.satintrains .tr-next-stops li::after { content: ''; position: absolute; left: 2px; top: 50%; width: 11px; height: 11px; margin-top: -5.5px; box-sizing: border-box; border: 3px solid var(--r); border-radius: 50%; background: white; }
-    body.satintrains .tr-next-stops li:last-child::after { background: var(--r); }
+    body.satintrains .tr-next-stops li:first-child::before { top: calc(4px + 0.5lh); }
+    body.satintrains .tr-next-stops li:last-child::before { bottom: auto; height: calc(4px + 0.5lh); }
+    body.satintrains .tr-next-stops li:only-child::before { display: none; }
+    body.satintrains .tr-next-stops li::after { content: ''; position: absolute; left: 2px; top: calc(4px + 0.5lh); width: 11px; height: 11px; margin-top: -5.5px; box-sizing: border-box; border: 3px solid var(--r); border-radius: 50%; background: white; }
+    body.satintrains .tr-next-stops li:last-child::after { border-width: 5.5px; background: var(--r); }   /* filled by its border too: High Contrast drops the background */
     body.satintrains .tr-next-stops li:last-child { font-weight: 700; color: var(--primary-blue); }
     body.satintrains .tr-next-stop-time { display: inline-block; min-width: 3.1em; font-weight: 700; font-variant-numeric: tabular-nums; }
     body.satintrains #trNextMore { margin-top: 10px; width: 100%; }

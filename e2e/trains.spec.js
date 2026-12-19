@@ -2823,6 +2823,24 @@ test.describe('trains — Next out, and the page as the timetable', () => {
         // Choosing a train opens every stop with its time.
         await page.locator('#trNext .tr-next-row summary').nth(1).click();
         await expect(page.locator('#trNext .tr-next-row').nth(1).locator('.tr-next-stops li').first()).toBeVisible();
+        // Drawn as Find a train's line (polish pass 1): a 3px rule, each ring on its stop's first line, the last ring filled by
+        // its border so High Contrast, which drops backgrounds, keeps it filled.
+        // Each stop is narrowed until its name wraps (2× text on a 320px phone does this to "Great Missenden"), so a ring
+        // centred on the whole stop would sit between its lines: it must stay on the first, beside the time.
+        const stops = await page.locator('#trNext .tr-next-row').nth(1).locator('.tr-next-stops li').evaluateAll(lis => lis.map(li => {
+            li.style.width = '6em';
+            const b = getComputedStyle(li, '::before'), a = getComputedStyle(li, '::after'), lh = parseFloat(getComputedStyle(li).lineHeight);
+            const r = { rule: b.borderLeftWidth, ringTop: parseFloat(a.top), firstLine: 4 + lh / 2, fill: a.borderLeftWidth, wrapped: li.getBoundingClientRect().height > 8 + lh * 1.5 };
+            li.style.width = '';
+            return r;
+        }));
+        expect(stops.some(s => s.wrapped), 'premise: a narrowed stop wraps').toBe(true);
+        expect(stops.length, 'premise: a train with stops').toBeGreaterThan(1);
+        for (const s of stops) {
+            expect(s.rule, 'the line through the stops').toBe('3px');
+            expect(Math.abs(s.ringTop - s.firstLine), 'the ring beside the stop\'s first line').toBeLessThan(0.6);
+        }
+        expect(parseFloat(stops.at(-1)?.fill ?? '0'), 'the last stop\'s ring filled by its border (5.5px, drawn to a whole pixel)').toBeGreaterThanOrEqual(5);
         // Labelled as the timetable, and live running is Realtime Trains', in a new tab.
         const live = page.locator('#trNextLive');
         await expect(page.locator('#trNextLiveLead')).toHaveText('Times from the timetable, not live. For delays, platforms and cancellations:');
