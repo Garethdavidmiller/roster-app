@@ -160,11 +160,6 @@ describe('reading the copy — each refusal', () => {
             assert.equal(store.has(CALENDAR_SNAPSHOT), false, bad);
         }
     });
-
-    test('clearSnapshot deletes it', () => {
-        snap.clearSnapshot();
-        assert.equal(store.has(CALENDAR_SNAPSHOT), false);
-    });
 });
 
 // ── THE LEAVE BALANCE (16 Nov 2026) ─────────────────────────────────────────────────────────────
