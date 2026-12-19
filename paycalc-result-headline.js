@@ -235,16 +235,21 @@ export function renderActualCheck({ inHand, net, taxCode, recognised, deducted, 
 
 /**
  * The Year to Date line under the take-home £ (owner, 7 Nov 2026). Written on EVERY run, shown or hidden — a
- * run that skipped it would leave the previous payslip's date on screen. Whether it shows is `from`,
- * `ytdUpdateFrom`'s answer (paycalc-periods.js); the caller passes null beside a confirmed payslip.
+ * run that skipped it would leave the previous payslip's date, or lump, on screen. Whether it shows is `from`,
+ * `ytdUpdateFrom`'s answer (paycalc-periods.js); the caller passes null beside a confirmed payslip. `lump` is the
+ * opening a lump's payslip adds (call 7, paycalc-lumps-coming.js → ytdNudgeLump): it changes what the line says,
+ * never whether it shows.
  * @param {{ payday: Date } | null} from  the payslip to copy the figures from, or null
+ * @param {string} [lump]  the words naming the lump this payslip carries, or ''
  */
-export function renderYtdLine(from) {
+export function renderYtdLine(from, lump = '') {
   const line = document.getElementById('netYtdNudge');
   if (!line) return;
   line.hidden = !from;
   const when = document.getElementById('netYtdNudgeDate');
   if (when) when.textContent = from ? fdShort(from.payday) : '';
+  const named = document.getElementById('netYtdNudgeLump');
+  if (named) named.textContent = from ? lump : '';
 }
 
 /**

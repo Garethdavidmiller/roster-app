@@ -401,6 +401,7 @@ roster-app/
 ├── paycalc-store.js        ← the write gate: every pay-data write, refused while anything is unread. Tested by paycalc-store.test.mjs
 ├── paycalc-money-banner.js ← the two opt-in money banners and their ticks and links; "Includes" only when the sum is in the figure. Tested by paycalc-money-banner.test.mjs. See also paycalc-backpay.spec.js.
 ├── paycalc-lightboxes.js   ← lightbox and About initialisation for paycalc.html. See also paycalc-layout.spec.js.
+├── paycalc-lumps-coming.js ← the result card's "Coming up" rows, and the lump the Year to Date line names. Tested by paycalc-lumps-coming.test.mjs
 ├── paycalc-periods.js      ← period arithmetic and the period select, and the Year to Date source rules. See also paycalc-periods.test.mjs.
 ├── paycalc-settings.js     ← each payslip's rate, contracted hours, the pension controls and settings persistence. See also paycalc-settings.test.mjs.
 ├── paycalc-grade-setting.js ← the member's grade setting on this device, whether a payslip can be priced, and what the page says about it. See also paycalc-grade-setting.test.mjs, paycalc-grade-wiring.test.mjs, paycalc-grades.spec.js.
@@ -800,6 +801,7 @@ roster-app/
 │   ├── paycalc-result-headline.test.mjs ← never calling an estimate an actual
 │   ├── paycalc-ytd-card.test.mjs ← the Year to Date card's note, chip and source anchor (--experimental-test-module-mocks)
 │   ├── paycalc-ytd-payoff.test.mjs ← its words, and `taxStandalone`
+│   ├── paycalc-lumps-coming.test.mjs ← every gate of the "Coming up" rows
 │   ├── paycalc-disclosures.test.mjs ← every disclosure's `aria-expanded` and arrow in step with its panel
 │   ├── paycalc-payslip-header.test.mjs ← Prev / Next at the ends, the rate notice on today's payslip only, the print line
 │   ├── pay-audience.test.mjs ← who the Pay Calculator admits, by the role at the time, and who is sent the pay reminder
@@ -994,6 +996,7 @@ roster-app/
 │   ├── paycalc-unread.spec.js ← a payslip that could not be read, and Try again
 │   ├── paycalc-ytd.spec.js ← the payslip check and the Year to Date figures
 │   ├── paycalc-ytd-payoff.spec.js ← Year to Date's two jobs (Release 3)
+│   ├── paycalc-lumps-coming.spec.js ← the "Coming up" rows and the cross-links (Release 4)
 │   ├── paycalc-notices.spec.js ← the Pay notices and the Holiday Pay Premium, a joiner's included
 │   ├── paycalc-backup.spec.js ← backup and restore, the share sheet, a browser that will not save
 │   ├── paycalc-pension.spec.js ← the pension opt-out
@@ -1424,7 +1427,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-grade-setting.js` — `getGradeSetting` · `gradeSettingRead` · `gradeDaysFor` · `isPeriodPriced` · `unpricedLineFor` · `getContr` · `getLoggedMember` · `gradeToOffer` · `renderGradePrompt` · `saveGradeSetting` · `loadGradeSetting`
 - `paycalc-grade.js` — `FROM_ROSTER` · `gradeDays` · `payslipPriced` · `byDays` · `settingFromLegacy` · `windowGrade` · `gradeSplitLine` · `rosterStretches` · `unpricedPayslipLine` · `rosterGradeLine` · `gradeChangeNote`
 - `paycalc-help.js` — `HELP_CONTENT`
-- `paycalc-hpp-card.js` — `HPP_BLOCKS` · `setHppFillReceipt` · `hppWorkSpan` · `hppWhenHtml` · `renderHppLead` · `renderHppNext` · `toggleHppNext`
+- `paycalc-hpp-card.js` — `HPP_BLOCKS` · `setHppFillReceipt` · `hppWorkSpan` · `hppWhenHtml` · `hppTileReading` · `renderHppLead` · `renderHppNext` · `toggleHppNext`
 - `paycalc-hpp-confirm.js` — `commitHppActual` · `hppDifference` · `renderHppConfirm`
 - `paycalc-hpp-reads.js` — `resolveHppForPeriod` · `readPayslipHpp` · `_decodeHours` · `savedPeriodPension` · `_varPayForPeriod` · `readHppState` · `_hoursEstimate` · `estimateToStore` · `priorHppToStore` · `premiumStillToEstimate` · `_typedByMember` · `_sourceOf`
 - `paycalc-hpp-schedule.js` — `periodsInTaxYear` · `januaryPayslipInTaxYear` · `hppPayslipForTaxYear` · `hppTaxYearForPayslip` · `hppPaidInTaxYear` · `HPP_LEAD_HOLD_PAYSLIPS` · `hppLeadTaxYear`
@@ -1432,8 +1435,9 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-inputs.js` — `numVal` · `intVal` · `hoursTextReads` · `HOURS_UNREADABLE` · `hoursTextToHM` · `hmPair` · `hhmmDec` · `clampMins` · `_decHintEl` · `decimalHoursText` · `decPreview` · `paintTaxCodeWarning` · `paintHoursWarning` · `commitFocusedField` · `wireIosTap`
 - `paycalc-inventory.js` — `KEY_KINDS` · `isSavedPeriodShape` · `classifyPayKey` · `describePayKey` · `inventoryOf` · `damagedEntries` · `inventoryLines` · `inventorySummary`
 - `paycalc-lightboxes.js` — `initPaycalcAbout` · `initPaycalcLightboxes`
+- `paycalc-lumps-coming.js` — `COMING_REACH` · `lumpsComing` · `comingRowsHtml` · `ytdNudgeLump`
 - `paycalc-migrations.js` — `PAY_DATA_GENERATION` · `memberSlug` · `keyOwnerSlug` · `pcPrefix` · `SK` · `setPaycalcNamespace` · `periodKey` · `parseSavedPeriod` · `readSavedPeriod` · `hppEstKey` · `hppActualKey` · `hppIncKey` · `hppModeKey` · `bpKey` · `ytdPayKey` · `ytdSrcKey` · `ytdTaxKey` · `NOTICE_YTD_KEY` · `NOTICE_HPP_KEY` · `isActualsDev` · `readPayslipActuals` · `writePayslipActuals` · `clearPayslipActuals` · `DEVICE_KEYS` · `RETIRED_DEVICE_KEYS` · `hasPendingLegacyMigration` · `resolveLegacyMigration` · `runMigrations`
-- `paycalc-money-banner.js` — `backPayBannerCopy` · `hppBannerCopy` · `paintBanner` · `wireBannerTicks`
+- `paycalc-money-banner.js` — `backPayBannerCopy` · `hppBannerCopy` · `paintBanner` · `paintComing` · `wireBannerTicks`
 - `paycalc-payslip-header.js` — `paintPayslipHeader` · `buildTyTabs` · `stampPaycalcPrintLine` · `periodFace` · `drawNowDot`
 - `paycalc-pension.js` — `parsePensionTimeline` · `serialisePensionTimeline` · `isOptedOutAt` · `withPensionChange` · `withOptOutStartAt` · `withRejoinAt` · `optOutStartsAt` · `migrateLegacyOptOut`
 - `paycalc-period-merge.js` — `PERIOD_UNITS` · `planPeriodSave` · `formChangedSince` · `fieldsOfUnits` · `unitValueText` · `periodSaveQuestion`

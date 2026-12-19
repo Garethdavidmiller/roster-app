@@ -301,6 +301,24 @@ describe('the Year to Date line under the figure', () => {
         assert.equal(when.textContent, '', 'a hidden line keeps no date for the next payslip to inherit');
     });
 
+    // Call 7: on a lump's payslip the line first names the lump — written with the line, and cleared with it, so the
+    // next payslip never inherits "This payslip carries your Holiday Pay Premium".
+    test('names the lump it is handed, and clears it whenever the line is quiet', () => {
+        const lump = { textContent: '' };
+        const line = { hidden: true }, when = { textContent: '' };
+        globalThis.document = /** @type {any} */ ({
+            getElementById: (/** @type {string} */ id) => ({ netYtdNudge: line, netYtdNudgeDate: when, netYtdNudgeLump: lump })[id] ?? null,
+        });
+        renderYtdLine({ payday: new Date(2026, 11, 18, 12) }, 'This payslip carries your Holiday Pay Premium. ');
+        assert.equal(lump.textContent, 'This payslip carries your Holiday Pay Premium. ');
+        renderYtdLine({ payday: new Date(2026, 11, 18, 12) });
+        assert.equal(lump.textContent, '', 'a payslip that carries no lump reads as it always has');
+        renderYtdLine({ payday: new Date(2026, 11, 18, 12) }, 'This payslip carries your Holiday Pay Premium. ');
+        renderYtdLine(null, 'This payslip carries your Holiday Pay Premium. ');
+        assert.equal(line.hidden, true, 'the lump never makes the line show');
+        assert.equal(lump.textContent, '');
+    });
+
     test('a page without the line does not throw', () => {
         globalThis.document = /** @type {any} */ ({ getElementById: () => null });
         assert.doesNotThrow(() => renderYtdLine({ payday: new Date(2026, 9, 23, 12) }));

@@ -11,7 +11,8 @@
  * `pricePayslip` (paycalc-calc.js); the gross is `payslipGross`; the banners' words
  * paycalc-money-banner.js's; the headline paycalc-result-headline.js's; the markup paycalc-breakdown.js's;
  * the Year to Date line's rule `ytdUpdateFrom` (paycalc-periods.js), and what the figures changed `ytdPayoff`
- * (paycalc-ytd-payoff.js). Nor the coordinator's state: the sign of
+ * (paycalc-ytd-payoff.js); which "Coming up" rows show and what they and the line say of a lump
+ * (paycalc-lumps-coming.js — this pass only gathers their facts, `_comingFacts`). Nor the coordinator's state: the sign of
  * the adjustment, whether the Year to Date figures were read, and what the page does when a read is refused
  * mid-pass are handed in.
  * Edit here for: WHAT the pass paints and in which order. A new pay RULE goes in one of the modules above,
@@ -31,14 +32,15 @@ import { RATE_125, RATE_150, RATE_300, taxYearForPeriod, getThresholds, payslipG
 import { lsGet } from './ls.js';
 import { unreadNow } from './paycalc-store.js';
 import {
-  currentPeriodNum, periodByNum, hasBoxingDay, hasBankHoliday,
+  currentPeriodNum, periodByNum, hasBoxingDay, hasBankHoliday, getPeriods,
   isTaxYearVisible, payslipMayBeInHand, ytdUpdateFrom,
 } from './paycalc-periods.js';
 import {
   getEffectiveContr, getLoggedMember, getProRateFactor, periodDefaultPension, unpricedLineFor, settingsRead, periodRate,
 } from './paycalc-settings.js';
 import { calcHPP } from './paycalc-hpp.js';
-import { readPayslipHpp, readHppState, _sourceOf } from './paycalc-hpp-reads.js';
+import { readPayslipHpp, readHppState, _sourceOf, premiumStillToEstimate } from './paycalc-hpp-reads.js';
+import { hppPayslipForTaxYear } from './paycalc-hpp-schedule.js';
 import { viewedAwardTaxYear, bpState } from './paycalc-backpay.js';
 import { SK, ytdSrcKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';
 import { fdShort, fmt } from './paycalc-format.js';
@@ -47,10 +49,32 @@ import { hhmmDec, paintTaxCodeWarning } from './paycalc-inputs.js';
 import { readOtherAdj, syncNoSpecialTick } from './paycalc-form-data.js';
 import { buildSummaryRows, buildLoanLines, buildBreakdownRows, buildProvChips, buildBreakBar } from './paycalc-breakdown.js';
 import { renderResultHeadline, renderYtdLine, renderUnpricedPayslip, renderActualCheck } from './paycalc-result-headline.js';
-import { backPayBannerCopy, hppBannerCopy, paintBanner } from './paycalc-money-banner.js';
+import { backPayBannerCopy, hppBannerCopy, paintBanner, paintComing } from './paycalc-money-banner.js';
+import { lumpsComing, comingRowsHtml, ytdNudgeLump } from './paycalc-lumps-coming.js';
 import { unreadNote } from './paycalc-unread.js';
 import { updateYtdNote } from './paycalc-ytd-card.js';
 import { ytdPayoff } from './paycalc-ytd-payoff.js';
+
+/**
+ * What the "Coming up" rows are worked out from, for the payslip on screen (paycalc-lumps-coming.js → lumpsComing):
+ * the premium card's lead year and the figure calcHPP painted for it (which the row reads through the tile's own
+ * hppTileReading, so the row's £ is the card's) — and
+ * the back-pay card's state for the award year on screen. Reads only.
+ * @param {import('./paycalc-periods.js').Period} p
+ * @param {ReturnType<typeof calcHPP>|null} card  calcHPP's answer (null when it did not run)
+ * @param {{ hpp: boolean, bp: boolean }} greenNote  each lump's green note is showing
+ * @returns {string} the rows' markup
+ */
+function _comingFacts(p, card, greenNote) {
+  const ty = card?.leadTy ?? null;
+  const bp = bpState();
+  return comingRowsHtml(lumpsComing({
+    p, now: new Date(), greenNote,
+    hpp: ty ? { ty, carrier: hppPayslipForTaxYear(ty, getPeriods()), visible: isTaxYearVisible(ty),
+      still: premiumStillToEstimate(ty), figure: card?.lead ?? null } : null,
+    bp: { ...bp, awardTy: viewedAwardTaxYear(), paidIn: periodByNum(bp.pNum) ?? null },
+  }));
+}
 
 /**
  * The pass, closed over what only the coordinator holds.
@@ -66,6 +90,10 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
   // summary is not cached: a confirmed payslip's figures write it too (paycalc-result-headline.js).
   /** @type {string | null} */
   let _lastBdBodyHtml = null;
+  // The "Coming up" rows this run worked out. Emptied at the START of every run and painted once at its END
+  // (`priceAndPaint`), so every early return — no payslip, no rate, anything unread, the premium's read refused —
+  // paints an empty slot, and a row never outlives the payslip or the figures it was worked out from.
+  let _coming = '';
 
   // ── CALCULATION ENGINE ────────────────────────────────────────────────────────
   /** The hours rows' badges: the multiplier and its £ an hour on THIS payslip — the multiplier alone with no
@@ -93,6 +121,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
   }
 
   function calculate() {
+    _coming = '';
     // Resolve thresholds for the selected period's tax year
     const _pNum   = currentPeriodNum();
     const _curP   = periodByNum(_pNum);
@@ -141,7 +170,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     // The premium on THIS payslip (a January payslip's is the prior year's) is read CHECKED, before calcHPP
     // too, which would store over a figure it could not read: refused either time, the page is unread.
     const _hppReadFirst = readPayslipHpp(_curP).ok;
-    if (_hppReadFirst) calcHPP();
+    const _hppCard = _hppReadFirst ? calcHPP() : null;   // the lead year and its figure, for the "Coming up" row
     const _hppRes = readPayslipHpp(_curP), _hppTy = _hppRes.ty;   // a CONFIRMED actual (even £0) beats the estimate
     if (!_hppReadFirst || !_hppRes.ok) { becomeUnread('hpp'); return; }
     // The Year to Date card's January pointer shows ONLY on that payslip (owner), where the HPP confirm
@@ -283,13 +312,17 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
       bpIsEstimate: _bpIsEstimate, hppIsEstimate: _hppIsEstimate,
     });
 
-    // The Year to Date line under the £ (owner, 7 Nov 2026): the rule is ytdUpdateFrom, the words renderYtdLine.
-    renderYtdLine(_actual ? null : ytdUpdateFrom({ p: _curP, ty: _ty, src: _ytdSrc, inUse: usingCumulative,
-      taxCode: taxCodeUsed, recognised: taxCodeKnown, misfit: !!taxYtdMisfit }));
-
-    // The two OPT-IN MONEY BANNERS (paycalc-money-banner.js): one set of three states — included,
+    // The two OPT-IN MONEY BANNERS — the green notes (paycalc-money-banner.js): one set of three states — included,
     // available but not added, nothing to say — right only while "available" never means "added".
     const _bpAvailableHere = _bpPNum > 0 && _bpPNum === _pNum && _bpAmount > 0;
+    const _hppAvailableHere = !!_hppTy && _hppAmount > 0;
+    const _greenNote = { hpp: _hppAvailableHere, bp: _bpAvailableHere };
+
+    // The Year to Date line under the £ (owner, 7 Nov 2026): the rule is ytdUpdateFrom, the words renderYtdLine —
+    // naming the lump on a payslip that carries one (call 7), which changes what it says, never whether it shows.
+    renderYtdLine(_actual ? null : ytdUpdateFrom({ p: _curP, ty: _ty, src: _ytdSrc, inUse: usingCumulative,
+      taxCode: taxCodeUsed, recognised: taxCodeKnown, misfit: !!taxYtdMisfit }), ytdNudgeLump(_greenNote));
+
     paintBanner({
       rootId: 'bpActiveBanner', textId: 'bpBannerText', tickId: 'bpBannerTick', noteId: 'bpBannerNote',
       available: _bpAvailableHere, included: _bpIncluded,
@@ -300,13 +333,14 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
       }),
     });
 
-    const _hppAvailableHere = !!_hppTy && _hppAmount > 0;
     paintBanner({
       rootId: 'hppActiveBanner', textId: 'hppBannerText', tickId: 'hppBannerTick', noteId: 'hppBannerNote',
       available: _hppAvailableHere, included: _hppIncluded,
       copy: hppBannerCopy({ forPeriod: _hppForPeriod, amount: _hppAmount, isEstimate: _hppIsEstimate }),
       tickYear: _hppTy ? _hppTy.label : undefined,
     });
+    // "Coming up" (call 6): in the green-note slot, a row for each lump whose green note is hidden (paycalc-lumps-coming.js).
+    _coming = _comingFacts(_curP, _hppCard, _greenNote);
 
     renderYearCard({
       ty: _ty, plan, pgLoan, slPaidOffFromP: _slPaidOffFromP,
@@ -315,5 +349,11 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     });
   }
 
-  return calculate;
+  /** The pass, then the "Coming up" slot it left (`_coming`): one paint, on every run, whichever way it ended. */
+  function priceAndPaint() {
+    calculate();
+    paintComing(_coming);
+  }
+
+  return priceAndPaint;
 }
