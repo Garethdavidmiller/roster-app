@@ -234,9 +234,11 @@ function _appendPeopleSection(content, chip) {
         fill(boxes[2], s.neverSignedIn);
         // "staff accounts", the population the figures are out of: the server's roster minus the admin.
         note.textContent = `Each person counted once, however many devices — of ${s.total} staff accounts.`;
-        if ([s.notifDevices, s.notifApple].every(Number.isFinite)) {
-            fill(notifBoxes[0], s.notifDevices);
-            fill(notifBoxes[1], s.notifApple);
+        const { notifDevices, notifApple } = s;
+        if (typeof notifDevices === 'number' && typeof notifApple === 'number'
+            && Number.isFinite(notifDevices) && Number.isFinite(notifApple)) {
+            fill(notifBoxes[0], notifDevices);
+            fill(notifBoxes[1], notifApple);
         } else {
             notif.remove();
         }

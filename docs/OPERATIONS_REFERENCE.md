@@ -637,12 +637,15 @@ re-saves the record with its owner at the next load.
 
 ### Sign-in statistics
 
-Operations → Usage shows an **exact** count of accounts signed in, from `getSignInStats` (admin-only),
-which reads Firebase Auth's own `lastSignInTime` — nothing new is stored. It is filtered to the current
-server-owned roster (so an un-swept leaver cannot inflate it) and returns four integers, no identity. It
-measures **sign-ins, not activity**: sessions last 60 days and renew on each open in the installed app, so
-most opens are restores, and only the last
-sign-in is kept. `neverSignedIn` is the actionable figure.
+Operations → Usage → **People using the app** shows an **exact** count of people, from `getSignInStats`
+(admin-only), which reads Firebase Auth's own records — nothing new is stored. It is filtered to the current
+server-owned roster minus the admins (so an un-swept leaver cannot inflate it) and returns integers only, no
+identity. **Active in the last 7 / 30 days** is the later of an account's last sign-in and its last token
+refresh (`lastRefreshTime`): a signed-in app refreshes its token about hourly while open, so a member who
+stays signed in for weeks still counts, which a sign-in date alone missed. Each person counts once however
+many devices they use. `neverSignedIn` is the actionable figure. **Notifications on** counts the
+`pushSubscriptions` records (devices, not people; the admin's left out), and how many are Apple devices; a
+failed read of that collection leaves the section off rather than failing the card.
 
 ---
 
