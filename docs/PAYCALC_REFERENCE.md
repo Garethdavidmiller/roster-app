@@ -512,7 +512,8 @@ block) and `paycalc.html` (above `.pc-work`).
   mid-page. Verify layout changes with a **rendered screenshot** (Playwright at 1366/1440), not just
   the geometry e2e.
 
-**Sticky take-home bar (`#stickyTotal`)** — a fixed bottom bar on **all widths** (desktop capped to
+**Sticky take-home bar (`#stickyTotal`)** — "Estimated · 18 Dec payslip · £3,003.16 ›", its name the same words
+(`headlineLabels`). A fixed bottom bar on **all widths** (desktop capped to
 `--content-max-width`, centred, rounded top corners, an `--on-navy-hairline` edge, and its label
 beside the £ rather than 760px from it). `html { scroll-padding-bottom }` keeps a control reached with
 Tab clear of it, and its own focus ring is the light token. It shows when the £ figure is off screen —
@@ -680,8 +681,8 @@ in `buildProvChips`'s doc comment, `paycalc-breakdown.js`): cumulative tax a neu
 EMPTY (`:empty` hides the row) on a normal payslip. The back-pay/HPP *banners* remain the opt-in
 OFFER surfaces; a chip is the compact receipt once a figure is IN.
 
-**"Check against your payslip":** the result card's foot carries a £ input (`#actualNetInput`) where
-the member types the take-home printed on the real payslip.
+**"Check against your payslip":** under the take-home tile and its share bar (Release 7), a £ input
+(`#actualNetInput`) where the member types the take-home printed on the real payslip.
 - **It appears from the payslip's CUT-OFF**, not its payday — `payslipMayBeInHand` in
   `paycalc-periods.js`, the same rule the Year to Date picker uses, because a payslip arrives before it
   pays and that is when a member compares it.
@@ -694,5 +695,7 @@ the member types the take-home printed on the real payslip.
   without them, £207.60 with them), **a code the engine does not recognise is never quoted as
   applied** (`recognised: false`), and where Year to Date figures are in use **a large gap also names
   the payslip they count from** (`used.ytdFrom`).
+- **A pension the typed line proves right to the penny is dropped** (call 3, `paycalc-check-evidence.js`);
+  the tax code is ALWAYS named. The verdict is not a live region: `#actualVerdictSpoken` speaks it on `change`.
 - The figure persists in the period blob (`actualNet`). **"Entered" is `isDataEmpty` everywhere, "Entries
   saved" too** (owner, 18 Dec 2026): it, or the payslip's own pension, alone is saved, not entered.
