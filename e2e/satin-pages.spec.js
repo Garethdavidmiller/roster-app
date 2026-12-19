@@ -21,7 +21,7 @@ import { legacyResidue } from './satin-residue.js';
 import { CONFIG } from '../roster-data.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { CHOSEN } from '../newlink-config.js';
-import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, ROSTER_REVIEW_PARSE, stubUsageReads, stubPerfReads, sheetAction, clickDialogConfirm } from './helpers.js';
+import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, ROSTER_REVIEW_PARSE, stubUsageReads, stubPerfReads, sheetAction, clickDialogConfirm, waitForOverlayAtRest } from './helpers.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 // Past the Links Selector's first visit, whose ? panel opens by itself (storage-keys.js, the page's own spelling).
@@ -1183,7 +1183,14 @@ test('satin pages: New CEA Link — every Tab stop shows a focus ring, and axe f
     expect(seen.size, 'premise: the walk reached the page\'s controls').toBeGreaterThanOrEqual(30);
     expect(bare, 'a Tab stop with no visible focus ring').toEqual([]);
     for (const step of [async () => {}, async () => page.locator('#nlWeeksTabs button').nth(2).click(),
-        async () => { await page.locator('#nlPackList .nl-file').first().click(); await expect(page.locator('#pdfViewerPanel')).toBeVisible(); }]) {
+        async () => {
+            await page.locator('#nlPackList .nl-file').first().click();
+            await expect(page.locator('#pdfViewerPanel')).toBeVisible();
+            // Scanned at rest, not on a timer: mid-fade the viewer's header is half-transparent, which axe reads as
+            // failed contrast (CI's WebKit, 19 Dec 2026; reproduced by slowing the fade). axe.spec.js meets the same race.
+            await expect(page.locator('#pdfViewer')).toHaveClass(/\bopen\b/);
+            await waitForOverlayAtRest(page.locator('#pdfViewer'));
+        }]) {
         await step();
         await page.waitForTimeout(400);
         const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
