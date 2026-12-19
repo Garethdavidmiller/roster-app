@@ -102,9 +102,10 @@ stale export line. A task that needs a file nobody would guess gets a line in th
 | Pay calculator period arithmetic, select UI, nav | `paycalc-periods.js` |
 | Pay calculator grade helpers, settings save/load | `paycalc-settings.js` |
 | Roster-assist hint bar UI, fill logic, snap persistence | `paycalc-roster-hint.js` |
-| Holiday Pay Premium card — this year's estimate, the amount source | `paycalc-hpp.js` |
+| Holiday Pay Premium — one figure per tax year (`hppFigureFor`), its one writer, the lead year, each block's source | `paycalc-hpp.js` |
 | Holiday Pay Premium arithmetic and reads — variable pay, the hours estimate, shared period decode helpers | `paycalc-hpp-reads.js` |
-| Holiday Pay Premium "Last year" block and its confirmed figure | `paycalc-hpp-prior.js` |
+| Holiday Pay Premium card — what it shows: which premium next, how much, the sources and the fill, the year after | `paycalc-hpp-card.js` |
+| Holiday Pay Premium card — "When your payslip arrives": the confirmed figure, and the estimate kept beside it | `paycalc-hpp-confirm.js` |
 | Pay calculator payslip header — Prev / Next, meta row, chips, tax-year tabs, print line | `paycalc-payslip-header.js` |
 | Back-pay lump sum calculator | `paycalc-backpay.js` |
 | Shared date/currency formatters (pure) | `paycalc-format.js` |
@@ -401,10 +402,11 @@ roster-app/
 ├── paycalc-grade-setting.js ← the member's grade setting on this device, whether a payslip can be priced, and what the page says about it. See also paycalc-grade-setting.test.mjs, paycalc-grade-wiring.test.mjs, paycalc-grades.spec.js.
 ├── paycalc-grade.js        ← which grade each of a payslip's days was worked under, and its words. Pure. See also paycalc-grade.test.mjs.
 ├── paycalc-roster-hint.js  ← the roster-assist hint bar and its fills. See also paycalc-roster-hint.test.mjs.
-├── paycalc-hpp.js          ← the Holiday Pay Premium card: this year's estimate. See also paycalc-hpp.test.mjs.
+├── paycalc-hpp.js          ← the Holiday Pay Premium: one figure per tax year, its one writer, the lead year. See also paycalc-hpp.test.mjs.
 ├── paycalc-hpp-reads.js    ← the premium's arithmetic and checked reads; writes nothing. Tested by paycalc-hpp.test.mjs
-├── paycalc-hpp-prior.js    ← the premium card's "Last year" block. Tested by paycalc-hpp.test.mjs
 ├── paycalc-hpp-schedule.js ← the PURE payslip ↔ tax-year relation for Holiday Pay Premium. Tested by paycalc-hpp-schedule.test.mjs
+├── paycalc-hpp-confirm.js ← the premium card's part 4: the January payslip's figure, with the estimate and the difference beside it. Tested by paycalc-hpp.test.mjs
+├── paycalc-hpp-card.js    ← what the premium card shows for a year: which premium next, how much, the sources, the year after. Tested by paycalc-hpp.test.mjs
 ├── paycalc-fill-year.js ← "Fill this tax year from your calendar" and the seven rules that make it safe (its header). Tested by paycalc-fill-year.test.mjs
 ├── paycalc-year-card.js ← the "This tax year so far" block and its fill control. Its header. Tested by paycalc-year-card.test.mjs
 ├── paycalc-year-summary.js ← the "This tax year so far" figures. Tested by paycalc-year-summary.test.mjs
@@ -993,6 +995,7 @@ roster-app/
 │   ├── paycalc-hours-entry.spec.js ← typing hours: decimal commas and minutes, the iPhone keypad, the Saturday hours
 │   ├── paycalc-helpers.js ← what more than one paycalc-*.spec.js needs, the roster rows chosen by shape included (not a spec)
 │   ├── paycalc-cards.spec.js ← the Pay Calculator's occasional cards against the rest of the page
+│   ├── paycalc-premium.spec.js ← the Holiday Pay Premium card: the year it leads with, the sources and the fill in place, the estimate kept beside the payslip's figure (Release 1)
 │   ├── paycalc-same-pounds.spec.js ← the same-£ guard: every £ the page shows, keyed by its `data-row` role, in each premium, back-pay and Year to Date state, against `fixtures/paycalc-same-pounds.json` (re-recorded only in a reviewed commit for a real rate, threshold or award). Its header
 │   ├── pages.spec.js       ← the browser tests that SPAN pages: every-page sweeps, the drawer, dialogs, the select sheet, large text. The `@a11y` `KNOWN_SMALL` baseline only shrinks
 │   ├── every-page.spec.js  ← the release gate's iPhone check (deploy-hosting.yml's `safari` job): every page opens, every guide draws, every old address lands. Pages from scripts/app-pages.mjs
@@ -1411,10 +1414,11 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-grade-setting.js` — `getGradeSetting` · `gradeSettingRead` · `gradeDaysFor` · `isPeriodPriced` · `unpricedLineFor` · `getContr` · `getLoggedMember` · `gradeToOffer` · `renderGradePrompt` · `saveGradeSetting` · `loadGradeSetting`
 - `paycalc-grade.js` — `FROM_ROSTER` · `gradeDays` · `payslipPriced` · `byDays` · `settingFromLegacy` · `windowGrade` · `gradeSplitLine` · `rosterStretches` · `unpricedPayslipLine` · `rosterGradeLine` · `gradeChangeNote`
 - `paycalc-help.js` — `HELP_CONTENT`
-- `paycalc-hpp-prior.js` — `commitPriorHppActual` · `updatePriorHpp`
+- `paycalc-hpp-card.js` — `HPP_BLOCKS` · `setHppFillReceipt` · `hppWorkSpan` · `hppWhenHtml` · `renderHppLead` · `renderHppNext` · `toggleHppNext`
+- `paycalc-hpp-confirm.js` — `commitHppActual` · `hppDifference` · `renderHppConfirm`
 - `paycalc-hpp-reads.js` — `resolveHppForPeriod` · `readPayslipHpp` · `_decodeHours` · `savedPeriodPension` · `_varPayForPeriod` · `readHppState` · `_hoursEstimate` · `estimateToStore` · `priorHppToStore` · `premiumStillToEstimate` · `_typedByMember` · `_sourceOf`
-- `paycalc-hpp-schedule.js` — `periodsInTaxYear` · `januaryPayslipInTaxYear` · `hppPayslipForTaxYear` · `hppTaxYearForPayslip` · `hppPaidInTaxYear`
-- `paycalc-hpp.js` — `hppFromYtdTaxable` · `knownYtdLumps` · `applyHppMode` · `saveHppState` · `restoreHppState` · `calcHPP`
+- `paycalc-hpp-schedule.js` — `periodsInTaxYear` · `januaryPayslipInTaxYear` · `hppPayslipForTaxYear` · `hppTaxYearForPayslip` · `hppPaidInTaxYear` · `HPP_LEAD_HOLD_PAYSLIPS` · `hppLeadTaxYear`
+- `paycalc-hpp.js` — `hppFromYtdTaxable` · `knownYtdLumps` · `hppFigureFor` · `keepYearFigure` · `hppLeadYear` · `hppBlockYear` · `applyHppMode` · `saveHppState` · `restoreHppState` · `calcHPP`
 - `paycalc-inputs.js` — `numVal` · `intVal` · `hoursTextReads` · `HOURS_UNREADABLE` · `hoursTextToHM` · `hmPair` · `hhmmDec` · `clampMins` · `_decHintEl` · `decimalHoursText` · `decPreview` · `paintTaxCodeWarning` · `paintHoursWarning` · `commitFocusedField` · `wireIosTap`
 - `paycalc-inventory.js` — `KEY_KINDS` · `isSavedPeriodShape` · `classifyPayKey` · `describePayKey` · `inventoryOf` · `damagedEntries` · `inventoryLines` · `inventorySummary`
 - `paycalc-lightboxes.js` — `initPaycalcAbout` · `initPaycalcLightboxes`
@@ -1435,7 +1439,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-transfer-card.js` — `initTransferCard`
 - `paycalc-transfer.js` — `BACKUP_FORMAT` · `BACKUP_VERSION` · `KEY_RE` · `selectBackupKeys` · `collectBackupEntries` · `unreadableBackupLine` · `summarise` · `buildBackup` · `validateBackup` · `rekeyEntries` · `restoredLine` · `backupFilename` · `applyRestore`
 - `paycalc-unread.js` — `UNREAD_LINE` · `SETTINGS_UNREAD_LINE` · `HPP_UNREAD_LINE` · `unreadPart` · `unreadLine` · `unreadNote` · `notSavedWhileUnread` · `skippedAdvice` · `UNREAD_INERT` · `UNREAD_DISABLED` · `paintUnread`
-- `paycalc-year-card.js` — `initYearCard` · `renderYearCard`
+- `paycalc-year-card.js` — `initYearCard` · `renderYearCard` · `runFillForYear`
 - `paycalc-year-summary.js` — `computeYearSoFar`
 - `paycalc-ytd-card.js` — `ytdHasFigures` · `refreshYtdSrc` · `updateYtdNote` · `wireYtdCard`
 - `pdf-viewer-core.js` — `ZOOM_STEPS` · `MAX_DEVICE_PIXEL_RATIO` · `MAX_CANVAS_PIXELS` · `MAX_FIT_WIDTH` · `zoomAfter` · `zoomLabel` · `pageLayout` · `canOpenOutside` · `isPlainClick` · `classifyFailure` · `FAILURE_TEXT` · `failureAction` · `libraryCanRun` · `unsupportedText` · `PAGE_FAILURE_TEXT` · `pageLabel` · `pagesLabel`

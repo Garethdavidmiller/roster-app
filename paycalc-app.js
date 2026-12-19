@@ -6,7 +6,7 @@
  *   state only this file holds), autosave, WHEN a period is saved and loaded, INIT, event wiring.
  * Does NOT own: period arithmetic and the Year to Date source rules (paycalc-periods.js), grade, settings
  *   and the rate (paycalc-settings.js), the roster hint bar (paycalc-roster-hint.js), HPP (paycalc-hpp.js,
- *   with its reads in paycalc-hpp-reads.js and last year's block in paycalc-hpp-prior.js), back pay
+ *   with its reads in paycalc-hpp-reads.js, its card in paycalc-hpp-card.js and -confirm.js), back pay
  *   (paycalc-backpay.js) and what the two cards' controls re-run (paycalc-card-inputs.js), the price-and-paint
  *   pass (paycalc-calculate.js), pay maths AND what a payslip is priced on (paycalc-calc.js → takeHomeInputs), HOW a
  *   field persists (paycalc-form-data.js), the two-tab merge (paycalc-period-merge.js), the result card
@@ -52,7 +52,6 @@ import {
   fillCategoryFromRoster, fillFromRoster, refreshFromCalendarInBackground,
   clearRosterSuggestedAll, _restoreRosterSuggested, snapKey, recordCalendarFigures,
 } from './paycalc-roster-hint.js';
-import { restoreHppState } from './paycalc-hpp.js';
 import { onBackPayChange, runCalcBackPay, refreshBackPayCard, syncBackPayForViewedYear } from './paycalc-backpay.js';
 import { initNavPanel } from './nav-panel.js';
 import { initCardCollapse, createLightbox, openCardNamedByHash, confirmDialog } from './overlay.js';
@@ -278,10 +277,6 @@ export function init() {
       const _entries = lsGetChecked(periodKey(p.num));
       setUnread(unreadPart({ entriesRead: _entries.ok, ytdRead: _figuresRead, settingsRead: settingsRead() }));
       _ytdRead = refreshYtdSrc(ty, { figuresRead: _figuresRead }) && _figuresRead;
-
-      // This tax year's HPP amount source, restored BEFORE loadPeriodData() runs calculate() (calcHPP
-      // reads the mode), so each year shows its own choice.
-      restoreHppState(ty);
 
       // The Settings card's hint, the setup banner and the "New tax year" notice for this payslip's
       // tax year (paycalc-settings.js → paintSettingsForYear says what each shows, and when).

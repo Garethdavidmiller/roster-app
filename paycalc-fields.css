@@ -28,26 +28,11 @@
     font-size: var(--type-large); color: var(--text-light); flex-shrink: 0;
   }
 
-  /* HPP prior-year section header row: title left, badge right, ruled beneath */
-  .hpp-section-header {
-    display: flex; align-items: center;
-    justify-content: space-between; gap: 8px; margin-bottom: 8px;
-    border-bottom: 1px solid var(--border-light); padding-bottom: 5px;
-  }
-
-  /* HPP year headings — the same eyebrow rank as the hours card's .sec-hd dividers. */
-  .hpp-section-title {
-    font-size: var(--type-small); font-weight: 700; color: var(--text-mid);
-  }
   .section-subhead {
     font-size: var(--type-small); font-weight: 700; color: var(--text-mid);
     border-bottom: 1px solid var(--border-light); padding-bottom: 5px; margin-bottom: 10px;
   }
 
-  /* "Due this January" badge on the HPP prior-year card */
-  .badge-hpp-due {
-    background: var(--accent-gold); color: var(--primary-blue);
-  }
 
   #taxCode { text-transform: uppercase; }
 

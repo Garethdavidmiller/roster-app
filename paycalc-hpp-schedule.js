@@ -109,3 +109,48 @@ export function hppPaidInTaxYear(ty, periods, taxYears) {
     const taxYear = hppTaxYearForPayslip(jan, periods, taxYears);
     return taxYear ? { taxYear, payslip: jan } : null;
 }
+
+/** How many payslips after its January payslip a premium's year keeps the card's lead (the plan's §3.3): long
+ *  enough to type the figure from that payslip and compare it, confirmed or not. */
+export const HPP_LEAD_HOLD_PAYSLIPS = 6;
+
+/**
+ * WHICH YEAR THE HOLIDAY PAY PREMIUM CARD LEADS WITH on payslip `p` — the premium a member asks about first
+ * ("how much in January?"), never simply the payslip's own year (Release 1, C1).
+ *
+ *  1. The year whose premium the FIRST JANUARY PAYSLIP ON OR AFTER `p` carries.
+ *  2. That year KEEPS the lead through the `HPP_LEAD_HOLD_PAYSLIPS` payslips after its January payslip,
+ *     confirmed or not — the box where the member types the payslip's figure must not move away the moment
+ *     they type it — but never past the end of the tax year that January payslip belongs to, or a payslip of
+ *     the year after would have no block for its own year.
+ *  3. A year the caller rules out (`eligible`: not visible to a joiner, or no payslip of theirs in it) passes the
+ *     lead to the next. So does a January that carries a year not on record (16 Jan 2026 carries 2024/25): the
+ *     loop only ever names a year of `taxYears`.
+ *
+ * Pure, like the rest of this module: the grid, the table and the rule-out are handed in. Null when no year on
+ * record is eligible.
+ * @template {{ num: number, payday: Date }} P
+ * @template {{ first: number, last: number, hppPaidJan?: number }} T
+ * @param {{ num: number }|null|undefined} p  the payslip on screen
+ * @param {P[]} periods
+ * @param {T[]} taxYears  CONFIG.TAX_YEARS, in order
+ * @param {{ eligible?: (ty: T) => boolean }} [o]
+ * @returns {T|null}
+ */
+export function hppLeadTaxYear(p, periods, taxYears, { eligible = () => true } = {}) {
+    if (!p || !Array.isArray(taxYears)) return null;
+    for (const ty of taxYears) {
+        const carrier = hppPayslipForTaxYear(ty, periods);
+        if (carrier && p.num > _leadHoldEnd(carrier, taxYears)) continue;   // its January and the hold are behind us
+        if (eligible(ty)) return ty;
+    }
+    return null;
+}
+
+/** The last payslip a premium's year keeps the lead to: six after its January payslip, within the tax year that
+ *  payslip belongs to (when the table holds it). @param {{ num: number }} carrier @param {Array<{ first: number, last: number }>} taxYears */
+function _leadHoldEnd(carrier, taxYears) {
+    const own = taxYears.find(t => carrier.num - 48 >= t.first && carrier.num - 48 <= t.last);   // ANCHOR_PNUM, as above
+    const end = carrier.num + HPP_LEAD_HOLD_PAYSLIPS;
+    return own ? Math.min(end, own.last + 48) : end;
+}
