@@ -339,7 +339,8 @@
     display: flex; gap: 8px; align-items: center;
     font-size: var(--type-micro); padding: 3px 0;
   }
-  .roster-day-date  { width: 68px; flex-shrink: 0; font-weight: 600; color: var(--text-dark); }
+  /* In em and whole (polish pass 2): a fixed 68px broke "Sun 27 / Dec" on a computer, where the type steps up. */
+  .roster-day-date  { min-width: 6em; flex-shrink: 0; white-space: nowrap; font-weight: 600; color: var(--text-dark); }
   .roster-day-shift { font-family: inherit; font-variant-numeric: tabular-nums; color: var(--text-dark); flex: 1; }
   .roster-day-chip  { font-size: var(--type-micro); font-weight: 700; padding: 1px 6px; border-radius: var(--radius-pill); white-space: nowrap; flex-shrink: 0; }
   /* A day chip wears its pay line's colour, as the rate badge beside it does (owner, 3 December 2026): Saturday
