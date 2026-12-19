@@ -141,7 +141,8 @@
   <link rel="modulepreload" href="./paycalc-grade-setting.js">
   <link rel="modulepreload" href="./paycalc-grade.js">
   <link rel="modulepreload" href="./paycalc-help.js">
-  <link rel="modulepreload" href="./paycalc-hpp-prior.js">
+  <link rel="modulepreload" href="./paycalc-hpp-card.js">
+  <link rel="modulepreload" href="./paycalc-hpp-confirm.js">
   <link rel="modulepreload" href="./paycalc-hpp-reads.js">
   <link rel="modulepreload" href="./paycalc-hpp-schedule.js">
   <link rel="modulepreload" href="./paycalc-hpp.js">
@@ -958,73 +959,99 @@
     </div>
     <div class="card-body collapsible-body" id="hppCardBody">
 
-      <!-- Explainer leads the card so a member reads WHAT HPP is before meeting last year's figure. -->
-      <p class="card-explainer">When you take annual leave, Chiltern only pays your basic rate — you miss out on overtime and Rest Day Working pay. To make up for this, they calculate a <strong>Holiday Pay Premium (HPP)</strong> and pay it as a lump sum every January. No extra entries needed — the estimate builds automatically from the hours you’ve entered on each payslip above. <button type="button" class="disclaimer-toggle" id="hppBackPayLink">Expecting a pay rise? Calculate back pay →</button></p>
-
-      <!-- Prior year HPP — hidden when viewing the first tax year (no prior year exists) -->
-      <div id="priorHppSection" class="hidden">
-        <div class="hpp-section-header">
-          <span class="hpp-section-title" id="priorHppTitle">Last year (2025/26)</span>
-          <span class="period-badge badge-hpp-due hidden" id="priorHppDueBadge">Due this January</span>
-        </div>
-        <div class="hpp-result">
-          <div class="hpp-label" id="priorHppAmtLabel">Estimated</div>
-          <div class="hpp-amount" id="priorHppAmt">£–</div>
-          <div class="hpp-basis" id="priorHppBasis"></div>
-        </div>
-        <div class="field field--gap">
-          <label for="priorHppActualInput">Confirmed amount — January payslip</label>
-          <div class="pfx">
-            <span class="pfx-sym">£</span>
-            <input type="text" id="priorHppActualInput" placeholder="e.g. 1,500.00" inputmode="decimal" autocomplete="off" enterkeyhint="done">
-          </div>
-          <!-- updatePriorHpp writes this on every render; the markup's words agree with what it writes, so a
-               figure here never promises to change a take-home by itself (the premium joins one only through
-               the tick in the January payslip's green note). -->
-          <div class="field-hint" id="priorHppActualHint">Find the <strong>Holiday Pay Premium</strong> line on your January payslip and enter it here — it replaces the estimate above. To count it in that payslip&rsquo;s take-home, tick the box in its green note.</div>
-        </div>
-        <div class="section-subhead" id="currentHppTitle">This year (2026/27)</div>
+      <!-- RELEASE 1 (the Pay Calculator evolution plan, sketches S1–S2): the card LEADS with the premium the next
+           January payslip carries (paycalc-hpp-schedule.js → hppLeadTaxYear), in four parts — when and for what,
+           how much, make it closer, and when your payslip arrives — then the year after it behind a disclosure.
+           Every figure is that year's own (paycalc-hpp.js → hppFigureFor); every year is named, never "this year's". -->
+      <!-- 1 · When, and for what -->
+      <p class="note-box hpp-when" id="hppWhen" hidden></p>
+      <!-- 2 · How much  and  3 · Make it closer — the lead year (the card's original ids) -->
+      <div class="hpp-result" id="hppTile">
+        <div class="hpp-label" id="hppLabel">Holiday Pay Premium</div>
+        <div class="hpp-amount" id="hppAmount">£–</div>
+        <div class="hpp-basis" id="hppBasis"></div>
       </div>
-
-      <!-- Amount source (v18.32): the current-year estimate can come from the hours entered on each
-           payslip (default), a rough figure worked out from the Taxable Pay on the Year to Date
-           Figures card, or a figure the member enters themselves. Mirrors the back-pay card's
-           compute/enter toggle. -->
       <div class="field" id="hppModeRow">
-        <label id="hppModeName">Where should this year’s estimate come from?</label>
+        <label id="hppModeName">Where should the estimate come from?</label>
         <div class="hpp-mode-toggle" role="radiogroup" aria-labelledby="hppModeName">
-          <!-- Each option shows its CURRENT figure on the right (v18.40 — filled by calcHPP via
-               _updateModeAmounts on every recompute) so the choice is informed, not blind. -->
           <label class="hpp-mode-opt"><input type="radio" name="hppMode" id="hppModeHours" value="hours" checked> <span class="hpp-mode-text">From your payslips in the calculator — most accurate</span> <span class="hpp-mode-amt" id="hppModeHoursAmt"></span></label>
           <label class="hpp-mode-opt"><input type="radio" name="hppMode" id="hppModeYtd" value="ytd"> <span class="hpp-mode-text">Rough estimate from your Year to Date pay</span> <span class="hpp-mode-amt" id="hppModeYtdAmt"></span></label>
           <label class="hpp-mode-opt"><input type="radio" name="hppMode" id="hppModeExact" value="exact"> <span class="hpp-mode-text">Enter the figure yourself</span> <span class="hpp-mode-amt" id="hppModeExactAmt"></span></label>
         </div>
       </div>
-
-      <!-- Year to Date estimate (shown in "ytd" mode): no input — it reads the Year to Date Figures
-           card's Taxable Pay and works out the premium portion automatically. -->
-      <div class="field-hint" id="hppYtdWrap" hidden>
-        A <strong>rough</strong> figure from the <strong>Taxable Pay</strong> on your Year to Date Figures card (the part of your Year to Date Taxable Pay above the basic pay and London Allowance you’d expect after pension, × 7.69%). It updates with that card — “From your payslips in the calculator” is the accurate one.
+      <!-- The chosen source's act sits UNDER the list, never inside a radio's label (one control per target). -->
+      <div class="hpp-act" id="hppHoursWrap" hidden>
+        <button type="button" class="btn-action btn-secondary hpp-fill-btn" id="hppFillBtn"><span aria-hidden="true">📅</span> <span class="fill-label" id="hppFillLabel">Fill from your calendar</span></button>
+        <div class="field-hint">Fills what your calendar records: rostered Saturdays, Sundays, bank holidays, Boxing Day, Rest Day Working, and overtime where a shift change shows the longer hours. Add any other overtime yourself.</div>
       </div>
-
-      <!-- Enter the figure yourself (shown in "exact" mode) -->
-      <div class="field" id="hppExactWrap" hidden>
-        <label for="hppExactAmt">Holiday Pay Premium figure</label>
+      <div class="yearso-receipt hpp-receipt" id="hppFillReceipt" role="status" tabindex="-1" hidden></div>
+      <div class="field-hint hpp-act" id="hppYtdWrap" hidden><span id="hppYtdNeeds"></span></div>
+      <div class="field hpp-act" id="hppExactWrap" hidden>
+        <label for="hppExactAmt" id="hppExactLabel">Holiday Pay Premium figure</label>
         <div class="pfx">
           <span class="pfx-sym">£</span>
-          <input type="text" id="hppExactAmt" aria-label="Holiday Pay Premium figure" placeholder="e.g. 320.00" inputmode="decimal" autocomplete="off" enterkeyhint="done">
+          <input type="text" id="hppExactAmt" placeholder="e.g. 320.00" inputmode="decimal" autocomplete="off" enterkeyhint="done">
         </div>
-        <div class="field-hint">Enter the amount you know or expect for this year — it replaces the estimate above.</div>
+        <div class="field-hint" id="hppExactHint">Enter the amount you know or expect — it replaces the estimate.</div>
       </div>
 
-      <div class="hpp-result">
-        <div class="hpp-label" id="hppLabel">Estimated</div>
-        <div class="hpp-amount" id="hppAmount">£–</div>
-        <div class="hpp-basis" id="hppBasis">Enter your hours on each payslip above to calculate</div>
+      <!-- 4 · When your payslip arrives — the lead year's own box (paycalc-hpp-confirm.js); the estimate stays beside it -->
+      <div id="priorHppSection" class="hpp-arrives hidden">
+        <div class="section-subhead">When your payslip arrives</div>
+        <p class="field-hint" id="hppArrivesWhen"></p>
+        <div class="field" id="hppConfirmField" hidden>
+          <label for="priorHppActualInput" id="priorHppActualLabel">Holiday Pay Premium on your January payslip</label>
+          <div class="pfx">
+            <span class="pfx-sym">£</span>
+            <input type="text" id="priorHppActualInput" placeholder="e.g. 1,500.00" inputmode="decimal" autocomplete="off" enterkeyhint="done">
+          </div>
+          <div class="field-hint" id="priorHppActualHint">Find the <strong>Holiday Pay Premium</strong> line on your January payslip and type it here.</div>
+        </div>
+        <div class="hpp-ledger" id="hppLedger" hidden>
+          <div class="sum-row" id="hppLedgerEstRow"><span class="lbl" id="hppLedgerEstLbl">Estimate from your payslips</span><span class="val" id="hppLedgerEst">—</span></div>
+          <div class="sum-row" id="hppLedgerPayslipRow"><span class="lbl">Your payslip</span><span class="val" id="hppLedgerPayslip">—</span></div>
+          <div class="sum-row hpp-ledger-diff" id="hppLedgerDiffRow"><span class="lbl">Difference</span><span class="val" id="hppLedgerDiff">—</span></div>
+          <div class="field-hint" id="hppLedgerHint"></div>
+        </div>
       </div>
+
+      <p class="card-explainer hpp-explainer">Paid as a lump each January: 7.69% of a year’s overtime and rest-day pay, for the annual leave that paid only your basic rate. <button type="button" class="disclaimer-toggle" id="hppBackPayLink">Expecting a pay rise? Calculate back pay →</button></p>
       <button type="button" class="hpp-toggle-btn" id="hppToggleBtn" aria-expanded="false" aria-controls="hppNoteBody"><span id="hppToggleBtnLabel">How is this calculated? </span><span class="hpp-toggle-arrow disclosure-arrow" aria-hidden="true">▾</span></button>
       <div class="hpp-note-body" id="hppNoteBody">
         <div class="card-note" id="hppNote"></div>
+      </div>
+
+      <!-- The year after the lead: its own parts 2–3, its own radios and typed box (one year per block). -->
+      <button type="button" class="hpp-next-toggle" id="hppNextToggle" aria-expanded="false" aria-controls="hppNextBody" hidden><span id="hppNextToggleLabel"></span><span class="hpp-next-arrow" aria-hidden="true">›</span></button>
+      <div class="hpp-next-body" id="hppNextBody" hidden>
+      <div class="hpp-result" id="hppNextTile">
+        <div class="hpp-label" id="hppNextLabel">Holiday Pay Premium</div>
+        <div class="hpp-amount" id="hppNextAmount">£–</div>
+        <div class="hpp-basis" id="hppNextBasis"></div>
+      </div>
+      <div class="field" id="hppNextModeRow">
+        <label id="hppNextModeName">Where should the estimate come from?</label>
+        <div class="hpp-mode-toggle" role="radiogroup" aria-labelledby="hppNextModeName">
+          <label class="hpp-mode-opt"><input type="radio" name="hppNextMode" id="hppNextModeHours" value="hours" checked> <span class="hpp-mode-text">From your payslips in the calculator — most accurate</span> <span class="hpp-mode-amt" id="hppNextModeHoursAmt"></span></label>
+          <label class="hpp-mode-opt"><input type="radio" name="hppNextMode" id="hppNextModeYtd" value="ytd"> <span class="hpp-mode-text">Rough estimate from your Year to Date pay</span> <span class="hpp-mode-amt" id="hppNextModeYtdAmt"></span></label>
+          <label class="hpp-mode-opt"><input type="radio" name="hppNextMode" id="hppNextModeExact" value="exact"> <span class="hpp-mode-text">Enter the figure yourself</span> <span class="hpp-mode-amt" id="hppNextModeExactAmt"></span></label>
+        </div>
+      </div>
+      <!-- The chosen source's act sits UNDER the list, never inside a radio's label (one control per target). -->
+      <div class="hpp-act" id="hppNextHoursWrap" hidden>
+        <button type="button" class="btn-action btn-secondary hpp-fill-btn" id="hppNextFillBtn"><span aria-hidden="true">📅</span> <span class="fill-label" id="hppNextFillLabel">Fill from your calendar</span></button>
+        <div class="field-hint">Fills what your calendar records: rostered Saturdays, Sundays, bank holidays, Boxing Day, Rest Day Working, and overtime where a shift change shows the longer hours. Add any other overtime yourself.</div>
+      </div>
+      <div class="yearso-receipt hpp-receipt" id="hppNextFillReceipt" role="status" tabindex="-1" hidden></div>
+      <div class="field-hint hpp-act" id="hppNextYtdWrap" hidden><span id="hppNextYtdNeeds"></span></div>
+      <div class="field hpp-act" id="hppNextExactWrap" hidden>
+        <label for="hppNextExactAmt" id="hppNextExactLabel">Holiday Pay Premium figure</label>
+        <div class="pfx">
+          <span class="pfx-sym">£</span>
+          <input type="text" id="hppNextExactAmt" placeholder="e.g. 320.00" inputmode="decimal" autocomplete="off" enterkeyhint="done">
+        </div>
+        <div class="field-hint" id="hppNextExactHint">Enter the amount you know or expect — it replaces the estimate.</div>
+      </div>
       </div>
     </div>
   </div>

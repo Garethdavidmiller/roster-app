@@ -156,6 +156,9 @@ expense refund does not belong in it, and the row and the guide say so.
 ## Design decisions — do not change without the owner
 
 - **The HPP and back-pay card headers stay as they are** (invariant 16).
+- **One premium figure per tax year** (call 11, 19 Dec 2026): only `hppFigureFor` works a year out, from storage;
+  only `keepYearFigure` stores it. The card leads with the year the next January payslip carries; one year per
+  block (`hppBlockYear`). PAYCALC_REFERENCE.md says how.
 - **Viewing a payslip never saves it** (invariant 11). The roster-assist's gold figures are
   display-only until the member acts: typing anything into the period saves them with it (implicit
   acceptance), as do the "Fill from calendar" buttons.

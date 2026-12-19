@@ -54,7 +54,7 @@ test('paycalc: the January premium pointer waits for the payslip, then points at
 
 // ── THE PASS THAT STORES LAST YEAR'S PREMIUM ALSO OFFERS IT (whole-app check, 10 Nov 2026) ─────────
 // calculate() read last year's stored premium for the January banner, then ran calcHPP — which is
-// what works that premium out and stores it when nothing is stored yet (updatePriorHpp). So the pass
+// what works that premium out and stores it (keepYearFigure, for the lead year). So the pass
 // that stored it painted the banner from nothing, and the HPP card and the banner disagreed until
 // something else recalculated. Something else usually does — a second pass follows a page load or a
 // change of payslip (the back-pay card re-prices) — which is why only the ORDER can be asserted: the
@@ -91,8 +91,8 @@ test('paycalc: the January banner offers last year\'s premium on the pass that w
     }, LONG_SERVING_PC);
 
     await page.locator('#periodSelect').selectOption('60');   // 15 Jan 2027 — carries the 2025/26 premium
-    await expect(page.locator('#priorHppAmt'), 'premise: the pass worked the premium out').toHaveText(/£\d/);
-    const premium = (await page.locator('#priorHppAmt').textContent() ?? '').trim();
+    await expect(page.locator('#hppAmount'), 'premise: the pass worked the premium out').toHaveText(/£\d/);
+    const premium = (await page.locator('#hppAmount').textContent() ?? '').trim();
     await expect(page.locator('#hppActiveBanner')).toBeVisible();
     await expect(page.locator('#hppBannerText')).toContainText(`Estimated Holiday Pay Premium of ${premium}`);
     const log = /** @type {string[]} */ (await page.evaluate(() => /** @type {any} */ (window).__passLog));
@@ -104,7 +104,7 @@ test('paycalc: the January banner offers last year\'s premium on the pass that w
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
-test('paycalc: a joiner is not pointed at last year\'s premium, which the card hides from them', async ({ page }) => {
+test('paycalc: a joiner is not pointed at a 2025/26 premium: the card leads with 2026/27, their first', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(JAN_2027_PAID_DAY);
     await seedSession(page, JOINER);   // started 5 May 2026 — employed for none of 2025/26
@@ -117,7 +117,9 @@ test('paycalc: a joiner is not pointed at last year\'s premium, which the card h
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     await page.locator('#periodSelect').selectOption('60');
     await expect(page.locator('#periodSelect')).toHaveValue('60');
-    await expect(page.locator('#priorHppSection'), 'premise: the last-year section is hidden from a joiner').toHaveClass(/hidden/);
+    await expect(page.locator('#hppYearChip'), 'the card leads with the joiner\'s own first year').toHaveText('26/27');
+    await expect(page.locator('#hppWhen')).toContainText('2026/27’s');
+    await expect(page.locator('#hppWhen')).not.toContainText('2025/26');
     await expect(page.locator('#ytdJanHppHint')).toHaveJSProperty('hidden', true);
 
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
@@ -314,13 +316,13 @@ test('paycalc: the premium notice\'s link opens the last 2025/26 payslip, and it
     // And it says what it cannot take out: last January's premium is inside that Taxable Pay too.
     await expect(page.locator('#hppBasis')).toContainText('Holiday Pay Premium on your 16 January 2026 payslip');
 
-    // Back on this year's payslip, "Last year (2025/26)" carries that figure to January, and names it.
+    // Back on a 2026/27 payslip, the card LEADS with 2025/26 and carries that figure to January, and names it.
     await page.goto('/paycalc.html');
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     await page.locator('#hppCardToggle .collapse-chevron').click();
-    await expect(page.locator('#priorHppTitle')).toHaveText('Last year (2025/26)');
-    await expect(page.locator('#priorHppAmt')).toHaveText(figure);
-    await expect(page.locator('#priorHppBasis')).toContainText('Rough estimate from your 2025/26 Year to Date pay · due January 2027');
+    await expect(page.locator('#hppLabel')).toHaveText('2025/26 premium');
+    await expect(page.locator('#hppAmount')).toHaveText(figure);
+    await expect(page.locator('#hppBasis')).toContainText('Rough estimate from your Year to Date pay up to your 13 March 2026 payslip');
     await expect(page.locator('#noticeHppLightbox.visible'), 'answered by its link, it stays away').toHaveCount(0);
     expect(errors).toHaveLength(0);
 });
@@ -403,8 +405,10 @@ for (const { who, name, extra } of [
     { who: 'a member who already has a figure of their own', name: HPP_MEMBER,
       // From the year's LAST payslip (p49, 13 Mar 2026): a rough figure from any earlier one covers only
       // part of the year, so it does not count as theirs and the notice still asks (review, 16 Nov 2026).
+      // Its Taxable Pay is stored with it: since Release 1 the card works a year's figure out again from what is
+      // saved (owner's call 11), and an estimate with no Taxable Pay behind it is not one the member made.
       extra: { myb_pc_gmiller_hpp_mode_2025_26: JSON.stringify({ mode: 'ytd', exact: '' }), myb_pc_gmiller_hpp_est_2025_26: '444.12',
-               myb_pc_gmiller_ytd_src_2025_26: '49' } },
+               myb_pc_gmiller_ytd_src_2025_26: '49', myb_pc_gmiller_ytd_pay_2025_26: '45000' } },
 ]) {
     test(`paycalc: the premium notice is not for ${who}, and is not answered for them (v26.22)`, async ({ page }) => {
         const errors = collectFatalErrors(page);
@@ -577,29 +581,29 @@ test('paycalc: joiner ytd-mode HPP excludes pre-employment non-premium pay', asy
         .toBeGreaterThan(0);
 });
 
-// The member's OWN Holiday Pay Premium figure is not labelled an estimate (polish round 2). The
-// card read "ESTIMATED" over a number the member had just typed from their own records — and it has
-// to keep saying "Estimated" for the two modes that ARE estimates, so all three are driven here.
+// The member's OWN Holiday Pay Premium figure is not labelled an estimate (polish round 2). The card read
+// "ESTIMATED" over a number the member had just typed from their own records. Since Release 1 the tile names the
+// year, and only the member's own figure carries "your figure"; the rows beside a confirmed figure name the source.
 test('paycalc: the HPP card calls your own figure yours, and an estimate an estimate', async ({ page }) => {
     await seedSession(page);
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); });
     await page.goto('/paycalc.html');
-    // A figure, not the element: the static page already has "£–", a ticked Hours and "Estimated",
-    // so every check below passes before the page has started. Its start-up then restores the
-    // card's saved choice, which un-ticks a choice clicked too early (seen once under load).
+    // A figure, not the element: the static page already has "£–" and a ticked Hours, so every check below
+    // passes before the page has started. Its start-up then restores the card's saved choice, which un-ticks a
+    // choice clicked too early (seen once under load).
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     await page.locator('#hppCardToggle').click();
     const label = page.locator('#hppLabel');
 
     await expect(page.locator('#hppModeHours')).toBeChecked();
-    await expect(label, 'the hours estimate is an estimate').toHaveText(/^Estimated/);
+    await expect(label, 'the hours estimate names its year, and is not "your figure"').toHaveText(/^\d{4}\/\d{2} premium$/);
 
     await page.locator('#hppModeExact').check();
     await page.locator('#hppExactAmt').fill('320');
     await expect(label, "the member’s own figure is not called an estimate").not.toHaveText(/estimat/i);
-    await expect(label).toHaveText(/^Your /);
+    await expect(label).toHaveText(/ · your figure$/);
     await expect(page.locator('#hppAmount')).toHaveText('£320.00');
 
     await page.locator('#hppModeYtd').check();
-    await expect(label, 'the Year to Date figure is still a rough estimate').toHaveText(/^Estimated/);
+    await expect(label, 'the Year to Date figure is not "your figure"').toHaveText(/^\d{4}\/\d{2} premium$/);
 });

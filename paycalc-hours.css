@@ -370,13 +370,6 @@
     /* In em, so it grows with the text (a narrow column wraps more lines at twice the size). */
     .hpp-note-body.open { max-height: 32em; }
 
-    /* Actual HPP badge */
-    .actual-badge {
-      font-size: var(--type-micro); font-weight: 700;
-      background: var(--green-light); color: var(--green); border: 1.5px solid var(--green);
-      padding: 2px 8px; border-radius: var(--radius-pill); margin-left: 8px; vertical-align: middle;
-    }
-
     /* Disclaimer expand */
     .disclaimer-toggle {
       background: none; border: none; font-family: inherit;

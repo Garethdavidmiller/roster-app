@@ -110,16 +110,25 @@ accrues on the extras actually done (overtime / RDW / Saturday / Sunday / BH / B
 
 ## The Holiday Pay Premium — the amount source
 
-**Three modes.** The current-year HPP figure can come from `'hours'` (default —
-the per-payslip `calcHPP` estimator), `'ytd'` (a **rough estimate derived from the Year to Date card's
-Taxable Pay** — no input of its own) or `'exact'` (a figure the member types into `#hppExactAmt`).
-`_hppMode()` reads the radio; `calcHPP` branches on it, **writing the resulting figure to
-`hppEstKey(ty)` in every mode** — so the January take-home add and the prior-year rollover (both read
-`hppEstKey` via `resolveHppForPeriod`) are unchanged, and the opt-in include-tick still gates it.
-State is **per tax year** (`hppModeKey(ty)`): `saveHppState`/`restoreHppState` persist the mode + the
-exact input, and the coordinator restores in `onPeriodChange` BEFORE `loadPeriodData`'s `calculate()`
-runs.
-- **'ytd' reads `#ytdPay` (Taxable Pay) directly** and `hppFromYtdTaxable` (pure, unit-tested) takes
+**One figure per tax year (Release 1 of the evolution plan; owner's call 11, 19 Dec 2026).** A year's premium is
+worked out in ONE place, `hppFigureFor(ty)` (`paycalc-hpp.js`), from STORAGE only — that year's saved payslips, its
+saved choice (`hppModeKey(ty)`; hours when never chosen), its typed figure, its confirmed figure and its own Year to
+Date pair — never from the radio or `#ytdPay` on screen. A confirmed figure wins; otherwise the chosen source's
+(`'hours'`, the default; `'ytd'`, a rough figure from Taxable Pay; `'exact'`, typed); otherwise none. ONE writer,
+`keepYearFigure`, stores the clean figure in `hppEstKey(ty)` (deleted at £0; never a partial or unread one) for the
+LEAD year and the viewed year on every `calculate()`, before the payslip is priced. The January add is unchanged: it
+reads the stored figure through `readPayslipHpp`, and the opt-in tick still gates it. So a stored 2025/26 figure
+that differs from what that year's own payslips and choice give moves once; a typed or confirmed figure never does.
+
+**The card leads with the premium paid next** (`hppLeadYear`, its rule `hppLeadTaxYear` in the schedule module): the
+year whose premium the first January payslip on or after the payslip on screen carries, held for six payslips after
+that January (never past the end of its tax year), and passed on for a year the member cannot see or had no payslip
+in. Its block is in four parts (`paycalc-hpp-card.js`; part 4, `paycalc-hpp-confirm.js`), and the year after sits
+behind a disclosure with its own radios and typed box — ONE YEAR PER BLOCK: each control writes its block's year
+(`hppBlockYear`). The payslips source's act is the one fill entry, `runFillForYear` (`paycalc-year-card.js`), for
+the block's year. The confirmed figure is typed into the lead year (`commitHppActual`), and the estimate stays
+beside it with the difference in words.
+- **'ytd' reads the year's own Taxable Pay (`ytdPayKey`, checked)** and `hppFromYtdTaxable` (pure, unit-tested) takes
   7.69% of what is left after `_expectedNonPremiumYtd(ty)` subtracts expected basic + London − pension
   over the covered periods (to the `ytdSrcKey` source, else the last PAID payslip) and the lumps the
   app knows exactly (`knownYtdLumps`: peer-training pay, a POSITIVE "Any other payslip adjustment" — a
@@ -140,15 +149,9 @@ runs.
   what counts as done) to the 'ytd' route: the Taxable Pay on the LAST 2025/26 payslip (13 Mar 2026),
   whose Year to Date box holds the whole year. It ends the day before that January payslip can be in
   hand. The notice, the order and the tests: the new-notice skill's table.
-- **Last year's block works a premium out from its hours only while that year's source IS its hours**
-  (`updatePriorHpp`, 17 Nov 2026). A year whose member chose 'exact' or 'ytd' and has nothing in it
-  yet shows £– and asks for that source's figure: an hours figure stored there was read back under
-  the member's choice ("Your figure — Entered by you"), counted as done, and taken to the January
-  payslip (invariant 1).
-- **Each amount-source radio shows its CURRENT £** (`_updateModeAmounts`; "≈" marks the two
-  estimates, the member's own figure shows plain, a source with nothing shows nothing). The hours
-  estimate is computed in EVERY mode by the side-effect-free `_hoursEstimate` — only the active mode
-  writes `hppEstKey`.
+- **Each amount-source radio shows its CURRENT £** ("≈" marks the two estimates, the member's own figure shows
+  plain, a source with nothing shows nothing). Every source is worked out in every mode by `hppFigureFor`; only the
+  chosen one is stored.
 - **Empty paydays are NAMED:** the HPP partial hint, the year-so-far block and the back-pay compute
   notice each list the PAID payslips still missing hours (`fdList` in `paycalc-format.js` — capped at
   4 + "and N more", pure and tested; a future payslip is never "missing").

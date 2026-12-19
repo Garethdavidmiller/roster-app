@@ -6,20 +6,20 @@
  *
  * Owns: the listeners. A back-pay rate, amount source, manual amount, paid-in payslip or tick re-prices the
  * lump (`runCalcBackPay`); an old rate or "Pay rise %" re-derives the new rate first (`applyBpRisePct`). An
- * HPP amount source or exact amount is stored for the VIEWED payslip's tax year, then re-priced; last year's
- * confirmed premium commits on `change` (leaving the field), NEVER on `input`.
+ * HPP amount source, typed figure or fill acts on its BLOCK's tax year (`hppBlockYear`), then re-prices; the
+ * lead year's confirmed premium commits on `change` (leaving the field), NEVER on `input`.
  * Does NOT own: what any of them does — the back-pay card's state and pricing (paycalc-backpay.js), the
- * premium's modes and storage (paycalc-hpp.js, paycalc-hpp-prior.js) — nor the cards' collapse, the page's
+ * premium's figures, blocks and storage (paycalc-hpp.js, paycalc-hpp-card.js, paycalc-hpp-confirm.js) — nor the cards' collapse, the page's
  * pass (`calculate`, handed in) or the write gate, which refuses every store while anything is unread
  * (paycalc-store.js).
  * Edit here for: which control re-runs what. The cards' journeys are e2e/paycalc-backpay.spec.js's and
  * e2e/paycalc-cards.spec.js's.
  */
 
-import { taxYearForPeriod } from './paycalc-calc.js';
-import { viewedPeriod } from './paycalc-periods.js';
-import { applyHppMode, saveHppState } from './paycalc-hpp.js';
-import { commitPriorHppActual } from './paycalc-hpp-prior.js';
+import { applyHppMode, saveHppState, hppBlockYear } from './paycalc-hpp.js';
+import { HPP_BLOCKS, setHppFillReceipt, toggleHppNext } from './paycalc-hpp-card.js';
+import { commitHppActual } from './paycalc-hpp-confirm.js';
+import { runFillForYear } from './paycalc-year-card.js';
 import { applyBpMode, runCalcBackPay, applyBpRisePct } from './paycalc-backpay.js';
 import { toggleBpBreakdown } from './paycalc-disclosures.js';
 
@@ -43,26 +43,49 @@ export function wireBackPayInputs() {
     /** @type {HTMLElement} */ (document.getElementById('bpIncludeTick')).addEventListener('change', runCalcBackPay);
 }
 
-/** The Holiday Pay Premium card's amount source, its exact amount and last year's confirmed premium.
+/** The Holiday Pay Premium card: each block's amount source, typed figure and fill, the "one after" toggle, and the
+ *  lead year's confirmed premium. ONE YEAR PER BLOCK: every control writes the year of ITS block
+ *  (`hppBlockYear`), never the viewed payslip's year — from a 2026/27 payslip the lead block is 2025/26's.
  *  @param {{ calculate: () => void }} deps  the page's price-and-paint pass */
 export function wireHppInputs({ calculate }) {
-    // HPP amount-source toggle + manual inputs: persist for the viewed tax year and recompute (calcHPP).
-    const _saveHppForViewedYear = () => {
-        const _hp = viewedPeriod();
-        saveHppState(taxYearForPeriod(_hp));
-    };
-    document.getElementsByName('hppMode').forEach(/** @param {HTMLElement} r */ r =>
-        r.addEventListener('change', () => { applyHppMode(); _saveHppForViewedYear(); calculate(); }));
-    // 'ytd' mode reads the Year to Date card, whose edits already re-run calculate(). Only 'exact' has an input.
-    document.getElementById('hppExactAmt')?.addEventListener('input', () => { _saveHppForViewedYear(); calculate(); });
+    for (const block of /** @type {const} */ (['lead', 'next'])) {
+        const ids = HPP_BLOCKS[block];
+        const save = () => saveHppState(hppBlockYear(block), block);
+        document.getElementsByName(ids.radioName).forEach(/** @param {HTMLElement} r */ r =>
+            r.addEventListener('change', () => { applyHppMode('', block); save(); calculate(); }));
+        // 'ytd' reads the year's own Year to Date pair, whose edits already re-run calculate(). Only 'exact' types.
+        document.getElementById(ids.exactInput)?.addEventListener('input', () => { save(); calculate(); });
+        const fill = /** @type {HTMLButtonElement|null} */ (document.getElementById(ids.fillBtn));
+        fill?.addEventListener('click', () => _fillBlock(block, fill, calculate));
+    }
+    document.getElementById('hppNextToggle')?.addEventListener('click', toggleHppNext);
 
-    // The prior year's confirmed premium commits on `change` (leaving the field), NEVER on `input`:
-    // commitPriorHppActual (paycalc-hpp-prior.js) says what per-keystroke commits did to a confirmed figure.
+    // The lead year's confirmed premium commits on `change` (leaving the field), NEVER on `input`:
+    // commitHppActual (paycalc-hpp-confirm.js) says what per-keystroke commits did to a confirmed figure.
     // NO GUARD OF ITS OWN: while anything is unread its box may be blank because its own read failed, and
     // the write gate refuses the store or delete (paycalc-store.js); calculate() then locks the box again.
     /** @type {HTMLElement} */ (document.getElementById('priorHppActualInput')).addEventListener('change', () => {
-        const curP = viewedPeriod();
-        commitPriorHppActual(taxYearForPeriod(curP), /** @type {HTMLInputElement} */ (document.getElementById('priorHppActualInput')).value);
-        calculate();   // the January take-home, banner, chips and year block read the stored figure
+        commitHppActual(hppBlockYear('lead'), /** @type {HTMLInputElement} */ (document.getElementById('priorHppActualInput')).value);
+        calculate();   // the January take-home, banner, chips, rows and year block read the stored figure
     });
+}
+
+/** The premium card's fill, for its block's year: the one fill entry (runFillForYear), its receipt on this card,
+ *  and focus moved to the receipt when it was on the button, so its words are read out.
+ *  @param {'lead'|'next'} block @param {HTMLButtonElement} button @param {() => void} calculate */
+function _fillBlock(block, button, calculate) {
+    const ty = hppBlockYear(block);
+    if (!ty) return;
+    const receipt = document.getElementById(HPP_BLOCKS[block].receipt);
+    const land = (/** @type {string[]} */ lines) => setHppFillReceipt(ty.label, lines);
+    // Focus moves to the receipt at the END of the fill, and only when it has nowhere else to be — still on the
+    // button, on the page body (Safari never focuses a tapped button), or nowhere — as the year card's fill decides
+    // (`_focusIsFree`). A member who went on to another field while the fill ran keeps their place.
+    const toReceipt = () => {
+        const a = document.activeElement;
+        if ((!a || a === document.body || a === button) && receipt && !receipt.hidden) receipt.focus();
+    };
+    runFillForYear({ ty, button, onReceipt: land,
+        onError: (lines) => { land(lines); calculate(); toReceipt(); },
+        afterRefresh: toReceipt });
 }
