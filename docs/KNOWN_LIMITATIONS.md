@@ -1,6 +1,6 @@
 # KNOWN_LIMITATIONS.md — Intentional constraints and deferred work
 
-*Last updated: December 2026 — v29.70 · Updated every 0.10 version*
+*Last updated: December 2026 — v29.80 · Updated every 0.10 version*
 
 These are documented decisions, not oversights. Read before filing a bug or suggesting a fix.
 
@@ -26,7 +26,8 @@ keep any durable lesson in the module header or contract that owns it, and any d
 - **Typed colours.** The coloured `rgb()`/`rgba()` literals left in the stylesheets — nearly all a
   navy shadow tint — are a ratchet that may only go down (`RGB_BASELINE` in `css-hex-parity.test.mjs`).
 - **Overtime Availability was archived** (owner, 4 December 2026): `docs/archive/OVERTIME_AVAILABILITY.md`
-  says how to bring it back. Only its retention purge still runs, until about mid-March 2027.
+  says how to bring it back. Its retention purge went at v29.75; what it stored is deleted by Operations'
+  temporary **Retired data** card (`MAINTENANCE_CALENDAR.md`).
 - **The Link Designer is paused** (owner, 27 Nov 2026): `CONFIG.LINK_DESIGNER_ENABLED`, every
   saved design kept, and since v29.68 its workspace is not downloaded while paused. `LINK_DESIGNER_REFERENCE.md` → Paused.
 - **The Links Selector is open to the New CEA Link page's audience** (owner, 28 Nov 2026; `PAGE_POLICIES.selector`, `auth-policy.js`),
