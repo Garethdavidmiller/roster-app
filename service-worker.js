@@ -67,7 +67,7 @@ async function matchNewestManagedCache(request, opts) {
 
 // The Firebase SDK's own cache (pwa.md): NOT the app cache, so an app bump never refetches it. The
 // constant is WRITTEN from firebase-client.js's imports: move the SDK there, then npm run generate:copies.
-const FIREBASE_SDK_VERSION = '13.4.0'; // GENERATED from package.json's firebase pin by npm run generate:copies
+const FIREBASE_SDK_VERSION = '13.5.1'; // GENERATED from package.json's firebase pin by npm run generate:copies
 const SDK_CACHE_NAME = `myb-roster-sdk-v${FIREBASE_SDK_VERSION}`;
 const SDK_URL_PREFIX = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}/`;
 const SDK_ASSETS = ['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js', 'firebase-storage.js']
