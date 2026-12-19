@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js';
-import { collectFatalErrors, seedSession, seedMember, pickFirstMemberAndPassword, DESKTOP_WIDTHS, armEnforcementWithFailingSignIn, signInThroughOverlay, seedCalendarMember, scaleText } from './helpers.js';
+import { collectFatalErrors, seedSession, seedMember, DESKTOP_WIDTHS, seedCalendarMember, scaleText } from './helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
 // The Calendar opens only for a signed-in member (the staff PIN, which opened it too from v20.12, was
@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
 // most reliable signal that a desktop layout has broken.
 
 
-// CALENDAR — the most-used page, and anonymous (no session needed).
+// CALENDAR — the most-used page, opened by a signed-in member (the beforeEach above).
 for (const width of DESKTOP_WIDTHS) {
     test(`calendar desktop @${width}px: renders, no horizontal overflow`, async ({ page }) => {
         const errors = collectFatalErrors(page);
@@ -134,14 +134,13 @@ test('team view desktop @1280px: grid renders, table scrolls internally without 
 });
 
 // ADMIN (signed in) — the member selector and override cards must lay out without
-// horizontal overflow across the desktop widths. The login-overlay tests above only
-// exercise the logged-OUT page; this covers the actual admin working surface.
+// horizontal overflow across the desktop widths: the actual admin working surface, not the
+// signed-out page.
 for (const width of DESKTOP_WIDTHS) {
     test(`admin desktop @${width}px (signed in): selector + cards reachable, no overflow`, async ({ page }) => {
         const errors = collectFatalErrors(page);
         await page.setViewportSize({ width, height: 900 });
         await seedSession(page, 'G. Miller');   // admin
-        // Suppress the one-time work-email overlay so it doesn't cover the page.
         await page.goto('/admin.html');
         // Signed in → the login overlay is never made .visible, and the admin UI shows.
         await expect(page.locator('#loginOverlay')).toBeHidden();
@@ -170,6 +169,22 @@ test('paycalc desktop @1280×720 (short height): result card renders, no horizon
 });
 
 
+// ── ABOUT ON A SMALL TOUCH PHONE: read whole, without scrolling inside itself ───────────────────
+for (const [w, h] of [[375, 667], [390, 664]]) {
+    test(`About is read whole on a touch phone at ${w}×${h}: its 44px rows do not tip it into a scroll`, async ({ page }) => {
+        test.skip(!(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)), 'the 44px rows are touch-only');
+        await page.setViewportSize({ width: w, height: h });
+        await seedCalendarMember(page);
+        await page.goto('/');
+        await expect(page.locator('.calendar-day').first()).toBeVisible();
+        await page.locator('.title-icon').first().click();
+        const panel = page.locator('#iconLightboxContent');
+        await expect(panel).toBeVisible();
+        await expect.poll(() => panel.evaluate(c => c.scrollHeight - c.clientHeight)).toBeLessThanOrEqual(0);
+        await expect(panel).not.toHaveClass(/\bhas-more\b/);
+    });
+}
+
 // ── ADMIN WEEK LABEL at 375px (v18.91) ────────────────────────────────────
 // The documented primary width, and the one control the whole Change-a-Shift card hangs off. This
 // label regressed twice in two versions without anyone noticing: v18.89 reclaimed 14px from the row
@@ -191,21 +206,6 @@ test('paycalc desktop @1280×720 (short height): result card renders, no horizon
 // arms during a real pointer swipe — so `btn.click()` produces byte-identical label text and the
 // scrollWidth read after it forces the same layout Playwright's click path would have measured.
 // The first click stays a real one so the button's own wiring keeps a browser-driven check.
-for (const [w, h] of [[375, 667], [390, 664]]) {
-    test(`About is read whole on a touch phone at ${w}×${h}: its 44px rows do not tip it into a scroll`, async ({ page }) => {
-        test.skip(!(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)), 'the 44px rows are touch-only');
-        await page.setViewportSize({ width: w, height: h });
-        await seedCalendarMember(page);
-        await page.goto('/');
-        await expect(page.locator('.calendar-day').first()).toBeVisible();
-        await page.locator('.title-icon').first().click();
-        const panel = page.locator('#iconLightboxContent');
-        await expect(panel).toBeVisible();
-        await expect.poll(() => panel.evaluate(c => c.scrollHeight - c.clientHeight)).toBeLessThanOrEqual(0);
-        await expect(panel).not.toHaveClass(/\bhas-more\b/);
-    });
-}
-
 test('admin week label fits at 375px for every week across 13 months', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await seedSession(page, 'G. Miller');
@@ -494,11 +494,15 @@ test('recorded-dates rows keep the chip and ✕ on the row, at every width and t
     await page.goto('/admin.html');
     await expect(page.locator('#alBookedBox')).toBeAttached();
 
-    // 360px is the narrowest phone this app supports; 412px is the owner's Android. The type-token
-    // override SIMULATES OS text enlargement: Android scales computed font sizes, and these are the
-    // two fonts in the row. It is a proxy for the platform behaviour, not the platform itself.
+    // 360px is the narrowest phone this app supports; 412px is the owner's Android. Larger text is
+    // SIMULATED as Android does it: every used font size in the list is multiplied, whatever token set
+    // it (the `scaleText` recipe, scoped to the list). Scaling named tokens instead went quietly blind
+    // when Satin sized the row from two others: three of the four text sizes measured the 1× row (e2e
+    // audit, Dec 2026). Each pass checks the dates really grew, so that cannot recur unseen.
     for (const width of [360, 390, 412]) {
         await page.setViewportSize({ width, height: 900 });
+        /** The dates' size at 1× on this width, which every larger size is checked against. */
+        let baseDatesPx = 0;
         for (const scale of [1, 1.15, 1.3, 1.5]) {
             const rows = await page.evaluate(async ({ scale }) => {
                 const [bp, ou, df, pd] = await Promise.all([
@@ -539,8 +543,13 @@ test('recorded-dates rows keep the chip and ✕ on the row, at every width and t
                     if (cs.maxHeight === '0px') el.style.maxHeight = 'none';
                     el = el.parentElement;
                 }
-                document.documentElement.style.setProperty('--type-label', (13 * scale).toFixed(1) + 'px');
-                document.documentElement.style.setProperty('--type-micro', (10 * scale).toFixed(1) + 'px');
+                // The list's body keeps its inline size across passes (only its rows are redrawn), so it is
+                // cleared first; then every size is READ before any is written, as `scaleText` explains.
+                const body = /** @type {HTMLElement} */ (document.getElementById('alBookedBody'));
+                body.style.fontSize = '';
+                const els = /** @type {HTMLElement[]} */ ([body, ...body.querySelectorAll('*')]);
+                const sizes = els.map(e => parseFloat(getComputedStyle(e).fontSize));
+                els.forEach((e, i) => { if (sizes[i]) e.style.fontSize = (sizes[i] * scale) + 'px'; });
 
                 return [...document.querySelectorAll('.al-period-row')].map(row => {
                     const d   = row.querySelector('.al-period-dates');
@@ -550,6 +559,7 @@ test('recorded-dates rows keep the chip and ✕ on the row, at every width and t
                           br = (btn ?? c).getBoundingClientRect();
                     return {
                         text: d.textContent.trim(),
+                        datesPx: parseFloat(getComputedStyle(d).fontSize),
                         christmas: row.classList.contains('al-period-row--christmas'),
                         pillRight: Math.round(cr.right), pillWidth: Math.round(cr.width),
                         // A control that has dropped to its own line starts at or below the date's
@@ -565,6 +575,11 @@ test('recorded-dates rows keep the chip and ✕ on the row, at every width and t
             }, { scale });
 
             expect(rows.length, `no rows rendered at ${width}px — the guard measured nothing`).toBeGreaterThan(1);
+            if (scale === 1) baseDatesPx = rows[0].datesPx;
+            for (const r of rows) {
+                expect(r.datesPx, `at ${width}px and ${scale}× text the dates were not enlarged — the guard measured the 1× row`)
+                    .toBeCloseTo(baseDatesPx * scale, 1);
+            }
             const broken = rows.filter(r => r.chipWrapped || r.btnWrapped || r.clipped)
                 .map(r => `"${r.text}"${r.btnWrapped ? ' ✕ on its own line' : ''}`
                         + `${r.chipWrapped ? ' chip on its own line' : ''}${r.clipped ? ' date truncated' : ''}`);
