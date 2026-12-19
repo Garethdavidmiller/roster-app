@@ -574,7 +574,8 @@ describe('the confirm box opens once the January payslip can be in hand (paycalc
             paintAt(t, /** @type {Date} */ (now));
             assert.equal(_els.priorHppActualInput.disabled, false, `${label}: the payslip may be in hand, so the box must be open`);
             assert.equal(_els.hppConfirmField.hidden, false, String(label));
-            assert.match(_els.priorHppActualHint.textContent, /Find the Holiday Pay Premium line on your 15 January 2027 payslip/, String(label));
+            // The label names the payslip; the hint under it says "that payslip" rather than name it twice (polish pass 2).
+            assert.match(_els.priorHppActualHint.textContent, /Find the Holiday Pay Premium line on that payslip/, String(label));
             assert.equal(_els.priorHppActualLabel.textContent, 'Holiday Pay Premium on your 15 January 2027 payslip');
         }
     });

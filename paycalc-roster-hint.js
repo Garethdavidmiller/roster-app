@@ -339,8 +339,9 @@ export function updateRosterHint() {
   const hintTextEl = document.getElementById('rosterHintText');
   if (hintTextEl) {
     hintTextEl.textContent = getOverridesFetchState(p) === 'loaded'
-      ? 'Likely special-rate hours only — Saturday, Sunday, bank holidays, overtime, Rest Day Working and Boxing Day. Standard contracted hours are already included in basic pay. Check against what you actually worked.'
-      : 'Your usual shift pattern only — the changes recorded on your calendar haven’t loaded yet. Special-rate hours only; standard contracted hours are already included in basic pay.';
+      ? 'Likely special-rate hours only — Saturday, Sunday, bank holidays, overtime, Rest Day Working and Boxing Day. Check against what you actually worked.'
+      : 'Your usual shift pattern only — the changes recorded on your calendar haven’t loaded yet. Special-rate hours only; check against what you actually worked.';
+    // "Contracted hours are already in basic pay" is the card's own opening line, just above (polish pass 2: said twice).
   }
 
   const fillBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('fillFromRosterBtn'));

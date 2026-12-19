@@ -99,7 +99,8 @@ below are in the comments of `prefillBackPay`, `restoreBpState` and `calcBackPay
 2. The tile's basis then reads "From your payslips · N of N entered · 🔒 rates on record" — the rates are
    never stated twice — and adds "missing payslips counted at basic-rate arrears" while the card names any.
 3. **The notice does not restate the paid-in payslip** whenever `bpP` is set — only how the lump is taxed
-   ("as pay on that one payslip", never "in full", C8; a link to Year to Date) and the missing-hours line.
+   ("as pay on that one payslip", never "in full", C8; a link to Year to Date) and the missing-hours line. With
+   no figure, the story says what to do and the notice only why ("No figure yet: …").
 4. **"Enter the amount from your payslip" is DISABLED until the paid-in payslip can be in hand**
    (`payslipMayBeInHand`). A restored manual selection for a still-future payslip falls back to
    compute (`applyBpMode('compute')`, the persisted state healed by `_saveBpState`). A prior/paid award

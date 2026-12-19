@@ -128,6 +128,6 @@ export function renderHppConfirm(ty, r, { hold = false } = {}) {
   const hint = $('priorHppActualHint');
   if (hint) hint.innerHTML = r.hasActual
     ? 'Clear the box to go back to the estimate.'
-    : `Find the <strong>Holiday Pay Premium</strong> line on ${on} and type it here.`;
+    : 'Find the <strong>Holiday Pay Premium</strong> line on that payslip and type it here.';   // the label above names it
   _paintLedger(r);
 }

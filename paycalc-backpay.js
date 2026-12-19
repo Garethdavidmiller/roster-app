@@ -705,7 +705,9 @@ export function calcBackPay() {
     if (orderWarn)    orderWarn.style.display    = 'none';
     const manualAmt = parseSmartFloat(/** @type {HTMLInputElement|null} */ (document.getElementById('bpManualAmt'))?.value || '');
     if (!(manualAmt > 0)) {
-      _renderNoLump('manual-empty', 'ℹ️ Enter the back-pay lump sum from your payslip above.');
+      // No notice: the story ends "Enter your figure from that payslip below." and the box's own hint says how to add
+      // it up — a third "enter the lump sum" under the box said it again (polish pass 2, L3).
+      _renderNoLump('manual-empty');
       return { bpAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded, state: 'manual-empty', missing: 0 };
     }
     // Manual mode is reachable only with the paid-in payslip in hand (`_payslipExists`, above), so it is set.
@@ -739,9 +741,11 @@ export function calcBackPay() {
   // the lump until it was guarded on `hasRate` rather than on presence (5 Dec 2026).
   if (!est) {
     const _state = oldRate > 0 && newRate > 0 ? 'rate-order' : 'needs-rate';
+    // The story says what to do ("Fill in both hourly rates below…", "Check the two hourly rates below…"); the notice
+    // says only what it does not — why no figure shows (polish pass 2, L3: the instruction was said twice).
     _renderNoLump(_state, _state === 'rate-order'
-      ? 'ℹ️ Check the two hourly rates above — the new rate must be higher than the old one. The London Allowance part alone would leave out most of the lump sum.'
-      : 'ℹ️ Fill in both hourly rates above to work out your lump sum — the London Allowance part alone would leave out most of it.');
+      ? 'ℹ️ No figure yet: the new rate must be higher than the old one, and the London Allowance part alone would leave out most of your lump sum.'
+      : 'ℹ️ No figure yet: the London Allowance part alone would leave out most of your lump sum.');
     return { bpAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded, state: _state, missing: 0 };
   }
 
