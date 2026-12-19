@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { sheetFiles } from '../scripts/app-pages.mjs';
 import { fmtHrsMins, buildSummaryRows, buildLoanLines, buildBreakdownRows, buildActualCheck, buildProvChips, buildActualComparison,
-    buildBreakBar, taxCodeNotRecognised, ytdMisfitNote } from '../paycalc-breakdown.js';
+    buildBreakBar, taxCodeNotRecognised, ytdMisfitNote, breakdownRoundingNote } from '../paycalc-breakdown.js';
 import { getThresholds, computeGross, RATE_125, RATE_150, RATE_300 } from '../paycalc-calc.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -696,5 +696,46 @@ describe('buildActualCheck quotes the tax code as the payslip prints it (v24.96)
         assert.match(taxCodeNotRecognised('1182/MONTH1').row, /ends in a letter/);
         assert.match(taxCodeNotRecognised('OT/M1').row, /<strong>OT M1<\/strong>.*letter O/);
         assert.doesNotMatch(buildActualCheck(2800, 3033.40, { taxCode: '1182/MONTH1', recognised: false, pension: 0 }), /letter O/);
+    });
+});
+
+// ── THE ROWS AND THE TOTAL A PENNY APART, SAID (D2, the Pay plan of 19 Dec 2026) ────────────────────────
+// Each ledger row is rounded to the penny on its own; Total pay rounds the sum of the unrounded lines. A CEA's
+// 16h 50m of Saturdays and 17h 25m of Sundays: rows £2,646.85 + £452.19 + £561.43 + £286.10 = £3,946.57, under
+// a Total pay of £3,946.56. Display only — the figures are the engine's, unchanged.
+describe('the ledger says why its rows can differ from Total pay by a penny', () => {
+    const NOTE = /Each line is rounded to the penny, and the total is worked out before rounding/;
+    /** The ledger for these hours through the REAL engine, told the Total pay the summary shows. */
+    const ledger = (/** @type {Record<string, number>} */ hrs) => {
+        const g = computeGross({ effContr: 140, rate: 21.49, satHrs: 0, bhHrs: 0, bhOtHrs: 0, oHrs: 0, rHrs: 0, sHrs: 0, bHrs: 0,
+            peerDays: 0, otherAdj: 0, london: 286.10, ...hrs });
+        return { g, html: buildBreakdownRows({ ...BD_BASE, ...g, r125: 21.49 * RATE_125, r150: 21.49 * RATE_150, r300: 21.49 * RATE_300,
+            sHrs: hrs.sHrs ?? 0, LONDON: 286.10, gross: g.gross, grossWithBp: g.gross }) };
+    };
+
+    test('16h 50m of Saturdays and 17h 25m of Sundays: rows of £3,946.57 under £3,946.56 carry the note', () => {
+        const { g, html } = ledger({ satHrs: 16 + 50 / 60, sHrs: 17 + 25 / 60 });
+        assert.equal(g.gross.toFixed(2), '3946.56', 'premise: the engine\'s Total pay');
+        assert.match(html, NOTE, 'the ledger added to a penny more than its total and said nothing');
+        assert.ok(html.includes('class="bd-row bd-round-note"'), 'the note is a ledger row, so it prints with the ledger');
+    });
+
+    test('a payslip whose rows add up exactly carries no note', () => {
+        const { html } = ledger({ satHrs: 16 });          // £21.49 × 1.25 × 16 = £429.80, whole pence
+        assert.doesNotMatch(html, NOTE);
+    });
+
+    test('without the Total pay shown, the ledger draws no note (a caller that has none to compare)', () => {
+        assert.doesNotMatch(buildBreakdownRows({ ...BD_BASE, gBasicNorm: 3008.604 }), NOTE);
+    });
+
+    test('the pure comparison counts each amount as it is shown', () => {
+        assert.equal(breakdownRoundingNote([2646.8516666, 452.1854166, 561.42625, 286.10], { gross: 3946.5633333, bp: 0, hpp: 0 }) !== '', true);
+        assert.equal(breakdownRoundingNote([3008.6, 286.1], { gross: 3294.7, bp: 0, hpp: 0 }), '');
+        assert.equal(breakdownRoundingNote([100.005, 0], { gross: 100.005, bp: 0, hpp: 0 }), '', 'one amount against itself always agrees');
+        // With a lump ticked in, the Total pay shown is the one that includes it.
+        assert.equal(breakdownRoundingNote([3008.6, 286.1, 500], { gross: 3294.7, grossWithBp: 3794.7, bp: 500, hpp: 0 }), '');
+        assert.notEqual(breakdownRoundingNote([3008.6, 286.1, 500], { gross: 3294.7, grossWithBp: 3794.7, bp: 0, hpp: 0 }), '',
+            'premise: against Regular pay alone, the same rows would not add up');
     });
 });

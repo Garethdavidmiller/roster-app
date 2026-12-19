@@ -207,8 +207,9 @@ function _netNote({ _bpThisPeriod, _hppForPeriod, _bpIsEstimate, _hppIsEstimate 
  *   gSunday:number, bHrs:number, r300:number, gBoxing:number, peer:number, gPeer:number,
  *   LONDON:number, otherAdj:number, slSkip:boolean, slPaidOff?:boolean, paidOffDay?:string, plan:string,
  *   pgLoan:boolean, usingCumulative:boolean, _bpThisPeriod:number, _bpIsEstimate:boolean,
- *   _hppForPeriod:number, _hppIsEstimate:boolean, ytdFrom?:string
- * }} d
+ *   _hppForPeriod:number, _hppIsEstimate:boolean, ytdFrom?:string, gross?:number, grossWithBp?:number
+ * }} d  with `gross` and `grossWithBp`, a ledger whose shown rows
+ *   do not add to the Total pay the summary shows (buildSummaryRows' own rule) says why.
  * @returns {string} innerHTML for #bdRows (the static pension/absence notes are siblings in #bdBody)
  */
 export function buildBreakdownRows(d) {
@@ -216,7 +217,7 @@ export function buildBreakdownRows(d) {
         nonBhNorm, rate, gBasicNorm, satCapped, r125, gBasicSat, bhCapped, gBankHol,
         bhOtHrs, gBhOt, oHrs, gOvertime, rHrs, gRdw, sHrs, r150, gSunday, bHrs, r300, gBoxing,
         peer, gPeer, LONDON, otherAdj, slSkip, slPaidOff = false, paidOffDay = '', plan, pgLoan, usingCumulative,
-        _bpThisPeriod, _bpIsEstimate, _hppForPeriod, _hppIsEstimate, ytdFrom = '',
+        _bpThisPeriod, _bpIsEstimate, _hppForPeriod, _hppIsEstimate, ytdFrom = '', gross, grossWithBp,
     } = d;
     const fh = fmtHrsMins;
     // EVERY rate a row multiplies by is printed to as many places as it has (fmtRate), so the row's own
@@ -228,28 +229,49 @@ export function buildBreakdownRows(d) {
     // multiply out to.
     const fp = (/** @type {number} */ r) => fmtRate(r, 6);
     let bd = '';
+    /** Every amount the ledger shows, in shown order, for the penny note at its foot. @type {number[]} */
+    const shown = [gBasicNorm];
     bd += `<div class="bd-row" data-row="bd-basic"><span class="b-lbl">Basic pay — Mon–Fri (${fh(nonBhNorm)} × ${fmtRate(rate)})</span><span class="b-val">${fmt(gBasicNorm)}</span></div>`;
-    if (satCapped > 0)
+    if (satCapped > 0) {
         bd += `<div class="bd-row" data-row="bd-sat"><span class="b-lbl">Basic pay — Saturday (${fh(satCapped)} × ${fp(r125)})</span><span class="b-val">${fmt(gBasicSat)}</span></div>`;
-    if (bhCapped > 0)
+        shown.push(gBasicSat);
+    }
+    if (bhCapped > 0) {
         bd += `<div class="bd-row" data-row="bd-bh"><span class="b-lbl">Bank Holiday Rostered (${fh(bhCapped)} × ${fp(r125)})</span><span class="b-val">${fmt(gBankHol)}</span></div>`;
-    if (bhOtHrs > 0)
+        shown.push(gBankHol);
+    }
+    if (bhOtHrs > 0) {
         bd += `<div class="bd-row" data-row="bd-bh-ot"><span class="b-lbl">Bank Holiday Overtime (${fh(bhOtHrs)} × ${fp(r125)})</span><span class="b-val">${fmt(gBhOt)}</span></div>`;
-    if (oHrs > 0)
+        shown.push(gBhOt);
+    }
+    if (oHrs > 0) {
         bd += `<div class="bd-row" data-row="bd-ot"><span class="b-lbl">Overtime (${fh(oHrs)} × ${fp(r125)})</span><span class="b-val">${fmt(gOvertime)}</span></div>`;
-    if (rHrs > 0)
+        shown.push(gOvertime);
+    }
+    if (rHrs > 0) {
         bd += `<div class="bd-row" data-row="bd-rdw"><span class="b-lbl">Rest Day Working (${fh(rHrs)} × ${fp(r125)})</span><span class="b-val">${fmt(gRdw)}</span></div>`;
-    if (sHrs > 0)
+        shown.push(gRdw);
+    }
+    if (sHrs > 0) {
         bd += `<div class="bd-row" data-row="bd-sun"><span class="b-lbl">Sunday Working (${fh(sHrs)} × ${fp(r150)})</span><span class="b-val">${fmt(gSunday)}</span></div>`;
-    if (bHrs > 0)
+        shown.push(gSunday);
+    }
+    if (bHrs > 0) {
         bd += `<div class="bd-row" data-row="bd-boxing"><span class="b-lbl">Boxing Day Working (${fh(bHrs)} × ${fp(r300)})</span><span class="b-val">${fmt(gBoxing)}</span></div>`;
+        shown.push(gBoxing);
+    }
     // "Peer Training", the Hours row's own name (paycalc-3-18): "Training Days" is also what the
     // Calendar calls a day a member ATTENDS training, which needs nothing here.
-    if (peer > 0)
+    if (peer > 0) {
         bd += `<div class="bd-row" data-row="bd-peer"><span class="b-lbl">Peer Training (${peer} day${peer>1?'s':''} × 2h × ${fmtRate(rate)})</span><span class="b-val">${fmt(gPeer)}</span></div>`;
+        shown.push(gPeer);
+    }
     bd += `<div class="bd-row" data-row="bd-london"><span class="b-lbl">London Allowance</span><span class="b-val">${fmt(LONDON)}</span></div>`;
-    if (otherAdj !== 0)
+    shown.push(LONDON);
+    if (otherAdj !== 0) {
         bd += `<div class="bd-row" data-row="bd-other"><span class="b-lbl">Other payslip adjustment</span><span class="b-val">${otherAdj >= 0 ? '+' : ''}${fmt(otherAdj)}</span></div>`;   // fmt signs a negative "−£"
+        shown.push(otherAdj);
+    }
     // The stopped-deducting cutover outranks the one-off skip (mirrors the summary-row precedence). Worded as
     // the observable fact, never "repaid in full": a loan moved to direct debit stops being deducted while
     // still owed. It names the payslip the deductions STOPPED on, as the summary row does — "from this
@@ -260,11 +282,38 @@ export function buildBreakdownRows(d) {
         bd += `<div class="bd-row" data-row="bd-note-sl"><span class="b-lbl bd-note-lbl">Student Loan not deducted on this payslip</span><span class="b-val"></span></div>`;
     if (usingCumulative)
         bd += `<div class="bd-row" data-row="bd-note-ytd"><span class="b-lbl bd-note-lbl">Tax adjusted using Year to Date figures from your ${ytdFrom ? `${ytdFrom} payslip` : 'last payslip'}</span><span class="b-val"></span></div>`;
-    if (_bpThisPeriod > 0)
+    if (_bpThisPeriod > 0) {
         bd += `<div class="bd-row bd-extra" data-row="bd-bp"><span class="b-lbl">Back pay lump sum (pay award)${_bpIsEstimate ? ' (estimated)' : ''}</span><span class="b-val">+${fmt(_bpThisPeriod)}</span></div>`;
-    if (_hppForPeriod > 0)
+        shown.push(_bpThisPeriod);
+    }
+    if (_hppForPeriod > 0) {
         bd += `<div class="bd-row bd-extra" data-row="bd-hpp"><span class="b-lbl">Holiday Pay Premium${_hppIsEstimate ? ' (estimated)' : ''}</span><span class="b-val">+${fmt(_hppForPeriod)}</span></div>`;
+        shown.push(_hppForPeriod);
+    }
+    const note = breakdownRoundingNote(shown, { gross, grossWithBp, bp: _bpThisPeriod, hpp: _hppForPeriod });
+    if (note) bd += `<div class="bd-row bd-round-note" data-row="bd-note-round"><span class="b-lbl bd-note-lbl">${note}</span><span class="b-val"></span></div>`;
     return bd;
+}
+
+/**
+ * The quiet line under a ledger whose shown rows do not add to the Total pay shown (D2, the Pay plan of 19 Dec
+ * 2026). Each row is rounded to the penny on its own, and Total pay rounds the sum of the UNROUNDED lines
+ * (`paycalc-calc.js`), so the rows can differ from it by a penny or two — £3,946.57 of rows under £3,946.56.
+ * Display only: no figure changes (rounding each line first is a pay change, the owner's call 2). Each amount is
+ * counted as `fmt` shows it (`toFixed(2)`), so the comparison is with what the member reads. Pure.
+ * The Total pay shown is buildSummaryRows' own: Regular pay plus the lumps when either is ticked in, else Regular pay.
+ * @param {number[]} rows  every amount the ledger shows
+ * @param {{ gross?: number, grossWithBp?: number, bp: number, hpp: number }} t  the summary's two totals and the
+ *   lumps that choose between them; with no `gross` (a caller with no total to compare) there is no note
+ * @returns {string} the sentence, or '' when the shown rows add up
+ */
+export function breakdownRoundingNote(rows, { gross, grossWithBp, bp, hpp }) {
+    if (gross === undefined) return '';
+    const total = (bp > 0 || hpp > 0) ? (grossWithBp ?? gross) : gross;
+    const pennies = (/** @type {number} */ n) => Math.round(Number(n.toFixed(2)) * 100);
+    const sum = rows.reduce((acc, n) => acc + pennies(n), 0);
+    return sum === pennies(total) ? ''
+        : 'Each line is rounded to the penny, and the total is worked out before rounding, so the lines can differ from it by a few pence.';
 }
 
 /**

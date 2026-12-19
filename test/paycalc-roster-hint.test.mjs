@@ -816,6 +816,56 @@ describe('a payslip whose calendar now has nothing special', () => {
     });
 });
 
+// ── "REPLACE" ASKS WHAT IS THE MEMBER'S, NOT WHAT IS IN THE BOXES (D1, the Pay plan of 19 Dec 2026) ────
+// The background refresh puts the calendar's figures into the boxes in gold, display-only. The button read
+// "Replace with calendar values" over them on a payslip with nothing saved, against the page's own help
+// ("Once you've typed values, the same button reads Replace…").
+describe('the Fill button names what a tap would do to the member\'s own figures', () => {
+    /** The card for payslip A, over a calendar answer of 16h 50m on Saturdays. */
+    function card() {
+        setupDom(A);
+        for (const id of HM_IDS) _els[id] = input();
+        Object.assign(_els, { rosterHintBar: { style: {} }, rosterRows: { innerHTML: '' },
+            rosterStateBadge: statusLine(), rosterHintText: { textContent: '' } });
+        _suggestion = () => ({ days: [], satH: 16, satM: 50 });
+        _stateByNum.set(Number(A), 'loaded');
+    }
+    /** The calendar's figure shown in gold, as the background refresh leaves it. */
+    function gold() {
+        _els.satH.value = '16'; _els.satH.classList.add('roster-suggested');
+        _els.satM.value = '50'; _els.satM.classList.add('roster-suggested');
+    }
+
+    test('gold suggestions on a payslip with nothing saved read "Fill from calendar"', () => {
+        card(); gold();
+        updateRosterHint();
+        assert.equal(_els.fillFromRosterBtn.textContent, 'Fill from calendar',
+            'the gold suggestions were counted as the member\'s own entries');
+    });
+
+    test('the same gold figures, once saved (a Fill keeps the gold mark), read "Replace with calendar values"', () => {
+        card(); gold();
+        _store.set(periodKey(Number(A)), JSON.stringify({ satH: 16, satM: 50 }));
+        updateRosterHint();
+        assert.equal(_els.fillFromRosterBtn.textContent, 'Replace with calendar values');
+    });
+
+    test('a typed figure reads "Replace with calendar values"', () => {
+        card();
+        _els.satH.value = '12';
+        updateRosterHint();
+        assert.equal(_els.fillFromRosterBtn.textContent, 'Replace with calendar values');
+    });
+
+    test('a saved period that cannot be read counts as entered: "Replace with calendar values"', () => {
+        card(); gold();
+        _store.set(periodKey(Number(A)), '{not json');
+        updateRosterHint();
+        assert.equal(_els.fillFromRosterBtn.textContent, 'Replace with calendar values',
+            'a payslip whose saved figures could not be read was offered a plain Fill over them');
+    });
+});
+
 // ── THE RECEIPT PUTS BACK ONLY ITS OWN TEXT (periods audit G4; review, 21 Nov 2026) ──────────────────
 describe('the fill receipt, four seconds on', () => {
     beforeEach(() => { mock.timers.enable({ apis: ['setTimeout'] }); });
