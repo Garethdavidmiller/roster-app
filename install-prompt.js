@@ -22,10 +22,8 @@
  * ── WHO IS NEVER ASKED ────────────────────────────────────────────────────────────────────────
  *
  * · **Anyone already inside the installed app** — `beforeinstallprompt` never fires there, and the iOS branch
- * checks `display-mode: standalone`.
- * · **Anyone on the GitHub Pages mirror.** `myb-roster.web.app` is the primary install target; many staff
- * still open the mirror (CLAUDE.md → Project identity), but an install there would create NEW installs on the
- * origin the app is moving off, so the mirror's answer is to install from the main address.
+ * checks `display-mode: standalone`. (The GitHub Pages mirror needs no guard here: since 18 December 2026
+ * mirror-gate.js sends every device there to moved.html before the Calendar loads.)
  *
  * ── THE TWO PLATFORMS ARE DIFFERENT THINGS ────────────────────────────────────────────────────
  *
@@ -63,10 +61,7 @@
  *   whole case is not asked again by a one-line version; Settings keeps the install card.
  */
 import { lsGet, lsSet } from './ls.js';
-import { isIOS, isStandalonePWA, onPagesMirror } from './notif.js';
-// Handed on for the Calendar's "move to the main address" notice (calendar-notices.js, 26 Nov 2026), which asks it on
-// EVERY device — a desk and the installed app too, where `installRoute()` is null.
-export { onPagesMirror };
+import { isIOS, isStandalonePWA } from './notif.js';
 
 /** One-off per device, like the notification prompt beside it. */
 const DISMISSED_KEY = 'myb_install_prompt_done';
@@ -84,8 +79,7 @@ let _yieldTook = [];
  *  @type {(() => void)|null} */
 let _showOnRelease = null;
 
-// The installed app (`isStandalonePWA`) and the GitHub Pages mirror, which must never offer an install
-// (`onPagesMirror` — see the header), are read through notif.js, the app's one copy of each.
+// The installed app (`isStandalonePWA`) is read through notif.js, the app's one copy of it.
 
 /**
  * Can this strip be seen at this width at all? Read from the stylesheet's own `--prompt-available`, so the
@@ -109,14 +103,12 @@ function canBeSeen(strip) {
  * A phone or tablet is read off `(pointer: coarse)`, as the app's other touch-only UI; the strip's width flag
  * would count a narrowed desktop window as a phone. `how` is what to do in THIS browser: 'prompt' (Chromium
  * handed over its offer, spent through `promptInstall`), 'ios' (Share, then Add to Home Screen) or 'menu'
- * (any other browser's menu). `mirror` is the Pages mirror, where the answer is to install from the main
- * address and `how` is never 'prompt', because no offer is captured there.
- * @returns {{ how: 'prompt'|'ios'|'menu', mirror: boolean } | null}
+ * (any other browser's menu).
+ * @returns {{ how: 'prompt'|'ios'|'menu' } | null}
  */
 export function installRoute() {
     if (isStandalonePWA() || !window.matchMedia?.('(pointer: coarse)').matches) return null;
-    const mirror = onPagesMirror();
-    return { how: !mirror && _offer ? 'prompt' : isIOS() ? 'ios' : 'menu', mirror };
+    return { how: _offer ? 'prompt' : isIOS() ? 'ios' : 'menu' };
 }
 
 /**
@@ -185,7 +177,7 @@ export function initInstallPrompt({ accessReady, getAccessType }) {
     const strip = document.getElementById('installPrompt');
     if (!strip) return;
     if (lsGet(DISMISSED_KEY)) return;
-    if (isStandalonePWA() || onPagesMirror()) return;
+    if (isStandalonePWA()) return;
     if (!canBeSeen(/** @type {HTMLElement} */ (strip))) return;   // desktop — leave Chrome's own offer alone
 
     const actionBtn  = document.getElementById('installPromptAction');

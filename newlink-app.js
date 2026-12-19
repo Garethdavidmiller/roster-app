@@ -113,8 +113,7 @@ export function init() {
  * @param {string} member @param {boolean} admitted
  */
 function start(member, admitted) {
-    // The ways to the Links Selector, only for a reader it admits (auth-policy.js → canOpenSelector): its audience is this
-    // page's since it opened (CONFIG.LINKS_SELECTOR_OPEN), and the admin's alone if it is ever put back.
+    // The ways to the Links Selector, only for a reader it admits (auth-policy.js → canOpenSelector): this page's audience.
     calendarLinks = navGatesFor(member).canOpenSelector;
     /** @type {(() => void)|null} */
     let openAboutLightbox = null;

@@ -419,25 +419,18 @@ export function ignoredWords(ignored, proposalName, line) {
 }
 
 /**
- * The refusal card's words for a signed-in colleague the page does not admit — three answers, each true for its reader:
- * an Other Staff login has no roster line; a colleague outside the New CEA Link page's audience (a bilingual contract,
- * a Dispatcher) keeps their own link, so the page will never be for them ("not open to you yet" would promise what it
- * never will); everybody else waits for the beta to end (CONFIG.LINKS_SELECTOR_OPEN back to false). `newlink` is true
- * only for that last reader, the one who can open the New CEA Link page.
- * @param {{ otherStaff: boolean, inAudience: boolean }} who `inAudience`: would the page admit them once it opens?
- * @returns {{ title: string, why: string, newlink: boolean }}
+ * The refusal card's words for a signed-in colleague the page does not admit — the New CEA Link page's audience, so
+ * nobody it refuses is waiting for it. Two answers, each true for its reader: an Other Staff login has no roster line;
+ * anybody else (a bilingual contract, a Dispatcher) keeps their own link, so the page will never be for them.
+ * @param {{ otherStaff: boolean }} who
+ * @returns {{ title: string, why: string }}
  */
-export function refusalWords({ otherStaff, inAudience }) {
+export function refusalWords({ otherStaff }) {
     const rota = 'the new rota';
     if (otherStaff) return { title: 'The Links Selector is for the CEA roster',
-        why: `It shows ${rota} for colleagues on a normal CEA contract. An Other Staff login has no roster line, so there is nothing here for it.`,
-        newlink: false };
-    if (!inAudience) return { title: 'The Links Selector doesn’t apply to your contract',
-        why: `It shows ${rota} for colleagues on a normal CEA contract, and yours keeps its own link.`,
-        newlink: false };
-    return { title: 'The Links Selector isn’t open to you yet',
-        why: 'It is being tried out before it opens. In the meantime, you can read about the new link on the New CEA Link page.',
-        newlink: true };
+        why: `It shows ${rota} for colleagues on a normal CEA contract. An Other Staff login has no roster line, so there is nothing here for it.` };
+    return { title: 'The Links Selector doesn’t apply to your contract',
+        why: `It shows ${rota} for colleagues on a normal CEA contract, and yours keeps its own link.` };
 }
 
 /** The address's word for the view, and its values: `?view=year` is the Year, `?view=mine` is With mine, and no `view`

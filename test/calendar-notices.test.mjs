@@ -150,8 +150,8 @@ mock.module('../session.js', {
 // The install notice asks install-prompt.js what this browser can do, and tells it when to stand the
 // strip down. Faked so a test can BE an iPhone, an Android phone or a desktop; the real detection is driven
 // in a browser (e2e/calendar-notices.spec.js). Every call is recorded, in order.
-/** @type {{ how: 'prompt'|'ios'|'menu', mirror: boolean } | null} */
-let _route = { how: 'menu', mirror: false };
+/** @type {{ how: 'prompt'|'ios'|'menu' } | null} */
+let _route = { how: 'menu' };
 /** @type {string[]} */ let _installCalls = [];
 mock.module('../install-prompt.js', {
     namedExports: {
@@ -176,7 +176,7 @@ let _n = 0;
  *  page carries none, which is what each of those really holds. */
 async function wire({ accessType = 'none', present = NOTICES.map(n => n.overlay), store = {}, expired = /** @type {typeof _expired} */ (false),
                       session = accessType === 'named' ? { name: 'G. Miller' } : null,
-                      route = /** @type {typeof _route} */ ({ how: 'menu', mirror: false }), storageWorks = true,
+                      route = /** @type {typeof _route} */ ({ how: 'menu' }), storageWorks = true,
                       inArchive = [...READ_AGAIN] } = {}) {
     _storageWorks = storageWorks;
     _inArchive = inArchive;
@@ -698,14 +698,14 @@ describe('5 · the install notice: a phone browser, third in line, and the right
 
     /** @type {Array<[NonNullable<typeof _route>, string[], string]>} */
     const ROUTES = [
-        [{ how: 'prompt', mirror: false }, ['installNoticeActions', 'installNoticeInstall', 'installNoticePayLead'],
+        [{ how: 'prompt' }, ['installNoticeActions', 'installNoticeInstall', 'installNoticePayLead'],
             'Chromium has handed over its offer: one tap, and no "already installed" line, since it offers only where it is not'],
-        [{ how: 'menu', mirror: false }, ['installNoticeHave', 'installNoticeMenu', 'installNoticePayLead'],
+        [{ how: 'menu' }, ['installNoticeHave', 'installNoticeMenu', 'installNoticePayLead'],
             'any other phone browser: its own menu'],
         // Two more lines since the iPhone audit (7 Nov 2026): an email or chat app cannot add it, and the
         // Home Screen app's storage is its own. Android shares one storage, so its routes carry neither.
         // "Already on your home screen?" is folded into the iPhone's own line (22 Nov 2026), so the card fits an SE.
-        [{ how: 'ios', mirror: false }, ['installNoticeIos', 'installNoticeIosStore', 'installNoticePayIos', 'installNoticePayLead', 'installNoticeSafari'],
+        [{ how: 'ios' }, ['installNoticeIos', 'installNoticeIosStore', 'installNoticePayIos', 'installNoticePayLead', 'installNoticeSafari'],
             'an iPhone or iPad: Share, then Add to Home Screen — and what does not come with it'],
         // (The GitHub Pages mirror's two routes went with the mirror: from 18 Dec 2026 no app runs there.)
     ];
@@ -723,7 +723,7 @@ describe('5 · the install notice: a phone browser, third in line, and the right
     // Asked of the Pay page's own function, for the first such member on the roster; on every route, on screen and in
     // App Notices alike.
     const NOT_PRICED = /** @type {string} */ (teamMembers.find(m => !m.hidden && !payCalcFor({ name: m.name }))?.name);
-    for (const route of /** @type {Array<NonNullable<typeof _route>>} */ ([{ how: 'ios', mirror: false }, { how: 'menu', mirror: false }, { how: 'prompt', mirror: false }])) {
+    for (const route of /** @type {Array<NonNullable<typeof _route>>} */ ([{ how: 'ios' }, { how: 'menu' }, { how: 'prompt' }])) {
         test(`no Pay Calculator words for a member the Pay page does not price — ${route.how}`, async () => {
             assert.ok(NOT_PRICED, 'precondition: the roster has somebody the Pay page does not price');
             await wire({ ...SHOWN, route, session: { name: NOT_PRICED } });
@@ -738,7 +738,7 @@ describe('5 · the install notice: a phone browser, third in line, and the right
         });
     }
     test('a member the Pay page prices keeps them, in App Notices too', async () => {
-        await wire({ ...SHOWN, route: { how: 'ios', mirror: false } });
+        await wire({ ...SHOWN, route: { how: 'ios' } });
         await settleAccess();
         opened()._cfg.onOpen();
         const filed = _archived.find(n => n.id === 'install-app-2026');
@@ -751,7 +751,7 @@ describe('5 · the install notice: a phone browser, third in line, and the right
         _access.decide();
         await _access.promise;
         await drain();
-        _route = { how: 'prompt', mirror: false };            // Chromium fires inside the 1500ms
+        _route = { how: 'prompt' };            // Chromium fires inside the 1500ms
         mock.timers.tick(1600);
         opened()._cfg.onOpen();
         assert.ok(showing().includes('installNoticeInstall'));
@@ -760,7 +760,7 @@ describe('5 · the install notice: a phone browser, third in line, and the right
     test('should the browser stop answering before it opens, the route the gate saw is used', async () => {
         // A tablet whose keyboard is attached in the 1500ms between the gate and the open reads as
         // no route at all; the iPhone's lines it was decided for are still the ones it needs.
-        await wire({ ...SHOWN, route: { how: 'ios', mirror: false } });
+        await wire({ ...SHOWN, route: { how: 'ios' } });
         _access.decide();
         await _access.promise;
         await drain();
@@ -771,7 +771,7 @@ describe('5 · the install notice: a phone browser, third in line, and the right
     });
 
     test('the one-tap button spends the offer FIRST, then answers the notice and retires the strip', async () => {
-        await wire({ ...SHOWN, route: { how: 'prompt', mirror: false } });
+        await wire({ ...SHOWN, route: { how: 'prompt' } });
         await settleAccess();
         opened()._cfg.onOpen();
         const tap = _listeners.get('installNoticeInstall:click');
@@ -796,9 +796,9 @@ describe('5 · the install notice: a phone browser, third in line, and the right
 
     test('archived on OPEN, with the "how" this browser was shown', async () => {
         /** @type {Array<[NonNullable<typeof _route>, RegExp]>} */
-        const cases = [[{ how: 'ios', mirror: false }, /Share button, then Add to Home Screen/],
-                       [{ how: 'menu', mirror: false }, /browser’s menu/],
-                       [{ how: 'prompt', mirror: false }, /browser’s menu/]];          // the button is spent once used
+        const cases = [[{ how: 'ios' }, /Share button, then Add to Home Screen/],
+                       [{ how: 'menu' }, /browser’s menu/],
+                       [{ how: 'prompt' }, /browser’s menu/]];          // the button is spent once used
         for (const [route, how] of cases) {
             await wire({ ...SHOWN, route });
             await settleAccess();
@@ -827,7 +827,7 @@ describe('5 · the install notice: a phone browser, third in line, and the right
             .replace(/<!--[\s\S]*?-->/g, ' ');
         assert.doesNotMatch(block, /your saved pay figures are far less likely/, 'the old promise is back on screen');
         assert.match(block, /pay figures you save in the home screen app are far less likely to be cleared/);
-        for (const route of [{ how: 'ios', mirror: false }, { how: 'menu', mirror: false }, { how: 'prompt', mirror: false }]) {
+        for (const route of [{ how: 'ios' }, { how: 'menu' }, { how: 'prompt' }]) {
             await wire({ ...SHOWN, route: /** @type {typeof _route} */ (route) });
             await settleAccess();
             opened()._cfg.onOpen();
@@ -850,12 +850,12 @@ describe('5 · the install notice: a phone browser, third in line, and the right
     });
 
     test('the App Notices record keeps the iPhone lines too — and Android\'s record carries none of them', async () => {
-        await wire({ ...SHOWN, route: { how: 'ios', mirror: false } });
+        await wire({ ...SHOWN, route: { how: 'ios' } });
         await settleAccess();
         opened()._cfg.onOpen();
         const ios = _archived[0].body;
         for (const said of [/under •••/, /Open it in Safari first/, /sign in there once/, /Move Your Pay Data/]) assert.match(ios, said);
-        for (const route of [{ how: 'menu', mirror: false }, { how: 'prompt', mirror: false }]) {
+        for (const route of [{ how: 'menu' }, { how: 'prompt' }]) {
             await wire({ ...SHOWN, route: /** @type {typeof _route} */ (route) });
             await settleAccess();
             opened()._cfg.onOpen();
@@ -924,7 +924,7 @@ describe('8 · the timetable notice: from 16 November behind the install and New
     const NOT_NEWLINK = /** @type {string} */ (teamMembers.find(m => !m.hidden && !canOpenNewlink(m.name))?.name);
     /** A desk, where there is nothing to install — the installed app is the same — and a phone in a browser. */
     const DESK  = { accessType: /** @type {const} */ ('named'), route: null, store: AFTER_OCTOBER };
-    const PHONE = { accessType: /** @type {const} */ ('named'), route: /** @type {typeof _route} */ ({ how: 'menu', mirror: false }), store: AFTER_OCTOBER };
+    const PHONE = { accessType: /** @type {const} */ ('named'), route: /** @type {typeof _route} */ ({ how: 'menu' }), store: AFTER_OCTOBER };
 
     test('in the matrix, members only, its own key, no snooze, 16 November to the end of 12 December, behind the REAL install and New link keys, wired before the install notice', () => {
         assert.ok(SOON, 'found by the same pattern as every other notice');
@@ -1334,11 +1334,11 @@ describe('11 · the New link notice: only where the page would let them in, afte
 
     test('on a phone browser it waits for the install notice — and is NOT flagged; the load after that is answered, it opens', async () => {
         mock.timers.setTime(LIVE);
-        await wire({ ...DESK, route: { how: 'menu', mirror: false } });
+        await wire({ ...DESK, route: { how: 'menu' } });
         await settleAccess();
         assert.equal(opened(), undefined);
         assert.deepEqual(_writes, []);
-        await wire({ ...DESK, route: { how: 'ios', mirror: false }, store: { [DONE_KEY_OF(INST)]: '1' } });
+        await wire({ ...DESK, route: { how: 'ios' }, store: { [DONE_KEY_OF(INST)]: '1' } });
         await settleAccess();
         assert.ok(opened());
     });
@@ -1724,7 +1724,7 @@ describe('16 · see who you are on duty with: Team View, last in the queue, for 
         mock.timers.setTime(NOV_27);
         for (const [what, extra] of /** @type {const} */ ([
             ['the timetable notice still to come', { store: {} }],
-            ['a phone browser before the install notice', { route: { how: 'menu', mirror: false } }],
+            ['a phone browser before the install notice', { route: { how: 'menu' } }],
         ])) {
             await wire({ ...ON_DESK, ...extra });
             await settleAccess();
@@ -1901,7 +1901,7 @@ describe('17 · see the proposals as a calendar: the Links Selector, last in the
     test('it waits for the Team View notice, and on a phone browser for the install notice — unflagged', async () => {
         for (const [what, extra] of /** @type {const} */ ([
             ['the Team View notice still to come', { store: { [DONE_KEY_OF(SOON)]: '1' } }],
-            ['a phone browser before the install notice', { route: { how: 'menu', mirror: false } }],
+            ['a phone browser before the install notice', { route: { how: 'menu' } }],
         ])) {
             mock.timers.setTime(NOV_30);
             await wire({ ...ON_DESK, ...extra });
@@ -2073,7 +2073,7 @@ describe('18 · the siege beside the station: local history, last in the queue, 
 
     test('on a phone browser it waits for the install notice too — unflagged', async () => {
         mock.timers.setTime(DEC_3);
-        await wire({ ...ON_DESK, route: { how: 'menu', mirror: false } });
+        await wire({ ...ON_DESK, route: { how: 'menu' } });
         await settleAccess();
         assert.equal(opened(), undefined, 'it shared a visit with the install notice');
         assert.ok(!_writes.some(([k]) => k === DONE));

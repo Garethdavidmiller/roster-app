@@ -1001,21 +1001,6 @@ export async function pastDoubleTap(page) {
 }
 
 /**
- * Serve the app as if from the GitHub Pages mirror: the page's one test for it (`onPagesMirror`,
- * notif.js) is rewritten to true, LOUD if that test moves.
- * @param {import('@playwright/test').Page} page
- */
-export async function asMirror(page) {
-    await page.route('**/notif.js', async route => {
-        const res = await route.fetch();
-        const src = await res.text();
-        const host = '/github\\.io$/i.test(window.location.hostname)';
-        if (!src.includes(host)) throw new Error('notif.js: the mirror test moved — update asMirror');
-        await route.fulfill({ response: res, contentType: 'text/javascript', body: src.replaceAll(host, 'true') });
-    });
-}
-
-/**
  * Make this page's mirror-gate.js believe it is at the GitHub Pages mirror (the dev server is localhost). Throws if
  * the gate's host test moved, so a renamed check cannot quietly turn every mirror test into a main-address test.
  * @param {import('@playwright/test').Page} page

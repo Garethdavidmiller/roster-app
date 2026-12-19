@@ -1202,7 +1202,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `al-swapped-days.js` — `swapDecisionDates` · `restDayLeaveDates` · `replacedTypeForSwap` · `replacedTypeOnWrite` · `absenceHiddenDates` · `rangeWriteDates`
 - `analytics-client.js` — `refuseCachedRead` · `buildAnalyticsClient`
 - `auth-identity.js` — `normaliseSurname` · `nameToEmail` · `surnamePassword` · `credentialCandidatesFor` · `isPasswordMigrated` · `MIN_PASSWORD_LENGTH` · `validateNewPassword` · `newPasswordProblemField` · `passwordChangeFailure` · `isCredentialRejection` · `sessionPredatesReset` · `resetAtFromRestDoc` · `isRestThrottled` · `isRestCredentialRejection`
-- `auth-policy.js` — `DECISIONS` · `selectorRoles` · `PAGE_POLICIES` · `requirePageAuth` · `rolesFor` · `canOpenNewlink` · `canOpenSelector` · `navGatesFor` · `linkDesignerEnabled` · `requirePage`
+- `auth-policy.js` — `DECISIONS` · `PAGE_POLICIES` · `requirePageAuth` · `rolesFor` · `canOpenNewlink` · `canOpenSelector` · `navGatesFor` · `linkDesignerEnabled` · `requirePage`
 - `auth-state-core.js` — `AUTH_STATUSES` · `INITIAL_STATE` · `reduceAuthState`
 - `auth-state.js` — `getAuthSnapshot` · `dispatchAuth` · `_resetAuthStateForTest`
 - `calendar-about.js` — `calendarShownLine` · `initCalendarAbout` · `initTeamTips`
@@ -1275,7 +1275,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `html-utils.js` — `escapeHtml`
 - `huddle-table-grid.js` — `firstColumnMask`
 - `huddle.js` — `initHuddleUpload`
-- `install-prompt.js` — `onPagesMirror` · `installRoute` · `promptInstall` · `yieldToInstallNotice` · `releaseInstallNoticeYield` · `retireInstallStrip` · `installNoticeHasTheVisit` · `initInstallPrompt`
+- `install-prompt.js` — `installRoute` · `promptInstall` · `yieldToInstallNotice` · `releaseInstallNoticeYield` · `retireInstallStrip` · `installNoticeHasTheVisit` · `initInstallPrompt`
 - `last-error.js` — `noteLastError` · `lastErrorLine` · `_resetLastErrorForTest`
 - `leave-year.js` — `LEAVE_YEAR_CHOICE` · `LEAVE_YEAR_FROM` · `leaveYearChoiceEnabled` · `isValidLeaveYear` · `carriedFrom` · `leaveYearOf` · `nextLeaveYear` · `canChooseLeaveYear` · `offeredJanuaries` · `carryLine`
 - `legacy-redirect.js` — none

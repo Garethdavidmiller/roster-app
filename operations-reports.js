@@ -14,7 +14,6 @@
  */
 import { formatDayMonth, formatClock } from './date-format.js';
 import { NAV_PAGES, NAV_GUIDES, pageName } from './nav-destinations.js';
-import { CONFIG } from './roster-data.js';
 import { linkDesignerEnabled } from './auth-policy.js';
 
 /** The privacy footer both reporting cards end on — ONE declaration, as a promise worded twice reads approximate.
@@ -40,17 +39,13 @@ const PAGE_META = Object.fromEntries([
 /**
  * The pages OPEN TO STAFF, whose row Usage shows even at 0 (owner, 28 Nov 2026) — absent would read as "not
  * counted", not "nobody yet". Every drawer page but the admin's own (Operations: never counted, always 0) and one
- * PAUSED or still the admin's beta, read from the switch its pill obeys — through auth-policy.js's one reading
- * of each pause (`linkDesignerEnabled`), so its e2e seam reaches this list too.
- * @param {{ linkDesigner?: boolean, selector?: boolean }} [switches] each defaults to the live switch
+ * PAUSED, read from the switch its pill obeys — through auth-policy.js's one reading of the pause
+ * (`linkDesignerEnabled`), so its e2e seam reaches this list too.
+ * @param {{ linkDesigner?: boolean }} [switches] defaults to the live switch
  * @returns {string[]}
  */
-function staffPageIds({
-    linkDesigner = linkDesignerEnabled(), selector = CONFIG.LINKS_SELECTOR_OPEN === true,
-} = {}) {
-    return NAV_PAGES.filter(p => !p.adminOnly
-        && !(p.linksDesignerOnly && !linkDesigner)
-        && !(p.selectorAudienceOnly && !selector)).map(p => p.id);
+function staffPageIds({ linkDesigner = linkDesignerEnabled() } = {}) {
+    return NAV_PAGES.filter(p => !p.adminOnly && !(p.linksDesignerOnly && !linkDesigner)).map(p => p.id);
 }
 
 /** Document/guide OPEN counters — in the pv_ counts map with the page ids, drawn as their own "opens" group.

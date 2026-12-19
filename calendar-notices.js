@@ -750,7 +750,7 @@ export function initCalendarNotices({ after } = {}) {
         const answered = () => { lsSet(DONE_KEY, '1'); retireInstallStrip(); };
         /** The route the gate saw, for the open 1500ms later should the browser stop answering
          *  then — a tablet whose keyboard was attached meanwhile. */
-        let decided = /** @type {NonNullable<ReturnType<typeof installRoute>>} */ ({ how: 'menu', mirror: false });
+        let decided = /** @type {NonNullable<ReturnType<typeof installRoute>>} */ ({ how: 'menu' });
 
         const lb = createLightbox({
             overlay,

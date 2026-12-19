@@ -185,30 +185,19 @@ test('a shared link that named nothing here says so, and what is shown instead',
 });
 
 test('the refusal card tells each reader what is true for them — never "not yet" to somebody it will never admit', () => {
-    assert.match(refusalWords({ otherStaff: true, inAudience: false }).title, /for the CEA roster/);
-    assert.match(refusalWords({ otherStaff: false, inAudience: false }).title, /doesn’t apply to your contract/);
-    assert.match(refusalWords({ otherStaff: false, inAudience: true }).title, /isn’t open to you yet/);
-    // Other Staff wins over the audience: it has no line at all, whatever else is true
-    assert.match(refusalWords({ otherStaff: true, inAudience: true }).title, /for the CEA roster/);
-    // the vote is in: the rota is the new one, never "proposed"
-    for (const who of [{ otherStaff: true, inAudience: false }, { otherStaff: false, inAudience: false }]) {
-        assert.match(refusalWords(who).why, /It shows the new rota for colleagues/);
+    assert.match(refusalWords({ otherStaff: true }).title, /for the CEA roster/);
+    assert.match(refusalWords({ otherStaff: false }).title, /doesn’t apply to your contract/);
+    for (const otherStaff of [true, false]) {
+        const { title, why } = refusalWords({ otherStaff });
+        // the vote is in: the rota is the new one, never "proposed"; and nobody refused is waiting for it
+        assert.match(why, /It shows the new rota for colleagues/);
+        assert.doesNotMatch(`${title} ${why}`, /\byet\b/);
     }
-});
-
-test('only the reader waiting for the beta is sent to New CEA Link — the one page of the two they may open', () => {
-    const waiting = refusalWords({ otherStaff: false, inAudience: true });
-    assert.equal(waiting.newlink, true);
-    assert.match(waiting.why, /read about the new link on the New CEA Link page\.$/);
-    assert.doesNotMatch(waiting.why, /compare|proposals/);
-    assert.equal(refusalWords({ otherStaff: false, inAudience: false }).newlink, false, 'outside the audience: New CEA Link refuses them too');
-    assert.equal(refusalWords({ otherStaff: true, inAudience: false }).newlink, false, 'an Other Staff login has no roster line');
-    assert.equal(refusalWords({ otherStaff: true, inAudience: true }).newlink, false);
 });
 
 test('the refusal card states no count of proposals — the shortlist is PROPOSALS, and a number here drifts from it', () => {
     const NUMBER = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+proposals?\b/i;
-    for (const who of [{ otherStaff: false, inAudience: true }, { otherStaff: false, inAudience: false }, { otherStaff: true, inAudience: false }]) {
+    for (const who of [{ otherStaff: false }, { otherStaff: true }]) {
         const { title, why } = refusalWords(who);
         assert.doesNotMatch(`${title} ${why}`, NUMBER);
     }

@@ -30,19 +30,8 @@ import { CONFIG, teamMembers, isOtherStaff } from './roster-data.js';
 /** The possible decisions (for callers/tests to reference). */
 export const DECISIONS = Object.freeze(['allow', 'soft-allow', 'login', 'forbidden', 'pending']);
 
-/** Who may open the New link page — and, once it opens, the Links Selector: ONE list, so the two can never drift. */
+/** Who may open the New link page and the Links Selector: ONE list, so the two can never drift. */
 const NEWLINK_ROLES = /** @type {string[]} */ (Object.freeze(['admin', 'newlinkPreview', 'newlinkAudience']));
-
-/**
- * The Links Selector's roles for either position of its switch (CONFIG.LINKS_SELECTOR_OPEN): the admin during the beta,
- * the New link page's own list once open. A function so the OPEN answer can be tested before anybody flips the switch
- * (nav-gates.test.mjs) — the policy below is fixed when this module loads.
- * @param {boolean} open
- * @returns {string[]}
- */
-export function selectorRoles(open) {
-    return open ? NEWLINK_ROLES : ['admin'];
-}
 
 /**
  * Per-page access policy — the single home for "what does this page require?", grounded in the coordinators'
@@ -85,9 +74,9 @@ export const PAGE_POLICIES = Object.freeze({
     // it closes the page, and newlink-config.test.mjs holds it to newlink-config.js → audienceNames(). Signed-in
     // only (owner, 2 Nov 2026: "No, signed-in only").
     newlink:    { requireNamed: true,  role: NEWLINK_ROLES },
-    // The Links Selector (owner, 27 Nov 2026): a beta for the admin until CONFIG.LINKS_SELECTOR_OPEN, then exactly the New
-    // link page's audience (owner: "Same as new link page"). Read once, here, so the page and `canOpenSelector` agree.
-    selector:   { requireNamed: true,  role: selectorRoles(CONFIG.LINKS_SELECTOR_OPEN === true) },
+    // The Links Selector (owner, 27 Nov 2026): exactly the New link page's audience (owner, 28 Nov 2026: "Same as new
+    // link page") — the same list, not a copy. Read here, so the page and `canOpenSelector` agree.
+    selector:   { requireNamed: true,  role: NEWLINK_ROLES },
 });
 
 /** @returns {AuthDecision} */
@@ -214,8 +203,8 @@ export function canOpenNewlink(member) {
 }
 
 /**
- * May this member open the Links Selector? The admin during its beta; from `CONFIG.LINKS_SELECTOR_OPEN`, whoever may open
- * the New link page. Read from `PAGE_POLICIES.selector` itself, and nav-gates.test.mjs holds the two together. UX only.
+ * May this member open the Links Selector? Whoever may open the New link page. Read from `PAGE_POLICIES.selector`
+ * itself, and nav-gates.test.mjs holds the two together. UX only.
  * @param {string|null|undefined} member
  */
 export function canOpenSelector(member) {

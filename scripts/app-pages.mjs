@@ -96,7 +96,7 @@ export const APP_PAGES = Object.freeze([
     app('newlink.html', 'newlink'),
     // The Links Selector (owner, 27 Nov 2026): the new link drawn as the Calendar draws a month. Not built from cards — it is
     // the Calendar's grid, so it loads index.css as well as its own sheet (`alsoCss`). Open to New CEA Link's audience
-    // since v27.28 (CONFIG.LINKS_SELECTOR_OPEN).
+    // since v27.28 (auth-policy.js → PAGE_POLICIES.selector).
     app('links-selector.html', 'selector', { coordinator: 'links-selector-app.js', boot: 'links-selector-boot.js', cards: false, alsoCss: ['index.css'] }),
 ]);
 
@@ -160,7 +160,7 @@ export const RETIRED_REDIRECTS = Object.freeze([
 
 /**
  * Pages that are a MESSAGE, not the app: no drawer, no sign-in, no module — a classic script and two stylesheets.
- * `moved.html` is what a computer at the GitHub Pages mirror is sent to instead of any page (mirror-gate.js; owner,
+ * `moved.html` is what every device at the GitHub Pages mirror is sent to instead of any page (mirror-gate.js; owner,
  * 11 Dec 2026). Being one is a decision, like a redirect.
  * @type {ReadonlyArray<NoticePage>}
  */

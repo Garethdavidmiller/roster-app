@@ -5,9 +5,10 @@
     <meta charset="UTF-8">
     <!-- CSP mirrors the firebase.json header so the GitHub Pages mirror (which cannot serve HTTP headers) gets the same policy, and the CSP travels with the HTML through the SW cache. GENERATED: edit the header in firebase.json and run npm run generate:copies, never this line. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/mammoth@1.13.1/; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://firebasestorage.googleapis.com https://europe-west2-myb-roster.cloudfunctions.net https://garethdavidmiller.github.io; img-src 'self' data: https://firebasestorage.googleapis.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
-    <!-- A computer at the GitHub Pages mirror stops here and is told the app has moved (mirror-gate.js); first after the
-         CSP, so it runs before any stylesheet or module. (No satin-early.js since the Calendar's move to Satin only,
-         docs/SATIN_ONLY_PLAN.md 2.11: the page and its splash are drawn in Satin by their own markup and rules.) -->
+    <!-- Every device at the GitHub Pages mirror, closed since 18 Dec 2026, is sent to moved.html (mirror-gate.js);
+         first after the CSP, so it leaves before any stylesheet or module loads. (No satin-early.js since the Calendar's
+         move to Satin only, docs/SATIN_ONLY_PLAN.md 2.11: the page and its splash are drawn in Satin by their own markup
+         and rules.) -->
     <script src="./mirror-gate.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="only light">

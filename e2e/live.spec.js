@@ -52,7 +52,6 @@
 // is a second run of this file and not a retry inside it is live-health.yml's to say.
 import { test, expect, devices } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { MIRROR_CLOSES } from '../mirror-move-words.js';
 import { readFileSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -68,11 +67,9 @@ const FIREBASE = 'https://myb-roster.web.app';
 const PAGES    = 'https://garethdavidmiller.github.io/roster-app';
 
 /** Root + the two deep links the checklist names. A sub-page is where the origins can diverge.
- *  The mirror's are opened AS A PHONE (v28.81): a computer there no longer reaches the app — mirror-gate.js sends it
- *  to "We've moved" — so the app at the mirror is a phone's, and that is how it is checked. The computer's own answer
- *  has a test of its own below. FROM THE MIRROR'S CLOSING (local midnight starting Friday 18 December 2026; owner,
- *  16 Dec 2026) a phone there is sent to "We've moved" too, so from then the three `pages ·` targets expect that
- *  page, with the phone's steps, instead of the app (`MIRROR_CLOSED`). */
+ *  The mirror's are opened AS A PHONE: since the mirror closed (the end of Thursday 17 December 2026; owner, 16 Dec
+ *  2026) every device there is sent to "We've moved", so the three `pages ·` targets expect that page, with the phone's
+ *  steps, instead of the app. The computer's own answer has a test of its own below. */
 const TARGETS = [
     { name: 'firebase · root',    url: `${FIREBASE}/` },
     { name: 'firebase · admin',   url: `${FIREBASE}/admin.html` },
@@ -94,9 +91,6 @@ const IGNORED_CONSOLE = [
     'gen_204',
 ];
 const isNoise = (/** @type {string} */ text) => IGNORED_CONSOLE.some(u => text.includes(u));
-
-/** Has the mirror closed to every device, by this machine's clock (the browser's, which mirror-gate.js reads)? */
-const MIRROR_CLOSED = Date.now() >= MIRROR_CLOSES.getTime();
 
 /**
  * Can this browser reach the open internet on its own? Probed once; the answer sets the mode.
@@ -200,11 +194,11 @@ test('live: pages · a computer is sent to "We\'ve moved"', async ({ page }) => 
 for (const target of TARGETS) test.describe(target.phone ? 'on a phone' : 'on a computer', () => {
     // Pixel 5 without its defaultBrowserType, which a describe group may not set (it would force a new worker).
     if (target.phone) { const { defaultBrowserType: _b, ...phone } = devices['Pixel 5']; test.use(phone); }
-    test(`live: ${target.name}${target.phone && MIRROR_CLOSED ? ' · closed: "We\'ve moved"' : ''}`, async ({ page }) => {
+    test(`live: ${target.name}${target.phone ? ' · closed: "We\'ve moved"' : ''}`, async ({ page }) => {
         /** @type {string[]} */
         const errs = [];
         const { resp, direct } = await openLive(page, target.url, errs);
-        if (target.phone && MIRROR_CLOSED) {
+        if (target.phone) {
             // The mirror has closed: a phone lands on "We've moved", whose button opens the same page at the main
             // address, with the phone's steps. A mirror that still served a phone the app, or none of this, fails here.
             const asked = new URL(target.url).pathname.split('/').pop() || '';

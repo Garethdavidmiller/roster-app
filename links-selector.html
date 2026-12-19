@@ -9,8 +9,8 @@
          carries `satin-early` before the first paint, and with `data-satin-wait` naming the page it waits behind Satin's
          loading sheet (the loading sheet: Satin's shared block, the end of shared-cards.css) instead of showing today's design first. -->
     <script src="./satin-early.js" data-satin-wait="selector"></script>
-    <!-- A computer at the GitHub Pages mirror is sent to moved.html (mirror-gate.js); straight after satin-early.js, so it
-         leaves before any stylesheet or module loads. -->
+    <!-- Every device at the GitHub Pages mirror, closed since 18 Dec 2026, is sent to moved.html (mirror-gate.js);
+         straight after satin-early.js, so it leaves before any stylesheet or module loads. -->
     <script src="./mirror-gate.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="only light">
@@ -102,8 +102,7 @@
         </div>
         <a href="./" class="lightbox-bug-link"><span aria-hidden="true">📅</span> Calendar</a>
         <!-- The new link in words and figures, beside the other two that were shortlisted: the page this one puts on dates.
-             Everybody this page admits may open it (auth-policy.js → selectorRoles is New CEA Link's audience, or the admin
-             alone). -->
+             Everybody this page admits may open it (auth-policy.js: the two pages share one audience). -->
         <a href="./newlink.html" class="lightbox-bug-link" id="selectorNewlinkLink"><span aria-hidden="true">🔁</span> <span id="selectorNewlinkWords">Read about the new link on New CEA Link</span></a>
         <a id="bugReportLink" class="lightbox-bug-link" href="#"><span aria-hidden="true">🐛</span> Report a bug</a>
     </div>

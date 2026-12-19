@@ -11,8 +11,8 @@
  *
  * ── WHO IT IS FOR ──────────────────────────────────────────────────────────────────────────────
  *
- * The New CEA Link page's audience (owner: "Same as new link page"), behind one switch, `CONFIG.LINKS_SELECTOR_OPEN`,
- * read by auth-policy.js for the page and its drawer pill together.
+ * The New CEA Link page's audience (owner: "Same as new link page"): auth-policy.js → `PAGE_POLICIES.selector`, read
+ * for the page and its drawer pill together.
  *
  * ── THE NEW LINK ALONE ─────────────────────────────────────────────────────────────────────────
  *
@@ -36,7 +36,7 @@ import { initNavPanel } from './nav-panel.js';
 import { sessionReady, reconcileExpiredIdentity } from './session.js';
 import { signOutAndLeave, onReturnToPage } from './page-session.js';
 import { startPage } from './page-start.js';
-import { navGatesFor, rolesFor, selectorRoles } from './auth-policy.js';
+import { navGatesFor, rolesFor } from './auth-policy.js';
 import { createLightbox, openNoticeIfClear, whenHistorySettled, confirmDialog } from './overlay.js';
 import { printOrExplain, explainNoPrint } from './print-guard.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
@@ -82,9 +82,6 @@ const ABOUT = Object.freeze({
         'Not on your roster yet: your own roster carries on as it is until the new link starts.',
     ]),
 });
-
-/** The way to New CEA Link on the refusal card: About's own words (links-selector.html → #selectorNewlinkWords). */
-const NEWLINK_WORDS = 'Read about the new link on New CEA Link';
 
 /**
  * Satin's start: what every page shares (satin-dress-cards.js) at once, and its watcher (satin-common.js) handed on, for
@@ -141,21 +138,13 @@ function start(member, admitted) {
     markPageReady();
 }
 
-/** The one card a signed-in colleague the page is not (yet) for is shown — the app's refusal card. @param {string} member */
+/** The one card a signed-in colleague the page is not for is shown — the app's refusal card. @param {string} member */
 function showNotForYou(member) {
-    // WHICH ANSWER IS TRUE is asked of the reader, not the switch: would the page admit them once open
-    // (`selectorRoles(true)`)? Asked of `CONFIG.LINKS_SELECTOR_OPEN`, a bilingual-contract colleague was told it "isn't
-    // open to you yet" — a promise it will never keep.
-    const roles = /** @type {Record<string, boolean>} */ (rolesFor(member));
-    const { title, why, newlink } = refusalWords({ otherStaff: roles.otherStaff === true, inAudience: selectorRoles(true).some(r => roles[r] === true) });
-    // The way to New CEA Link, worded as the About panel's own (#selectorNewlinkLink), for the one reader who may open
-    // that page. Its own line, so it never sits beside the way back. Everybody else is refused there too, so About's
-    // link goes: it would lead to a second refusal (newlink-app.js keeps its way here to those who may follow it).
-    const toNewlink = newlink
-        ? `<div><a href="./newlink.html" class="role-card-back" id="selectorNotForYouNewlink"><span aria-hidden="true">🔁</span> ${NEWLINK_WORDS}</a></div>`
-        : '';
-    if (!newlink) document.getElementById('selectorNewlinkLink')?.remove();
-    const card = roleCard('selectorNotForYou', { icon: '🗓️', title, why, about: ABOUT.lines, extra: toNewlink });
+    const { title, why } = refusalWords({ otherStaff: rolesFor(member).otherStaff === true });
+    // The page admits exactly New CEA Link's audience, so whoever is refused here is refused there too: About's link
+    // there goes, as it would lead to a second refusal.
+    document.getElementById('selectorNewlinkLink')?.remove();
+    const card = roleCard('selectorNotForYou', { icon: '🗓️', title, why, about: ABOUT.lines });
     document.querySelector('nav.controls')?.remove();
     document.getElementById('selectorNoteBox')?.remove();   // the note and its ?: nothing here to explain
     document.getElementById('calendarLegend')?.remove();

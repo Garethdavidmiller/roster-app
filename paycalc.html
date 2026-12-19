@@ -9,8 +9,9 @@
          carries `satin-early` before the first paint, and with `data-satin-wait` naming the page it waits behind Satin's
          loading sheet (the loading sheet: Satin's shared block, the end of shared-cards.css) instead of showing today's design first. -->
     <script src="./satin-early.js" data-satin-wait="pay"></script>
-    <!-- A computer at the GitHub Pages mirror is sent to moved.html (mirror-gate.js); straight after satin-early.js, so it
-         leaves before any stylesheet or module loads. -->
+    <!-- Every device at the GitHub Pages mirror, closed since 18 Dec 2026, is sent to moved.html (mirror-gate.js), but for
+         the Pay Calculator's way through (?keep=pay); straight after satin-early.js, so it leaves before any stylesheet
+         or module loads. -->
     <script src="./mirror-gate.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="only light">

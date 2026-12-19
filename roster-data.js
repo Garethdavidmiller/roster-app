@@ -37,10 +37,6 @@ export const CONFIG = {
     // included; saved designs and target sets stay in Firestore and the tests switch it back on. Client only
     // (no endpoints, no server copy). auth-policy.js → `linkDesignerEnabled`.
     LINK_DESIGNER_ENABLED:            false,
-    // THE LINKS SELECTOR IS OPEN to the New CEA Link page's audience (owner, 28 Nov 2026). Page and drawer
-    // pill together, through auth-policy.js → `canOpenSelector`; `false` puts it back to the admin alone.
-    // Client only — no server copy.
-    LINKS_SELECTOR_OPEN:              true,
     // Who besides the page's audience (auth-policy.js → `newlinkAudience`) may open the New link page — the
     // colleague who leads the change (owner, 4 Nov 2026). Page access only (public files), so no claim and no
     // server copy; `canOpenNewlink` reads it.

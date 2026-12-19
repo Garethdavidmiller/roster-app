@@ -482,7 +482,7 @@ const SUPPLEMENTARY_ASSETS = [
     // Do NOT write a quoted string in a comment here: the ghost-entry check parses quoted paths.
     "./links.html",
     "./overtime.html",
-    // What a computer at the Pages mirror is sent to instead of the app (mirror-gate.js, v28.81).
+    // What every device at the Pages mirror is sent to instead of the app (mirror-gate.js, v28.81).
     "./moved.html",
     "./mirror-moved.css",
     "./legacy-redirect.js",

@@ -340,7 +340,7 @@ test.describe('links selector', () => {
     });
 
     test('open: a colleague on a normal CEA contract is admitted and offered it in the drawer', async ({ page }) => {
-        // CONFIG.LINKS_SELECTOR_OPEN (owner, 28 Nov 2026): New CEA Link's audience, not the admin alone
+        // New CEA Link's audience (owner, 28 Nov 2026), not the admin alone
         const colleague = /** @type {string} */ (teamMembers.find(m => m.role === 'CEA' && !m.hidden && !m.bilingualContract && !CONFIG.ADMIN_NAMES.includes(m.name))?.name);
         await seedSession(page, colleague);
         await page.goto(`/links-selector.html?proposal=${CODE}&line=3`);
@@ -444,8 +444,8 @@ test.describe('links selector', () => {
         // roster yet", which is true for everyone)
         await expect(page.locator('#selectorNotForYou .role-card-title')).not.toContainText('yet');
         await expect(page.locator('#selectorNotForYou .role-card-why')).not.toContainText('yet');
-        // New CEA Link is not theirs either, so the card offers no way there
-        await expect(page.locator('#selectorNotForYouNewlink')).toHaveCount(0);
+        // New CEA Link is not theirs either, so About offers no way there
+        await expect(page.locator('#selectorNewlinkLink')).toHaveCount(0);
     });
     test('Next is the faded end at December 2028, and stays there', async ({ page }) => {
         await seedSession(page, ADMIN);
@@ -1012,7 +1012,7 @@ test.describe('links selector — the new link alone', () => {
         await page.goto('/links-selector.html');
         await expect(page.locator('#selectorNotForYou .role-card-title')).toHaveText('The Links Selector is for the CEA roster');
         await expect(page.locator('#selectorNotForYou')).toContainText('It shows the new rota for colleagues on a normal CEA contract.');
-        await expect(page.locator('#selectorNotForYouNewlink')).toHaveCount(0);
+        await expect(page.locator('#selectorNewlinkLink')).toHaveCount(0);
         await expect(page.locator('.calendar-day')).toHaveCount(0);
     });
 });
@@ -1132,7 +1132,6 @@ test.describe('links selector — paper, High Contrast and the edges', () => {
         await page.goto('/links-selector.html');
         await expect(page.locator('#selectorNotForYou')).toBeVisible();
         await expect(page.locator('#selectorNewlinkLink'), 'About offers no way to a second refusal').toHaveCount(0);
-        await expect(page.locator('#selectorNotForYouNewlink')).toHaveCount(0);
         await expect(page.locator('#selectorLinkNote')).toHaveCount(0);
         // the landmark names what it holds: the card, not a month
         await expect(page.locator('#calendarDisplay')).toHaveAttribute('aria-label', /doesn’t apply to your contract/);

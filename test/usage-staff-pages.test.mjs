@@ -14,19 +14,18 @@ import assert from 'node:assert/strict';
 const { staffPageIds, popularityRows } = await import('../operations-reports.js');
 const { NAV_PAGES } = await import('../nav-destinations.js');
 
-test('the Links Selector is listed while it is open to staff — and every other open page with it', () => {
-    const ids = staffPageIds({ selector: true });
+test('the Links Selector is listed — and every other page open to staff with it', () => {
+    const ids = staffPageIds();
     assert.ok(ids.includes('selector'));
     for (const id of ['calendar', 'admin', 'paycalc', 'trains', 'newlink', 'settings']) assert.ok(ids.includes(id), `${id} is open to staff`);
 });
 
-test('never the admin\'s own page, nor a paused one, nor a beta that is still the admin\'s — each read from its switch', () => {
+test('never the admin\'s own page, nor a paused one — read from its switch', () => {
     const ids = staffPageIds();
     assert.ok(!ids.includes('operations'), 'Operations: every open is an admin\'s, never counted');
-    const p = staffPageIds({ linkDesigner: false, selector: false });
-    for (const id of ['links', 'selector']) assert.ok(!p.includes(id), `${id} is listed while it is switched off`);
-    const open = staffPageIds({ linkDesigner: true, selector: true });
-    for (const id of ['links', 'selector']) assert.ok(open.includes(id), `${id} is left off when it is switched on`);
+    assert.ok(!staffPageIds({ linkDesigner: false }).includes('links'), 'links is listed while it is switched off');
+    const open = staffPageIds({ linkDesigner: true });
+    assert.ok(open.includes('links'), 'links is left off when it is switched on');
     // Every id is a real drawer page, so every row has its name and emoji (PAGE_META is read from NAV_PAGES).
     for (const id of open) assert.ok(NAV_PAGES.some(n => n.id === id));
 });

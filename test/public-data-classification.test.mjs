@@ -212,7 +212,6 @@ const PUBLIC_CONFIG_KEYS = /** @type {const} */ ({
     LINKS_DESIGNERS:                  'Who may open the Link Designer. Same standing: the '
         + '`linksDesigner` claim is set server-side and is the control.',
     LINK_DESIGNER_ENABLED:            'Whether the Link Designer page is open. A switch.',
-    LINKS_SELECTOR_OPEN:              'Whether the Links Selector is open beyond the admin. A switch.',
     NEWLINK_PREVIEW:                  'Who may open the New link besides its audience (its preview until '
         + 'v25.60). Page access only, over files that are public anyway.',
     MANAGER_NAMES:                    'Who holds the manager claim. Same standing as ADMIN_NAMES.',
