@@ -75,6 +75,7 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { withInventedOnRoster } from '../test-fixtures/invented-members.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -88,7 +89,7 @@ const require = createRequire(REPO_ROOT_URL);
 // Equality, not `>=`, so a run that skips somebody still fails.
 const expectedAccounts = () => {
     const { resolveRosterAuthConfig } = require('./functions/account-rules.js');
-    const n = resolveRosterAuthConfig(require('./functions/roster-members.json')).processMembers.length;
+    const n = resolveRosterAuthConfig(SERVER_ROSTER).processMembers.length;
     assert.ok(n > 0, 'the server roster names somebody');
     return n;
 };
@@ -98,10 +99,15 @@ const expectedAccounts = () => {
 const NOW = Date.now();
 
 const ADMIN    = 'G. Miller';
-const MEMBER   = 'L. Springer';        // on the roster, and not the admin
-const MEMBER2  = 'A. Hared';           // a SECOND ordinary member, for the coalescing cases
-const MANAGER  = 'D. Watts';           // roles.manager in roster-members.json
-const DESIGNER = 'M. Robson';          // NOT an admin; a link designer until 9 Nov 2026 — see withDesigners
+// INVENTED colleagues (test-fixtures/invented-members.mjs), on the server roster every build reads (SERVER_ROSTER):
+// no colleague is named here, and a leaver breaks nothing.
+const MEMBER   = 'L. Spexample';        // on the roster, and not the admin
+const MEMBER2  = 'A. Haexample';        // a SECOND ordinary member, for the coalescing cases
+const MANAGER  = 'D. Waexample';        // roles.manager
+const DESIGNER = 'M. Roexample';        // NOT an admin; a link designer only in a list made for the test — see withDesigners
+/** The server's roster-members.json with the colleagues above added: what `build` serves unless a test brings its own. */
+const SERVER_ROSTER = withInventedOnRoster(JSON.parse(readFileSync(new URL('functions/roster-members.json', REPO_ROOT_URL), 'utf8')),
+    { cea: [MEMBER, MEMBER2, DESIGNER], manager: [MANAGER] });
 const ADMIN_UID = 'uid_admin_gm';
 const emailFor = (n) => `${n[0].toLowerCase()}.${n.split('. ')[1].toLowerCase()}@myb-roster.local`;
 const uidFor   = (n) => `uid_${n.replace(/\W/g, '')}`;
@@ -447,11 +453,11 @@ function build({
             return 1;
         },
     } };
-    // The server-owned roster, stubbed only where a test needs a BROKEN one. The cache entry is
-    // always cleared first, so one test's broken config cannot leak into the next build.
+    // The server-owned roster: SERVER_ROSTER (the real one with the suite's invented colleagues), or a test's own —
+    // a BROKEN one, say. The cache entry is always cleared first, so one test's config cannot leak into the next build.
     const rosterPath = require.resolve('./functions/roster-members.json');
     delete require.cache[rosterPath];
-    if (rosterJson) stub(rosterPath, rosterJson);
+    stub(rosterPath, rosterJson ?? SERVER_ROSTER);
     // reset-request.js too (Nov 2026): it holds requestPasswordReset now and destructures the same
     // transport at load, so a copy cached by an earlier build would send through that build's fakes.
     delete require.cache[require.resolve('./functions/reset-request.js')];
@@ -806,7 +812,7 @@ describe('coalescing counts notifications SENT, not requests arrived (v21.85)', 
 // drove this handler with fifty names at once and the admin's phone got fifty pushes.
 describe('a burst of reset requests rings the admin ONCE, however parallel', () => {
     const { resolveRosterAuthConfig } = require('./functions/account-rules.js');
-    const burst = resolveRosterAuthConfig(require('./functions/roster-members.json')).processMembers
+    const burst = resolveRosterAuthConfig(SERVER_ROSTER).processMembers
         .filter((n) => n !== ADMIN).slice(0, 20);
     const seededClaim = (claimMs) => ({ seed: { resetRequests: {
         [MEMBER2]: { requestedAt: { toMillis: () => NOW }, notifyClaimedAt: { toMillis: () => claimMs } } } } });
@@ -1093,7 +1099,7 @@ describe('resetMemberPassword does the whole job when it does proceed', () => {
         // The surname default, lowercased and padded to Firebase's six-character minimum. Asserted
         // by VALUE: a reset that set some other string would lock the member out of the very
         // account this endpoint exists to give them back.
-        assert.equal(write.patch.password, 'springer');
+        assert.equal(write.patch.password, 'spexample');
         assert.ok(authOps.some((o) => o.op === 'revokeRefreshTokens'),
             'other devices are signed out — a reset that left them running is not a reset');
         assert.ok(db._dump('passwordStatus')[MEMBER].resetAt,
@@ -1211,8 +1217,7 @@ describe('setupRosterAuth stamps claims from the SERVER roster, never the reques
 
     // The real designer list has been the admin alone since 9 Nov 2026 (owner: "hide the link designer page from
     // everyone apart from me"), so a designer who is NOT the admin exists only in a list made for the test.
-    const REAL_ROSTER = require('./functions/roster-members.json');
-    const withDesigners = (/** @type {string[]} */ designer) => ({ ...REAL_ROSTER, roles: { ...REAL_ROSTER.roles, designer } });
+    const withDesigners = (/** @type {string[]} */ designer) => ({ ...SERVER_ROSTER, roles: { ...SERVER_ROSTER.roles, designer } });
 
     test('the manager and designer tiers come from the server lists too', async () => {
         const { eps, authOps } = build({ rosterJson: withDesigners([ADMIN, DESIGNER]) });
@@ -1294,7 +1299,7 @@ describe('setupRosterAuth stamps `member`, and takes back an account it never st
         const ops = authOps.filter((o) => o.uid === uidFor(MEMBER));
         const i = (op) => ops.findIndex((o) => o.op === op);
         const reset = ops.find((o) => o.op === 'updateUser');
-        assert.equal(reset.patch.password, 'springer', 'the password the member would have been given');
+        assert.equal(reset.patch.password, 'spexample', 'the password the member would have been given');
         assert.equal(reset.patch.displayName, MEMBER, 'and the roster\'s display name, not the outsider\'s');
         assert.ok(i('revokeRefreshTokens') > i('updateUser'), 'every session on it is revoked after the reset');
         assert.equal(reset.patch.providersToUnlink, undefined, 'nothing to unlink on a password-only account');
@@ -1403,7 +1408,7 @@ describe('setupRosterAuth never re-enables an account on its old password', () =
         const ops = authOps.filter((o) => o.uid === uidFor(MEMBER));
         const reset = ops.find((o) => o.op === 'updateUser' && o.patch && 'password' in o.patch);
         assert.ok(reset, 'the account came back on the password its previous holder chose');
-        assert.equal(reset.patch.password, 'springer', 'the surname default, as a new account would get');
+        assert.equal(reset.patch.password, 'spexample', 'the surname default, as a new account would get');
         assert.equal(reset.patch.disabled, undefined, 'not enabled in the step that resets it');
         assert.deepEqual(reset.patch.providersToUnlink, ['google.com'], 'the previous holder\'s other way in goes');
         const at = (pred) => ops.findIndex(pred);
@@ -1473,8 +1478,8 @@ describe('setupRosterAuth and the admin reset refuse an account whose claims nam
     });
 
     test('a renamed member whose spelling still derives the same address IS adopted', async () => {
-        const renamed = { uid: uidFor(MEMBER), email: emailFor(MEMBER), displayName: 'l. SPRINGER', disabled: false,
-            customClaims: { name: 'l. SPRINGER', member: 'l. SPRINGER' } };
+        const renamed = { uid: uidFor(MEMBER), email: emailFor(MEMBER), displayName: 'l. SPEXAMPLE', disabled: false,
+            customClaims: { name: 'l. SPEXAMPLE', member: 'l. SPEXAMPLE' } };
         const { eps, authOps } = build({ existingUsers: [renamed] });
         const out = await call(eps.setupRosterAuth, asAdmin({}));
         assert.ok(out.body.skipped.includes(MEMBER), out.body.failed.join(' | '));
@@ -1930,7 +1935,7 @@ describe('setupRosterAuth refuses a server roster it cannot trust', () => {
 // deleting it left this file green.
 describe('setupRosterAuth refuses a second roster entry that derives the same login', () => {
     test('the first keeps its account and claims; the second is reported, and touches nothing', async () => {
-        const twin = 'L. SPRINGER';   // derives l.springer@…, the same address as MEMBER
+        const twin = 'L. SPEXAMPLE';   // derives l.spexample@…, the same address as MEMBER
         assert.equal(emailFor(twin), emailFor(MEMBER), 'fixture check: the two names collide');
         const { eps, authOps } = build({ rosterJson: {
             activeMembers: [ADMIN, MEMBER, twin, MANAGER],
@@ -1997,7 +2002,7 @@ test('the module never reaches for a broadcast sender', () => {
 describe('getAccountSetupGaps — the provisioning audit', () => {
     const { resolveRosterAuthConfig, claimsForTier } = require('./functions/account-rules.js');
     const { nameToEmail } = require('./functions/roster-parse-helpers.js');
-    const rosterCfg = resolveRosterAuthConfig(require('./functions/roster-members.json'));
+    const rosterCfg = resolveRosterAuthConfig(SERVER_ROSTER);
     const SETS = {
         adminSet:    new Set(rosterCfg.admin),
         managerSet:  new Set(rosterCfg.manager),
@@ -2153,7 +2158,7 @@ describe('getAccountSetupGaps — the provisioning audit', () => {
 describe('getSignInStats — the exact sign-in count', () => {
     const { resolveRosterAuthConfig } = require('./functions/account-rules.js');
     const { nameToEmail } = require('./functions/roster-parse-helpers.js');
-    const rosterCfg = resolveRosterAuthConfig(require('./functions/roster-members.json'));
+    const rosterCfg = resolveRosterAuthConfig(SERVER_ROSTER);
     const adminSet = new Set(rosterCfg.admin);
     const members = rosterCfg.processMembers.filter((n) => !adminSet.has(n));
     const DAY = 24 * 60 * 60 * 1000;
@@ -2238,7 +2243,7 @@ describe('getSignInStats — the exact sign-in count', () => {
     test('a roster entry that is not a name is the endpoint\'s own JSON 500, not an unhandled throw', async () => {
         // `nameToEmail` ran OUTSIDE the try (Nov 2026 review), so a malformed roster-members.json entry
         // threw past the handler and the platform answered in place of it.
-        const roster = require('./functions/roster-members.json');
+        const roster = SERVER_ROSTER;
         const { eps } = build({ existingUsers: members.map((n) => account(n, ago(1))),
             rosterJson: { ...roster, activeMembers: [...roster.activeMembers, 42] } });
         const out = await call(eps.getSignInStats, getReq());
@@ -2307,13 +2312,13 @@ describe('resetMemberPassword tells the member, and only the member', () => {
     });
 
     test('the payload NEVER carries the new password', async () => {
-        // The reset sets the surname default — 'springer' for this fixture, asserted by value in the
+        // The reset sets the surname default — 'spexample' for this fixture, asserted by value in the
         // block above. A lock screen is a public surface; the member needs to know it CHANGED and
         // where to fix it, never what it changed to.
         const { eps, sends } = build();
         await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }));
         const { title, body } = sends[0].payload;
-        assert.doesNotMatch(`${title} ${body}`, /springer/i, 'no credential on the lock screen');
+        assert.doesNotMatch(`${title} ${body}`, /spexample/i, 'no credential on the lock screen');
         assert.doesNotMatch(`${title} ${body}`, /surname/i, 'nor the rule for deriving it');
     });
 

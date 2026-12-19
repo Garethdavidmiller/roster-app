@@ -77,7 +77,7 @@ export function resetState() {
  * as that account (claim-retry.js → runWithClaimRetry, 17 Nov 2026).
  * @param {{ uid?: string, email?: string, token?: string, refreshRefusedWith?: string, refreshSwitchesTo?: string }} [o]
  */
-export function signIn({ uid = 'uid_member', email = 'l.springer@myb-roster.local', token = 'id-token', refreshRefusedWith, refreshSwitchesTo } = {}) {
+export function signIn({ uid = 'uid_member', email = 'l.spexample@myb-roster.local', token = 'id-token', refreshRefusedWith, refreshSwitchesTo } = {}) {
     state.currentUser = {
         uid, email,
         getIdToken: async (force = false) => {
