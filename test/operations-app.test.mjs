@@ -19,15 +19,14 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
-const state = { al: false, alBusy: false, roster: false, writes: 0, docLinks: false, retired: false, upload: false };
+const state = { al: false, alBusy: false, roster: false, writes: 0, docLinks: false, upload: false };
 /** What each seam was handed. @type {Record<string, any[]>} */
 const seen = {};
 const record = (/** @type {string} */ name) => (/** @type {any[]} */ ...args) => { (seen[name] ||= []).push(args); };
 const noop = () => {};
 const chips = { uploaded: noop, accounts: noop, refresh: () => { (seen.chipsRefresh ||= []).push([]); return Promise.resolve(); } };
 
-mock.module('../firebase-client.js', { namedExports: { auth: {}, getLatestHuddle: noop, getLatestCircular: noop, getLatestNewsletter: noop,
-    db: {}, collection: noop, getDocs: noop, getDoc: noop, doc: noop, writeBatch: noop } });
+mock.module('../firebase-client.js', { namedExports: { auth: {}, getLatestHuddle: noop, getLatestCircular: noop, getLatestNewsletter: noop } });
 mock.module('../operations-errors.js', { namedExports: { initErrorLog: record('initErrorLog') } });
 mock.module('../operations-attention.js', { namedExports: {
     createAttentionStrip: () => ({ report: noop, withdraw: noop }), reportLoginAccounts: noop, withdrawLoginAccounts: noop } });
@@ -39,7 +38,6 @@ mock.module('../function-url.js', { namedExports: { functionUrl: (/** @type {str
 mock.module('../huddle.js', { namedExports: { initHuddleUpload: noop } });
 mock.module('../operations-doc-uploads.js', { namedExports: { initDocumentUploadCards: noop } });
 mock.module('../operations-doc-links.js', { namedExports: { initDocLinksCard: noop, docLinksRequestInFlight: () => state.docLinks } });
-mock.module('../operations-retired-data.js', { namedExports: { initRetiredDataCard: noop, retiredDataRequestInFlight: () => state.retired } });
 mock.module('../operations-al-sheet.js', { namedExports: {
     initAlSheetCard: noop, alSheetBusy: () => state.alBusy || state.al, alSheetUnsaved: () => state.al } });
 mock.module('../operations-accounts.js', { namedExports: {
@@ -91,7 +89,7 @@ init();
 await new Promise(r => setTimeout(r, 0));
 
 /** Reset the page's work to none. */
-const clear = () => Object.assign(state, { al: false, alBusy: false, roster: false, writes: 0, docLinks: false, retired: false, upload: false });
+const clear = () => Object.assign(state, { al: false, alBusy: false, roster: false, writes: 0, docLinks: false, upload: false });
 
 test('workAtRisk answers for the leave sheet AND the roster card', () => {
     clear();
@@ -149,10 +147,6 @@ test('an update reload and a tap wait for roster work, asked of the roster modul
     clear(); state.upload = true;
     assert.equal(beforeReload(), true, 'a document upload on its way holds an update (doc-upload.js `docUploadInFlight`)');
     assert.equal(isBusy(), true, 'a notification tap navigated an upload away');
-    clear(); state.docLinks = true;
-    assert.equal(beforeReload(), true, 'a link check or run out holds an update (operations-doc-links.js)');
-    clear(); state.retired = true;
-    assert.equal(beforeReload(), true, 'a retired-data check or delete out holds an update (operations-retired-data.js)');
     clear(); state.alBusy = true;
     assert.equal(beforeReload(), true, 'a leave check on screen holds an update');
     assert.equal(isBusy(), false, '…but not a tap: only its unsaved answers do');

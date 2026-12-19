@@ -31,7 +31,7 @@ const PRIVACY_FOOTER = 'Your own opens while signed in as admin are excluded. An
 const PAGE_META = Object.fromEntries([
     // A page taken out of the drawer keeps its name, marked, while "Last month" can still read its counts. Overtime
     // (archived 4 Dec 2026) last counted in December 2026, so this row may go from 1 FEBRUARY 2027, not before;
-    // MAINTENANCE_CALENDAR.md removes it with the Overtime purge, and usage-staff-pages.test.mjs pins it until then.
+    // MAINTENANCE_CALENDAR.md holds the date, and usage-staff-pages.test.mjs pins it until then.
     ['overtime', { emoji: '⏱️', label: 'Overtime (archived)' }],
     ...NAV_PAGES.map((page) => [page.id, { emoji: page.label.slice(0, page.label.indexOf(' ')), label: pageName(page) }]),
 ]);
