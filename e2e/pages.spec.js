@@ -1066,8 +1066,11 @@ test('App Notices: a long archive is reached and scrolled from the keyboard, wit
         .toEqual({ style: 'solid', width: '2px', colour: navy });
     // …and PAINTED (review of v26.67): the scroll fade is a mask, which clips everything outside the border box — the
     // whole ring. The computed outline above was right all along; the list wears no mask while it holds the ring.
-    expect(await list.evaluate(el => [el.classList.contains('has-more'), getComputedStyle(el).maskImage]),
-        'a long list keeps its fade off while it holds the focus ring').toEqual([true, 'none']);
+    // POLLED, as every other fade read is: the list is filled BEFORE its watcher starts, so its first measure is the
+    // watcher's two-frame wait, and headless WebKit throttles frames — read once, it saw `has-more` not yet set and
+    // failed a run that passed on retry (19 Dec 2026). A person's browser draws those frames at once.
+    await expect.poll(() => list.evaluate(el => [el.classList.contains('has-more'), getComputedStyle(el).maskImage]),
+        { message: 'a long list keeps its fade off while it holds the focus ring' }).toEqual([true, 'none']);
     await page.keyboard.press('End');
     await expect.poll(() => list.evaluate(el => el.scrollTop), 'End scrolls the focused list to its last notice').toBeGreaterThan(0);
     await page.keyboard.press('Tab');
