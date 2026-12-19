@@ -369,6 +369,7 @@ const APP_FILES = [
     'paycalc-transfer-card.js',
     'paycalc-transfer.js',
     'paycalc-unread.js',
+    'paycalc-welcome.js',
     'paycalc-year-card.js',
     'paycalc-year-summary.js',
     'paycalc-ytd-card.js',

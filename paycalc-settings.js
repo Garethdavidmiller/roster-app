@@ -28,6 +28,7 @@ import { fdShort } from './paycalc-format.js';
 import { setStatus } from './status-text.js';
 import { pensionToStore } from './paycalc-form-data.js';
 import { notSavedWhileUnread } from './paycalc-unread.js';
+import { readWelcomeSettings, paintWelcomeDefaults, clearWelcomeLine } from './paycalc-welcome.js';
 import {
   parsePensionTimeline, serialisePensionTimeline, isOptedOutAt,
   withOptOutStartAt, withRejoinAt, optOutStartsAt, migrateLegacyOptOut,
@@ -682,6 +683,7 @@ let _settingsHintDefault = null;
  * @param {Period|null|undefined} p   the payslip on screen
  */
 export function paintSettingsForYear(ty, p) {
+  clearWelcomeLine();   // the welcome's "✓ Settings saved" was about the payslip left behind
   const tyConfirmed = lsGet(settingsKey(ty));
   // Always keep the title's year current so the HTML default never shows a stale one. Only the year is
   // written: "take-home" is a span of its own in the markup, kept whole (never "take- / home" at 320px).
@@ -696,12 +698,9 @@ export function paintSettingsForYear(ty, p) {
     return;
   }
   hintEl.textContent = _settingsHintDefault;
-  // What is TRUE: the tax code and student loan are single settings for every payslip; pension is
-  // kept per payslip; the grade follows the roster by date unless the member chose one
-  // (paycalc-grade-setting.js). Only the "checked" mark is per tax year.
-  /** @type {HTMLElement} */ (document.getElementById('setupBannerBody')).innerHTML =
-    `We’ve filled in the usual defaults — <strong>check your grade and tax code</strong> in <a href="#settingsCard" class="setup-settings-link"><span aria-hidden="true">⚙️</span> Your Settings</a>, then select <strong>Save settings</strong>. You can add your hours with <strong>Fill from calendar</strong>. Your tax code and student loan apply to every payslip, your pension is kept per payslip, and your grade follows the roster by date unless you choose one — you’ll be asked to check them again when a new tax year starts.`;
+  // The welcome names the settings this payslip is priced on (paycalc-welcome.js); its words are the markup's.
   /** @type {HTMLElement} */ (document.getElementById('setupBanner')).classList.remove('hidden');
+  paintWelcomeFor(p);
   if (_settingsPrompted.has(ty.label) || lastPNumOf(ty) < todaysPeriodNum()) return;
   _settingsPrompted.add(ty.label);
   if (!lsGet(SK.setup)) return;
@@ -713,6 +712,20 @@ export function paintSettingsForYear(ty, p) {
       : `New tax year ${ty.label} — your hourly rate updates automatically. Check your tax code and pension, then select Save settings.`;
     yearNotice.classList.remove('hidden');
   }
+}
+
+/**
+ * The welcome's list for payslip `p`, from what the Settings card shows (paycalc-welcome.js says why) — run
+ * where the welcome is shown, and after every price (paycalc-app.js → `calculate`), so it follows each edit.
+ * Nothing while the welcome is hidden; no list over settings that could not be read.
+ * @param {Period|null|undefined} p  the payslip on screen
+ */
+export function paintWelcomeFor(p) {
+  if (!p || document.getElementById('setupBanner')?.classList.contains('hidden')) return;
+  const setting = getGradeSetting();
+  const grades = gradeDaysFor(p).filter(x => x.days > 0).map(x => x.grade);
+  const chosen = setting.grade !== 'roster' && grades.every(g => g === setting.grade) && p.num >= (setting.from || 0);
+  paintWelcomeDefaults(settingsRead() ? readWelcomeSettings({ grades, chosen, pNum: p.num }) : null);
 }
 
 /**

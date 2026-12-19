@@ -1,0 +1,146 @@
+// @ts-check
+// @lane unit
+/**
+ * paycalc-welcome.test.mjs — the first-visit welcome's list and its button (paycalc-welcome.js).
+ * Run: node scripts/run-tests.mjs test/paycalc-welcome.test.mjs
+ *
+ * The words are worked out by a pure function (`welcomeDefaults`), tested case by case; the list is painted into,
+ * and read from, the page's OWN markup (paycalc.html, in test/fake-dom.mjs), so a control renamed in the page fails
+ * here rather than showing an empty line. The page's wiring — that the list follows each change and the button
+ * saves what Save settings saves — is e2e/paycalc-welcome.spec.js.
+ */
+
+import { test, describe, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { domFrom, installDom } from './fake-dom.mjs';
+import { welcomeDefaults, readWelcomeSettings, paintWelcomeDefaults, confirmFromWelcome, clearWelcomeLine, WELCOME_GLOSS } from '../paycalc-welcome.js';
+
+/** @typedef {import('../paycalc-welcome.js').WelcomeSettings} WelcomeSettings */
+
+/** A CEA on the roster, 1257L, the payslip's pension, no loan — a first visit's settings. @param {Partial<WelcomeSettings>} [o] @returns {WelcomeSettings} */
+const settings = (o = {}) => ({
+    grades: ['cea'], chosen: false, code: '1257L', optedOut: false, pension: 151.86,
+    plan: 'none', planName: 'None (or paid by direct debit)', pg: false, stopped: false, ...o,
+});
+/** The value of one line. @param {WelcomeSettings} s @param {string} key */
+const valueOf = (s, key) => welcomeDefaults(s).find(l => l.key === key)?.value;
+
+describe('welcomeDefaults — the four lines, in the order a payslip is read', () => {
+    test('grade, tax code, pension and loan, each with its plain sentence', () => {
+        const lines = welcomeDefaults(settings());
+        assert.deepEqual(lines.map(l => [l.key, l.label, l.value]), [
+            ['grade', 'Grade', 'CEA \u2014 from the roster'],
+            ['code', 'Tax code', '1257L'],
+            ['pension', 'Pension', '\u00A3151.86 on this payslip'],
+            ['loan', 'Student loan', 'None'],
+        ]);
+        assert.deepEqual(lines.map(l => l.gloss), [WELCOME_GLOSS.grade, WELCOME_GLOSS.code, WELCOME_GLOSS.pension, WELCOME_GLOSS.loan]);
+        assert.match(WELCOME_GLOSS.code, /printed on your payslip/, 'never confirm blind: the code\u2019s line says where to check it');
+    });
+
+    test('the grade: chosen, or a payslip that spans a change of grade', () => {
+        assert.equal(valueOf(settings({ grades: ['ces'], chosen: true }), 'grade'), 'CES \u2014 chosen in Settings');
+        assert.equal(valueOf(settings({ grades: ['cea', 'ces'] }), 'grade'), 'CEA, then CES \u2014 from the roster');
+    });
+
+    test('a payslip under a role with no rates: no grade and no pension figure (invariants 1 and 13)', () => {
+        for (const grades of [[null], ['ces', null], []]) {
+            const lines = welcomeDefaults(settings({ grades }));
+            assert.equal(lines[0].value, 'No rates for your role on this payslip');
+            assert.equal(lines[0].gloss, WELCOME_GLOSS.unpriced);
+            assert.equal(lines[2].value, 'Railways Pension Scheme', 'the scheme\u2019s name, never the box\u2019s default figure');
+        }
+    });
+
+    test('the tax code: what the estimate actually uses', () => {
+        assert.equal(valueOf(settings({ code: ' 1185l ' }), 'code'), '1185L');
+        assert.equal(valueOf(settings({ code: '' }), 'code'), 'Not entered \u2014 the estimate uses 1257L');
+        assert.equal(valueOf(settings({ code: '1257Q' }), 'code'), '1257Q \u2014 not recognised, so the estimate uses 1257L');
+        assert.equal(valueOf(settings({ code: 'BR' }), 'code'), 'BR');
+    });
+
+    test('the pension: out of the scheme, or no figure in the box', () => {
+        assert.equal(valueOf(settings({ optedOut: true }), 'pension'), 'None \u2014 not in the scheme');
+        assert.equal(valueOf(settings({ pension: null }), 'pension'), 'Railways Pension Scheme');
+        assert.equal(valueOf(settings({ pension: 140 }), 'pension'), '\u00A3140.00 on this payslip');
+    });
+
+    test('the student loan: a plan, a Postgraduate Loan, both, and stopped', () => {
+        const plan2 = { plan: 'plan2', planName: 'Plan 2' };
+        assert.equal(valueOf(settings(plan2), 'loan'), 'Plan 2');
+        assert.equal(valueOf(settings({ pg: true }), 'loan'), 'A Postgraduate Loan');
+        assert.equal(valueOf(settings({ ...plan2, pg: true }), 'loan'), 'Plan 2 and a Postgraduate Loan');
+        assert.equal(valueOf(settings({ ...plan2, stopped: true }), 'loan'), 'Plan 2 \u2014 no longer deducted');
+        assert.equal(valueOf(settings({ stopped: true }), 'loan'), 'None', 'a stop with no loan is no loan');
+    });
+});
+
+// ── THE PAGE'S OWN MARKUP ─────────────────────────────────────────────────────────────────────────────────────────
+const PAGE = readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8');
+const BODY = /<body[^>]*>([\s\S]*)<\/body>/.exec(PAGE)?.[1] ?? '';
+
+describe('the welcome on the page — read from the Settings card, painted into the banner', () => {
+    /** @type {() => void} */ let restore;
+    /** @type {Document} */ let doc;
+    beforeEach(() => { const d = domFrom(BODY); doc = d.document; restore = installDom(d.document, d.window); });
+    afterEach(() => restore());
+    const byId = (/** @type {string} */ id) => /** @type {any} */ (doc.getElementById(id));
+    const rows = () => [...doc.querySelectorAll('#setupDefaults .sd-row')].map(r => [
+        /** @type {HTMLElement} */ (r).dataset.setting, r.querySelector('dt')?.textContent, r.querySelector('.sd-value')?.textContent]);
+
+    test('the values Settings shows, the loan included', () => {
+        byId('taxCode').value = '1185L';
+        byId('pensionAmt').value = '151.86';
+        byId('studentLoan').value = 'plan2';
+        byId('pgLoanCheck').checked = true;
+        paintWelcomeDefaults(readWelcomeSettings({ grades: ['cea'], chosen: false, pNum: 59 }));
+        assert.deepEqual(rows(), [
+            ['grade', 'Grade', 'CEA \u2014 from the roster'],
+            ['code', 'Tax code', '1185L'],
+            ['pension', 'Pension', '\u00A3151.86 on this payslip'],
+            ['loan', 'Student loan', 'Plan 2 and a Postgraduate Loan'],
+        ]);
+        assert.equal(byId('setupDefaults').hidden, false);
+        assert.equal(byId('setupConfirmRow').hidden, false);
+    });
+
+    test('a locked pension box is "not in the scheme", whatever it shows', () => {
+        byId('pensionAmt').value = '0.00';
+        byId('pensionAmt').disabled = true;
+        paintWelcomeDefaults(readWelcomeSettings({ grades: ['cea'], chosen: false, pNum: 59 }));
+        assert.equal(rows()[2][2], 'None \u2014 not in the scheme');
+    });
+
+    test('settings that could not be read: no list and no button — the tax code box holds nothing of theirs', () => {
+        paintWelcomeDefaults(readWelcomeSettings({ grades: ['cea'], chosen: false, pNum: 59 }));
+        paintWelcomeDefaults(null);
+        assert.equal(rows().length, 0);
+        assert.equal(byId('setupDefaults').hidden, true);
+        assert.equal(byId('setupConfirmRow').hidden, true);
+    });
+
+    test('"Mine match" saved: the receipt, and focus on it — the welcome it was in has gone', () => {
+        let confirmed = 0;
+        byId('setupBanner').classList.remove('hidden');
+        confirmFromWelcome(() => { confirmed++; byId('setupBanner').classList.add('hidden'); }, '2026/27');
+        assert.equal(confirmed, 1, 'it runs Save settings itself, once');
+        const line = byId('setupSaveFeedback');
+        assert.equal(line.textContent, '\u2713 Settings saved for 2026/27. Next, add your hours under Your Hours This Period.');
+        assert.equal(line.classList.contains('is-ok'), true);
+        assert.equal(line.getAttribute('role'), 'status');
+        assert.equal(doc.activeElement?.id, 'setupSaveFeedback', 'focus on the receipt');   // ids: a failing diff of two nodes inspects the whole page
+        clearWelcomeLine();
+        assert.equal(line.textContent, '', 'another payslip takes it down');
+    });
+
+    test('"Mine match" refused: the Settings card\u2019s reason beside the button, and focus stays', () => {
+        byId('setupBanner').classList.remove('hidden');
+        byId('setupConfirmBtn').focus();
+        confirmFromWelcome(() => { byId('settingsSaveFeedback').textContent = '\u26A0 Not saved \u2014 this device didn\u2019t keep your settings. Try again.'; }, '2026/27');
+        const line = byId('setupSaveFeedback');
+        assert.equal(line.textContent, '\u26A0 Not saved \u2014 this device didn\u2019t keep your settings. Try again.');
+        assert.equal(line.classList.contains('is-warn'), true);
+        assert.equal(doc.activeElement?.id, 'setupConfirmBtn', 'focus stays on the button');
+    });
+});
