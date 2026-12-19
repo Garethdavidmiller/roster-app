@@ -2,11 +2,11 @@
 /**
  * admin-period-delete.js — a Recorded-dates row's ✕: delete one booked period of leave or absence.
  *
- * Owns: the order a period delete does things in — which records go and what the line says
- *   (`periodDelete`), the over-allowance question it owes, the one checked transaction, and what the
- *   page is told afterwards.
+ * Owns: the ORDER a period delete runs in — asking `periodDelete` (admin-booked-periods.js) which
+ *   records go and what the line says, the over-allowance question it owes, the one checked transaction,
+ *   and what the page is told afterwards.
  * Does NOT own: the list and its two-tap (admin-booked-periods.js, two-tap.js), which records a period
- *   holds (`periodDelete`, admin-booked-periods.js), the transaction (`deleteIfUnchanged`,
+ *   holds and the line's words (`periodDelete`), the transaction (`deleteIfUnchanged`,
  *   admin-override-store.js) or the failure wording (`deleteFailureLine`, beside it).
  * Edit here for: what a period delete does, and in what order. Built by admin-app.js, which hands it
  *   every page handle and every Firebase call, so the whole of it runs in Node

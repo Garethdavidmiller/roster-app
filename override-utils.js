@@ -114,6 +114,17 @@ export function isChristmasOrBoxingDay(dateStr) {
 }
 
 /**
+ * The name of the ISO date if it is 25 or 26 December, in any year, else null — the ONE place the two days are
+ * named, so a line that names one cannot word it differently from the next.
+ * @param {string} dateStr "YYYY-MM-DD"
+ * @returns {'Christmas Day'|'Boxing Day'|null}
+ */
+export function christmasDayName(dateStr) {
+    const s = String(dateStr ?? '');
+    return /^\d{4}-12-25$/.test(s) ? 'Christmas Day' : /^\d{4}-12-26$/.test(s) ? 'Boxing Day' : null;
+}
+
+/**
  * Group a sorted, Sunday-excluded list of AL/absence dates into contiguous periods for the booked-dates
  * boxes, merging two dates when every day BETWEEN them is a rest gap (so Fri + Mon is one period). The caller
  * supplies `isRestGap` and `addDay`.

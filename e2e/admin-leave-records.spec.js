@@ -10,10 +10,23 @@
 import { test, expect } from './fixtures.js';
 import { seedSession, seedMember, clickInView, seedMemberSession, pastDoubleTap, waitForReadsToLand } from './helpers.js';
 import { isRestShift } from '../override-utils.js';
-import { teamMembers, getBaseShift, getPatternShift, CONFIG, isBankHoliday } from '../roster-data.js';
+import { getBaseShift, getPatternShift, CONFIG, isBankHoliday } from '../roster-data.js';
 import { parseISODate, formatISO } from '../date-format.js';
 import { entitlementFor } from '../al-entitlement.js';
 import { inventedCea, serveInventedMember, LEAVE_LIST_DAY } from './admin-helpers.js';
+
+// EVERY MEMBER HERE IS INVENTED, ON A REAL PATTERN (admin-helpers.js): these tests set leave and its counts beside a name,
+// and a failing assertion copies that line into the CI log. The member a test books on is a plain main-line CEA served
+// into the roster for that test alone. `ME` sits on week 3 of the main line, whose dates the fixtures below were chosen
+// against; `ALSO`, a second member with leave in the same years, on week 17. A test that needs a SHAPE — a rest day on
+// one date, a Spare week, work at Christmas — finds the week of the main line that has it (`mainWeekWhere`).
+const ME = inventedCea(3);
+const ALSO = { name: 'R. Example', currentWeek: 17, rosterType: 'main', role: 'CEA' };
+/** The first invented main-line CEA whose pattern has `shape`, or null. @param {(m: ReturnType<typeof inventedCea>) => boolean} shape */
+const mainWeekWhere = (shape) => {
+    for (let w = 1; w <= CONFIG.MAIN_ROSTER_WEEKS; w++) if (shape(inventedCea(w))) return inventedCea(w);
+    return null;
+};
 
 // ── THE LIST COUNTS WHAT THE ENTITLEMENT COUNTS (v23.72, owner report) ─────────────────────────
 //
@@ -27,19 +40,15 @@ import { inventedCea, serveInventedMember, LEAVE_LIST_DAY } from './admin-helper
 // day, and started the period a day before the leave did. One card, two disagreeing counts of the
 // same thing, with the wrong one next to the ✕ that deletes it.
 //
-// REAL ROSTER, REAL DATES — and a member chosen by SHAPE, not by name, because this file is served by
-// the Pages mirror and a leave test must not set a real name beside a leave count
-// (payroll-anonymity.test.mjs). The fix is to hand the list the entitlement rule itself rather than a
-// second copy of it, so this test is worth nothing unless it runs against a genuine rest day: the
-// member is one whose line rests on Sat 5 Dec 2026 and works Mon 7 – Fri 11, which no fixture here
-// asserts and a roster edit could change. The first assertion below therefore pins the PREMISE — if
-// no line has that shape any more, this fails loudly as a stale test rather than measuring nothing.
-const REST_SAT_MEMBER = teamMembers.find(m => m.role === 'CEA' && !m.hidden && !m.managerOnly && !m.startDate
-    && m.name !== 'G. Miller'
-    && isRestShift(getBaseShift(m, parseISODate('2026-12-05')))
+// REAL PATTERN, REAL DATES, an invented member. The fix is to hand the list the entitlement rule itself rather than
+// a second copy of it, so this test is worth nothing unless it runs against a genuine rest day: the member's line
+// rests on Sat 5 Dec 2026 and works Mon 7 – Fri 11, which a roster edit could change. The first assertion below
+// therefore pins the PREMISE — if no week of the line has that shape any more, this fails loudly as a stale test
+// rather than measuring nothing.
+const REST_SAT_MEMBER = mainWeekWhere(m => isRestShift(getBaseShift(m, parseISODate('2026-12-05')))
     // Named shifts, not Spare: a Spare week's fifth day costs nothing since 21 Nov 2026, which is
     // the next test's subject and would move this one's count.
-    && ['07', '08', '09', '10', '11'].every(d => { const b = getBaseShift(m, parseISODate(`2026-12-${d}`)); return !isRestShift(b) && b !== 'SPARE'; }))?.name;
+    && ['07', '08', '09', '10', '11'].every(d => { const b = getBaseShift(m, parseISODate(`2026-12-${d}`)); return !isRestShift(b) && b !== 'SPARE'; }));
 // CHRISTMAS LEAVE IS PART OF THESE LISTS (v25.37, owner 5 Nov 2026): a member due at work on 25/26
 // December has a 🎄 row in that year's Recorded Annual Leave, which is a record and not a booking. The
 // tests below are about BOOKINGS, so they count `BOOKED_ROWS`, and pin the clock — the Christmas rows
@@ -48,8 +57,9 @@ const BOOKED_ROWS = '#alBookedBody .al-period-row:not(.al-period-row--christmas)
 
 test('admin: an AL day on a REST day is not listed and does not count', async ({ page }) => {
     // THE PREMISE, asserted before anything is measured against it.
-    expect(REST_SAT_MEMBER, 'no CEA line rests on Sat 5 Dec 2026 and works Mon 7 – Fri 11 — this test proves nothing').toBeTruthy();
-    const who = /** @type {string} */ (REST_SAT_MEMBER);
+    expect(REST_SAT_MEMBER, 'no week of the main line rests on Sat 5 Dec 2026 and works Mon 7 – Fri 11 — this test proves nothing').toBeTruthy();
+    const member = /** @type {ReturnType<typeof inventedCea>} */ (REST_SAT_MEMBER), who = member.name;
+    await serveInventedMember(page, member);
     await page.clock.setFixedTime(new Date('2026-11-05T09:00:00Z'));
     await seedSession(page, 'G. Miller');
     await page.addInitScript((name) => {
@@ -97,18 +107,18 @@ test('admin: an AL day on a REST day is not listed and does not count', async ({
 // first cut listed only what was charged, so a whole Spare week off read "Mon – Thu, 4 days" while the
 // member was off on the Friday and Saturday too. Listed in full, counted as four, and said why.
 test('admin: a whole Spare week off is listed in full and counted as four days', async ({ page }) => {
-    const pick = teamMembers.map(m => {
-        if (m.role !== 'CEA' || m.hidden || m.managerOnly || m.startDate) return null;
+    const pick = Array.from({ length: CONFIG.MAIN_ROSTER_WEEKS }, (_, i) => inventedCea(i + 1)).map(m => {
         for (let d = new Date(2026, 10, 9); d < new Date(2026, 11, 19); d.setDate(d.getDate() + 1)) {   // inside 2026's list
             if (d.getDay() !== 1) continue;
             const week = Array.from({ length: 6 }, (_, k) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + k));
             if (week[5].getMonth() !== d.getMonth()) continue;
-            if (week.every(x => getBaseShift(m, x) === 'SPARE' && !isBankHoliday(x))) return { name: m.name, week: week.map(x => formatISO(x)) };
+            if (week.every(x => getBaseShift(m, x) === 'SPARE' && !isBankHoliday(x))) return { member: m, name: m.name, week: week.map(x => formatISO(x)) };
         }
         return null;
     }).find(Boolean);
-    expect(pick, 'no CEA has a whole Spare week inside one month between 9 Nov and 19 Dec 2026').toBeTruthy();
+    expect(pick, 'no week of the main line has a whole Spare week inside one month between 9 Nov and 19 Dec 2026').toBeTruthy();
     const p = /** @type {any} */ (pick);
+    await serveInventedMember(page, p.member);
     await page.clock.setFixedTime(new Date('2026-11-05T09:00:00Z'));
     await seedSession(page, 'G. Miller');
     await page.addInitScript(([name, week]) => {
@@ -149,18 +159,16 @@ test('admin: a whole Spare week off is listed in full and counted as four days',
 // allowance, not 2026's (owner, 15 Nov 2026), so the 2026 banner is the contract figure; the test after
 // this one reads 2027.
 //
-// The member is chosen by SHAPE, never by name: these tests assert leave figures, and the Pages mirror
-// serves this file (payroll-anonymity.test.mjs). A plain-contract CEA with no joining year, change of
-// grade or change of line, whose PATTERN has a timed turn on 25 and 26 December 2026 and a working
-// Monday on the 21st — so the contract figure is the CEA one and every day below means what it says.
-const XMAS_MEMBER = teamMembers.find(m => m.role === 'CEA' && !m.hidden && !m.managerOnly && m.name !== 'G. Miller'
-    && !m.startDate && !m.proRatedAL && m.bilingualContract !== true && !m.roleHistory && !m.rosterChanges
-    && [25, 26].every(d => /^\d\d:\d\d-/.test(String(getPatternShift(m, new Date(2026, 11, d)))))
-    && !isRestShift(getBaseShift(m, parseISODate('2026-12-21'))))?.name;
+// The member is invented, on a plain CEA contract with no joining year, change of grade or change of line, and found by
+// SHAPE: a PATTERN with a timed turn on 25 and 26 December 2026 and a working Monday on the 21st — so the contract
+// figure is the CEA one and every day below means what it says.
+const XMAS_MEMBER = mainWeekWhere(m => [25, 26].every(d => /^\d\d:\d\d-/.test(String(getPatternShift(m, new Date(2026, 11, d)))))
+    && !isRestShift(getBaseShift(m, parseISODate('2026-12-21'))));
 
 test('admin: Christmas leave is listed with the recorded leave, not counted, with nothing to delete', async ({ page }) => {
-    expect(XMAS_MEMBER, 'premise: a CEA due at work on 25 and 26 December 2026 on a plain contract').toBeTruthy();
-    const who = /** @type {string} */ (XMAS_MEMBER);
+    expect(XMAS_MEMBER, 'premise: a week of the main line due at work on 25 and 26 December 2026').toBeTruthy();
+    const member = /** @type {ReturnType<typeof inventedCea>} */ (XMAS_MEMBER), who = member.name;
+    await serveInventedMember(page, member);
     await page.clock.setFixedTime(new Date('2026-12-10T09:00:00Z'));
     await seedSession(page, 'G. Miller');
     await page.addInitScript((name) => {
@@ -204,18 +212,16 @@ test('admin: Christmas leave is listed with the recorded leave, not counted, wit
 // THE DAY IN LIEU CAN BE TAKEN FROM 27 DECEMBER (owner, 25 Nov 2026). With the year's allowance used up and Boxing Day
 // worked, leave on a day after it is covered by the day in lieu: no "over allowance" bar, and the 2026 banner says
 // what the extra day is. Through the real booking path, because the rule is only as good as the count Admin asks.
-// Chosen by shape, like XMAS_MEMBER, with a working day between 28 and 31 December 2026 to take as leave.
+// Found by shape, like XMAS_MEMBER, with a working day between 28 and 31 December 2026 to take as leave.
 const LATE_DEC = [28, 29, 30, 31].map(day => new Date(2026, 11, day));
 const timedOn = (/** @type {any} */ m, /** @type {Date} */ d) => d.getDay() !== 0 && /^\d\d:\d\d-/.test(String(getBaseShift(m, d)));
-const LIEU_MEMBER = teamMembers.find(m => m.role === 'CEA' && !m.hidden && !m.managerOnly && m.name !== 'G. Miller'
-    && !m.startDate && !m.proRatedAL && m.bilingualContract !== true && !m.roleHistory && !m.rosterChanges
-    && /^\d\d:\d\d-/.test(String(getPatternShift(m, new Date(2026, 11, 26)))) && LATE_DEC.some(d => timedOn(m, d)))?.name;
+const LIEU_MEMBER = mainWeekWhere(m => /^\d\d:\d\d-/.test(String(getPatternShift(m, new Date(2026, 11, 26)))) && LATE_DEC.some(d => timedOn(m, d)));
 
 test('admin: leave after a worked Boxing Day, past the year\'s allowance, takes the day in lieu — not "over"', async ({ page }) => {
     test.setTimeout(40_000);
-    expect(LIEU_MEMBER, 'premise: a CEA due at work on Boxing Day 2026, working a day from 28 December, on a plain contract').toBeTruthy();
-    const who = /** @type {string} */ (LIEU_MEMBER);
-    const m = /** @type {any} */ (teamMembers.find(t => t.name === who));
+    expect(LIEU_MEMBER, 'premise: a week of the main line due at work on Boxing Day 2026, working a day from 28 December').toBeTruthy();
+    const m = /** @type {ReturnType<typeof inventedCea>} */ (LIEU_MEMBER), who = m.name;
+    await serveInventedMember(page, m);
     const iso = (/** @type {Date} */ d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const timed = (/** @type {Date} */ d) => timedOn(m, d);
     /** @type {string[]} */ const leave = [];
@@ -258,8 +264,9 @@ test('admin: leave after a worked Boxing Day, past the year\'s allowance, takes 
 // finish reading. Geometry, at a phone's widths and in the desktop side column. In January 2027,
 // because that year's allowance is the one holding the day (owner, 15 Nov 2026).
 test('admin: the AL banner keeps its figures and the Boxing Day note inside the banner', async ({ page }) => {
-    expect(XMAS_MEMBER, 'premise: a CEA due at work on Boxing Day 2026 on a plain contract').toBeTruthy();
-    const who = /** @type {string} */ (XMAS_MEMBER);
+    expect(XMAS_MEMBER, 'premise: a week of the main line due at work on Boxing Day 2026').toBeTruthy();
+    const member = /** @type {ReturnType<typeof inventedCea>} */ (XMAS_MEMBER), who = member.name;
+    await serveInventedMember(page, member);
     await page.clock.setFixedTime(new Date('2027-01-05T09:00:00Z'));
     await seedSession(page, 'G. Miller');
     await page.addInitScript((name) => {
@@ -310,24 +317,25 @@ test('admin: the AL banner keeps its figures and the Boxing Day note inside the 
 
 test('admin: the recorded-dates list shows one year at a time, and only years that have leave',
     async ({ page }) => {
+        await serveInventedMember(page, ME);
         await page.clock.setFixedTime(new Date('2026-11-05T09:00:00Z'));
         await seedSession(page, 'G. Miller');
         await page.addInitScript(() => {
             /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, {
                 docs: [
                     // Two years apart, so a list that ignored the year would show all three rows.
-                    { id: 'a1', memberName: 'G. Miller', date: '2026-03-02', type: 'annual_leave', value: 'AL', note: '' },
-                    { id: 'a2', memberName: 'G. Miller', date: '2026-03-03', type: 'annual_leave', value: 'AL', note: '' },
+                    { id: 'a1', memberName: 'Q. Example', date: '2026-03-02', type: 'annual_leave', value: 'AL', note: '' },
+                    { id: 'a2', memberName: 'Q. Example', date: '2026-03-03', type: 'annual_leave', value: 'AL', note: '' },
                     // A GAP YEAR IS THE POINT: 2026 and 2028, nothing in 2027. Adjacent years would
                     // make the "no empty chip" assertion below unfalsifiable — a chip row built
                     // from a min→max range would produce exactly the right answer by accident.
-                    { id: 'b1', memberName: 'G. Miller', date: '2028-06-22', type: 'annual_leave', value: 'AL', note: '' },
+                    { id: 'b1', memberName: 'Q. Example', date: '2028-06-22', type: 'annual_leave', value: 'AL', note: '' },
                 ],
             });
         });
         await page.goto('/admin.html');
         await page.waitForSelector('.day-row', { timeout: 10000 });
-        await page.locator('#fieldMember').selectOption('G. Miller');
+        await page.locator('#fieldMember').selectOption(ME.name);
         await page.locator('#alToggleHeader').click();
         await expect(page.locator('#alBookedBox')).toBeVisible();
         // The dates box is a collapsible INSIDE the card and ships closed, so its body is
@@ -361,17 +369,18 @@ test('admin: the recorded-dates list shows one year at a time, and only years th
 test('admin: a booking that crosses the year end appears in BOTH years, cut at the boundary', async ({ page }) => {
     // The owner's own leave: Mon 28 Dec → Fri 1 Jan. Filed under the year it started, the January
     // day vanished from 2027 — the year a member opens to see what leave they have in it.
+    await serveInventedMember(page, ME);
     await page.clock.setFixedTime(new Date('2026-11-05T09:00:00Z'));
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, {
             docs: ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01'].map((date, i) =>
-                ({ id: 'x' + i, memberName: 'G. Miller', date, type: 'annual_leave', value: 'AL', note: '' })),
+                ({ id: 'x' + i, memberName: 'Q. Example', date, type: 'annual_leave', value: 'AL', note: '' })),
         });
     });
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#fieldMember').selectOption(ME.name);
     await page.locator('#alToggleHeader').click();
     await page.locator('#alBookedToggle').click();
     await expect(page.locator('#alBookedBody')).toBeVisible();
@@ -401,6 +410,7 @@ test('admin: a booking that crosses the year end appears in BOTH years, cut at t
 });
 
 test('admin: each delete control is named by the dates it would remove', async ({ page }) => {
+    await serveInventedMember(page, ME);
     await page.clock.setFixedTime(LEAVE_LIST_DAY);
     // Fifteen buttons all announcing "Delete" told a screen-reader user nothing about which row
     // they were on, and the compact ✕ that replaced the word has no name of its own at all.
@@ -408,14 +418,14 @@ test('admin: each delete control is named by the dates it would remove', async (
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, {
             docs: [
-                { id: 'a1', memberName: 'G. Miller', date: '2026-03-02', type: 'annual_leave', value: 'AL', note: '' },
-                { id: 'b1', memberName: 'G. Miller', date: '2026-05-12', type: 'annual_leave', value: 'AL', note: '' },
+                { id: 'a1', memberName: 'Q. Example', date: '2026-03-02', type: 'annual_leave', value: 'AL', note: '' },
+                { id: 'b1', memberName: 'Q. Example', date: '2026-05-12', type: 'annual_leave', value: 'AL', note: '' },
             ],
         });
     });
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#fieldMember').selectOption(ME.name);
     await page.locator('#alToggleHeader').click();
     await page.locator('#alBookedToggle').click();
     await expect(page.locator('#alBookedBody')).toBeVisible();
@@ -428,6 +438,7 @@ test('admin: each delete control is named by the dates it would remove', async (
 });
 
 test('admin: a refused delete leaves the ✕ as a ✕, not the word it used to be', async ({ page }) => {
+    await serveInventedMember(page, ME);
     await page.clock.setFixedTime(LEAVE_LIST_DAY);
     // THE REGRESSION THE FIRST CUT SHIPPED WITH. The coordinator restored the delete control to the
     // label it remembered — the word "Delete" — into a 44px square built for a glyph, with the
@@ -437,12 +448,12 @@ test('admin: a refused delete leaves the ✕ as a ✕, not the word it used to b
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, {
-            docs: [{ id: 'a1', memberName: 'G. Miller', date: '2026-03-02', type: 'annual_leave', value: 'AL', note: '' }],
+            docs: [{ id: 'a1', memberName: 'Q. Example', date: '2026-03-02', type: 'annual_leave', value: 'AL', note: '' }],
         });
     });
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#fieldMember').selectOption(ME.name);
     await page.locator('#alToggleHeader').click();
     await page.locator('#alBookedToggle').click();
 
@@ -470,18 +481,20 @@ test('admin: choosing a year from the keyboard keeps focus on the year you chose
     // to <body> — so Enter would drop a keyboard user at the top of the page with nothing to say
     // which year they had just picked. Pointer users never see this: nothing they are touching is
     // the thing that disappears.
+    await serveInventedMember(page, ME);
+    await page.clock.setFixedTime(LEAVE_LIST_DAY);   // the list opens on the current year
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, {
             docs: [
-                { id: 'a1', memberName: 'G. Miller', date: '2026-03-02', type: 'annual_leave', value: 'AL', note: '' },
-                { id: 'b1', memberName: 'G. Miller', date: '2028-06-22', type: 'annual_leave', value: 'AL', note: '' },
+                { id: 'a1', memberName: 'Q. Example', date: '2026-03-02', type: 'annual_leave', value: 'AL', note: '' },
+                { id: 'b1', memberName: 'Q. Example', date: '2028-06-22', type: 'annual_leave', value: 'AL', note: '' },
             ],
         });
     });
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#fieldMember').selectOption(ME.name);
     await page.locator('#alToggleHeader').click();
     await page.locator('#alBookedToggle').click();
 
@@ -517,13 +530,15 @@ test('admin: choosing a year from the keyboard keeps focus on the year you chose
  *  has — the only shape that can tell "the pin was cleared" from "the pin fell off a year that was
  *  not there". @param {import('@playwright/test').Page} page */
 async function seedTwoMembersTwoYears(page) {
+    await serveInventedMember(page, ME);
+    await serveInventedMember(page, ALSO);
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, {
             docs: [
-                { id: 'g1', memberName: 'G. Miller', date: '2026-03-02', type: 'annual_leave', value: 'AL', note: '' },
-                { id: 'g2', memberName: 'G. Miller', date: '2028-06-22', type: 'annual_leave', value: 'AL', note: '' },
-                { id: 's1', memberName: 'S. Silva',  date: '2026-04-06', type: 'annual_leave', value: 'AL', note: '' },
-                { id: 's2', memberName: 'S. Silva',  date: '2028-07-13', type: 'annual_leave', value: 'AL', note: '' },
+                { id: 'g1', memberName: 'Q. Example', date: '2026-03-02', type: 'annual_leave', value: 'AL', note: '' },
+                { id: 'g2', memberName: 'Q. Example', date: '2028-06-22', type: 'annual_leave', value: 'AL', note: '' },
+                { id: 's1', memberName: 'R. Example', date: '2026-04-06', type: 'annual_leave', value: 'AL', note: '' },
+                { id: 's2', memberName: 'R. Example', date: '2028-07-13', type: 'annual_leave', value: 'AL', note: '' },
             ],
         });
     });
@@ -535,7 +550,7 @@ test('admin: a year chosen for one member is not carried over to the next', asyn
     await seedTwoMembersTwoYears(page);
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#fieldMember').selectOption(ME.name);
     await page.locator('#alToggleHeader').click();
     await page.locator('#alBookedToggle').click();
     await expect(page.locator('#alBookedBody')).toBeVisible();
@@ -554,9 +569,9 @@ test('admin: a year chosen for one member is not carried over to the next', asyn
     await page.locator('#alBookedBody .al-year-chip', { hasText: '2028' }).click();
     await expect(active, 'the tap pins 2028').toHaveText('2028');
 
-    // Switch member. S. Silva HAS 2028 leave, so if the pin survived the switch the list would open
+    // Switch member. The second member HAS 2028 leave, so if the pin survived the switch the list would open
     // on 2028 — a year the reader chose about somebody else.
-    await page.locator('#fieldMember').selectOption('S. Silva');
+    await page.locator('#fieldMember').selectOption(ALSO.name);
     await expect(page.locator('#alBookedBody .al-year-chip')).toHaveText(['2026', '2028']);
     await expect(active, 'a new member starts from the banner year, not the last pin').toHaveText('2026');
     await expect(page.locator('#alBookedBody .al-period-dates').first()).toContainText('Apr');
@@ -565,8 +580,9 @@ test('admin: a year chosen for one member is not carried over to the next', asyn
 // The Calendar's leave panel links to ONE year (v24.46): `?alYear=2028` must open the list on 2028
 // even though the banner (and so the list's own default) is on 2026.
 test('admin: a link naming a year opens the recorded-leave list on that year', async ({ page }) => {
+    await page.clock.setFixedTime(LEAVE_LIST_DAY);   // the list opens on the current year
     await seedSession(page, 'G. Miller');
-    await seedMember(page, 'G. Miller');
+    await seedMember(page, ME.name);
     await seedTwoMembersTwoYears(page);
     await page.goto('/admin.html?alYear=2028#alBookedBox');
     await expect(page.locator('#alBookedBox')).toBeVisible();
@@ -574,13 +590,13 @@ test('admin: a link naming a year opens the recorded-leave list on that year', a
     await expect(page.locator('#alBookedBody .al-period-dates').first()).toContainText('Jun');
 });
 
-// 2025, not 2027: from 2026 G. Miller has Christmas leave EVERY year (his pattern has him at work on
+// 2025, not 2027: from 2026 this member has Christmas leave EVERY year (the pattern has them at work on
 // 25/26 December), and a year holding Christmas leave is not empty — the test below is about that.
 // 2025 is before the Christmas rules, so it is genuinely a year with no leave in it.
 test('admin: a linked year with no leave in it falls back, never to an empty list', async ({ page }) => {
     await page.clock.setFixedTime(LEAVE_LIST_DAY);
     await seedSession(page, 'G. Miller');
-    await seedMember(page, 'G. Miller');
+    await seedMember(page, ME.name);
     await seedTwoMembersTwoYears(page);
     await page.goto('/admin.html?alYear=2025#alBookedBox');
     await expect(page.locator('#alBookedBox')).toBeVisible();
@@ -591,8 +607,9 @@ test('admin: a linked year with no leave in it falls back, never to an empty lis
 // booked that year the list fell back to 2026, and the day just tapped was not on it — because the
 // list's Christmas leave stopped at this calendar year. A year the reader asked for shows its own.
 test('admin: a linked year holding only Christmas leave opens on its Christmas row', async ({ page }) => {
+    await page.clock.setFixedTime(LEAVE_LIST_DAY);   // the list opens on the current year
     await seedSession(page, 'G. Miller');
-    await seedMember(page, 'G. Miller');
+    await seedMember(page, ME.name);
     await seedTwoMembersTwoYears(page);
     await page.goto('/admin.html?alYear=2027#alBookedBox');
     await expect(page.locator('#alBookedBox')).toBeVisible();
@@ -601,6 +618,7 @@ test('admin: a linked year holding only Christmas leave opens on its Christmas r
 });
 
 test('admin: scrolling the date picker into another year moves the list with the banner', async ({ page }) => {
+    await serveInventedMember(page, ME);
     await page.clock.setFixedTime(LEAVE_LIST_DAY);   // "this year" is 2026, where the fixture's first booking is
     // The banner follows the picker's displayed year (v22.82); the list is meant to follow the
     // banner (pickBookedYear's `preferred` rung). Until v23.15 only the banner was re-run.
@@ -608,14 +626,14 @@ test('admin: scrolling the date picker into another year moves the list with the
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, {
             docs: [
-                { id: 'a1', memberName: 'G. Miller', date: '2026-03-02', type: 'annual_leave', value: 'AL', note: '' },
+                { id: 'a1', memberName: 'Q. Example', date: '2026-03-02', type: 'annual_leave', value: 'AL', note: '' },
                 // BOTH DATES MUST BE WORKING DAYS ON HIS LINE. The list only shows leave that
                 // spends entitlement (v23.72), so a fixture date that happens to fall on a rest day
                 // is dropped — and this test then fails for a reason that has nothing to do with
-                // what it checks. It did: this was 22 Jun 2027, which is a rest day for G. Miller,
+                // what it checks. It did: this was 22 Jun 2027, which is a rest day on this line,
                 // so the 2027 chip vanished and the failure read like a broken year selector.
                 // 8 Jun is a working day, and the premise is asserted below rather than trusted.
-                { id: 'a2', memberName: 'G. Miller', date: '2027-06-08', type: 'annual_leave', value: 'AL', note: '' },
+                { id: 'a2', memberName: 'Q. Example', date: '2027-06-08', type: 'annual_leave', value: 'AL', note: '' },
             ],
         });
     });
@@ -626,12 +644,12 @@ test('admin: scrolling the date picker into another year moves the list with the
     // deleting the year this test is about.
     const bothWork = await page.evaluate(async () => {
         const [rd, al] = await Promise.all([import('./roster-data.js'), import('./al-entitlement.js')]);
-        const m = rd.teamMembers.find(x => x.name === 'G. Miller');
+        const m = rd.teamMembers.find(x => x.name === 'Q. Example');
         return ['2026-03-02', '2027-06-08'].map(d => al.consumesEntitlement(m, d, null));
     });
-    expect(bothWork, 'both seeded AL dates must be working days for G. Miller').toEqual([true, true]);
+    expect(bothWork, 'both seeded AL dates must be working days for the member').toEqual([true, true]);
 
-    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#fieldMember').selectOption(ME.name);
     await page.locator('#alToggleHeader').click();
     await page.locator('#alBookedToggle').click();
     await expect(page.locator('#alBookedBody')).toBeVisible();
@@ -656,18 +674,19 @@ test('admin: scrolling the date picker into another year moves the list with the
 test('admin: deleting a recorded booking confirms in the toast, not only at the top of the card', async ({ page }) => {
     // The inline feedback sits at the top of the card; the row that was deleted can be a screen
     // below it. A destructive action whose confirmation lands off-screen is one the admin repeats.
-    // Pinned to 2025, before the first Christmas leave: from 2026 G. Miller's list also holds his
+    // Pinned to 2025, before the first Christmas leave: from 2026 this member's list also holds their
     // 🎄 row, so deleting the one booking would no longer empty it, which is the end this checks.
+    await serveInventedMember(page, ME);
     await page.clock.setFixedTime(new Date('2025-11-05T09:00:00Z'));
     await seedMemberSession(page, 'G. Miller');   // a real user, so the delete is not refused
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, {
-            docs: [{ id: 'a1', memberName: 'G. Miller', date: '2026-03-02', type: 'annual_leave', value: 'AL', note: '' }],
+            docs: [{ id: 'a1', memberName: 'Q. Example', date: '2026-03-02', type: 'annual_leave', value: 'AL', note: '' }],
         });
     });
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#fieldMember').selectOption(ME.name);
     await page.locator('#alToggleHeader').click();
     await page.locator('#alBookedToggle').click();
 
@@ -679,7 +698,7 @@ test('admin: deleting a recorded booking confirms in the toast, not only at the 
 
     const toast = page.locator('#saveToast');
     await expect(toast).toHaveClass(/visible/);
-    await expect(toast).toHaveText(/Deleted 1 day of Annual Leave for G\. Miller/);
+    await expect(toast).toHaveText(`✓ Deleted 1 day of Annual Leave for ${ME.name}`);
     // And the row is gone: with no leave left the box hides rather than showing an empty year.
     await expect(page.locator('#alBookedBox')).toBeHidden();
 });
@@ -765,8 +784,9 @@ test('admin: "Save anyway" on a Recorded dates delete still refuses a day a coll
 // "✓ Deleted" set its own untracked six-second timer, which then took down whatever the line said next —
 // here the refusal of a second delete, gone three seconds after it appeared.
 test('admin: a refused delete straight after a delete stays on screen past the first one\'s fade', async ({ page }) => {
+    await serveInventedMember(page, ME);
     await page.clock.setFixedTime(LEAVE_LIST_DAY);
-    const me = /** @type {any} */ (teamMembers.find(m => m.name === 'G. Miller'));
+    const me = ME;
     const iso = (/** @type {Date} */ d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const works = (/** @type {Date} */ d) => d.getDay() !== 0 && /^\d\d:\d\d-/.test(getBaseShift(me, d));
     const firstWorked = (/** @type {Date} */ from) => { const d = new Date(from); while (!works(d)) d.setDate(d.getDate() + 1); return d; };
@@ -775,12 +795,12 @@ test('admin: a refused delete straight after a delete stays on screen past the f
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript((ds) => {
         /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, {
-            docs: ds.map((/** @type {string} */ date, /** @type {number} */ i) => ({ id: 'k' + i, memberName: 'G. Miller', date, type: 'annual_leave', value: 'AL', note: '' })),
+            docs: ds.map((/** @type {string} */ date, /** @type {number} */ i) => ({ id: 'k' + i, memberName: 'Q. Example', date, type: 'annual_leave', value: 'AL', note: '' })),
         });
     }, days);
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#fieldMember').selectOption(ME.name);
     await page.locator('#alToggleHeader').click();
     await page.locator('#alBookedToggle').click();
     const dels = page.locator('#alBookedBody .btn-period-delete');
@@ -790,7 +810,7 @@ test('admin: a refused delete straight after a delete stays on screen past the f
     const line = page.locator('#alFeedback');
     await expect(line).toContainText('Deleted 1 day of Annual Leave');
     // A colleague changes the other day; deleting it now is refused, on the same line.
-    await page.evaluate((d) => { /** @type {any} */ (window).__E2E.txDocs = [{ id: 'k1', memberName: 'G. Miller', date: d, type: 'rdw', value: '09:00-17:00' }]; }, days[1]);
+    await page.evaluate((d) => { /** @type {any} */ (window).__E2E.txDocs = [{ id: 'k1', memberName: 'Q. Example', date: d, type: 'rdw', value: '09:00-17:00' }]; }, days[1]);
     await page.clock.fastForward(3_000);
     await dels.first().click();
     await pastDoubleTap(page);
@@ -804,16 +824,17 @@ test('admin: a refused delete straight after a delete stays on screen past the f
 // A REFUSED PERIOD DELETE IS NOT BLAMED ON THE CONNECTION (whole-app check, Nov 2026; routed from admin-2,
 // admin-2-10). Anything not named was "Delete failed — check your connection", a refusal by the rules included.
 test('admin: a period delete the rules refuse says so, not "check your connection"', async ({ page }) => {
+    await serveInventedMember(page, ME);
     await page.clock.setFixedTime(LEAVE_LIST_DAY);
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, {
-            docs: [{ id: 'a1', memberName: 'G. Miller', date: '2026-03-02', type: 'annual_leave', value: 'AL', note: '' }],
+            docs: [{ id: 'a1', memberName: 'Q. Example', date: '2026-03-02', type: 'annual_leave', value: 'AL', note: '' }],
         });
     });
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#fieldMember').selectOption(ME.name);
     await page.locator('#alToggleHeader').click();
     await page.locator('#alBookedToggle').click();
     // The stub records each delete it is handed; recording this one throws the rules' refusal instead.
@@ -829,28 +850,30 @@ test('admin: a period delete the rules refuse says so, not "check your connectio
 
 test('admin: an armed Saved Changes delete says so in its accessible name, and says it only while armed', async ({ page }) => {
     // The recorded-dates ✕ already renames itself "Confirm delete …" while armed; this control kept
-    // announcing "Delete G. Miller 2026-09-01" under a button reading "Delete?" (external review,
+    // announcing "Delete <name> 2026-09-01" under a button reading "Delete?" (external review,
     // v23.16). A destructive two-step control has to communicate that its meaning changed — and
     // change back, on every exit. The exit a browser can SEE is the confirm lapsing: a successful
     // delete removes the row (unlike the recorded-dates control, this one does not refuse without
     // a Firebase user), and the failure exit is pinned in admin-saved-changes.test.mjs.
+    await page.clock.setFixedTime(LEAVE_LIST_DAY);   // the list opens on the current year
+    await serveInventedMember(page, ME);
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, {
-            docs: [{ id: 'o1', memberName: 'G. Miller', date: '2026-09-01', type: 'annual_leave', value: 'AL', note: '' }],
+            docs: [{ id: 'o1', memberName: 'Q. Example', date: '2026-09-01', type: 'annual_leave', value: 'AL', note: '' }],
         });
     });
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#fieldMember').selectOption(ME.name);
     await page.locator('#overridesToggleHeader').click();
     const btn = page.locator('.override-card .btn-delete').first();
-    await expect(btn).toHaveAttribute('aria-label', 'Delete G. Miller 1 September 2026');
+    await expect(btn).toHaveAttribute('aria-label', 'Delete Q. Example 1 September 2026');
     await btn.click();
     await expect(btn).toHaveText('Delete?');
-    await expect(btn, 'armed: the name says so').toHaveAttribute('aria-label', 'Confirm delete G. Miller 1 September 2026');
+    await expect(btn, 'armed: the name says so').toHaveAttribute('aria-label', 'Confirm delete Q. Example 1 September 2026');
     // Let the confirm lapse (5s) rather than pressing again: the name has to come back WITH the glyph.
-    await expect(btn, 'idle again: the name comes back with the glyph').toHaveAttribute('aria-label', 'Delete G. Miller 1 September 2026', { timeout: 7000 });
+    await expect(btn, 'idle again: the name comes back with the glyph').toHaveAttribute('aria-label', 'Delete Q. Example 1 September 2026', { timeout: 7000 });
     await expect(btn).toHaveText('✕');
     await expect(btn).not.toHaveClass(/confirming/);
 });
@@ -858,16 +881,18 @@ test('admin: an armed Saved Changes delete says so in its accessible name, and s
 // NEWEST FIRST ON LOAD, NOT ONLY AFTER A SAVE (whole-app check, Nov 2026; admin-2-3). The member read has no
 // orderBy, so the list came in document-id order — a roster import's random id among the manual `m_<date>` ones.
 test('admin: a member\'s Saved Changes are listed newest first as they load', async ({ page }) => {
+    await page.clock.setFixedTime(LEAVE_LIST_DAY);   // the list opens on the current year
+    await serveInventedMember(page, ME);
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, {   // as Firestore answers: by id
-            docs: [['m_2026-09-01_G.%20Miller', '2026-09-01'], ['Zx81', '2026-09-20'], ['m_2026-09-10_G.%20Miller', '2026-09-10'], ['aB3', '2026-09-03']]
-                .map(([id, date]) => ({ id, memberName: 'G. Miller', date, type: 'shift', value: '09:00-17:00', note: '' })),
+            docs: [['m_2026-09-01_Q.%20Example', '2026-09-01'], ['Zx81', '2026-09-20'], ['m_2026-09-10_Q.%20Example', '2026-09-10'], ['aB3', '2026-09-03']]
+                .map(([id, date]) => ({ id, memberName: 'Q. Example', date, type: 'shift', value: '09:00-17:00', note: '' })),
         });
     });
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#fieldMember').selectOption(ME.name);
     await page.locator('#overridesToggleHeader').click();
     await expect(page.locator('.override-card')).toHaveCount(4);
     expect(await page.locator('.override-card .btn-edit').evaluateAll(bs => bs.map(b => b.getAttribute('data-date'))))
@@ -880,8 +905,9 @@ test('admin: a member\'s Saved Changes are listed newest first as they load', as
 // to the ✕ that took the deleted one's place, and when none is left, to the line that says what
 // happened. One test per list, each through the real delete.
 test('admin: a Recorded dates ✕ pressed from the keyboard hands focus on, never to the top of the page', async ({ page }) => {
+    await serveInventedMember(page, ME);
     await page.clock.setFixedTime(LEAVE_LIST_DAY);
-    const me = /** @type {any} */ (teamMembers.find(m => m.name === 'G. Miller'));
+    const me = ME;
     const iso = (/** @type {Date} */ d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const works = (/** @type {Date} */ d) => d.getDay() !== 0 && /^\d\d:\d\d-/.test(getBaseShift(me, d));
     // Two single days a week apart, with working days between them, so they are two periods.
@@ -892,12 +918,12 @@ test('admin: a Recorded dates ✕ pressed from the keyboard hands focus on, neve
     await page.addInitScript((ds) => {
         /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, {
             authUser: true,
-            docs: ds.map((/** @type {string} */ date, /** @type {number} */ i) => ({ id: 'k' + i, memberName: 'G. Miller', date, type: 'annual_leave', value: 'AL', note: '' })),
+            docs: ds.map((/** @type {string} */ date, /** @type {number} */ i) => ({ id: 'k' + i, memberName: 'Q. Example', date, type: 'annual_leave', value: 'AL', note: '' })),
         });
     }, days);
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#fieldMember').selectOption(ME.name);
     await page.locator('#alToggleHeader').click();
     await page.locator('#alBookedToggle').click();
     const dels = page.locator('#alBookedBody .btn-period-delete');
@@ -923,20 +949,21 @@ test('admin: a Recorded dates ✕ pressed from the keyboard hands focus on, neve
 });
 
 test('admin: a Saved Changes ✕ pressed from the keyboard hands focus on, never to the top of the page', async ({ page }) => {
+    await serveInventedMember(page, ME);
     await page.clock.setFixedTime(LEAVE_LIST_DAY);
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, {
             authUser: true,
             docs: [
-                { id: 's1', memberName: 'G. Miller', date: '2026-09-01', type: 'annual_leave', value: 'AL', note: '' },
-                { id: 's2', memberName: 'G. Miller', date: '2026-09-08', type: 'annual_leave', value: 'AL', note: '' },
+                { id: 's1', memberName: 'Q. Example', date: '2026-09-01', type: 'annual_leave', value: 'AL', note: '' },
+                { id: 's2', memberName: 'Q. Example', date: '2026-09-08', type: 'annual_leave', value: 'AL', note: '' },
             ],
         });
     });
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#fieldMember').selectOption(ME.name);
     await page.locator('#overridesToggleHeader').click();
     const dels = page.locator('#overrideTableBody .btn-delete');
     await expect(dels, 'premise: two rows, two ✕').toHaveCount(2);
@@ -963,16 +990,17 @@ test('admin: a Saved Changes ✕ pressed from the keyboard hands focus on, never
 for (const [line, list] of [['listFeedback', 'Saved Changes'], ['alFeedback', 'Recorded dates']]) {
     test(`admin: the ${list} line a keyboard delete hands focus to wears the app's focus ring`, async ({ page }) => {
         // 2025 for Recorded dates: no Christmas row yet, so the one delete empties and hides the list.
+        await serveInventedMember(page, ME);
         await page.clock.setFixedTime(new Date(line === 'alFeedback' ? '2025-11-05T09:00:00Z' : '2026-11-03T09:00:00Z'));
         await seedSession(page, 'G. Miller');
         await page.addInitScript(() => {
             /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, {
-                authUser: true, docs: [{ id: 'k1', memberName: 'G. Miller', date: '2026-03-02', type: 'annual_leave', value: 'AL', note: '' }],
+                authUser: true, docs: [{ id: 'k1', memberName: 'Q. Example', date: '2026-03-02', type: 'annual_leave', value: 'AL', note: '' }],
             });
         });
         await page.goto('/admin.html');
         await page.waitForSelector('.day-row', { timeout: 10000 });
-        await page.locator('#fieldMember').selectOption('G. Miller');
+        await page.locator('#fieldMember').selectOption(ME.name);
         if (line === 'alFeedback') { await page.locator('#alToggleHeader').click(); await page.locator('#alBookedToggle').click(); }
         else await page.locator('#overridesToggleHeader').click();
         const del = page.locator(line === 'alFeedback' ? '#alBookedBody .btn-period-delete' : '#overrideTableBody .btn-delete').first();

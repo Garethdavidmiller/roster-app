@@ -10,6 +10,7 @@
 
 import { escapeHtml } from './html-utils.js';
 import { parseISODate } from './date-format.js';
+import { christmasDayName } from './override-utils.js';
 import { fmtPeriodDate } from './admin-period-dates.js';
 import { getAllOverrides, buildMemberDateMap } from './admin-overrides.js';
 import { createRangeBookingSection } from './admin-range-booking.js';
@@ -262,8 +263,7 @@ export function initALSection({
         if (beforeStart > 0)   parts.push(`${beforeStart} day${beforeStart > 1 ? 's' : ''} skipped before the start date`);
         if (sundayNote)        parts.push(sundayNote);
         if (c.christmas > 0) {
-            const names = [.../** @type {Set<string>} */ (new Set(projection.christmas.map(/** @param {string} d */ d =>
-                d.endsWith('-12-25') ? 'Christmas Day' : 'Boxing Day')))];
+            const names = [.../** @type {Set<string>} */ (new Set(projection.christmas.map(christmasDayName)))];
             parts.push(`${names.join(' and ')}, never counted`);
         }
         const restNote = alsoNote(parts);

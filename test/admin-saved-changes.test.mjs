@@ -195,8 +195,16 @@ mock.module('../firebase-client.js', {
 });
 mock.module('../session.js', { namedExports: { sessionReady: Promise.resolve() } });
 /** A FAILED DELETE'S WORDS ARE THE STORE'S REAL ONES (`deleteFailureLine`, 25 Nov 2026), loaded under their
- *  own query string beside the mocked store below, so the wording these tests read is what ships. */
-const { deleteFailureLine } = await import('../admin-override-store.js?real');
+ *  own query string beside the mocked store below, so the wording these tests read is what ships. So are the
+ *  RULES a delete is sized by: which older copies of a day go with a deleted row (`withManualDuplicates`, v24.53)
+ *  and how the rows are cut into chunks that never split a day (`deleteChunks`, v25.89). The real instance's cache
+ *  is given the mocked rows before each is asked (`real`, below), so no copy of either rule lives here to drift. */
+const realStore = await import('../admin-override-store.js?real');
+const { deleteFailureLine } = realStore;
+/** Ask the REAL store, over the rows this test set. @template T @param {() => T} ask @returns {T} */
+const real = (ask) => { realStore.setAllOverrides(_rows); return ask(); };
+/** A record's `createdAt` as Firestore hands it over (`tsToMillis`, override-utils.js): a bare number reads as 0. @param {number} ms */
+const at = (ms) => ({ toMillis: () => ms });
 /** Rows the store will hand back, and whether it claims to hold EVERY member. Both are `let`s
  *  because the render's two disclosure questions — whose rows are these, and do we know about
  *  everyone — are answered from them, and a fixed mock can only ever exercise one answer. */
@@ -211,19 +219,6 @@ let _authority = true;
 let _loadFailed = false;
 /** Whether the last ALL-STAFF read hit the collection cap (`isTruncated`) — store state a member read never resets (block 9). */
 let _truncated = false;
-
-/** The store's rule, over the mocked rows: the MANUAL records of the day that the deleted one OUTRANKS
- *  (v24.53). The real function is tested against a seeded cache in admin-override-store.test.mjs,
- *  block 5; this copy only lets the receipt be checked here. @param {string[]} ids */
-const _withManualDuplicates = (ids) => {
-    const ms = (/** @type {any} */ o) => o.createdAt ?? 0;
-    const out = new Set(ids);
-    for (const id of ids) {
-        const r = _rows.find(o => o.id === id);
-        if (r && (r.source || '') !== 'roster_import') _rows.filter(o => o.id !== r.id && o.memberName === r.memberName && o.date === r.date && (o.source || '') !== 'roster_import' && ms(r) >= ms(o)).forEach(o => out.add(o.id));
-    }
-    return out;
-};
 
 mock.module('../admin-override-store.js', {
     namedExports: {
@@ -257,20 +252,9 @@ mock.module('../admin-override-store.js', {
         allowanceFiguresState: () => _figures.state,
         allowanceFiguresHeld: () => _figures.held,
         loadOverrides: async (/** @type {any} */ opts) => { _loads.push(opts); },
-        withManualDuplicates: _withManualDuplicates,
-        // The store's chunking over that copy — each picked row with the copies it outranks, never split
-        // across two chunks (v25.89). The real one is driven against a seeded cache in admin-override-store.test.mjs.
-        deleteChunks: (/** @type {string[]} */ picked, /** @type {number} */ size) => {
-            const seen = new Set(), chunks = /** @type {string[][]} */ ([]);
-            for (const id of picked) {
-                const day = [..._withManualDuplicates([id])].filter(x => !seen.has(x));
-                day.forEach(x => seen.add(x));
-                const last = chunks.at(-1);
-                if (!day.length) continue;
-                if (last && last.length + day.length <= size) last.push(...day); else chunks.push(day);
-            }
-            return chunks;
-        },
+        // The real rules, over this test's rows (`real`, above).
+        withManualDuplicates: (/** @type {string[]} */ ids) => real(() => realStore.withManualDuplicates(ids)),
+        deleteChunks: (/** @type {string[]} */ picked, /** @type {number} */ size) => real(() => realStore.deleteChunks(picked, size)),
     },
 });
 
@@ -740,8 +724,8 @@ describe('5. claiming a completeness the cache does not have', () => {
 // already took both; these two controls did not.
 describe('6. deleting a day takes its older duplicate with it, from both Saved Changes controls', () => {
     const DUPES = () => [
-        { id: 'old-al', memberName: 'G. Miller', date: '2026-06-16', type: 'annual_leave', value: 'AL', source: 'manual', createdAt: 1000 },
-        { id: 'new-rd', memberName: 'G. Miller', date: '2026-06-16', type: 'correction', value: 'RD', source: 'manual', createdAt: 2000 },
+        { id: 'old-al', memberName: 'G. Miller', date: '2026-06-16', type: 'annual_leave', value: 'AL', source: 'manual', createdAt: at(1000) },
+        { id: 'new-rd', memberName: 'G. Miller', date: '2026-06-16', type: 'correction', value: 'RD', source: 'manual', createdAt: at(2000) },
         { id: 'import', memberName: 'G. Miller', date: '2026-06-16', type: 'shift', value: '06:20-14:20', source: 'roster_import' },
     ];
 
@@ -775,9 +759,9 @@ describe('6. deleting a day takes its older duplicate with it, from both Saved C
     // Over several days, "for that day" named none of them (5 Dec 2026): the receipt says which.
     const TWO_DAYS = () => [
         ...DUPES(),
-        { id: 'old-17', memberName: 'G. Miller', date: '2026-06-17', type: 'annual_leave', value: 'AL', source: 'manual', createdAt: 1000 },
-        { id: 'new-17', memberName: 'G. Miller', date: '2026-06-17', type: 'correction', value: 'RD', source: 'manual', createdAt: 2000 },
-        { id: 'plain-18', memberName: 'G. Miller', date: '2026-06-18', type: 'annual_leave', value: 'AL', source: 'manual', createdAt: 2000 },
+        { id: 'old-17', memberName: 'G. Miller', date: '2026-06-17', type: 'annual_leave', value: 'AL', source: 'manual', createdAt: at(1000) },
+        { id: 'new-17', memberName: 'G. Miller', date: '2026-06-17', type: 'correction', value: 'RD', source: 'manual', createdAt: at(2000) },
+        { id: 'plain-18', memberName: 'G. Miller', date: '2026-06-18', type: 'annual_leave', value: 'AL', source: 'manual', createdAt: at(2000) },
     ];
 
     test('Delete selected over several days says which of them the earlier entries were on', async () => {
@@ -872,8 +856,8 @@ describe('8. a bulk delete larger than one batch', () => {
         // row filled the first chunk and its copy fell into the second: refused there, the copy resurfaced as
         // the day's value under "Deleted 200 of 200".
         const ticked = many(200);
-        _rows = [...ticked.map(id => ({ id, memberName: `M${id}`, date: '2026-06-16', type: 'shift', value: '07:00-15:00', source: 'manual', createdAt: 2 })),
-            { id: 'r199-old', memberName: 'Mr199', date: '2026-06-16', type: 'shift', value: '06:00-14:00', source: 'manual', createdAt: 1 }];
+        _rows = [...ticked.map(id => ({ id, memberName: `M${id}`, date: '2026-06-16', type: 'shift', value: '07:00-15:00', source: 'manual', createdAt: at(2) })),
+            { id: 'r199-old', memberName: 'Mr199', date: '2026-06-16', type: 'shift', value: '06:00-14:00', source: 'manual', createdAt: at(1) }];
         _refuseDelete = 'Someone else has changed this since your list loaded, so nothing was deleted.'; _refuseOnCall = 2;
         try { await bulkDelete(ticked); } finally { _refuseDelete = null; }
         const chunkOf = (/** @type {string} */ id) => _handed.findIndex(c => c.some((/** @type {any} */ x) => (typeof x === 'string' ? x : x.id) === id));

@@ -32,7 +32,7 @@ export function savedChangeCardHtml(o, formatDisplay) {
     return `
             <label class="oc-select"><input type="checkbox" class="row-select" data-id="${eid}" aria-label="Select ${ename} ${eday}"></label>
             <div class="oc-body">
-                <div class="oc-head"><span class="oc-date">${escapeHtml(formatDisplay(/** @type {string} */ (o.date)))}</span><span class="oc-member">${ename}</span></div>
+                <div class="oc-head"><span class="oc-date">${eday}</span><span class="oc-member">${ename}</span></div>
                 <div class="oc-detail"><span class="list-type-pill lpill-${etype}">${typeMeta ? typeMeta.label : etype}</span>${o.source === 'roster_import' ? '<span class="source-pill">PDF upload</span>' : ''}${rowValueText(etype, value) ? `<span class="oc-value">${keepWholeHtml(rowValueText(etype, value))}</span>` : ''}</div>
             </div>
             <div class="oc-actions">
@@ -42,7 +42,8 @@ export function savedChangeCardHtml(o, formatDisplay) {
 }
 
 /**
- * A member's list not read: NOT "no changes". Loading, or why it could not be read with a Try again.
+ * A member's list not read: NOT "no changes". Loading — three shimmer rows shaped like the cards, announced through a
+ * `role="status"` line (the store draws the same while any read runs) — or why it could not be read, with a Try again.
  * @param {boolean} failed  the read failed (else it is still running)
  * @param {boolean} offline
  * @returns {string}

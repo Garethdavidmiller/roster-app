@@ -33,11 +33,11 @@ export const CEILING = 30;
 export const CAPS = {
     'admin-al-spare-note.js':            40,
     'admin-booked-periods.js':           49,
-    'admin-range-booking.js':            61,
+    'admin-range-booking.js':            55,
     'admin-rangepicker.js':              39,
     'admin-saved-changes.js':            43,
     'admin-week-collect.js':             31,
-    'admin-week-editor.js':              58,
+    'admin-week-editor.js':              57,
     'al-leave-compare.js':               74,
     'al-leave-file.js':                  105,
     'al-leave-log.js':                   57,

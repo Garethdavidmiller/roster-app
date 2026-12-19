@@ -149,8 +149,8 @@ export function collectWeekRows({ rows, memberName, formatDate }) {
                 flavour,
                 rdwTicked: (/** @type {HTMLInputElement|null} */ (row.querySelector('.other-rdw-cb')))?.checked,
                 baseIsRd:  row.dataset.baseIsRd === '1',
-                start:     (/** @type {HTMLInputElement} */ (row.querySelector('.day-start'))).value,
-                end:       (/** @type {HTMLInputElement} */ (row.querySelector('.day-end'))).value,
+                start:     startEl.value,
+                end:       endEl.value,
             });
             if (_composed.error) {
                 row.classList.add('row-error');

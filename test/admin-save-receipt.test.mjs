@@ -121,9 +121,9 @@ describe('what a line says', () => {
 });
 
 describe('a day deliberately LEFT ALONE is part of the receipt (v23.88, external review)', () => {
-    // Annual Leave on a rest day the admin answered "rest day — free" is not written at all. A save
-    // that silently dropped the staged row would be exactly the silent decision the swapped-day
-    // question was introduced to end — so the day is named, and it is not counted as a change.
+    // Annual Leave on a rest day the leave card's range skips, or on Christmas Day or Boxing Day, is not
+    // written at all. A save that silently dropped the staged row would be a silent decision — so the
+    // day is named, and it is not counted as a change.
     const fmt = (/** @type {string} */ d) => `[${d}]`;
     const desc = () => 'Annual Leave';
 

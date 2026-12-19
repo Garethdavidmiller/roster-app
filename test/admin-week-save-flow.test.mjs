@@ -34,6 +34,9 @@ const SWAP_ANSWERS = new Map([['2026-12-08', 'shift']]);
 /** @type {any[][]} */ let ruleCalls = [];
 /** What the rows collect. @type {any[]} */ let collected;
 /** Days the planner says changed under the page. @type {string[]} */ let changedUnder = [];
+/** What the planner answers beyond the batch: the days it leaves alone, those still holding leave, and an overage.
+ *  @type {{ toSave?: any[], skipped: string[], keptLeave: string[], overage: any }} */ let plan;
+/** What the over-allowance bar was handed. @type {any[]} */ let asked = [];
 
 function held() {
     /** @type {(v?: any) => void} */ let release = () => {};
@@ -43,7 +46,7 @@ function held() {
 
 mock.module('../admin-overrides.js', {
     namedExports: {
-        executeSave: async (/** @type {any[]} */ toSave, /** @type {any[]} */ toDelete) => { order.push('commit'); committed.push([toSave, toDelete]); },
+        executeSave: async (/** @type {any[]} */ ...args) => { order.push('commit'); committed.push(args); },
         validateShiftRules: (/** @type {any[]} */ ...a) => { ruleCalls.push(a); order.push('rules'); return ruleErrors; },
         formatDisplay: (/** @type {string} */ s) => s,
         setSaveInFlight: (/** @type {boolean} */ on, { grid = false } = {}) => {
@@ -73,7 +76,7 @@ mock.module('../admin-week-collect.js', {
 });
 mock.module('../admin-al-week-save.js', {
     namedExports: {
-        planAlWeekSave: (/** @type {any} */ a) => (planned.push(a), { toSave: a.toSave, skipped: [], keptLeave: [], unanswered: [], changedUnder, overage: null }),
+        planAlWeekSave: (/** @type {any} */ a) => (planned.push(a), { toSave: a.toSave, ...plan, unanswered: [], changedUnder }),
     },
 });
 
@@ -87,14 +90,14 @@ function build() {
     const save = createWeekSave({
         doc: /** @type {any} */ ({ querySelector: () => null }), weekGrid,
         fieldMember: /** @type {any} */ ({ value: WHO }),
-        showError: (m) => { errors.push(m); }, hideFeedback: () => {}, askOverAllowance: () => { order.push('asked'); },
+        showError: (m) => { errors.push(m); }, hideFeedback: () => {}, askOverAllowance: (o) => { order.push('asked'); asked.push(o); },
     });
     return { save, errors };
 }
 
 beforeEach(() => {
     order = []; committed = []; figures = held(); authority = true; planned = []; figState = 'checking';
-    ruleErrors = []; ruleCalls = []; changedUnder = [];
+    ruleErrors = []; ruleCalls = []; changedUnder = []; plan = { skipped: [], keptLeave: [], overage: null }; asked = [];
     collected = [{ memberName: WHO, date: '2026-12-08', type: 'annual_leave', value: 'AL' }];
     page.inFlight = false; page.weekHeld = false;
 });
@@ -218,5 +221,32 @@ describe('a day the planner says changed under the page is refused, not written'
         await save();
         assert.deepEqual(errors, ['changed: 2026-12-08']);
         assert.equal(committed.length, 0);
+    });
+});
+
+// THE DAYS THE PLAN LEAVES ALONE REACH THE RECEIPT (audit, Dec 2026). Leave staged on Christmas Day or Boxing Day for a
+// member due at work is never written (`planAlWeekSave`'s `skipped`), and the receipt names each day — "Nothing to
+// record for …", never "0 changes saved" (admin-save-receipt.js). That needs the commit to be HANDED the days: with the
+// last two arguments dropped from the `executeSave` call every lane stayed green, because this harness recorded two.
+describe('the days the plan leaves alone are handed to the commit and to the over-allowance bar', () => {
+    it('a save of only Christmas leave hands the commit nothing to write and both days to name', async () => {
+        collected = [{ memberName: WHO, date: '2026-12-25', type: 'annual_leave', value: 'AL' },
+                     { memberName: WHO, date: '2026-12-26', type: 'annual_leave', value: 'AL' }];
+        plan = { toSave: [], skipped: ['2026-12-25', '2026-12-26'], keptLeave: ['2026-12-26'], overage: null };
+        figures.release('loaded'); figState = 'loaded';
+        const { save, errors } = build();
+        await save();
+        assert.deepEqual(errors, []);
+        assert.deepEqual(committed, [[[], [], ['2026-12-25', '2026-12-26'], ['2026-12-26']]],
+            'toSave, toDelete, the days left alone and the subset still holding leave');
+    });
+
+    it('an over-allowance question holds the same days with its batch', async () => {
+        plan = { skipped: ['2026-12-25'], keptLeave: [], overage: { headline: 'over', detail: 'by one' } };
+        figures.release('loaded'); figState = 'loaded';
+        await build().save();
+        assert.equal(committed.length, 0, 'nothing written while the bar asks');
+        assert.equal(asked.length, 1);
+        assert.deepEqual(asked[0].batch, { toSave: collected, toDelete: [], skipped: ['2026-12-25'], kept: [] });
     });
 });

@@ -90,21 +90,24 @@ test('admin: the AL banner counts leave that is already on record', async ({ pag
 // A January leave day may come out of the previous year's allowance (owner, 3 Nov 2026 —
 // leave-year.js). The choice is switched on (`LEAVE_YEAR_CHOICE`), and the test seam pins it on here, so
 // the test does not depend on that switch. The rule and the markup are unit-tested; this proves the WIRING — that a tap reaches the save with the
-// right year, and that the figures the panel and the banner read move together.
+// right year, and that the figures the panel and the banner read move together. The member is invented, on week 3
+// of the main line, whose dates these were chosen against; the save is made by the signed-in admin (`changedBy`).
+const YEAR_MEMBER = inventedCea(3);
 test('admin: a January leave day can be moved to last year\'s allowance, and back', async ({ page }) => {
-    const DAY = '2027-01-05';                        // a worked Tuesday on his line
-    const REC = { memberName: 'G. Miller', date: DAY, type: 'annual_leave', value: 'AL', note: '', source: 'manual' };
+    const DAY = '2027-01-05';                        // a worked Tuesday on this line
+    const REC = { memberName: 'Q. Example', date: DAY, type: 'annual_leave', value: 'AL', note: '', source: 'manual' };
+    await serveInventedMember(page, YEAR_MEMBER);
     await page.clock.setFixedTime(new Date('2026-11-03T09:00:00Z'));
     await seedSession(page, 'G. Miller');
     await page.addInitScript((rec) => {
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         w.__E2E.leaveYearChoice = true;
         w.__E2E.authUser = true;          // a write needs the signed-in Firebase user, as every save test here
-        w.__E2E.docs = [{ id: 'm_2027-01-05_G.%20Miller', ...rec }];
+        w.__E2E.docs = [{ id: 'm_2027-01-05_Q.%20Example', ...rec }];
     }, REC);
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#fieldMember').selectOption(YEAR_MEMBER.name);
     await page.locator('#alToggleHeader').click();
 
     const panel = page.locator('#alLeaveYear');
@@ -132,19 +135,20 @@ test('admin: a January leave day can be moved to last year\'s allowance, and bac
 // leave-year.test.mjs; this drives the real panel and save for the new January, so a copy of the
 // start year anywhere between the two would fail here.
 test('admin: a January 2026 leave day can be moved to 2025\'s allowance', async ({ page }) => {
-    const DAY = '2026-01-05';                        // a worked Monday on his line
-    const REC = { memberName: 'G. Miller', date: DAY, type: 'annual_leave', value: 'AL', note: '', source: 'manual' };
+    const DAY = '2026-01-05';                        // a worked Monday on this line
+    const REC = { memberName: 'Q. Example', date: DAY, type: 'annual_leave', value: 'AL', note: '', source: 'manual' };
+    await serveInventedMember(page, YEAR_MEMBER);
     await page.clock.setFixedTime(new Date('2026-11-15T09:00:00Z'));
     await seedSession(page, 'G. Miller');
     await page.addInitScript((rec) => {
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         w.__E2E.leaveYearChoice = true;
         w.__E2E.authUser = true;
-        w.__E2E.docs = [{ id: 'm_2026-01-05_G.%20Miller', ...rec }];
+        w.__E2E.docs = [{ id: 'm_2026-01-05_Q.%20Example', ...rec }];
     }, REC);
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#fieldMember').selectOption(YEAR_MEMBER.name);
     await page.locator('#alToggleHeader').click();
 
     const panel = page.locator('#alLeaveYear');
@@ -167,19 +171,20 @@ test('admin: a January 2026 leave day can be moved to 2025\'s allowance', async 
 // holding the first state and (rightly, as far as it can tell) refuse. The stale-page refusal,
 // including the colleague who saves in the middle of the move, is unit-tested.
 test('admin: a moved January day moves forward again, recorded as nothing', async ({ page }) => {
-    const MOVED = { memberName: 'G. Miller', date: '2027-01-05', type: 'annual_leave', value: 'AL', note: '',
+    const MOVED = { memberName: 'Q. Example', date: '2027-01-05', type: 'annual_leave', value: 'AL', note: '',
         source: 'manual', leaveYear: 2026 };
+    await serveInventedMember(page, YEAR_MEMBER);
     await page.clock.setFixedTime(new Date('2026-11-03T09:00:00Z'));
     await seedSession(page, 'G. Miller');
     await page.addInitScript((rec) => {
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         w.__E2E.leaveYearChoice = true;
         w.__E2E.authUser = true;
-        w.__E2E.docs = [{ id: 'm_2027-01-05_G.%20Miller', ...rec }];
+        w.__E2E.docs = [{ id: 'm_2027-01-05_Q.%20Example', ...rec }];
     }, MOVED);
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#fieldMember').selectOption(YEAR_MEMBER.name);
     await page.locator('#alToggleHeader').click();
     const panel = page.locator('#alLeaveYear');
     await expect(panel.locator('.ly-figures')).toHaveText('2026: 31 days left · 2027: 32 days left');
@@ -193,19 +198,20 @@ test('admin: a moved January day moves forward again, recorded as nothing', asyn
 });
 
 test('admin: with the switch off, the year panel is not there at all', async ({ page }) => {
+    await serveInventedMember(page, YEAR_MEMBER);
     await page.clock.setFixedTime(new Date('2026-11-03T09:00:00Z'));
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => {
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         w.__E2E.leaveYearChoice = false;   // pinned OFF — the constant is on since v25.19
-        w.__E2E.docs = [{ id: 'm_2027-01-05_G.%20Miller', memberName: 'G. Miller', date: '2027-01-05',
+        w.__E2E.docs = [{ id: 'm_2027-01-05_Q.%20Example', memberName: 'Q. Example', date: '2027-01-05',
             type: 'annual_leave', value: 'AL', note: '', source: 'manual' }];
     });
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#fieldMember').selectOption(YEAR_MEMBER.name);
     await page.locator('#alToggleHeader').click();
-    await expect(page.locator('#alBanner')).toBeVisible();     // the card did load his leave…
+    await expect(page.locator('#alBanner')).toBeVisible();     // the card did load the leave…
     await expect(page.locator('#alLeaveYear')).toBeHidden();   // …and offers no choice
     await expect(page.locator('#alLeaveYear')).toHaveCSS('display', 'none');
 });

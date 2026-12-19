@@ -30,7 +30,7 @@
 
 import { getPatternShift, isChristmasRD, isWorkedShift, getBaseShift, shiftBadgeParts } from './roster-data.js';
 import { formatISO, parseISODate } from './date-format.js';
-import { resolveEffectiveShift, isOverrideDisplaySuppressed, winnersByDate, isChristmasOrBoxingDay } from './override-utils.js';
+import { resolveEffectiveShift, isOverrideDisplaySuppressed, winnersByDate, isChristmasOrBoxingDay, christmasDayName } from './override-utils.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** The first Christmas these rules apply to. Earlier years keep showing Rest, as they always did. */
@@ -259,7 +259,7 @@ export const christmasDueLine = (dayName) => `${dayName}: due at work, so this i
  */
 export function christmasLeaveLine(dates) {
     const names = (dates || [])
-        .map(d => d.endsWith('-12-25') ? 'Christmas\u00a0Day' : d.endsWith('-12-26') ? 'Boxing\u00a0Day' : null)
+        .map(d => christmasDayName(d)?.replace(' ', '\u00a0'))   // each name kept on one line
         .filter(Boolean);
     if (!names.length) return null;
     return `${names.join(' and ')}: annual leave that does not come off the allowance`;

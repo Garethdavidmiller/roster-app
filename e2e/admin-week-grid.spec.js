@@ -9,12 +9,17 @@
  */
 import { test, expect } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
-import { seedSession, clickInView, isTouchProject } from './helpers.js';
+import { seedSession, seedMember, clickInView, isTouchProject } from './helpers.js';
 import { SUNDAY_FORBIDDEN_TYPES, isRestShift } from '../override-utils.js';
-import { teamMembers, getBaseShift } from '../roster-data.js';
+import { getBaseShift } from '../roster-data.js';
 import { parseISODate } from '../date-format.js';
 import { formatDisplay } from '../admin-period-dates.js';
+import { isChristmasLeaveDay } from '../christmas-leave.js';
 import { inventedCea, serveInventedMember, openAdminOnDecember, unfoldBulkBar } from './admin-helpers.js';
+
+/** A Tuesday in an ordinary week (Sun 8 – Sat 14 Nov 2026: no bank holiday, nowhere near Christmas), for a test whose
+ *  subject is a week of the grid and not a date. Midday UTC, so the local date is the same in any time zone. */
+const ORDINARY_WEEK = new Date('2026-11-10T12:00:00Z');
 
 // AN UNTOUCHED DAY ANSWERS THE MOUSE (owner, 16 Dec 2026: every control answers the pointer, as the Calendar's days do).
 // Satin draws a row's edge as an inset shadow, so the old border hover changed nothing anybody could see. A worked day, a
@@ -261,8 +266,8 @@ test('admin: Apply changes only the days ticked — a saved day is left alone, a
 // all of the guard: the strings sit INSIDE the `if`, so they survive its condition being deleted.
 // Only a rendered row can answer whether the pill is actually dead.
 //
-// NEITHER FAILURE IS LOUD, AND NEITHER LOSES THE SUNDAY. A staged Sunday row reaches the `#saveBtn`
-// handler in admin-app.js — layer 6, which still answers for every forbidden type, so nothing wrong
+// NEITHER FAILURE IS LOUD, AND NEITHER LOSES THE SUNDAY. A staged Sunday row reaches Save's collector,
+// `collectWeekRows` (admin-week-collect.js) — layer 6, which still answers for every forbidden type, so nothing wrong
 // is written. (`executeSave` in admin-overrides.js, the writer underneath it, has no Sunday guard
 // and does not need one; it never sees the row.) But layer 6 answers by pushing an error, and the
 // save aborts the WHOLE batch on the first one. Measured with layer 2 removed: a seven-day AL sweep
@@ -329,7 +334,16 @@ test('admin: the Sunday row offers no pill for anything that cannot be recorded 
 });
 
 test('admin: a bulk sweep of all seven days stages six — the Sunday is dropped, and it says so', async ({ page }) => {
+    // ONE ORDINARY WEEK, WHATEVER TODAY IS (audit, 18 Dec 2026). On the real clock this swept the week of the day it
+    // ran, for the roster's first name: in the week before Christmas it read a week the next one would not be, and in
+    // Christmas week the two closure days take no leave at all. Pinned to a November week with no bank holiday, for
+    // a member who exists only in the test. ONE LOAD: a load per type ran out of the test's 30 seconds on a busy
+    // runner, and Discard (below) already hands each type back a clean, unticked week.
+    const who = inventedCea();
+    await serveInventedMember(page, who);
+    await page.clock.setFixedTime(ORDINARY_WEEK);
     await seedSession(page, 'G. Miller');
+    await seedMember(page, who.name);
 
     // Every forbidden type the bulk bar actually offers. `other` is applied per-row (it needs a
     // flavour the bar cannot host), so the bar is PILL_TYPES minus that one — read off the rendered
@@ -341,14 +355,12 @@ test('admin: a bulk sweep of all seven days stages six — the Sunday is dropped
         [...SUNDAY_FORBIDDEN_TYPES]);
     expect(offered.length, 'the bulk bar must offer at least one forbidden type, or this proves nothing')
         .toBeGreaterThan(0);
+    const days = await weekGridDates(page);
+    expect(days.member, 'premise: the invented member\'s week').toBe(who.name);
 
     for (const type of offered) {
-        await page.goto('/admin.html');
-        await page.waitForSelector('.day-row', { timeout: 10000 });
-        await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js), on every load
-        const days = await weekGridDates(page);
-
         await page.locator('#bulkSelAll').click();
+        await expect(page.locator('#bulkFeedback'), 'the last type\'s line goes when the bar changes').toHaveText('');
         await page.locator(`#bulkTypePills .pill-${type}`).click();
         await page.locator('#bulkApplyBtn').click();
 
@@ -361,7 +373,6 @@ test('admin: a bulk sweep of all seven days stages six — the Sunday is dropped
         // The other six DID take it — the sweep is being filtered, not broken. Without this, a
         // guard that skipped every row would pass the line above. Absent also leaves a REST day alone
         // (owner, 10 Nov 2026 — its own test below), so for Absent the six are the working ones.
-        const who = teamMembers.find(m => m.name === days.member);
         for (const key of ['mon', 'tue', 'wed', 'thu', 'fri', 'sat']) {
             const restLeft = type === 'sick' && isRestShift(getBaseShift(who, parseISODate(days[key])));
             expect(staged[days[key]], restLeft ? `${key} is a rest day, which Absent leaves alone`
@@ -370,11 +381,11 @@ test('admin: a bulk sweep of all seven days stages six — the Sunday is dropped
         // "All 7 → 6 applied" is a surprise unless it is stated. This is the only place the manager
         // is told, and it is what stops the drop reading as a lost tap.
         await expect(page.locator('#bulkFeedback')).toContainText('Sunday skipped');
-        // Each visit leaves the page CLEAN (iPhone audit, Nov 2026). Rows left staged when a page goes
-        // are kept and offered back on the next load (unsaved-draft.js) — the next visit would open on
-        // that question, which is not what this loop is about.
+        // Each type leaves the week CLEAN (iPhone audit, Nov 2026): Discard redraws it unticked, so the next type
+        // starts where this one did.
         await page.locator('#stagedDiscardBtn').click();
         await expect(page.locator('#saveBtn')).toBeDisabled();
+        await expect(page.locator('.day-cb:checked'), 'nothing ticked').toHaveCount(0);
         await expect(page.locator('#weekNavLabel'), 'the bar went from under the keyboard, which goes to the week').toBeFocused();
     }
 });
@@ -765,11 +776,20 @@ test('admin: the week-grid header and its rows share ONE column template, at eve
     // and the stylesheet said the same thing in both places. Every layout the page has is swept,
     // because the templates are declared in four separate blocks and it is the mid-range ones
     // nobody looks at.
+    //
+    // ONE LOAD, RESIZED (audit, 18 Dec 2026). A load per width was eight page loads in one test's 30 seconds, and on a
+    // busy runner the eighth ran out of time. The templates are media queries, which a resize applies as a load does.
+    // A pinned day and an invented member, so the first row is the same row on any day the suite runs.
+    const who = inventedCea();
+    await serveInventedMember(page, who);
+    await page.clock.setFixedTime(ORDINARY_WEEK);
     await seedSession(page);
+    await seedMember(page, who.name);
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
     for (const width of [360, 390, 700, 800, 1023, 1024, 1280, 1440]) {
         await page.setViewportSize({ width, height: 1200 });
-        await page.goto('/admin.html');
-        await page.waitForSelector('.day-row', { timeout: 10000 });
+        await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
         const m = await page.evaluate(() => {
             const h = document.querySelector('.week-grid-header');
             const r = document.querySelector('.day-row');
@@ -867,17 +887,16 @@ test('admin: the BASE ROSTER column shows the time, not just Early/Late', async 
     await page.locator('#fieldMember').selectOption('C. Reen');
     await page.waitForSelector('.day-row', { timeout: 10000 });
 
-    const worked = await page.evaluate(() => [...document.querySelectorAll('.day-row')]
+    const rows = await page.evaluate(() => [...document.querySelectorAll('.day-row')]
         .map((r) => {
             const b = r.querySelector('.shift-badge');
             const rect = b.getBoundingClientRect();
             return { text: b.innerText.replace(/\s+/g, ' ').trim(), aria: b.getAttribute('aria-label'),
                      right: rect.right, rowRight: r.getBoundingClientRect().right,
                      h: rect.height, rowH: r.getBoundingClientRect().height };
-        })
-        .filter(x => /badge/.test('') === false));
+        }));
 
-    const timed = worked.filter(x => /\d{2}:\d{2}-\d{2}:\d{2}/.test(x.text));
+    const timed = rows.filter(x => /\d{2}:\d{2}-\d{2}:\d{2}/.test(x.text));
     expect(timed.length, 'C. Reen works Mon–Fri on a fixed line — five timed days, every week')
         .toBe(5);
     for (const b of timed) {
@@ -888,7 +907,7 @@ test('admin: the BASE ROSTER column shows the time, not just Early/Late', async 
             .toBeLessThan(28);
     }
     // A non-worked day keeps its word: REST has no time, and "Rest" IS the information.
-    expect(worked.some(x => /REST/i.test(x.text) && !x.aria), 'rest days are untouched').toBe(true);
+    expect(rows.some(x => /REST/i.test(x.text) && !x.aria), 'rest days are untouched').toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
         .toBe(true);
 });
@@ -1479,6 +1498,27 @@ test('admin: an absence picked on Christmas Day is refused at Save, and nothing 
     await page.locator('#saveBtn').click();
     await expect(page.locator('#formFeedback')).toContainText('25 December 2026: an absence cannot be recorded on Christmas Day');
     await expect(xmas).toHaveClass(/row-error/);
+    expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length), 'nothing written').toBe(0);
+});
+
+// LEAVE STAGED ONLY ON CHRISTMAS DAY IS NAMED, NEVER "0 CHANGES SAVED" (audit, 18 Dec 2026). For a member due at work
+// there, the leave is shown from the pattern and never written (`planAlWeekSave` leaves it alone), so the save writes
+// nothing — and must still say what happened to the day. The days left alone travel to the commit beside the batch;
+// with them dropped from that call the page said "0 changes saved for …" over a day it had deliberately left.
+test('admin: a save of only Christmas leave writes nothing and names the day, never "0 changes saved"', async ({ page }) => {
+    let week = 0;
+    for (let w = 1; !week; w++) if (isChristmasLeaveDay(inventedCea(w), new Date(2026, 11, 25, 12))) week = w;
+    const who = inventedCea(week);
+    await serveInventedMember(page, who);
+    await adminOnWeek(page, who.name, '2026-12-21');
+    const xmas = page.locator('.day-row[data-date="2026-12-25"]');
+    await xmas.locator('.day-cb').click();
+    await xmas.locator('.type-pill-btn[data-type="annual_leave"]').click();
+    await expect(xmas.locator('.col-pills'), 'premise: the row says it is leave never counted').toContainText('nothing to record');
+    await page.locator('#saveBtn').click();
+    await expect(page.locator('#formFeedback')).toContainText(`Nothing to record for ${who.name}`);
+    await expect(page.locator('#formFeedback')).not.toContainText('0 changes');
+    await expect(page.locator('#formFeedback .save-receipt li')).toHaveText([`${formatDisplay('2026-12-25')} — Christmas Day, never counted: nothing to record`]);
     expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length), 'nothing written').toBe(0);
 });
 

@@ -96,7 +96,7 @@ test('the pill shows its short label, and carries a name only where the name say
 
 // ── Every type has its colour rule in admin.css (Nov 2026) ──────────────────────────────────────
 // `typePillHtml` names each pill `.pill-<type>`, and a Saved Changes row names its badge
-// `.lpill-<type>` (admin-saved-changes.js). Neither is checked anywhere else: a type added to the
+// `.lpill-<type>` (admin-saved-changes-render.js). Neither is checked anywhere else: a type added to the
 // table without its rule draws as an uncoloured pill or badge, and nothing fails. Read as text, with
 // comments stripped so a selector only mentioned in a comment does not count.
 // The whole sheet, its seven files joined (STYLESHEET_PARTS, scripts/app-pages.mjs).

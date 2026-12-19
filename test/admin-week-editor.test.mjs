@@ -196,8 +196,8 @@ describe('staged work is noticed in BOTH directions', () => {
 });
 
 describe('the Save button counts the same rows _hasStagedEdits does', () => {
-    // The header says `_hasStagedEdits` "mirrors updateSaveBtn's save/delete counts". Two functions
-    // that must agree, in one file, with nothing checking that they do — and a divergence is
+    // `_hasStagedEdits` and `updateSaveBtn` must count the same rows. Two functions that must
+    // agree, in one file, with nothing else checking that they do — and a divergence is
     // invisible: the Save button would enable over work the refresh guard does not protect, or the
     // guard would hold a week whose Save is greyed out.
     function saveEnabledFor(rows) {
@@ -687,35 +687,35 @@ function liveRow({ alSwapAsk = '', spareChipOn = false } = {}) {
     return { r, swapBox, start, end };
 }
 
-describe('the swapped-day question follows the row on every path (review A6)', () => {
-    test('BULK-applied leave on an asked rest day shows the question — Save refuses until it is answered', () => {
+describe('the rest-day warning ("Use a leave day") follows the row on every path (review A6)', () => {
+    test('BULK-applied leave on a warned rest day shows the warning — Save refuses until it is accepted', () => {
         const { r, swapBox } = liveRow({ alSwapAsk: '1' });
         _activateRow(r, null, [], null, null, 'annual_leave');   // the bulk path calls exactly this
         assert.equal(swapBox.hidden, false);
     });
 
-    test('another type, or a day not asked about, hides it and CLEARS the answer', () => {
+    test('another type, or a day not warned about, hides it and CLEARS the acceptance', () => {
         const { r, swapBox } = liveRow({ alSwapAsk: '1' });
         _activateRow(r, null, [], null, null, 'annual_leave');
         r.dataset.alSwap = 'yes';
         _activateRow(r, null, [], null, null, 'shift');
         assert.equal(swapBox.hidden, true);
-        assert.equal(r.dataset.alSwap, undefined, 'a stale "Yes, swapped — uses a leave day" would charge the next pick');
+        assert.equal(r.dataset.alSwap, undefined, 'a stale "Use a leave day" would charge the next pick');
         const plain = liveRow({ alSwapAsk: '' });
         _activateRow(plain.r, null, [], null, null, 'annual_leave');
         assert.equal(plain.swapBox.hidden, true);
     });
 
-    test('un-selecting the row (pill, checkbox, bulk deselect) hides it and clears the answer', () => {
+    test('un-selecting the row (pill, checkbox, bulk deselect) hides it and clears the acceptance', () => {
         const { r, swapBox } = liveRow({ alSwapAsk: '1' });
         _activateRow(r, null, [], null, null, 'annual_leave');
-        r.dataset.alSwap = 'no';
+        r.dataset.alSwap = 'yes';   // accepted: the only answer the page can set
         _deactivateRow(r, null, [], null, null);
         assert.equal(swapBox.hidden, true);
         assert.equal(r.dataset.alSwap, undefined);
     });
 
-    test('a saved, untouched row is not being booked, so it is not asked', () => {
+    test('a saved, untouched row is not being booked, so it is not warned', () => {
         const { r, swapBox } = liveRow({ alSwapAsk: '1' });
         r.classList.add('prefilled-existing');
         _activateRow(r, null, [], null, null, 'annual_leave');

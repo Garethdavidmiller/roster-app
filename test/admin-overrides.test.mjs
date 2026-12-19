@@ -820,58 +820,6 @@ describe('the leave-year choice — what is written', () => {
     });
 });
 
-// admin-2-4 (whole-app check, 10 Nov 2026): the range cards NAME the Sundays a booking sets as rest
-// days, from `rangeSundayCorrections` (admin-al-projection.js), before the write. That is only true
-// while the writer below sets exactly those, so the two rules are run side by side on real members'
-// worked and rested Sundays — leave and absence, with nothing, a rest day, worked overtime, a worked
-// shift or leave already on the Sunday, and a day either side — until the writer reads the shared
-// rule itself.
-describe('recordRangeOverrides sets as rest days exactly the Sundays the range cards name', () => {
-    test('every kind of record already on the day, leave and absence alike', async () => {
-        const { rangeSundayCorrections } = await import('../admin-al-projection.js');
-        const { getBaseShift } = await import('../roster-data.js');
-        const { formatISO, parseISODate } = await import('../date-format.js');
-        mockAuth.currentUser = { uid: 'x', getIdToken: async () => {} };
-        const already = [null, { type: 'correction', value: 'RD' }, { type: 'rdw', value: '08:00-16:00' },
-            { type: 'shift', value: '08:00-16:00' }, { type: 'annual_leave', value: 'AL' }];
-        /** Two worked and one rested Sunday for each of the first members who have both. */
-        const cases = [];
-        for (const m of teamMembers.filter(x => !x.hidden)) {
-            const worked = [], rested = [];
-            for (let d = new Date(2026, 5, 7); d.getFullYear() < 2028 && (worked.length < 2 || !rested.length); d.setDate(d.getDate() + 7)) {
-                (isRestShift(getBaseShift(m, d)) ? rested : worked).push(formatISO(d));
-            }
-            if (worked.length >= 2 && rested.length) cases.push({ m, sundays: [...worked.slice(0, 2), rested[0]] });
-            if (cases.length >= 4) break;
-        }
-        assert.ok(cases.length >= 2, 'premise: members with worked and rested Sundays');
-        /** @type {Record<string, number>} which kinds met a WORKED Sunday — each must, or its half of the rule went unread */
-        const met = {};
-        for (const { m, sundays } of cases) {
-            for (const sun of sundays) {
-                const day = (/** @type {number} */ n) => { const t = parseISODate(sun); t.setDate(t.getDate() + n); return formatISO(t); };
-                const dates = [day(-1), sun, day(1)];
-                for (const kind of already) {
-                    for (const type of ['annual_leave', 'sick']) {
-                        _server.clear();   // each pass is a fresh page over a server holding what it loaded (v25.90)
-                        setAllOverrides(kind ? [{ id: `pre-${sun}`, memberName: m.name, date: sun, source: 'manual', createdAt: new Date(2026, 0, 1), ...kind }] : []);
-                        const expected = rangeSundayCorrections({ dates, memberObj: m, ovByDate: buildMemberDateMap(m.name) });
-                        _batchWrites.length = 0;
-                        const res = await recordRangeOverrides({ type, value: type === 'sick' ? 'SICK' : 'AL', memberName: m.name, dates, changedBy: 'A. Admin' });
-                        const written = _batchWrites.filter(w => w.type === 'correction').map(w => w.date);
-                        assert.deepEqual(written, res.workingCount ? expected : [], `${m.name}, ${type}, ${kind?.type ?? 'nothing'} on ${sun}`);
-                        assert.equal(res.sundayCount, written.length, 'the count the card checks its receipt against');
-                        if (res.workingCount && !isRestShift(getBaseShift(m, parseISODate(sun)))) met[kind?.type ?? 'nothing'] = (met[kind?.type ?? 'nothing'] ?? 0) + 1;
-                    }
-                }
-            }
-        }
-        assert.deepEqual(Object.keys(met).sort(), ['annual_leave', 'correction', 'nothing', 'rdw', 'shift'],
-            'premise: every kind of record was met on a worked Sunday, beside a booking that wrote');
-        mockAuth.currentUser = null;
-    });
-});
-
 // ── A SWAPPED REST DAY IS RECORDED AS ONE (test audit, 7 Nov 2026) ─────────────────────────────
 // The week grid asks, for leave on a rest day, whether the member swapped working days onto it. The
 // answer "Yes, swapped — uses a leave day" must leave `replacedType: 'shift'` on the record: the allowance reads
@@ -1177,8 +1125,8 @@ describe('validateShiftRules', () => {
 // numbers (this said five until the test audit, 7 Nov 2026, and six until the leave
 // sheet's Save, 15 Nov 2026): the week-grid pills, the bulk-bar skip, this filter, the
 // roster-upload normalisation, the display suppression (`isOverrideDisplaySuppressed`),
-// the single-row save in admin-app.js and the leave sheet's Save (`writableDate`,
-// al-leave-plan.js).
+// the single-row save (`collectWeekRows`, admin-week-collect.js) and the leave sheet's
+// Save (`writableDate`, al-leave-plan.js).
 //
 // Test date: Mon 15 Jun – Sun 21 Jun 2026.  G. Miller is on main roster Week 1
 // (Mon-Sat all SPARE) for 15-20 Jun and Week 2 (sun: '14:30-23:25') for 21 Jun.
@@ -1629,7 +1577,7 @@ describe('two editors saving the same day', () => {
     });
 });
 
-// ── R-A2: a range write stamps its Sunday corrections with the booking's own instant ────────────
+// ── BATCHES SIZED BY WRITES ─────────────────────────────────────────────────────────────────────
 describe('recordRangeOverrides — batches sized by WRITES (Firestore refuses more than 500)', () => {
     test('a long absence over days carrying older manual duplicates saves every day', async () => {
         // C. Reen works every weekday (fixed pattern). Each weekday here carries TWO older manual
@@ -1679,6 +1627,7 @@ describe('recordRangeOverrides — batches sized by WRITES (Firestore refuses mo
     });
 });
 
+// ── R-A2: a range write stamps its Sunday corrections with the booking's own instant ────────────
 describe('recordRangeOverrides — the Sunday correction is provably the booking\'s', () => {
     beforeEach(() => {
         setAllOverrides([]);
@@ -1963,9 +1912,9 @@ describe('the AL/absence range path survives a load in either direction', () => 
 // carries an override — real overtime — and the RD correction that hides the
 // base roster would write straight over it.
 //
-// The guard is `WORKED_OVERRIDE_TYPES.has(ov.type)` in recordRangeOverrides, and
-// the comment beside it says in terms that omitting a type "clobbered a legacy
-// Sunday overtime doc". Dropping 'rdw' from that Set left every suite green — so
+// The guard is `WORKED_OVERRIDE_TYPES.has(ov.type)` in `rangeSundayCorrections`
+// (admin-al-projection.js), which recordRangeOverrides writes from. Dropping 'rdw'
+// from that Set once left every suite green — so
 // the rule was documented and not protected, on the one path where the loss is
 // money already earned and nothing on screen says it went.
 //

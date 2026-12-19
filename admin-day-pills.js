@@ -38,8 +38,7 @@
  */
 
 import { pillName } from './admin-shift-types.js';
-import { christmasDayName } from './admin-shift-rules.js';
-import { isBeforeMemberStart } from './override-utils.js';
+import { isBeforeMemberStart, christmasDayName } from './override-utils.js';
 import { isSunday, parseISODate } from './date-format.js';
 
 /**

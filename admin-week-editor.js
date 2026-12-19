@@ -26,12 +26,12 @@ import { teamMembers, getBaseShift, getShiftBadge, getSpecialDayBadges, DAY_NAME
 import { escapeHtml } from './html-utils.js';
 import { restDayLeaveDates } from './al-swapped-days.js';
 import { USE_A_LEAVE_DAY, restDayWarning } from './admin-week-collect.js';
-import { isRestShift, isBeforeMemberStart, OTHER_FLAVOURS, isChristmasOrBoxingDay, contractEvidence, isContractedWorkOverride } from './override-utils.js';
+import { isRestShift, isBeforeMemberStart, OTHER_FLAVOURS, isChristmasOrBoxingDay, christmasDayName, contractEvidence, isContractedWorkOverride } from './override-utils.js';
 import { formatDisplay, retryButtonHtml } from './admin-period-dates.js';
 import { formatDayMonth, formatISO, isSunday, parseISODate } from './date-format.js';
 import { isChristmasLeaveDay, resolveDayShift, allowanceForBoxingDay } from './christmas-leave.js';
 import { TYPES, PILL_TYPES, typePillHtml } from './admin-shift-types.js';
-import { christmasDayName, weekStepAllowed, weekSunday } from './admin-shift-rules.js';
+import { weekStepAllowed, weekSunday } from './admin-shift-rules.js';
 import { restrictDayPills } from './admin-day-pills.js';
 import { hasOverrideAuthorityFor, loadFailedFor, loadOverrides } from './admin-override-store.js';
 // The row's own appearance rules (admin-week-row-state.js), under the same names.
@@ -237,7 +237,7 @@ export function buildWeekGridInto(container, dateStr) {
         const xmasDue   = isChristmasLeaveDay(member, date);
         const xmasShows = xmasDue ? resolveDayShift(existing ?? null, baseShift, isSunday(dateISO), true, isChristmasOrBoxingDay(dateISO)).shift : '';
         const baseShown = xmasDue ? resolveDayShift(null, baseShift, isSunday(dateISO), true, isChristmasOrBoxingDay(dateISO)).shift : baseShift;
-        const xmasDay   = date.getDate() === 25 ? 'Christmas Day' : 'Boxing Day';
+        const xmasDay   = christmasDayName(dateISO);
         // A Spare or an Other day saved here before they were refused is not drawn on the Calendar
         // (`isOverrideDisplaySuppressed`), so the row says so, and how it goes: its pill is on for that one
         // act.

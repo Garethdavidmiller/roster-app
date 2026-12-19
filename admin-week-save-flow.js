@@ -67,7 +67,7 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         await whenAllowanceFigures();   // the allowance check below must not run on figures still on their way (bounded)
         // …and refuse unless THIS MEMBER's records were read: an unread member reads as an empty week,
         // a rest gap missed and no leave taken.
-        if (!hasOverrideAuthorityFor(fieldMember?.value)) return showError(globalThis.navigator?.onLine === false
+        if (!hasOverrideAuthorityFor(memberName)) return showError(globalThis.navigator?.onLine === false
             ? "You’re offline, so this member’s saved changes can’t be checked — reconnect, then save."
             : "Still loading this member’s saved changes — try again in a moment.");
 
