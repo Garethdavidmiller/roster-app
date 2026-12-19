@@ -19,6 +19,7 @@
 import { applyHppMode, saveHppState, hppBlockYear } from './paycalc-hpp.js';
 import { HPP_BLOCKS, setHppFillReceipt, toggleHppNext } from './paycalc-hpp-card.js';
 import { commitHppActual } from './paycalc-hpp-confirm.js';
+import { paintMoneyWarning } from './paycalc-inputs.js';
 import { runFillForYear } from './paycalc-year-card.js';
 import { applyBpMode, runCalcBackPay, applyBpRisePct } from './paycalc-backpay.js';
 import { wireBpYtdLink } from './paycalc-backpay-ledger.js';
@@ -45,6 +46,9 @@ export function wireBackPayInputs() {
     document.getElementsByName('bpMode').forEach(/** @param {HTMLElement} r */ r =>
         r.addEventListener('change', () => { applyBpMode(); runCalcBackPay(); }));
     document.getElementById('bpManualAmt')?.addEventListener('input', runCalcBackPay);
+    // Its money boxes say "needs a number" as they are typed: the card re-prices itself, not through calculate().
+    for (const id of ['oldRate', 'newRateInput', 'oldLondon', 'newLondon', 'bpManualAmt'])
+        document.getElementById(id)?.addEventListener('input', () => paintMoneyWarning(id));
 
     // The back-pay breakdown, its paid-in payslip and its opt-in tick
     /** @type {HTMLElement} */ (document.getElementById('bpBreakdownBtn')).addEventListener('click', toggleBpBreakdown);

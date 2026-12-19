@@ -67,7 +67,7 @@ import { initPaycalcLightboxes, initPaycalcAbout } from './paycalc-lightboxes.js
 import { minutesFieldText, HM_PAIRS } from './paycalc-format.js';
 import { paintPayslipHeader, buildTyTabs, stampPaycalcPrintLine, periodFace, drawNowDot } from './paycalc-payslip-header.js';
 import { initYearCard } from './paycalc-year-card.js';
-import { hhmmDec, clampMins, _decHintEl, decPreview, wireIosTap, commitFocusedField, hoursTextToHM, paintHoursWarning } from './paycalc-inputs.js';
+import { hhmmDec, clampMins, _decHintEl, decPreview, wireIosTap, commitFocusedField, hoursTextToHM, paintHoursWarning, paintMoneyWarning, MONEY_BOXES } from './paycalc-inputs.js';
 import { emptyPeriodData, readFormData, writeFormData, planSettingWrite } from './paycalc-form-data.js';
 import { planPeriodSave, periodSaveQuestion, fieldsOfUnits, formChangedSince } from './paycalc-period-merge.js';
 import { initTransferCard } from './paycalc-transfer-card.js';
@@ -660,12 +660,12 @@ export function init() {
       ytdRead: () => _ytdRead,
       becomeUnread: _becomeUnread,
     });
-    // Each hours box's "needs a number" line first (paycalc-inputs.js → `paintHoursWarning`): before EVERY price, so a
+    // Each hours and money box's "needs a number" line first (paycalc-inputs.js → `paintHoursWarning`, `paintMoneyWarning`): before EVERY price, so a
     // payslip loaded, cleared or filled over an unreadable box takes its line down with it. LAST, the calendar figures
     // not saved (owner's call 1; paycalc-calendar-figures.js): every path that changes a box or storage ends here, so
     // their dashed edge and the save line's count are re-derived from both, once, after everything else has run —
     // and the welcome's list, which names what Settings shows (paycalc-welcome.js).
-    const calculate = () => { for (const { hId } of HM_PAIRS) paintHoursWarning(hId); _priced = _priceAndPaint();
+    const calculate = () => { for (const { hId } of HM_PAIRS) paintHoursWarning(hId); for (const id of MONEY_BOXES) paintMoneyWarning(id); _priced = _priceAndPaint();
       const pNum = currentPeriodNum(); _unsavedShown = markUnsavedCalendarFigures(pNum);
       _paintSaveStatus(/** @type {HTMLElement} */ (document.getElementById('saveStatus')), pNum); paintWelcomeFor(viewedPeriod()); };
 

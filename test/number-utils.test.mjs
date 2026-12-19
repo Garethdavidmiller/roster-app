@@ -6,7 +6,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSmartFloat, parseSmartFloatOrNull } from '../number-utils.js';
+import { parseSmartFloat, parseSmartFloatOrNull, moneyTextReads } from '../number-utils.js';
 
 test('parseSmartFloat: empty/null/undefined returns 0', () => {
     assert.equal(parseSmartFloat(''), 0);
@@ -118,5 +118,29 @@ describe('parseSmartFloatOrNull', () => {
         assert.equal(parseSmartFloatOrNull('-'), null);
         assert.equal(parseSmartFloatOrNull('abc'), null);
         assert.equal(parseSmartFloatOrNull('£'), null);
+    });
+});
+
+// ── A figure read WHOLE, or not at all (polish pass 1, 19 Dec 2026) ──
+// parseFloat stops at the first character it cannot use: "12abc" priced £12 and "1e6" £1,000,000 in the money boxes
+// (the Year to Date pair, the premium card's Taxable Pay) while the box went on showing the text. Figures invented.
+describe('a money box reads its whole text, or nothing', () => {
+    test('trailing junk and exponents are refused: 0, and null from the OrNull reader', () => {
+        for (const junk of ['12abc', '1e6', '2.1e4', '1E3', '21000abc', '£1,234.56p', '12.3.4', 'Infinity', '0x10', '7h30', '3105,40,1x']) {
+            assert.equal(parseSmartFloat(junk), 0, junk);
+            assert.equal(parseSmartFloatOrNull(junk), null, junk);
+        }
+    });
+    test('every figure that read before reads exactly as before', () => {
+        const same = { '20.74': 20.74, '£1,234.56': 1234.56, '21758,94': 21758.94, '-5,50': -5.5, '1.234,56': 1234.56, '12.': 12,
+            '.5': 0.5, ',5': 0.5, '- 50': -50, '−5': -5, '20.74’': 20.74, '3 105.40': 3105.40, '+5': 5, '0': 0, '12,345,678': 12345678 };
+        for (const [typed, n] of Object.entries(same)) {
+            assert.equal(parseSmartFloat(typed), n, typed);
+            assert.equal(parseSmartFloatOrNull(typed), n, typed);
+        }
+    });
+    test('moneyTextReads: blank, a figure, and the shapes one passes through while typed — nothing else', () => {
+        for (const ok of ['', '   ', '£', '-', '.', '12.', '1,234.56', '£ 21,000', '−5', ',5', '20.74’']) assert.equal(moneyTextReads(ok), true, ok);
+        for (const bad of ['12abc', '1e6', '1e', 'abc', '12.3.4', '7h30', '1-2']) assert.equal(moneyTextReads(bad), false, bad);
     });
 });

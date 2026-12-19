@@ -30,6 +30,7 @@ import { hppActualKey } from './paycalc-migrations.js';
 import { fmt, fdLong } from './paycalc-format.js';
 import { hppPayslipForTaxYear } from './paycalc-hpp-schedule.js';
 import { priorHppToStore } from './paycalc-hpp-reads.js';
+import { moneyTextReads } from './number-utils.js';
 /** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 /** @typedef {import('./paycalc-hpp.js').HppFigure} HppFigure */
@@ -41,7 +42,7 @@ import { priorHppToStore } from './paycalc-hpp-reads.js';
  * @param {TaxYear|null} ty  the lead year (hppLeadYear) @param {string} raw - the field's text
  */
 export function commitHppActual(ty, raw) {
-  if (!ty) return;
+  if (!ty || !moneyTextReads(raw)) return;   // "12abc" is said under the box (paintMoneyWarning) and the stored figure kept
   const v = priorHppToStore(raw);
   if (v != null) paySet(hppActualKey(ty), v); else payDel(hppActualKey(ty));   // the write gate refuses while anything is unread
 }

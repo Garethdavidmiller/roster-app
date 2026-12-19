@@ -30,7 +30,7 @@ import { bpKey, readSavedPeriod } from './paycalc-migrations.js';
 import { _decodeHours } from './paycalc-hpp-reads.js';
 import { fdShort, fdLong, fdList, fmt } from './paycalc-format.js';
 import { skippedAdvice } from './paycalc-unread.js';
-import { numVal } from './paycalc-inputs.js';
+import { numVal, pctVal } from './paycalc-inputs.js';
 import { readBpFields, bpFieldWrites, resolveAuthoritativeRates, allRatesOnRecord, resolvePaidInPeriod, blobFitsGrade, newerSaveAction } from './paycalc-backpay-state.js';
 
 import { setStatus } from './status-text.js';
@@ -716,7 +716,7 @@ export function calcBackPay() {
     totalEl.style.display  = 'block';
     totalAmtEl.textContent = fmt(manualAmt);
     if (totalQEl) totalQEl.hidden = true;
-    if (labelEl) labelEl.textContent = `💷 Lump sum · Paid ${fdShort(paidIn.payday)}`;
+    if (labelEl) labelEl.textContent = `Lump sum · Paid ${fdShort(paidIn.payday)}`;
     totalBasEl.textContent = `From your ${fdLong(paidIn.payday)} payslip`;
     if (periodWrap) periodWrap.style.display = _periodDisplay;
     renderBpLedger({ ...ledgerEstimate(est), payslip: manualAmt, payday: paidIn.payday });
@@ -756,7 +756,7 @@ export function calcBackPay() {
     totalEl.style.display  = 'block';
     totalAmtEl.textContent = fmt(grandTotal);
     if (totalQEl) totalQEl.hidden = false;
-    if (labelEl) labelEl.textContent = bpP ? `💷 Lump sum · Paid ${fdShort(bpP.payday)}` : '💷 Lump sum on one payslip';
+    if (labelEl) labelEl.textContent = bpP ? `Lump sum · Paid ${fdShort(bpP.payday)}` : 'Lump sum on one payslip';
     totalBasEl.textContent = _computedBasis(est, _allLocked, { oldRate, newRate, oldLondon, newLondon, hasLondon });
     if (periodWrap) periodWrap.style.display = _periodDisplay;
     noticeEl.hidden = false;
@@ -853,7 +853,7 @@ let _bpAutoNewR = '', _bpAutoNewL = '';
  *  convenience only — the New boxes stay editable, and a blank % keeps them fully manual. Re-runs
  *  whenever the % or either Old figure changes. */
 export function applyBpRisePct() {
-  const pct = numVal('bpRisePct');
+  const pct = pctVal('bpRisePct');
   if (pct > 0) {
     const newREl = /** @type {HTMLInputElement} */ (document.getElementById('newRateInput'));
     const newLEl = /** @type {HTMLInputElement} */ (document.getElementById('newLondon'));
@@ -889,7 +889,7 @@ export function syncBackPayForViewedYear() {
   // Read with `numVal`, as applyBpRisePct reads the same boxes: `parseFloat` read "1,234.56" as 1, so a
   // New box still holding the auto-filled figure was taken for one corrected by hand (extras audit D3).
   const _rv = /** @param {string} id */ id => /** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value ?? '';
-  const _pct = numVal('bpRisePct');
+  const _pct = pctVal('bpRisePct');
   if (_pct > 0) {
     const dR = raiseByPercent(numVal('oldRate')   || 0, _pct);
     const dL = raiseByPercent(numVal('oldLondon') || 0, _pct);

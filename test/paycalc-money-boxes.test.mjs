@@ -1,0 +1,105 @@
+// @lane hygiene
+/**
+ * paycalc-money-boxes.test.mjs — every box a member types MONEY into is read whole or not at all, and says so under it
+ * (polish pass 1, 19 Dec 2026: "12abc" priced £12 and "1e6" £1,000,000 in the Year to Date pair and the premium card's
+ * Taxable Pay box). The reader's rule is number-utils.test.mjs's; the wiring through the real page is
+ * e2e/paycalc-money-boxes.spec.js. This holds the LIST to the markup, so a new money box cannot be left out of it,
+ * and the painter to the hours boxes' recipe. Figures invented.
+ */
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { MONEY_BOXES, MONEY_UNREADABLE, paintMoneyWarning } from '../paycalc-inputs.js';
+
+const HTML = readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8');
+
+// The decimal boxes that are NOT money, each with its reason.
+const NOT_MONEY = {
+    satH: 'hours', sunH: 'hours', bhH: 'hours', bhOtH: 'hours', otH: 'hours', rdwH: 'hours', boxH: 'hours',
+    decimalHrsInput: 'the converter answers "–" for what it cannot read (decimalHoursText)',
+    bpRisePct: 'a percentage, read by pctVal',
+    hppYtdPayIn: 'says its own on commit (paycalc-card-inputs.js → invalid)',
+    hppNextYtdPayIn: 'says its own on commit (paycalc-card-inputs.js → invalid)',
+};
+
+describe('the money boxes', () => {
+    test('every decimal box in paycalc.html is a money box or named here with its reason', () => {
+        const decimal = [...HTML.matchAll(/<input\b[^>]*>/g)].map(m => m[0])
+            .filter(tag => /inputmode="decimal"/.test(tag)).map(tag => /id="([^"]+)"/.exec(tag)?.[1]);
+        assert.ok(decimal.length > 20, 'premise: the markup was read');
+        for (const id of decimal) assert.ok(MONEY_BOXES.includes(/** @type {string} */ (id)) || id in NOT_MONEY, `${id} is in neither list`);
+        for (const id of MONEY_BOXES) assert.ok(decimal.includes(id), `${id} is listed but is no decimal box`);
+    });
+});
+
+describe('paintMoneyWarning', () => {
+    class Node {
+        constructor(tag = 'div') { this.tagName = tag; this.id = ''; this.className = ''; this.value = ''; this._attrs = {}; this.children = []; this._text = ''; this.parentElement = null; this.writes = 0;
+            this.classList = { _s: new Set(), contains: c => this.classList._s.has(c), toggle: (c, on) => (on ? this.classList._s.add(c) : this.classList._s.delete(c)) }; }
+        get textContent() { return this._text + this.children.map(c => c.textContent).join(''); }
+        set textContent(v) { this._text = String(v); this.children = []; this.writes++; }
+        setAttribute(k, v) { this._attrs[k] = String(v); }
+        getAttribute(k) { return this._attrs[k] ?? null; }
+        removeAttribute(k) { delete this._attrs[k]; }
+        appendChild(c) { c.parentElement = this; this.children.push(c); if (c.id) nodes[c.id] = c; return c; }
+        after(c) { const p = /** @type {Node} */ (this.parentElement); c.parentElement = p; p.children.splice(p.children.indexOf(this) + 1, 0, c); nodes[c.id] = c; }
+        closest(sel) { let n = this; while (n) { if (n.className.split(' ').includes(sel.slice(1))) return n; n = n.parentElement; } return null; }
+    }
+    /** @type {Record<string, any>} */ let nodes = {};
+    /** A field: its name, the £ box, its hint — or a pair of boxes in one row. @param {string} value @param {boolean} [pair] */
+    function field(value, pair = false) {
+        nodes = {};
+        global.document = /** @type {any} */ ({
+            getElementById: (/** @type {string} */ id) => nodes[id] ?? null,
+            createElement: (/** @type {string} */ t) => { const n = new Node(t); n.ownerDocument = global.document; return n; },
+            createTextNode: (/** @type {string} */ x) => ({ textContent: x }),
+        });
+        const wrap = new Node(); wrap.className = pair ? 'field' : 'field-pair';   // Year to Date: a pair of COLUMNS, each its own field
+        const row = pair ? wrap.appendChild(Object.assign(new Node(), { className: 'field-pair' }))
+            : wrap.appendChild(Object.assign(new Node(), { className: 'field-col' }));
+        const pfx = row.appendChild(Object.assign(new Node(), { className: pair ? 'pfx field-col' : 'pfx' }));
+        const input = Object.assign(new Node('input'), { id: 'ytdPay', value });
+        pfx.appendChild(input); nodes.ytdPay = input;
+        input.setAttribute('aria-describedby', 'ytdHint');
+        return { wrap, row, pfx, input, warn: () => nodes.ytdPayUnreadable ?? null };
+    }
+    test('an unreadable figure is said under its £ box, spoken without its ⚠, named by the box and marked invalid', () => {
+        const f = field('12abc');
+        paintMoneyWarning('ytdPay');
+        const w = f.warn();
+        assert.ok(w, 'built on first need');
+        assert.equal(f.row.children[f.row.children.indexOf(f.pfx) + 1], w, 'straight under the £ box');
+        assert.equal(w.className, 'val-warn', 'the hours boxes\' calm style');
+        assert.equal(w.getAttribute('role'), 'status');
+        assert.equal(w.classList.contains('show'), true);
+        assert.equal(w.textContent, MONEY_UNREADABLE);
+        assert.equal(MONEY_UNREADABLE, '⚠ Type an amount in pounds and pence, for example 1,234.56');
+        assert.equal(w.children[0].getAttribute('aria-hidden'), 'true');
+        assert.equal(f.input.getAttribute('aria-describedby'), 'ytdHint ytdPayUnreadable', 'the hint the box already names is kept');
+        assert.equal(f.input.getAttribute('aria-invalid'), 'true');
+    });
+    test('a row of two boxes (back pay\'s Old → New) takes it under the row, never between them', () => {
+        const f = field('1e6', true);
+        paintMoneyWarning('ytdPay');
+        assert.equal(f.wrap.children[1], f.warn(), 'after the pair\'s row');
+    });
+    test('it goes once the box reads, and is written only on a change', () => {
+        const f = field('1e6');
+        paintMoneyWarning('ytdPay');
+        const writes = f.warn().writes;
+        paintMoneyWarning('ytdPay');
+        assert.equal(f.warn().writes, writes, 'written again with nothing changed');
+        f.input.value = '21,000.00';
+        paintMoneyWarning('ytdPay');
+        assert.equal(f.warn().classList.contains('show'), false);
+        assert.equal(f.warn().textContent, '');
+        assert.equal(f.input.getAttribute('aria-invalid'), null);
+    });
+    test('a figure that reads, or one on its way, builds nothing', () => {
+        for (const v of ['', '21,000.40', '£1,234', '12.', '-', '−5', ',5']) {
+            const f = field(v);
+            paintMoneyWarning('ytdPay');
+            assert.equal(f.warn(), null, v);
+        }
+    });
+});

@@ -84,8 +84,7 @@ const UNNAMED_BY_DESIGN = {
     // error-reporter's wiring, paycalc-sticky-total, calendar-notif-prompt) got suites instead.
     'admin-time-inputs.js':  'driven by e2e/admin-week-grid.spec.js ("admin: a week-grid time box formats as typed, moves on, and flags an impossible time"); its typing rule is clock-input.js, unit-tested by clock-input.test.mjs',
     'admin-week-swipe.js':   'driven by e2e/admin-week-grid.spec.js ("the week label follows the swipe", "the week arrows and the swipe move the same state")',
-    // Added 1 Dec 2026: the two money cards' listeners, moved out of paycalc-app.js verbatim; each re-runs a function another suite holds.
-    'paycalc-card-inputs.js': 'driven by e2e/paycalc-backpay.spec.js ("the back-pay lump joins take-home ONLY when the tick is on", "a back-pay lump typed from the payslip is not told to fill in hours") and e2e/paycalc-cards.spec.js ("confirming last year\'s premium reprices the January take-home it is ticked into")',
+    // paycalc-card-inputs.js (the two money cards' listeners, 1 Dec 2026) left this list on 19 Dec 2026: paycalc-money-boxes.test.mjs names it.
     // Added 1 Dec 2026: a piece of the Link Designer's page, moved out of link-designer-app.js verbatim. (Its twin,
     // link-designer-paused.js, left this list on 18 Dec 2026 for a suite of its own.)
     'link-designer-save-row.js': 'driven by e2e/link-designer.spec.js ("links: after a save with no server stamp, the masthead and the save row show the same new time", "links: \\"Start with a blank grid\\" says what happened on the empty state, and the line goes once a design opens")',

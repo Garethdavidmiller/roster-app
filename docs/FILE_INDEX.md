@@ -438,7 +438,7 @@ roster-app/
 ├── paycalc-roster-suggestions.js ← the roster pre-fill engine. See also paycalc-roster-suggestions.test.mjs.
 ├── roster-data.js          ← shared: `APP_VERSION`, `CONFIG`, the roster data and its utilities; `signInMembers()` is the one list of who can sign in. See also CALENDAR_DATA.md.
 ├── html-utils.js           ← `escapeHtml`. Pure. Tested by html-utils.test.mjs
-├── number-utils.js         ← a typed number: smart minus, £, thousands or decimal commas. Pure. Tested by number-utils.test.mjs
+├── number-utils.js         ← a typed number: smart minus, £, thousands or decimal commas. Pure; a figure is read whole or not at all. Tested by number-utils.test.mjs
 ├── email-utils.js          ← what a work email may be: shape, the Chiltern domain, the Other Staff exception. Tested by email-utils.test.mjs
 ├── roster-cycle-data.js    ← raw roster cycle arrays, imported by roster-data.js only
 ├── roster-member-data.js ← the roster's PEOPLE (`teamMembers`), no logic; re-exported by roster-data.js. **World-readable** — the field-by-field argument is on `teamMembers`
@@ -807,6 +807,7 @@ roster-app/
 │   ├── paycalc-ytd-in-place.test.mjs ← the per-year writer: an empty pair only, the Year to Date card's bytes, the last payslip's stamp
 │   ├── paycalc-lumps-coming.test.mjs ← every gate of the "Coming up" rows
 │   ├── paycalc-welcome.test.mjs ← the welcome's four lines, never a figure it does not have, and the button's receipt and focus
+│   ├── paycalc-money-boxes.test.mjs ← every money box is in MONEY_BOXES, and its "needs a number" line under it
 │   ├── paycalc-disclosures.test.mjs ← every disclosure's `aria-expanded` and arrow in step with its panel
 │   ├── paycalc-payslip-header.test.mjs ← Prev / Next at the ends, the rate notice on today's payslip only, the print line
 │   ├── pay-audience.test.mjs ← who the Pay Calculator admits, by the role at the time, and who is sent the pay reminder
@@ -1007,6 +1008,7 @@ roster-app/
 │   ├── paycalc-ytd-in-place.spec.js ← last year's Taxable Pay typed in the premium card: the same storage as the Year to Date card (Release 5)
 │   ├── paycalc-lumps-coming.spec.js ← the "Coming up" rows and the cross-links (Release 4)
 │   ├── paycalc-welcome.spec.js ← the welcome names the settings, follows them, and saves what Save settings saves (Release 8)
+│   ├── paycalc-money-boxes.spec.js ← "12abc" and "1e6" in every money box price and store nothing, and say why
 │   ├── paycalc-print.spec.js ← the estimate on A4, read back from the PDF: inside the sheet, every £, "Left empty: …", no screen control (Release 10)
 │   ├── paycalc-larger.spec.js ← 1.5× and 2× text at 375, 1366 and 1440: no emoji or £ into its words, no word-a-line column (Release 10)
 │   ├── paycalc-notices.spec.js ← the Pay notices and the Holiday Pay Premium, a joiner's included
@@ -1385,7 +1387,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `notif-card-core.js` — `homeScreenLabel` · `punctuateKinds` · `STILL_ASKING_LINE` · `ENABLE_FAILED_LINE` · `MIRROR_OFF_LINE` · `notifCardWords`
 - `notif-card.js` — `initNotificationsCard`
 - `notif.js` — `notifOffByChoice` · `isIOS` · `isStandalonePWA` · `onPagesMirror` · `notifSupported` · `getNotifState` · `peekNotifState` · `enableNotifications` · `disableNotifications` · `releaseDevicePush`
-- `number-utils.js` — `parseSmartFloat` · `parseSmartFloatOrNull`
+- `number-utils.js` — `parseSmartFloat` · `moneyTextReads` · `parseSmartFloatOrNull`
 - `operations-account-row.js` — `createRowLedger` · `say` · `sayEmail` · `sayReset` · `sayRemove` · `paintReset` · `paintRemove` · `buildAccountRow`
 - `operations-account-setup.js` — `initAuthSetup`
 - `operations-accounts.js` — `initAccountStatus` · `createResetRequests`
@@ -1445,7 +1447,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-hpp-reads.js` — `resolveHppForPeriod` · `readPayslipHpp` · `_decodeHours` · `savedPeriodPension` · `_varPayForPeriod` · `readHppState` · `_hoursEstimate` · `estimateToStore` · `priorHppToStore` · `premiumStillToEstimate` · `_typedByMember` · `_sourceOf`
 - `paycalc-hpp-schedule.js` — `periodsInTaxYear` · `januaryPayslipInTaxYear` · `hppPayslipForTaxYear` · `hppTaxYearForPayslip` · `hppPaidInTaxYear` · `HPP_LEAD_HOLD_PAYSLIPS` · `hppLeadTaxYear`
 - `paycalc-hpp.js` — `hppFromYtdTaxable` · `knownYtdLumps` · `hppFigureFor` · `keepYearFigure` · `hppLeadYear` · `hppBlockYear` · `applyHppMode` · `saveHppState` · `restoreHppState` · `calcHPP`
-- `paycalc-inputs.js` — `numVal` · `intVal` · `hoursTextReads` · `HOURS_UNREADABLE` · `hoursTextToHM` · `hmPair` · `hhmmDec` · `clampMins` · `_decHintEl` · `decimalHoursText` · `decPreview` · `paintTaxCodeWarning` · `paintHoursWarning` · `commitFocusedField` · `wireIosTap`
+- `paycalc-inputs.js` — `numVal` · `pctVal` · `intVal` · `hoursTextReads` · `HOURS_UNREADABLE` · `hoursTextToHM` · `hmPair` · `hhmmDec` · `clampMins` · `_decHintEl` · `decimalHoursText` · `decPreview` · `paintTaxCodeWarning` · `paintHoursWarning` · `MONEY_BOXES` · `MONEY_UNREADABLE` · `paintMoneyWarning` · `commitFocusedField` · `wireIosTap`
 - `paycalc-inventory.js` — `KEY_KINDS` · `isSavedPeriodShape` · `classifyPayKey` · `describePayKey` · `inventoryOf` · `damagedEntries` · `inventoryLines` · `inventorySummary`
 - `paycalc-lightboxes.js` — `initPaycalcAbout` · `initPaycalcLightboxes`
 - `paycalc-lumps-coming.js` — `COMING_BEFORE` · `COMING_LABEL` · `lumpsComing` · `comingRowsHtml` · `ytdNudgeLump`
