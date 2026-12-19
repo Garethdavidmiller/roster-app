@@ -1070,12 +1070,17 @@ body:not(.auth-ready) #trainsMain { display: none; }
     body.satintrains .tr-next-dest { display: block; color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; line-height: 1.25; }
     body.satintrains .tr-next-line { display: block; margin: 6px 0 2px 32px; }
     body.satintrains .tr-next-calls { display: block; margin-top: 1px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
-    body.satintrains .tr-next-stops { list-style: none; margin: 4px 0 10px 32px; padding: 0 0 0 14px; border-left: 3px solid var(--r); }
-    body.satintrains .tr-next-stops li { position: relative; padding: 3px 0; font-size: var(--type-label); color: var(--text-dark); }
-    body.satintrains .tr-next-stops li::before { content: ''; position: absolute; left: -22px; top: 7px; width: 9px; height: 9px; border-radius: 50%; background: white; border: 2px solid var(--r); }
-    body.satintrains .tr-next-stops li:last-child::before { background: var(--r); }
+    /* Every stop as the line — Find a train's drawing exactly (`.tr-jr-stoplist`, above): the 3px rule through an 11px ring,
+       the time 700 in a 3.1em column. Next out drew it a second way, a 9px ring on a 2px edge and a grey time (polish pass 1). */
+    body.satintrains .tr-next-stops { list-style: none; margin: 4px 0 10px 26px; padding: 0; }
+    body.satintrains .tr-next-stops li { position: relative; padding: 4px 0 4px 24px; font-size: var(--type-label); color: var(--text-dark); }
+    body.satintrains .tr-next-stops li::before { content: ''; position: absolute; left: 6px; top: 0; bottom: 0; border-left: 3px solid var(--r); }
+    body.satintrains .tr-next-stops li:first-child::before { top: 50%; }
+    body.satintrains .tr-next-stops li:last-child::before { bottom: 50%; }
+    body.satintrains .tr-next-stops li::after { content: ''; position: absolute; left: 2px; top: 50%; width: 11px; height: 11px; margin-top: -5.5px; box-sizing: border-box; border: 3px solid var(--r); border-radius: 50%; background: white; }
+    body.satintrains .tr-next-stops li:last-child::after { background: var(--r); }
     body.satintrains .tr-next-stops li:last-child { font-weight: 700; color: var(--primary-blue); }
-    body.satintrains .tr-next-stop-time { display: inline-block; min-width: 44px; color: var(--text-mid); font-variant-numeric: tabular-nums; }
+    body.satintrains .tr-next-stop-time { display: inline-block; min-width: 3.1em; font-weight: 700; font-variant-numeric: tabular-nums; }
     body.satintrains #trNextMore { margin-top: 10px; width: 100%; }
     body.satintrains #trNext > .tr-next-stopped { margin: 12px 0 0; }
     body.satintrains .tr-next-live { margin-top: 12px; padding-top: 12px; box-shadow: 0 -1px 0 var(--border-light); }
