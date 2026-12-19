@@ -560,7 +560,8 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay .content-card .card-header h2:has(> span[aria-hidden="true"]) { display: flex; align-items: center; column-gap: 0; }
     body.satinpay #payslipCardBody > .field:has(.field-pair) { margin: 0; padding: 12px 12px 10px; border-radius: 14px 14px 0 0; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 1px 1px 0 0 color-mix(in oklab, var(--primary-blue) 13%, white), inset -1px 0 0 0 color-mix(in oklab, var(--primary-blue) 13%, white); }
     body.satinpay #payslipCardBody > #ytdSrcField { margin: 0 0 12px; padding: 2px 12px 12px; border-radius: 0 0 14px 14px; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 1px -1px 0 0 color-mix(in oklab, var(--primary-blue) 13%, white), inset -1px 0 0 0 color-mix(in oklab, var(--primary-blue) 13%, white); }
-    body.satinpay #payslipCard:has(.ytd-status-chip--live) #payslipCardBody > .field:has(.field-pair), body.satinpay #payslipCard:has(.ytd-status-chip--live) #payslipCardBody > #ytdSrcField { background: color-mix(in oklab, var(--green) 7%, white); }
+    /* The well is green only where the pair is used FOR TAX (the note's own live state) — "✓ for the premium" greens the chip, not the well. */
+    body.satinpay #payslipCard:has(.ytd-upto-note--live) #payslipCardBody > .field:has(.field-pair), body.satinpay #payslipCard:has(.ytd-upto-note--live) #payslipCardBody > #ytdSrcField { background: color-mix(in oklab, var(--green) 7%, white); }
     body.satinpay #payslipCardBody > .field:has(.field-pair) .field-pair { gap: 10px; }
     body.satinpay #payslipCardBody .field-hint { margin-top: 8px; }
     body.satinpay #payslipCardBody > .field:has(.field-pair) input:not([type="checkbox"]):not([type="radio"]), body.satinpay #payslipCardBody > .field:has(.field-pair) .pfx { background-color: white; }
