@@ -200,6 +200,8 @@ export const STYLESHEET_PARTS = Object.freeze({
         'operations-accounts.css', 'operations-leave.css', 'operations-reports.css']),
     'paycalc.css': Object.freeze(['paycalc.css', 'paycalc-result.css', 'paycalc-hours.css', 'paycalc-layouts.css',
         'paycalc-panels.css', 'paycalc-fields.css']),   // Satin's rules end paycalc-fields.css since 2.8 (docs/SATIN_ONLY_PLAN.md)
+    'link-designer.css': Object.freeze(['link-designer.css', 'link-designer-grid.css', 'link-designer-tools.css',
+        'link-designer-panels.css', 'link-designer-satin.css']),   // split in five, 19 Dec 2026; Satin's rules end it
 });
 
 /** Every file a stylesheet is served as, in cascade order: its parts, or the sheet alone.

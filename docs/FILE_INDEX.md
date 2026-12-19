@@ -512,7 +512,8 @@ roster-app/
 ├── pdf-viewer.js           ← the in-app PDF viewer (`#pdfViewer`, newlink.html), drawing with PDF.js; why it exists is pdf-viewer-core.js's header. See also newlink.spec.js.
 ├── pdf-viewer-core.js      ← the PDF viewer's pure rules, including never offering to open a file inside an installed app's scope, and what a phone too old for PDF.js is told
 ├── link-designer.html              ← the link design workspace (visible to `CONFIG.LINKS_DESIGNERS` only)
-├── link-designer.css               ← CSS for link-designer.html
+├── link-designer.css               ← CSS for link-designer.html, part 1 of 5: the frame, the summary bar, coverage
+├── link-designer-grid.css / link-designer-tools.css / link-designer-panels.css / link-designer-satin.css ← the rest of link-designer.css, linked after it in this order (split 19 Dec 2026)
 ├── link-designer-app.js            ← coordinator for link-designer.html: the working copy and `dirty`, the save conversation and the wiring; no Firestore I/O of its own. Body is `init()`, run by link-designer-boot.js. See also coordinator-ratchet.test.mjs.
 ├── link-designer-boot.js           ← bootstrap for link-designer.html: paused, the card alone; live, the workspace by dynamic import
 ├── link-designer-design-library.js ← the design library's panels: import and the Recently deleted bin. Its header. See also link-designer-design-library.test.mjs.
