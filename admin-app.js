@@ -699,9 +699,9 @@ export function init() {
         onRendered:   boxId => _landing.settle(boxId),
     });
 
-    // The Calendar's leave panel links here for one year (`?alYear=2027#alBookedBox`).
-    const _linkedAlYear = new URLSearchParams(location.search).get('alYear');
-    if (_linkedAlYear && /^\d{4}$/.test(_linkedAlYear)) _bookedPeriods.pin('alBookedBox', _linkedAlYear);
+    // The Calendar's panels link here for one year (`?alYear=2027#alBookedBox`; `?absenceYear=2027#sickBookedBox`, never "sick" in an address bar).
+    const _linked = new URLSearchParams(location.search);
+    for (const [q, box] of [['alYear', 'alBookedBox'], ['absenceYear', 'sickBookedBox']]) { if (/^\d{4}$/.test(_linked.get(q) ?? '')) _bookedPeriods.pin(box, String(_linked.get(q))); }
 
     /** @param {Parameters<ReturnType<typeof createBookedPeriods>['render']>[0]} cfg */
     function _renderBookedPeriods(cfg) { _bookedPeriods.render(cfg); }
@@ -717,6 +717,7 @@ export function init() {
             countClass: 'sick-period-count',
             feedbackId: 'sickFeedback',
         });
+        if (hasOverrideAuthorityFor(sickMember.value) && document.getElementById('sickBookedBox')?.hidden) _landing.drop('sickBookedBox');   // as the AL list's, below
     }
 
     initCardCollapse('sickBookedToggle', 'sickBookedBody', 'sickBookedChevron');
@@ -790,7 +791,7 @@ export function init() {
                                           shiftDate: fieldDate.value, today: new Date() }),
         });
         // Records READ and the box still hidden: a deep link's second scroll has nothing to land on (admin-deep-link.js).
-        if (hasOverrideAuthorityFor(alMember.value) && document.getElementById('alBookedBox')?.hidden) _landing.drop();
+        if (hasOverrideAuthorityFor(alMember.value) && document.getElementById('alBookedBox')?.hidden) _landing.drop('alBookedBox');
     }
 
     initCardCollapse('alBookedToggle',      'alBookedBody',   'alBookedChevron');

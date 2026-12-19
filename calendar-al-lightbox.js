@@ -494,8 +494,21 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
   const extrasEl = /** @type {HTMLElement} */ (document.getElementById('dayDetailExtras'));
   const payBtn   = /** @type {HTMLButtonElement|null} */ (document.getElementById('dayDetailPayBtn'));
   const leaveBtn = /** @type {HTMLAnchorElement|null} */ (document.getElementById('dayDetailLeaveBtn'));
+  const absenceBtn = /** @type {HTMLAnchorElement|null} */ (document.getElementById('dayDetailAbsenceBtn'));
   const teamBtn  = /** @type {HTMLButtonElement|null} */ (document.getElementById('dayDetailTeamBtn'));
   const teamLabel = document.getElementById('dayDetailTeamLabel');
+
+  /**
+   * One of the day panel's routes to a list on Admin — "Leave dates" or "Absence dates". THE YEAR OF THE DAY TAPPED,
+   * as the leave panel's own link already carries: without it, a day tapped in next January opened this year's list.
+   * @param {HTMLAnchorElement|null} btn @param {boolean} offered @param {string|undefined} year
+   * @param {string} param  the query Admin pins the list's year from @param {string} box  the list's id on Admin
+   */
+  function recordedDatesLink(btn, offered, year, param, box) {
+    if (!btn) return;
+    btn.hidden = !offered;
+    btn.href = /^\d{4}$/.test(year || '') ? `admin.html?${param}=${year}#${box}` : `admin.html#${box}`;
+  }
 
   /**
    * One shift badge, built as elements. Same class, emoji and word as every other badge in the app.
@@ -729,9 +742,9 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     } else {
       extrasEl.hidden = true;
     }
-    // BOTH ACTIONS ARE ADDRESSED TO A PERSON, AND THE PANEL MUST NOT OFFER THEM TO SOMEBODY ELSE (owner
-    // report). "Leave dates" opens Admin's record of YOUR leave and "Pay estimate" YOUR calculator, so on a
-    // colleague's calendar both silently change subject. The rule is `personalActionsAllowed`
+    // ALL THREE ACTIONS ARE ADDRESSED TO A PERSON, AND THE PANEL MUST NOT OFFER THEM TO SOMEBODY ELSE (owner
+    // report). "Leave dates" and "Absence dates" open Admin's record of YOUR days and "Pay estimate" YOUR
+    // calculator, so on a colleague's calendar each silently changes subject. The rule is `personalActionsAllowed`
     // (calendar-access-core.js, pure, with the argument). Asked per open, never cached: the member selector
     // changes under a page never reloaded, and access can be re-granted or lost mid-session.
     const personal = personalActionsAllowed({
@@ -742,13 +755,11 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     // ANNUAL LEAVE: offer the list of what else is booked. Keyed on the EFFECTIVE value, the field the
     // panel's kind glyph comes from, so it appears for exactly the days that show 🏖️. A real link with a
     // href, not a scripted navigation: a member may want it in a new tab, and the destination is a page, not an action.
-    if (leaveBtn) {
-      leaveBtn.hidden = !personal || d.detailShiftValue !== 'AL';
-      // THE YEAR OF THE DAY TAPPED, as the leave panel's own link
-      // already carries — without it, leave tapped in next January opened this year's list.
-      leaveBtn.href = /^\d{4}$/.test(d.detailYear || '')
-        ? `admin.html?alYear=${d.detailYear}#alBookedBox` : 'admin.html#alBookedBox';
-    }
+    recordedDatesLink(leaveBtn, personal && d.detailShiftValue === 'AL', d.detailYear, 'alYear', 'alBookedBox');
+    // ABSENCE: the same route to Admin's Recorded Absence dates (owner, 19 Dec 2026), on the same two rules — the
+    // reader's own calendar only, and the EFFECTIVE value, so a display-suppressed absence on a rest day (which
+    // shows 🏠) offers nothing. `?absenceYear=`, not `sickYear`: the address bar is staff-facing copy.
+    recordedDatesLink(absenceBtn, personal && d.detailShiftValue === 'SICK', d.detailYear, 'absenceYear', 'sickBookedBox');
     // Pay-marked day (payday or cut-off): an explicit route to the calculator, so a tap on such a day never
     // teleports to paycalc (touch has no hover). A cut-off day resolves to its own payday.
     const cutoffPayday = d.cutoffIso ? paydayForCutoff(d.cutoffIso) : null;

@@ -536,6 +536,22 @@ describe('on a colleague\'s calendar, the panels offer nothing addressed to the 
         assert.equal(byId('dayDetailLeaveBtn').hidden, true, 'a colleague\'s leave day opened the reader\'s own leave list');
         assert.equal(byId('dayDetailPayBtn').hidden, true, 'a colleague\'s payday opened the reader\'s own calculator');
     });
+
+    // "Absence dates" (owner, 19 Dec 2026): the leave button's twin, and the gate matters MORE here — another
+    // member's absence is nobody else's business, and the link would open the reader's own list under it.
+    test('the day panel\'s "Absence dates" is the reader\'s own absent day only, for that day\'s year', () => {
+        const day = cell({ detailShiftValue: 'SICK', detailShift: 'Absent', detailYear: '2027' });
+        openDayDetail(day);
+        const btn = byId('dayDetailAbsenceBtn');
+        assert.equal(btn.hidden, false, 'premise: the reader\'s own absent day offers it');
+        assert.equal(btn.href, 'admin.html?absenceYear=2027#sickBookedBox', 'the list, for the year of the day tapped');
+        assert.equal(byId('dayDetailLeaveBtn').hidden, true, 'an absent day is not a leave day');
+        openDayDetail(cell({ detailShiftValue: 'AL', detailShift: 'Annual Leave' }));
+        assert.equal(btn.hidden, true, 'a leave day offered the absence list');
+        shown = EXAMPLE;
+        openDayDetail(day);
+        assert.equal(btn.hidden, true, 'a colleague\'s absent day opened the reader\'s own absence list');
+    });
 });
 
 // ── WHAT THE READ REACHES, read through the figures (test audit, 24 Nov 2026) ──────────────────────

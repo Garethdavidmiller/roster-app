@@ -7,8 +7,9 @@
  * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
  * calendar-access.spec.js.
  */
-import { test, expect, withInventedMember } from './fixtures.js';
-import { teamMembers, getPatternShift } from '../roster-data.js';
+import { test, expect, withInventedMember, withManagers } from './fixtures.js';
+import { teamMembers, getPatternShift, getBaseShift, isWorkedShift } from '../roster-data.js';
+import { inventedRow } from '../test-fixtures/invented-members.mjs';
 import { collectFatalErrors, seedMember, seedCalendarMember, seedMemberSession, isTouchProject } from './helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
@@ -730,6 +731,143 @@ test('day detail: a COLLEAGUE’s day offers neither personal action', async ({ 
     const worked = await page.locator('.calendar-day:not(.other-month)').nth(payIdx).getAttribute('data-detail-worked-times');
     await expect(page.locator('#dayDetailActions')).toHaveCSS('display', worked ? 'flex' : 'none');
 });
+
+// ─── "ABSENCE DATES" — THE LEAVE BUTTON'S TWIN (owner, 19 Dec 2026) ─────────────────────────────
+//
+// An Absent day (🪑) offers Admin's Recorded Absence dates list for the year of the day tapped, exactly as an
+// annual-leave day offers its leave list. The same two rules, and the first matters MORE here: only on the reader's
+// own calendar (another member's absence is nobody else's business), and keyed on the EFFECTIVE value, so an absence
+// the Calendar hides — on a base rest day it never replaced — offers nothing, because nothing on the day says 🪑.
+// Every member here is INVENTED (test-fixtures/invented-members.mjs).
+
+/** A date as the app files one. @param {Date} d */
+const isoOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/**
+ * The first day on or after `from` — never a Sunday, never Christmas — whose BASE shift for `member` is a worked shift
+ * (an absence there shows 🪑) or a rest day (an absence there is hidden).
+ * @param {Record<string, any>} member @param {string} from @param {'worked'|'rest'} want
+ */
+function absenceDayFrom(member, from, want) {
+    const d = new Date(`${from}T12:00:00`);
+    for (let i = 0; i < 40; i++, d.setDate(d.getDate() + 1)) {
+        if (d.getDay() === 0 || (d.getMonth() === 11 && d.getDate() >= 24)) continue;
+        const s = getBaseShift(/** @type {any} */ (member), d);
+        if (want === 'worked' ? isWorkedShift(s) && s !== 'RDW' : (s === 'RD' || s === 'OFF')) return isoOf(d);
+    }
+    throw new Error(`no ${want} day from ${from} on ${member.name}'s line`);
+}
+/** Absence records for `name` on each date. @param {import('@playwright/test').Page} page @param {string} name @param {string[]} dates */
+const seedAbsences = (page, name, dates) => page.addInitScript(([n, ds]) => {
+    const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
+    w.__E2E.docs = /** @type {string[]} */ (ds).map((date, i) => ({ id: `ab${i}`, memberName: n, date, type: 'sick', value: 'SICK', note: '' }));
+}, /** @type {[string, string[]]} */ ([name, dates]));
+
+test('day detail: an Absent day offers the absence dates for its own year, and no other day does', async ({ page }) => {
+    const me = inventedRow({ name: 'A. Bexample', currentWeek: 3 });
+    await withInventedMember(page, me);
+    const dec = absenceDayFrom(me, '2026-12-07', 'worked');
+    const hidden = absenceDayFrom(me, '2026-12-07', 'rest');     // recorded, and hidden: it replaced no work
+    const jan = absenceDayFrom(me, '2027-01-11', 'worked');
+    await page.clock.setFixedTime(new Date('2026-12-02T09:00:00Z'));
+    await seedMemberSession(page, me.name);
+    await seedAbsences(page, me.name, [dec, hidden, jan]);
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+
+    const btn = page.locator('#dayDetailAbsenceBtn');
+    const absent = page.locator('.calendar-day:not(.other-month)[data-detail-shift-value="SICK"]');
+    await expect(absent, 'premise: the one absence that shows is drawn, and the hidden one is not').toHaveCount(1);
+    await absent.click();
+    await expect(btn).toBeVisible();
+    await expect(btn).toHaveAccessibleName('Absence dates');   // the 🪑 tile is aria-hidden
+    await expect(btn.locator('.sp-tile')).toHaveText('🪑');
+    await expect(btn).toHaveAttribute('href', 'admin.html?absenceYear=2026#sickBookedBox');
+    await expect(page.locator('#dayDetailLeaveBtn'), 'an absent day is not a leave day').toBeHidden();
+    // A thumb-sized target, as every button in the row: 44px on a phone's sheet.
+    if ((page.viewportSize()?.width ?? 0) <= 600) expect(await btn.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    await page.locator('#dayDetailClose').click();
+
+    // The absence the Calendar HIDES (a base rest day it replaced no work on) shows 🏠, so it offers nothing.
+    const restDay = page.locator(`.calendar-day:not(.other-month)[data-detail-day*=" ${Number(hidden.slice(8))} December "]`);
+    await restDay.click();
+    await expect(btn).toBeHidden();
+    await expect(btn).toHaveCSS('display', 'none');   // hidden MEANS hidden: `display: inline-flex` out-specifies [hidden]
+    await page.locator('#dayDetailClose').click();
+
+    // NEXT JANUARY'S ABSENCE NAMES NEXT YEAR, or it opens this year's list without the day just tapped.
+    await page.locator('#nextMonth').click();
+    const janDay = page.locator('.calendar-day:not(.other-month)[data-detail-shift-value="SICK"]');
+    await expect(janDay, 'premise: January\'s absence is drawn').toHaveCount(1);
+    await janDay.click();
+    await expect(btn).toHaveAttribute('href', 'admin.html?absenceYear=2027#sickBookedBox');
+});
+
+test('day detail: a COLLEAGUE’s Absent day offers no absence dates', async ({ page }) => {
+    // FULL `named` access as one member, looking at another — the reported shape of the leave button's defect (v23.04).
+    const me = inventedRow({ name: 'A. Bexample', currentWeek: 3 });
+    const them = inventedRow({ name: 'C. Oexample', currentWeek: 17 });
+    await withInventedMember(page, me);
+    await withInventedMember(page, them);
+    await page.clock.setFixedTime(new Date('2026-12-02T09:00:00Z'));
+    await seedMemberSession(page, me.name);
+    await page.addInitScript((n) => localStorage.setItem('myb_roster_selected_member', n), them.name);
+    await seedAbsences(page, them.name, [absenceDayFrom(them, '2026-12-07', 'worked')]);
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    const absent = page.locator('.calendar-day:not(.other-month)[data-detail-shift-value="SICK"]');
+    await expect(absent, 'premise: the colleague\'s absence is drawn').toHaveCount(1);
+    await absent.click();
+    await expect(page.locator('#dayDetailContent')).toBeVisible();
+    await expect(page.locator('#dayDetailAbsenceBtn'), 'a colleague\'s absence opened the reader\'s own absence list').toBeHidden();
+    await expect(page.locator('#dayDetailAbsenceBtn')).toHaveCSS('display', 'none');
+});
+
+// AND IT MUST ARRIVE: the Absence card open, the list's own fold open, the list pinned to the year of the day tapped,
+// and the WHOLE list on screen (its bottom edge, as the leave list's landing is judged — "did it scroll?" passes on a
+// landing at the card with the list below the fold). For a self-service member, and for a manager on their own
+// calendar, whose Absence card is not locked to them but follows the member they were looking at.
+for (const who of /** @type {const} */ (['member', 'manager'])) {
+    test(`day detail: "Absence dates" lands a ${who} on the Recorded Absence dates for that year, in view`, async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        await page.setViewportSize({ width: 390, height: 844 });
+        const me = inventedRow({ name: 'A. Bexample', currentWeek: 3 });
+        await withInventedMember(page, me);
+        if (who === 'manager') await withManagers(page, [me.name]);
+        // TWO YEARS, so the pin is visible: with no year named the list opens on the LATEST (2027).
+        const dec = absenceDayFrom(me, '2026-12-07', 'worked');
+        await page.clock.setFixedTime(new Date('2026-12-02T09:00:00Z'));
+        await seedMemberSession(page, me.name);
+        await seedAbsences(page, me.name, [dec, absenceDayFrom(me, '2027-01-11', 'worked')]);
+        await page.goto('/');
+        await expect(page.locator('.calendar-day').first()).toBeVisible();
+        await page.locator('.calendar-day:not(.other-month)[data-detail-shift-value="SICK"]').click();
+        await page.locator('#dayDetailAbsenceBtn').click();
+        await page.waitForURL(/\/admin\.html\?absenceYear=2026#sickBookedBox$/);
+        await page.waitForSelector('.day-row', { timeout: 10000 });
+
+        const OPEN = /(^|\s)open(\s|$)/;
+        await expect(page.locator('#sickBody'), 'the Absence card must open — the list lives inside it').toHaveClass(OPEN);
+        await expect(page.locator('#sickBookedBody'), 'and the list\'s own fold').toHaveClass(OPEN);
+        await expect(page.locator('#sickChevron')).toHaveAttribute('aria-expanded', 'true');
+        await expect(page.locator('#sickBookedChevron')).toHaveAttribute('aria-expanded', 'true');
+        await expect(page.locator('#sickBookedBox')).toBeVisible();
+        await expect(page.locator('#sickBookedBody .al-year-chip.is-active'), 'pinned to the year of the day tapped').toHaveText('2026');
+
+        /** @type {{ top: number, bottom: number, vh: number } | null} */ let last = null;
+        await expect.poll(async () => {
+            const now = await page.evaluate(() => {
+                const r = /** @type {HTMLElement} */ (document.getElementById('sickBookedBox')).getBoundingClientRect();
+                return { top: Math.round(r.top), bottom: Math.round(r.bottom), vh: window.innerHeight };
+            });
+            const stopped = !!last && last.top === now.top && last.bottom === now.bottom;
+            last = now;
+            if (stopped && now.top >= 0 && now.bottom <= now.vh) return 'the whole list on screen';
+            return `top ${now.top}, bottom ${now.bottom}, viewport ${now.vh}${stopped ? '' : ' (still moving)'}`;
+        }, { intervals: [150], timeout: 6_000, message: 'the list must be on screen — the WHOLE list' })
+            .toBe('the whole list on screen');
+        expect(errors).toHaveLength(0);
+    });
+}
 
 // ─── AND THE OTHER TWO ROUTES TO THE CALCULATOR (v23.07) ────────────────────────────────────────
 //

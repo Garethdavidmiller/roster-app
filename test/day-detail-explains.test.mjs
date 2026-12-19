@@ -247,6 +247,7 @@ describe('the panel has somewhere to put each explanation', () => {
         ['dayDetailAsRostered',  'the unchanged-day confirmation'],
         ['dayDetailKindNote',    'what a Spare, Rest Day Working or Other day means'],
         ['dayDetailLeaveBtn',    'the annual-leave route to the recorded dates'],
+        ['dayDetailAbsenceBtn',  'the absence route to the recorded dates'],
         ['dayDetailTeamBtn',     'the route to who is on with the member (Team View)'],
         ['dayDetailActions',     'the row the two routes share'],
     ]) {
@@ -257,7 +258,7 @@ describe('the panel has somewhere to put each explanation', () => {
 
     test('the class each of them needs is defined in index.css', () => {
         for (const cls of ['day-detail-head', 'day-detail-week', 'day-detail-who', 'day-detail-asrostered',
-                           'ddr-tick', 'ddm-chip', 'day-detail-leave-btn', 'day-detail-team-btn', 'day-detail-actions']) {
+                           'ddr-tick', 'ddm-chip', 'day-detail-leave-btn', 'day-detail-absence-btn', 'day-detail-team-btn', 'day-detail-actions']) {
             assert.ok(CSS.includes(`.${cls}`), `.${cls} is used by the panel and not defined`);
         }
     });
@@ -274,12 +275,15 @@ describe('the panel has somewhere to put each explanation', () => {
     // The verb is what made the pair fit on one line — 295px of labels against 288px of content
     // width, measured. A label that grows back to "View …" silently returns the panel to a stacked
     // 76px block, and no assertion about the ROW would notice, because it would still be a row.
-    test('neither action label carries the redundant verb', () => {
-        for (const id of ['dayDetailLeaveBtn', 'dayDetailPayBtn']) {
-            const m = new RegExp(`id="${id}"[^>]*>([^<]*)<`).exec(HTML);
+    // The VISIBLE label: the button's whole content with its aria-hidden emoji tile and any tags taken out. Reading only
+    // up to the first `<` read the empty text before the tile, so this could never fail.
+    test('no action label carries the redundant verb', () => {
+        for (const id of ['dayDetailLeaveBtn', 'dayDetailAbsenceBtn', 'dayDetailPayBtn']) {
+            const m = new RegExp(`id="${id}"[^>]*>([\\s\\S]*?)</(?:a|button)>`).exec(HTML);
             assert.ok(m, `#${id} is gone from index.html`);
-            assert.doesNotMatch(m[1].trim(), /^View\b/i,
-                `#${id} reads "${m[1].trim()}" — the verb costs the row the width it needs`);
+            const label = m[1].replace(/<span[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/span>/g, '').replace(/<[^>]*>/g, '').trim();
+            assert.ok(label, `#${id} has no visible label to check`);
+            assert.doesNotMatch(label, /^View\b/i, `#${id} reads "${label}" — the verb costs the row the width it needs`);
         }
     });
 });

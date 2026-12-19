@@ -361,7 +361,7 @@
             outline-offset: -4px;
             border-radius: var(--radius-sm);
         }
-        /* THE PANEL'S THREE ACTIONS — Pay estimate, Leave dates, Who’s on with me. SIZED TO THEIR WORDS (owner:
+        /* THE PANEL'S ACTIONS — Pay estimate, Leave dates, Absence dates, Who’s on with me. SIZED TO THEIR WORDS (owner:
            "looks huge"): a READ surface, where a full-width slab outweighed the answer. One selector list; they
            differ only in colour. ONE ROW, as no label carries "View" (day-detail-explains.test.mjs); it wraps. */
         .day-detail-actions {
@@ -377,6 +377,7 @@
 
         .day-detail-pay-btn,
         .day-detail-leave-btn,
+        .day-detail-absence-btn,
         .day-detail-team-btn {
             /* SMALLER (owner): 34px, over the app's 30px coarse-pointer floor and WCAG 2.5.8's 24px; the
                min-height, not the padding, holds the target. */
@@ -404,9 +405,11 @@
            trap, and on a BUTTON it is worse than a stray row: an action for a day that has none. */
         .day-detail-pay-btn[hidden],
         .day-detail-leave-btn[hidden],
+        .day-detail-absence-btn[hidden],
         .day-detail-team-btn[hidden] { display: none !important; }
         /* Two tokens — the fill and its pressed/hover rung — set per class, because every other
-           declaration above is shared and colour is the only thing the two actions may differ in. */
+           declaration above is shared and colour is the only thing the actions may differ in. (Satin sets
+           every fill navy, index-loading.css, so "Absence dates" has no fill of its own: only its tile's tint.) */
         .day-detail-pay-btn   { --ddb: var(--green); --ddb-hover: var(--green-hover); }
         .day-detail-leave-btn { --ddb: var(--al);    --ddb-hover: var(--al-hover); }
         /* "Who's on with me" opens Team Week View, part of the Calendar, so the Calendar's gold with navy ink. */
@@ -414,12 +417,14 @@
         /* A GOLD ring: this ground is navy glass. The 2px offset puts it on the navy, not on the fill. */
         .day-detail-pay-btn:focus-visible,
         .day-detail-leave-btn:focus-visible,
+        .day-detail-absence-btn:focus-visible,
         .day-detail-team-btn:focus-visible {
             outline: var(--focus-outline-gold);
             outline-offset: 2px;
         }
         .day-detail-pay-btn:active,
         .day-detail-leave-btn:active,
+        .day-detail-absence-btn:active,
         .day-detail-team-btn:active {
             transform: scale(var(--press-scale));
             background: var(--ddb-hover);
@@ -427,10 +432,11 @@
         @media (hover: hover) and (pointer: fine) {
             .day-detail-pay-btn:hover,
             .day-detail-leave-btn:hover,
+            .day-detail-absence-btn:hover,
             .day-detail-team-btn:hover { background: var(--ddb-hover); }
         }
-        /* Both at once (an annual-leave day that is also a payday) shares one line and the row's one
-           8px gap, so neither button carries spacing of its own. */
+        /* Several at once (an annual-leave or absent day that is also a payday) share the row's one 8px
+           gap, so no button carries spacing of its own. */
 
         /* ---- The day and leave panels as SHEETS on a phone: what is theirs alone (owner, 29 Nov 2026) ---- */
         /* The sheet itself is shared.css's `.lb-sheet`; this query is its breakpoint, asked again (sheet-drag.test.mjs
