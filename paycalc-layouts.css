@@ -237,7 +237,7 @@
       }
       /* Controls that do nothing on paper: the year card's fill button and a card's collapse
          chevron (printed beside "Your Settings"). */
-      #fillYearBtn, .yearso-fill, .collapse-chevron { display: none !important; }
+      #fillYearBtn, .collapse-chevron { display: none !important; }
       /* SETTINGS AS A RECORD, NOT A FORM (print audit, 18 Nov 2026): label over value in two columns,
          no box, chevron, padlock or ? button. A hidden field (`.hidden`) stays hidden. */
       #settingsBody {

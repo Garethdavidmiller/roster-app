@@ -321,7 +321,7 @@ test('paycalc: the period picker names the period the page is computing', async 
         const [, payday, num] = /** @type {RegExpMatchArray} */ (label.match(/^(?:● )?Paid (\d+ \w+ \d{4}) · (P\d+)$/));
         const [d, month, y] = payday.split(' ');
         expect(face, `${what}: the picker face must name the selected period`).toBe(`Paid ${d} ${month === 'May' ? month : month.slice(0, 3)} ${y}`);
-        expect(said, `${what}: and its spoken name`).toBe(`Which pay period? ${face}, ${num}`);
+        expect(said, `${what}: and its spoken name`).toBe(`Which payslip? ${face}, ${num}`);
         return label;
     };
 
@@ -369,8 +369,9 @@ test('paycalc: the pay-period picker opens on the payslip on screen', async ({ p
 });
 
 // shared-ui-5 — a search box is named by what its list holds. The payslip pickers' titles are
-// questions, which have no noun to weld onto "Search", so each box was called a bare "Search".
-test('paycalc: every payslip picker calls its search box "Search pay periods"', async ({ page }) => {
+// questions, which have no noun to weld onto "Search", so each box was called a bare "Search". The list
+// holds payslips, as the page calls them (Release 9: "pay period" was a second name for one thing).
+test('paycalc: every payslip picker calls its search box "Search payslips"', async ({ page }) => {
     await openReturning(page);
     for (const id of ['periodSelect', 'pensionOptOutFrom', 'slPaidOffFrom']) {
         // Two of these sit in Settings rows shown only once they apply, so the trigger is pressed
@@ -378,10 +379,144 @@ test('paycalc: every payslip picker calls its search box "Search pay periods"', 
         await page.locator(`#${id}Trigger`).evaluate(el => /** @type {HTMLElement} */ (el).click());
         const box = page.locator('.picker-sheet .picker-search-input');
         await expect(box, `${id}: a list of payslips earns a search box`).toBeVisible();
-        await expect(box, id).toHaveAttribute('aria-label', 'Search pay periods');
+        await expect(box, id).toHaveAttribute('aria-label', 'Search payslips');
         await page.keyboard.press('Escape');
         await expect(page.locator('.picker-sheet-overlay')).toBeHidden();
     }
+});
+
+// ── THE TAX-YEAR TABS KEEP YOUR PLACE; "WHICH PAYSLIP?" (evolution plan, Release 9) ─────────────────────────
+// The tabs opened every year on its April payslip: last January took a tab, the picker and a 26-row list. Now a tab
+// opens the same place in the other year, and the current year opens on today's payslip (taxYearTabTarget, unit-tested
+// in paycalc-periods.test.mjs; this is the WIRING, through the real tabs). On 19 Dec 2026 today's payslip is 15 Jan 2027.
+const R9_DAY = new Date('2026-12-19T09:00:00Z');
+/** The payslip on screen as its picker names it, and the tax year its tabs mark. @param {import('@playwright/test').Page} page */
+const onScreen = (page) => page.evaluate(() => [
+    document.querySelector('#periodSelectTrigger .fieldpick-face')?.textContent?.trim(),
+    document.querySelector('.ty-tab.active')?.textContent?.trim()]);
+/** @param {import('@playwright/test').Page} page @param {Record<string, string>} [seed] the member's keys, unprefixed
+ *  @param {Date} [day] the clock, 19 Dec 2026 unless a test needs another */
+async function openOn19Dec(page, payday = '', seed = {}, day = R9_DAY) {
+    await page.clock.setFixedTime(day);
+    await seedSession(page);
+    await page.addInitScript((s) => {
+        localStorage.setItem('myb_pc_ns_migrated', '1');
+        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
+        localStorage.setItem('myb_pc_gmiller_setup', '1');
+        for (const [k, v] of Object.entries(s)) localStorage.setItem(`myb_pc_gmiller_${k}`, v);
+    }, seed);
+    await page.goto(`/paycalc.html${payday ? `?payday=${payday}` : ''}`);
+    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+}
+
+test('paycalc: a tax-year tab keeps your place — the same payslip of the other year, and today\'s in the current one', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await openOn19Dec(page, '2026-03-13');                       // the last of 2025/26
+    expect(await onScreen(page)).toEqual(['Paid 13 Mar 2026', '2025/26']);
+    await page.locator('#tyTab1').click();
+    expect(await onScreen(page), 'the current year opens on today\'s payslip, not on its own last').toEqual(['Paid 15 Jan 2027', '2026/27']);
+    await page.locator('#prevBtn').click();                      // 18 Dec 2026, the 10th of 2026/27
+    await page.locator('#tyTab0').click();
+    expect(await onScreen(page), 'December to December').toEqual(['Paid 19 Dec 2025', '2025/26']);
+    await page.locator('#tyTab0').click();
+    expect(await onScreen(page), 'the year on screen: nothing moves').toEqual(['Paid 19 Dec 2025', '2025/26']);
+    await page.locator('#tyTab1').click();
+    expect(await onScreen(page), 'back to the current year: today\'s payslip').toEqual(['Paid 15 Jan 2027', '2026/27']);
+
+    // The first and the last of a year keep their place too.
+    await page.goto('/paycalc.html?payday=2027-03-12');         // the last of 2026/27
+    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+    await page.locator('#tyTab0').click();
+    expect(await onScreen(page), 'the last to the last').toEqual(['Paid 13 Mar 2026', '2025/26']);
+    await page.goto('/paycalc.html?payday=2026-04-10');         // the first of 2026/27
+    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+    await page.locator('#tyTab0').click();
+    expect(await onScreen(page), 'the first to the first').toEqual(['Paid 11 Apr 2025', '2025/26']);
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+test('paycalc: a page left open past a payday — the current year\'s tab and 📍 "Back to this pay period" mean the same payslip', async ({ page }) => {
+    // Review of Release 9: the tab read today live while the 📍 kept the payslip the page opened on, so after the
+    // 18 Dec payday the tab went to 15 Jan and the 📍 still showed, and went to 18 Dec. ONE live source now.
+    const errors = collectFatalErrors(page);
+    await openOn19Dec(page, '', {}, new Date('2026-12-17T09:00:00Z'));
+    expect(await onScreen(page)).toEqual(['Paid 18 Dec 2026', '2026/27']);
+    await page.clock.setFixedTime(R9_DAY);                      // 18 Dec is paid while the page stays open
+    await page.locator('#tyTab0').click();
+    await page.locator('#tyTab1').click();
+    expect(await onScreen(page), 'the current year: today\'s payslip, now 15 Jan').toEqual(['Paid 15 Jan 2027', '2026/27']);
+    await expect(page.locator('#todayPeriodBtn'), 'and the page agrees it is today\'s: no 📍 back to it').toBeHidden();
+    await page.locator('#prevBtn').click();
+    await expect(page.locator('#todayPeriodBtn')).toBeVisible();
+    await page.locator('#todayPeriodBtn').click();
+    expect(await onScreen(page), '📍 goes where the tab went').toEqual(['Paid 15 Jan 2027', '2026/27']);
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+test('paycalc: in early April, before the new year\'s first payday, last year\'s tab opens the payslip just paid', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await openOn19Dec(page, '', {}, new Date('2026-04-03T09:00:00Z'));
+    expect(await onScreen(page)).toEqual(['Paid 10 Apr 2026', '2026/27']);
+    await page.locator('#tyTab0').click();
+    expect(await onScreen(page), 'its last, the one just paid — not 11 Apr 2025').toEqual(['Paid 13 Mar 2026', '2025/26']);
+    await page.locator('#tyTab1').click();
+    expect(await onScreen(page), 'and back: today\'s').toEqual(['Paid 10 Apr 2026', '2026/27']);
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+test('paycalc: every link that names a payslip in another year lands on THAT payslip — and the tabs then keep its place', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    /** Follow `link` and say where it landed. @param {import('@playwright/test').Locator} link */
+    const follow = async (link) => {
+        await expect(link).toBeVisible();
+        await Promise.all([page.waitForURL(/payday=/), link.click()]);
+        await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+        return onScreen(page);
+    };
+    const openPremium = async () => {
+        if (!await page.locator('#hppCardBody').evaluate(el => el.classList.contains('open'))) await page.locator('#hppCardToggle .collapse-chevron').click();
+    };
+    // The premium card's "Open your 13 March 2026 payslip", from a 2026/27 payslip: the rough source with no Taxable Pay.
+    const rough = { hpp_mode_2025_26: JSON.stringify({ mode: 'ytd', exact: '' }), ytd_tax_2025_26: '3100.00' };
+    await openOn19Dec(page, '2026-12-18', rough);
+    await openPremium();
+    expect(await follow(page.locator('#hppYtdNeeds a.hpp-ytd-link'))).toEqual(['Paid 13 Mar 2026', '2025/26']);
+    await page.locator('#tyTab1').click();
+    expect(await onScreen(page), 'and the current year\'s tab then opens today\'s').toEqual(['Paid 15 Jan 2027', '2026/27']);
+
+    // Its "From which payslip? ›", for figures copied from 13 Feb 2026 (internal 48): that payslip, not the year's last.
+    await openOn19Dec(page, '2026-12-18', { ...rough, ytd_pay_2025_26: '26100.00', ytd_tax_2025_26: '2900.00', ytd_src_2025_26: '48' });
+    await openPremium();
+    expect(await follow(page.locator('#hppYtdNeeds a.bp-ytd-link'))).toEqual(['Paid 13 Feb 2026', '2025/26']);
+
+    // Back pay's "Year to Date ›" on 15 Jan 2027 names 28 Aug 2026, the payslip the lump came on.
+    await openOn19Dec(page);
+    if (!await page.locator('#backPayBody').evaluate(el => el.classList.contains('open'))) await page.locator('#backPayCardChevron').click();
+    expect(await follow(page.locator('#backPayCard a.bp-ytd-link').first())).toEqual(['Paid 28 Aug 2026', '2026/27']);
+    await page.locator('#tyTab0').click();
+    expect(await onScreen(page), 'the 6th of 2026/27 to the 6th of 2025/26').toEqual(['Paid 29 Aug 2025', '2025/26']);
+
+    // The premium notice's "Open your 13 March payslip" goes by the same ?payday= — the payslip it names.
+    const notice = await page.locator('#noticeHppGo').getAttribute('href');
+    expect(notice).toBe('./paycalc.html?payday=2026-03-13#payslipCard');
+    await page.goto(`/paycalc.html${/** @type {string} */ (notice).slice('./paycalc.html'.length)}`);
+    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+    expect(await onScreen(page)).toEqual(['Paid 13 Mar 2026', '2025/26']);
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+test('paycalc: "Which payslip?" names the payslip title as the thing to choose — on screen, in its spoken name and its sheet', async ({ page }) => {
+    await openOn19Dec(page);
+    const label = page.locator('.period-pick-label');
+    await expect(label).toHaveText('Which payslip?');
+    await expect(label, 'a label for the picker\'s button, so a tap on it opens the picker').toHaveAttribute('for', 'periodSelectTrigger');
+    await expect(label, 'read once, in the button\'s own name — not twice').toHaveAttribute('aria-hidden', 'true');
+    const trigger = page.locator('#periodSelectTrigger');
+    await expect(trigger).toHaveAccessibleName('Which payslip? Paid 15 Jan 2027, P44');
+    const [l, t] = await Promise.all([label.boundingBox(), trigger.boundingBox()]);
+    expect(/** @type {any} */ (l).y + /** @type {any} */ (l).height, 'the label sits over the title it names').toBeLessThanOrEqual(/** @type {any} */ (t).y + 1);
+    await label.click();
+    await expect(page.locator('.picker-sheet .picker-head b'), 'its sheet asks the same question').toHaveText('Which payslip?');
 });
 
 // ── A JOINER'S FIRST PAYSLIP PAYS THEIR SHARE OF IT, ON THE PAGE ─────────────────────────────────

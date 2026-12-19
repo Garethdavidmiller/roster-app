@@ -23,8 +23,8 @@ import { fdShort, fdLong, fdRange } from './paycalc-format.js';
 /**
  * Paint the header for payslip `p` (number `pNum`, tax year `ty`). onPeriodChange() calls it on every
  * change of payslip, before anything reads or prices that payslip.
- * @param {{ p: any, pNum: number, ty: any, defaultPeriodNum: number|null }} a  `defaultPeriodNum` — the
- *   payslip the page opened on, which the ● button returns to
+ * @param {{ p: any, pNum: number, ty: any, defaultPeriodNum: number|null }} a  `defaultPeriodNum` — today's
+ *   payslip (`todaysVisiblePeriodNum`, read live), which the ● button returns to
  */
 export function paintPayslipHeader({ p, pNum, ty, defaultPeriodNum: _defaultPeriodNum }) {
   // Prev / Next button states — over the VISIBLE periods (a new starter is clamped to their join

@@ -5,13 +5,18 @@
  *
  * The RENDER half is `_renderYearSoFar` (the per-payslip sum and the rough projection). Around it:
  *
- *  - THE BUTTON sits beside the line that names what it fixes: "Not entered yet: 10 Apr, 8 May"
- *    gains "Fill these from your calendar". No confirm — it cannot overwrite anything
+ *  - ONE QUIET LINE says how much of the year is in (evolution plan, Release 9): "2 of 10 paid payslips
+ *    entered. Not entered yet: 10 Apr, 3 Jul … and 4 more. Fill these from your calendar" — the count,
+ *    the payslips NAMED (v18.42: a count alone is a status, the dates make it actionable) and the act,
+ *    as words that act at the end of the line. It was an amber count pill, the list and a full-width
+ *    button, which greeted a returning member as "your estimate is incomplete" (journeys.md #15) when
+ *    the take-home is whole without them: they feed only these totals, the premium and back pay.
+ *  - THE BUTTON names what it fixes and acts in place. No confirm — it cannot overwrite anything
  *    (paycalc-fill-year.js rule 1) — and a receipt afterwards, because a bulk action's follow-up
  *    question is always "which ones?".
  *  - THE FROM-ZERO STATE. With nothing entered but paid periods waiting, a slim variant renders —
- *    the count, the missing list, the button, no totals — rather than hiding the button from exactly
- *    the member the bulk fill helps most.
+ *    the head and the line, no totals — rather than hiding the button from exactly the member the
+ *    bulk fill helps most.
  *  - THE POST-FILL ORDER: reset the suggestion module (so a fetch the loop abandoned on its timeout
  *    writes nothing) and re-fetch the ON-SCREEN period's recorded changes, which the reset forgot;
  *    hand the receipt to the coordinator (which reloads the visible form if it was one of the filled ones, then
@@ -87,9 +92,9 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
     // write the gate refuses.
     const lockAttr = _filling ? ' disabled' : unreadNow() ? ' disabled data-unread-lock="1"' : '';
     const fillControl = y.missing.length
-        ? `<div class="yearso-fill"><button type="button" id="fillYearBtn" class="btn-action btn-secondary"${lockAttr}>`
-          + (_filling ? 'Filling from your calendar…' : '<span aria-hidden="true">📅</span> Fill these from your calendar')
-          + '</button></div>'
+        ? ` <button type="button" id="fillYearBtn" class="yearso-act"${lockAttr}>`
+          + (_filling ? 'Filling from your calendar…' : 'Fill these from your calendar')
+          + '</button>'
         : '';
     // tabindex="-1": focus can be MOVED to the receipt after a fill (see _restoreFocus), never tabbed to.
     const receiptHtml = (_receipt && _receipt.tyLabel === ty.label)
@@ -97,6 +102,11 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
         : '';
     const plural = (/** @type {number} */ n) => (n > 1 ? 's' : '');
     const hadFocus = _focusHeld(el);
+    // THE QUIET LINE (Release 9): what is in, what is not, and the act that fills it — never a £, so the totals
+    // above it are exactly the figures they were.
+    const line = `<div class="yearso-proj yearso-line">${y.entered} of ${y.paid} paid payslip${y.paid !== 1 ? 's' : ''} entered.`
+        // A date never breaks across a line ("8 / May" at 375px): the space inside each is a no-break one.
+        + (y.missing.length ? ` Not entered yet: ${fdList(y.missing).replace(/(\d) /g, '$1\u00a0')}.` : '') + fillControl + '</div>';
 
     // FROM-ZERO: nothing READABLE entered — but paid periods are waiting. A slim variant renders instead of
     // the totals rather than hiding the one control that fixes the emptiness. A year holding only UNREADABLE
@@ -106,10 +116,9 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
         if (!y.missing.length && !receiptHtml && !y.skipped) { el.hidden = true; el.innerHTML = ''; return; }
         el.hidden = false;
         el.innerHTML =
-            `<div class="yearso-head">This tax year so far <span class="yearso-count">0 of ${y.paid} paid payslip${y.paid !== 1 ? 's' : ''} entered</span></div>` +
-            (y.missing.length ? `<div class="yearso-proj">Not entered yet: ${fdList(y.missing)}.</div>` : '') +
+            '<div class="yearso-head">This tax year so far</div>' + line +
             (y.skipped ? `<div class="yearso-proj pay-skip-warn">⚠️ Couldn’t read ${y.skipped} saved payslip${plural(y.skipped)}, so there is nothing to total yet — ${skippedAdvice({ unread: y.unread, damaged: y.skipped - y.unread })}.</div>` : '') +
-            fillControl + receiptHtml;
+            receiptHtml;
         _restoreFocus(el, hadFocus);
         return;
     }
@@ -118,7 +127,7 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
     const row = /** @param {string} lbl @param {number} val @param {string} key */ (lbl, val, key) =>
         `<div class="yearso-row" data-row="${key}"><span class="lbl">${lbl}</span><span class="val">≈ ${fmt(val)}</span></div>`;
     el.innerHTML =
-        `<div class="yearso-head">This tax year so far <span class="yearso-count">${y.entered} of ${y.paid} paid payslip${y.paid !== 1 ? 's' : ''} entered</span></div>` +
+        '<div class="yearso-head">This tax year so far</div>' +
         // Said because the Year to Date card beside it asks for "Taxable Pay" and "Tax Paid": these are
         // this calculator's own sums, and copying them there would feed the estimate back to itself.
         `<div class="yearso-proj">Added up from what you’ve entered here — not the figures printed on your payslip.</div>` +
@@ -126,8 +135,7 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
         (y.sl > 0 ? row('Student Loan', y.sl, 'yso-sl') : '') +
         row('Take-home', y.net, 'yso-net') +
         // Paid-but-empty payslips are NAMED (v18.42 — review item 2) so "N of M" is actionable.
-        (y.missing.length ? `<div class="yearso-proj">Not entered yet: ${fdList(y.missing)}.</div>` : '') +
-        fillControl +
+        line +
         // The projection is deliberately labelled rough — it assumes the rest of the year looks
         // like the entered payslips (premiums vary period to period). With every payslip of the year
         // entered there is no "rest", and it only repeated the take-home above it (paycalc-2-20).

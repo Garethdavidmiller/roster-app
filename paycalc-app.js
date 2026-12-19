@@ -38,7 +38,7 @@ import {
   updateBhRows, buildPeriodSelect,
   updateTyTabs, prevPeriod, nextPeriod,
   setEarliestVisiblePeriod, visiblePeriods,
-  _setSelectPeriod, appendPayslipOptions, payslipsShownTo,
+  _setSelectPeriod, appendPayslipOptions, payslipsShownTo, todaysVisiblePeriodNum,
 } from './paycalc-periods.js';
 import { payCalculatorPrices } from './pay-audience.js';
 import {
@@ -191,10 +191,6 @@ export function init() {
     // the lump into that period's gross before tax/NI, and re-prices whenever it changes.
     onBackPayChange(() => calculate());
 
-    // The default period num selected on page load (first upcoming payday), for the ● today button.
-    /** @type {number | null} */
-    let _defaultPeriodNum = null;
-
     let _adjNegative = false; // tracks intended sign of otherAdj independently of value
     // True once an hours field is typed in after a background override-fetch began, so the late fetch
     // does not overwrite the edit (onPeriodChange).
@@ -262,7 +258,7 @@ export function init() {
       const ty = taxYearForPeriod(p);
       // How the page names this payslip: Prev / Next, ●, the meta row, the Boxing Day rows, the cards' chips,
       // the pension box's label and the rate-unconfirmed notices (paycalc-payslip-header.js — no storage).
-      paintPayslipHeader({ p, pNum, ty, defaultPeriodNum: _defaultPeriodNum });
+      paintPayslipHeader({ p, pNum, ty, defaultPeriodNum: todaysVisiblePeriodNum() });   // read live: a page open past a payday moves with it
 
       updateTyTabs();
 
@@ -708,8 +704,7 @@ export function init() {
     if (_slPaidOffSel) appendPayslipOptions(_slPaidOffSel, visiblePeriods());
 
     loadSettings();
-    // _defaultPeriodNum BEFORE onPeriodChange(), whose ● button check is `pNum === _defaultPeriodNum`.
-    _defaultPeriodNum = buildPeriodSelect();
+    buildPeriodSelect();
     onPeriodChange();
     // THE PAGE IS USABLE FROM HERE — the App Speed card's "usable" milestone.
     markPageReady();
@@ -722,7 +717,7 @@ export function init() {
     wireIosTap(/** @type {HTMLElement} */ (document.getElementById('prevBtn')), () => prevPeriod(onPeriodChange), { releaseFocus: true });
     wireIosTap(/** @type {HTMLElement} */ (document.getElementById('nextBtn')), () => nextPeriod(onPeriodChange), { releaseFocus: true });
     wireIosTap(/** @type {HTMLElement} */ (document.getElementById('todayPeriodBtn')), () => {
-      _setSelectPeriod(document.getElementById('periodSelect'), _defaultPeriodNum);
+      _setSelectPeriod(document.getElementById('periodSelect'), todaysVisiblePeriodNum());   // the tabs' own today (paycalc-periods.js)
       onPeriodChange();
     }, { releaseFocus: true });
 
@@ -939,14 +934,14 @@ export function init() {
     // field's visible label word for word (paycalc-copy-parity.test.mjs); the loan stop never says "paid off".
     /** @type {Record<string, () => void>} */
     const _sheets = initSelectSheets([
-        { id: 'periodSelect',      title: 'Which pay period?', searchLabel: 'Search pay periods', face: periodFace },
+        { id: 'periodSelect',      title: 'Which payslip?', searchLabel: 'Search payslips', face: periodFace },
         { id: 'gradeSelect',       title: 'Your grade' },
-        { id: 'gradeFrom',         title: 'Use this grade from which payslip?', searchLabel: 'Search pay periods' },
+        { id: 'gradeFrom',         title: 'Use this grade from which payslip?', searchLabel: 'Search payslips' },
         { id: 'studentLoan',       title: 'Student loan plan' },
-        { id: 'pensionOptOutFrom', title: 'Not in the scheme from which payslip?', searchLabel: 'Search pay periods' },
-        { id: 'slPaidOffFrom',     title: 'Student loan stopped being deducted?', searchLabel: 'Search pay periods' },
+        { id: 'pensionOptOutFrom', title: 'Not in the scheme from which payslip?', searchLabel: 'Search payslips' },
+        { id: 'slPaidOffFrom',     title: 'Student loan stopped being deducted?', searchLabel: 'Search payslips' },
         { id: 'ytdSrcSelect',      title: 'From which payslip?' },
-        { id: 'backPayPeriod',     title: 'Which payslip carries this lump sum?', searchLabel: 'Search pay periods' },
+        { id: 'backPayPeriod',     title: 'Which payslip carries this lump sum?', searchLabel: 'Search payslips' },
     ], { createLightbox, drawName: drawNowDot });   // the payslip being paid now, its ● a gold dot in every payslip list
 
     initTransferCard();   // late: the backup card reads the per-member namespace runMigrations() chose

@@ -99,13 +99,13 @@ describe('picker sheets carry their field\'s visible label', () => {
     const specs = [...app.matchAll(/\{\s*id:\s*'(\w+)',\s*title:\s*'([^']+)'[^{}]*\}/g)].map(m => ({ id: m[1], title: m[2] }));
     /** The `<label for=id>` text, without its `.note` aside. @param {string} id */
     const labelFor = id => {
-        const m = new RegExp(`<label for="${id}">([\\s\\S]*?)</label>`).exec(html);
+        const m = new RegExp(`<label for="${id}"[^>]*>([\\s\\S]*?)</label>`).exec(html);
         return m ? m[1].replace(/<span class="note">[\s\S]*?<\/span>/g, '').replace(/<[^>]+>/g, '').trim() : null;
     };
 
     test('fixture: the sheets are found, and the labelled ones have labels', () => {
         assert.ok(specs.length >= 7, `initSelectSheets lists the page's dropdowns (${specs.length})`);
-        for (const id of ['pensionOptOutFrom', 'slPaidOffFrom', 'ytdSrcSelect', 'backPayPeriod']) {
+        for (const id of ['periodSelect', 'pensionOptOutFrom', 'slPaidOffFrom', 'ytdSrcSelect', 'backPayPeriod']) {
             assert.ok(specs.some(s => s.id === id), `${id} has a sheet`);
             assert.ok(labelFor(id), `${id} has a visible label`);
         }
@@ -114,7 +114,7 @@ describe('picker sheets carry their field\'s visible label', () => {
     test('every labelled field\'s sheet title contains its label, word for word', () => {
         for (const { id, title } of specs) {
             const label = labelFor(id);
-            if (!label) continue;   // the period picker has no visible label to carry
+            if (!label) continue;   // a field with no visible label has none to carry
             assert.ok(title.toLowerCase().includes(label.toLowerCase()),
                 `#${id}: the sheet is titled "${title}" but the field reads "${label}"`);
         }

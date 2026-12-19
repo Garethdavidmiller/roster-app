@@ -595,19 +595,21 @@ confirm is reported as part-restored, never as "nothing was changed" (`applyRest
 
 **Date-first payslip identity (owner: "staff don't remember period numbers, they remember
 paydates").** Every user-facing reference to a payslip LEADS with its payday and keeps the printed
-P-number as the secondary cross-check (it matches the number printed on the payslip): the period
+P-number as the secondary cross-check: the period
 selector reads "Paid 3 July 2026 · P16", the Settings chip shows the payday, notes say "your 31 Jul
 payslip (P20)", the pension label "for the 3 Jul payslip", breakdown rows date-first. The gold
 `#periodBadge` P-chip beside the date strip stays (the date is adjacent; the badge IS the
 cross-check). Internal `p.num` keys and `payslipPeriodNum()` are unchanged — display order only.
 
+**Tax-year tabs keep your place** (`taxYearTabTarget`): another year opens on the payslip at the same place in it,
+this year on today's, and in early April, before the new year's first payday, last year's on its last.
+
 **A month means the payslip PAID in it (owner, 10 Nov 2026).** The Calendar's 💷 Pay button sends
 `?month=`, and `periodPaidInMonth` opens the payslip whose payday is in that month — the 💷 in its
-grid — never the one whose shifts cover it, which is usually paid the month after (in November 2026
-that opened the 18 Dec payslip before the 20 Nov one had paid). In the one two-payday month a year it
+grid — never the one whose shifts cover it, which is usually paid the month after. In the one two-payday month a year it
 is the first still to be paid, else the later. **Except the month we are in, once its payday has
 been paid** (from midday on payday): it opens the payslip being earned now, the next one (owner,
-27 Nov 2026 — on 27 November the button still opened 20 November). The drawer's Pay pill, with no
+27 Nov 2026). The drawer's Pay pill, with no
 month, opens the payslip being earned (the ● one), so the two now agree.
 
 ## Year to Date, the year so far and the payslip check
@@ -672,7 +674,7 @@ it (`takeHomePay`), plus a projection deliberately labelled rough. A ticked lump
 Pay Premium) joins the projection ONCE at its own net — a lump still to be paid this tax year too (owner,
 16 Dec 2026), priced on that payslip's saved hours or else its contracted pay — and is never in the
 per-payslip average it extrapolates. Rendered by `renderYearCard`
-(`paycalc-year-card.js`) after every `calculate()`; hidden until a payslip has hours; corrupt
+(`paycalc-year-card.js`) after every `calculate()`; one quiet line names the gaps; corrupt
 periods surface a "may be too low" warning (no silent caps). Unit-tested by
 `paycalc-year-summary.test.mjs` through the REAL calc engine.
 

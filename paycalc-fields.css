@@ -191,16 +191,11 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
   #bpActiveBanner, #hppActiveBanner, #resultRateNotice, #checkActualWrap, #bdBtn, #bdBody,
   #stickyTotal, #ytdYearSoFar, #ytdJanHppHint, #pensionWarn) { display: none !important; }
 
-/* ── Fill-the-year control + receipt — lives in the year-so-far block ─────────────────────── */
-.yearso-fill { margin: 8px 0 2px; }
+/* ── Fill-the-year receipt — lives in the year-so-far block; its act is the quiet line's words (Satin, below) ── */
 /* Repeated from shared.css rather than relied on across files: the rule below re-declares
    `display`, and the companion that defeats it is worth having where a reader checking THAT rule
    can see it. page-visibility-parity.test.mjs asks for it here for the same reason. */
 .btn-action[hidden] { display: none !important; }
-.yearso-fill .btn-action {
-    font-size: var(--type-label); padding: 8px 14px; width: 100%;
-    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-}
 .yearso-receipt {
     margin-top: 8px;
     padding: 8px 10px;
@@ -299,11 +294,13 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay #prevBtn::before, body.satinpay #nextBtn::before { position: absolute; }
     body.satinpay #prevBtn:disabled, body.satinpay #nextBtn:disabled { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-mid); }
     body.satinpay #prevBtn:disabled::after, body.satinpay #nextBtn:disabled::after { color: var(--text-light); }
-    body.satinpay .period-controls > .sp-sub { grid-row: 3; grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; }
+    body.satinpay .period-controls > .sp-sub { grid-row: 4; grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; }
     body.satinpay .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden))) { min-height: 0; margin-top: 2px; }
     body.satinpay #todayPeriodBtn:not(.hidden) { position: relative; margin: 0; border: 0; place-items: center; }
     body.satinpay #todayPeriodBtn::before { content: ''; position: absolute; }
-    body.satinpay #periodSelectTrigger { grid-row: 2; justify-self: center; align-self: center; position: relative; display: inline-flex; align-items: center; width: auto; max-width: 100%; min-height: 0; height: auto; padding: 2px 20px 2px 6px; border: 0; outline: 0; border-radius: var(--radius-button); box-shadow: none; background-color: transparent; background-position: right 2px center; background-size: 0.62em auto; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; text-align: center; }
+    /* "Which payslip?" over the title it names (Release 9): a field's name, 13px / 600 quiet ink, 2px over its picker. */
+    body.satinpay .period-pick-label { grid-row: 2; justify-self: center; margin: 0 0 2px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
+    body.satinpay #periodSelectTrigger { grid-row: 3; justify-self: center; align-self: center; position: relative; display: inline-flex; align-items: center; width: auto; max-width: 100%; min-height: 0; height: auto; padding: 2px 20px 2px 6px; border: 0; outline: 0; border-radius: var(--radius-button); box-shadow: none; background-color: transparent; background-position: right 2px center; background-size: 0.62em auto; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; text-align: center; }
     body.satinpay .period-controls > .fieldpick .fieldpick-face { display: block; white-space: normal; text-wrap: balance; line-height: 1.2; }
     body.satinpay .sp-now-dot { display: inline-block; width: 9px; height: 9px; margin: 0 2px 0 1px; vertical-align: middle; position: relative; top: -0.06em; border-radius: 50%; background: var(--accent-gold); box-shadow: 0 0 0 1.5px var(--primary-blue); font-size: inherit; line-height: 1; color: transparent; overflow: hidden; }
     body.satinpay .period-controls > .fieldpick .fieldpick-sizer { display: none; }
@@ -443,9 +440,13 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay #stickyTotal .sticky-amount { color: white; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
     body.satinpay .ytd-yearso { margin: 0; padding: 14px 16px; border: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--border-light); }
     body.satinpay .yearso-head { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 8px; row-gap: 6px; }
-    body.satinpay .yearso-head .yearso-count { float: none; }
-    body.satinpay .yearso-count { padding: 0 7px; line-height: 1.5; border-radius: var(--radius-pill); font-size: var(--type-small); font-weight: 700; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
-    body.satinpay .ytd-yearso button { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
+    /* The year so far's one quiet line (Release 9): the count, the payslips not in, and "Fill these from your calendar" as
+       words that act — navy 600, underlined as "Add them" is, reaching 44px through an invisible area (§7.1), not a 44px box. */
+    body.satinpay .yearso-proj { line-height: 1.4; }
+    body.satinpay .yearso-act { position: relative; display: inline-block; max-width: 100%; margin: 0 -4px; padding: 1px 4px; border: 0; border-radius: 7px; background: none; color: var(--primary-blue); font: inherit; font-weight: 600; line-height: inherit; text-align: left; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+    body.satinpay .yearso-act::before { content: ''; position: absolute; inset: -13px -6px; }
+    body.satinpay .yearso-act:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
+    body.satinpay .yearso-act:disabled { color: var(--text-mid); text-decoration-style: dotted; cursor: default; }   /* still words that act, waiting */
     body.satinpay .guide-footer-link { margin: 0; padding: 0 16px; border-top: 1px solid var(--border-light); background: none; text-align: left; }
     body.satinpay .guide-footer-link a { display: flex; align-items: center; gap: 8px; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; text-decoration: none; opacity: 1; }
     body.satinpay .guide-footer-link a > span[aria-hidden="true"]:last-child { margin-left: auto; }
@@ -512,7 +513,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay .guide-footer-link a { min-height: 44px; }
     body.satinpay .period-controls { grid-template-columns: 44px minmax(0, 1fr) 44px; }
     body.satinpay #periodSelectTrigger { grid-column: 2; }
-    body.satinpay #prevBtn, body.satinpay #nextBtn { grid-row: 2; justify-self: center; width: 40px; height: 40px; margin: 0; padding: 0; border-radius: 50%; color: transparent; font-size: 0; }
+    body.satinpay #prevBtn, body.satinpay #nextBtn { grid-row: 3; justify-self: center; width: 40px; height: 40px; margin: 0; padding: 0; border-radius: 50%; color: transparent; font-size: 0; }
     body.satinpay #prevBtn { grid-column: 1; }
     body.satinpay #nextBtn { grid-column: 3; }
     body.satinpay #prevBtn::after { content: '‹'; content: '‹' / ''; }
@@ -616,7 +617,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
        lost to Satin's resting rule. The quiet acts' 7% navy to 12%, as Trains'; the navy acts to the darker navy; a white
        row to the sunken ground. A chosen source row keeps its look. */
     @media (hover: hover) and (pointer: fine) {
-        body.satinpay :is(.show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .btn-action.btn-secondary, .ytd-yearso button, .stepper button, .adj-sign-btn:not(.negative)):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+        body.satinpay :is(.show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .btn-action.btn-secondary, .yearso-act, .stepper button, .adj-sign-btn:not(.negative)):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         body.satinpay .adj-sign-btn.negative:hover { background: color-mix(in oklab, var(--error-red) 14%, white); }
         body.satinpay .fill-roster-btn:hover:not(:disabled) { background: var(--primary-blue-dark); }
         body.satinpay #prevBtn:hover:not(:disabled), body.satinpay #nextBtn:hover:not(:disabled) { background: var(--primary-blue-dark); }
@@ -624,11 +625,11 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
         body.satinpay :is(.guide-footer-link a, .roster-view-link):hover { background: var(--surface-sunken); }
     }
     /* …and a press answers too (the base `:active`s lost the same way): the quiet acts a shade deeper again. */
-    body.satinpay :is(.show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .btn-action.btn-secondary, .ytd-yearso button, .stepper button, .adj-sign-btn:not(.negative)):active:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 16%, white); }
+    body.satinpay :is(.show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .btn-action.btn-secondary, .yearso-act, .stepper button, .adj-sign-btn:not(.negative)):active:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 16%, white); }
     /* UNDER WINDOWS HIGH CONTRAST A FILLED BUTTON KEEPS ITS SHAPE (v25.71; B6): the theme paints fills as the page, and
        Satin's `border: 0` out-ranked shared-cards.css's ButtonText edge. System colours only (native-surface-parity 14). */
     @media (forced-colors: active) {
-        body.satinpay :is(.btn-action.btn-secondary, .btn-action, .ytd-yearso button, .fill-roster-btn, .show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .adj-sign-btn, .stepper button, .roster-row--matched, .roster-row--differs) { border: 2px solid ButtonText; }
+        body.satinpay :is(.btn-action.btn-secondary, .btn-action, .fill-roster-btn, .show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .adj-sign-btn, .stepper button, .roster-row--matched, .roster-row--differs) { border: 2px solid ButtonText; }
         body.satinpay .roster-row--unsaved { border: 2px dashed ButtonText; }
         body.satinpay #prevBtn, body.satinpay #nextBtn { border: 2px solid ButtonText; }
         body.satinpay #prevBtn:disabled, body.satinpay #nextBtn:disabled, body.satinpay .fill-roster-btn:disabled { border-color: GrayText; }
@@ -722,7 +723,6 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay .content-card .card-header .hint { font-size: 8pt !important; color: var(--pr-quiet) !important; }
     body.satinpay .content-card .card-header :is(.btn-card-tips, .collapse-chevron, .hours-save-ok, .hours-save-blocked) { display: none !important; }
     body.satinpay .yearso-head { font-size: 11pt !important; font-weight: 700 !important; color: var(--pr-navy) !important; display: flex !important; justify-content: space-between; }
-    body.satinpay .yearso-count { font-size: 8.5pt !important; font-weight: 600 !important; color: var(--pr-quiet) !important; }
     body.satinpay .yearso-proj { font-size: 9pt !important; color: var(--pr-ink) !important; padding: 2px 0 0 !important; }
 
     /* The settings, a record: label over value, two columns, hairline under each pair. */

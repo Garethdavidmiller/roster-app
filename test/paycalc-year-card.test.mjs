@@ -329,6 +329,9 @@ describe('the control that fixes the emptiness', () => {
         const list = _block.innerHTML.match(/Not entered yet: ([^<]*)/)?.[1] ?? '';
         assert.ok(list.length > 0, 'the missing payslips must be listed');
         assert.doesNotMatch(list, /undefined|NaN|Invalid/, 'the list is dates, not a broken format');
+        // A date never breaks across a line (Release 9: "8 / May" at 375px): each one's space is a no-break space.
+        assert.match(list, /\d\u00a0[A-Z][a-z]{2}/, 'the dates are held whole');
+        assert.doesNotMatch(list, /\d [A-Z][a-z]{2}/, 'no date with a breaking space in it');
     });
 });
 
