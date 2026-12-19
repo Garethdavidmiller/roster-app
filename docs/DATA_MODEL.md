@@ -524,11 +524,11 @@ overtimeWindows/{weekEnding}       one week, doc id = its week-ending Saturday
   /submissions/{memberName}        each member's current answer
     /revisions/{rev}               the answer's history
 ```
-Read and write: **no client** — the collection has no rule, so the default denies everyone, the admin
-included. Retention: the scheduled purge `purgeExpiredOvertimeWindows` (`functions/overtime-purge.js`,
-daily, 04:00 London) deletes each expired week bottom-up, parent last. It goes on running until the last
-stored week has gone, about mid-March 2027; then it is removed, and this entry with it
-(`MAINTENANCE_CALENDAR.md`).
+Read and write: **no one writes it.** Until the deletion below has run, a TEMPORARY rule lets the admin alone
+read and delete every level of it; no other client can read it. Retention: the scheduled purge that deleted
+each week 91 days after its Saturday was removed at v29.75 (owner, 19 Dec 2026). What is left is deleted by
+Operations' temporary **Delete retired data** button (v29.76) — early deletion keeps the promise — and the
+button, the rule and this entry go together once it has run (`MAINTENANCE_CALENDAR.md`).
 
 ### Authentication — what the rules above depend on
 

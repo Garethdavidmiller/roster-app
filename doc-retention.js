@@ -20,8 +20,7 @@
  * document gone and a newer file orphaned. Each delete re-reads inside a transaction and stands down if the
  * storage path has moved.
  *
- * The right long-term home is a scheduled Cloud Function, where the time is trusted by construction — the
- * shape `purgeExpiredOvertimeWindows` has. This makes the existing path safe rather than pretending it is finished.
+ * The right long-term home is a scheduled Cloud Function, where the time is trusted by construction. This makes the existing path safe rather than pretending it is finished.
  */
 
 import { sixMonthCutoffISO, legacyDocPath } from './storage-utils.js';

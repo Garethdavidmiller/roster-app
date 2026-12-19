@@ -17,10 +17,10 @@ rules_version = '2';
 //
 // Whenever a rule changes, re-read the file against its comments, collection by collection, and
 // restamp the line below with the release that carries the change.
-// Last swept 18 Dec 2026 (on v29.71): read whole, block by block, against its comments, DATA_MODEL.md and
-// every client writer, by the whole-app check. The changes since the 11 Dec sweep: v29.00 and v29.03 let an
-// Other Staff record hold an email on any domain (`emailLocal()` / `emailDomain()`, `otherStaffNames()`),
-// and v29.52 stamped a staffing setup's save as its writer's and added `linkUnbinOk`.
+// Last swept 19 Dec 2026 (on v29.75): the blocks v29.75 changed re-read against their comments, DATA_MODEL.md
+// and their client writers — `docUploadOk` (the date IS the id), `analytics` (the retired `origins` branch
+// gone; its document deletable by the admin alone, for now) and `overtimeWindows` (admin read and delete,
+// for now). The whole file was last read block by block on 18 Dec 2026 (v29.71), by the whole-app check.
 // (This file is NOT covered by the 0.10 doc-stamp sweep — update this line by hand when rules change.
 // firestore-contract-parity.test.mjs refuses a sweep line older than any version OR any "D Mon YYYY" date
 // the file cites, so label a change with either and the check can see it. The rules' history is
@@ -224,12 +224,16 @@ service cloud.firestore {
     //     on `date` (functions/huddle-retention.js), so there the pin is parity. The upload engine always
     //     sends serverTimestamp(), which is request.time here.
     //   · the stored link moves only with its file (`linkChangesOnlyWithFile`, above).
-    function docUploadOk(folder, fields) {
+    function docUploadOk(folder, id, fields) {
       let d = request.resource.data;
       return request.auth != null &&
         request.auth.token.admin == true &&
         d.keys().hasOnly(fields) &&
         d.date is string &&
+        // The date IS the id (v29.75): the readers take the newest by `date`, and the retention sweep
+        // (doc-retention.js) selects by `date` and deletes by id, so a record dated apart from its id
+        // would show the wrong day and be kept, or swept, on the wrong one.
+        d.date == id &&
         d.date.size() == 10 &&
         d.date.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])') &&
         d.storageUrl is string &&
@@ -524,7 +528,7 @@ service cloud.firestore {
       // other two lack: a DOCX Huddle's converted text, optional, a string, and within the 250 KB cap.
       // `is string` first guards .size() from being called on a non-string value.
       allow create, update: if
-        docUploadOk('huddles', ['date', 'storageUrl', 'storagePath', 'fileType', 'uploadedAt', 'uploadedBy', 'htmlContent']) &&
+        docUploadOk('huddles', date, ['date', 'storageUrl', 'storagePath', 'fileType', 'uploadedAt', 'uploadedBy', 'htmlContent']) &&
         (!('htmlContent' in request.resource.data) ||
          (request.resource.data.htmlContent is string && request.resource.data.htmlContent.size() <= 250000));
       allow delete: if request.auth != null && request.auth.token.admin == true;
@@ -836,7 +840,7 @@ service cloud.firestore {
         request.auth.token.admin == true
       );
       allow create, update: if
-        docUploadOk('circulars', ['date', 'storageUrl', 'storagePath', 'fileType', 'uploadedAt', 'uploadedBy']);
+        docUploadOk('circulars', date, ['date', 'storageUrl', 'storagePath', 'fileType', 'uploadedAt', 'uploadedBy']);
       allow delete: if request.auth != null && request.auth.token.admin == true;
     }
 
@@ -847,7 +851,7 @@ service cloud.firestore {
         request.auth.token.admin == true
       );
       allow create, update: if
-        docUploadOk('newsletters', ['date', 'storageUrl', 'storagePath', 'fileType', 'uploadedAt', 'uploadedBy']);
+        docUploadOk('newsletters', date, ['date', 'storageUrl', 'storagePath', 'fileType', 'uploadedAt', 'uploadedBy']);
       allow delete: if request.auth != null && request.auth.token.admin == true;
     }
 
@@ -1164,9 +1168,15 @@ service cloud.firestore {
     }
 
     // ── overtimeWindows — ARCHIVED with the Overtime page (owner, 4 Dec 2026) ───────────────────
-    // No rule, so no client reads or writes it: the default is deny. Only the server's retention purge
-    // (functions/overtime-purge.js, Admin SDK, which rules do not bind) touches what the beta stored, until
-    // the last week has gone. docs/archive/OVERTIME_AVAILABILITY.md holds the rule that was here.
+    // Nobody writes it. Its retention purge was removed at v29.75, and the owner asked for what the beta
+    // stored to be deleted (19 Dec 2026) by a TEMPORARY admin button on Operations ("Delete retired data",
+    // the next release), so until that button and this rule go together the ADMIN alone may read and delete
+    // every level of it — read, because Firestore does not cascade: the button lists each week's
+    // participants, submissions and revisions and deletes them before the week. No one may create or
+    // change a document. docs/archive/OVERTIME_AVAILABILITY.md holds the rule that was here before.
+    match /overtimeWindows/{document=**} {
+      allow read, delete: if request.auth != null && request.auth.token.admin == true;
+    }
 
     match /analytics/{docId} {
       // Anonymous aggregate usage counters only — NO member identity is ever stored.
@@ -1178,9 +1188,10 @@ service cloud.firestore {
       // its server release, Nov 2026); an anonymous or unbound token is refused. The SHAPE is
       // validated: pv_ and perf_ docs are pinned to an id of the present month (or one either side)
       // with month == the id suffix; the counts a pv_ write adds or changes must be known page and
-      // open ids, each an int; activeAccounts and origins are pinned to their ids with map fields.
+      // open ids, each an int; activeAccounts is pinned to its id with map fields. (The per-address
+      // `origins` counters went with the Pages mirror: v29.73 stopped writing them, v29.75 their rule.)
       // Firestore rules still can't enforce increment-ONLY (a write could set a count to any value),
-      // and the keys and values of the activeAccounts, origins and perf_ maps are checked no
+      // and the keys and values of the activeAccounts and perf_ maps are checked no
       // further than being maps (the App Speed card reads a perf_ value only when it is a whole
       // number; the usage readers take a non-number as zero). App Check is the eventual integrity
       // control; the data is non-sensitive aggregate counts. No client delete — daily-bucket
@@ -1267,16 +1278,6 @@ service cloud.firestore {
            (resource == null || request.auth.token.admin == true ||
             ((!('months' in resource.data) || ('months' in request.resource.data && request.resource.data.months.keys().hasAll(resource.data.months.keys()))) &&
              (!('daily'  in resource.data) || ('daily'  in request.resource.data && request.resource.data.daily.keys().hasAll(resource.data.daily.keys())))))) ||
-          // Per-ADDRESS counters (v19.23): analytics/origins = { daily: { 'YYYY-MM-DD|<origin>[|pwa]': int } }.
-          // RETIRED with the GitHub Pages mirror (18 Dec 2026): the app no longer writes or reads it. HELD
-          // OPEN for one release only, so a device still on the previous version is not refused while it
-          // updates — remove this branch (and its firestore.rules.test.mjs cases) in a later push
-          // (KNOWN_LIMITATIONS → "The retired per-address counters"). Same anti-wipe guard as the others.
-          (docId == 'origins' &&
-           request.resource.data.keys().hasOnly(['daily']) &&
-           request.resource.data.daily is map &&
-           (resource == null || request.auth.token.admin == true ||
-            request.resource.data.daily.keys().hasAll(resource.data.daily.keys()))) ||
           // Page-load latency (Project 0): analytics/perf_YYYY-MM = { month: 'YYYY-MM', samples: {…} }.
           // Anonymous bucketed counters keyed by non-identifying dimensions (perf-stats.perfSampleKey);
           // the dynamic sample values can't be validated here (App Check is the eventual integrity
@@ -1290,7 +1291,10 @@ service cloud.firestore {
            (resource == null || request.auth.token.admin == true ||
             request.resource.data.samples.keys().hasAll(resource.data.samples.keys())))
         );
-      allow delete: if false;
+      // TEMPORARY (owner, 19 Dec 2026): the retired per-address counters, `origins`, are the one document the
+      // admin may delete — through Operations' one-off "Delete retired data" button (the next release). The rule
+      // and the button go together once it has run. Every other counter keeps `if false`.
+      allow delete: if request.auth != null && request.auth.token.admin == true && docId == 'origins';
     }
 
   }

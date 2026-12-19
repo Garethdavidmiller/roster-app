@@ -1,24 +1,17 @@
 // @ts-check
 /**
- * mirror-gate.spec.js — a COMPUTER at the GitHub Pages mirror never opens the app: every page sends it to moved.html,
- * whose button opens the same page at the main address (mirror-gate.js; owner, 11 Dec 2026). A phone keeps the app
- * until the mirror closes, at local midnight starting Friday 18 December 2026, and from then is sent there too, with
- * the phone's steps (owner, 16 Dec 2026). A browser holding Pay Calculator figures at the mirror has one way through, to
- * save them. The rules themselves, every case, are test/mirror-gate.test.mjs; this is the real page in a real browser.
- *
- * THE CLOCK IS PINNED in every test whose answer depends on it (a phone), either side of the closing, so the suite
- * holds on any real date.
+ * mirror-gate.spec.js — no device at the GitHub Pages mirror opens the app: every page sends it to moved.html, whose
+ * button opens the same page at the main address (mirror-gate.js; a computer from 11 Dec 2026, every device from 18 Dec
+ * 2026 — owner). A computer is shown the bookmark steps, a phone the phone's. A browser holding Pay Calculator figures
+ * at the mirror has one way through, to save them. The rules themselves, every case, are test/mirror-gate.test.mjs;
+ * this is the real page in a real browser. The gate reads no clock, so no test pins one.
  */
 import { test, expect } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
 import { isTouchProject, asMirrorGate } from './helpers.js';
 
-/** The mirror's last day, and the first morning it is closed (local midnight starting Friday 18 December 2026). */
-const LAST_DAY = new Date('2026-12-17T09:00:00Z');
-const CLOSED   = new Date('2026-12-18T09:00:00Z');
-
 test.describe('a computer at the Pages mirror', () => {
-    test.beforeEach(({ page: _page }, info) => { test.skip(isTouchProject(info), 'a computer: a phone keeps the app'); });
+    test.beforeEach(({ page: _page }, info) => { test.skip(isTouchProject(info), 'a computer: the phone is the test below'); });
 
     test('a page is replaced by “We’ve moved”, whose button opens the same page at the main address', async ({ page }) => {
         await asMirrorGate(page);
@@ -85,20 +78,10 @@ test('at the main address moved.html is not for anyone: it returns to the page a
     await page.waitForURL(/\/settings\.html#notif$/);
 });
 
-test('a phone at the mirror keeps the app until the end of Thursday 17 December', async ({ page }, info) => {
+// SINCE FRIDAY 18 DECEMBER (owner, 16 Dec 2026: "Yes, close 17 Dec"): a phone is sent to “We’ve moved” too, with the
+// steps for a phone in place of the bookmark's — and, holding Pay figures here, the Pay box and its way through.
+test('a phone at the mirror lands on “We’ve moved”, with the phone steps and the Pay way through', async ({ page }, info) => {
     test.skip(!isTouchProject(info), 'a phone');
-    await page.clock.setFixedTime(LAST_DAY);
-    await asMirrorGate(page);
-    await page.goto('/settings.html');
-    await page.waitForTimeout(500);
-    await expect(page).toHaveURL(/\/settings\.html$/);
-});
-
-// FROM FRIDAY 18 DECEMBER (owner, 16 Dec 2026: "Yes, close 17 Dec"): a phone is sent to “We’ve moved” too, with the steps
-// for a phone in place of the bookmark's — and, holding Pay figures here, the Pay box and its way through.
-test('from 18 December a phone at the mirror lands on “We’ve moved”, with the phone steps and the Pay way through', async ({ page }, info) => {
-    test.skip(!isTouchProject(info), 'a phone');
-    await page.clock.setFixedTime(CLOSED);
     await asMirrorGate(page);
     await page.addInitScript(() => localStorage.setItem('myb_pc_test_hours', '{"x":1}'));
     await page.goto('/settings.html');

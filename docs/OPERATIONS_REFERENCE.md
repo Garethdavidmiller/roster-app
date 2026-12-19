@@ -1089,11 +1089,11 @@ PIN's value anywhere** — not in a doc, a commit, a ticket or a test.
 ## Overtime Availability — ARCHIVED
 
 The Overtime Availability page was archived on 4 December 2026: the page, its endpoints and its switches
-are gone, and its design record and the way back are `docs/archive/OVERTIME_AVAILABILITY.md`. One piece
-still runs: the scheduled retention purge (`functions/overtime-purge.js`), which deletes the beta's stored
-`overtimeWindows` answers 91 days after each week's Saturday. Clients have no access to that collection
-(it has no rule). The purge is removed once the last stored week has gone, about mid-March 2027
-(`MAINTENANCE_CALENDAR.md`).
+are gone, and its design record and the way back are `docs/archive/OVERTIME_AVAILABILITY.md`. Its
+scheduled retention purge was removed too, at v29.75 (owner, 19 Dec 2026), before the last weeks had
+expired: whatever the beta stored in `overtimeWindows` is deleted by a temporary admin button on Operations
+(**Delete retired data**, v29.76), removed again with its rule once it has run (`MAINTENANCE_CALENDAR.md`).
+Until then the admin alone may read and delete that collection; nobody may write it.
 
 ---
 
