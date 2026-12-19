@@ -17,6 +17,7 @@
  */
 
 import { lsGet, lsGetChecked } from './ls.js';
+import { parseSmartFloatOrNull } from './number-utils.js';
 import { paySet } from './paycalc-store.js';
 import { ytdSrcKey } from './paycalc-migrations.js';
 import { taxYearForPeriod } from './paycalc-calc.js';
@@ -80,7 +81,9 @@ export function refreshYtdSrc(ty, { typed = false, figuresRead = true } = {}) {
 export function updateYtdNote(ty, p, src, inUse, taxCode, misfit = false, premiumSource = null) {
   const note = document.getElementById('ytdUptoNote');
   if (!note) return;
-  const s = ytdAnchorStatus({ p, ty, src, hasFigures: ytdHasFigures(), inUse, taxCode, misfit, premiumSource });
+  // What the rough estimate reads is the Taxable Pay box alone, above £0 (`_ytdRoughHpp`'s `taxable > 0`): never "either box".
+  const pay = parseSmartFloatOrNull((/** @type {HTMLInputElement|null} */ (document.getElementById('ytdPay')))?.value ?? '');
+  const s = ytdAnchorStatus({ p, ty, src, hasFigures: ytdHasFigures(), inUse, taxCode, misfit, premiumSource, hasTaxablePay: (pay ?? 0) > 0 });
   note.classList.toggle('ytd-upto-note--live', s.noteLive);
   note.innerHTML = s.note;   // '' is hidden by `.ytd-upto-note:empty`
   const chip = document.getElementById('ytdStatusChip');

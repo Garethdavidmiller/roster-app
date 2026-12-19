@@ -392,7 +392,7 @@ roster-app/
 ├── paycalc-role-card.js ← what the calculator says to somebody it will not price; who is refused is pay-audience.js. See also paycalc-role-card.test.mjs, paycalc-grades.spec.js.
 ├── paycalc-result-headline.js ← which figure is the pay result's headline and what it is called. **An actual is never called an estimate.** Tested by paycalc-result-headline.test.mjs
 ├── paycalc-ytd-card.js     ← the Year to Date card on the page; owns no rule. Tested by paycalc-ytd-card.test.mjs
-├── paycalc-ytd-payoff.js   ← what the Year to Date figures changed, under Income Tax
+├── paycalc-ytd-payoff.js   ← what the Year to Date figures changed, under Income Tax. Tested by paycalc-ytd-payoff.test.mjs
 ├── paycalc-disclosures.js  ← the Pay page's button-and-panel disclosures. Tested by paycalc-disclosures.test.mjs
 ├── paycalc-payslip-header.js ← how the page names the payslip on screen; labels only. Tested by paycalc-payslip-header.test.mjs
 ├── paycalc-clear-confirm.js ← the two-tap "Clear all entries": the arm, the countdown and which tap confirms. Tested by paycalc-clear-confirm.test.mjs. See also paycalc-entries.spec.js.

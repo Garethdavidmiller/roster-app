@@ -105,6 +105,14 @@ describe('the note and the chip carry ytdAnchorStatus, and are rewritten on ever
         updateYtdNote(TY26, P(61), 58, false, '1257L', false, 'hours');
         assert.match(els.ytdPremiumNote.innerHTML, /^Not used:/);
         assert.equal(els.ytdPremiumNote.classList.contains('ytd-premium-note--used'), false);
+        // Tax Paid alone: the rough estimate has nothing to read, so no ✓ — read off the Taxable Pay box, not "either box".
+        els.ytdPay.value = ''; els.ytdTax.value = '2100';
+        updateYtdNote(TY26, P(61), 58, false, '1257L', false, 'ytd');
+        assert.doesNotMatch(els.ytdPremiumNote.innerHTML, /✓/);
+        assert.equal(els.ytdPremiumNote.classList.contains('ytd-premium-note--used'), false);
+        els.ytdPay.value = '0';
+        updateYtdNote(TY26, P(61), 58, false, '1257L', false, 'ytd');
+        assert.equal(els.ytdPremiumNote.classList.contains('ytd-premium-note--used'), false, '£0 is nothing to read (_ytdRoughHpp: taxable > 0)');
         updateYtdNote(TY26, P(61), 58, false, '1257L');
         assert.equal(els.ytdPremiumPart.hidden, true, 'no source handed in (no estimate on screen): the part is hidden');
     });

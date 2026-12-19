@@ -866,7 +866,7 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
     const from = `your <strong>23 Oct payslip</strong> (P${payslipPeriodNum(oct23)})`;
     /** The 20 Nov payslip on 7 Nov, figures from 23 Oct in the boxes, then whatever a case changes.
      *  `inUse` is computeTax's `usingCumulative`, as calculate() hands it over. @param {object} [o] */
-    const status = (o = {}) => ytdAnchorStatus({ p: nov20, ty: TY, src: oct23.num, hasFigures: true, inUse: false, now: NOV7, ...o });
+    const status = (o = {}) => ytdAnchorStatus({ p: nov20, ty: TY, src: oct23.num, hasFigures: true, hasTaxablePay: true, inUse: false, now: NOV7, ...o });
 
     test('fixture: the grid has the payslips these cases name', () => {
         assert.equal(oct23.payday.getDate(), 23);
@@ -904,8 +904,11 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
         assert.doesNotMatch(said.note, /Apr payslip/, 'never April’s payslip, which is the next tax year’s');
         assert.deepEqual([said.chip, said.chipTone], ['', ''], 'the premium does not read them: nothing to say, and nothing wrong');
         for (const p of [feb13, mar13]) {
-            const rough = ytdAnchorStatus({ p, ty: LAST_YEAR, src: mar13.num, hasFigures: true, now: NOV7, premiumSource: 'ytd' });
+            const rough = ytdAnchorStatus({ p, ty: LAST_YEAR, src: mar13.num, hasFigures: true, hasTaxablePay: true, now: NOV7, premiumSource: 'ytd' });
             assert.deepEqual([rough.chip, rough.chipTone, rough.chipLive], ['✓ for the premium', 'good', true], `the premium reads them (P${p.num})`);
+            // Tax Paid alone: the rough estimate has no Taxable Pay to read, so the chip does not claim it (review, 19 Dec).
+            const taxOnly = ytdAnchorStatus({ p, ty: LAST_YEAR, src: mar13.num, hasFigures: true, hasTaxablePay: false, now: NOV7, premiumSource: 'ytd' });
+            assert.deepEqual([taxOnly.chip, taxOnly.chipTone], ['', ''], `Tax Paid only (P${p.num})`);
         }
         // One before the last still names the payslip it is used on, which is in the same year.
         assert.match(ytdAnchorStatus({ p: byNum(48 + LAST_YEAR.last - 3), ty: LAST_YEAR, src: feb13.num, hasFigures: true, now: NOV7 }).note,
@@ -944,10 +947,26 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
         }
         assert.equal(status({ premiumSource: 'hours' }).premiumNote, 'Not used: your 2026/27 Holiday Pay Premium is worked out from your payslips in the calculator.');
         assert.equal(status({ premiumSource: 'exact' }).premiumNote, 'Not used: your 2026/27 Holiday Pay Premium is the figure you typed in.');
-        const empty = status({ hasFigures: false, premiumSource: 'ytd' });
+        const empty = status({ hasFigures: false, hasTaxablePay: false, premiumSource: 'ytd' });
         assert.deepEqual([empty.premium, empty.premiumLive], ['used', false], 'set to the rough estimate, with nothing yet to read');
         assert.match(empty.premiumNote, /is set to the rough estimate, which reads the <strong>Taxable Pay<\/strong> above — copy it from your payslip\./);
         for (const premiumSource of [null, 'unknown']) assert.equal(status({ premiumSource }).premiumNote, '', 'not known: nothing said');
+        // Only Tax Paid typed (review, 19 Dec): "either box" said "✓ Used … which reads the Taxable Pay above" over an empty one.
+        const taxOnly = status({ hasFigures: true, hasTaxablePay: false, premiumSource: 'ytd' });
+        assert.deepEqual([taxOnly.premium, taxOnly.premiumLive], ['used', false]);
+        assert.doesNotMatch(taxOnly.premiumNote, /✓/);
+        assert.match(taxOnly.premiumNote, /— copy it from your payslip\.$/);
+    });
+
+    // A week 1 / month 1 code: no payslip uses them for tax, so the source payslip never names the next one (review, 19 Dec).
+    test('on the source payslip under a W1 / M1 / X code, the note says no payslip uses them, and the chip is not the pointer', () => {
+        for (const taxCode of ['1257L M1', '1257LW1', '0T X']) {
+            const s = status({ p: oct23, taxCode });
+            assert.equal(s.note, 'Copied from this payslip — but a tax code ending in W1, M1 or X works out each payslip on its own, so no payslip uses them for tax.', taxCode);
+            assert.doesNotMatch(s.note, /used on your/, taxCode);
+            assert.deepEqual([s.chip, s.chipTone], ['not in use', 'warn'], taxCode);
+        }
+        assert.equal(status({ p: oct23, taxCode: '1257L' }).chipTone, 'plain', 'the control: a cumulative code points on');
     });
 
     test('no rendered word says "sharpen" (Release 3)', () => {

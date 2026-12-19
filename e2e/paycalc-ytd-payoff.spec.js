@@ -166,3 +166,17 @@ test('Year to Date (C5): 13 Mar with the hours source — the chip is quiet and 
     await expect(page.locator('#ytdPremiumNote')).not.toHaveClass(/ytd-premium-note--used/);
     expect(errors).toHaveLength(0);
 });
+
+// Only Tax Paid copied, the rough estimate chosen (review, 19 Dec): the estimate reads Taxable Pay alone, so neither the
+// chip nor "For the premium" may say it is used — "either box" said both.
+test('Year to Date (C5): with only Tax Paid typed, the rough estimate is not said to use them', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await open(page, '2026-03-20T09:00:00Z', '2026-03-13',
+        { ...Y2526, ...ytd('2025/26', '49', '', '6084.20'), hpp_mode_2025_26: JSON.stringify({ mode: 'ytd', exact: '' }) });
+    await expect(page.locator('#ytdTax'), 'premise: Tax Paid alone').toHaveValue('6084.20');
+    await expect(page.locator('#ytdPay')).toHaveValue('');
+    await expect(page.locator('#ytdStatusChip')).toHaveText('');
+    await expect(page.locator('#ytdPremiumNote')).toHaveText('Your 2025/26 Holiday Pay Premium is set to the rough estimate, which reads the Taxable Pay above — copy it from your payslip.');
+    await expect(page.locator('#ytdPremiumNote')).not.toHaveClass(/ytd-premium-note--used/);
+    expect(errors).toHaveLength(0);
+});

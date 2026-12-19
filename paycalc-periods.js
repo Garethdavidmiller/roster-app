@@ -556,28 +556,33 @@ export function ytdSourceAfterRetype(raw, { p, ty, now = new Date(), firstPNum =
  *    if newer than the source and not before the member started (`ytdCopyFrom`); "not in use", orange.
  * FOR THE PREMIUM. The Holiday Pay Premium's rough estimate reads the year's Taxable Pay from whichever payslip it
  * came from, so whether this pair is used for it is one answer for EVERY payslip of the year: the year's SAVED choice
- * (`premiumSource`, `_sourceOf(readHppState(ty))`), never the boxes — 'used' when it is the rough estimate.
+ * (`premiumSource`, `_sourceOf(readHppState(ty))`), never the boxes — 'used' when it is the rough estimate. Whether
+ * that estimate has anything to READ is the Taxable Pay box alone (`hasTaxablePay`, above £0 as `_ytdRoughHpp` reads
+ * it), never "either box": with only Tax Paid typed it said "✓ Used … which reads the Taxable Pay above" (review, 19 Dec).
  * "Sharpen" is retired from every word here (Release 3): each says what is used where.
  * @param {{ p: Period, ty: { label: string, first: number, last?: number }, src: number, hasFigures: boolean,
  *           inUse?: boolean, taxCode?: string, misfit?: boolean, now?: Date, firstPNum?: number,
- *           premiumSource?: 'hours'|'ytd'|'exact'|'unknown'|null }} a
- *   `premiumSource` — the year's saved premium source; null when not known (the page cannot price), which says nothing
+ *           premiumSource?: 'hours'|'ytd'|'exact'|'unknown'|null, hasTaxablePay?: boolean }} a
+ *   `premiumSource` — the year's saved premium source; null when not known (the page cannot price), which says nothing.
+ *   `hasTaxablePay` — the Taxable Pay box holds a figure above £0, which is all the rough estimate reads
  * @returns {{ note: string, noteLive: boolean, chip: string, chipTone: ''|'good'|'warn'|'plain', chipLive: boolean,
  *             premium: 'used'|'not-used', premiumNote: string, premiumLive: boolean }}
  *   `premiumLive` — the premium reads a Taxable Pay that is there: its line is the good-news green
  */
-export function ytdAnchorStatus({ p, ty, src, hasFigures, inUse = false, taxCode = '', misfit = false, now = new Date(), firstPNum = _firstEmployed(), premiumSource = null }) {
+export function ytdAnchorStatus({ p, ty, src, hasFigures, inUse = false, taxCode = '', misfit = false, now = new Date(), firstPNum = _firstEmployed(), premiumSource = null, hasTaxablePay = false }) {
   const premium = premiumSource === 'ytd' ? 'used' : 'not-used';
-  const tax = _ytdTaxStatus({ p, ty, src, hasFigures, inUse, taxCode, misfit, now, firstPNum }, premium);
-  return { ...tax, chipLive: tax.chipTone === 'good', premium, premiumNote: _ytdPremiumNote(ty, premiumSource, hasFigures),
-    premiumLive: premium === 'used' && hasFigures };
+  const premiumReads = premium === 'used' && hasTaxablePay;
+  const tax = _ytdTaxStatus({ p, ty, src, hasFigures, inUse, taxCode, misfit, now, firstPNum }, premiumReads);
+  return { ...tax, chipLive: tax.chipTone === 'good', premium, premiumNote: _ytdPremiumNote(ty, premiumSource, hasTaxablePay),
+    premiumLive: premiumReads };
 }
 
 /** "For your tax": the note and the chip (`ytdAnchorStatus` says which, and why).
  *  @param {{ p: Period, ty: { label: string, first: number, last?: number }, src: number, hasFigures: boolean,
  *            inUse: boolean, taxCode: string, misfit: boolean, now: Date, firstPNum: number }} a
- *  @param {'used'|'not-used'} premium @returns {{ note: string, noteLive: boolean, chip: string, chipTone: ''|'good'|'warn'|'plain' }} */
-function _ytdTaxStatus({ p, ty, src, hasFigures, inUse, taxCode, misfit, now, firstPNum }, premium) {
+ *  @param {boolean} premiumReads  the premium's rough estimate reads a Taxable Pay that is there
+ *  @returns {{ note: string, noteLive: boolean, chip: string, chipTone: ''|'good'|'warn'|'plain' }} */
+function _ytdTaxStatus({ p, ty, src, hasFigures, inUse, taxCode, misfit, now, firstPNum }, premiumReads) {
   const srcP = src ? periodByNum(src) : null;
   /** @type {{ note: string, noteLive: boolean, chip: string, chipTone: ''|'good'|'warn'|'plain' }} */
   const quiet = { note: '', noteLive: false, chip: '', chipTone: '' };
@@ -586,8 +591,9 @@ function _ytdTaxStatus({ p, ty, src, hasFigures, inUse, taxCode, misfit, now, fi
   if (inUse) return { note: '<span aria-hidden="true">✓</span> Used on this payslip. Copy them again from each new payslip.', noteLive: true, chip: '✓ in use', chipTone: 'good' };
   const from = `your <strong>${fdShort(srcP.payday)} payslip</strong> (P${payslipPeriodNum(srcP)})`;
   const unused = (/** @type {string} */ note) => ({ ...quiet, note, chip: 'not in use', chipTone: /** @type {'warn'} */ ('warn') });
+  const eachAlone = readTaxCode(taxCode).nonCumulative;
   // Never "the standard method": a term the member has no way to know. Each note says what happens.
-  if (p.num === src + 1) return unused(readTaxCode(taxCode).nonCumulative
+  if (p.num === src + 1) return unused(eachAlone
     ? `Your Year to Date figures are from ${from}, but a tax code ending in W1, M1 or X works out each payslip on its own, so these figures are not used.`
     : misfit
       // The figures and the code disagree (owner, 15 Nov 2026): the code in Your Settings or the source
@@ -598,10 +604,12 @@ function _ytdTaxStatus({ p, ty, src, hasFigures, inUse, taxCode, misfit, now, fi
   // The year's last payslip: April starts Year to Date again, so no payslip takes them for tax.
   if (ty.last !== undefined && periodInTaxYear(srcP, ty) >= ty.last - ty.first + 1) {
     return { ...quiet, note: `Your Year to Date figures are from ${from}, the last payslip of ${ty.label}, so no later payslip uses them for tax — Year to Date starts again in April.`,
-      ...(premium === 'used' ? { chip: '✓ for the premium', chipTone: 'good' } : {}) };
+      ...(premiumReads ? { chip: '✓ for the premium', chipTone: 'good' } : {}) };
   }
   const nextP = periodByNum(src + 1);
   const nextName = nextP ? `your <strong>${fdShort(nextP.payday)} payslip</strong>` : 'the payslip straight after it';
+  // Under a week 1 / month 1 code no payslip uses them, so the source payslip never says the next one does (review, 19 Dec).
+  if (p.num === src && eachAlone) return unused('Copied from this payslip — but a tax code ending in W1, M1 or X works out each payslip on its own, so no payslip uses them for tax.');
   if (p.num === src && nextP) return { ...quiet, note: `Copied from this payslip — used on ${nextName}, the next one.`, chip: `→ your ${fdShort(nextP.payday)} payslip`, chipTone: 'plain' };
   // The payslip to copy from is ytdCopyFrom's — the take-home line's own rule — so the card and the
   // line never offer different payslips. Only one NEWER than the source is worth it: an older one
@@ -614,9 +622,9 @@ function _ytdTaxStatus({ p, ty, src, hasFigures, inUse, taxCode, misfit, now, fi
 }
 
 /** "For the premium": whether the year's Holiday Pay Premium reads this Taxable Pay, from its SAVED source ('' when
- *  the source is not known). @param {{ label: string }} ty @param {string|null} source @param {boolean} hasFigures */
-function _ytdPremiumNote(ty, source, hasFigures) {
-  if (source === 'ytd') return hasFigures
+ *  the source is not known). @param {{ label: string }} ty @param {string|null} source @param {boolean} hasTaxablePay */
+function _ytdPremiumNote(ty, source, hasTaxablePay) {
+  if (source === 'ytd') return hasTaxablePay
     ? `<span aria-hidden="true">✓</span> Used by your ${ty.label} rough estimate of the Holiday Pay Premium, which reads the <strong>Taxable Pay</strong> above.`
     : `Your ${ty.label} Holiday Pay Premium is set to the rough estimate, which reads the <strong>Taxable Pay</strong> above — copy it from your payslip.`;
   if (source === 'hours') return `Not used: your ${ty.label} Holiday Pay Premium is worked out from your payslips in the calculator.`;

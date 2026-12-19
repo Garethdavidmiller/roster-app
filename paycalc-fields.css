@@ -694,6 +694,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay .summary .sum-row.sum-net :is(.lbl, .val) { font-weight: 700 !important; color: var(--pr-green-ink) !important; }
     /* What the Year to Date figures changed (Release 3): a sentence about the Income Tax row, so it prints under it at the notes' size. */
     body.satinpay .summary .sum-row.sum-ytd-payoff { display: block !important; font-size: 8.5pt !important; }
+    body.satinpay .summary .sum-row:has(+ .sum-ytd-payoff) { border-bottom: 0 !important; }   /* no hairline between it and Income Tax */
 
     /* 7 · NOTES — quiet, with a left rule; never a filled box. */
     body.satinpay :is(#payslipNote, #absenceCaveat, .payslip-note) {
