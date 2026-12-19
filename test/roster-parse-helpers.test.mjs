@@ -29,7 +29,6 @@ const {
     headerToDayIndex,
     mapColumnHeadersToDates,
     buildSafeEntries,
-    isPhysicallyBlank,
     applyColumnScanCrossCheck,
     normaliseScanValue,
     parseStrictIsoDate,
@@ -38,6 +37,8 @@ const {
     nameToPassword,
     fileSignatureMatches,
 } = require('./functions/roster-parse-helpers.js');
+// A blank cell's own rules have one home (nothing re-exports them).
+const { isPhysicallyBlank } = require('./functions/cell-day-rules.js');
 const { NOTIFICATION_FEATURES, buildPushPayload } = require('./functions/push-notices.js');
 // The account rules, the reset-request queue's rules and the push transport guards left
 // roster-parse-helpers.js for modules of their own (25 Nov 2026); their tests stayed here.

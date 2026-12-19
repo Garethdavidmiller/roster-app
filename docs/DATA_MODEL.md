@@ -218,8 +218,10 @@ cleanup can't be locked out; orphans left by a uid change are swept server-side 
 cleanup), OR the doc is **already gone** — a no-op, so a second sign-out is not read as a refusal that
 drops the browser subscription. An identity that merely knows a doc id cannot delete somebody else's
 subscription.
-Also deleted: on the drawer's Sign out (`releaseDevicePush`, `notif.js`), and for a confirmed leaver by
-`setupRosterAuth`'s sweep (`releasePushForOwner`, `functions/push.js`). Why each exists:
+Also deleted: on the drawer's Sign out (`releaseDevicePush`, `notif.js`); and server-side, every record an
+account owns (`releasePushForOwner`, `functions/push.js`) — for a confirmed leaver by `setupRosterAuth`'s
+sweep, when Set up accounts re-enables a disabled account, and by a lost-or-stolen-phone reset
+(`resetMemberPassword` with `lostDevice`). Why each exists:
 `.claude/rules/notifications.md`.
 
 **clientErrors**

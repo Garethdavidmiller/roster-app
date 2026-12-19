@@ -5,8 +5,8 @@
  *
  * One endpoint is defined here — parseRosterPDF: the weekly roster PDF → each person's shifts for review; it
  * writes nothing (the admin approves and the browser writes). EXECUTED by index-endpoints.test.mjs;
- * roster-prompt-parity.test.mjs reads its PDF-path prompt (`buildPdfPrompt`) from this file. Contract:
- * .claude/rules/roster-import.md.
+ * roster-prompt-parity.test.mjs reads the PDF-path prompt from roster-prompt.js, and this file only to prove
+ * it holds no second copy. Contract: .claude/rules/roster-import.md.
  *
  * Every other endpoint comes from a domain builder (documents.js, auth-endpoints.js, overtime-purge.js) given the
  * shared infrastructure here, so no domain owns a second copy of a guarded literal.
@@ -58,10 +58,10 @@ const VAPID_PRIVATE_KEY  = defineSecret('VAPID_PRIVATE_KEY');
 const VAPID_PUBLIC_KEY = 'BDycpNlvciF7kfUv3yxSQ0iRzWdi3BDZipNf-vk7QYaOSsbbIgb5FRSW9GrJlZJlmThoyQrbK0t9sd3hEdmhgSg';
 
 // Staff-facing URL — change here when the domain changes, push payloads update automatically.
-// CANONICAL: Firebase Hosting at the bare web.app origin (no sub-path); the GitHub Pages mirror still
-// serves the app. This only sets the payload's path + hash: each device's service worker discards the
-// origin and re-bases the page onto its OWN registration scope (notificationclick, service-worker.js),
-// so a tap lands on whichever origin the app was installed from.
+// CANONICAL: Firebase Hosting at the bare web.app origin (no sub-path). The GitHub Pages mirror closed
+// after 17 Dec 2026 (mirror-gate.js). This only sets the payload's path + hash: each device's service
+// worker discards the origin and re-bases the page onto its OWN registration scope (notificationclick,
+// service-worker.js), so a tap lands on whichever origin the app was installed from.
 // No trailing slash: the payloads (push-notices.js `hashPath`, pay-reminder.js) append `/#huddle` and `/paycalc.html`.
 const STAFF_SITE_URL = 'https://myb-roster.web.app';
 

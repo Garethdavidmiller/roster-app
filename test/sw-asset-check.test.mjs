@@ -158,7 +158,7 @@ test('every NOTIFICATION_FEATURES hashPath page is in the SW SAFE_NOTIFICATION_P
     // deep-linking to a NEW page forgotten from the allowlist silently falls back to the app root. This
     // asserts every hashPath's PAGE component is allowlisted. (The pay feature has no hashPath — its url
     // is passed at call time — so 'paycalc.html' is asserted explicitly.)
-    // The table's home since v26.04 (it left roster-parse-helpers.js, which re-exports it). Read where it
+    // The table's home since v26.04 (it left roster-parse-helpers.js, which no longer re-exports it). Read where it
     // IS: a scan of the old home found no hashPath at all and passed, checking nothing — hence the floor.
     const helpers = readFileSync(join(ROOT, 'functions', 'push-notices.js'), 'utf8');
     const sw      = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');

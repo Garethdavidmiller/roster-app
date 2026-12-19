@@ -24,9 +24,9 @@
 
 'use strict';
 
-const { BLANK_CELL_TOKEN, normaliseShift, memberRows } = require('./roster-parse-helpers');
+const { normaliseShift, memberRows } = require('./roster-parse-helpers');
 const { matchGeometryRow } = require('./roster-geometry');
-const { isBlankReading, printsNothing, DAY_LABELS, valuesByDayKey } = require('./cell-day-rules');
+const { BLANK_CELL_TOKEN, isBlankReading, printsNothing, DAY_LABELS, valuesByDayKey } = require('./cell-day-rules');
 
 /**
  * THE ONE CODE TABLE. Both prompts (`buildPdfPrompt`, `buildCellPrompt`) interpolate it;

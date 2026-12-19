@@ -51,28 +51,16 @@ describe('Contract A — the rules grant the retired claim nothing', () => {
         }
     });
 
-    test('the overrides READ rule requires an identity — and the HOLD is declared in both places', () => {
+    test('the overrides READ rule requires an identity, and nothing holds it open', () => {
         const rules = read('./firestore.rules').replace(/\/\/[^\n]*/g, '');
         const block = rules.slice(rules.indexOf('match /overrides/'), rules.indexOf('match /huddles/'));
         assert.ok(block.length > 200, 'could not locate the overrides block — this test is checking nothing');
 
-        // ── THE HOLD, CHECKED STATICALLY (v20.16) ────────────────────────────────────────────
-        //
-        // A bare `allow read;` above the tightened rule held the collection public during the
-        // deploy window (RECOVERY_RUNBOOK.md → "The staff PIN (retired)"). It is legitimate, and it is
-        // also the single most dangerous line in that file — it makes the read rule a door that is
-        // open, and it looks like documentation of a rule rather than a rule.
-        //
-        // So it is allowed only when firestore.rules.test.mjs DECLARES it. That file's constant is
-        // what its own three read tests assert against, so declaring it there means the emulator
-        // suite proves the hold is real; checking it from here means `npm test` — which runs with
-        // no emulator, on every branch — fails the moment the two disagree in either direction.
-        const held = /const OVERRIDES_READ_HELD_OPEN\s*=\s*true\b/
-            .test(read('./test/firestore.rules.test.mjs'));
-        const open = /allow read;/.test(block);
-        assert.equal(open, held, open
-            ? 'overrides read is public and nothing declares it'
-            : 'firestore.rules.test.mjs still declares OVERRIDES_READ_HELD_OPEN = true, but the hold line is gone — its read tests now assert the wrong outcome');
+        // A bare `allow read;` above the tightened rule held the collection public during the PIN's
+        // deploy window (v20.16 – 26 Aug 2026). It is the single most dangerous line that file can
+        // hold — a door that is open, which reads like documentation of a rule — so `npm test`, with
+        // no emulator, refuses it here; the emulator suite proves the refusals themselves.
+        assert.ok(!/allow read;/.test(block), 'overrides read is public again — a bare `allow read;` is in its block');
 
         assert.match(block, /allow read: if request\.auth != null/,
             'the overrides read rule must require an authenticated identity');

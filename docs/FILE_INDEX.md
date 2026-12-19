@@ -837,7 +837,7 @@ roster-app/
 │   ├── operations-reports.test.mjs ← the reporting cards' shared pieces: a heading's rank and text, a table's own entries, guide rows read from the drawer, the month label, and Try again keeping the focus on the card
 │   ├── firestore.rules.test.mjs ← the Firestore security rules over every collection, under the emulators (`npm run test:rules`); gates every PR and the rules deploy
 │   ├── storage.rules.test.mjs  ← the Storage security rules, with `npm run test:rules`
-│   ├── storage-rules-static.test.mjs ← the upload size cap is present in every Storage upload block
+│   ├── storage-rules-static.test.mjs ← the no-emulator tripwire: Storage admits only the three document folders, and only the admin
 │   ├── rules-claim-gate.test.mjs ← every rule that asks for a session also requires a claim (AUTH_AND_SESSIONS 9)
 │   ├── upload-cap-parity.test.mjs ← the document-upload cap, declared in three languages, held equal
 │   ├── dependency-pin-parity.test.mjs ← a library pinned in more than one place is ONE version (Mammoth, PDF.js)
@@ -1516,7 +1516,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/error-log-notice.js` — `DIAGNOSTIC_PREFIX` · `NOTICE_GAP_MS` · `NOTICE_SCAN_LIMIT` · `isSlowSave` · `noticeDue` · `summariseNewEntries` · `noticeWords`
 - `functions/error-log-notify.js` — `notifyAdminOfErrorLog`
 - `functions/huddle-ingest.js` — `buildIngestHuddle`
-- `functions/huddle-retention.js` — `pruneOldHuddles` · `sweepHuddleOrphans` · `HUDDLE_ORPHAN_MIN_AGE_MS`
+- `functions/huddle-retention.js` — `pruneOldHuddles` · `sweepHuddleOrphans` · `huddleCutoffISO` · `HUDDLE_ORPHAN_MIN_AGE_MS`
 - `functions/index.js` — `parseRosterPDF` · and every endpoint `buildDocumentEndpoints`, `buildAuthEndpoints`, `buildOvertimePurge` returns
 - `functions/london-clock.js` — `londonOffsetMinutes` · `londonTimestamp` · `londonIsoDate` · `isValidIsoDate` · `isoDayOfWeek` · `addDays`
 - `functions/member-identity.js` — `memberNameFromClaims` · `mustReclaim` · `claimedByAnotherMember` · `unlinkOtherProviders`
@@ -1531,7 +1531,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/reset-request.js` — `buildResetRequestEndpoint`
 - `functions/roster-geometry.js` — `settledGeometry` · `GEOMETRY_WAIT_BUDGET_MS` · `GEOMETRY_WORK_BUDGET_MS` · `awaitGeometryWithin` · `GRID_COLUMNS` · `rulesFromOperatorList` · `assignRunsToGrid` · `readGridPage` · `extractRosterGeometry` · `matchGeometryRow` · `geometryCoverage` · `applyGeometryWitness` · `_isClaim` · `_nameTokens` · `_PATH_OP`
 - `functions/roster-other-days.js` — `OTHER_DAY_ALIASES` · `readOtherDayCell` · `namesOtherDay`
-- `functions/roster-parse-helpers.js` — `normaliseShift` · `fileSignatureMatches` · `buildWeekDates` · `extractAIJson` · `HEADER_TO_INDEX` · `headerToDayIndex` · `mapColumnHeadersToDates` · `memberRows` · `buildSafeEntries` · `BLANK_CELL_TOKEN` · `isPhysicallyBlank` · `applyColumnScanCrossCheck` · `normaliseScanValue` · `reviewLabel` · `parseStrictIsoDate` · `isPayCutoffDay` · `nameToEmail` · `nameToPassword` · `surnameCore`
+- `functions/roster-parse-helpers.js` — `normaliseShift` · `fileSignatureMatches` · `buildWeekDates` · `extractAIJson` · `HEADER_TO_INDEX` · `headerToDayIndex` · `mapColumnHeadersToDates` · `memberRows` · `buildSafeEntries` · `applyColumnScanCrossCheck` · `normaliseScanValue` · `reviewLabel` · `parseStrictIsoDate` · `isPayCutoffDay` · `nameToEmail` · `nameToPassword` · `surnameCore`
 - `functions/roster-prompt.js` — `buildPdfPrompt` · `SHIFT_VOCABULARY` · `buildCellTable` · `renderCellTable` · `buildCellPrompt` · `reviewBlankReadsOfFilledCells` · `reviewRestReadsOfEmptyCells` · `repeatedMembers` · `MODEL_REQUEST` · `DECLINED_ERROR`
 - `functions/roster-sunday-repair.js` — `applySundayScanCorrections` · `settleDisputedSundays`
 - `functions/roster-week-heading.js` — `weekEndingsOnPage` · `checkSheetWeek`

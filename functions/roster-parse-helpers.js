@@ -20,8 +20,8 @@
 //
 // Required at the top, because `normaliseShift` asks it about NA and NS.
 const {
-    BLANK_CELL_TOKEN, BLANK_READINGS,
-    isBlankReading, isPhysicallyBlank, isNotAvailable, isNotAvailableSunday, blankCellMeaning,
+    BLANK_READINGS,
+    isBlankReading, isNotAvailable, isNotAvailableSunday, blankCellMeaning,
     DAY_LABELS, valuesByDayKey,
 } = require('./cell-day-rules');
 const { readOtherDayCell, namesOtherDay } = require('./roster-other-days');
@@ -717,8 +717,6 @@ module.exports = {
     mapColumnHeadersToDates,
     memberRows,
     buildSafeEntries,
-    BLANK_CELL_TOKEN,
-    isPhysicallyBlank,
     applyColumnScanCrossCheck,
     normaliseScanValue,
     reviewLabel,

@@ -65,14 +65,11 @@ function resolveRosterAuthConfig(rosterMembers) {
  * @returns {Record<string, any>}
  */
 function claimsForTier(name, { adminSet, managerSet, designerSet }) {
-    const isAdmin    = adminSet.has(name);
-    const isManager  = !isAdmin && managerSet.has(name);
-    const isDesigner = designerSet.has(name);
     /** @type {Record<string, any>} */
     const claims = { name, member: name };
-    if (isAdmin)        claims.admin = true;
-    else if (isManager) claims.manager = true;
-    if (isDesigner)     claims.linksDesigner = true;
+    if (adminSet.has(name))        claims.admin = true;
+    else if (managerSet.has(name)) claims.manager = true;   // the `else` IS the "admin outranks manager" rule
+    if (designerSet.has(name))     claims.linksDesigner = true;
     return claims;
 }
 

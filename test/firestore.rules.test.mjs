@@ -74,7 +74,6 @@ function anonymousSessionDb(uid = 'uid_anon') {
 }
 /** Authenticated admin (admin custom claim). */
 function adminDb()                     { return testEnv.authenticatedContext('uid_admin', { admin: true }).firestore(); }
-/** Authenticated user with a name claim (for staffContact + override isolation). */
 /**
  * The claims a REAL member's token carries (v24.23, v24.27). A `name` is believed only when the
  * session signed in with a password, its email is the one that name derives to, AND the server has
@@ -210,37 +209,20 @@ describe('overrides', () => {
     // to sign every visitor in anonymously, so a rule written as `request.auth != null` would look
     // closed and admit exactly the people it was meant to exclude (the trap linkDesigns fell into
     // until v19.39).
-    // ── THE HOLD (v20.16) ────────────────────────────────────────────────────────────────────
-    //
-    // `firestore.rules` currently carries a `allow read;` line ABOVE the tightened rule, holding
-    // this collection public until the client that can satisfy the tightened rule has soaked in
-    // production (RECOVERY_RUNBOOK.md → "The staff PIN (retired)"; the three deploy workflows fire in
-    // parallel, so the ordering has to be made by hand).
-    //
-    // This constant states which of the two is deployed, and the three tests below assert the
-    // matching outcome rather than being skipped. That is deliberate: `assertSucceeds` here fails
-    // the moment the hold line is removed while this still says `true`, and `assertFails` fails if
-    // it is set to `false` while the hold line is still there — so the two cannot silently
-    // disagree in EITHER direction, which a skip or a deletion would allow.
-    //
-    // ENFORCED 26 Aug 2026, in the same commit that removed the `allow read;` line. These cases
-    // now assert what the rule has always SAID: unauthenticated reads are denied. Until today they
-    // asserted the opposite, on purpose — a test that passed BECAUSE the collection was public,
-    // which is the only honest way to pin a hold line while it is deliberately in place.
-    const OVERRIDES_READ_HELD_OPEN = false;
-    const readWhileHeld = OVERRIDES_READ_HELD_OPEN ? assertSucceeds : assertFails;
+    // (From v20.16 an `allow read;` HOLD line kept the collection public while the client that
+    // satisfies this rule soaked; it was removed, and these tests flipped to refusals, on 26 Aug 2026.)
 
     test('UNAUTHENTICATED cannot read the collection', async () => {
-        await readWhileHeld(getDocs(collection(anonDb(), 'overrides')));
+        await assertFails(getDocs(collection(anonDb(), 'overrides')));
     });
 
     test('UNAUTHENTICATED cannot read a specific document', async () => {
-        await readWhileHeld(getDoc(doc(anonDb(), 'overrides', uid())));
+        await assertFails(getDoc(doc(anonDb(), 'overrides', uid())));
     });
 
     test('ANONYMOUS auth cannot read — a session with no claims grants nothing', async () => {
-        await readWhileHeld(getDocs(collection(staffDb(), 'overrides')));
-        await readWhileHeld(getDoc(doc(staffDb(), 'overrides', uid())));
+        await assertFails(getDocs(collection(staffDb(), 'overrides')));
+        await assertFails(getDoc(doc(staffDb(), 'overrides', uid())));
     });
 
     test('a NAMED member can read', async () => {
@@ -453,12 +435,6 @@ describe('overrides', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// overrides — per-member write isolation (STRICT, B3)
-// namedDb(name) carries a `name` claim (models a real provisioned member, whose token's
-// `name` mirrors the memberName); managerDb carries manager:true; adminDb carries admin:true;
-// staffDb carries NO claim (models the legacy/anonymous session — DENIED under B3 strict).
-// ─────────────────────────────────────────────────────────────────────────────
 describe('overrides — replacedType (v21.55)', () => {
     // The field exists because a write is delete-then-set: recording annual leave DESTROYS the
     // override that said what the day was, and on a swapped-in day that doc was the only evidence
@@ -697,6 +673,12 @@ describe('overrides — the real builder, and provenance the writer cannot forge
     });
 });
 
+// ─────────────────────────────────────────────────────────────────────────────
+// overrides — per-member write isolation (STRICT, B3)
+// namedDb(name) carries a real member's claims (`memberClaims`: the name, bound by `member`, a
+// password sign-in and the derived email); managerDb adds manager:true; adminDb carries admin:true;
+// staffDb carries NO claim (a claim-less session — DENIED under B3 strict).
+// ─────────────────────────────────────────────────────────────────────────────
 describe('overrides — per-member isolation (STRICT, B3)', () => {
     const OWN = (name) => ({ ...VALID_OVERRIDE(), memberName: name });
 
@@ -807,7 +789,7 @@ describe('overrides — per-member isolation (STRICT, B3)', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('huddles', () => {
-    // READ REQUIRES ACCESS (v23.18 — was `anon can read`). The same three doors as `overrides`;
+    // READ REQUIRES ACCESS (v23.18 — was `anon can read`). The same two doors as `overrides` (a bound member or the admin);
     // an anonymous session holds no claim and is refused, which is the substance of the change.
     test('UNAUTHENTICATED cannot read', async () => {
         await assertFails(getDocs(collection(anonDb(), 'huddles')));
@@ -882,9 +864,9 @@ describe('huddles', () => {
         );
     });
 
-    // The same v24.18 binding on huddles. Both collections are checked because the rule is written
-    // out three times, once per collection — and a rule restated per collection is one that can be
-    // forgotten in one of them, silently, with the other two still passing.
+    // The same v24.18 binding on huddles. The rule is one function, `docUploadOk(folder, …)`, called
+    // once per collection — so each collection is still checked, because a call that passed the wrong
+    // folder would bind it to another collection's files with the other two still passing.
     test('admin cannot create a huddle whose storagePath belongs to another collection', async () => {
         await assertFails(
             setDoc(doc(adminDb(), 'huddles', uid()), { ...VALID_HUDDLE(), storagePath: 'circulars/2026-06-25.pdf' })
@@ -1749,10 +1731,6 @@ describe('errorLogNotice (the Error Log notification record)', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// alUploads — the annual leave uploader's log (v26.11; DATA_MODEL.md → alUploads)
-// ─────────────────────────────────────────────────────────────────────────────
-
 describe('alAllowances (a year\'s leave allowance from the clerks\' sheet)', () => {
     // Every person here is INVENTED. The admin is a member identity carrying the admin claim, as the real
     // admin's token does, because `setBy` must be the writer's own bound name.
@@ -1801,6 +1779,10 @@ describe('alAllowances (a year\'s leave allowance from the clerks\' sheet)', () 
         await refused(setDoc(doc(adminDb(), 'alAllowances', `2026_${NAME}`), FIG({ setBy: null })), 'an admin with no bound name, setBy null');
     });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// alUploads — the annual leave uploader's log (v26.11; DATA_MODEL.md → alUploads)
+// ─────────────────────────────────────────────────────────────────────────────
 
 describe('alUploads (the annual leave uploader\'s log)', () => {
     // A log names colleagues against their leave days, so every person here is INVENTED, the admin
@@ -1985,8 +1967,6 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
         await refused(updateDoc(ref, { ...UNDO(), removedReplaced: [] }), 'an undo that wrote removedReplaced');
     });
 
-    // owner, 29 Nov 2026: a sheet leave day the app holds as a SHIFT can be answered "leave"; the log keeps the shift so
-    // the Undo can put it back. Backend-first, like `fromAbsence`.
     // owner, 30 Nov 2026: the Save will set allowances from the sheet; the log keeps each old and new
     // figure so the Undo can put the old one back. Backend-first.
     test('allowances: an optional list of at most 400, only at creation', async () => {
@@ -2002,6 +1982,8 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
         await refused(updateDoc(ref, { ...UNDO(), allowances: [] }), 'an undo that wrote allowances');
     });
 
+    // owner, 29 Nov 2026: a sheet leave day the app holds as a SHIFT can be answered "leave"; the log keeps the shift so
+    // the Undo can put it back. Backend-first, like `fromAbsence`.
     test('fromShift: an optional list of added days that replaced a shift, never more than were added, only at creation', async () => {
         const db = loggingAdminDb();
         const added = ['C. Specimen|2026-08-03', 'C. Specimen|2026-08-04'];
@@ -2114,7 +2096,7 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('circulars', () => {
-    // READ REQUIRES ACCESS (v23.18 — was `anon can read`). The same three doors as `overrides`;
+    // READ REQUIRES ACCESS (v23.18 — was `anon can read`). The same two doors as `overrides` (a bound member or the admin);
     // an anonymous session holds no claim and is refused, which is the substance of the change.
     test('UNAUTHENTICATED cannot read', async () => {
         await assertFails(getDocs(collection(anonDb(), 'circulars')));
@@ -2252,10 +2234,6 @@ describe('circulars', () => {
         }
     });
 });
-
-// ─────────────────────────────────────────────────────────────────────────────
-// newsletters  (mirror of circulars rules — tests kept separate for regression safety)
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('linkTargetSets — saved generator target sets, per-creator write (v21.04)', () => {
     // The one promise: anyone may save a NEW set; only the creator (or admin) may overwrite or
@@ -2485,8 +2463,12 @@ describe('linkDesigns — the design store\'s real writes', () => {
     });
 });
 
+// ─────────────────────────────────────────────────────────────────────────────
+// newsletters  (mirror of circulars rules — tests kept separate for regression safety)
+// ─────────────────────────────────────────────────────────────────────────────
+
 describe('newsletters', () => {
-    // READ REQUIRES ACCESS (v23.18 — was `anon can read`). The same three doors as `overrides`;
+    // READ REQUIRES ACCESS (v23.18 — was `anon can read`). The same two doors as `overrides` (a bound member or the admin);
     // an anonymous session holds no claim and is refused, which is the substance of the change.
     test('UNAUTHENTICATED cannot read', async () => {
         await assertFails(getDocs(collection(anonDb(), 'newsletters')));
@@ -3057,12 +3039,12 @@ describe('analytics', () => {
         }));
     });
 
-    test('auth can write the seven document/guide OPEN counters (v18.20; all four guides v19.95)', async () => {
-        // Huddle/Circular/Newsletter opens + all four guide opens share the pv_ counts map.
+    test('auth can write the eight document/guide OPEN counters (v18.20; the fifth guide v20.05)', async () => {
+        // Huddle/Circular/Newsletter opens + all five guide opens share the pv_ counts map.
         await assertSucceeds(setDoc(doc(memberDb(), 'analytics', pvId()), {
             month: monthAt(),
             counts: { huddle: 1, circular: 2, newsletter: 3,
-                      'guide-staff': 4, 'guide-paycalc': 5, 'guide-railcard': 6, 'guide-fip': 7 },
+                      'guide-staff': 4, 'guide-paycalc': 5, 'guide-railcard': 6, 'guide-fip': 7, 'guide-rangers': 8 },
         }));
     });
 

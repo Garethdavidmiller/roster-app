@@ -59,7 +59,8 @@
  *              the first line of `pvCountIds()` in firestore.rules — one analytics id per app page,
  *              each page's `id` in scripts/app-pages.mjs. A page missing there counted nothing, and
  *              the refused write was silent. The document and guide ids on the lines below it stay
- *              hand-written: firestore-contract-parity.test.mjs holds them to NAV_GUIDES and the openers.
+ *              hand-written: firestore-contract-parity.test.mjs holds them to NAV_GUIDES and the openers,
+ *              and every id, page or not, to its hand-written `is int` line in the pv_ rule.
  *
  *   rules-other-flavours
  *              the flavour alternation `(TRG|IND|…)( RDW)?` the firestore.rules `other` override value
