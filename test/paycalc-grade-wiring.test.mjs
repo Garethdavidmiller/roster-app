@@ -66,7 +66,7 @@ const _els = {};
     querySelector: () => null,
 };
 
-const { SK, periodKey, hppEstKey, ytdSrcKey } = await import('../paycalc-migrations.js');
+const { SK, periodKey, hppEstKey, ytdSrcKey, ytdPayKey } = await import('../paycalc-migrations.js');
 const { periodRate, settledRate, settledRateFor, awardGrade, getEffectiveContr,
     isPeriodPriced, unpricedLineFor, settingsSummary } = await import('../paycalc-settings.js');
 const { getContr, gradeDaysFor } = await import('../paycalc-grade-setting.js');
@@ -78,7 +78,11 @@ const { teamMembers } = await import('../roster-member-data.js');
 _members.push(...teamMembers);
 // The two surfaces that price a WHOLE YEAR at once, loaded for real.
 const { computeYearSoFar } = await import('../paycalc-year-summary.js');
-const { calcHPP } = await import('../paycalc-hpp.js');
+const { calcHPP, hppLeadYear } = await import('../paycalc-hpp.js');
+const { HPP_BLOCKS } = await import('../paycalc-hpp-card.js');
+/** The id of `key` in the card's block that shows tax year `ty` for the payslip on screen (the lead block, or the
+ *  one for the year after — Release 1). @param {keyof typeof HPP_BLOCKS.lead} key @param {any} ty */
+const hppIdFor = (key, ty) => HPP_BLOCKS[hppLeadYear(getPeriods().find((/** @type {any} */ p) => p.num === Number(_periodSelect.value)))?.label === ty.label ? 'lead' : 'next'][key];
 const { _varPayForPeriod, _decodeHours, savedPeriodPension } = await import('../paycalc-hpp-reads.js');
 
 before(() => { _ls.set(SK.grade, FROM_ROSTER); });
@@ -206,14 +210,16 @@ describe('the promoted member\'s whole year: every payslip at its own grade, thr
         const promoted = /** @type {any} */ (_members.find(m => m.name === PROMOTED));
         _members.push({ ...promoted, name: 'Test Stayed CEA', role: 'CEA', roleHistory: undefined });
         _periodSelect.value = String(P[2].num);
-        Object.assign(_els, { ytdPay: { value: '60000' }, hppModeYtdAmt: { textContent: '' } });
+        const amtId = hppIdFor('ytdAmt', TY);
+        _ls.set(ytdPayKey(TY), '60000');   // the year's own Taxable Pay, as the Year to Date card stores it
+        Object.assign(_els, { [amtId]: { textContent: '' } });
         const shown = (/** @type {string} */ name) => {
             _session = { name };
             _ls.set(ytdSrcKey(TY), String(P[2].num));
             try {
                 calcHPP();
-                const m = /^≈ £([\d,]+\.\d\d)$/.exec(_els.hppModeYtdAmt.textContent);
-                assert.ok(m, `the card shows a figure for ${name}: "${_els.hppModeYtdAmt.textContent}"`);
+                const m = /^≈ £([\d,]+\.\d\d)$/.exec(_els[amtId].textContent);
+                assert.ok(m, `the card shows a figure for ${name}: "${_els[amtId].textContent}"`);
                 return Number(m[1].replace(/,/g, ''));
             } finally {
                 _ls.delete(ytdSrcKey(TY));
@@ -229,11 +235,12 @@ describe('the promoted member\'s whole year: every payslip at its own grade, thr
         } finally {
             _members.pop();
             _periodSelect.value = '';
-            delete _els.ytdPay; delete _els.hppModeYtdAmt;
+            _ls.delete(ytdPayKey(TY));
+            delete _els[amtId];
         }
     });
 
-    test('last year\'s premium, shown beside this year\'s, prices each of last year\'s payslips at its own grade', () => {
+    test('last year\'s premium, which the card leads with, prices each of last year\'s payslips at its own grade', () => {
         // No grade on the roster changes inside a year the calculator shows as "last year" yet, so
         // the case is the plainest one the line must still get right: a CES all along is priced at
         // last year's CES rate, not at the CEA one a payslip asked about wrongly falls back to.
@@ -245,7 +252,7 @@ describe('the promoted member\'s whole year: every payslip at its own grade, thr
         assert.notEqual(settledRate('ces', prior), settledRate('cea', prior), 'premise: the two grades are priced apart');
         _session = { name: ces.name };
         _periodSelect.value = String(P[2].num);
-        _els.priorHppSection = { classList: { add() {}, remove() {}, toggle() {} } };
+
         const key = periodKey(lastYears.num);
         _ls.set(key, JSON.stringify(HOURS));
         try {
@@ -257,7 +264,6 @@ describe('the promoted member\'s whole year: every payslip at its own grade, thr
             _ls.delete(hppEstKey(prior));
             _ls.delete(hppEstKey(TY));
             _periodSelect.value = '';
-            delete _els.priorHppSection;
         }
     });
 });
@@ -361,36 +367,40 @@ describe('a member promoted OUT of a priced grade: CES payslips priced, the rest
     test('the Holiday Pay Premium from the hours counts the CES payslip only — at the CES rate', (t) => {
         t.mock.timers.enable({ apis: ['Date'], now: new Date(2027, 0, 20, 10) });
         _periodSelect.value = String(AFTER.num);
-        _els.hppBasis = { textContent: '', innerHTML: '' };
+        const basisId = hppIdFor('basis', TY);
+        _els[basisId] = { textContent: '', innerHTML: '' };
         try {
             asManager([BEFORE, ACROSS, AFTER], () => {
                 calcHPP();
                 assert.equal(_ls.get(hppEstKey(TY)), (_varPayForPeriod(BEFORE, HOURS, rate2627('ces')) * HPP_FRACTION).toFixed(2));
                 // Out of the payslips it CAN price: a refused one is neither "entered" nor "not entered yet".
                 const priced = getPeriods().filter((/** @type {any} */ p) => p.num - 48 >= TY.first && p.num - 48 <= TY.last && p.num < ACROSS.num).length;
-                assert.match(_els.hppBasis.textContent, new RegExp(`^1 of ${priced} payslips entered`), _els.hppBasis.textContent);
+                assert.match(_els[basisId].innerHTML, new RegExp(`^From your payslips · 1 of ${priced} entered`), _els[basisId].innerHTML);
             });
         } finally {
             _periodSelect.value = '';
-            delete _els.hppBasis;
+            delete _els[basisId];
             _ls.delete(hppEstKey(TY));
         }
     });
 
     test('the rough Year to Date premium refuses a figure that covers a payslip it cannot price', () => {
         _periodSelect.value = String(AFTER.num);
-        Object.assign(_els, { ytdPay: { value: '40000' }, hppModeYtdAmt: { textContent: 'stale' } });
+        const amtId = hppIdFor('ytdAmt', TY);
+        _ls.set(ytdPayKey(TY), '40000');
+        Object.assign(_els, { [amtId]: { textContent: 'stale' } });
         try {
             asManager([], () => {
                 _ls.set(ytdSrcKey(TY), String(AFTER.num));
                 calcHPP();
-                assert.equal(_els.hppModeYtdAmt.textContent, '', 'no figure beside the option');
+                assert.equal(_els[amtId].textContent, '', 'no figure beside the option');
             });
         } finally {
             _ls.delete(ytdSrcKey(TY));
+            _ls.delete(ytdPayKey(TY));
             _ls.delete(hppEstKey(TY));
             _periodSelect.value = '';
-            delete _els.ytdPay; delete _els.hppModeYtdAmt;
+            delete _els[amtId];
         }
     });
 

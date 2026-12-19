@@ -40,6 +40,8 @@ test('paycalc: confirming last year\'s premium reprices the January take-home it
     await seedSession(page);
     await page.addInitScript(PT_QUIET);
     await page.addInitScript(() => {
+        // A figure the member TYPED for 2025/26: it never moves (call 11 recomputes only a stored estimate).
+        localStorage.setItem('myb_pc_gmiller_hpp_mode_2025_26', JSON.stringify({ mode: 'exact', exact: '1700' }));
         localStorage.setItem('myb_pc_gmiller_hpp_est_2025_26', '1700.00');
         localStorage.setItem('myb_pc_gmiller_hpp_inc_2025_26', '1');   // ticked into the take-home
     });
@@ -54,7 +56,10 @@ test('paycalc: confirming last year\'s premium reprices the January take-home it
     await box.fill('1843.01');
     await box.press('Tab');                                  // it commits on `change`, never per keystroke
 
-    await expect(page.locator('#priorHppAmt')).toHaveText('£1,843.01');
+    await expect(page.locator('#hppAmount')).toHaveText('£1,843.01');
+    // The figure the member typed stays BESIDE the payslip's (C6), never replaced by it.
+    await expect(page.locator('#hppLedgerEst')).toHaveText('£1,700.00');
+    await expect(page.locator('#hppLedgerDiff')).toHaveText('£143.01 more');
     await expect(page.locator('#hppBannerText'), 'the banner names the CONFIRMED figure, no longer "estimated"')
         .toContainText('Includes Holiday Pay Premium of £1,843.01');
     await expect.poll(async () => poundsOf(await page.locator('#netDisplay').textContent()),
@@ -123,11 +128,12 @@ test('paycalc: ticking the back-pay lump into the take-home leaves the holiday p
     await expect(page.locator('#bpActiveBanner')).toBeVisible();
     // Fifty overtime hours at the settled 2026/27 rate, × 1.25, × 7.69%.
     const fromHours = `£${(50 * AWARD_RATES.cea['2026/27'].rate * RATE_125 * HPP_FRACTION).toFixed(2)}`;
-    await expect(page.locator('#hppAmount')).toHaveText(fromHours);
+    // 2026/27's premium is the block AFTER the lead (2025/26's, paid next January): its own figure.
+    await expect(page.locator('#hppNextAmount')).toHaveText(fromHours);
 
     await page.locator('#bpBannerTick').check();
     await expect(page.locator('#bpBannerText')).toContainText('✓ Includes');
-    await expect(page.locator('#hppAmount'), 'the premium took in the back-pay lump').toHaveText(fromHours);
+    await expect(page.locator('#hppNextAmount'), 'the premium took in the back-pay lump').toHaveText(fromHours);
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 

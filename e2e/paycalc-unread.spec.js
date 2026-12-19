@@ -310,14 +310,15 @@ test('paycalc: a total that could not read a payslip says to open it to load it 
     // October's payslip is not paid yet, so the year so far has nothing it could read to total.
     await expect(page.locator('#ytdYearSoFar')).toContainText(
         "Couldn’t read 1 saved payslip, so there is nothing to total yet — open that payslip above to load it again.");
-    await expect(page.locator('#hppBasis')).toContainText("Couldn’t read 1 saved payslip, so this may be too low — open that period above to load it again.");
+    // 2026/27's premium is the block after the lead (2025/26's, paid next January): its own basis says it.
+    await expect(page.locator('#hppNextBasis')).toContainText("Couldn’t read 1 saved payslip, so this may be too low — open that period above to load it again.");
     await expect(page.locator('#backPayNotice')).toContainText('so this total may be too low. Open that payslip on the calculator to load it again, then check again.');
-    for (const sel of ['#ytdYearSoFar', '#hppBasis', '#backPayNotice']) await expect(page.locator(sel)).not.toContainText('enter the hours again');
+    for (const sel of ['#ytdYearSoFar', '#hppNextBasis', '#backPayNotice']) await expect(page.locator(sel)).not.toContainText('enter the hours again');
 });
 
 test('paycalc: a damaged saved payslip still says to enter its hours again', async ({ page }) => {
     await openOctober(page, { [KEY]: JSON.stringify(SAVED), myb_pc_gmiller_p56: 'not json{' }, []);
-    await expect(page.locator('#hppBasis')).toContainText("Couldn’t read 1 saved payslip, so this may be too low — open that period above and enter the hours again.");
+    await expect(page.locator('#hppNextBasis')).toContainText("Couldn’t read 1 saved payslip, so this may be too low — open that period above and enter the hours again.");
     await expect(page.locator('#ytdYearSoFar')).toContainText(
         "Couldn’t read 1 saved payslip, so there is nothing to total yet — open that payslip above and enter the hours again.");
 });
@@ -389,12 +390,12 @@ test('paycalc: Year to Date figures that could not be read never delete the Holi
     await openOctober(page, { [KEY]: JSON.stringify(SAVED), [pay]: '30000', myb_pc_gmiller_ytd_tax_2026_27: '4200.00',
         myb_pc_gmiller_ytd_src_2026_27: '56', myb_pc_gmiller_hpp_mode_2026_27: JSON.stringify({ mode: 'ytd', exact: '' }), [est]: '150.00' }, [pay]);
     await expect(page.locator('#saveStatus')).toHaveText(YTD_UNREAD);
-    await expect(page.locator('#hppModeYtd')).toBeChecked();
-    await expect(page.locator('#hppAmount')).toHaveText('£–');
-    await expect(page.locator('#hppBasis'), 'never "fill in the card" over figures it holds').toHaveText("No estimate until this tax year’s Year to Date figures have loaded.");
+    await expect(page.locator('#hppNextModeYtd'), '2026/27’s own choice, in its own block').toBeChecked();
+    await expect(page.locator('#hppNextAmount')).toHaveText('Not estimated yet');
+    await expect(page.locator('#hppNextBasis'), 'never "fill in the card" over figures it holds — and the year named (C10)').toHaveText('No estimate until your 2026/27 Year to Date figures have loaded.');
     expect(await page.evaluate((k) => localStorage.getItem(k), est), 'the stored premium is kept').toBe('150.00');
     await page.locator('#saveRetryBtn').click();
-    await expect(page.locator('#hppBasis')).toContainText('Rough estimate from your Year to Date pay');
+    await expect(page.locator('#hppNextBasis')).toContainText('Rough estimate from your Year to Date pay');
 });
 
 test('paycalc: while a payslip is unread, the premium card\'s own figures are deleted by nothing — this year\'s or last year\'s', async ({ page }) => {
@@ -418,10 +419,10 @@ test('paycalc: while a payslip is unread, the premium worked out from Year to Da
     await openOctober(page, { [KEY]: JSON.stringify(SAVED), myb_pc_gmiller_ytd_pay_2026_27: '30000', myb_pc_gmiller_ytd_tax_2026_27: '4200.00',
         myb_pc_gmiller_ytd_src_2026_27: '56', myb_pc_gmiller_hpp_mode_2026_27: JSON.stringify({ mode: 'ytd', exact: '' }), [est]: '150.00' }, [KEY]);
     await expect(page.locator('#saveStatus')).toHaveText(UNREAD);
-    await expect(page.locator('#hppModeYtd')).toBeChecked();
+    await expect(page.locator('#hppNextModeYtd')).toBeChecked();
     expect(await held(page, [est]), 'the stored premium is kept while unread').toEqual(['150.00']);
     await page.locator('#saveRetryBtn').click();
-    await expect(page.locator('#hppBasis')).toContainText('Rough estimate from your Year to Date pay');
+    await expect(page.locator('#hppNextBasis')).toContainText('Rough estimate from your Year to Date pay');
     await expect.poll(async () => (await held(page, [est]))[0], 'and once read, the figure is stored').not.toBe('150.00');
 });
 
@@ -449,8 +450,9 @@ test('paycalc: while a payslip is unread the premium and back-pay cards and the 
     await page.locator('#saveRetryBtn').click();
     await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
     expect(await moneyLocks(page)).toEqual({ hpp: false, bp: false, hppTick: false, bpTick: false });
-    await page.locator('#hppModeExact').check();   // and the card writes again
-    await expect.poll(async () => JSON.parse((await held(page, ['myb_pc_gmiller_hpp_mode_2026_27']))[0] ?? 'null')?.mode).toBe('exact');
+    await page.locator('#hppModeExact').check();   // and the card writes again — for the LEAD block's year, 2025/26
+    await expect.poll(async () => JSON.parse((await held(page, ['myb_pc_gmiller_hpp_mode_2025_26']))[0] ?? 'null')?.mode).toBe('exact');
+    expect(await held(page, ['myb_pc_gmiller_hpp_mode_2026_27']), 'the other year’s choice is untouched').toEqual([null]);
 });
 
 test('paycalc: the year\'s "Fill these from your calendar" is disabled while a payslip is unread, and comes back with Try again', async ({ page }) => {
@@ -536,7 +538,10 @@ test('paycalc: a January payslip whose premium ESTIMATE could not be read prices
     }, est);
     // Last year's pay prices a premium of its own — the one the card would store over the unread figure.
     // (This member's is read from the payslip figures a developer's device holds, not from saved hours.)
-    await openOctober(page, { [est]: '1700.00', myb_pc_gmiller_hpp_inc_2025_26: '1', myb_pc_gmiller_actuals: JSON.stringify({ '2025-11-21': { varPay: 500 } }) }, [],
+    // The stored figure is one the member TYPED, so it is the one priced once read (call 11 works out only a
+    // stored estimate again, from the year's own payslips).
+    await openOctober(page, { [est]: '1700.00', myb_pc_gmiller_hpp_inc_2025_26: '1', myb_pc_gmiller_hpp_mode_2025_26: JSON.stringify({ mode: 'exact', exact: '1700' }),
+        myb_pc_gmiller_actuals: JSON.stringify({ '2025-11-21': { varPay: 500 } }) }, [],
         { url: '/paycalc.html?payday=2027-01-15', day: new Date('2027-01-16T10:00:00Z') });
     await expect(page.locator('#saveStatus')).toHaveText("⚠ We couldn’t load this payslip’s Holiday Pay Premium — try again");
     await expect(page.locator('#netDisplay'), 'never priced with no premium in its place').toHaveText('£–');
@@ -548,7 +553,7 @@ test('paycalc: a January payslip whose premium ESTIMATE could not be read prices
 
 test('paycalc: a premium read that fails while re-pricing, not at the load, is the same: said, no estimate, and Try again', async ({ page }) => {
     const inc = 'myb_pc_gmiller_hpp_inc_2025_26';
-    await openOctober(page, { myb_pc_gmiller_hpp_est_2025_26: '1700.00', [inc]: '1' }, [],
+    await openOctober(page, { myb_pc_gmiller_hpp_est_2025_26: '1700.00', [inc]: '1', myb_pc_gmiller_hpp_mode_2025_26: JSON.stringify({ mode: 'exact', exact: '1700' }) }, [],
         { url: '/paycalc.html?payday=2027-01-15', day: new Date('2027-01-16T10:00:00Z') });
     await expect(page.locator('#hppBannerText')).toContainText('Includes estimated Holiday Pay Premium of £1,700.00');
     await page.evaluate((k) => {   // the re-price reads the tick twice — before the premium card, then for the take-home — and the second fails
@@ -597,7 +602,7 @@ test('paycalc: moving from a payslip that could not be read to one that can stam
 // put back and saved once the load has read (paycalc-app.js → `_answer`, `_reapplyHeld`).
 test('paycalc: a merge answer refused because the page went unread keeps Try again, and Try again keeps the member\'s figures', async ({ page }) => {
     const jan = 'myb_pc_gmiller_p60', inc = 'myb_pc_gmiller_hpp_inc_2025_26';
-    await openOctober(page, { myb_pc_gmiller_hpp_est_2025_26: '1700.00', [inc]: '1' }, [],
+    await openOctober(page, { myb_pc_gmiller_hpp_est_2025_26: '1700.00', [inc]: '1', myb_pc_gmiller_hpp_mode_2025_26: JSON.stringify({ mode: 'exact', exact: '1700' }) }, [],
         { url: '/paycalc.html?payday=2027-01-15', day: new Date('2027-01-16T10:00:00Z') });
     await page.locator('#sunH').fill('2');
     await expect.poll(async () => JSON.parse((await held(page, [jan]))[0] ?? 'null')?.sunH).toBe(2);

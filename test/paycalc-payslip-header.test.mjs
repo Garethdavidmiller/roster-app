@@ -79,7 +79,8 @@ describe('the payslip is named by its payday, and its year compactly', () => {
         assert.equal(els.pmSub.textContent, `Tax year ${ty.label}`);
         assert.equal(els.periodBadge.textContent, `P${payslipPeriodNum(p)}`);
         assert.equal(els.netPeriod.textContent, `Paid ${fdLong(p.payday)}`);
-        for (const id of ['bpYearChip', 'hppYearChip', 'ytdYearChip']) assert.equal(els[id].textContent, ty.label.slice(2), `${id} drops the century`);
+        for (const id of ['bpYearChip', 'ytdYearChip']) assert.equal(els[id].textContent, ty.label.slice(2), `${id} drops the century`);
+        assert.equal(els.hppYearChip.textContent, '', 'the premium card’s chip names its LEAD year, set by the card (paycalc-hpp-card.js), never the payslip’s');
     });
 });
 

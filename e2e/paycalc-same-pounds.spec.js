@@ -190,6 +190,17 @@ const CASES = [
     { id: 'premium-9-to-15-jan-fortnight', member: 'cea', clock: '2027-01-12T09:00:00Z',
       seed: { ...Y2526, ...Y2627(59), hpp_inc_2025_26: '1' },
       visits: [{ name: 'jan-2027', payday: '2027-01-15' }] },
+    // CALL 11'S LEDGER (the plan's §11 and Appendix B, 0a): a 2025/26 figure STORED by an older visit that differs
+    // from what that year's own payslips and choice give today — once from the hours, once from the rough route —
+    // seen on the January payslip that adds it, the estimate ticked. Recorded first on the code before Release 1, so
+    // the re-record that Release 1 makes shows each January £ before and after, side by side.
+    { id: 'premium-call-11-stale-hours-figure', member: 'cea', clock: '2027-01-12T09:00:00Z',
+      seed: { ...Y2526, ...Y2627(59), hpp_est_2025_26: '300.00', hpp_inc_2025_26: '1' },
+      visits: [{ name: 'jan-2027', payday: '2027-01-15' }] },
+    { id: 'premium-call-11-stale-rough-figure', member: 'cea', clock: '2027-01-12T09:00:00Z',
+      seed: { ...Y2526, ...Y2627(59), hpp_mode_2025_26: JSON.stringify({ mode: 'ytd', exact: '' }), hpp_est_2025_26: '250.00',
+              hpp_inc_2025_26: '1', ...ytd('2025/26', '49', '43000', '6084.20') },
+      visits: [{ name: 'jan-2027', payday: '2027-01-15' }] },
     // Confirmed, seen from the 12 Feb payslip after it.
     { id: 'premium-confirmed-seen-12-feb', member: 'cea', clock: '2027-02-15T09:00:00Z',
       seed: { ...Y2526, ...Y2627(60), hpp_actual_2025_26: '1500.00', hpp_inc_2025_26: '1' },
@@ -430,9 +441,8 @@ for (const c of CASES) {
     });
 }
 
-// ── STATES TODAY'S CODE CANNOT PUT ON SCREEN (the plan's Appendix B, 0a) ────────────────────────────
-// · "Act on 2025/26 from a 2026/27 payslip": today a 2026/27 payslip carries 2025/26's confirm box only, with no
-//   choice of source and no typed figure, and a 2025/26 payslip shows 2024/25 as last year — so the same act
-//   cannot be made from both and compared. Release 1's per-year blocks make it expressible.
-// · "Call 11's ledger" (each seed's January £ beside the new figure): there is no new figure until Release 1;
-//   the January £ of every premium seed is recorded above as the "before".
+// ── THE TWO STATES 0a COULD NOT PUT ON SCREEN — Release 1 made both expressible ─────────────────────
+// · "Act on 2025/26 from a 2026/27 payslip": e2e/paycalc-premium.spec.js ("premium (C2)") fills 2025/26 from the
+//   premium card on a 2026/27 payslip and on a 2025/26 one, and holds the two years' keys equal.
+// · "Call 11's ledger": the two `premium-call-11-*` cases above, recorded on the code before Release 1 and
+//   re-recorded after it, in their own commits — the January £ before and after is in that re-record's message.

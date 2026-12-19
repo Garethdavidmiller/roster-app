@@ -614,3 +614,26 @@ test('paycalc: pointing at a calendar row keeps its "matches" tint', async ({ pa
     const hovered = await paint();
     expect(hovered.bg, 'a verdict row keeps its own tint under the pointer, not the plain grey').not.toBe(hovered.grey);
 });
+
+// FILL SAYS "FILL" AGAIN ONCE EVERY BOX IS EMPTIED (review of v29.74, 19 Dec 2026). "Replace with calendar values"
+// asks what is the MEMBER'S — a box that is not gold, or a figure saved for the payslip. The hours card's capture
+// listener refreshed the label BEFORE the bubbling autosave stored the keystroke, so after the last box was emptied
+// the label had read the save from the keystroke before — "Replace" over nothing of the member's — and nothing
+// refreshed it after. The label is now refreshed after the save (paycalc-app.js → autosave).
+test('paycalc: typing over every gold box and then emptying them all brings back "Fill from calendar"', async ({ page }) => {
+    const name = await withInventedMember(page, { name: 'F. Fillexample', currentWeek: 1, rosterType: 'main', role: 'CEA' });
+    const errors = collectFatalErrors(page);
+    await page.clock.setFixedTime(new Date('2026-12-19T09:00:00Z'));
+    await seedSession(page, name);
+    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), docs: [] }; });
+    await page.goto('/paycalc.html?payday=2026-11-20');
+    const btn = page.locator('#fillFromRosterBtn');
+    await expect(page.locator('input.roster-suggested').first(), 'premise: the calendar suggests figures, in gold').toBeVisible();
+    await expect(btn, 'over the calendar’s own suggestions it says Fill').toHaveText('Fill from calendar');
+    const gold = await page.locator('input.roster-suggested').evaluateAll(els => els.map(e => e.id));
+    for (const id of gold) await page.locator(`#${id}`).fill('1');
+    await expect(btn, 'figures of the member’s own: Replace').toHaveText('Replace with calendar values');
+    for (const id of gold) await page.locator(`#${id}`).fill('');
+    await expect(btn, 'every box emptied: nothing of theirs is left to replace').toHaveText('Fill from calendar');
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});

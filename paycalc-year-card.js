@@ -193,14 +193,48 @@ function _restoreFocus(el, hadFocus) {
     target?.focus?.();
 }
 
-/** @param {HTMLButtonElement} btn */
-async function _runFill(btn) {
-    const member = getLoggedMember();
+/** The year card's own fill: its receipt is kept for the block's next render, and focus may move to it. @param {HTMLButtonElement} btn */
+function _runFill(btn) {
     const ty = _lastArgs?.ty;
-    if (!member || !ty) return;
+    if (!ty) return Promise.resolve();
+    return runFillForYear({
+        ty, button: btn,
+        onReceipt: (lines) => {
+            _receipt = { tyLabel: ty.label, lines };
+            _focusReceiptNext = _focusIsFree();
+        },
+        onError: (lines) => {
+            _receipt = { tyLabel: ty.label, lines };
+            _focusReceiptNext = _focusIsFree();
+            if (_lastArgs) renderYearCard(_lastArgs);
+            _focusReceiptNext = false;
+        },
+        afterRefresh: () => { _focusReceiptNext = false; },
+    });
+}
+
+/**
+ * ONE FILL ENTRY (Release 1, §3.4): "fill this tax year's empty payslips from your calendar", for any card that
+ * offers it — the year so far beside its "Not entered yet" line, and the Holiday Pay Premium card under its
+ * payslips source, for the premium's own year (which may not be the year on screen). It keeps the rules the
+ * year card's fill always had: one `_filling` guard shared by every caller, so two fills never interleave;
+ * the recorded-changes reset and the re-fetch of the payslip ON SCREEN afterwards; and the coordinator's hook,
+ * which reloads the visible form if it was filled and recalculates. The calling card owns its receipt, its
+ * focus and its error path (`onReceipt`, `onError`), each handed the receipt's lines.
+ * @param {{ ty: any, button?: HTMLButtonElement|null, onReceipt: (lines: string[]) => void,
+ *   onError: (lines: string[]) => void, afterRefresh?: () => void }} o
+ * @returns {Promise<void>}
+ */
+export async function runFillForYear({ ty, button = null, onReceipt, onError, afterRefresh = () => {} }) {
+    const member = getLoggedMember();
+    if (!member || !ty || _filling) return;
     _filling = true;
-    btn.disabled = true;
-    btn.textContent = 'Filling from your calendar…';
+    if (button) {
+        button.disabled = true;
+        if (button.dataset) button.dataset.filling = '1';
+        // A button with its own words' span (the premium card's) keeps its emoji; the year card's is rebuilt anyway.
+        (button.querySelector?.('.fill-label') ?? button).textContent = 'Filling from your calendar…';
+    }
     /** The payslips whose write the gate refused because the page had gone unread (paycalc-store.js). */
     const held = new Set();
     try {
@@ -240,32 +274,37 @@ async function _runFill(btn) {
             if (answer === 'timeout') resetOverrides('base-only');
         }
         const isHeld = (/** @type {Period} */ p) => held.has(p.num);
-        _receipt = { tyLabel: ty.label, lines: fillYearReceipt({ ...receipt,
-            unsaved: receipt.unsaved.filter(p => !isHeld(p)), held: receipt.unsaved.filter(isHeld) }, fdShort) };
+        const lines = fillYearReceipt({ ...receipt,
+            unsaved: receipt.unsaved.filter(p => !isHeld(p)), held: receipt.unsaved.filter(isHeld) }, fdShort);
         _filling = false;        // before the coordinator's re-render, so the button it draws is live
-        _focusReceiptNext = _focusIsFree();
+        _release(button);
+        onReceipt(lines);
         _afterFill?.(receipt);   // coordinator reloads the visible form if filled, then recalculates
-        _focusReceiptNext = false;
+        afterRefresh();
         updateRosterHint();
     } catch (err) {
-        // A CONTROL THAT NEVER COMES BACK. Everything above restores this button by REPLACING it —
+        // A CONTROL THAT NEVER COMES BACK. Everything above restores the year card's button by REPLACING it —
         // `_afterFill` recalculates, re-rendering the block — so the failure path had none:
         // `fillYearFromCalendar` wraps only `fetchOverrides`, and a throw from `suggest`, `readSaved` or
         // `write` left a permanently disabled "Filling from your calendar…" with nothing said.
         //
-        // Re-rendering is the restore AND the message: it rebuilds the block from `_lastArgs`, so the button
-        // comes back live and the missing list comes back ACCURATE — which the wording leans on. The loop
-        // writes period by period, so a throw part-way leaves earlier periods genuinely filled; claiming
-        // "nothing was changed" would be false exactly when it matters. Same rule as the range writer's
-        // `partialCommit`: a failure may never claim it did not happen.
+        // The caller re-renders, which is the restore AND the message: the missing list comes back ACCURATE,
+        // which the wording leans on. The loop writes period by period, so a throw part-way leaves earlier
+        // periods genuinely filled; claiming "nothing was changed" would be false exactly when it matters. Same
+        // rule as the range writer's `partialCommit`: a failure may never claim it did not happen.
         console.error('[PayCalc] Fill year failed', err);
-        _receipt = { tyLabel: ty.label, lines: ["Couldn’t finish filling from your calendar. "
-            + 'Any payslips it did fill have been saved; the others are untouched. Try again.'] };
         _filling = false;        // before the re-render, so the button it draws is live
-        _focusReceiptNext = _focusIsFree();
-        if (_lastArgs) renderYearCard(_lastArgs);
-        _focusReceiptNext = false;
+        _release(button);
+        onError(["Couldn’t finish filling from your calendar. "
+            + 'Any payslips it did fill have been saved; the others are untouched. Try again.']);
     } finally {
         _filling = false;        // the re-render replaced the button; this guards the no-render error path
     }
+}
+
+/** Give a fill's button back: enabled, with its words restored by the next render. @param {HTMLButtonElement|null} b */
+function _release(b) {
+    if (!b) return;
+    b.disabled = false;
+    if (b.dataset) delete b.dataset.filling;
 }

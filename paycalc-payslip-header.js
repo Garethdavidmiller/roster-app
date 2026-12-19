@@ -65,10 +65,11 @@ export function paintPayslipHeader({ p, pNum, ty, defaultPeriodNum: _defaultPeri
   // No blanking of the hidden Boxing Day boxes: loadPeriodData writes every box from the payslip's
   // saved entries, and calculate() reads Boxing Day hours only where the payslip has one.
 
-  // The tax-year chip on the back-pay, HPP and Year to Date headers says WHICH year each card is
-  // editing, even shut — COMPACT ("26/27"), as the full form wrapped the longest title on a phone.
+  // The tax-year chip on the back-pay and Year to Date headers says WHICH year each card is editing, even
+  // shut — COMPACT ("26/27"), as the full form wrapped the longest title on a phone. The premium card's chip
+  // names the year it LEADS with, which is often not the payslip's (paycalc-hpp-card.js → renderHppLead).
   const _chipYear = /^\d{4}\/\d{2}$/.test(ty.label) ? ty.label.slice(2) : ty.label;   // drop the century
-  for (const _cid of ['bpYearChip', 'hppYearChip', 'ytdYearChip']) {
+  for (const _cid of ['bpYearChip', 'ytdYearChip']) {
     const _chip = document.getElementById(_cid);
     if (_chip) _chip.textContent = _chipYear;
   }
