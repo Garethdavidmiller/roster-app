@@ -624,6 +624,13 @@ test('no live doc names a symbol the source does not contain', () => {
 
     // camelCase or _private, 5+ chars — long enough to be a real identifier rather than a word.
     const IDENT = /`(_?[a-z][A-Za-z0-9_]{4,})`/g;
+    // SPEED, NOT A NEW RULE (20 Dec 2026). `corpus.includes(name)` scans several MB once per backticked
+    // name, and that was nine of this file's eleven seconds. Every name IDENT can capture is made only
+    // of word characters, so a name that stands as a whole word anywhere in the corpus is one of its
+    // tokens and the set answers at once. Only a miss falls back to includes(), which still finds a
+    // name that appears inside a longer word — so the verdicts are exactly the old ones.
+    const tokens = new Set(corpus.match(/[A-Za-z0-9_$]+/g));
+    const inSource = (/** @type {string} */ name) => tokens.has(name) || corpus.includes(name);
     const problems = [];
     for (const doc of LIVE_DOCS) {
         const lines = read(doc).split('\n');
@@ -634,7 +641,7 @@ test('no live doc names a symbol the source does not contain', () => {
             const context = `${lines[i - 1] || ''} ${line}`;
             if (HISTORICAL.test(context)) return;
             for (const m of line.matchAll(IDENT)) {
-                if (EXTERNAL_VOCAB.has(m[1]) || corpus.includes(m[1])) continue;
+                if (EXTERNAL_VOCAB.has(m[1]) || inSource(m[1])) continue;
                 problems.push(`${doc}: \`${m[1]}\` is named as current and appears nowhere in the source`);
             }
         });
