@@ -128,26 +128,25 @@ const DATE_RE = new RegExp(`\\b(\\d{1,2}) (${MONTHS.join('|')})[a-z]* (20\\d{2})
 /** @param {RegExpMatchArray} m  a DATE_RE match @returns {number} sortable yyyymmdd */
 const dateRank = m => Number(m[3]) * 10000 + (MONTHS.indexOf(m[2]) + 1) * 100 + Number(m[1]);
 
-test('the firestore.rules sweep line is not older than any version the file cites', () => {
-    const sweep = RULES.match(/^\/\/ Last swept [^\n]*?\bv(\d+)\.(\d{2})\b/m);
-    assert.ok(sweep, 'the "// Last swept … vNN.NN" line was not found in firestore.rules');
-    const rank = (/** @type {string} */ major, /** @type {string} */ minor) => Number(major) * 100 + Number(minor);
-    const swept = rank(sweep[1], sweep[2]);
-    const newer = [...new Set([...RULES.matchAll(/\bv(\d{2})\.(\d{2})\b/g)]
-        .filter(m => rank(m[1], m[2]) > swept).map(m => m[0]))];
-    assert.deepEqual(newer, [],
-        `firestore.rules cites ${newer.join(', ')} but its "Last swept" line says v${sweep[1]}.${sweep[2]} — re-read the file against its comments and restamp that line`);
-});
-
-test('the firestore.rules sweep line is not older than any date the file cites', () => {
-    const line = RULES.match(/^\/\/ Last swept ([^\n]*)/m);
+test('the firestore.rules sweep line is not older than any version or date the file cites', () => {
+    const line = RULES.match(/^\/\/ Last swept ([^\n]*)/m)?.[1];
     assert.ok(line, 'the "// Last swept" line was not found in firestore.rules');
-    const sweptOn = [...line[1].matchAll(DATE_RE)][0];
-    assert.ok(sweptOn, 'the "// Last swept" line must open with its date, "D Mon YYYY"');
-    const newer = [...new Set([...RULES.matchAll(DATE_RE)]
-        .filter(m => dateRank(m) > dateRank(sweptOn)).map(m => m[0]))];
-    assert.deepEqual(newer, [],
-        `firestore.rules cites ${newer.join(', ')} but its "Last swept" line says ${sweptOn[0]} — re-read the file against its comments and restamp that line`);
+    const vRank = (/** @type {RegExpMatchArray} */ m) => Number(m[1]) * 100 + Number(m[2]);
+    // Each stamp: how to find it on the sweep line, how to find it in the file, and how to rank one.
+    const STAMPS = [
+        { what: 'version', onLine: /\bv(\d+)\.(\d{2})\b/, inFile: /\bv(\d{2})\.(\d{2})\b/g, rank: vRank,
+            missing: 'the "// Last swept" line must carry its version, "vNN.NN"' },
+        { what: 'date', onLine: new RegExp(DATE_RE.source), inFile: DATE_RE, rank: dateRank,
+            missing: 'the "// Last swept" line must open with its date, "D Mon YYYY"' },
+    ];
+    for (const { what, onLine, inFile, rank, missing } of STAMPS) {
+        const swept = line.match(onLine);
+        assert.ok(swept, missing);
+        const newer = [...new Set([...RULES.matchAll(inFile)].filter(m => rank(m) > rank(swept)).map(m => m[0]))];
+        assert.deepEqual(newer, [],
+            `firestore.rules cites ${newer.join(', ')} but its "Last swept" line says ${swept[0]} — re-read the file `
+            + `against its comments and restamp that line (a newer ${what})`);
+    }
 });
 
 // ── 2. The "Other" day-family value grammar ─────────────────────────────────────────────────────
