@@ -920,7 +920,13 @@ jobs:
           df -h /
           du -xsh test-results playwright-report /tmp "$HOME/.cache"/* 2>/dev/null | sort -h | tail -8 || true
           sudo journalctl --disk-usage 2>/dev/null || true
-          sudo timeout 120 du -xh -d 3 / 2>/dev/null | sort -h | tail -25 || true
+          # #2213's run: shard 5 grew 33 GB that no folder on the disk held — the signature of files DELETED but still
+          # held open by a process that outlived the tests. Name them, their size, and who holds them.
+          echo "Deleted files still open (largest first):"
+          sudo lsof -nP +L1 2>/dev/null | awk 'NR>1 {print $7, $1, $2, $10}' | sort -rn | head -15 || true
+          echo "Processes still running:"
+          ps -eo pid,etimes,rss,comm --sort=-rss | head -12 || true
+          sudo timeout 90 du -xh -d 2 /home /var /opt /tmp /root /mnt 2>/dev/null | sort -h | tail -15 || true
 
       - name: Upload Playwright report on failure
         if: failure()
