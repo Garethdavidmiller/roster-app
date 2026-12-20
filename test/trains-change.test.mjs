@@ -86,7 +86,7 @@ describe('foldWeekdayVariants — a train that runs at two times on different we
     });
 
     // Two Tuesday-to-Thursday trains within reach: the Monday-and-Friday 17:37 is the 17:33's twin, not the 17:20's — the
-    // first in time order made it "17 mins earlier" onto a train it never was (Trains audit, 15 Dec 2026).
+    // first in time order made it "17 min earlier" onto a train it never was (Trains audit, 15 Dec 2026).
     test('the NEAREST partner on the opposite days, not the first in time order', () => {
         const folded = foldWeekdayVariants(/** @type {any} */ ([
             { now: '17:15', dec: '17:20', kind: 'later', shift: 5, days: 'MFX' },
@@ -185,11 +185,11 @@ describe('a line that runs on — Aylesbury Vale Parkway is the Amersham line, o
         assert.deepEqual([card(cut, 'dep'), card(cut, 'dep', true), card(cut, 'arr'), card(cut, 'arr', true)],
             ['Will end here', 'Now ends here', 'Will start here', 'Now starts here']);
         // With a new time here as well, the time first, as on every row.
-        assert.equal(card({ ...cut, atShift: 6 }, 'arr'), '6 mins later, will start here');
+        assert.equal(card({ ...cut, atShift: 6 }, 'arr'), '6 min later, will start here');
         // A train that now comes from this station by another route says so the same way.
         const rerouted = /** @type {any} */ ({ kind: 'rerouted', side: 'old', now: '08:07', dec: '08:18', shift: 11, atShift: 7, other: { station: 'HWY', via: '', time: '08:18' } });
-        assert.equal(changeLabel(rerouted, STATIONS, 'arr', { withTime: false, here: 'HWY' }), '7 mins later, will start here');
-        assert.equal(changeLabel(rerouted, STATIONS, 'arr', { withTime: false, here: 'BCF' }), '7 mins later, will come from High Wycombe', 'another card names it');
+        assert.equal(changeLabel(rerouted, STATIONS, 'arr', { withTime: false, here: 'HWY' }), '7 min later, will start here');
+        assert.equal(changeLabel(rerouted, STATIONS, 'arr', { withTime: false, here: 'BCF' }), '7 min later, will come from High Wycombe', 'another card names it');
         // The lookup is timed at Marylebone, where nothing is "here": it passes no station and keeps the name.
         assert.equal(changeLabel(cut, STATIONS), 'Will end at Aylesbury');
     });
@@ -257,7 +257,7 @@ describe('words', () => {
 
     test('labels', () => {
         assert.equal(changeLabel(/** @type {any} */ ({ kind: 'later', shift: 1 })), '1 min later');
-        assert.equal(changeLabel(/** @type {any} */ ({ kind: 'earlier', shift: -6 })), '6 mins earlier');
+        assert.equal(changeLabel(/** @type {any} */ ({ kind: 'earlier', shift: -6 })), '6 min earlier');
         assert.equal(changeLabel(/** @type {any} */ ({ kind: 'same' })), 'No change');
         assert.equal(changeLabel(/** @type {any} */ ({ kind: 'new' })), 'New train');
         // A train that goes still runs until the change: "No longer runs" said so of trains running that evening.
@@ -276,7 +276,7 @@ describe('words', () => {
         assert.equal(changeLabel(/** @type {any} */ ({ kind: 'passes' }), {}, 'dep', { started: true }), 'No longer stops here');
         assert.equal(changeLabel(/** @type {any} */ ({ kind: 'calls' }), {}, 'dep', { started: true }), 'Now stops here');
         // Kept at the station, moved at the other end: the second thing a passenger asks.
-        assert.equal(changeLabel(/** @type {any} */ ({ kind: 'same', farShift: 5 })), 'Same time, gets there 5 mins later');
+        assert.equal(changeLabel(/** @type {any} */ ({ kind: 'same', farShift: 5 })), 'Same time, gets there 5 min later');
         assert.equal(changeLabel(/** @type {any} */ ({ kind: 'same', farShift: -1 }), {}, 'arr'), 'Same time, gets in 1 min earlier');
         // A new end that also moves the train here says both — the station's change first.
         const t = /** @type {any} */ ({ kind: 'terminus', nowTo: 'BMO', decTo: 'SBJ', dec: '09:16', shift: 3, atShift: -1 });
@@ -535,6 +535,12 @@ describe('the Trains tips hold on both sides of the change', () => {
             const festive = timetablePhase(day, TIMETABLE_DATES).festive;
             const leafFall = daysUntil(day, LEAF_FALL.until) >= 0;   // the station card's own test (trains-cards.js)
             assert.equal(/Christmas and New Year times are not on this page/.test(words(day)), festive, `${iso}: the Christmas line and the overview's note disagree`);
+            // Every card whose answer carries the short Christmas line keeps its why one tap away, in its own ? panel —
+            // Find a train's too (polish pass 2's review: an answer for an ordinary 4 January had its reason a card away).
+            for (const card of ['next', 'lookup']) {
+                const why = tipsOn(day)[card].sections.flatMap(s => s.items.map(i => i.html)).join(' ');
+                assert.equal(/Chiltern is changing some times between/.test(why), festive, `${iso}: ${card}'s ? panel and the Christmas line disagree`);
+            }
             assert.equal(/leaf-fall/.test(words(day)), leafFall, `${iso}: the leaf-fall line and the station card's note disagree`);
             assert.equal(tipsOn(day).overview.sections.flatMap(s => s.items).length, all - (festive ? 0 : 1) - (leafFall ? 0 : 1), `${iso}: another line went too`);
             assert.ok(Object.values(tipsOn(day)).every(p => p.sections.every(s => s.items.length)), `${iso}: a heading is left over an empty section`);
