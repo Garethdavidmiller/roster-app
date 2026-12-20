@@ -145,10 +145,18 @@ function focusSuppressions(css) {
     return { rules, offenders, exemptUsed };
 }
 
+/** Each app stylesheet's scan, run once and shared by the two tests below (the hygiene audit's C3,
+ *  20 Dec 2026: each ran the whole scan itself, about 0.8s apiece). @type {Map<string, ReturnType<typeof focusSuppressions>>} */
+const SCANS = new Map();
+const scanOf = (/** @type {string} */ file) => {
+    if (!SCANS.has(file)) SCANS.set(file, focusSuppressions(read(file)));
+    return /** @type {ReturnType<typeof focusSuppressions>} */ (SCANS.get(file));
+};
+
 test('a focus rule that removes the outline must put something visible back', () => {
     const offenders = [];
     for (const file of APP_CSS) {
-        for (const o of focusSuppressions(read(file)).offenders) offenders.push(`${file}:${o}`);
+        for (const o of scanOf(file).offenders) offenders.push(`${file}:${o}`);
     }
     assert.deepEqual(offenders, [],
         'focus rules that leave no visible indicator — if the element is not a Tab stop, add it to NO_INDICATOR_EXEMPT with the reason');
@@ -162,7 +170,7 @@ test('the scan finds the focus rules, every exemption is in use, and each remova
     let rules = 0;
     const used = new Set();
     for (const file of APP_CSS) {
-        const r = focusSuppressions(read(file));
+        const r = scanOf(file);
         rules += r.rules;
         r.exemptUsed.forEach(s => used.add(s));
     }
