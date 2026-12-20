@@ -6,7 +6,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSmartFloat, parseSmartFloatOrNull, moneyTextReads } from '../number-utils.js';
+import { parseSmartFloat, parseSmartFloatOrNull, moneyTextReads, moneyTextComplete } from '../number-utils.js';
 
 test('parseSmartFloat: empty/null/undefined returns 0', () => {
     assert.equal(parseSmartFloat(''), 0);
@@ -142,5 +142,26 @@ describe('a money box reads its whole text, or nothing', () => {
     test('moneyTextReads: blank, a figure, and the shapes one passes through while typed — nothing else', () => {
         for (const ok of ['', '   ', '£', '-', '.', '12.', '1,234.56', '£ 21,000', '−5', ',5', '20.74’']) assert.equal(moneyTextReads(ok), true, ok);
         for (const bad of ['12abc', '1e6', '1e', 'abc', '12.3.4', '7h30', '1-2']) assert.equal(moneyTextReads(bad), false, bad);
+    });
+    // An outside review of v30.19 (20 Dec 2026): "+151,86" read as 15186 (only a MINUS could lead a decimal comma), and
+    // "12,34,56" as 123456 (every comma was dropped, wherever it sat).
+    test('a decimal comma takes either sign, and commas that do not group in threes read as nothing', () => {
+        for (const [typed, n] of Object.entries({ '+151,86': 151.86, '151,86': 151.86, '-151,86': -151.86, '1,234.56': 1234.56,
+            '+1,234.56': 1234.56, '1,234,567.89': 1234567.89 })) {
+            assert.equal(parseSmartFloat(typed), n, typed);
+            assert.equal(parseSmartFloatOrNull(typed), n, typed);
+        }
+        for (const bad of ['12,34,56', '1,23,456', '12,34,5', '1,234,56']) {
+            assert.equal(parseSmartFloatOrNull(bad), null, bad);
+            assert.equal(moneyTextComplete(bad), false, bad);
+        }
+        assert.equal(moneyTextReads('12,34,56'), false, 'said while typed: no figure is on its way there');
+    });
+    test('moneyTextComplete: what a box LEFT is held to — blank or a whole figure, never a shape on its way', () => {
+        for (const ok of ['', '   ', '0', '401.10', '1,234.56', '+151,86']) assert.equal(moneyTextComplete(ok), true, ok);
+        for (const bad of ['.', '-', '+', '£', '1,234,5', '1,234,', '12abc']) {
+            assert.equal(moneyTextComplete(bad), false, bad);
+            if (bad !== '12abc') assert.equal(moneyTextReads(bad), true, `${bad} is still fine WHILE it is typed`);
+        }
     });
 });

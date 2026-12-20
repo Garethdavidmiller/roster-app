@@ -64,6 +64,25 @@ export const CHRISTMAS_NONE = `<p class="tr-answer"><strong>${NO_TRAINS_CHRISTMA
 export const CHRISTMAS_ANSWER = CHRISTMAS_NONE + BOXING_DAY_LINE;
 
 /**
+ * A date past the books' last day: no train for it, and where to look instead. ONE answer for both ways to ask — a station's
+ * question (`renderJourney`, `j.beyond`) and a time alone (trains-cards.js), which listed the ended books' trains under the
+ * date asked, "Tuesday 1 June", as if they ran that day (an outside review of v30.19, 20 Dec 2026). A date half a year or
+ * more away names its year: "13 Dec" asked on 15 December is next December's (trains-question.js → `takeDates`).
+ * @param {Date} d  the date asked @param {Date} now  the page's clock @returns {string} HTML
+ */
+export function pastBooksAnswer(d, now) {
+    return String(html`<p class="tr-answer"><strong>${pastBooksWords(d, now)}</strong> Check ${planner}.</p>`);
+}
+
+/** That sentence's words, plain: also under a deadline's answer whose next day is past the books (`renderJourney`).
+ *  @param {Date} d @param {Date} now @returns {string} */
+function pastBooksWords(d, now) {
+    const far = isoDate(d) >= isoDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 180, 12));
+    const on = dateWords(isoDate(d), 0, { weekday: true }) + (far ? ` ${d.getFullYear()}` : '');
+    return `The timetables on this page end on ${dateWords(DEC_VALID_UNTIL, 0, { weekday: true })}${far ? ` ${DEC_VALID_UNTIL.slice(0, 4)}` : ''}, so they have no trains for ${on}.`;
+}
+
+/**
  * On Boxing Day or a bank holiday the books hold an ordinary day's trains, so the answer says so first; '' on any other
  * date, and on Christmas Day, which has its own answer (`CHRISTMAS_ANSWER`). `day` is the holiday the trains shown stand
  * in for (`referenceOf`, trains-service-day.js) where it is not the railway day's own: the 00:01 filed under Thursday
@@ -333,8 +352,7 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
     const ways = either && j.by && at ? cat(html`<p class="card-explainer tr-note tr-reading"><span class="tr-reading-what">${`Answering for trains arriving at ${dest} by ${at}.`}</span></p>`,
         html`<div class="tr-picks tr-jr-ways"><p class="tr-picks-label">${`Leave by ${at} or arrive by ${at}?`}</p>${way('leaveBy', 'Leave')}${way('by', 'Arrive')}</div>`) : '';
     // Past the books' last day: no train, and where to look instead (`beyond`; trains-journey.js → `journey`).
-    const past = (/** @type {Date} */ d) => `The timetables on this page end on ${dateWords(DEC_VALID_UNTIL, 0, { weekday: true })}${far(d) ? ` ${DEC_VALID_UNTIL.slice(0, 4)}` : ''}, so they have no trains for ${on(d)}.`;
-    if (j.beyond) return String(html`${unread}${readas}<p class="tr-answer"><strong>${past(j.date)}</strong> Check ${planner}.</p>${card}${choose}`);
+    if (j.beyond) return String(html`${unread}${readas}${safe(pastBooksAnswer(j.date, now))}${card}${choose}`);
     // Christmas Day: no train runs, so none is offered (the header). Asked by the rule a time alone is (`christmasTrain`;
     // trains-cards.js → `renderLookup`): Christmas Day's railway day, or a time typed to leave at that falls on Christmas Day —
     // after midnight on Christmas Eve's railway day. "Aylesbury Friday 00:05" asked on 23 December said "No more trains to
@@ -387,7 +405,7 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
     // A deadline's next is the same day's first train, which gets there later: the date is already above it.
     const nextMeta = (/** @type {import('./trains-journey.js').JourneyDay} */ day) => isoDate(day.date) === isoDate(j.date) ? '' : html`${meta(day)}${j.timetable.festive ? '' : festive(day)}`;
     const next = j.next?.beyond
-        ? html`<p class="card-explainer tr-lead">${past(j.next.date)} Check ${planner}.</p>`
+        ? html`<p class="card-explainer tr-lead">${pastBooksWords(j.next.date, now)} Check ${planner}.</p>`
         : j.next && holidayOf(j.next.date) === 'Christmas Day'
         ? html`<p class="card-explainer tr-lead">${NO_TRAINS_CHRISTMAS} For Boxing Day’s trains, check ${planner}.</p>`
         : j.next?.trains.length

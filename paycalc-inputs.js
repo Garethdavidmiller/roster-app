@@ -8,7 +8,7 @@
 // that USES them (autoDecimalHours, onHhMm) stays in the coordinator, because it closes over
 // calculate()/autosave()/period state.
 
-import { parseSmartFloat, parseSmartFloatOrNull, moneyTextReads } from './number-utils.js';
+import { parseSmartFloat, parseSmartFloatOrNull, moneyTextReads, moneyTextComplete } from './number-utils.js';
 import { clampMinute, decimalToHM } from './paycalc-format.js';
 import { taxCodeNotRecognised } from './paycalc-breakdown.js';
 import { setStatus } from './status-text.js';
@@ -253,8 +253,39 @@ export const MONEY_BOXES = Object.freeze(['pensionAmt', 'otherAdj', 'actualNetIn
 /** What an unreadable money box says under it, in the hours boxes' style. */
 export const MONEY_UNREADABLE = '⚠ Type an amount in pounds and pence, for example 1,234.56';
 
+/** The attribute a money box carries from the moment it is LEFT until it is typed in again (`wireMoneyBoxesLeft`). */
+export const MONEY_LEFT_ATTR = 'data-money-left';
+
 /**
- * A money box's own warning while its text cannot be read (`moneyTextReads`): `paintHoursWarning`'s recipe — a
+ * Is this money box's text unreadable IN ITS STATE? While it is typed in, the shapes on the way to a figure read
+ * (`moneyTextReads`); once it has been left, only a finished figure or a blank does (`moneyTextComplete`) — so a
+ * "." left in a box is said under it, never quietly taken as "no figure" (an outside review of v30.19, 20 Dec 2026:
+ * a confirmed premium was DELETED that way). PURE but for the box it is given.
+ * @param {HTMLInputElement} input @returns {boolean}
+ */
+export function moneyBoxUnread(input) {
+  return input.getAttribute(MONEY_LEFT_ATTR) === '1' ? !moneyTextComplete(input.value) : !moneyTextReads(input.value);
+}
+
+/**
+ * Mark a money box LEFT when its `change` fires, and typed-in again on its next `input`, then paint its warning.
+ * Both in the CAPTURE phase, so the mark is in place before any of the box's own handlers re-price the page —
+ * `change` fires while the box still holds focus, so focus cannot say whether it was left. Wired once, by the page.
+ * @param {Document} doc @param {readonly string[]} ids the money boxes (MONEY_BOXES) @returns {void}
+ */
+export function wireMoneyBoxesLeft(doc, ids) {
+  const mark = (/** @type {Event} */ e, /** @type {boolean} */ left) => {
+    const box = /** @type {HTMLInputElement|null} */ (e.target);
+    if (!box || !ids.includes(box.id)) return;
+    if (left) box.setAttribute(MONEY_LEFT_ATTR, '1'); else box.removeAttribute(MONEY_LEFT_ATTR);
+    paintMoneyWarning(box.id);
+  };
+  doc.addEventListener('change', (e) => mark(e, true), true);
+  doc.addEventListener('input', (e) => mark(e, false), true);
+}
+
+/**
+ * A money box's own warning while its text cannot be read (`moneyBoxUnread`): `paintHoursWarning`'s recipe — a
  * `.val-warn` status region built on first need, named by the box's `aria-describedby`, the box `aria-invalid` —
  * under the box's £ (or under a row of two boxes, so the row is not split). Shown as it is typed: no figure
  * passes through an unreadable shape on its way. Writes only on a change, so a screen reader hears it once.
@@ -264,7 +295,7 @@ export const MONEY_UNREADABLE = '⚠ Type an amount in pounds and pence, for exa
 export function paintMoneyWarning(id) {
   const input = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
   if (!input) return;
-  const show = !moneyTextReads(input.value);
+  const show = moneyBoxUnread(input);
   const wid = `${id}Unreadable`;
   let warn = document.getElementById(wid);
   if (!warn) {

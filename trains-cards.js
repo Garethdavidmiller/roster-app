@@ -17,17 +17,17 @@
 import { routeTagsHtml } from './trains-routes.js';
 import { lsGet, lsSet } from './ls.js';
 import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, LEAF_FALL, TIMETABLE_DATES as DATES } from './trains-data.js';
-import { daysUntil, timetablePhase, dateWords, railwayToday, londonNow, serviceMinutes, JOURNEY_PLANNER_URL, RAILWAY_DAY_LAST, inSmallHours, smallHoursNow, clockOf } from './trains-change.js';
+import { daysUntil, timetablePhase, dateWords, railwayToday, londonNow, serviceMinutes, JOURNEY_PLANNER_URL, RAILWAY_DAY_LAST, inSmallHours, smallHoursNow, clockOf, trainsNear } from './trains-change.js';
 import { parseQuestion, questionText, findStation } from './trains-question.js';
-import { journeyDateAt, journey, isoDate, dayDate, dayWord, dayKindAsked, dayKindOf, timetableOn, railwayDateAsked, addDays, nightEnd, christmasTrain, runsIntoChristmas } from './trains-journey.js';
+import { journeyDateAt, journey, isoDate, dayDate, dayWord, dayKindAsked, dayKindOf, timetableOn, railwayDateAsked, addDays, nightEnd, christmasTrain, runsIntoChristmas, rowsOn } from './trains-journey.js';
 import { stationView, stoppingGrid, stopsKnown, stationBands, lastTrains } from './trains-stations.js';
 import { busiestStations, matchStations, searchOrder } from './trains-station-search.js';
 import { headlineChanges } from './trains-headlines.js';
 import { sayLookup } from './trains-status.js';
 import { renderHeadlines, renderStation, renderGrid, renderLookup as lookupHtml, renderTotals, renderPicks, renderLastTrains, DAYTIME, DAY_NAMES,
     leadWords, furtherChangesShort, partialStopsNote } from './trains-render.js';
-import { holidayOf } from './trains-service-day.js';
-import { renderJourney, renderChoice, renderNoStation, renderWhichStation, timeHint, journeyHint, CHRISTMAS_ANSWER, holidayNote, unreadNote,
+import { holidayOf, referenceOf } from './trains-service-day.js';
+import { renderJourney, renderChoice, renderNoStation, renderWhichStation, timeHint, journeyHint, CHRISTMAS_ANSWER, holidayNote, pastBooksAnswer, unreadNote,
     NO_TRAINS_CHRISTMAS } from './trains-render-journey.js';
 /** The overview's first words on Christmas Day, when no Chiltern train runs: the answer's own sentence (`NO_TRAINS_CHRISTMAS`),
  *  said of today — one fact typed once, so the two cannot come to say different things (Trains audit, 15 Dec 2026). Were its
@@ -355,6 +355,33 @@ function readLookup(typed, day, now) {
 }
 
 /**
+ * A time alone for a date named past the books: no train for it, as a station's question says (`pastBooksAnswer`) — never
+ * the ended books' trains listed under that date, "Tuesday 1 June" (an outside review of v30.19, 20 Dec 2026). '' for a
+ * date the books cover, or none named: with no date the comparison stays, opened by "have ended" (`renderLookup`).
+ * @param {Date|null} on  the railway day named @param {Date|null} fallsOn  the date the time falls on @param {Date} now
+ * @returns {string} HTML
+ */
+function pastBooksOn(on, fallsOn, now) {
+    return on && fallsOn && timetableOn(on, DATES).ended ? pastBooksAnswer(fallsOn, now) : '';
+}
+
+/**
+ * The holiday note over a time alone's trains, on the date named ('' with none): which holiday they are a reference for, by the rule a station's answer uses (`referenceOf`;
+ * trains-render-journey.js → `refOf`): the railway day they are filed under, or the date one of them LEAVES on. "00:01 on
+ * 1 January" is filed under 31 December, so asking by the railway day alone said nothing of New Year's Day, while "Oxford
+ * 00:01 on 1 January" did (an outside review of v30.19, 20 Dec 2026). The time asked counts as well as the trains listed
+ * near it, so a window with no train still says what day the time falls on.
+ * @param {Date|null} on  the railway day named, or null @param {string} at  the time asked
+ * @param {import('./trains-change.js').TrainRow[]} nowRows @param {import('./trains-change.js').TrainRow[]} decRows
+ * @returns {string} HTML
+ */
+function holidayNoteNear(on, at, nowRows, decRows) {
+    if (!on) return '';
+    const near = trainsNear(rowsOn(nowRows, on), rowsOn(decRows, on), at);
+    return holidayNote(on, holidayOf(on) ?? [at, ...near.now.map(r => r[0]), ...near.dec.map(r => r[0])].map(dep => referenceOf(on, dep)).find(Boolean) ?? null);
+}
+
+/**
  * The answer to a question read (`readLookup`): the costly half.
  * @param {ReturnType<typeof readLookup>} reading
  * @param {typeof TIMETABLES} [timetables]
@@ -398,8 +425,9 @@ function answerTo({ typed, now, today, ask, by, named, askedOn, kind, date, isTo
         // ask are said, not "Type a time like 17:15" alone (6 Dec 2026).
         return { journey: null, html: !at ? (on && christmasTrain(on, '') ? CHRISTMAS_ANSWER : dateSaid + (ask.timeText ? timeHint(ask.timeText, typed) : dateSaid ? '' : journeyHint()))
             : dateSaid + (on && christmasTrain(on, at) ? CHRISTMAS_ANSWER
-            : (on ? holidayNote(on) : '') + lookupHtml({ at, day: onKind, nowRows: runs(timetables.now[onKind].dep), decRows: runs(timetables.dec[onKind].dep),
-                started, ended: on ? timetableOn(on, DATES).ended : p.phase === 'ended', labels: { old: p.oldLabel, new: p.newLabel }, change: CHANGE_DATE,
+            : pastBooksOn(on, fallsOn, now) || holidayNoteNear(on, at, runs(timetables.now[onKind].dep), runs(timetables.dec[onKind].dep))
+            + lookupHtml({ at, day: onKind, nowRows: runs(timetables.now[onKind].dep), decRows: runs(timetables.dec[onKind].dep),
+                started, ended: !on && p.phase === 'ended', labels: { old: p.oldLabel, new: p.newLabel }, change: CHANGE_DATE,
                 stations: STATIONS, date: on, askedOn: fallsOn })) };
     }
     // Equal matches in the Stations tab's search order, on the timetable running (`searchOrder`); a town with two

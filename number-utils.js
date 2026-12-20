@@ -29,12 +29,29 @@ const _WHOLE_NUMBER = /^[-+]?(\d+\.?\d*|\.\d+)$/;
 
 /**
  * Can a money box's text be READ at all? Blank, a figure `parseSmartFloat` reads whole, and the shapes one passes
- * through as it is typed ("-", ".", "12.") — so nothing flashes a warning on the way to a figure. PURE. The money
- * boxes' twin of the hours boxes' `hoursTextReads` (paycalc-inputs.js): a box that is not read says so under it.
+ * through as it is typed ("-", ".", "12.", and "1,234,5" on its way to 1,234,567) — so nothing flashes a warning on
+ * the way to a figure. PURE. The money boxes' twin of the hours boxes' `hoursTextReads` (paycalc-inputs.js): a box
+ * that is not read says so under it. A box the member has LEFT is held to `moneyTextComplete` instead.
  * @param {string|null|undefined} v @returns {boolean}
  */
 export function moneyTextReads(v) {
-    return /^[-+]?\d*\.?\d*$/.test(_cleanNumericString(v ?? ''));
+    const s = _cleanNumericString(v ?? '');
+    return /^[-+]?\d*\.?\d*$/.test(s) || _GROUPS_ON_THE_WAY.test(s);
+}
+
+/**
+ * Thousands commas still being typed: whole groups of three, then a comma with up to two digits of the next group.
+ * Only while typing — "1,234,56" left in a box is no figure (`moneyTextComplete`). */
+const _GROUPS_ON_THE_WAY = /^[-+]?\d{1,3}(,\d{3})*,\d{0,2}$/;
+
+/**
+ * Is a money box's text a FINISHED figure — blank (the member cleared it on purpose), or a figure read whole? What a
+ * box is held to once it is LEFT (an outside review of v30.19, 20 Dec 2026): ".", "-" or "1,234,5" are shapes on the
+ * way to a figure while the box is being typed in, and no figure at all once the member has moved on. PURE.
+ * @param {string|null|undefined} v @returns {boolean}
+ */
+export function moneyTextComplete(v) {
+    return String(v ?? '').trim() === '' || parseSmartFloatOrNull(v) != null;
 }
 
 /**
@@ -50,11 +67,15 @@ function _cleanNumericString(v) {
         .replace(/\s+/g, '');
     // ONE comma with digits after it is a thousands separator only where it sits like one ("1,234",
     // "21,758"); anything else is a DECIMAL comma ("21758,94", ",5"), and dots before it are thousands
-    // separators ("1.234,56").
-    const one = /^(-?)([\d.]*),(\d+)$/.exec(s);
+    // separators ("1.234,56"). Either sign leads it: "+151,86" is 151.86 (an outside review of v30.19 found
+    // it read as 15186, because only a minus was allowed here).
+    const one = /^([-+]?)([\d.]*),(\d+)$/.exec(s);
     if (one && !(one[3].length === 3 && /^[1-9]\d{0,2}$/.test(one[2]))) {
         return `${one[1]}${one[2].replace(/\./g, '')}.${one[3]}`;
     }
+    // More than one comma is read only where they GROUP like thousands — "1,234,567.89". Anything else keeps its
+    // commas, so nothing reads it: "12,34,56" read as 123456 when every comma was simply dropped (the same review).
+    if (s.includes(',') && !/^[-+]?\d{1,3}(,\d{3})+(\.\d*)?$/.test(s)) return s;
     return s.replace(/,/g, '');
 }
 

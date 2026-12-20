@@ -9,7 +9,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { MONEY_BOXES, MONEY_UNREADABLE, paintMoneyWarning } from '../paycalc-inputs.js';
+import { MONEY_BOXES, MONEY_UNREADABLE, MONEY_LEFT_ATTR, paintMoneyWarning } from '../paycalc-inputs.js';
 
 const HTML = readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8');
 
@@ -94,6 +94,17 @@ describe('paintMoneyWarning', () => {
         assert.equal(f.warn().classList.contains('show'), false);
         assert.equal(f.warn().textContent, '');
         assert.equal(f.input.getAttribute('aria-invalid'), null);
+    });
+    test('a box LEFT holding a shape on its way to a figure says so; typed in again, it does not (review of v30.19)', () => {
+        for (const v of ['.', '-', '1,234,5']) {
+            const f = field(v);
+            f.input.setAttribute(MONEY_LEFT_ATTR, '1');
+            paintMoneyWarning('ytdPay');
+            assert.equal(f.warn()?.classList.contains('show'), true, v);
+            f.input.removeAttribute(MONEY_LEFT_ATTR);
+            paintMoneyWarning('ytdPay');
+            assert.equal(f.warn().classList.contains('show'), false, `${v} while typed`);
+        }
     });
     test('a figure that reads, or one on its way, builds nothing', () => {
         for (const v of ['', '21,000.40', '£1,234', '12.', '-', '−5', ',5']) {
