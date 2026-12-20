@@ -12,7 +12,7 @@
  * Did someone else save while this page was open?
  *  1. TIMESTAMP MISMATCH — the loaded `updatedAt` differs from the server's. Definitive.
  *  2. UNKNOWN BASELINE + SOMEONE ELSE'S NAME — weaker, but far better than treating unknown as "no conflict"
- *     (which once disabled the guard).
+ *     (which disables the guard).
  * ACCEPTED LIMIT: two devices under the SAME display name never prompt on path 2; path 1 still catches it
  * whenever a baseline is known.
  * @param {{updatedAt?: any, updatedBy?: string, revision?: any}|null|undefined} data - the server document's data
@@ -92,8 +92,8 @@ export function baselineFromEntry(entry) {
     }
     // A QUEUED save leaves no revision and keeps the OLD server stamp (`recordSave` will not put a
     // local clock into `updatedAt`), plus a display-only `savedAt`. That stamp describes the version
-    // before our write, so arming from it made our own write, once synced, read as a conflict on the
-    // next save after switching back (whole-app review, Oct 2026). Unknown — what the save itself set.
+    // before our write, so arming from it would make our own write, once synced, read as a conflict on
+    // the next save after switching back. Unknown — what the save itself set.
     if (entry?.savedAt) return baselineAfterWrite(null);
     return baselineAfterWrite(ts);
 }

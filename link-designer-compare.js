@@ -240,7 +240,7 @@ export function initLinksCompare(deps) {
             `<span class="compare-sum-val${String(x) === String(y) ? ' compare-sum-val--same' : ''}">` +
             `${escapeHtml(String(x))} → ${escapeHtml(String(y))}</span>`;
         // The label is TEXT, escaped here as the strip's `row` escapes its own: a helper that trusts every caller to
-        // escape is one forgotten call from markup in a label (generator audit, 16 Dec 2026). `extra` is markup.
+        // escape is one forgotten call from markup in a label. `extra` is markup.
         const row = (/** @type {string} */ label, /** @type {unknown} */ x, /** @type {unknown} */ y, extra = '') =>
             `<li><span class="compare-sum-label">${escapeHtml(label)}</span>${val(x, y)}${extra}</li>`;
         const group = (/** @type {string} */ title, /** @type {string} */ body, note = '') =>
@@ -309,8 +309,8 @@ export function initLinksCompare(deps) {
                 : 'No factor is present in both. '}` +
             `${f.unchanged} factor${f.unchanged === 1 ? '' : 's'} read the same in both.</p>` +
             (f.hoursAreFloor
-                // The Design checks card's caveat, in brief (17 Nov 2026): the 55-hour figure is a cover week's WORST
-                // case now, so "every hours figure here is a floor" stopped being true of the one hours figure there is.
+                // The Design checks card's caveat, in brief: the 55-hour figure is a cover week's WORST case, so
+                // "every hours figure here is a floor" is not true of the one hours figure there is.
                 ? `<p class="compare-an-note">A cover week carries no times: the runs count its days at their worst, the 55-hour figure counts each as ${COVER_DUTY_WORDS}, and a count of long duties is a floor.</p>`
                 : '');
 
@@ -350,8 +350,8 @@ export function initLinksCompare(deps) {
 
     /**
      * Keep the two columns on the same day. Each column is its own `overflow-x` area (two 560px-minimum tables cannot
-     * share a 1000px card), so scrolling one to Saturday left the other on Sunday and the gold outlines no longer lined
-     * up. Wired ONCE, at init: both wrappers are static markup.
+     * share a 1000px card), so scrolling one to Saturday would leave the other on Sunday and the gold outlines out of
+     * line. Wired ONCE, at init: both wrappers are static markup.
      *
      * The guard is a flag, not a diff of positions: assigning `scrollLeft` fires the other's `scroll`, which would
      * assign back, and on a sub-pixel difference the two can volley indefinitely. Cleared on the next frame, so a

@@ -4,7 +4,7 @@
  * (DECISIONS.md → The new CEA link, package 3). The heat map shows people per hour against nothing; "does
  * this meet business requirements" is cover versus service.
  *
- * WHAT COUNTS AS DEMAND (owner, Aug 2026): **arrivals as well as departures, weighted by train length** — two
+ * WHAT COUNTS AS DEMAND (owner decision): **arrivals as well as departures, weighted by train length** — two
  * figures per hour, `mv` and `cars`. **Keeping both is not indecision**: the weekday peak ties at 23
  * movements but by cars the evening is ~10% heavier and moves 08:00 → 17:00 — the most useful thing this data
  * says, which a blended score would destroy. `cars` shades; `mv` is stated.
@@ -22,12 +22,12 @@ import { DAYS, DAY_SHORT, ROTATING_LINES, dayClass, startMinutes, endMinutesAbs 
 
 /**
  * Provenance, rendered under the heat map — an unversioned demand curve is unverifiable later. Confirmed
- * FINAL (owner, Aug 2026) though the weekday file is not named `__Final`; **the file NAME stays in the detail
+ * FINAL (owner decision) though the weekday file is not named `__Final`; **the file NAME stays in the detail
  * deliberately**, so a superseding file means re-measuring every figure from it.
  */
 export const DEC_2026_SOURCE = Object.freeze({
     label: 'December 2026 timetable',
-    // Plain words (Nov 2026): "SX / SO / Su", "simplifiers" and "ECS" are the roster office's
+    // Plain words: "SX / SO / Su", "simplifiers" and "ECS" are the roster office's
     // shorthand. The file versions stay, for the reason above.
     detail: 'Marylebone simplified timetables — weekdays (version “10 of 13”), Saturdays and Sundays (“Final”), '
         + 'all three confirmed final. Passenger trains only; empty-stock moves left out. Measured August 2026.',
@@ -342,7 +342,7 @@ export function describeHours(entries, cap = 4) {
 /**
  * "Sun 23:27 departs, Sun 23:35 arrives" — individual movements, to the minute. Arrival or departure is stated because
  * the boundary argument turns on it: assuming only departures need a CEA would cut the Sunday case from five to two. All
- * five stand, and the reader needs to see which is which — in words, not the timetable's "dep"/"arr" (5 Dec 2026).
+ * five stand, and the reader needs to see which is which — in words, not the timetable's "dep"/"arr".
  * @param {Array<{day: string, t: number, cars: number, isArr: boolean, label?: string}>} entries
  * @param {number} [cap]
  */

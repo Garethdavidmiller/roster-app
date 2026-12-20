@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * link-designer-paused.js — the Link Designer while it is switched off for everyone (`CONFIG.LINK_DESIGNER_ENABLED`,
- * owner, 27 Nov 2026): the start-up's answer, and the one card the page shows instead of the workspace.
+ * owner decision): the start-up's answer, and the one card the page shows instead of the workspace.
  *
  * Owns `PAUSED`, the refusal told apart from a non-designer's by IDENTITY, and `renderPaused`. Does NOT own WHETHER the
  * page is paused (auth-policy.js → `linkDesignerEnabled`), or the decision that asks it first, before the designer

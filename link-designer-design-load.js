@@ -10,8 +10,8 @@
  * refresh of the lists alone (`_refreshLists`, after a refused save or a bin row a colleague settled). Both split the
  * documents here, so a design cannot be live to one and binned to the other. They differ only in which old-length
  * designs a read may SHOW in the bin — `binOldOnLoad` and `binOldOnRefresh`, side by side with their reasons. Likewise
- * the order: a second copy of the comparator once left an in-session create at the end of the list until a reload, so
- * every path keeps `byDesignName`, and link-designer-design-load.test.mjs fails if the coordinator writes a comparator
+ * the order: a second copy of the comparator would leave an in-session create at the end of the list until a reload,
+ * so every path keeps `byDesignName`, and link-designer-design-load.test.mjs fails if the coordinator writes a comparator
  * or split of its own.
  *
  * The page keeps everything with a side effect: the read (it needs `metadata.fromCache`), the background moves to the
@@ -29,9 +29,8 @@ import { ROTATING_LINES } from './link-designer-design.js';
 
 /**
  * A collection read → live designs and the bin. A document with no name is read past: the only one there is the
- * pre-multi-design `combined-28` grid, whose one-time migration was retired on 16 Dec 2026 (it needed a collection that
- * had never held a design, untrue since Sep 2026). A binned design keeps its patterns, so a restore
- * is a field-clearing merge. A design drawn for the old link length goes to the bin (owner, 3 Oct 2026; rule
+ * pre-multi-design `combined-28` grid, whose one-time migration is retired. A binned design keeps its patterns, so a restore
+ * is a field-clearing merge. A design drawn for the old link length goes to the bin (owner decision; rule
  * `isPre26Design`) when `binOld` lets this read show it there: shown in the bin AT ONCE, filed as the reader's own
  * move, and listed in `toBin` for the page's background move.
  * @param {Array<{ id: string, data: any }>} docs
@@ -124,9 +123,9 @@ export function emptyStateFor({ listLoading, loadFailed, binnedOnLoad, binSize, 
         return { state, title: 'Couldn’t load your designs', offers, retry,
             msg: 'Check your connection and try again. Nothing has been lost — saved designs are kept on the server.' };
     }
-    // No month: the day the new link starts is not set (owner, 8 Nov 2026); the length is true whenever read.
+    // No month: the day the new link starts is not set (owner decision); the length is true whenever read.
     if (state === 'binned') {
-        // "The", not "Your": the move binned EVERY designer's old-length designs, not the reader's (16 Dec 2026).
+        // "The", not "Your": the move binned EVERY designer's old-length designs, not the reader's.
         return { state, title: `The ${PREVIOUS_LINK_LENGTH}-line designs are in Recently deleted`, offers, retry,
             msg: `The link is now ${ROTATING_LINES} lines, so ${binnedOnLoad === 1 ? 'the design' : `the ${binnedOnLoad} designs`} drawn for ${PREVIOUS_LINK_LENGTH} moved there. Restore one from <strong>Recently deleted</strong>, in the <span aria-hidden="true">···</span><span class="sr-only">More</span> menu above, if you still need it.` };
     }

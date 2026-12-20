@@ -50,9 +50,9 @@ const MAX_IMPORT_NAME = MAX_DESIGN_NAME;
  * contracted-week rest day. The app has ONE non-worked state, so the distinction cannot survive — and a warning says so
  * rather than leave a grid quietly disagreeing with its sheet.
  *
- * `OFF` and `O` FOLD INTO `RD` TOO (16 Dec 2026). They were stored as `OFF`: the grid draws that as "RD", but Compare
- * read the raw value, so an imported design against the same design painted `RD` was outlined as different on cells
- * that both read "RD". Nothing on the page offers `OFF`, so the import was the only way one got in.
+ * `OFF` and `O` FOLD INTO `RD` TOO. Stored as `OFF`, the grid draws "RD" but Compare reads the raw value, so an
+ * imported design would be outlined as different from the same design painted `RD`. Nothing on the page offers `OFF`,
+ * so the import is the only way one gets in.
  */
 const REST_TOKENS = new Map([
     ['RD', 'RD'], ['R', 'RD'], ['REST', 'RD'], ['REST DAY', 'RD'],
@@ -89,8 +89,8 @@ export function parseCell(raw) {
     const m = TIME_RE.exec(t);
     if (!m) return { error: `“${t}” is not a time, a rest day or a spare day` };
     const [, h1, m1, h2, m2] = m;
-    // BOTH halves of both times: `canonicaliseShift` only pads and re-spells, so `07:75-15:99` once became a duty,
-    // counted by the heat map and the hours maths as an ordinary shift.
+    // BOTH halves of both times: `canonicaliseShift` only pads and re-spells, so `07:75-15:99` would become a
+    // duty, counted by the heat map and the hours maths as an ordinary shift.
     if (+h1 > 23 || +h2 > 23 || +m1 > 59 || +m2 > 59) return { error: `“${t}” is not a real time` };
     // Through the app's own canonicaliser, so an imported time is byte-identical to a painted one — two spellings of
     // one duty defeat every comparison.

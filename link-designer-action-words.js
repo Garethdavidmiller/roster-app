@@ -18,8 +18,8 @@
 import { formatClock } from './date-format.js';
 import { PREVIOUS_LINK_LENGTH } from './link-designer-design-doc.js';
 
-/** What a write QUEUED in this browser says: never "✓ Saved", and never "when you're back online", which promised an
- *  upload a closed page cannot make (iPhone audit, Nov 2026). */
+/** What a write QUEUED in this browser says: never "✓ Saved", and never "when you're back online", which promises an
+ *  upload a closed page cannot make. */
 export const QUEUED_SAVE = 'Saved in this browser — it uploads the next time the Link Designer is open here with a connection';
 /** What an open design says when the server REFUSED the save queued in this browser (store rule 6). */
 export const REFUSED_SAVE = 'Not saved — the server refused the save made in this browser. Your changes are still here; if saving fails again, contact the admin.';
@@ -59,7 +59,7 @@ export function proposalInPlaceLine(outcome, designs) {
 
 /**
  * The old-length designs' move to Recently deleted, said at once: how many are there, and how many could not be moved —
- * BOTH when both are true, so a refusal is never silent (owner's call, 16 Dec 2026: a failed one reappeared in the list
+ * BOTH when both are true, so a refusal is never silent (owner decision: a failed one must not reappear in the list
  * without a word).
  * @param {number} binned  moved (or moving) to the bin
  * @param {number} failed  moves that failed, left in the list

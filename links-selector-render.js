@@ -24,12 +24,12 @@
  * - A cover-week spare day and a Sunday shift carry a day-panel line saying what they are (`data-detail-cover`,
  *   `data-detail-sunday`): the grid is all a colleague has to read it by.
  *
- * ── WITH MINE: SIDE BY SIDE (owner, 28 Nov 2026: "Do 5 … as a button and not the default option") ────────────────
+ * ── WITH MINE: SIDE BY SIDE (owner decision: a button, not the default view) ────────────────────────────────
  *
  * `buildSelectorTable` draws the same month for the reader's roster today and the new link, from the same starting
- * week, as ONE TABLE: dates down the side, a column each, so a row reads "this day, under each". (It drew Compare all —
- * every proposal side by side — until the vote; the class names `selector-compare` and `cmp-*` are from then.) Team
- * Week View's orientation scrolled sideways on a phone and split one day's answers across rows.
+ * week, as ONE TABLE: dates down the side, a column each, so a row reads "this day, under each". (The class names
+ * `selector-compare` and `cmp-*` are from an earlier Compare all view.) Not Team Week View's orientation: it scrolls
+ * sideways on a phone and splits one day's answers across rows.
  * Its cells ARE Team Week View's (index.css → `.tv-cell`, `.tv-*`) with its words, so a table cell reads as a
  * colleague's day reads there. The heading is the Calendar's own, so the month picker opens from it.
  */
@@ -74,8 +74,8 @@ function countOverWord(words) {
  * A worked time in a table cell: START OVER END where its column is too narrow for it on one line, as a day in the month
  * draws it, and never broken at its dash. Its parts are spans; whether they stack is a container query in em
  * (links-selector.css), so a time that fits stays on one line. The cell names its day in its own label, so nothing is
- * lost to a screen reader. (The Links Selector pass, 8 Dec 2026: at 1.3x text, and with three columns on a 320px phone,
- * "15:15-23:25" ran out of its cell into the next.)
+ * lost to a screen reader. (Else, at 1.3x text with three columns on a 320px phone, "15:15-23:25" runs out of its
+ * cell into the next.)
  * @param {string} shift e.g. "15:15-23:25"
  * @returns {string} HTML
  */
@@ -148,7 +148,7 @@ export function buildSelectorMonth(proposal, proposalName, startLine, year, mont
     const lines = monthLines(startLine, year, month);
     const header = document.createElement('div');
     header.className = 'calendar-header';
-    // THE CALENDAR'S HEADING, WHOLE (owner, 28 Nov 2026): the month's name opens the Calendar's month picker
+    // THE CALENDAR'S HEADING, WHOLE (owner decision): the month's name opens the Calendar's month picker
     // (calendar-month-jump.js, given this page's months by links-selector-app.js), and the note names the weeks —
     // "Weeks 3–7", as the Calendar's "CEA Weeks 3–7".
     header.innerHTML = createCalendarHeader(lines?.first ?? '', lines?.last ?? '', lines ? 'Week' : '', month, year, ROTATING_LINES);
@@ -402,7 +402,7 @@ export function buildSelectorTable(columns, startLine, year, month, opts) {
 }
 
 /**
- * ONE PROPOSAL'S WHOLE YEAR (owner, 28 Nov 2026: "do exactly the same with year view"): twelve small months, every day
+ * ONE PROPOSAL'S WHOLE YEAR (owner decision: the same as the Calendar's year view): twelve small months, every day
  * coloured by kind in the app's colours (Team Week View's `.tv-*` fills — early orange, late blue, a pair that stays
  * apart for common colour-blindness), so the RHYTHM shows. A small cell cannot carry a time, so it says it aloud
  * (`aria-label`), and a month's name opens that month. Days before the start are blank: a year is the proposal's alone.

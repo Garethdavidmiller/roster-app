@@ -8,13 +8,12 @@
  *
  * ── THE RULE: THE SEED SAMPLES EXACTLY WHAT THE DESIGN REPRESENTS ──────────────────────────────
  *
- * It was once sampled from the main roster plus only the bilingual weeks two members happened to sit on, missing the
- * bilingual SPARE weeks — so the seeded spare count came back two whole lines short. Silent, because the per-shift
- * daily headcounts (the part anyone looks at) were right; nothing displays the count of whole spare LINES beside its
- * expected value.
+ * A partial sample (say, only the bilingual weeks members happen to sit on) gets the spare-line count wrong SILENTLY:
+ * the per-shift daily headcounts (the part anyone looks at) stay right, and nothing displays the count of whole spare
+ * LINES beside its expected value.
  *
  * A design REPRESENTS the CEA/main roster WIDENED, excluding the bilingual roster entirely — its lines, shift times and
- * work (owner, Aug 2026). So the seed reads the main cycle and nothing else; adding bilingual weeks back would seed ten
+ * work (owner decision). So the seed reads the main cycle and nothing else; adding bilingual weeks back would seed ten
  * shift times no CEA line works. The design's length does not matter here: the SLOTS are an observation about the
  * roster.
  *
@@ -60,9 +59,8 @@ export function rosterSeedLines() {
  * **Spare is counted in whole LINES, never per day.** A spare line is cover for the week, and the real roster has no
  * scattered spare days; counting days and dividing gives the right total from the wrong model.
  *
- * **The seed carries no uplift.** An extra cover week was once added to relieve an FF11 finding whose real cause was
- * the line-order optimiser CLUSTERING cover weeks; with that fixed, the uplift went (owner, Aug 2026). The constant is
- * gone, not left at zero — a dormant knob is the `SOFT_DELETE_RETENTION_DAYS` mistake — and a designer wanting another
+ * **The seed carries no uplift** (owner decision): an FF11 finding from CLUSTERED cover weeks is the line-order
+ * optimiser's to fix, not an extra cover week's. The constant is gone, not left at zero — a dormant knob is the `SOFT_DELETE_RETENTION_DAYS` mistake — and a designer wanting another
  * spare week types it into the box.
  * @param {Array<Record<string, string>|undefined>} [sources] roster lines; defaults to the real roster
  * @returns {{ slots: Array<{time: string, weekday: number, sat: number, sun: number}>, spareLines: number }}

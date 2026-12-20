@@ -8,8 +8,8 @@
  * renderSummary }` (the last is the sticky-bar strip). `getBaseline` is the CURRENT link's fatigue profile,
  * so a proposal's "15 consecutive shifts" is read against what today's roster already scores.
  *
- * **Every class this module emits must exist in `link-designer.css`**: ~15 rows once rendered on an undefined
- * class with nothing failing. The guard in `link-designer-analysis.test.mjs` covers a PREFIX SET, so a new
+ * **Every class this module emits must exist in `link-designer.css`** (invariant 10): an undefined class
+ * renders unstyled with nothing failing. The guard in `link-designer-analysis.test.mjs` covers a PREFIX SET, so a new
  * family fails loudly.
  * **Anything rendered as a limit that *must be met* names whose requirement it is, and every row beneath
  * carries a source in a `.check-note`** (ROADMAP.md's evidence gate: class A or B). Applied to whatever the
@@ -135,7 +135,7 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
         wrap.innerHTML =
             // `tabindex="0"` + a role and name: below 1024px this wrapper scrolls horizontally (`overflow-x: auto`) and
             // holds nothing focusable (every cell a `<td>`), so a keyboard user could never reach the later hours. The
-            // axe gate found it only once pointed at a LOADED page rather than the empty state.
+            // axe gate sees it only on a LOADED page, not the empty state.
             `<div class="cov-heat-wrap" tabindex="0" role="region" aria-label="Coverage and demand by hour">` +
             `<table class="cov-heat">` +
             `<thead><tr><th class="cov-heat-day"></th>${hourTh.join('')}<th class="cov-heat-spare-h">SP</th></tr></thead>` +
@@ -301,16 +301,15 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
             // `summariseDemand` returns `uncovered` beside `outside`, `assessFatigue` `present` beside `standing`;
             // keeping the flattering half of each ("All service covered", "No fatigue factors") misleads. Say what the
             // number IS — LINK_DESIGNER_REFERENCE.md → "The sticky summary bar". "WITH TRAINS": the card's red 0s count
-            // every staffed hour with nobody on, and "No gaps in staffed hours" once sat above one. The SHORT clean
-            // form (owner, Nov 2026: the long one wrapped the phone bar to four rows) only with no red 0 on the card
-            // either.
+            // every staffed hour with nobody on, so "No gaps in staffed hours" must not sit above one. The SHORT clean
+            // form (owner decision: the long one wraps the phone bar to four rows) only with no red 0 on the card either.
             + (sum.uncovered.length
                 ? chip('bad', '⛔', sum.uncovered.length,
                     sum.uncovered.length === 1 ? 'staffed hour with trains and nobody on' : 'staffed hours with trains and nobody on')
                 : anyRedZero(reading.service.hourly, normaliseWindow(design.window))
                     ? chip('ok', '✓', 'No', 'staffed hours with trains and nobody on')
                     : chip('ok', '✓', 'Every', 'staffed hour covered'))
-            // "present", never "to act on" (Nov 2026): an advisory finding is not an instruction.
+            // "present", never "to act on": an advisory finding is not an instruction.
             + (fat.present
                 ? chip('warn', '⚠', fat.present,
                     `fatigue factor${fat.present === 1 ? '' : 's'} present${fat.standing ? ` · ${fat.standing} standing` : ''}`)
@@ -327,7 +326,7 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
                 // figure most edits ever see, so a partial average must not wear the tick HERE
                 // either — that is the copy that would go on being trusted.
                 const ok = hoursOnTarget(off) && wh.complete;
-                // "(partial)", the row's own word — a bare "*" pointed at a footnote the strip lacks (17 Nov 2026).
+                // "(partial)", the row's own word — a bare "*" would point at a footnote the strip lacks.
                 return chip(ok ? 'ok' : 'warn', ok ? '✓' : '⚠',
                     hoursFigure(wh).hm ?? '', hoursFigure(wh).partial ? 'a week (partial)' : 'a week');
             })()
@@ -373,7 +372,7 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
         rows.push(
             // No modifier class: beneath the triage block (which draws no rule), this heading keeps every section
             // head's hairline and 18px top margin, setting the evidence off. `link-designer-analysis.test.mjs` fails on
-            // any emitted class no stylesheet defines (~15 rows once shipped on an unstyled `check-info`).
+            // any emitted class no stylesheet defines.
             `<div class="check-section-head"><span>This design ` +
             `<span class="check-note">shape of the week — this app's own checks</span></span>` +
             `<span class="check-section-meta">${escapeHtml(`${totalWeeks}-line rotation`)}</span></div>`
@@ -439,8 +438,7 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
         // number against 13, so over the design target and up to 13 it is amber here and green there — correct only if each row states its
         // threshold (unlabelled, the FF13 contradiction again). **It must NOT quote the 13, and never attribute it to
         // Hidden.** The limit is CHILTERN's, in company policy; Hidden is its origin, a standard WITHDRAWN IN 2007. One
-        // row owns that citation; neither evidence guard reaches this row, and a looser second copy once reached a
-        // manager's sheet in the wrong tense.
+        // row owns that citation; neither evidence guard reaches this row, so a second copy here would go unchecked.
         const stretchOk = longestStretch <= DEFAULT_MAX_RUN;
         const hasSpare = spare > 0;
         rows.push(
@@ -448,7 +446,7 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
             `${stretchOk ? tick : warn}<div class="check-body">` +
             `<strong>Longest run</strong> — ${longestStretch} consecutive working days` +
             `<span class="check-note"> (design target: no more than ${DEFAULT_MAX_RUN})</span>` +
-            (!stretchOk   // the SAME test as the amber — it was a literal 7 left from before v20.02
+            (!stretchOk   // the SAME test as the amber — never a literal
                 ? `<div class="check-sub">Over the ${DEFAULT_MAX_RUN}-day design target — worth reviewing. `
                   + `This is an aim, not a limit; the company limit is checked separately below.</div>`
                 : '') +
@@ -489,11 +487,10 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
             const withinTolerance = hoursOnTarget(off);
             const onTarget = withinTolerance && wh.complete;
             // Within the tolerance but PARTIAL, the gap is not why the tick is withheld — the partial reading is. Its
-            // sign then says nothing: a figure of exactly 35h read as "0h 00m a week over contract … remove or shorten
-            // duties" (4 Dec 2026), a surplus that is not there and a remedy that does not apply.
+            // sign then says nothing (else exactly 35h reads "0h 00m a week over contract … remove or shorten duties").
             // BELOW the tolerance a partial figure is no shortfall either: it is a FLOOR, and the very days that make it
-            // partial carry the missing hours, so "add duties" could push the design over contract once they have times
-            // (5 Dec 2026). Only a floor ABOVE the tolerance is a definite verdict — over, whatever those days add.
+            // partial carry the missing hours, so "add duties" could push the design over contract once they have times.
+            // Only a floor ABOVE the tolerance is a definite verdict — over, whatever those days add.
             const partialOnly = !wh.complete && off <= HOURS_TOLERANCE_H;
             // Read by the triage block below. Assigned from the row's OWN verdict, never recomputed
             // there — a second copy of `hoursOnTarget` is how a summary and its evidence
@@ -525,7 +522,7 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
                     : '') +
                 `</div>` +
                 // Monday to Saturday and Sunday apart: only the first is in this figure, so only it can make
-                // the figure low. One sentence for both said "the real figure is higher" of a Sunday (4 Dec 2026).
+                // the figure low — one sentence for both would say "the real figure is higher" of a Sunday.
                 (wh.unreadable - wh.unreadableSundays
                     ? `<div class="check-sub">${wh.unreadable - wh.unreadableSundays} worked cell${wh.unreadable - wh.unreadableSundays === 1 ? '' : 's'} from Monday to Saturday could not be read as a time and added no hours — the real figure is higher.` +
                       (wh.unreadableLines
@@ -536,7 +533,7 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
                 (wh.unreadableSundays
                     ? `<div class="check-sub">${wh.unreadableSundays} Sunday cell${wh.unreadableSundays === 1 ? '' : 's'} could not be read as a time. Sundays are not in this figure, so it is unaffected.</div>`
                     : '') +
-                (wh.loneSpareDays   // a worked day with no time yet (Nov 2026): the "(partial)" says why
+                (wh.loneSpareDays   // a worked day with no time yet: the "(partial)" says why
                     ? `<div class="check-sub">${wh.loneSpareDays} spare day${wh.loneSpareDays === 1 ? '' : 's'} on a working week ${wh.loneSpareDays === 1 ? 'has' : 'have'} no time yet and added no hours — the real figure is higher, and this figure is partial.</div>`
                     : '') +
                 `</div></div>`
@@ -554,8 +551,7 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
         // The headline counts go in the section HEADING, so the reader has the summary before 24 icons. `standing` is
         // separate from `present` — an unavoidable characteristic is not a finding about this design. `clear` is
         // counted too: the clear rows are behind a disclosure, so without it the heading would understate what was
-        // checked (false assurance the other way). NOT-APPLICABLE is counted as itself, never as clear ("23 clear" once
-        // stood over 13 clear and 10 that cannot apply).
+        // checked (false assurance the other way). NOT-APPLICABLE is counted as itself, never as clear.
         const clearCount = fat.results.filter(r => r.status === 'clear').length;
         const naCount = fat.results.filter(r => r.status === 'n/a').length;
         const meta = [
@@ -574,12 +570,12 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
         // `.check-bad` RED on a breach (forbidden to the fatigue half), rendered pass or fail ("checked and met" must
         // show). Its counts are NOT in the fatigue tally.
         const limits = reading.limits;
-        // A breach wears the card's one cross (✗), not the ✕ of a close button (whole-app review, 24 Nov 2026).
+        // A breach wears the card's one cross (✗), not the ✕ of a close button.
         const LIMIT_ICON = { ok: tick, breach: cross, unknown: info };
         const LIMIT_CLS  = { ok: 'check-good', breach: 'check-bad', unknown: 'check-neutral' };
         // ── THE CLAIM'S STRENGTH IS DERIVED, NEVER TYPED ────────────
-        // "Chiltern roster policy — must be met" once stood over a limit whose evidence is class C (the owner's account
-        // of practice), while ROADMAP.md's gate requires class A or B for that phrase. It reads
+        // "must be met" needs class A or B evidence (ROADMAP.md's gate); this limit's is class C (the owner's account
+        // of practice). It reads
         // `POLICY_SOURCE_CONFIRMED` (link-designer-limits.js), the single home of that judgement, so the heading, the
         // row's `basis` and its prose cannot disagree. `data-claim="limit"` is the tests' anchor: it survives a rename
         // of the section.
@@ -701,12 +697,12 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
                 : `${hoursVerdict.hm} a week over the ${CONTRACTED_HOURS_PER_WEEK}-hour contract`);
         }
         if (!wkendGood) triage.discuss.push(`${weekendsOff} of ${totalWeeks} weeks have a full weekend off (${weekendsOffPct}%)`);
-        // The Longest run row is amber over the design target too, and was the one amber row this
-        // block skipped (whole-app review, Oct 2026). It is an aim, not a limit — hence "discuss".
+        // The Longest run row is amber over the design target too, so it is listed here. It is an aim, not a
+        // limit — hence "discuss".
         if (!stretchOk)           triage.discuss.push(`${longestStretch} working days in a row, over the ${DEFAULT_MAX_RUN}-day design target`);
         if (fat.present)          triage.discuss.push(`${fat.present} ORR fatigue factor${fat.present === 1 ? '' : 's'} present in this design`);
         if (fat.standing)         triage.discuss.push(`${fat.standing} standing factor${fat.standing === 1 ? '' : 's'} — from the operation, not from this design`);
-        // No decider named (Nov 2026); the codes are read from the flagged rows, never typed.
+        // No decider named; the codes are read from the flagged rows, never typed.
         if (fat.confirmNeeded) triage.discuss.push(`${fat.confirmNeeded === 1 ? 'A definition' : `${fat.confirmNeeded} definitions`} still to confirm `
             + `(ORR's wording is stricter — see ${fat.results.filter(r => r.confirm).map(r => r.code).join(', ')})`);
         const triageRow = (/** @type {string} */ cls, /** @type {string} */ icon,
@@ -716,9 +712,9 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
               items.map(t => `<li>${escapeHtml(t)}</li>`).join('') + `</ul></div>`
             : '';
         // NOTHING TO FIX IS SAID OUT LOUD, never as a tick: a quiet panel must not read as approval. The
-        // points to discuss lead it (alone it read as a pass), "these checks" says whose finding it is, and
-        // the company limits' missing policy source is said under it from the heading's own switch (reviews
-        // of 14, 15 and 18 Nov 2026). Why: docs/LINK_DESIGNER_REFERENCE.md → the triage block.
+        // points to discuss lead it (alone it reads as a pass), "these checks" says whose finding it is, and
+        // the company limits' missing policy source is said under it from the heading's own switch.
+        // Why: docs/LINK_DESIGNER_REFERENCE.md → the triage block.
         const discussing = triage.discuss.length;
         const nothingToFix = discussing ? `${discussing} ${discussing === 1 ? 'point below is' : 'points below are'} worth discussing — these checks found nothing that has to be fixed`
             : 'These checks found nothing that has to be fixed — the rows below say what each one looked at';

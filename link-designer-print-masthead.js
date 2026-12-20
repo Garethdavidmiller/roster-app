@@ -10,8 +10,7 @@
  * window says "(moved)" — read away from the app, a moved window is otherwise invisible. A design that holds lines PAST
  * the rotation says so on its window line ("lines up to 28 are stored: lines … are not shown or counted here"), reading
  * the design's own `patterns` through `highestStoredLine` — the screen's over-length notice's reading, so the paper and
- * the screen cannot disagree. That notice does not print: its 52px put the last lines on a second sheet (link audit,
- * 16 Dec 2026).
+ * the screen cannot disagree. That notice does not print: its 52px puts the last lines on a second sheet.
  * Does NOT own what is open or dirty (link-designer-app.js), the save time's reading (`lastSaveTime`,
  * link-designer-design-header.js — the masthead pill reads it too, so the two cannot disagree), or date and clock words
  * (date-format.js).
@@ -38,7 +37,7 @@ export function printMastheadHtml({ name, staffedWindow, proposal, savedBy, save
     // The provenance is the SAVED document's and the grid the LIVE one's, so unsaved edits are SAID on the paper: the
     // sheet goes to the assessing manager under somebody's name.
     const unsaved = dirty ? ' · includes unsaved changes' : '';
-    // A QUEUED save is on this device alone (16 Dec 2026): "Last saved by … · <date>" named a version the server may
+    // A QUEUED save is on this device alone: "Last saved by … · <date>" would name a version the server may
     // never hold — and if it is refused, the manager holds a sheet of it under a name and a date.
     const saved = proposal ? `Shortlisted proposal ${proposal.ref}, built into the app${unsaved}`
         : queued ? `Saved in this browser only — not yet on the server${unsaved}`

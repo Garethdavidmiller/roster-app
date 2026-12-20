@@ -4,20 +4,20 @@
  *
  * ── WHAT THESE ARE ─────────────────────────────────────────────────────────────────────────────
  *
- * The designs shortlisted for the new link (from January 2027) — Balanced V6, Level Crossing and Middle Ground since 8
- * Nov 2026 (owner: "Put Level Crossing, Middle Ground and Balanced V6 as the shortlist for now"), each keeping closing
+ * The designs shortlisted for the new link (from January 2027) — Balanced V6, Level Crossing and Middle Ground (owner
+ * decision), each keeping closing
  * weeks apart and today's leave — copied cell for cell from each design's `.json` in `docs/links-26/30-days-off/`
  * (Balanced V6's in its `balanced/` subfolder). Earlier shortlists are in git log; the designs that left are still in
- * the pack and importable. No recommendation (owner, 5 Nov 2026: "Remove the marks"): the three are A to Z, as the pack
+ * the pack and importable. No recommendation (owner decision): the three are A to Z, as the pack
  * lists them (`docs/links-26/tooling/fresh.mjs` → SHORTLIST) and as the New link page shows them — which sorts them
  * itself, so neither list quietly decides the other's order.
  * The printed sheet names each "<name> (<ref>)" — `ref` is the design code and its grid's fingerprint. Held apart
- * because the name is a TITLE (with a hash it truncated on a phone); the ref is shown beside it (picker row, masthead,
+ * because the name is a TITLE (with a hash it truncates on a phone); the ref is shown beside it (picker row, masthead,
  * printout), so a grid on screen can be matched to the paper in somebody's hand.
  *
  * ── WHY BUILT IN, AND NOT SAVED DESIGNS ────────────────────────────────────────────────────────
  *
- * Owner decision (3 Oct 2026): read-only proposals in the picker, not documents in `linkDesigns`. A saved design can be
+ * Owner decision: read-only proposals in the picker, not documents in `linkDesigns`. A saved design can be
  * edited, renamed, deleted and overwritten by any designer — right for work in progress, wrong for the designs
  * everything else is measured against. Built in, they cannot be changed or binned by accident, no first-open write can
  * race into duplicates, and every designer sees the same shortlist. Opening one gives a never-saved WORKING COPY: the
@@ -36,8 +36,8 @@
  *
  * ── THE NAME KEPT, AND THE NAME SHOWN ─────────────────────────────────────────────────────────
  *
- * The printed names end " — Dec 2026", but the link starts in January 2027 (owner, 8 Nov 2026 — newlink-config.js →
- * STARTS), so the date read as when it begins. The name is KEPT as printed (the pack's files say it) and SHOWN without
+ * The printed names end " — Dec 2026", but the link starts in January 2027 (owner decision — newlink-config.js →
+ * STARTS), so the date would read as when it begins. The name is KEPT as printed (the pack's files say it) and SHOWN without
  * the date through `proposalDisplayName` everywhere a proposal is named: the Link Designer picker, masthead, compare
  * chips and printed sheet, Keep only the shortlist and the New link page. A saved design may take neither form
  * (`PROPOSAL_NAMES`), or two of one name would sit in one list.
@@ -192,8 +192,7 @@ export function proposalById(id) {
  * if taken. A copy is a new design, and the fingerprint would label an edited grid with one it no longer matches.
  *
  * "Taken" is `nameConflict`'s answer, through `proposeCopyName` — the rule the save applies — so it can never be one
- * the page refuses (a trim-and-lower-case rule of its own missed a double or no-break space, pre-filling a name it then
- * called a duplicate).
+ * the page refuses (a rule of its own could pre-fill a name the save then calls a duplicate).
  * @param {Readonly<Proposal>} proposal
  * @param {Array<{ name?: string }>} existing
  */

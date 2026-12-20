@@ -1,13 +1,13 @@
 // @ts-check
 /**
  * link-designer-shortlist.js — "Keep only the shortlist": the admin's one-off clear-out of the OLDER saved designs
- * (owner, 2 Nov 2026).
+ * (owner decision).
  *
  * ── WHAT THE OWNER ASKED FOR ───────────────────────────────────────────────────────────────────
  *
  * "Put the new shortlist proposals as the saved options in the links designer. Remove the older ones." — and then: "The
  * shortlist should be read only." So the shortlist is NOT touched: the built-in designs (`link-designer-proposals.js`)
- * stay read-only at the top of the picker (owner, 3 Oct 2026), and what goes is everything saved before them. The
+ * stay read-only at the top of the picker (owner decision), and what goes is everything saved before them. The
  * dialog names the shortlist from that list, so it says the right three whichever they are.
  *
  * ── WHY ONE DELIBERATE PRESS, AND NOT A MOVE ON PAGE OPEN ──────────────────────────────────────

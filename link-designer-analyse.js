@@ -75,8 +75,8 @@ export function analyse(design, lines = ROTATING_LINES) {
     if (kept) { _readings.delete(key); _readings.set(key, kept); return kept; }
     const d = Object.freeze({ patterns: JSON.parse(JSON.stringify(design.patterns ?? {})), window: design.window ?? null });
     /** @type {Record<string, any>} */ const done = {};
-    // DEEP-frozen (rule 3): freezing only the outer reading let a consumer empty `fatigue.results` and every later
-    // panel read the emptied, cached answer (generator audit, 16 Dec 2026). A write now throws where it is made.
+    // DEEP-frozen (rule 3): freezing only the outer reading would let a consumer empty `fatigue.results` and every
+    // later panel read the emptied, cached answer. A write throws where it is made.
     const once = (/** @type {string} */ part, /** @type {() => any} */ read) =>
         (part in done ? done[part] : (done[part] = _deepFreeze(read())));
     const reading = Object.freeze({

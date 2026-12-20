@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * links-selector-tips.js — CARD_TIPS for links-selector.html's one `?` panel: what the page is and how to read it
- * (owner, 28 Nov 2026: "There is nothing on Links Selector to say what it is and how to use it").
+ * (owner decision).
  *
  * Pure data, no DOM, in the shape `tips-lightbox.js` renders and `tips-content.test.mjs` pins. The SAME panel is the
  * first-visit orientation (links-selector-app.js opens it once, by itself), so a colleague meets these words before they
@@ -18,7 +18,7 @@
  *    both days at once rather than for the one day the panel shows.
  * 4. **No link out of the panel.** A link out of a lightbox must go through `followLinkOutOf` (CLAUDE.md), which the
  *    shared panel does not offer; the New CEA Link page is named, and About carries its link.
- * 5. **The panel speaks of the new link** (newlink-config.js → `chosenProposal`; owner, 6 Dec 2026: "Winner only"): its
+ * 5. **The panel speaks of the new link** (newlink-config.js → `chosenProposal`; owner decision: "Winner only"): its
  *    name, as the page reads it, so the panel and the page never name different designs.
  */
 

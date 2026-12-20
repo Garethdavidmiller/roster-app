@@ -51,10 +51,10 @@ export function initLinksAbout({ currentUser, isAdmin, isDirty }) {
  */
 export function initLinksWelcome({ closeAbout }) {
     // ORIENTATION: the three things a newcomer cannot work out from the screen — nothing here touches the live roster,
-    // the checks report rather than approve, and designs are shared. So it NEVER expires (as an expiring notice it was
-    // marked seen unshown). The ANNOUNCEMENT half is archived once, on the first close, and listed in App Notices for
-    // 180 days FROM THAT CLOSE: dated to the launch (2 Aug 2026), a newcomer's copy was listed under a day they never
-    // read it on, and from 29 Jan 2027 pruned the moment it was filed. The old beta key stays on devices, inert.
+    // the checks report rather than approve, and designs are shared. So it NEVER expires (an expiring notice is marked seen
+    // unshown). The ANNOUNCEMENT half is archived once, on the first close, and listed in App Notices for 180 days FROM
+    // THAT CLOSE — dated to the launch, a newcomer's copy would be listed under a day they never read it on, and pruned
+    // the moment it was filed. The old beta key stays on devices, inert.
     (function () {
         const WELCOME_KEY   = 'myb_links_welcome_seen';
         const lb = document.getElementById('linksWelcomeLb');

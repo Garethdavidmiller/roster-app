@@ -2,13 +2,13 @@
 /**
  * link-designer-design-doc.js — the SHAPE of a link design, in memory and in Firestore, and every conversion
  * between the two. One home, because hand-assembled design objects fail silently: a field left out is a
- * design that quietly loses something (the bin once dropped `window`, and the next save wrote the app default
- * over the design's moved boundary; the retired `combined-28` migration had the same gap).
+ * design that quietly loses something (a bin entry without `window` lets the next save write the app default
+ * over the design's moved boundary).
  *
  * THE THREE RULES:
  * 1. **Every shape carries `window`** — what the heat map measures gaps against.
  * 2. **Everything arriving FROM Firestore is normalised; nothing already in memory is re-normalised** — so
- *    exactly one time format exists in memory (a legacy "6:00-14:00" once counted in day totals while
+ *    exactly one time format exists in memory (else a legacy "6:00-14:00" counts in day totals while
  *    invisible to the heat map and turnaround checks).
  * 3. **The live working copy DEEP COPIES its patterns**: the grid mutates it cell by cell, and shared rows
  *    would move the concurrency baseline underneath it.
@@ -22,8 +22,8 @@ import { normaliseWindow } from './link-designer-window.js';
  * WHEN, in ms, from any of the shapes a time arrives in here — a Firestore Timestamp, a Date (`savedAt`, this device's
  * record of a save) or epoch ms — or null when there is none to read. A `serverTimestamp()` write reads back **null on
  * the writing device** until the server resolves it: a normal state, not corruption. THE ONE READER of a design's
- * times (16 Dec 2026): the bin's age, the picker's order, the shortlist's "older" and the old-length move each had
- * their own, and a time one of them could read and another could not sorted and labelled the same design differently.
+ * times — the bin's age, the picker's order, the shortlist's "older" and the old-length move — so a time one could read
+ * and another could not never sorts and labels the same design differently.
  * @param {number|Date|{ toMillis?: () => number, toDate?: () => Date }|null|undefined} v  anything else reads as null
  * @returns {number|null}
  */
@@ -61,8 +61,8 @@ export function saveWhenWords(when, now) {
  *            deletedAt: any, deletedBy: string}} BinEntry */
 
 /**
- * THE 26-LINE RELEASE (v24.47). Designs last saved before this were drawn for the 24-line link;
- * the owner's decision (3 Oct 2026) is that they go to Recently deleted, where they can still be
+ * THE 26-LINE RELEASE. Designs last saved before this were drawn for the 24-line link;
+ * the owner's decision is that they go to Recently deleted, where they can still be
  * restored. The START of the release day, UTC, and deliberately not its end: a design begun on the
  * new page that day and painted only on lines 1–24 so far would otherwise be binned on its next
  * open. The cost runs the safe way — a 24-line design saved that day by a not-yet-updated page stays
@@ -126,7 +126,7 @@ export function designFromDoc(id, data) {
         window:    normaliseWindow(data?.window),
         updatedAt: data?.updatedAt ?? null,
         updatedBy: data?.updatedBy || '',
-        // The CONCURRENCY IDENTITY (v22.18), carried through so the coordinator can arm its
+        // The CONCURRENCY IDENTITY, carried through so the coordinator can arm its
         // baseline from a load without a second read. Absent on every design nobody has saved since
         // — `conflictOf` falls back to the timestamp for those, and `null` is what says so.
         revision:  typeof data?.revision === 'number' ? data.revision : null,
@@ -160,8 +160,8 @@ export function binEntryFromDoc(id, data) {
  * `window`, and the store's `revision` — nothing else may be added without the rules moving first, or every save
  * permission-denies.
  *
- * NO FALLBACK NAME (16 Dec 2026): it was `'Design 1'`, unreachable today, and exactly the silent naming
- * link-designer-design-naming.js refuses on principle — a second "Design 1" the duplicate check never saw. A nameless
+ * NO FALLBACK NAME: a default would be exactly the silent naming link-designer-design-naming.js refuses on
+ * principle — a second "Design 1" the duplicate check never saw. A nameless
  * payload is written nameless, and the rules refuse it (`name.size() >= 1`), which the page reports as a failed save.
  * @param {{name?: string, patterns?: Record<string, any>, window?: any}} design
  * @param {{updatedBy: string, updatedAt: any}} meta
@@ -211,7 +211,7 @@ export function binEntryFrom(entry, deletedBy) {
 
 /**
  * The live-list entry for a design a WRITE just made live — a create, a copy, a first save, an import or a restore
- * (named `restoredEntryFrom` until 16 Dec 2026, after the one of the five it was written for). The window must come
+ * The window must come
  * with it, or the next save writes the app default over the boundary the design was built to.
  * @param {BinEntry|{id: string, name?: string, patterns?: Record<string, any>, window?: any, revision?: number|null}} entry
  * @param {{updatedAt: any, updatedBy: string, revision?: number|null}} meta
@@ -228,7 +228,7 @@ export function liveEntryFrom(entry, { updatedAt, updatedBy, revision = null }) 
         // Every caller is a WRITE, so it passes the revision it committed. Defaulting to null
         // rather than carrying the bin entry's old one is deliberate: the design has just been
         // written, and claiming the pre-deletion revision would be a baseline for a version that no
-        // longer exists (v22.18).
+        // longer exists.
         revision,
     };
 }

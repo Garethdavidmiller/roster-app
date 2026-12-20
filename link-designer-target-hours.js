@@ -118,7 +118,7 @@ export function targetHoursLines(a) {
         };
     }
     // The figure is an AVERAGE over the whole rotation, with each cover week at the contracted week
-    // (rule 2) — not a figure "each" line works, and not one over the working lines (Nov 2026).
+    // (rule 2) — not a figure "each" line works, and not one over the working lines.
     const over = `averaged over all ${a.totalLines} lines`
         + (a.spareLines > 0 ? `, cover weeks at ${CONTRACTED_HOURS_PER_WEEK}h` : '');
     const gap = a.onTarget

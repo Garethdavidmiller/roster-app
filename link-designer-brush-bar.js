@@ -6,9 +6,8 @@
  *
  * ── RULES AN EDIT CAN BREAK ─────────────────────────────────────────────────────────────────────
  *
- * 1. **The chips are the times THIS DESIGN is made of** (`brushTimes`), never a fixed list: a fixed list painted shifts
- *    the design did not contain and could not paint those it did (measured once: an overlap of zero) while looking as
- *    if it worked. An empty design falls back to the default table; no night or past-midnight duty is ever offered
+ * 1. **The chips are the times THIS DESIGN is made of** (`brushTimes`), never a fixed list: a fixed list paints shifts
+ *    the design does not contain and cannot paint those it does, while looking as if it works. An empty design falls back to the default table; no night or past-midnight duty is ever offered
  *    (`normaliseCustomShift`).
  * 2. **The armed brush is unioned in**, so a chip cannot vanish mid-paint.
  * 3. **The bar is redrawn after a paint only when its SIGNATURE changes** (`renderIfChanged`): a drag paints cell by
@@ -97,8 +96,8 @@ export function createBrushBar({ getDesign, isComparing, askCustomShift, customP
         const { early: barEarly, late: barLate } = brushTimes(design.patterns, brush);
         _lastBrushSig = brushSig({ early: barEarly, late: barLate });
 
-        // A chip shows BOTH times, as the cell it paints does: several shifts share a start, and start-only chips were
-        // identical pairs painting different shifts (v19.43). Its name is `cellName`'s, what it shows first.
+        // A chip shows BOTH times, as the cell it paints does: several shifts share a start, and start-only chips would be
+        // identical pairs painting different shifts. Its name is `cellName`'s, what it shows first.
         const chip = (/** @type {string} */ shift, /** @type {string} */ label, /** @type {string} */ typeClass, /** @type {string} */ extra = '', /** @type {string|null} */ spokenLabel = null) => {
             const say = spokenLabel ?? label;
             return `<button class="brush-chip type-${typeClass}${extra}" data-shift="${escapeHtml(shift)}" ` +

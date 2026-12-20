@@ -8,7 +8,7 @@
  * respect to coverage** (permuting rows keeps each day's counts), so the objectives compete only with each
  * other.
  *
- * SWITCHES, NOT A FORMULA (owner, Aug 2026): each on/off, with what it cost the rest SHOWN; `scoreOrder`
+ * SWITCHES, NOT A FORMULA (owner decision): each on/off, with what it cost the rest SHOWN; `scoreOrder`
  * returns every figure.
  *
  * THE TRAP: **a spare week must not read as a gentle transition** — its step cannot be measured, and scored
@@ -49,7 +49,7 @@ export const OBJECTIVES = Object.freeze([
 /** Minutes a start time may move between weeks before it counts as a real change. Doubles as the
  *  width of a BLOCK: lines whose working day sits within this of each other are the same sort of
  *  week. It IS the generator's wave span, which is FF19's threshold — read from there, never typed
- *  again (three typed copies once each claimed to be "the same threshold FF19 uses"). */
+ *  again. */
 export const GENTLE_THRESHOLD_MINUTES = WAVE_SPAN_MINUTES;
 
 /** Weeks in a row on much the same shift before it reads as a block. Measured from the live roster: the main
@@ -88,7 +88,7 @@ function _stepBetween(/** @type {number|null} */ pa, /** @type {number|null} */ 
 /**
  * The break across the w → w+1 boundary in days: 0 none (Sat or Sun worked), 2 Sat+Sun, 3 plus Fri or Mon, 4
  * both. A spare day is NOT rest.
- * **SUNDAY IS NOT CONTRACTED** (owner, Aug 2026), so both are returned: `days` (what the person experiences —
+ * **SUNDAY IS NOT CONTRACTED** (owner decision), so both are returned: `days` (what the person experiences —
  * for fatigue) and `given` (contracted days the design granted — for judging it; an unworked Sunday is the
  * default).
  * @param {Record<string, string>|null|undefined} a - line w
@@ -120,7 +120,7 @@ export function boundaryRest(a, b) {
  * line ("weeks in a row on much the same time"; a steady drift is not a block). Owner: 11 weeks of mornings
  * is a season, not a rota; the live roster's longest is 3.
  * SPARE LINES ARE TRANSPARENT (else spare weeks hide a 20-week block).
- * A PROPERTY OF THE CIRCLE (owner, 10 Nov 2026): an anchored walk partitions differently by start, so it
+ * A PROPERTY OF THE CIRCLE (owner decision): an anchored walk partitions differently by start, so it
  * walks from EVERY line and keeps the reading with the most weeks stuck (longest first) — the same rotation
  * charged the same however numbered. Its longest block is the figure the designer sees (`scoreOrder` →
  * `longestBlock`).
@@ -356,8 +356,8 @@ export function cost(s, on, longWeekendTarget = 4, blockTarget = DEFAULT_BLOCK_T
     // and again" is the requirement, not "as many as possible".
     if (on.longWeekends) c += Math.max(0, longWeekendTarget - s.longWeekends) * 240;
     // REST ACROSS THE WEEK BOUNDARY IS CHARGED UNCONDITIONALLY TOO. Minimum rest is a GATE (owner: "That would never be
-    // allowed by Chiltern"), applied before this module sees the design; as an unticked switch, the reorder put a 23:55
-    // Saturday finish before a 07:15 Sunday start in 45 of 64 combinations. `reorderLines` also FILTERS on it: a weight
+    // allowed by Chiltern"), applied before this module sees the design; as an unticked switch, the reorder could put a
+    // 23:55 Saturday finish before a 07:15 Sunday start. `reorderLines` also FILTERS on it: a weight
     // can always be outbid.
     c += (s.shortBoundary ?? 0) * 600;
     return c;

@@ -4,8 +4,8 @@
  *
  * ── WHAT THE PAGE IS FOR ───────────────────────────────────────────────────────────────────────
  *
- * Colleagues asked to SEE a proposal as a calendar (owner, 27 Nov 2026); since the vote (8 Dec 2026) it is the new link,
- * the chosen design alone (newlink-config.js → `chosenProposal`; owner, 6 Dec 2026: "Winner only"). Choose a starting
+ * Colleagues asked to SEE a proposal as a calendar (owner decision); since the vote it is the new link, the chosen
+ * design alone (newlink-config.js → `chosenProposal`; owner decision: "Winner only"). Choose a starting
  * line, and the page draws your months as the Calendar does — same grid, badges and swipe. The New CEA Link page shows
  * the proposals as WEEK NUMBERS on purpose (newlink-boundary.test.mjs: a proposal must never be read as somebody's
  * roster); this page puts the new link on DATES and is built to be unmistakable instead: its own name, a "not on your
@@ -20,9 +20,9 @@
  *
  * ── THE DAYS IT DOES NOT DRAW ──────────────────────────────────────────────────────────────────
  *
- * Before `STARTS` the proposal has no day (owner, 27 Nov 2026: "Blank days"): today's link still runs then, so `dayOn`
+ * Before `STARTS` the proposal has no day (owner decision: "Blank days"): today's link still runs then, so `dayOn`
  * is blank, and nothing before the start is counted. The month shows the reader's OWN roster on those days, quietly
- * inside a dashed edge (v28.49, links-selector-render.js), so the run-up to the change is their own weeks, never a
+ * inside a dashed edge (links-selector-render.js), so the run-up to the change is their own weeks, never a
  * proposal's; a reader with no roster line sees the date alone. No leave, absence or changed shift on any day (owner:
  * "Leave out").
  * Christmas follows the Calendar's rule (christmas-leave.js): on 25 and 26 December a working day shows as
@@ -110,8 +110,8 @@ export function dayOn(proposal, startLine, date) {
 }
 
 /**
- * The reader's OWN roster on `date`, as it is today — for With mine (owner, 28 Nov 2026: "Do 5 … clear
- * labelling"). The base roster only, by the Calendar's two rules: `getBaseShift` (pattern, start date, scheduled moves,
+ * The reader's OWN roster on `date`, as it is today — for With mine (owner decision: clear
+ * labelling). The base roster only, by the Calendar's two rules: `getBaseShift` (pattern, start date, scheduled moves,
  * 25/26 December at rest) and Christmas leave on top (`isChristmasLeaveDay`). Nothing RECORDED — that lives in
  * Firestore behind a claim, and this page reads none of it (owner: "Leave out"); nor which week of a proposal the
  * member would start on, decided later. The page says both.
@@ -189,7 +189,7 @@ export function shiftTypesInMonth(proposal, startLine, year, month) {
  */
 
 /**
- * The rows of With mine's table for one month (owner, 28 Nov 2026: side by side, same month, same week). One row per
+ * The rows of With mine's table for one month (owner decision: side by side, same month, same week). One row per
  * date from the link's start, each week headed by the new link's week number, and the days before the start folded
  * into one row. Each cell is its column's own `dayAt`, so a column never disagrees with that column's own month.
  * @param {number} startLine @param {number} year @param {number} month 0-indexed
@@ -225,7 +225,7 @@ export function shiftTypesInYear(proposal, startLine, year) {
 }
 
 /**
- * ── WHAT A MONTH ADDS UP TO (owner, 28 Nov 2026: "Do your suggestions") ─────────────────────────────────────────────
+ * ── WHAT A MONTH ADDS UP TO (owner decision) ──────────────────────────────────────────────────────────────────
  *
  * A line of counts under each month, so a colleague reads "2 full weekends off" instead of counting squares, and side
  * by side reads the difference in one row. Each rule the owner's choice:
@@ -399,7 +399,7 @@ export function initialChoice(search, stored, chosen = chosenProposal()) {
 /**
  * What the page says when the address named something it could not show, or ''. It says what IS shown instead, so a
  * colleague following a link knows they are not looking at what was sent. "The address", never "the link": on this page
- * the link is the roster (review, 15 Dec 2026: one sentence used "link" for the address and the roster both).
+ * the link is the roster, and one word for both confuses.
  * An address naming another proposal was most likely sent before the vote: it says the one shown is the new link,
  * never "isn't on the shortlist", which would be untrue of the two that were.
  * A VIEW it cannot show (Compare all, retired with the vote; With mine for a reader with no roster line, which the page
