@@ -16,12 +16,13 @@
  *   4. SHADOWS — the hand-rolled `box-shadow` count is measured, stated in css-tokens.md, and only
  *                comes down; new depth uses `--shadow-*`.
  *   5. ERROR TEXT — error WORDS are `--error-text`; `--error-red` is for what is not read.
+ *   6. OVERLAY BANDS — no literal z-index at or above the lowest overlay band; those are `--z-*`.
  *
  * What is shared: the stylesheet list (shared.css and every app page's own sheet, from
  * scripts/app-pages.mjs — v25.21: a hand-written seven missed overtime, trains and newlink), the
  * comment stripper, and the one helper behind every "defined once in shared.css" check. The guide
  * stylesheets are out of scope for blocks 1–4: they load none of shared.css, so there is no token to
- * read. Block 5 reads every root stylesheet, the guides' included.
+ * read. Block 5 reads every root stylesheet, the guides' included. Block 6 reads the app's, as 1–4 do.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -628,4 +629,47 @@ test('the error-text guard can see: it finds the spelling it refuses, and leaves
     assert.equal(linesOf("p.style.color = 'var(--error-red)';", JS_RED_TEXT).length, 1);
     assert.ok(ALL_CSS.includes('shared.css') && ALL_CSS.includes('admin.css'), 'the sheet list found the app');
     assert.ok(MODULES.includes('operations-reports.js'), 'the module list found the app');
+});
+
+// ═══ 6. OVERLAY BANDS — a layer above the page's own content is a `--z-*` token ═══════════════════════
+//
+// shared.css :root names the overlay bands (`--z-lightbox` 8000 up to `--z-splash` 9999) and says why: the
+// layer was hand-picked numbers, and the login overlay and Pay's one-time notices both sat at 9000, a tie
+// settled only by source order. calendar-controls-parity #10 held index.css to it; every other sheet was
+// free, and the hygiene audit (20 Dec 2026) put `z-index: 9000` (tying `--z-login`) and `9999` into
+// admin.css with nothing going red. So the rule is app-wide here: a literal at or above the lowest band
+// is refused, and the number to write is the band's name. The literals below it stay legal — Admin's
+// staged-changes bar (7400) and AL confirm bar (7600), Pay's 200 — they sit under the drawer, as the
+// `--z-drawer` comment states, and stacking within a cell or a table is not a band.
+//
+// SCOPE: the app's stylesheets, where `--z-*` is in scope. A guide loads none of shared.css, has no
+// overlay band and no token to write.
+
+/** The lowest overlay band, read from shared.css rather than restated. */
+const lowestBand = () => {
+    const bands = [...stripComments(read('shared.css')).matchAll(/--z-(?:lightbox|notice|login|picker|splash):\s*(\d+)\s*;/g)].map(m => Number(m[1]));
+    assert.equal(bands.length, 5, `premise: shared.css names the five overlay bands, found ${bands.length}`);
+    return Math.min(...bands);
+};
+
+/** Every literal z-index in `src`, as `line value`. Comments blanked, keeping line breaks. @param {string} src */
+const zLiterals = (src) => {
+    const text = src.replace(/\/\*[\s\S]*?\*\//g, c => c.replace(/[^\n]/g, ' '));
+    return [...text.matchAll(/(?<![\w-])z-index\s*:\s*(-?\d+)/g)].map(m => ({ line: text.slice(0, m.index).split('\n').length, z: Number(m[1]) }));
+};
+
+test('no app stylesheet writes a literal z-index in the overlay bands: those are the --z-* tokens', () => {
+    const floor = lowestBand();
+    assert.equal(floor, 8000, 'premise: the lowest band is --z-lightbox');
+    const all = APP_CSS.flatMap(f => zLiterals(read(f)).map(x => ({ ...x, f })));
+    assert.ok(all.filter(x => x.z >= 7000).length >= 2, 'premise: the scan finds Admin\'s two bottom-bar literals');
+    const inBand = all.filter(x => x.z >= floor).map(x => `${x.f}:${x.line}  z-index: ${x.z}`);
+    assert.deepEqual(inBand, [], 'a literal in the overlay bands is a guess about every other layer — write the '
+        + `--z-* token (shared.css :root) that names the band:\n  ${inBand.join('\n  ')}`);
+});
+
+test('the z-index guard can see: a band literal is refused, a token and a small literal are not', () => {
+    assert.deepEqual(zLiterals('.a { z-index: 9000; }\n.b { z-index:9999 !important }').map(x => x.z), [9000, 9999]);
+    assert.deepEqual(zLiterals('.a { z-index: var(--z-login); } /* z-index: 9000 */ .b { --my-z-index: 9 }'), []);
+    assert.equal(zLiterals('.a {\n  z-index: 8500;\n}')[0].line, 2);
 });
