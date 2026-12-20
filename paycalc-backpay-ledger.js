@@ -1,9 +1,8 @@
 // @ts-check
 /**
- * paycalc-backpay-ledger.js — the back-pay card's part 4, "When your payslip arrives" (Release 2 of the evolution
- *   plan, sketch S3): the words under the box that takes the figure printed on the payslip, the three rows that keep
- *   the ESTIMATE beside it (C6, C7), and the card's sentence on how the lump is taxed, with its way to Year to Date
- *   (C8).
+ * paycalc-backpay-ledger.js — the back-pay card's part 4, "When your payslip arrives": the words under the box that
+ *   takes the figure printed on the payslip, the three rows that keep the ESTIMATE beside it, and the card's sentence
+ *   on how the lump is taxed, with its way to Year to Date.
  *
  * Owns: bpDifference (the gap in words), renderBpLedger (the box's hint and the estimate / your payslip /
  *   difference rows), bpTaxLineHtml (the tax sentence and its link) and wireBpYtdLink (that link, on the payslip
@@ -13,11 +12,10 @@
  *   (`bpManualAmt`, its blob, switch and default unchanged), and it alone joins the take-home, through the opt-in
  *   tick, exactly as before. Nothing here writes.
  *
- * WHY THE ESTIMATE STAYS. Before Release 2 a figure typed from the payslip REPLACED the estimate on the card, so a
- * member whose back pay was £148.46 less than the estimate read "the app agrees" (C6) — and the box asked for "the
- * total back-pay figure", though the payslip may split it over several lines (C7). The rows show both figures and
- * the difference in words, and the hint asks for every line added together, in the card's help's own words: the
- * payslip's exact line names wait for a real award payslip (owner's call 10), so none is invented here.
+ * WHY THE ESTIMATE STAYS. A typed figure that REPLACED the estimate would let a member whose back pay was well under
+ * the estimate read "the app agrees" — and the payslip may split the lump over several lines. So the rows show both
+ * figures and the difference in words, and the hint asks for every line added together, in the card's help's own
+ * words: the payslip's exact line names wait for a real award payslip (owner decision), so none is invented here.
  *
  * NO ESTIMATE IS NEVER £0. With no usable hourly-rate pair (`needs-rate`: CES 2025/26's old rate is not on record;
  * `rate-order`), or a window that accrued nothing, the estimate row reads "—" and no difference is worked out

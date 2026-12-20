@@ -11,12 +11,12 @@
  *   (paycalc-hpp-schedule.js, invariant 4), nor the take-home: the premium joins a January payslip only through
  *   the opt-in tick in its green note, which reads the STORED clean figure (readPayslipHpp), unchanged.
  *
- * WHY THE ESTIMATE STAYS. Before Release 1 a typed payslip figure REPLACED the estimate on the card, so a member
- * whose premium was £154.26 less than the estimate read "the app agrees" (C6). The estimate is never lost now:
- * the rows show both and the difference in words, and the take-home still adds only what it added before.
+ * WHY THE ESTIMATE STAYS. A typed payslip figure that REPLACED the estimate would let a member whose premium was
+ * well under the estimate read "the app agrees". So the rows show both and the difference in words, and the
+ * take-home adds only the stored clean figure.
  *
- * THE YEAR. The box is keyed on the LEAD year (`commitHppActual(leadTy, raw)`), never "the viewed year − 1" as the
- * old block was: from a 2026/27 payslip that wrote the right year only by luck of arithmetic, and the lead holds
+ * THE YEAR. The box is keyed on the LEAD year (`commitHppActual(leadTy, raw)`), never "the viewed year − 1", which
+ * writes the right year only by luck of arithmetic: the lead holds
  * through six payslips after January, confirmed or not (paycalc-hpp-schedule.js → hppLeadTaxYear), so the box
  * and the rows stay where the member typed.
  *
@@ -39,9 +39,9 @@ import { moneyTextComplete } from './number-utils.js';
  * Commit the premium typed from the January payslip into the LEAD year `ty`. The caller commits on `change`
  * (leaving the field), never per keystroke, which would flash "£8.00" on the way to 843 and let a stray key delete
  * a confirmed figure. ONLY A BLANK BOX CLEARS IT; a typed 0 is a confirmed figure (a year of absence).
- * ANYTHING ELSE THAT IS NOT A FIGURE KEEPS IT — "12abc", and the shapes on the way to one ("." "-" "1,234,5"): an
- * outside review of v30.19 (20 Dec 2026) replaced 401.10 with "." and pressed Tab, and the confirmation was DELETED,
- * because "." passes as a figure being typed and then reads as nothing. The box keeps the member's text and says why
+ * ANYTHING ELSE THAT IS NOT A FIGURE KEEPS IT — "12abc", and the shapes on the way to one ("." "-" "1,234,5") —
+ * else 401.10 replaced with "." and Tab DELETES the confirmation, because "." passes as a figure being typed and
+ * then reads as nothing. The box keeps the member's text and says why
  * under it (paycalc-inputs.js → moneyBoxUnread), and the painter leaves that text alone (`renderHppConfirm`).
  * @param {TaxYear|null} ty  the lead year (hppLeadYear) @param {string} raw - the field's text
  */

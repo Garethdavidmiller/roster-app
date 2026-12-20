@@ -1,11 +1,11 @@
 // @ts-check
 /**
  * paycalc-welcome.js — the first-visit welcome's list of the settings an estimate starts from, and its
- * "Mine match — save them" button (Pay Calculator evolution plan, Release 8).
+ * "Mine match — save them" button.
  *
- * WHY IT EXISTS. The welcome said "We've filled in the usual defaults — check your grade and tax code", and
- * named none of them: a member had to find the Settings card (on a desktop ~1,450px below) to learn what
- * the estimate assumed, so most never checked. It now NAMES the grade, the tax code, the pension and the
+ * WHY IT EXISTS. A welcome that only says "check your grade and tax code" names none of them: a member would
+ * have to find the Settings card (on a desktop ~1,450px below) to learn what the estimate assumed, so most
+ * never check. It NAMES the grade, the tax code, the pension and the
  * student loan the estimate is priced on, each with one plain sentence (staff-copy.md: Discover → Understand
  * → Act), and offers one button to confirm them where they are read.
  *
@@ -21,11 +21,11 @@
  *    show no list, no button and no "change them": the tax code box then holds nothing of the member's
  *    (`loadSettings`), and the welcome says so instead. A blank or unrecognised tax code says the estimate uses
  *    1257L, as the tax line does; a blank pension box shows the payslip's default, which the estimate uses.
- *  - NEVER CONFIRM BLIND (review note 10c). The button comes AFTER the list, whose tax-code line says the code
+ *  - NEVER CONFIRM BLIND. The button comes AFTER the list, whose tax-code line says the code
  *    is printed on your payslip. It runs Save settings itself (`confirmSettings`), so it saves exactly what
  *    that button saves, and says what that save says it did — a partial save is never "saved". A warning it
  *    leaves goes when any later save of the settings keeps (`clearWelcomeWarning`).
- *  - NO NOTICE WAITS ON IT (owner's call 4): nothing here gates anything else.
+ *  - NO NOTICE WAITS ON IT (owner decision): nothing here gates anything else.
  *
  * Does NOT own: whether the welcome shows (paycalc-settings.js → `paintSettingsForYear`), what is saved
  * (`confirmSettings`).

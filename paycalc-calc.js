@@ -18,7 +18,7 @@ export const TAX_YEARS = [
   { label: '2025/26', first: -11, last:  1, hppPaidJan: 2027,
     londonAllow: 276.16, londonAllowPre: 267.08, londonAllowFrom: new Date(2025, 9, 24) },
   { label: '2026/27', first:   2, last: 14, hppPaidJan: 2028,
-    londonAllow: 286.10, londonAllowPre: 276.16, londonAllowFrom: new Date(2026, 7, 28) }, // 3.6% RMT award, paid from the 28 Aug 2026 payslip (rate + London step together; DEFERRED from the 31 Jul payslip — informed Jul 2026)
+    londonAllow: 286.10, londonAllowPre: 276.16, londonAllowFrom: new Date(2026, 7, 28) }, // 3.6% RMT award, paid from the 28 Aug 2026 payslip (rate + London step together; deferred from the 31 Jul payslip)
   // The yearly rollover adds a tax year WITHOUT rateUnconfirmed (docs/MAINTENANCE_CALENDAR.md). Only once the
   // NEXT award is ANNOUNCED: set rateUnconfirmed: true until its payslip lands, then set
   // londonAllow/londonAllowPre/londonAllowFrom + AWARD_RATES.rate and drop the flag.
@@ -42,7 +42,7 @@ export const NI_BY_YEAR = {
 // Student loan thresholds by tax year — HMRC publishes these each April.
 export const SL_BY_YEAR = {
   '2025/26': {
-    // Confirmed against GOV.UK "Repaying your student loan" / SL3 2025-26 tables (checked Jul 2026).
+    // Confirmed against GOV.UK "Repaying your student loan" / SL3 2025-26 tables.
     plan1:   { t: 26065/P_YR, r: 0.09 },
     plan2:   { t: 28470/P_YR, r: 0.09 },
     plan4:   { t: 32745/P_YR, r: 0.09 }, // Scotland
@@ -50,7 +50,7 @@ export const SL_BY_YEAR = {
     // computeSL returns 0; the UI also disables it for 2025/26 (paycalc-calculate.js).
     postgrad:{ t: 21000/P_YR, r: 0.06 },
   },
-  // Confirmed against the final HMRC SL3 2026-27 deduction tables (Jul 2026). Uprated annually:
+  // Confirmed against the final HMRC SL3 2026-27 deduction tables. Uprated annually:
   // re-verify against the SL3 tables each April.
   '2026/27': {
     plan1:   { t: 26900/P_YR, r: 0.09 }, // confirmed vs SL3 2026-27
@@ -78,7 +78,7 @@ export const SCOTTISH_TAX_BY_YEAR = {
     { top:125140/P_YR, rate: 0.45 }, // Advanced     45%  £62,431–£125,140
     { top: Infinity,   rate: 0.48 }, // Top          48%  above £125,140
   ]},
-  // GOV.UK, Rates and thresholds for employers 2026 to 2027 (checked 17 Nov 2026), agreeing with the Scottish
+  // GOV.UK, Rates and thresholds for employers 2026 to 2027, agreeing with the Scottish
   // Budget 2026/27. Set annually by the Scottish Budget (NOT the Westminster freeze) — re-verify every year.
   '2026/27': { pa: 12570/P_YR, bands: [
     { top:  3967/P_YR, rate: 0.19 }, // Starter      19%  £1–£3,967 of taxable pay
@@ -161,8 +161,7 @@ export const GRADES = {
 
 /**
  * The pay-award rates for a grade + tax-year label, or null. An unknown grade is null too — never CEA's
- * rates in another grade's place (invariant 13; it fell back to CEA until the pay audit, 16 Dec 2026,
- * unreachable then because every caller passes cea or ces).
+ * rates in another grade's place (invariant 13).
  * @param {string} grade    - 'cea' | 'ces'
  * @param {string} tyLabel  - e.g. '2025/26'
  * @returns {{ rate: number|null, pre: number|null } | null}
@@ -245,9 +244,8 @@ const niPennies = x => {
 const shownPennies = x => Number(x.toFixed(2));
 /**
  * Down to the WHOLE POUND, after the same clean-up — HMRC floors taxable pay to the pound before the bands,
- * and a student loan deduction to the pound. A bare `Math.floor` here lost £1 whenever the figure was a
- * whole pound that floating point stored a hair below it: 4169.23 − 2069.23 is 2099.9999999999995, so 9%
- * of it floored to £188 where the payslip takes £189 (pay audit, 16 Dec 2026). @param {number} x
+ * and a student loan deduction to the pound. Not a bare `Math.floor`: that loses £1 on a whole pound stored a
+ * hair below it (4169.23 − 2069.23 is 2099.9999999999995 → £188 where the payslip takes £189). @param {number} x
  */
 const floorPounds = x => Math.floor(_clean(x) + 1e-9);
 
@@ -538,7 +536,7 @@ export function readTaxCode(taxCode) {
 
 /**
  * How far Year to Date Tax Paid may sit above or below a normal working of the code before the figures are
- * judged not to come from it (owner, 15 Nov 2026; below too from 21 Nov). Real payslips land within 25p
+ * judged not to come from it, over or under (owner decision). Real payslips land within 25p
  * (paycalc.md → "(code × 10) + 9"), so £2 is rounding room. computeTax says why.
  */
 export const YTD_FIT_TOLERANCE = 2;
@@ -581,7 +579,7 @@ export function computeTax(sacGross, taxCode, t, { ytdPay = null, ytdTax = null,
     // WHY (L standard, M marriage-allowance recipient, N transferor, T other adjustments).
     const nm = baseCode.match(/^[SC]?(\d+)[LMNT]$/);
     // HMRC's tax-free pay for a numeric code is (number × 10) + 9 (1257L = £12,579), on the CUMULATIVE path
-    // only — MEASURED against the thirteen real 2025/26 payslips (Oct 2026): cumulative without the 9 ran up
+    // only — MEASURED against the thirteen real 2025/26 payslips: cumulative without the 9 ran up
     // to £3.75 high, with it within 25p; the per-period estimate matched 9 of 13 to the penny WITHOUT it, 7
     // with. K codes untouched: no K-code payslip seen.
     if (nm) return (parseInt(nm[1]) * 10 + (cumulative ? 9 : 0)) / P_YR;
@@ -630,11 +628,11 @@ export function computeTax(sacGross, taxCode, t, { ytdPay = null, ytdTax = null,
 
   if (ytdPay != null && ytdTax != null && !isNonCum && periodN !== null) {
     const N = periodN;
-    // THE FIGURES MUST FIT THE CODE (owner, 15 Nov 2026). Worked the normal way, the Tax Paid on the payslip
+    // THE FIGURES MUST FIT THE CODE (owner decision). Worked the normal way, the Tax Paid on the payslip
     // the figures came from (period N − 1) is what this code takes on its Taxable Pay, to within pennies.
     // Paid well beyond that (an unnamed week 1 basis, a code just changed, a typo), cumulative would report
     // the gap as a REFUND and take no tax — so such figures are not used, and the result says why.
-    // AND UNDER THE CODE TOO (owner, 21 Nov 2026): Tax Paid below the code was more often a Settings code
+    // AND UNDER THE CODE TOO (owner decision): Tax Paid below the code was more often a Settings code
     // with LESS tax-free pay than the payslip's (often the 1257L default) or figures filed a payslip early,
     // each charging the year's "shortfall" on the next payslip (£609.60 where £415.80 was right). Accepted
     // cost: a code genuinely lowered gets this payslip's tax on its own, and the line says payroll may take
@@ -726,7 +724,7 @@ export function computeSL(sacGross, plan, slByYear, skip = false) {
  *   sacGross — the UNROUNDED pay after pension the deductions are worked out on; afterPension and
  *   net — the summary's rows, to the penny (takeHomePay).
  *   taxStandalone — the Income Tax THIS PAYSLIP ALONE would take: computeTax on the same pay, code and period
- *   with no Year to Date figures (Release 3, the line saying what the figures changed). ADDITIVE: it moves no
+ *   with no Year to Date figures (the line saying what the figures changed). ADDITIVE: it moves no
  *   figure, and it IS `tax` whenever the cumulative method did not run (`usingCumulative` false — none given, a
  *   misfit, a week 1 / month 1 code), so it can only differ where the figures were really used.
  */
@@ -762,9 +760,9 @@ export function pricePayslip({ gross, pension, taxCode, thresholds, plan, pgLoan
  *    the plan to None would strip those too); both loans stop together. The select's choice WHEN IT HOLDS
  *    ONE, else what is STORED: a stop naming a payslip the list no longer offers selects nothing there and
  *    must stay in force (paycalc-periods.js → the rollover note). But a CHOSEN "No — still deducted" ('')
- *    is an answer and wins over the record — '' used to mean both "No" and "no choice", so a stored stop
- *    overruled the "No" on screen whenever saving it was refused (pay audit, 16 Dec 2026). The same rule
- *    as saveSettings, which writes the select only when it holds a choice (paycalc-settings.js).
+ *    is an answer and wins over the record, else a stored stop overrules the "No" on screen whenever saving
+ *    it was refused. The same rule as saveSettings, which writes the select only when it holds a choice
+ *    (paycalc-settings.js).
  * 5. YEAR TO DATE FIGURES are used only on the payslip STRAIGHT AFTER the one they came from: anywhere else
  *    they would be read as last payslip's totals, skew the tax, and the chip and note would call them "in
  *    use". A blank or unreadable box is NULL, never 0: computeTax needs BOTH, and 0 is a figure (paycalc.md).

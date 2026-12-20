@@ -18,12 +18,12 @@ import { readTaxCode } from './paycalc-calc.js';
 
 /** A tax code fit to quote on the page — letters and digits, which every real PAYE code is, and the slash,
  *  dash and brackets a payslip prints round a week 1 / month 1 marker ("1257L/M1", which `readTaxCode` reads
- *  on purpose and this used to refuse — pay audit, 16 Dec 2026) — or null. None of those characters is
+ *  on purpose) — or null. None of those characters is
  *  markup; anything else is described, never written in, so nothing typed into the box becomes markup.
  *  @param {unknown} code @returns {string|null} */
 const plainTaxCode = code => typeof code === 'string' && /^[A-Z0-9][A-Z0-9()/-]{0,19}$/.test(code) ? code : null;
 /** A code as a payslip prints it: the week 1 / month 1 marker is a word of its own ("1257L M1",
- *  v24.96; "1257L WK1" since the code reader learnt Wk1, 15 Nov 2026), the slash or dash before it
+ *  "1257L WK1"), the slash or dash before it
  *  dropped. @param {string} code */
 const shownTaxCode = code => {
     const { marker } = readTaxCode(code);
@@ -78,7 +78,7 @@ export function fmtHrsMins(h) {
  * about the Income Tax row's figure, not a figure of the take-home, so the same-£ guard (whose record a wording
  * release never edits) neither gains nor loses a key by it — its £ are held by paycalc-ytd-payoff.test.mjs and
  * e2e/paycalc-ytd-payoff.spec.js instead.
- * THE PAY AFTER THE PENSION IS "Taxable Pay" (owner's call 5, 19 Dec 2026; renamed from the pension-deduction wording):
+ * THE PAY AFTER THE PENSION IS "Taxable Pay" (owner decision):
  * the RPS contribution is a salary sacrifice taken off first, so Total pay less it — back pay, the premium and any
  * adjustment included, untouched by a refund — is the payslip's own Taxable Pay, the figure tax, NI and loans are
  * worked out on. Shown only when a pension is taken: with none it would repeat Total pay. Its key stays
@@ -169,11 +169,11 @@ function _refundNote(refund) {
 }
 
 /**
- * The line under Income Tax when the Year to Date figures do not fit the tax code (owner, 15 Nov 2026):
+ * The line under Income Tax when the Year to Date figures do not fit the tax code (owner decision):
  * computeTax did not use them, so the figure is this payslip's tax on its own, and the member is shown the
  * two numbers that disagree (read as an over-collected year, they meant no tax at all). The last sentence is
  * the case that does refund: a code raised since that payslip, typed in already — or, when LESS was paid than
- * the code takes (21 Nov 2026), what to check and the case that collects. The code is quoted only when it is
+ * the code takes, what to check and the case that collects. The code is quoted only when it is
  * plain letters and digits (`plainTaxCode`); markup otherwise.
  * @param {{ expected: number, paid: number }} misfit  computeTax's `ytdMisfit`
  * @param {string} code  the code as computeTax read it
@@ -186,7 +186,7 @@ export function ytdMisfitNote(misfit, code, from = '') {
     const thePayslip = from ? `your ${from} payslip` : 'the payslip they came from';
     const head = `Your Year to Date figures don’t fit ${theCode}: it would have taken about ${fmt(misfit.expected)} by ${thePayslip}, `
         + `not ${fmt(misfit.paid)}. So this payslip’s tax is worked out on its own.`;
-    // LESS PAID THAN THE CODE TAKES (owner, 21 Nov 2026) is most often a different code on that
+    // LESS PAID THAN THE CODE TAKES (owner decision) is most often a different code on that
     // payslip, or figures from another payslip than the one chosen — so the line names both first.
     // The case where payroll really is owed more, a code lowered since, comes last.
     return misfit.paid < misfit.expected
@@ -197,7 +197,7 @@ export function ytdMisfitNote(misfit, code, from = '') {
 /**
  * The qualifier under the take-home figure when it carries more than the regular period. A SECOND LINE, not a
  * parenthetical: as a suffix the label wrapped into the £ figure on a real phone (paycalc.css's `gap` is the
- * other half). States BOTH estimate flags (one ternary once called an estimated HPP confirmed).
+ * other half). States BOTH estimate flags, so an estimated HPP is never called confirmed.
  * @param {{ _bpThisPeriod:number, _hppForPeriod:number, _bpIsEstimate:boolean, _hppIsEstimate:boolean }} d
  * @returns {string} '' when the figure is just the period's own pay
  */
@@ -307,7 +307,7 @@ export function buildBreakdownRows(d) {
 }
 
 /**
- * WHAT THIS PAYSLIP WAS GIVEN NOTHING FOR, named for the paper record (evolution plan, Release 10; review 1 note 11d).
+ * WHAT THIS PAYSLIP WAS GIVEN NOTHING FOR, named for the paper record.
  * The ledger omits a pay line whose hours or amount are zero (buildBreakdownRows, above), which is right on screen and
  * a gap on paper: a printed estimate kept beside the payslip could not say whether Overtime was left out or never
  * worked. So one line names every Hours row this payslip OFFERS that holds nothing, by the Hours card's own titles
@@ -347,10 +347,9 @@ export function notEnteredRow(names) {
 }
 
 /**
- * The quiet line under a ledger whose shown rows do not add to the Total pay shown (D2, the Pay plan of 19 Dec
- * 2026). Each row is rounded to the penny on its own, and Total pay rounds the sum of the UNROUNDED lines
+ * The quiet line under a ledger whose shown rows do not add to the Total pay shown. Each row is rounded to the penny on its own, and Total pay rounds the sum of the UNROUNDED lines
  * (`paycalc-calc.js`), so the rows can differ from it by a penny or two — £3,946.57 of rows under £3,946.56.
- * Display only: no figure changes (rounding each line first is a pay change, the owner's call 2). Each amount is
+ * Display only: no figure changes (rounding each line first is a pay change; owner decision). Each amount is
  * counted as `fmt` shows it (`toFixed(2)`), so the comparison is with what the member reads. Pure.
  * The Total pay shown is buildSummaryRows' own: Regular pay plus the lumps when either is ticked in, else Regular pay.
  * @param {number[]} rows  every amount the ledger shows
@@ -373,7 +372,7 @@ const LOOK_FURTHER = "this payslip’s hours are complete, and look for absence,
 
 /** A big or close gap under a tax code the calculator does not recognise: named as that, never as applied, with the
  *  zero-not-O hint when it holds an O, and no Year to Date advice. The pension is named on a big gap unless the typed
- *  lines prove it right (call 3). @param {number} ad @param {string} gap @param {string|null} plainCode
+ *  lines prove it right (owner decision). @param {number} ad @param {string} gap @param {string|null} plainCode
  *  @param {{ pension?: number, pensionProven?: boolean }} used */
 function unrecognisedCodeLine(ad, gap, plainCode, used) {
     const zeroNotO = plainCode && codeBase(plainCode).includes('O') ? ' — 0T and D0 are written with a zero, not the letter O' : '';
@@ -392,7 +391,7 @@ function unrecognisedCodeLine(ad, gap, plainCode, used) {
 }
 
 /** A big gap's "check the settings first" sentence: the tax code ALWAYS, and the pension unless the typed lines prove
- *  it right to the penny (owner's call 3, 19 Dec 2026, through paycalc-check-evidence.js). Nothing else changes.
+ *  it right to the penny (owner decision; paycalc-check-evidence.js). Nothing else changes.
  *  @param {string} code  the code as the sentence names it @param {number} pension  the pension this estimate took
  *  @param {boolean} proven @returns {{ ask: string, ifRight: string }} */
 function settingsFirst(code, pension, proven) {
@@ -416,7 +415,7 @@ function settingsFirst(code, pension, proven) {
  * guesses. The close band names the code alone, BEFORE the Year to Date advice: Year to Date figures make a
  * wrong code WORSE (£23.20 out without, £207.60 with). Only a plain alphanumeric code is quoted — nothing
  * typed becomes markup.
- * A SETTING THE TYPED LINES PROVE RIGHT IS DROPPED (owner's call 3, 19 Dec 2026): the pension, when the payslip's
+ * A SETTING THE TYPED LINES PROVE RIGHT IS DROPPED (owner decision): the pension, when the payslip's
  * pension line as typed is the estimate's to the penny (`pensionProven`, paycalc-check-evidence.js). The tax code is
  * ALWAYS named. Never red: every gap is `check-near`, information, not an error.
  * A CODE THE CALCULATOR DOES NOT RECOGNISE IS NEVER QUOTED AS APPLIED (priced on the standard allowance):
@@ -432,7 +431,7 @@ function settingsFirst(code, pension, proven) {
  *   what THIS estimate applied: the code `computeTax` read, whether it recognised it, the pension
  *   deducted, and — only when the cumulative method used Year to Date figures — the payday of the
  *   payslip they are counted from ("25 Sep"); and `pensionProven`, the typed lines' evidence. Absent, the lines
- *   read as they did before v24.87; `recognised` absent is taken as recognised.
+ *   name no setting (the generic wording); `recognised` absent is taken as recognised.
  * @returns {string}
  */
 export function buildActualCheck(actual, estimated, used = {}) {

@@ -67,7 +67,7 @@ export const HPP_UNREAD_LINE = "⚠ We couldn’t load this payslip’s Holiday 
 /** The same line while the tax year's Pay Rise Back Pay card could not be loaded. */
 const BP_UNREAD_LINE = "⚠ We couldn’t load this tax year’s Pay Rise Back Pay — try again";
 /** The same line while the tax year's Year to Date figures could not be loaded: their own words, never "this
- *  payslip", whose entries are fine (5 Dec 2026). */
+ *  payslip", whose entries are fine. */
 const YTD_UNREAD_LINE = "⚠ We couldn’t load this tax year’s Year to Date figures — try again";
 
 /** 'hpp' — the premium the payslip on screen carries (its confirmed figure, its estimate, and whether

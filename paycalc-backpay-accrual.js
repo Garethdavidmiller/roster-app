@@ -8,7 +8,7 @@
  * London share). Not the card (paycalc-backpay.js — it, paycalc-hpp.js, paycalc-settings.js and the tests
  * import from here) or which figure sits in which box (paycalc-backpay-state.js).
  *
- * Its own module because the HPP rough estimate needs `awardLumpNonPremium` (owner, 10 Nov 2026) and
+ * Its own module because the HPP rough estimate needs `awardLumpNonPremium` (owner decision) and
  * paycalc-backpay.js already imports paycalc-hpp.js — a cycle otherwise.
  */
 
@@ -100,8 +100,8 @@ export function awardWindowDays(p, backdatedFrom, periodDays = PERIOD_CONFIG.PER
  * rounding.
  * NOT DONE: premiums are scaled too, though payroll paid that part-week's in full — hours are stored per
  * PERIOD, so a weekly split would be invented precision (a few pounds, stated as an estimate). And it
- * MULTIPLIES with a joiner's pro-rate where the exact answer is the shorter suffix: unreachable today
- * (earliest start 20 Apr 2026); fix it if a March joiner appears, not before.
+ * MULTIPLIES with a joiner's pro-rate where the exact answer is the shorter suffix: unreachable while no
+ * member starts in March; fix it if a March joiner appears, not before.
  * @param {{start?: Date, cutoff?: Date}} p a period from getPeriods()
  * @param {Date|null} backdatedFrom
  * @param {number} [periodDays]
@@ -141,8 +141,8 @@ export function _accrueBackPayPeriod(i) {
     sunHrs    * i.rateDiff * RATE_150       +
     boxHrs    * i.rateDiff * RATE_300;
   const londonPart = i.londonDiff * i.proRateFactor;
-  // The AWARD WINDOW scales the whole period (v21.79) — see awardWindowFactor. Defaults to 1, so a
-  // caller that does not pass it behaves exactly as before.
+  // The AWARD WINDOW scales the whole period — see awardWindowFactor. Defaults to 1 (a whole
+  // period) for a caller that does not pass it.
   const w = i.windowFactor == null ? 1 : i.windowFactor;
   return {
     // backPay = the whole lump (basic + premium + peer + London arrears are all owed).
@@ -176,7 +176,7 @@ export function _accrueBackPayPeriod(i) {
  * page or storage itself.
  *
  * Every payslip in the window counts, even one never opened: a contracted week is owed the rise whether worked or
- * on leave (Gareth), so one with no hours saved accrues the contracted part and London only — and is NAMED in
+ * on leave (owner decision), so one with no hours saved accrues the contracted part and London only — and is NAMED in
  * `missing`, unless it is from before a joiner started (pro-rate 0, which owes nothing). A payslip whose hours
  * cannot be read is NAMED in `skipped`, never dropped silently. Only the FIRST period is ever a fraction
  * (`awardWindowFactor`, VAL-PAY-001); without that the lump is 19% high against the real payslip.
@@ -232,7 +232,7 @@ export function accrueAwardWindow({ window, rateDiff, londonDiff, backdate, read
 
 /**
  * The share of a decided award's lump that is NOT premium pay — basic arrears on contracted hours and peer
- * days, and London arrears, each scaled by the window, every rate from the RECORD (owner, 10 Nov 2026). The
+ * days, and London arrears, each scaled by the window, every rate from the RECORD (owner decision). The
  * HPP rough estimate takes 7.69% of the premium pay inside Taxable Pay, which then includes the lump; this is
  * what comes out. Summed from penny-rounded rows as the card sums them, so with no premium pay it equals the
  * card's lump to the penny.

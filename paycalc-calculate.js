@@ -289,7 +289,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
       ytdPayoffLine: ytdPayoff({ usingCumulative, refund: taxRefund, payLimited: taxPayLimited, tax, taxStandalone }),
     });
 
-    // The ledger, and under it — on paper only — the rows this payslip offers that hold nothing (Release 10): the ledger
+    // The ledger, and under it — on paper only — the rows this payslip offers that hold nothing: the ledger
     // omits them, and a printed estimate must still say what was left out. It moves no £ (paycalc-breakdown.js).
     const bd = buildBreakdownRows({
       nonBhNorm, rate, gBasicNorm, satCapped, r125, gBasicSat, bhCapped, gBankHol,
@@ -328,8 +328,8 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     const _hppAvailableHere = !!_hppTy && _hppAmount > 0;
     const _greenNote = { hpp: _hppAvailableHere, bp: _bpAvailableHere };
 
-    // The Year to Date line under the £ (owner, 7 Nov 2026): the rule is ytdUpdateFrom, the words renderYtdLine —
-    // naming the lump on a payslip that carries one (call 7), which changes what it says, never whether it shows.
+    // The Year to Date line under the £ (owner decision): the rule is ytdUpdateFrom, the words renderYtdLine —
+    // naming the lump on a payslip that carries one, which changes what it says, never whether it shows.
     renderYtdLine(_actual ? null : ytdUpdateFrom({ p: _curP, ty: _ty, src: _ytdSrc, inUse: usingCumulative,
       taxCode: taxCodeUsed, recognised: taxCodeKnown, misfit: !!taxYtdMisfit }), ytdNudgeLump(_greenNote));
 
@@ -349,7 +349,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
       copy: hppBannerCopy({ forPeriod: _hppForPeriod, amount: _hppAmount, isEstimate: _hppIsEstimate }),
       tickYear: _hppTy ? _hppTy.label : undefined,
     });
-    // "Coming up" (call 6): in the green-note slot, a row for each lump whose green note is hidden (paycalc-lumps-coming.js).
+    // "Coming up" (owner decision): in the green-note slot, a row for each lump whose green note is hidden (paycalc-lumps-coming.js).
     _coming = _comingFacts(_curP, _hppCard, _greenNote);
 
     renderYearCard({

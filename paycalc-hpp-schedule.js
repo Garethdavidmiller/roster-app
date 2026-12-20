@@ -38,8 +38,8 @@ export function periodsInTaxYear(ty, periods) {
 /**
  * The FIRST January payslip inside `ty`'s own window — the one that carries the PRIOR year's premium, if any
  * tax year claims it. The ONE answer to "which payslip is this year's January one": `hppPaidInTaxYear` below
- * and the rough Year to Date route (`_expectedNonPremiumYtd`, paycalc-hpp.js) both ask it, where each had its
- * own `find` (extras audit D2; invariant 4).
+ * and the rough Year to Date route (`_expectedNonPremiumYtd`, paycalc-hpp.js) both ask it, never a `find` of
+ * their own (invariant 4).
  * @template {{ num: number, payday: Date }} P
  * @param {{ first: number, last: number }} ty
  * @param {P[]} periods
@@ -116,7 +116,7 @@ export const HPP_LEAD_HOLD_PAYSLIPS = 6;
 
 /**
  * WHICH YEAR THE HOLIDAY PAY PREMIUM CARD LEADS WITH on payslip `p` — the premium a member asks about first
- * ("how much in January?"), never simply the payslip's own year (Release 1, C1).
+ * ("how much in January?"), never simply the payslip's own year.
  *
  *  1. The year whose premium the FIRST JANUARY PAYSLIP ON OR AFTER `p` carries.
  *  2. That year KEEPS the lead through the `HPP_LEAD_HOLD_PAYSLIPS` payslips after its January payslip,

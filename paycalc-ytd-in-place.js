@@ -2,7 +2,7 @@
 /**
  * paycalc-ytd-in-place.js — a year's Taxable Pay typed in the premium card, into an EMPTY Year to Date pair only.
  *
- * The owner's call 8 (19 Dec 2026; evolution plan, Release 5): a member on a 2026/27 payslip can give 2025/26's rough
+ * Owner decision: a member on a 2026/27 payslip can give 2025/26's rough
  * estimate the figure it reads, in the Holiday Pay Premium card, without first finding 2025/26's last payslip.
  *
  * Owns: whether a year's Year to Date pair is empty (`ytdPairFor`), the one PER-YEAR writer of the pair
@@ -11,7 +11,7 @@
  *   year's pair from its boxes), the anchoring rules (paycalc-periods.js), what the premium card shows
  *   (paycalc-hpp-card.js), its wiring (paycalc-card-inputs.js), or the write gate (paycalc-store.js).
  *
- * THREE RULES — each is a way the plan's review (review 3, finding 12) found to move money nobody touched:
+ * THREE RULES — each stops a way to move money nobody touched:
  * 1. AN EMPTY PAIR ONLY. Taxable Pay and Tax Paid both blank, each read CHECKED: an unread pair is not an empty one.
  *    Writing Taxable Pay beside an older Tax Paid would leave a pair from two payslips, and re-stamping a pair copied
  *    from 13 Feb would quietly move the 13 Mar take-home, which that pair prices (`takeHomeInputs` uses a pair on

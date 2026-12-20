@@ -142,7 +142,7 @@ if (typeof window !== 'undefined') {
 }
 
 /**
- * The rough source's box (owner's call 8): its block year's Taxable Pay, into that year's EMPTY Year to Date pair
+ * The rough source's box (owner decision): its block year's Taxable Pay, into that year's EMPTY Year to Date pair
  * only, stamped to the year's last payslip (paycalc-ytd-in-place.js). It commits on Enter and on `change` (leaving
  * the box), NEVER on `input`: after one keystroke the pair is no longer empty, so the rest of the figure would be
  * refused. Once written the box gives way to what the pair holds — a shorter line, so the card below moves up:

@@ -23,8 +23,8 @@
  * actuals overlay exists is to compare the two.
  *
  * The sticky bar names the payday because a scrolled-away £ must say WHICH payslip it belongs to (the
- * back-pay lump lands on exactly one), in two weights because one flat muted string read as noise — on both
- * branches. It reads "Estimated · 18 Dec payslip · £3,003.16 ›" (Release 7): the `›` is drawn by the stylesheet,
+ * back-pay lump lands on exactly one), in two weights because one flat muted string reads as noise — on both
+ * branches. It reads "Estimated · 18 Dec payslip · £3,003.16 ›": the `›` is drawn by the stylesheet,
  * and its accessible name holds the same words in the same order, then what pressing it does.
  *
  * `headlineLabels` is PURE and holds every word, so the agreement is testable without a DOM; the renderer
@@ -72,7 +72,7 @@ export function headlineLabels({ hasActual, payday, bpThisPeriod = 0, hppForPeri
     if (hasActual) {
         return {
             netLabel: '✅ Your actual take-home pay',
-            // Two weights (v18.15): the payslip is the load-bearing half, so it renders semibold while the
+            // Two weights: the payslip is the load-bearing half, so it renders semibold while the
             // descriptor stays muted. App-built markup, no user content.
             stickyLabelHtml: when
                 ? `<span class="s-desc">Actual · </span><span class="s-pay">${barWhen} payslip</span>`
@@ -86,8 +86,8 @@ export function headlineLabels({ hasActual, payday, bpThisPeriod = 0, hppForPeri
 
     // What the estimate INCLUDES, when it includes something a member would otherwise not expect. Only on the
     // card: the sticky strip stays compact — the payslip identity has to survive scrolling, not the
-    // composition. Each part hedged by its OWN flag: the combined case once took back pay's for both. In
-    // words, not abbreviations (5 Dec 2026): this is the page's most-read line, above any card that expands
+    // composition. Each part hedged by its OWN flag, never back pay's for both. In
+    // words, not abbreviations: this is the page's most-read line, above any card that expands
     // "HPP", so it names the Holiday Pay Premium and says "includes" rather than "inc.".
     const parts = [
         ...(bpThisPeriod > 0 ? [estimated('back pay', bpIsEstimate)] : []),
@@ -97,9 +97,8 @@ export function headlineLabels({ hasActual, payday, bpThisPeriod = 0, hppForPeri
 
     return {
         netLabel: suffix ? `💷 Estimated take-home pay (${suffix})` : '💷 Estimated take-home pay',
-        // "Estimated · 18 Dec payslip" (evolution plan, Release 7; review 2's finding 6): the confidence, then WHICH
-        // payslip by its payday — never "Paid", which read as money already paid. No emoji: a glyph on navy at 13px
-        // said nothing the words do not.
+        // "Estimated · 18 Dec payslip": the confidence, then WHICH payslip by its payday — never "Paid", which reads
+        // as money already paid. No emoji: a glyph on navy at 13px says nothing the words do not.
         stickyLabelHtml: when
             ? `<span class="s-desc">Estimated · </span><span class="s-pay">${barWhen} payslip</span>`
             : `<span class="s-desc">${suffix ? `Estimated take-home (${suffix})` : 'Estimated take-home'}</span>`,
@@ -204,11 +203,11 @@ export function renderUnpricedPayslip(line) {
 }
 
 /**
- * "Check against your payslip", under the take-home tile and its share bar (evolution plan, Release 7): the member's
+ * "Check against your payslip", under the take-home tile and its share bar: the member's
  * own payslip figures set against this estimate. Shown from the payslip's CUT-OFF, because a payslip arrives before it
  * pays — `inHand`, which the caller asks of `payslipMayBeInHand` (paycalc-periods.js, whose import chain reaches the
  * SDK, so this module stays loadable in Node). The verdict names THIS estimate's tax code and pension first
- * (buildActualCheck) — the pension only until the typed pension line proves it right to the penny (owner's call 3,
+ * (buildActualCheck) — the pension only until the typed pension line proves it right to the penny (owner decision;
  * paycalc-check-evidence.js) — and the other lines are compared with the SAME figures the summary rows show
  * (buildActualComparison), never guessing a cause; the payslip's pay figure is its Taxable Pay, after the pension, so
  * it is set against the summary's own "Taxable Pay" row.
@@ -225,7 +224,7 @@ export function renderActualCheck({ inHand, net, taxCode, recognised, deducted, 
   if (!wrap) return;
   wrap.hidden = !inHand;
   /** A typed figure, or null for a blank box OR text that is not a number ("-", ".", "abc") — never a
-   *  phantom £0 row with the whole estimate as its difference (pay audit B5, 16 Dec 2026).
+   *  phantom £0 row with the whole estimate as its difference.
    *  @param {string} id */
   const typed = id => {
     const el = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
@@ -267,10 +266,10 @@ export function wireActualCheckSpeech() {
 }
 
 /**
- * The Year to Date line under the take-home £ (owner, 7 Nov 2026). Written on EVERY run, shown or hidden — a
+ * The Year to Date line under the take-home £ (owner decision). Written on EVERY run, shown or hidden — a
  * run that skipped it would leave the previous payslip's date, or lump, on screen. Whether it shows is `from`,
  * `ytdUpdateFrom`'s answer (paycalc-periods.js); the caller passes null beside a confirmed payslip. `lump` is the
- * opening a lump's payslip adds (call 7, paycalc-lumps-coming.js → ytdNudgeLump): it changes what the line says,
+ * opening a lump's payslip adds (paycalc-lumps-coming.js → ytdNudgeLump): it changes what the line says,
  * never whether it shows.
  * @param {{ payday: Date } | null} from  the payslip to copy the figures from, or null
  * @param {string} [lump]  the words naming the lump this payslip carries, or ''

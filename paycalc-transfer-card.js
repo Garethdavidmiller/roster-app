@@ -65,8 +65,8 @@ export function initTransferCard() {
     const fileInput = /** @type {HTMLInputElement|null} */ (document.getElementById('ptFile'));
     const pasteBtn  = /** @type {HTMLButtonElement|null} */ (document.getElementById('ptPasteGo'));
     const pasteText = /** @type {HTMLTextAreaElement|null} */ (document.getElementById('ptPaste'));
-    /** Every control that acts on pay data. The PASTE pair belongs here too — leaving it out is
-     *  what left the destructive path live for an unidentifiable member (v19.17). */
+    /** Every control that acts on pay data. The PASTE pair belongs here too — leaving it out
+     *  leaves the destructive path live for an unidentifiable member. */
     const allControls = [dlBtn, copyBtn, restoreBtn, pasteBtn, pasteText];
 
     /** Write one of the two feedback lines. Each half of the card has its own, because a
@@ -135,8 +135,8 @@ export function initTransferCard() {
         if (!summaryEl) return;
         if (!member) {
             // THE SECOND LOCK, not the live path: paycalc-app.js's `startPage` refuses a session name the roster
-            // does not hold (a leaver, a rename) before this card exists, so no page load reaches here today
-            // (storage audit D6, 16 Dec 2026). Kept because, were it reached, `pcPrefix()` would be the bare
+            // does not hold (a leaver, a rename) before this card exists, so no page load reaches here today.
+            // Kept because, were it reached, `pcPrefix()` would be the bare
             // `myb_pc_` and every control here would act across EVERY member on the device. It says what is
             // wrong rather than "sign in".
             summaryEl.textContent = "This device can’t tell whose pay data is saved here, so saving and "
