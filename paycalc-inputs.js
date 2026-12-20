@@ -71,7 +71,9 @@ export function hoursTextToHM(raw) {
   if (!/\d/.test(s)) return null;
   const clock = /^(\d*):(\d{0,2})$/.exec(s);
   if (clock) return clock[1] || clock[2] ? { h: parseInt(clock[1] || '0', 10), m: clampMinute(parseInt(clock[2] || '0', 10)) } : null;
-  return /[.,]/.test(s) ? decimalToHM(Math.max(0, parseSmartFloat(s))) : null;
+  // An hours figure has no thousands, so a comma here is only ever a decimal comma — read as a point. The
+  // shared parser holds a TRAILING comma ("7,") as unfinished money and answers 0, which priced and saved 0h.
+  return /[.,]/.test(s) ? decimalToHM(Math.max(0, parseSmartFloat(s.replace(',', '.')))) : null;
 }
 
 /**
@@ -146,7 +148,7 @@ export function decimalHoursText(raw) {
   const clock = /^(\d*):(\d{1,2})$/.exec(s);
   const hm = clock ? (+clock[2] < 60 ? { h: +(clock[1] || 0), m: +clock[2] } : null)
     : /^(\d+[.,]?\d*|[.,]\d+)$/.test(s)
-      ? decimalToHM(/** @type {number} */ (parseSmartFloatOrNull(s)))   // paycalc-format.js (60→next-hour guard)
+      ? decimalToHM(/** @type {number} */ (parseSmartFloatOrNull(s.replace(',', '.'))))   // "7," is 7, as in hoursTextToHM; paycalc-format.js (60→next-hour guard)
       : null;
   if (!hm) return '–';
   const hrs = `${hm.h} hr${hm.h !== 1 ? 's' : ''}`;
@@ -263,7 +265,10 @@ export const MONEY_LEFT_ATTR = 'data-money-left';
  * @param {HTMLInputElement} input @returns {boolean}
  */
 export function moneyBoxUnread(input) {
-  return input.getAttribute(MONEY_LEFT_ATTR) === '1' ? !moneyTextComplete(input.value) : !moneyTextReads(input.value);
+  // A box nobody is typing in has been left too, though no `change` said so: a figure restored on load ("." saved
+  // mid-typing) was otherwise never warned about.
+  const left = input.getAttribute(MONEY_LEFT_ATTR) === '1' || input.ownerDocument?.activeElement !== input;
+  return left ? !moneyTextComplete(input.value) : !moneyTextReads(input.value);
 }
 
 /**

@@ -316,6 +316,17 @@ const combinedRow = (rows, label) => {
     return { label, quick, ok, slow, total, pctQuick: pct(quick), pctOk: pct(ok), pctSlow: pct(slow) };
 };
 
+/** The newest few version rows, and the rest added up as "Earlier versions" — never across `CLEAN_TIMINGS_FROM`,
+ *  which times an open differently: a row from before it stays a row of its own (`afterSplit`, perf-stats.js).
+ *  @param {Array<BandRow & { afterSplit?: boolean }>} all newest first @returns {BandRow[]} */
+const versionRowsShown = (all) => {
+    const tail = all.slice(VERSION_ROWS_SHOWN);
+    const before = tail.filter(r => r.afterSplit === false);
+    const since = tail.filter(r => r.afterSplit !== false);
+    const rest = since.length > 1 ? [combinedRow(since, 'Earlier versions')] : since;
+    return [...all.slice(0, VERSION_ROWS_SHOWN), ...rest, ...before];
+};
+
 /**
  * One page's "Usable" opens split by device, by how the page was opened or by app version. Usable, not "Code
  * loaded": split on code loading, readers took the rows for the whole load and read "newer versions are
@@ -330,9 +341,7 @@ const breakdownRows = (samples, page, dimension) => {
     const unrecorded = dimension === 'device' ? split.find(r => r.value === 'unknown') : null;
     const all = unrecorded ? split.filter(r => r !== unrecorded) : split;
     if (all.length < 2) return null;   // one group explains nothing — it IS the page total
-    const rows = isVersion && all.length > VERSION_ROWS_SHOWN + 1
-        ? [...all.slice(0, VERSION_ROWS_SHOWN), combinedRow(all.slice(VERSION_ROWS_SHOWN), 'Earlier versions')]
-        : all;
+    const rows = isVersion && all.length > VERSION_ROWS_SHOWN + 1 ? versionRowsShown(all) : all;
     const frag = document.createDocumentFragment();
     frag.appendChild(blockHeading(`${PERF_DIMENSIONS[dimension].label} — Usable`));
     if (unrecorded) frag.appendChild(noteLine(`${unrecorded.total.toLocaleString('en-GB')} opens from before the app recorded the device are left out.`));

@@ -144,7 +144,7 @@ beside it with the difference in words.
   by a joiner ytd-mode e2e in `e2e/paycalc-notices.spec.js`. Deliberately labelled **rough** (hours mode is
   more accurate). Editing the Year to Date card re-runs `calculate()` → `calcHPP`, so HPP follows it.
 - **The 2025/26 premium, paid in January 2027, has no hours here** — the calculator did not exist
-  that year. The Pay page's second notice (`hpp_2526`, 16 Nov 2026 – 8 Jan 2027, owner 16 Nov 2026)
+  that year. The Pay page's premium notice (`hpp_2526`, 16 Nov 2026 – 15 Jan 2027, owner 20 Dec 2026)
   sends a member whose premium is still to estimate (`premiumStillToEstimate`, whose doc comment says
   what counts as done) to the 'ytd' route: the Taxable Pay on the LAST 2025/26 payslip (13 Mar 2026),
   whose Year to Date box holds the whole year. It ends the day before that January payslip can be in

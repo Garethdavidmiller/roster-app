@@ -156,7 +156,8 @@ export function audienceNames() {
 
 /**
  * Where the pack's PDFs are served: `newlink-pack/`, byte-for-byte copies of the originals under docs/links-26/
- * (newlink-pack.test.mjs holds them equal), on Firebase Hosting's SECOND address. The second address and not this one, because an app
+ * (test/newlink-config.test.mjs holds them equal), on Firebase Hosting's SECOND address (20 Dec 2026). Until then they
+ * came from the GitHub Pages mirror, which is retiring. The second address and not this one, because an app
  * installed from myb-roster.web.app must still find the pack OUTSIDE its own scope: there "Open the PDF on its
  * own" opens the phone's own viewer, with Done, where a file inside the scope would open in the app's window with
  * no way back on an iPhone (pdf-viewer-core.js → `canOpenOutside`), and an iPhone too old for the in-app viewer is

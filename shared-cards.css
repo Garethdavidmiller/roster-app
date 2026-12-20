@@ -934,7 +934,6 @@ label.field-eyebrow { display: block; }
         body.satinnav.spbar nav.sp-bar:not(.sp-selbar--inpage) button { flex-direction: row; justify-content: center; align-self: center; gap: 8px; height: 44px; min-height: 44px; padding: 0 6px; margin: 0; }
         body.satinnav.spbar nav.sp-bar:not(.sp-selbar--inpage) button > span[aria-hidden="true"] { width: 28px; height: 24px; border-radius: var(--radius-sm); font-size: var(--type-body); }
         html body.satinnav.satinpage.spbar { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
-        html:has(> body.spbar) { scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
     }
     @media (orientation: landscape) and (max-height: 560px) and (min-width: 600px) and (min-height: 500px) {
         body.satinnav.spbar nav.sp-bar:not(.sp-selbar--inpage) { padding-inline: 6px; bottom: 12px; }

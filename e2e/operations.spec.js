@@ -533,7 +533,9 @@ test('operations: App speed lists the newest versions and adds the rest up as on
     await page.addInitScript(() => {
         const samples = {};
         for (let v = 0; v < 7; v++) samples[`30_0${v}|calendar|ready|lt500ms|standalone|ios`] = 120;
-        samples['30_06|calendar|domReady|lt500ms|standalone|ios'] = 840;
+        // And one from before CLEAN_TIMINGS_FROM, timed the other way: never added into the rows after it (24h review).
+        samples['24_90|calendar|ready|lt500ms|standalone|ios'] = 120;
+        samples['30_06|calendar|domReady|lt500ms|standalone|ios'] = 960;
         window.__E2E = { ...(window.__E2E || {}), getDocData: { samples } };
     });
     await seedSession(page, 'G. Miller');
@@ -541,7 +543,7 @@ test('operations: App speed lists the newest versions and adds the rest up as on
     const speed = page.locator('#pageSpeedContent');
     await expect(speed).toContainText('By app version — Usable');
     const block = speed.locator('.speed-rows').filter({ hasText: 'v30.06' });
-    await expect(block.locator('.speed-row--why .speed-row-name')).toHaveText(['v30.06', 'v30.05', 'v30.04', 'v30.03', 'Earlier versions']);
+    await expect(block.locator('.speed-row--why .speed-row-name')).toHaveText(['v30.06', 'v30.05', 'v30.04', 'v30.03', 'Earlier versions', 'v24.90']);
     await expect(block.locator('.speed-row--why', { hasText: 'Earlier versions' }).locator('.speed-row-sub')).toHaveText(/^360\b/);
 });
 

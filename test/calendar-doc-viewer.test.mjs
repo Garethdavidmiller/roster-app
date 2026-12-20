@@ -75,7 +75,9 @@ mock.module('../usage-reporter.js', { namedExports: { recordOpen: (...a) => { _o
 // The App Speed document timing (perf-reporter.js): its rules are perf-reporter.test.mjs's, and the page proves the
 // viewer settles it (calendar-documents.spec.js); here it records nothing, so the viewer's own behaviour is all that is read.
 const _noTiming = Object.freeze({ shown() {}, failed() {}, closed() {}, cancel() {} });
-mock.module('../perf-reporter.js', { namedExports: { startDocTiming: () => _noTiming, NO_DOC_TIMING: _noTiming } });
+/** What each open asked to be timed from — the WIRING of `fromLoad`, which the timer's own tests cannot see. @type {{ key: string, fromLoad: boolean }[]} */
+const _timed = [];
+mock.module('../perf-reporter.js', { namedExports: { startDocTiming: (key, _id, { fromLoad = false } = {}) => { _timed.push({ key, fromLoad }); return _noTiming; }, NO_DOC_TIMING: _noTiming } });
 // The SESSION, not the Calendar's selected member, is the open counter's identity: on the
 // station PC the selection is whichever row was picked last, and excluding on it dropped staff opens.
 let _session = null;
@@ -236,6 +238,23 @@ describe('doc viewer — a COLD deep link waits for the access decision before c
         gate.set(true);                                           // the connection is back: the grant
         await flush();
         assert.equal(fetched, 1, 'the grant did not finish the tap it had waited for');
+    });
+
+    // A cold load is never granted yet, so the notification's open always went through the lock, and the grant's open
+    // lost `fromLoad`: the Circular and the Newsletter were timed from the grant, the Huddle from the load (24h review).
+    test('the grant\'s open of a notification tap is timed from the LOAD, as the Huddle\'s is; a later reopen is not', async () => {
+        const gate = gateOf(false);
+        global.window.location.hash = '#circular';
+        initDocViewer({ authReady: Promise.resolve(), accessDecided: new Promise(() => {}), docAccess: gate });
+        await flush();
+        _timed.length = 0;
+        gate.set(true);
+        await flush();
+        assert.deepEqual(_timed, [{ key: 'circular', fromLoad: true }]);
+        _timed.length = 0;
+        gate.set(false); gate.set(true);   // a lock and a sign-in while it was open: the reopen is no longer the load's
+        await flush();
+        assert.deepEqual(_timed, [{ key: 'circular', fromLoad: false }]);
     });
 
     test('a REFUSAL that comes after 10 s still says what unlocks it', async (t) => {

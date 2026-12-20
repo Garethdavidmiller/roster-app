@@ -1214,3 +1214,22 @@ test('team view: a week that could not be read fits a phone, and Try again is a 
     expect(geo.btnRight, 'Try again is out of view').toBeLessThanOrEqual(geo.wrapRight);
     expect(geo.btnH, 'Team View\'s Try again is under 44px').toBeGreaterThanOrEqual(44);
 });
+
+// Where Team View is swiped (a phone), every name — the reader's own included — casts the stuck column's shadow, so the
+// days read as passing beneath them (v30.22). It was written where index-loading.css's 2px surface ring, loaded
+// later at the same specificity, overrode it: only the head's name cell cast it (24h review, 20 Dec 2026).
+test('team view: on a phone every name cell casts the stuck column\'s shadow, and keeps its 2px surface ring', async ({ page }, info) => {
+    test.skip(!isTouchProject(info), 'a swiped table: a phone');
+    const [me] = teamMembers.filter(m => !m.hidden && m.role === 'CEA');
+    await seedMemberSession(page, me.name);
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await page.locator('#teamViewBtn').click();
+    await expect(page.locator('tr.tv-my-row th.tv-name-col')).toHaveCount(1);
+    const shadows = await page.locator('.team-table tbody th.tv-name-col').evaluateAll(ths => ths.map(th => getComputedStyle(th).boxShadow));
+    expect(shadows.length).toBeGreaterThan(2);
+    for (const s of shadows) {
+        expect(s, 'the stuck column\'s shadow').toContain('6px 0px 12px -8px');
+        expect(s, 'the ring that hides the days in the border-spacing').toContain('0px 0px 0px 2px');
+    }
+});

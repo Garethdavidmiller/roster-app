@@ -16,8 +16,8 @@ import { CONFIG } from '../roster-data.js';
 
 /** The reference phone (§0.4): the owner's width, at the text sizes Android's "Large" and "Larger" give. */
 const PHONE = { width: 412, height: 915 };
-// (The Trains page's two budgets — its head and first screen, and its station card in use — went with the page, retired
-// on 20 Dec 2026.)
+// (The Trains page's budgets — its head and first screen, its station card in use, and its head beside "Find a train"
+// from 600px — went with the page, retired on 20 Dec 2026.)
 
 // Every card page's head, at the larger text (§0.4 step 5, "the page head is one band"): its name, its line and any act
 // beside the name. Measured 20 Dec 2026 at 1.3×: Operations 75px, Admin, Settings, Pay and the Selector 98px, New
