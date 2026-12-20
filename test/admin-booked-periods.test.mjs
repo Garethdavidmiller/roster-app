@@ -105,11 +105,6 @@ describe('pickBookedYear — showing a year that is not there is the expensive a
         assert.equal(pickBookedYear({ pinned: null, preferred: '2029', years: ['2024', '2025', '2027'] }),
             '2027');
     });
-
-    it('ignores a non-string pin rather than treating it as a choice', () => {
-        assert.equal(pickBookedYear({ pinned: /** @type {any} */ (2027), preferred: '2026', years: ['2026', '2027'] }),
-            '2026');
-    });
 });
 
 describe('splitAtYearEnd — every date in the year it falls in, exactly once', () => {

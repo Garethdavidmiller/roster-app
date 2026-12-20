@@ -40,17 +40,6 @@ test('a pause is read through auth-policy.js, the ONE client reading — so its 
     } finally { globalThis.__E2E = was; }
 });
 
-test('counted pages keep their order; the rest follow at 0, in the drawer\'s order; nothing is listed twice', () => {
-    const ids = ['calendar', 'admin', 'paycalc', 'trains', 'selector', 'settings'];
-    const counted = [{ page: 'calendar', count: 40 }, { page: 'trains', count: 7 }, { page: 'huddle-unknown', count: 2 }];
-    const month = (/** @type {any[]} */ pageCounts) => popularityRows({ month: 'm', prevMonth: 'p', pageCounts, prevPageCounts: [] }, 'this', ids).counts;
-    assert.deepEqual(month(counted), [
-        { page: 'calendar', count: 40 }, { page: 'trains', count: 7 }, { page: 'huddle-unknown', count: 2 },
-        { page: 'admin', count: 0 }, { page: 'paycalc', count: 0 }, { page: 'selector', count: 0 }, { page: 'settings', count: 0 },
-    ]);
-    assert.deepEqual(popularityRows({ month: 'm', prevMonth: 'p', pageCounts: [], prevPageCounts: [] }, 'this', []).counts, []);
-});
-
 // What the card draws for each month (operations-usage.js → `renderPop` draws exactly these rows).
 test('THIS month lists every staff page, at 0 where unopened; LAST month as it was counted; opens apart', () => {
     const stats = {

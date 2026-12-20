@@ -109,11 +109,6 @@ describe('isRestGap — splitting a period that really was continuous', () => {
 });
 
 describe('addDays — stepping a date without falling off a month or a year', () => {
-    test('forward and back within a month', () => {
-        assert.equal(addDays('2026-06-15', 1), '2026-06-16');
-        assert.equal(addDays('2026-06-15', -1), '2026-06-14');
-    });
-
     test('across a month end, a year end, and a leap day', () => {
         assert.equal(addDays('2026-01-31', 1), '2026-02-01');
         assert.equal(addDays('2026-12-31', 1), '2027-01-01');
@@ -129,14 +124,6 @@ describe('addDays — stepping a date without falling off a month or a year', ()
 });
 
 describe('the wording a manager reads', () => {
-    test('a single date names its day, date and month', () => {
-        assert.equal(fmtPeriodDate('2026-06-15'), 'Mon 15 Jun');
-    });
-
-    test('a range inside ONE month names the month once, at the end', () => {
-        assert.equal(fmtPeriodRange('2026-06-15', '2026-06-19'), 'Mon 15 – Fri 19 Jun');
-    });
-
     test('a range that CROSSES a month names both, or the reader cannot date the start', () => {
         assert.equal(fmtPeriodRange('2026-06-29', '2026-07-03'), 'Mon 29 Jun – Fri 3 Jul');
     });

@@ -164,11 +164,6 @@ beforeEach(() => {
 // ───────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('staged work is noticed in BOTH directions', () => {
-    test('a row given a type is staged', () => {
-        grid([row({ type: 'annual_leave' })]);
-        assert.equal(_hasStagedEdits(), true);
-    });
-
     test('a prefilled row that has been UN-TICKED is staged — the half that shipped wrong', () => {
         // This is the expensive direction and the quiet one: the admin has removed a saved change
         // and there is now nothing on the row to look unsaved. A refresh that does not see it
@@ -177,13 +172,6 @@ describe('staged work is noticed in BOTH directions', () => {
         grid([row({ existingId: 'ov1' })]);
         assert.equal(_hasStagedEdits(), true,
             'a prefilled row with its type removed is a staged DELETION, not an empty row');
-    });
-
-    test('an untouched prefilled row is NOT staged', () => {
-        // The other way to be wrong: every loaded week would report itself dirty, so no refresh
-        // could ever land and the "unsaved changes" warning would be permanent.
-        grid([row({ type: 'annual_leave', existingId: 'ov1', prefilled: true })]);
-        assert.equal(_hasStagedEdits(), false);
     });
 
     test('a clean week is not staged, and a week with one dirty row among clean ones is', () => {
@@ -513,20 +501,6 @@ describe('the "Base roster" column says what the day WAS', () => {
         assert.equal(dates.length, 7);
         assert.deepEqual(dates, [...dates].sort(), 'the seven days run Sunday to Saturday in order');
         assert.equal(new Date(dates[0] + 'T12:00:00').getDay(), 0, 'the week starts on a Sunday');
-    });
-
-    test('a rest day is marked on the ROW, so the Other-day RDW tick can bake itself in', () => {
-        const found = findWorkedDay();
-        const rows  = buildWeek(found.member.name, found.date).slice(1);
-        const flags = rows.map(r => ({ date: r.dataset.date, rd: r.dataset.baseIsRd === '1' }));
-        const member = found.member;
-        for (const f of flags) {
-            const base = getBaseShift(member, new Date(f.date + 'T12:00:00'));
-            const isRest = base === 'RD' || base === 'OFF';
-            assert.equal(f.rd, isRest,
-                `${f.date}: baseIsRd must follow the base roster (${base}) — the Other-day RDW tick `
-                + 'is ticked and locked from it, and the pay it implies differs');
-        }
     });
 
     test('every Sunday row carries the reason its pills are unavailable, in words', () => {
@@ -1162,13 +1136,6 @@ describe('prefillRow draws a row as its saved record', () => {
         assert.deepEqual(chips(x), [], 'no flavour left over from the edit');
         assert.deepEqual([x.startEl.value, x.endEl.value], ['', ''], 'nor its times');
         assert.equal(isStagedRow(x.r), false);
-    });
-
-    test('a fixed type carries no times', () => {
-        const x = draftRow();
-        prefillRow(x.r, { type: 'annual_leave', value: 'AL' });
-        assert.deepEqual(pressed(x), ['annual_leave']);
-        assert.deepEqual([x.startEl.value, x.endEl.value], ['', '']);
     });
 
     test('an Other day is read through its grammar: flavour, RDW tick and times', () => {

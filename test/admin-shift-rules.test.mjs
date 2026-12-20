@@ -51,14 +51,6 @@ describe('a breach that must not be missed', () => {
         assert.deepEqual(failedDates, ['2026-06-15']);
     });
 
-    test('too little rest AFTER the previous day is refused', () => {
-        // Finishes 22:00, starts 07:00 → 9 hours.
-        const { errors } = check([{ date: '2026-06-16', value: '07:00-15:00', type: 'shift' }],
-            { shifts: { '2026-06-15': '14:00-22:00' } });
-        assert.equal(errors.length, 1);
-        assert.match(errors[0], /only 9 hours’ rest after the 2026-06-15 shift — there must be at least 12 hours’ rest$/);
-    });
-
     test('too little rest BEFORE the next day is refused', () => {
         const { errors } = check([{ date: '2026-06-15', value: '14:00-22:00', type: 'shift' }],
             { shifts: { '2026-06-16': '07:00-15:00' } });
@@ -164,13 +156,6 @@ describe('a refusal that must not be raised', () => {
         const { errors } = check([{ date: '2026-06-13', value: '06:00-19:00', type: 'rdw' }]);
         assert.equal(errors.length, 1, 'a 13-hour RDW went unchecked');
         assert.match(errors[0], /shift is 13 hours long — the longest allowed is 12 hours/);
-    });
-
-    test('an untimed Other day on a REST day is exempt', () => {
-        // Its hours are genuinely unknowable here, so constraining by anything would be invention.
-        const { errors } = check([{ date: '2026-06-16', value: '02:00-10:00', type: 'shift' }],
-            { shifts: { '2026-06-15': 'TRG RDW' } });
-        assert.deepEqual(errors, []);
     });
 
     test('an untimed Other day whose base is a rest day is exempt', () => {

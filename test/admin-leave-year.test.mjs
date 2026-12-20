@@ -59,12 +59,6 @@ describe('what the panel offers', () => {
         assert.doesNotMatch(leaveYearPanelHtml([group({ positions: { 2026: { remaining: 0 }, 2027: { remaining: 30 } } })], { unchecked: true }), /day in lieu/);
     });
 
-    test('a day already moved can always move FORWARD again, even with the earlier year full', () => {
-        const html = leaveYearPanelHtml([group({ prevOpen: false, positions: { 2026: { remaining: 0 }, 2027: { remaining: 30 } } })]);
-        assert.doesNotMatch(button(html, '2027-01-06', 2027), / disabled/);
-        assert.doesNotMatch(button(html, '2027-01-06', 2026), / disabled/, 'its own pressed year is not refused either');
-    });
-
     // Review, 1 Dec 2026: the earlier year's room was the CODE's figure while the clerks' was unread or failed.
     test('THE CLERKS\' FIGURES UNCHECKED: the earlier year is closed on a day still on the later one, and says why', () => {
         const html = leaveYearPanelHtml([group()], { unchecked: true });

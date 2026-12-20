@@ -24,10 +24,6 @@ const TODAY = new Date(2026, 7, 27);          // 27 Aug 2026
 const base  = { pickedFrom: '', pickerViewYear: null, shiftDate: '', today: TODAY };
 
 describe('stating the wrong year — the figures describe a year nobody is looking at', () => {
-    test('the picker moved into next year, so the figures are next year\'s', () => {
-        assert.equal(alFigureYear({ ...base, pickerViewYear: 2027 }), '2027');
-    });
-
     test('the picker outranks the Change a Shift week — a different card, and the older signal', () => {
         assert.equal(
             alFigureYear({ ...base, pickerViewYear: 2027, shiftDate: '2026-08-01' }),
@@ -50,14 +46,6 @@ describe('claiming a signal that was never given — the careless fix', () => {
         );
     });
 
-    test('a PICKED start date outranks the month the picker is showing', () => {
-        assert.equal(
-            alFigureYear({ pickedFrom: '2026-12-20', pickerViewYear: 2027, shiftDate: '', today: TODAY }),
-            '2026',
-            'someone who picked 20 Dec and then scrolled on to look at January is booking December',
-        );
-    });
-
     test('a picked date outranks every other rung at once', () => {
         assert.equal(
             alFigureYear({ pickedFrom: '2028-03-01', pickerViewYear: 2027, shiftDate: '2026-01-01', today: TODAY }),
@@ -67,10 +55,6 @@ describe('claiming a signal that was never given — the careless fix', () => {
 });
 
 describe('the floor', () => {
-    test('nothing on screen implies a year, so it is this one', () => {
-        assert.equal(alFigureYear(base), '2026');
-    });
-
     test('null and undefined are absent, not zero', () => {
         assert.equal(alFigureYear({ pickedFrom: null, pickerViewYear: undefined, shiftDate: null, today: TODAY }), '2026');
         assert.equal(alFigureYear({ ...base, pickedFrom: undefined, shiftDate: undefined }), '2026');

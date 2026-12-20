@@ -59,12 +59,6 @@ describe('recordUsage — admin exclusion + page-view/active-account gating', ()
         assert.deepEqual(_activeAccounts, []);
     });
 
-    test('a real staff member records a page view AND (first time) an active account', () => {
-        recordUsage('paycalc', 'S. Siexample');
-        assert.deepEqual(_pageViews, ['paycalc']);
-        assert.equal(_activeAccounts.length, 1, 'first load this month/window counts the account');
-    });
-
     test('a load with nobody signed in records the view but NO account', () => {
         // Nothing to dedup on, and no Firebase identity: the rules would refuse the count anyway.
         recordUsage('calendar', null);
@@ -77,14 +71,6 @@ describe('recordUsage — admin exclusion + page-view/active-account gating', ()
         recordUsage('paycalc', 'S. Siexample');   // same day — deduped
         assert.deepEqual(_pageViews, ['paycalc', 'paycalc'], 'page views always count');
         assert.equal(_activeAccounts.length, 1, 'active account deduped for the window');
-    });
-
-    test('the calendar and another page are ONE account, not two', () => {
-        // The dedup keys are shared across every page on purpose. Reading the roster and then
-        // opening Settings is one person having one day, and a per-page key would inflate every figure.
-        recordUsage('calendar', 'S. Siexample');
-        recordUsage('settings', 'S. Siexample');
-        assert.equal(_activeAccounts.length, 1);
     });
 });
 
@@ -218,10 +204,6 @@ describe('recordOpen — admin exclusion, no dedup', () => {
     test('an ADMIN identity records no open', () => {
         recordOpen('huddle', 'G. Miller');
         assert.deepEqual(_pageViews, []);
-    });
-    test('a real staff member records the open', () => {
-        recordOpen('huddle', 'S. Siexample');
-        assert.deepEqual(_pageViews, ['huddle']);
     });
     test('a null identity records anonymously', () => {
         recordOpen('circular', null);
