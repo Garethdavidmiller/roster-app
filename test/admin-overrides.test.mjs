@@ -893,17 +893,11 @@ describe('getEffectiveShift', () => {
 
     beforeEach(() => setAllOverrides([]));
 
-    test('batch entry takes priority over _allOverrides and base roster', () => {
+    test('a batch entry takes priority over _allOverrides; without one, _allOverrides answers', () => {
         setAllOverrides([{ memberName: 'G. Miller', date: '2026-06-15', value: 'EXISTING' }]);
-        const result = getEffectiveShift('G. Miller', '2026-06-15', [
-            { date: '2026-06-15', value: '07:00-15:00' },
-        ]);
-        assert.equal(result, '07:00-15:00');
-    });
-
-    test('falls back to _allOverrides when date is absent from batch', () => {
+        assert.equal(getEffectiveShift('G. Miller', '2026-06-15', [{ date: '2026-06-15', value: '07:00-15:00' }]), '07:00-15:00');
         setAllOverrides([{ memberName: 'G. Miller', date: '2026-06-15', value: '09:00-17:00' }]);
-        assert.equal(getEffectiveShift('G. Miller', '2026-06-15', []), '09:00-17:00');
+        assert.equal(getEffectiveShift('G. Miller', '2026-06-15', []), '09:00-17:00', 'falls back to _allOverrides when date is absent from batch');
     });
 
     test('override for a different member is not returned', () => {
@@ -918,7 +912,7 @@ describe('getEffectiveShift', () => {
         assert.equal(getEffectiveShift('Imaginary Person', '2026-06-15', []), 'RD', 'returns RD for a member name not in teamMembers');
     });
 
-    test('an override being DELETED in the same save is ignored (v16.83)', () => {
+    test('an override being DELETED in the same save is ignored', () => {
         // C. Reexample Monday base is 12:00-19:00. An override says 20:00-04:00, but this save deletes it.
         setAllOverrides([{ id: 'del-me', memberName: 'C. Reexample', date: '2026-06-15', value: '20:00-04:00' }]);
         // Without the toDelete skip this returns the override; with it, it falls back to base roster.
@@ -949,9 +943,9 @@ describe('buildMemberDateMap', () => {
         assert.equal(map.get('2026-06-15').value, '07:00-15:00');
     });
 
-    // Regression: v13.97 — bare .find() returned whichever doc arrived first in
-    // the array; buildMemberDateMap must apply shouldReplaceOverride() so a manual
-    // override always beats a roster_import doc for the same (member, date).
+    // A bare .find() would return whichever doc arrived first in the array; buildMemberDateMap
+    // must apply shouldReplaceOverride() so a manual override always beats a roster_import doc
+    // for the same (member, date).
     test('manual override beats roster_import for the same date (precedence regression)', () => {
         const importDoc = { memberName: 'G. Miller', date: '2026-06-15', value: '09:00-17:00', source: 'roster_import',
             createdAt: { seconds: 1000 } };
@@ -988,58 +982,38 @@ describe('validateShiftRules', () => {
 
     beforeEach(() => setAllOverrides([]));
 
-    test('empty toSave → no errors', () => {
-        assert.deepEqual(validateShiftRules([], 'NONEXISTENT'), []);
+    // Each row is [toSave, why] for a save that must raise NO error.
+    test('no errors: empty, fixed types, untimed training, SPARE, 8h, exactly 12h, overnight', () => {
+        for (const [toSave, why] of /** @type {[any[], string][]} */ ([
+            [[], 'empty toSave'],
+            [[{ date: '2026-06-15', value: 'AL', type: 'annual_leave' }], 'fixed type annual_leave is skipped'],
+            [[{ date: '2026-06-15', value: 'RD', type: 'correction' }], 'fixed type correction is skipped'],
+            [[{ date: '2026-06-15', value: 'SICK', type: 'sick' }], 'fixed type sick is skipped'],
+            // Training WITHOUT times: the pay defaults apply, nothing to validate.
+            [[{ date: '2026-06-15', value: 'TRG', type: 'other' }], 'TRG'],
+            [[{ date: '2026-06-15', value: 'IND RDW', type: 'other' }], 'IND RDW'],
+            [[{ date: '2026-06-15', value: 'ASSESS', type: 'other' }], 'ASSESS'],
+            [[{ date: '2026-06-15', value: 'TRG 08:00-16:00', type: 'other' }], 'training with valid times passes'],
+            [[{ date: '2026-06-15', value: 'SPARE', type: 'shift' }], 'value without hyphen (SPARE) is skipped'],
+            [[{ date: '2026-06-15', value: '07:00-15:00', type: 'shift' }], 'valid 8h shift with no adjacent worked shifts'],
+            // 07:00-19:00 = 720 mins exactly — should NOT trigger the >12h check (> not >=).
+            [[{ date: '2026-06-15', value: '07:00-19:00', type: 'shift' }], 'exactly 12h shift is allowed'],
+            // effectiveEnd = 06:00+24h offset = 1800; start = 1320; duration = 480 = 8h.
+            [[{ date: '2026-06-15', value: '22:00-06:00', type: 'shift' }], 'overnight shift 22:00-06:00 is 8h and passes in isolation'],
+        ])) assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT'), [], why);
     });
 
-    test('a fixed type (annual_leave, correction, sick) is skipped — no errors', () => {
-        for (const [value, type] of [['AL', 'annual_leave'], ['RD', 'correction'], ['SICK', 'sick']]) {
-            const toSave = [{ date: '2026-06-15', value, type }];
-            assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT'), [], `fixed type ${type} is skipped — no errors`);
+    test('over 12h is one error — a shift, an rdw (not fixed) and timed training (not a NaN no-op)', () => {
+        for (const [value, type, hours] of [
+            ['07:00-20:00', 'shift', /13 hours long/],
+            ['07:00-20:00', 'rdw', /13 hours long/],
+            ['TRG RDW 06:00-19:00', 'other', null],
+        ]) {
+            const errors = validateShiftRules([{ date: '2026-06-15', value, type }], 'NONEXISTENT');
+            assert.equal(errors.length, 1, `${type} ${value}`);
+            if (hours) assert.match(errors[0], hours, `${type} ${value}`);
+            if (type !== 'rdw') assert.match(errors[0], /the longest allowed is 12 hours/, `${type} ${value}`);
         }
-    });
-
-    test('training WITHOUT times is skipped — the pay defaults apply, nothing to validate', () => {
-        for (const value of ['TRG', 'IND RDW', 'ASSESS']) {
-            assert.deepEqual(validateShiftRules([{ date: '2026-06-15', value, type: 'other' }], 'NONEXISTENT'), [], value);
-        }
-    });
-
-    test('training WITH times validates the time part (13h → max-12h error, not a NaN no-op)', () => {
-        const toSave = [{ date: '2026-06-15', value: 'TRG RDW 06:00-19:00', type: 'other' }];
-        const errors = validateShiftRules(toSave, 'NONEXISTENT');
-        assert.equal(errors.length, 1);
-        assert.match(errors[0], /the longest allowed is 12 hours/);
-    });
-
-    test('training with valid times passes', () => {
-        const toSave = [{ date: '2026-06-15', value: 'TRG 08:00-16:00', type: 'other' }];
-        assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT'), []);
-    });
-
-    test('value without hyphen (SPARE) is skipped — no errors', () => {
-        const toSave = [{ date: '2026-06-15', value: 'SPARE', type: 'shift' }];
-        assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT'), []);
-    });
-
-    test('valid 8h shift with no adjacent worked shifts → no errors', () => {
-        const toSave = [{ date: '2026-06-15', value: '07:00-15:00', type: 'shift' }];
-        assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT'), []);
-    });
-
-    test('exactly 12h shift is allowed (> not >=)', () => {
-        // 07:00-19:00 = 720 mins exactly — should NOT trigger the >12h check
-        const toSave = [{ date: '2026-06-15', value: '07:00-19:00', type: 'shift' }];
-        assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT'), []);
-    });
-
-    test('shift over 12h produces one error mentioning the duration', () => {
-        // 07:00-20:00 = 13h
-        const toSave = [{ date: '2026-06-15', value: '07:00-20:00', type: 'shift' }];
-        const errors = validateShiftRules(toSave, 'NONEXISTENT');
-        assert.equal(errors.length, 1);
-        assert.match(errors[0], /13 hours long/);
-        assert.match(errors[0], /the longest allowed is 12 hours/);
     });
 
     test('short rest gap after previous day override → error mentioning gap', () => {
@@ -1071,19 +1045,6 @@ describe('validateShiftRules', () => {
         assert.equal(errors.length, 2);
     });
 
-    test('overnight shift 22:00-06:00 is 8h and passes all checks in isolation', () => {
-        // effectiveEnd = 06:00+24h offset = 1800; start = 1320; duration = 480 = 8h
-        const toSave = [{ date: '2026-06-15', value: '22:00-06:00', type: 'shift' }];
-        assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT'), []);
-    });
-
-    test('rdw type is not fixed — duration and rest checks apply', () => {
-        // rdw: fixed=false, so the 13h check runs
-        const toSave = [{ date: '2026-06-15', value: '07:00-20:00', type: 'rdw' }];
-        const errors = validateShiftRules(toSave, 'NONEXISTENT');
-        assert.equal(errors.length, 1);
-        assert.match(errors[0], /13 hours long/);
-    });
 });
 
 // ── recordRangeOverrides — Sunday prohibition (layer 3 of 7) ─────────────────
@@ -1650,25 +1611,19 @@ describe('isWorkingDate', () => {
     const miller = teamMembers.find(m => m.name === 'G. Miller');
     const NO_OV = new Map();
 
-    test('a worked base day with no override is a working day', () => {
-        assert.equal(isWorkingDate(miller, '2026-06-15', NO_OV), true);  // Mon
-    });
-    test('a base rest day (non-Sunday) with no override is NOT a working day', () => {
-        assert.equal(isWorkingDate(reexample, '2026-06-13', NO_OV), false);   // Sat, base RD
-    });
-    test('a Sunday is never a working day, even with a worked override', () => {
-        assert.equal(isWorkingDate(reexample, '2026-06-14', new Map([['2026-06-14', { value: '06:00-14:00' }]])), false);
-    });
-    test('DRIFT FIX: a base-RD day with a NON-rest override (RDW) IS a working day', () => {
-        // The previews previously counted this as a rest day; the booking counted it as worked.
-        assert.equal(isWorkingDate(reexample, '2026-06-13', new Map([['2026-06-13', { value: '06:00-14:00' }]])), true);
-    });
-    test('a rest override (RD) on a worked base day makes it NOT a working day', () => {
-        assert.equal(isWorkingDate(miller, '2026-06-15', new Map([['2026-06-15', { value: 'RD' }]])), false);
+    test('the working-day rule, case by case', () => {
+        for (const [member, date, overrides, want, why] of /** @type {[any, string, Map<string, any>, boolean, string][]} */ ([
+            [miller, '2026-06-15', NO_OV, true, 'a worked base day (Mon) with no override is a working day'],
+            [reexample, '2026-06-13', NO_OV, false, 'a base rest day (Sat, non-Sunday) with no override is NOT a working day'],
+            [reexample, '2026-06-14', new Map([['2026-06-14', { value: '06:00-14:00' }]]), false, 'a Sunday is never a working day, even with a worked override'],
+            // The previews once counted this as a rest day while the booking counted it as worked.
+            [reexample, '2026-06-13', new Map([['2026-06-13', { value: '06:00-14:00' }]]), true, 'a base-RD day with a NON-rest override (RDW) IS a working day'],
+            [miller, '2026-06-15', new Map([['2026-06-15', { value: 'RD' }]]), false, 'a rest override (RD) on a worked base day makes it NOT a working day'],
+        ])) assert.equal(isWorkingDate(member, date, overrides), want, why);
     });
 });
 
-// ── _hasStagedEdits (broadened v16.82: also catches staged REMOVALS) ──────────────────────────
+// ── _hasStagedEdits (also catches staged REMOVALS) ────────────────────────────────────────────
 // Guards the week grid from being re-rendered over the admin's unsaved work — by loadOverrides
 // AND by the Saved-Changes delete paths. A fake weekGrid is injected via document.getElementById.
 describe('_hasStagedEdits', () => {
@@ -1688,29 +1643,21 @@ describe('_hasStagedEdits', () => {
         clearGrid();
         assert.equal(_hasStagedEdits(), false);
     });
-    test('false for a clean grid (no rows)', () => {
-        withGrid([]);
-        assert.equal(_hasStagedEdits(), false);
+    test('staged or not, grid by grid', () => {
+        for (const [rows, want, why] of /** @type {[any[], boolean, string][]} */ ([
+            [[], false, 'a clean grid (no rows)'],
+            [[row({ type: 'shift', existingId: 'x' }, ['prefilled-existing'])], false, 'an unchanged prefilled row (existing override, not edited)'],
+            [[row({ type: 'rdw' }, [])], true, 'a staged addition/change (a chosen type that is not an unchanged prefill)'],
+            [[row({ existingId: 'y' }, [])], true, 'a staged REMOVAL (prefilled row unticked → existingId, no type)'],
+            [[row({ type: 'shift', existingId: 'a' }, ['prefilled-existing']), row({ type: 'al' }, [])], true, 'any one row staged among clean rows'],
+        ])) {
+            withGrid(rows);
+            assert.equal(_hasStagedEdits(), want, why);
+        }
     });
-    test('false for an unchanged prefilled row (existing override, not edited)', () => {
-        withGrid([row({ type: 'shift', existingId: 'x' }, ['prefilled-existing'])]);
-        assert.equal(_hasStagedEdits(), false);
-    });
-    test('TRUE for a staged addition/change (a chosen type that is not an unchanged prefill)', () => {
-        withGrid([row({ type: 'rdw' }, [])]);
-        assert.equal(_hasStagedEdits(), true);
-    });
-    test('TRUE for a staged REMOVAL (prefilled row unticked → existingId, no type) — the v16.82 case', () => {
-        withGrid([row({ existingId: 'y' }, [])]);
-        assert.equal(_hasStagedEdits(), true);
-    });
-    test('TRUE when any one row is staged among clean rows', () => {
-        withGrid([row({ type: 'shift', existingId: 'a' }, ['prefilled-existing']), row({ type: 'al' }, [])]);
-        assert.equal(_hasStagedEdits(), true);
-    });
-    // AFTER the tests, as a hook (test audit, 7 Nov 2026). A bare `clearGrid()` here ran while the
-    // tests were being COLLECTED — before any of them — so the last fake grid, holding a staged row,
-    // stayed installed for every block below.
+    // AFTER the tests, as a hook: a bare `clearGrid()` here would run while the tests are being
+    // COLLECTED — before any of them — so the last fake grid, holding a staged row, would stay
+    // installed for every block below.
     after(clearGrid);
 });
 
