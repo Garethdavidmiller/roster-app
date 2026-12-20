@@ -56,6 +56,54 @@ function redefinitions(re) {
     return APP_CSS.filter(f => f !== 'shared.css').flatMap(f => [...stripComments(read(f)).matchAll(re)].map(d => `${f}: ${d[0]}`));
 }
 
+// ═══ EACH FAMILY IS DEFINED ONCE, IN shared.css — one table for four families ═══════════════════════
+//
+// A page stylesheet that redeclares a token forks the scale: that page keeps its own value when the scale
+// is retuned, and nothing fails. Four families are held to it, each by its own premise (the family is
+// really there, read from shared.css) and its own redefinition pattern. They were four tests, three here
+// and the focus rings' in focus-ring-parity.test.mjs, until the hygiene audit's M2 (20 Dec 2026) made them
+// one table; every redefinition mutant each caught was re-run against the table first. The focus rings
+// keep their stricter premise — each of the four defined EXACTLY once in shared.css, so a second copy in
+// the token file itself is refused too.
+
+const SHADOW_PRESET_NAMES = ['--shadow-1', '--shadow-2', '--shadow-3', '--shadow-up', '--shadow-stuck', '--shadow-stuck-up'];
+const FOCUS_TOKENS = ['--focus-ring', '--focus-outline', '--focus-outline-gold', '--focus-outline-light'];
+
+/** [family, premise (what is missing from shared.css), redefinition pattern for every other app sheet]. */
+const DEFINED_ONCE = [
+    {
+        family: '--type-*',
+        premise: () => (typeTokens().size >= 8 ? [] : [`expected the documented scale, found ${typeTokens().size} tokens`]),
+        redefinition: /--type-[a-z]+:\s*[0-9.]+px/g,
+    },
+    {
+        family: '--radius-*',
+        premise: () => ['6', '8', '12', '16', '18', '20', '24'].filter(px => !radiusTokens().has(px)).map(px => `no --radius-* token at ${px}px`),
+        redefinition: /--radius[a-z-]*:\s*[0-9.]+px/g,
+    },
+    {
+        family: '--shadow-*',
+        premise: () => SHADOW_PRESET_NAMES.filter(t => !new RegExp(`${t}:\\s*[^;]+;`).test(stripComments(read('shared.css'))))
+            .map(t => `${t} missing`),
+        redefinition: /--shadow-(?:[123]|up|stuck|stuck-up):/g,
+    },
+    {
+        family: '--focus-*',
+        premise: () => FOCUS_TOKENS.map(t => [t, [...stripComments(read('shared.css')).matchAll(new RegExp(`(?<![-\\w])${t}:`, 'g'))].length])
+            .filter(([, n]) => n !== 1).map(([t, n]) => `${t} defined ${n} times, not once`),
+        redefinition: /(?<![-\w])--focus-(?:ring|outline|outline-gold|outline-light):/g,
+    },
+];
+
+test('each token family — type, corners, shadows, focus — is defined once, in shared.css', () => {
+    const problems = DEFINED_ONCE.flatMap(({ family, premise, redefinition }) => [
+        ...premise().map(p => `${family} in shared.css: ${p}`),
+        ...redefinitions(redefinition).map(r => `${family} redefined in ${r}`),
+    ]);
+    assert.deepEqual(problems, [], 'a token family is declared once, in shared.css :root — a page stylesheet that '
+        + `redeclares one forks the scale, and one missing from shared.css leaves its users reading nothing:\n  ${problems.join('\n  ')}`);
+});
+
 // ═══ 1. TYPE — the typography scale must actually BE the typography scale ════════════════════════════
 //
 // `.claude/rules/css-tokens.md` has documented a `--type-*` scale since v11.77, with a per-element mapping
@@ -76,13 +124,6 @@ function redefinitions(re) {
 
 /** '13px' → '--type-label' */
 const typeTokens = () => new Map([...scaleFromShared(/(--type-[a-z]+):\s*([0-9.]+px)\s*;/g)].map(([px, names]) => [px, names[0]]));
-
-test('the --type-* scale is defined once, in shared.css', () => {
-    const tokens = typeTokens();
-    assert.ok(tokens.size >= 8, `expected the documented scale, found ${tokens.size} tokens`);
-    assert.deepEqual(redefinitions(/--type-[a-z]+:\s*[0-9.]+px/g), [],
-        'a page stylesheet redefining a type token would fork the scale');
-});
 
 test('no app stylesheet hardcodes a font-size that already has a token', () => {
     const tokens = typeTokens();
@@ -294,12 +335,6 @@ function radiusOffendersIn(src, tokens) {
     });
     return out;
 }
-
-test('the corner scale is defined once, in shared.css', () => {
-    const tokens = radiusTokens();
-    for (const px of ['6', '8', '12', '16', '18', '20', '24']) assert.ok(tokens.has(px), `premise: a --radius-* token at ${px}px`);
-    assert.deepEqual(redefinitions(/--radius[a-z-]*:\s*[0-9.]+px/g), [], 'a page stylesheet redefining a radius token would fork the scale');
-});
 
 test('no app stylesheet hardcodes a corner that already has a token', () => {
     const tokens = radiusTokens();
@@ -584,14 +619,6 @@ function documentedShadowCount() {
         'test reads — `**N** hand-rolled shadows`. Keep the sentence, or move this reader.');
     return Number(m[1]);
 }
-
-test('the --shadow-* presets are defined once, in shared.css', () => {
-    const root = stripComments(read('shared.css'));
-    for (const t of ['--shadow-1', '--shadow-2', '--shadow-3', '--shadow-up', '--shadow-stuck', '--shadow-stuck-up']) {
-        assert.match(root, new RegExp(`${t}:\\s*[^;]+;`), `${t} missing from shared.css`);
-    }
-    assert.deepEqual(redefinitions(/--shadow-(?:[123]|up|stuck|stuck-up):/g), [], 'a page stylesheet redefines a shadow preset — that forks the depth system');
-});
 
 test('css-tokens.md states the hand-rolled shadow count the stylesheets actually carry', () => {
     const measured = handRolledShadows().length;

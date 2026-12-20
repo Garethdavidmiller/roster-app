@@ -56,13 +56,8 @@ test('no app stylesheet hardcodes a focus recipe that has a token', () => {
         'hardcoded focus recipes — retuning focus should be one token edit, not a sweep of every stylesheet');
 });
 
-test('the focus tokens are defined exactly once, in shared.css', () => {
-    for (const token of ['--focus-ring', '--focus-outline', '--focus-outline-gold', '--focus-outline-light']) {
-        const defs = APP_CSS.flatMap(f =>
-            [...read(f).matchAll(new RegExp(`(?<![-\\w])${token}:`, 'g'))].map(() => f));
-        assert.deepEqual(defs, ['shared.css'], `${token} must be defined once, in shared.css`);
-    }
-});
+// The focus tokens are defined exactly once, in shared.css: css-scale-parity.test.mjs → "each token family
+// … is defined once", one table for the four families (the hygiene audit's M2, 20 Dec 2026).
 
 // ── 2. Nothing focusable is left without an indicator ───────────────────────────────────────────
 // `outline: none` inside a :focus / :focus-visible rule is how a focus indicator disappears. It is
