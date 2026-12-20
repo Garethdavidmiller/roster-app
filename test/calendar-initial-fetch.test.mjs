@@ -183,7 +183,7 @@ beforeEach(async () => {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-// A READ LEFT HANGING RUNS ON MOCK TIMERS (test audit, 7 Nov 2026). The module's 10s failure deadline
+// A READ LEFT HANGING RUNS ON MOCK TIMERS. The module's 10s failure deadline
 // and 800ms loading timer are cleared only when the read SETTLES, which is right in the app — so a
 // test that left the read unsettled on the real clock held this file open for ten seconds after its
 // last assertion (10.2s for about 0.1s of tests). Such a test enables `t.mock.timers`, which are
@@ -215,10 +215,10 @@ describe('pre-fetch synchronous setup', () => {
         assert.equal(_addMonthsHistory.length, 1);
         assert.equal(_addMonthsHistory[0].length, 3);
     });
-    // WHICH three months: the pinned-clock block below (test audit, 7 Nov 2026).
+    // WHICH three months: the pinned-clock block below.
 });
 
-// ── THE WINDOW THE BOOT READ ASKS FOR, ON A PINNED CLOCK (test audit, 7 Nov 2026) ────────────────
+// ── THE WINDOW THE BOOT READ ASKS FOR, ON A PINNED CLOCK ────────────────
 //
 // The three months are claimed, and then marked `authoritative`, as ONE window — so the range the
 // read asks for must be exactly those three months. A read one month short still marks the third
@@ -269,7 +269,7 @@ describe('the boot read asks for exactly the three months it claims', () => {
         });
     }
 
-    // THE POINT OF READING TODAY'S MONTH FIRST (the sign-in audit, 11 Dec 2026): a device with nothing cached
+    // THE POINT OF READING TODAY'S MONTH FIRST: a device with nothing cached
     // draws today's month the moment its own read lands, while the months either side are still on their way.
     test('today\'s month is drawn while its neighbours are still loading, and they follow', async (t) => {
         const { today, months } = BOOT_WINDOWS[0];
@@ -316,7 +316,7 @@ describe('the boot read asks for exactly the three months it claims', () => {
 
 // ── THE MONTHS EITHER SIDE, EACH ON ITS OWN (data audit D1–D3, 16 Dec 2026) ──────────────────────
 //
-// The today-first split (11 Dec 2026) read today's month, then its neighbours with `Promise.all`, and
+// The today-first split read today's month, then its neighbours with `Promise.all`, and
 // treated the three as one attempt. Three orders it met that the one-window read never had, each
 // reproduced by the audit (cal-audit/data-work hang.test.mjs, tests 1–3) and adopted here as the
 // behaviour the Calendar must keep.
@@ -495,7 +495,7 @@ describe('failure path', () => {
         assert.equal(chip.disabled, false);
     });
 
-    test('a failure from an EARLIER grant stands down — no chip, no released months, no lock (v24.57)', async (t) => {
+    test('a failure from an EARLIER grant stands down — no chip, no released months, no lock', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         /** @type {(e: any) => void} */ let fail = () => {};
         _fetchImpl = () => new Promise((_, rej) => { fail = rej; });
@@ -610,7 +610,7 @@ describe('failure path', () => {
         assert.equal(getSyncChip(), null, 'and the header watcher does not re-attach it');
     });
 
-    // cal-data-5 (10 Nov 2026). The failure render re-reads the month on screen, and when that read
+    // cal-data-5. The failure render re-reads the month on screen, and when that read
     // WORKS — a blip, or the signal back on the next visit — the grid is drawn as current while the
     // header watcher put "Couldn't update — try again" back above it after every render.
     test('the month on screen confirmed since: the next render withdraws the failure, not re-attaches it', async (t) => {
@@ -704,7 +704,7 @@ describe('failure path', () => {
     });
 });
 
-// ── A REFUSAL IS HANDED TO THE ACCESS LAYER; A NETWORK FAULT IS NOT (test audit, 7 Nov 2026) ─────
+// ── A REFUSAL IS HANDED TO THE ACCESS LAYER; A NETWORK FAULT IS NOT ─────
 //
 // Both `onAccessLost && isAccessFailure` branches — the boot read's and the retry's — could be
 // switched off with every Node suite green: the only test passing `onAccessLost` was the
@@ -781,7 +781,7 @@ describe('a refused read re-locks; a failed one offers the retry', () => {
         assert.equal(chip.textContent, "⚠ Couldn’t update — try again");
     });
 
-    // cal-data-4 (10 Nov 2026). A phone opened in a signal gap kept the saved copy and "Couldn't
+    // cal-data-4. A phone opened in a signal gap kept the saved copy and "Couldn't
     // update" after the signal came back: the failure released the three months unread, so coming
     // back to the page found nothing to hand back. calendar-overrides.js decides which of them hold a
     // copy (only those are owed); this pins that the first load asks.
@@ -1046,7 +1046,7 @@ describe('retry', () => {
         assert.equal(_header._children.filter(c => c._classes.has('sync-chip') && !c._removed).length, 0);
     });
 
-    // A TIME LIMIT ON "Retrying…" (owner, 10 Nov 2026). The read was never bounded, so one that never
+    // A TIME LIMIT ON "Retrying…" (owner decision). The read was never bounded, so one that never
     // answered left the chip disabled on "Retrying…" for the rest of the visit, with no way to ask again.
     test('a retry that never answers hands the control back after 10s, as a failed one does', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -1160,7 +1160,7 @@ describe('retry', () => {
     });
 });
 
-// ── THE READ TICKET: an outcome after access went stands down on every path (10 Nov 2026) ───────
+// ── THE READ TICKET: an outcome after access went stands down on every path ───────
 // A read that SUCCEEDED after access had gone was already refused (`READ_SUPERSEDED`, v25.63), and a
 // failure from an EARLIER grant stood down. But a FAILURE after a lock (nobody yet back in, so the
 // same grant), and either time limit, was still reported: a failed month and "Couldn't update",
@@ -1337,7 +1337,7 @@ describe('visibilitychange', () => {
         assert.equal(repaints, 0, 'a cache repaint is not a re-read');
     });
 
-    // cal-data-8 (10 Nov 2026). A page that is never hidden never comes BACK into view, so it went on
+    // cal-data-8. A page that is never hidden never comes BACK into view, so it went on
     // showing what each month held when first read, as current, for as long as it stayed open.
     test('a page that STAYS in view runs the same check every ten minutes', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
@@ -1390,7 +1390,7 @@ describe('visibilitychange', () => {
         }
     });
 
-    // A RETURN IS NOT A FIRST LOAD (data audit T7, 16 Dec 2026). The page wires `renderCalendar` to its
+    // A RETURN IS NOT A FIRST LOAD. The page wires `renderCalendar` to its
     // first-load repaint, which also times the ready metric, so every ten-minute re-check and every return to
     // the page was logged as a first load. They go through `repaint`, the page's background repaint.
     test('a return, the ten-minute check and a Back restore repaint through `repaint`, never the first load\'s callback', async (t) => {
@@ -1431,7 +1431,7 @@ describe('visibilitychange', () => {
         assert.equal(renders, settled, 'a locked Calendar has nothing to draw and must not read');
     });
 
-    // …NOR ON A RETURN TO A LOCKED CALENDAR (4 Dec 2026). The ten-minute interval asked for access, the
+    // …NOR ON A RETURN TO A LOCKED CALENDAR. The ten-minute interval asked for access, the
     // return to view and a back/forward restore did not: past ten minutes locked, or Back from another page, the page
     // redrew "Checking this month" into the hidden grid behind the lock card, and wrote the title and month.
     test('…nor when a locked Calendar comes back into view, or back from another page', async (t) => {
@@ -1686,7 +1686,7 @@ describe('recovery without a sync chip (first run · team view)', () => {
     });
 });
 
-// ── The failed-sync state must outlive the absence of a chip (v19.10) ─────────
+// ── The failed-sync state must outlive the absence of a chip ─────────
 //
 // The review's P3: "preserve pending sync state independently of the Calendar header DOM, and
 // attach the chip the next time a Calendar header is rendered."
@@ -1792,7 +1792,7 @@ describe('the owed retry survives having nowhere to show it', () => {
     });
 });
 
-describe('the loading chip survives a calendar re-render (v25.06)', () => {
+describe('the loading chip survives a calendar re-render', () => {
     // The renderer withholds its own "couldn't check" note while the first read runs, so this chip is
     // the cached grid's only label during it. It was built by hand, outside the recorded state, so
     // the first header rebuild — a swipe, or a cache paint landing after 800ms — took it away for good.
@@ -1813,7 +1813,7 @@ describe('the loading chip survives a calendar re-render (v25.06)', () => {
     });
 });
 
-// ── The chip must survive the calendar re-rendering (v19.11) ─────────────────
+// ── The chip must survive the calendar re-rendering ─────────────────
 //
 // Found by the post-v19.10 regression sweep. v19.10 moved the owed-retry state out of the DOM so a
 // failure with NO header could still be shown later — but it then STOPPED watching the moment the
@@ -1890,7 +1890,7 @@ describe('team view retry recovery', () => {
 
         const chip = getSyncChip();
         assert.ok(chip, 'the error chip should be present');
-        // Counted, not booleaned (v20.40): the 10s deadline now DECLARES failure — it records the
+        // Counted, not booleaned: the 10s deadline now DECLARES failure — it records the
         // months as errored and repaints, so a withheld week stops saying "Checking this week" while
         // the chip beside it offers a retry. So the retry's repaint is the SECOND, and a boolean
         // could no longer tell the two apart.
@@ -1942,9 +1942,9 @@ describe('team view retry recovery', () => {
     });
 });
 
-// ── WHAT TEAM VIEW'S HELP NOTE PROMISES IS WHAT THIS MODULE DOES (17 Nov 2026) ──────────────────────
+// ── WHAT TEAM VIEW'S HELP NOTE PROMISES IS WHAT THIS MODULE DOES ──────────────────────
 // The note said a change saved on Admin appears "the next time this page loads" — true until the
-// stale-month re-read (v24.67), and wrong for every page left open since. It now states the re-read's
+// stale-month re-read, and wrong for every page left open since. It now states the re-read's
 // worst case: a month read just after one check is released at the second, so twice STALE_MONTH_MS — written
 // FROM the constant (calendar-tips.js imports it), so the figure cannot drift from the timer. This test once
 // read the number out of this module's source with a regex; it now holds only the words.

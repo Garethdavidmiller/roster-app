@@ -68,7 +68,7 @@ const {
     fetchOverridesForRange, fetchOverridesForRangeFromCache, ensureOverridesCached, clearFetchedMonth, monthKey,
     setOverrideAccessLostHandler,
 } = mod;
-// THE ONE WRITE. The gate has no writer of its own (v25.76): it reads calendar-access-state.js, so
+// THE ONE WRITE. The gate has no writer of its own: it reads calendar-access-state.js, so
 // that is what a test opens and shuts — exactly as the access layer does in the app.
 const { setCalendarAccess } = await import('../calendar-access-state.js');
 // NOT mocked, and that is the point: `calendar-data-state.js` is pure and holds the module state
@@ -166,7 +166,7 @@ describe('month navigation and Team View obey the same gate', () => {
         // function's catch. Until v25.72 that catch logged `[Firestore] Failed to fetch overrides`
         // on every month a locked visitor swiped past — a real cost, because a console full of
         // errors is how a genuine fetch failure gets overlooked — and this test failed with the gate
-        // removed. Since the read ticket (v25.72) a failure after a lock stands down without a word,
+        // removed. Since the read ticket a failure after a lock stands down without a word,
         // so TWO layers keep this silence now, and removing the gate ALONE leaves this test green
         // (measured, 11 Nov 2026). The gate stays, as the layer that does not depend on the other.
         const errs = [];
@@ -196,7 +196,7 @@ describe('month navigation and Team View obey the same gate', () => {
         // is handed `ensureOverridesCached`. Asserting that keeps the gate's coverage honest — a
         // second fetch path re-introduced there would be invisible to every test above.
         //
-        // Both halves are read from the SOURCE (test audit, 7 Nov 2026). This test used to assert
+        // Both halves are read from the SOURCE. This test used to assert
         // only `typeof ensureOverridesCached === 'function'`, which cannot fail: handing Team View a
         // wrapper that read `getDocsFromCache` itself left every suite green.
         //
@@ -287,7 +287,7 @@ describe('ACCESS LOST MID-SESSION — month navigation is the likely path, not t
     test('a permission-denied month fetch SHUTS THE GATE, forgets what was known and calls the handler', async () => {
         setCalendarAccess(true);
         // A month read while access held, so there is something to forget. Without it the forget
-        // below could be deleted with this test green, and was (test audit, 7 Nov 2026): a month
+        // below could be deleted with this test green, and was: a month
         // still known `authoritative` after the session lost its right to read it would draw that
         // roster again the moment anything re-rendered it.
         await ensureOverridesCached(2026, 2, () => {});
@@ -321,7 +321,7 @@ describe('ACCESS LOST MID-SESSION — month navigation is the likely path, not t
         calls.serverError = null;
     });
 
-    test('a refusal from an EARLIER grant does not re-lock the grant that replaced it (v24.56)', async () => {
+    test('a refusal from an EARLIER grant does not re-lock the grant that replaced it', async () => {
         // Access is lost and granted again, a read issued under the old token is still in flight —
         // and then the old read's refusal arrives. (Found with the staff PIN, since retired.) It said
         // "access has expired" straight after a good sign-in, and dropped the new grant's claim on the month.
@@ -354,7 +354,7 @@ describe('ACCESS LOST MID-SESSION — month navigation is the likely path, not t
         // directly through the authoritative read the way a stale caller would.
         const err = await fetchOverridesForRange('2026-05-01', '2026-05-31').then(() => null, (/** @type {any} */ e) => e);
         assert.match(String(err?.message), /calendar-access-required/, 'the shut gate must refuse with its sentinel');
-        // What the name says, asserted (test audit, 7 Nov 2026). This used to check only that the
+        // What the name says, asserted. This used to check only that the
         // handler was NOT called, which is true of every error this read throws. The callers'
         // recovery is keyed on `isAccessFailure`, whose own tests hand it a built `{ code }` — and
         // the error this read really throws carries the sentinel in its MESSAGE. So the real error

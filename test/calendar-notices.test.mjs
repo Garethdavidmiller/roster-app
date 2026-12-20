@@ -6,7 +6,7 @@
  * ── WHY THIS FILE EXISTS ────────────────────────────────────────────────────────────────────────
  *
  * `noticeAudienceAllows` is pure and already pinned in `calendar-access-core.test.mjs`. That rule
- * was never the defect: the defect (v21.81) was that every notice on this page opened on the
+ * was never the defect: the defect was that every notice on this page opened on the
  * PIN-unlocked station PC, because no notice ASKED. The rule was right and unwired — the named risk
  * in CLAUDE.md, in the one place where being unwired shows a colleague's business to whoever is
  * standing at a shared machine.
@@ -122,7 +122,7 @@ mock.module('../notice-archive.js', {
 let _screenTaken = false;
 /** The first notice to open takes the screen, so every later one is refused — the real helper on one load. */
 let _oneScreen = false;
-/** Every click a notice's link handed to `followLinkOutOf`, with the notice it was handed for (18 Nov 2026). @type {Array<{ lb: any, e: any }>} */
+/** Every click a notice's link handed to `followLinkOutOf`, with the notice it was handed for. @type {Array<{ lb: any, e: any }>} */
 let _followed = [];
 mock.module('../overlay.js', {
     namedExports: {
@@ -217,7 +217,7 @@ async function drain() { for (let i = 0; i < 8; i++) await Promise.resolve(); }
 //
 // A notice posted AFTER this date fails these tests loudly rather than quietly dropping out of the
 // matrix. That is the intended behaviour: move the date, do not delete the case.
-// Moved on (v24.82) from 10 Sep 2026, when timetable-2026 was posted on 21 Oct. install-app-2026 was
+// Moved on from 10 Sep 2026, when timetable-2026 was posted on 21 Oct. install-app-2026 was
 // posted on the 22nd, the day this already reads, so every live notice is in the matrix.
 const PINNED_NOW = new Date(2026, 9, 22, 9, 0);   // after timetable-2026's posting and on install-app-2026's
 /** Team View's first day, after the October notices ended: a day on which a fresh device is offered a live notice,
@@ -234,7 +234,7 @@ const LIVE_DAY = new Date(2026, 10, 27, 9, 0).getTime();
  *  A notice may also have a final week from which it waits for the install notice no longer (`finalWeek`, v26.21).
  *  (The Year to Date and New link waits, `followsPay` and `followsNewlink`, went with the last notices to declare
  *  them; a hand-written notice that waits on a new kind of key needs its column added here.) */
-/** THE PLAIN NOTICES ARE DATA (16 Dec 2026): rows of `SEASON_NOTICES` and `HISTORY_NOTICES`, which one engine wires
+/** THE PLAIN NOTICES ARE DATA: rows of `SEASON_NOTICES` and `HISTORY_NOTICES`, which one engine wires
  *  (`_wirePlainNotice`). Imported, never parsed, and turned into the same shape as a hand-written notice's, so every
  *  block below asks the same questions of both. A bare `waitsFor` key is `follows`; `ifTheirs` names the column. */
 const { SEASON_NOTICES, HISTORY_NOTICES } = await import('../calendar-notices.js?table');
@@ -287,7 +287,7 @@ function FOLLOWS_OF(/** @type {string} */ overlay) {
 
 /** The done key a notice declares under `name` (`FOLLOWS_INSTALL`, `FOLLOWS_TEAM`), or null. The install notice is
  *  waited for only where it is this device's — a phone or tablet in a browser (`installRoute()`), never a desktop or the
- *  installed app (v25.61); the Team View notice only where it is the member's. */
+ *  installed app; the Team View notice only where it is the member's. */
 function FOLLOWS_KEY_OF(/** @type {string} */ overlay, /** @type {string} */ name) {
     return new RegExp(`const ${name}\\s*=\\s*'([^']+)'`).exec(IIFE_OF(overlay))?.[1] ?? null;
 }
@@ -324,7 +324,7 @@ function payCalcFor(/** @type {{ name: string } | null} */ session) {
 }
 /** The role of the REAL roster row a case leans on. The cases below name real people because the
  *  rule under test reads the real roster, so each one first asserts the person is still the kind of
- *  member the case is about (test audit, 7 Nov 2026): when S. Stewart left at v25.05 the manager case
+ *  member the case is about: when S. Stewart left at v25.05 the manager case
  *  silently became a second "not on the roster" one, green whatever the manager rule did. */
 const rosterRole = (/** @type {string} */ name) => teamMembers.find(m => m.name === name)?.role;
 
@@ -349,6 +349,16 @@ const notOtherStaffRowFor = (/** @type {{ name: string } | null} */ session) =>
 const SHOWING_ACCESS = /** @type {const} */ (['named', 'none'])
     .find(t => NOTICES.some(n => noticeAudienceAllows(n.audience, t)));
 assert.ok(SHOWING_ACCESS, 'no live notice is addressed to any access type — block 2 would prove nothing');
+
+/** index.html, read once: every notice's markup. */
+const INDEX_HTML = readFileSync(new URL('./index.html', REPO_ROOT_URL), 'utf8');
+/** A notice's markup, from its overlay's opening <div> to the line that closes it. @param {string} overlay */
+function noticeBlock(overlay) {
+    const at = INDEX_HTML.indexOf(`<div id="${overlay}"`);
+    return INDEX_HTML.slice(at, INDEX_HTML.indexOf('\n    </div>\n', at));
+}
+/** A notice's words as a reader meets them: comments and tags gone, spaces collapsed. @param {string} block */
+const readable = block => block.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
 
 beforeEach(() => { mock.timers.enable({ apis: ['setTimeout', 'Date'], now: PINNED_NOW }); });
 afterEach(() => { mock.timers.reset(); });
@@ -404,13 +414,13 @@ describe('1 · a notice reaching somebody it is not addressed to', () => {
     // A NOTICE THAT FOLLOWS ANOTHER IS ABSENT FROM THE ROWS ABOVE BY DESIGN — they run on a device
     // that has dismissed nothing, which is exactly where a follower stays unwired. So each follower
     // gets rows of its own, on a device whose earlier loads set exactly the flags IT waits for;
-    // without them the audience gate would be proved for every notice except the ones that wait
-    // (v24.86). One store for all of them stopped working at v24.91, when a follower began waiting
+    // without them the audience gate would be proved for every notice except the ones that wait.
+    // One store for all of them stopped working at v24.91, when a follower began waiting
     // for another follower: its flag marks that one done, so neither could be seen in one row.
     test('at least one live notice follows another — or the rows below prove nothing', () => {
         assert.ok(NOTICES.some(n => n.follows), 'no live notice follows another');
     });
-    // AND ON ITS OWN FIRST MORNING (4 Dec 2026). The clock above is 22 October, before most of these start,
+    // AND ON ITS OWN FIRST MORNING. The clock above is 22 October, before most of these start,
     // so for a notice not yet due the last assertion only ever proved "not shown before its start" — whatever the
     // access type. Each row now runs at 09:00 on the day its notice starts (or 22 October, if that is later), and says so.
     for (const f of NOTICES.filter(n => n.follows || n.followsInstall || n.followsTeam || n.followsSelector
@@ -524,7 +534,7 @@ describe('3 · one notice silencing another', () => {
         assert.equal(_writes.length, 0, 'a dismissed notice writes nothing further');
     });
 
-    test('a dismissed notice does not silence the one after it — the behavioural form, back with two (v24.82)', async () => {
+    test('a dismissed notice does not silence the one after it — the behavioural form, back with two', async () => {
         // The shape the IIFE contract above guards, driven for real now that two notices are live:
         // the first is dismissed on this device, and the second must still open.
         assert.ok(NOTICES.length >= 2, `needs two notices to be about anything, found ${NOTICES.length}`);
@@ -612,7 +622,7 @@ describe('4 · a notice added later skipping the check', () => {
 });
 
 
-describe('5 · the install notice: a phone browser, third in line, and the right "how" (v24.91)', () => {
+describe('5 · the install notice: a phone browser, third in line, and the right "how"', () => {
     // Owner, 22 Oct 2026: remind everyone to install the app on their phone rather than use the web
     // address. Organised by what a wrong answer costs. On a desktop, or inside the installed app, it
     // asks for the impossible. On the load another notice is dismissed it stacks two asks on one
@@ -635,7 +645,7 @@ describe('5 · the install notice: a phone browser, third in line, and the right
         assert.match(DONE, /^myb_notice_install_app_2026_done$/);
         assert.doesNotMatch(IIFE, /SNOOZE_KEY/, 'a one-off declares no snooze');
         // The two October notices it followed ended on 31 Oct 2026; the wait, and the dead pay clause it carried, went
-        // with them (calendar audit D1, 16 Dec 2026).
+        // with them.
         assert.equal(INST.follows, null);
         assert.doesNotMatch(IIFE, /followedDone|payCalcIsTheirs\(\)\)/, 'no wait, and no pay question in its gate');
         assert.match(IIFE, /isNoticeExpired\(NOTICE_DATE, 90\)/, '90 days');
@@ -699,9 +709,9 @@ describe('5 · the install notice: a phone browser, third in line, and the right
             'Chromium has handed over its offer: one tap, and no "already installed" line, since it offers only where it is not'],
         [{ how: 'menu' }, ['installNoticeHave', 'installNoticeMenu', 'installNoticePayLead'],
             'any other phone browser: its own menu'],
-        // Two more lines since the iPhone audit (7 Nov 2026): an email or chat app cannot add it, and the
+        // Two more lines since the iPhone audit: an email or chat app cannot add it, and the
         // Home Screen app's storage is its own. Android shares one storage, so its routes carry neither.
-        // "Already on your home screen?" is folded into the iPhone's own line (22 Nov 2026), so the card fits an SE.
+        // "Already on your home screen?" is folded into the iPhone's own line, so the card fits an SE.
         [{ how: 'ios' }, ['installNoticeIos', 'installNoticeIosStore', 'installNoticePayIos', 'installNoticePayLead', 'installNoticeSafari'],
             'an iPhone or iPad: Share, then Add to Home Screen — and what does not come with it'],
         // (The GitHub Pages mirror's two routes went with the mirror: from 18 Dec 2026 no app runs there.)
@@ -715,7 +725,7 @@ describe('5 · the install notice: a phone browser, third in line, and the right
         });
     }
 
-    // NO PAY WORDS FOR SOMEBODY THE PAY PAGE DOES NOT PRICE (App Notices review, 24 Nov 2026). The install notice told an
+    // NO PAY WORDS FOR SOMEBODY THE PAY PAGE DOES NOT PRICE. The install notice told an
     // Other Staff login, and a Dispatcher, about "the pay figures you save" and Move Your Pay Data — a page they cannot use.
     // Asked of the Pay page's own function, for the first such member on the roster; on every route, on screen and in
     // App Notices alike.
@@ -727,7 +737,7 @@ describe('5 · the install notice: a phone browser, third in line, and the right
             await settleAccess();
             opened()._cfg.onOpen();
             assert.deepEqual(showing().filter(id => /Pay/.test(id)), [], 'no line about pay figures');
-            // …but the iPhone's sign-in fact is everybody's (review of v26.67): it went with the pay words.
+            // …but the iPhone's sign-in fact is everybody's: it went with the pay words.
             if (route.how === 'ios') assert.ok(showing().includes('installNoticeIosStore'), 'the Home Screen app needs its own sign-in');
             const filed = _archived.find(n => n.id === 'install-app-2026');
             assert.ok(filed, 'archived on open');
@@ -805,7 +815,7 @@ describe('5 · the install notice: a phone browser, third in line, and the right
         }
     });
 
-    // ── WHAT AN iPHONE IS TOLD (iPhone audit, 7 Nov 2026) ──────────────────────────────────────────
+    // ── WHAT AN iPHONE IS TOLD ──────────────────────────────────────────
     // A Home Screen app on an iPhone keeps storage of its own: the sign-in and the Pay Calculator's
     // figures stay in the browser it was added from. The notice promised the opposite — "your saved
     // pay figures are far less likely to be cleared" — and gave the iPhone only "Share, then Add to
@@ -892,7 +902,7 @@ describe('5 · the install notice: a phone browser, third in line, and the right
 // notices (block 34). Its key is still followed (RETIRED_TIMETABLE_KEY; block 12), and its App Notices record is still
 // corrected (block 14; trains-timetable-notice-words.test.mjs). The number is kept, not reused.
 
-describe('9 · every notice key is pre-dismissed by the browser suites\' session seeders (v24.96)', () => {
+describe('9 · every notice key is pre-dismissed by the browser suites\' session seeders', () => {
     // A notice the seeders do not pre-dismiss opens over every real-clock browser journey during its
     // window and intercepts the clicks after it — and the Hosting deploy runs that suite. The final-week
     // notice (6–12 Dec 2026) shipped without its key in the seeders; the 72-hour review found it with a
@@ -950,7 +960,7 @@ describe('9 · every notice key is pre-dismissed by the browser suites\' session
     }
 });
 
-describe('10 · every section a notice archives under has its colour in App Notices (v25.00)', async () => {
+describe('10 · every section a notice archives under has its colour in App Notices', async () => {
     // The drawer's App Notices list colours each notice's section chip from `SECTION_MODS`
     // (nav-destinations.js). A section missing there falls back to the neutral grey — which is how both
     // Trains notices, the first of their section, arrived uncoloured. Read from EVERY file that archives
@@ -1185,7 +1195,7 @@ describe('11 · the New link notice: only where the page would let them in, afte
     });
 });
 
-describe('12 · a follower never waits on a retired notice\'s code (16 Nov 2026)', () => {
+describe('12 · a follower never waits on a retired notice\'s code', () => {
     // A follower waited for the followed notice's done flag ALONE, and only that notice's own IIFE sets it — on
     // a dismissal, or as it reaches its expiry branch. The monthly cleanup deletes a notice's markup and code 180
     // days after posting; from then a device that had never answered it would never get the flag, and the
@@ -1256,7 +1266,7 @@ describe('12 · a follower never waits on a retired notice\'s code (16 Nov 2026)
     });
 });
 
-// ── A NOTICE'S LINK LEAVES NO DEAD STEP IN BACK (18 Nov 2026) ─────────────────────────────────────────────
+// ── A NOTICE'S LINK LEAVES NO DEAD STEP IN BACK ─────────────────────────────────────────────
 // A notice's call to action was a plain <a href> whose listener only answered the notice, so the page it opened
 // stacked on top of the notice's own history entry, and one Back from there landed on a step of the Calendar that
 // nothing answered. Every link is wired through `_wireNoticeLink` now, which hands the click to `followLinkOutOf`
@@ -1354,7 +1364,7 @@ describe('13 · every notice\'s link replaces the notice\'s history entry — or
     });
 });
 
-describe('14 · where storage will not keep a flag, no notice opens — and archived words are corrected (App Notices review, 24 Nov 2026)', () => {
+describe('14 · where storage will not keep a flag, no notice opens — and archived words are corrected', () => {
     // A storage that fails every write silently (Safari with every cookie blocked, a full quota) never kept a done flag,
     // so each "one-time" notice opened on every load. And App Notices lists a record for 180 days, longer than some of
     // their words stay true: the records are corrected on every load, whether or not the notice is still offered.
@@ -1377,7 +1387,7 @@ describe('14 · where storage will not keep a flag, no notice opens — and arch
             assert.deepEqual(_revised.map(r => r.id).sort(), ['great-central-2026', 'newlink-2026', 'newlink-vote-2026', 'newlink-vote-open-2026', 'team-view-2026', 'timetable-countdown-2026', 'timetable-launch-2026', 'timetable-soon-2026']);
             for (const r of _revised) {
                 // "built in 1899": the Great Central record's first day; the notice itself says Marylebone OPENED then.
-                // "above your calendar": where 👥 Team was in today's design only; the record is read in either (v28.77).
+                // "above your calendar": where 👥 Team was in today's design only; the record is read in either.
                 assert.doesNotMatch(r.title + r.body, /\bstarts on Sunday|Nothing is decided|built in 1899|Five days|above your calendar/, `${r.id} still says what will stop being true`);
             }
         }
@@ -1412,7 +1422,7 @@ describe('14 · where storage will not keep a flag, no notice opens — and arch
 // 15 · the GitHub Pages copy's closing notice (16–17 Dec 2026) went with the mirror: from 18 Dec 2026 mirror-gate.js sends
 // every device there to moved.html before this module runs. The number is kept, not reused.
 
-describe('16 · see who you are on duty with: Team View, last in the queue, for members on the roster, from 27 Nov (owner, 27 Nov 2026)', () => {
+describe('16 · see who you are on duty with: Team View, last in the queue, for members on the roster, from 27 Nov (owner decision)', () => {
     // "An in sequence app notice on calendar to explain team view — see who you are on duty with or could swap shifts
     // with." Organised by what a wrong answer costs: sharing a visit breaks one-at-a-time; offered to an Other Staff
     // login it asks somebody with no line who they are on with; flagged where refused, that device never sees it; and
@@ -1456,7 +1466,7 @@ describe('16 · see who you are on duty with: Team View, last in the queue, for 
     test('not for an Other Staff login, a manager login with no line, nor a name not on the roster — and NOT flagged for any', async () => {
         const other = teamMembers.find(m => isOtherStaff(m))?.name;
         assert.ok(other, 'precondition: the roster has an Other Staff login');
-        // "See who you're on duty with" is not true for somebody Team View does not draw (owner, 16 Dec 2026).
+        // "See who you're on duty with" is not true for somebody Team View does not draw (owner decision).
         const manager = teamMembers.find(m => m.managerOnly && !isOtherStaff(m) && !hasTeamGradeLine(m))?.name;
         assert.ok(manager, 'precondition: the roster has a manager login with no line');
         for (const name of [other, manager, 'Not On The Roster']) {
@@ -1482,7 +1492,7 @@ describe('16 · see who you are on duty with: Team View, last in the queue, for 
     });
 
     test('NOT on the load the install notice is answered on a phone — that flag is read at wiring time — and the load after, it opens', async () => {
-        // It was the timetable notice's load until that was retired (20 Dec 2026); the install notice is the one it
+        // It was the timetable notice's load until that was retired; the install notice is the one it
         // still follows on a phone browser.
         mock.timers.setTime(NOV_27);
         const PHONE = { ...ON_DESK, route: /** @type {typeof _route} */ ({ how: 'menu' }) };
@@ -1517,7 +1527,7 @@ describe('16 · see who you are on duty with: Team View, last in the queue, for 
         _writes = [];
         lb._cfg.onClose();
         assert.deepEqual(_writes, [[DONE, '1']], 'any close answers it');
-        // No "Not now" (owner, 9 Dec 2026): it did what the ✕ does, so the card offered one answer twice.
+        // No "Not now" (owner decision): it did what the ✕ does, so the card offered one answer twice.
         assert.equal(_listeners.has('teamNoticeLater:click'), false, 'no Not now beside the ✕');
     });
 
@@ -1559,7 +1569,7 @@ describe('16 · see who you are on duty with: Team View, last in the queue, for 
     });
 });
 
-describe('17 · see the proposals as a calendar: the Links Selector, last in the queue, for whoever the page admits, 28 Nov – 11 Dec (owner, 28 Nov 2026)', () => {
+describe('17 · see the proposals as a calendar: the Links Selector, last in the queue, for whoever the page admits, 28 Nov – 11 Dec (owner decision)', () => {
     // "An app notice in sequence in Calendar to last 2 weeks letting people know what the links selector is and providing
     // a link to it." Organised by what a wrong answer costs: offered to somebody the page turns away, it invites them
     // through a door that is shut; sharing a visit breaks one-at-a-time; flagged where refused, or before its day, that
@@ -1594,7 +1604,7 @@ describe('17 · see the proposals as a calendar: the Links Selector, last in the
         assert.match(IIFE, /const LAST_DAY\s*=\s*'11 Dec 2026'/);
         assert.match(IIFE, /isNoticeExpired\(LAST_DAY, 1\)/, 'offered through the whole of the Friday, gone on the Saturday');
         assert.equal((new Date(2026, 11, 12).getTime() - new Date(2026, 10, 28).getTime()) / 86_400_000, 14, 'fourteen days offered');
-        // As the history notice does (owner, 16 Dec 2026): the timetable notice for everyone, Team View only where that is
+        // As the history notice does (owner decision): the timetable notice for everyone, Team View only where that is
         // the member's — the page admits managers with no line, whom the Team View notice is not for.
         assert.equal(SEL.follows, RETIRED_TIMETABLE_KEY, 'after the timetable notice, which every member got (retired; passed by its end)');
         assert.match(IIFE, /if \(!followedDone\(FOLLOWS\)\) return;/, 'the timetable notice, through its END too — never its flag alone');
@@ -1739,7 +1749,7 @@ describe('17 · see the proposals as a calendar: the Links Selector, last in the
     });
 });
 
-describe('18 · the siege beside the station: local history, last in the queue, for every member, 2 Dec – 31 Jan (owner, 2 Dec 2026)', () => {
+describe('18 · the siege beside the station: local history, last in the queue, for every member, 2 Dec – 31 Jan (owner decision)', () => {
     // A piece of the station's own history under a section of its own, 📜 History. Organised by what a wrong answer
     // costs: sharing a visit breaks one-at-a-time; waiting on a notice a member never gets holds it back for good; flagged
     // where refused, or before its day, that device never sees it; a photo the CSP refuses, or one not in the tree, is
@@ -1753,7 +1763,7 @@ describe('18 · the siege beside the station: local history, last in the queue, 
     const BILINGUAL = /** @type {string} */ (teamMembers.find(m => !m.hidden && m.role === 'CEA' && m.bilingualContract
         && !CONFIG.ADMIN_NAMES.includes(m.name) && !(CONFIG.MANAGER_NAMES || []).includes(m.name) && !(CONFIG.NEWLINK_PREVIEW || []).includes(m.name))?.name);
     const OTHER_STAFF = /** @type {string} */ (teamMembers.find(m => isOtherStaff(m))?.name);
-    /** A manager login with no line: the Links Selector admits them, the Team View notice is not theirs (owner, 16 Dec 2026). */
+    /** A manager login with no line: the Links Selector admits them, the Team View notice is not theirs (owner decision). */
     const MANAGER_NO_LINE = /** @type {string} */ (teamMembers.find(m => m.managerOnly && !isOtherStaff(m) && !hasTeamGradeLine(m) && canOpenSelector(m.name))?.name);
     const INST = /** @type {{ overlay: string }} */ (NOTICES.find(n => n.overlay === 'installNoticeLb'));
     const DONE = DONE_KEY_OF(HIST);
@@ -1786,13 +1796,13 @@ describe('18 · the siege beside the station: local history, last in the queue, 
         assert.equal(HIST.followsSelector, DONE_KEY_OF(SEL), 'after the Links Selector notice where that is the member\'s');
         // Each waited for only where it is this reader's — that notice's own audience question, asked at OPEN time (`THEIRS`).
         assert.deepEqual(ROW.waitsFor.slice(1).map((/** @type {any} */ w) => w.ifTheirs), ['team', 'selector', 'install']);
-        // …and Team View's question is its own audience, a line on a team grade (owner, 16 Dec 2026), not "any row but Other Staff".
+        // …and Team View's question is its own audience, a line on a team grade (owner decision), not "any row but Other Staff".
         assert.match(SOURCE, /team:\s*\(\) => teamNoticeIsTheirs\(\),/, 'THEIRS.team is not the Team View notice\'s own audience question');
         assert.equal(HIST.followsInstall, DONE_KEY_OF(INST));
         assert.equal(NOTICES[NOTICES.length - 12].overlay, HIST.overlay, 'wired last but for the eleven history notices that follow it in turn (block 24)');
     });
 
-    // EVERYONE GETS IT, STRAIGHT AFTER THEIR OWN PREVIOUS NOTICE (owner, 2 Dec 2026): each kind of member, with exactly
+    // EVERYONE GETS IT, STRAIGHT AFTER THEIR OWN PREVIOUS NOTICE (owner decision): each kind of member, with exactly
     // the notices of THEIR queue answered, gets it — and with the last of them still to come, does not.
     for (const [who, name, theirs] of /** @type {const} */ ([
         ['a Links Selector colleague', SELECTOR_COLLEAGUE, ['the timetable', 'Team View', 'Links Selector']],
@@ -1878,7 +1888,7 @@ describe('18 · the siege beside the station: local history, last in the queue, 
             assert.deepEqual(_writes, [[DONE, '1']], `#${id} answers it`);
             assert.deepEqual(_closed, [HIST.overlay], `#${id} closes it`);
         }
-        // NO "NOT NOW" (owner, 4 Dec 2026): every close retires it, so the button promised a return that never came.
+        // NO "NOT NOW" (owner decision): every close retires it, so the button promised a return that never came.
         assert.ok(!block.includes('notice-later'), 'no Not now in the markup');
         assert.ok(!ROW.links.some((/** @type {string} */ id) => /Later/.test(id)), 'and none wired');
         _writes = [];
@@ -1932,7 +1942,7 @@ describe('18 · the siege beside the station: local history, last in the queue, 
     });
 });
 
-describe('19 · when Marylebone ran to Manchester: the second history notice, last in the queue, for every member, 4 Dec – 31 Jan (owner, 4 Dec 2026)', () => {
+describe('19 · when Marylebone ran to Manchester: the second history notice, last in the queue, for every member, 4 Dec – 31 Jan (owner decision)', () => {
     // The Balcombe Street notice's shape exactly, so the costs are the same: shown on the load another one is answered,
     // two asks share a visit; flagged before its day, a device never sees it; a photo the CSP refuses is a broken image.
     const GC   = /** @type {{ overlay: string, audience: string, follows: string|null, starts: number|null }} */ (NOTICES.find(n => n.overlay === 'greatCentralNoticeLb'));
@@ -2000,7 +2010,7 @@ describe('19 · when Marylebone ran to Manchester: the second history notice, la
     });
 });
 
-describe('20 · every notice photo: the whole file, small, credited, a button that shows it whole, in a card that may take 92% (owner, 4 Dec 2026)', () => {
+describe('20 · every notice photo: the whole file, small, credited, a button that shows it whole, in a card that may take 92% (owner decision)', () => {
     // A photo the CSP refuses, or one not in the tree, is a broken image on a notice; a credit missing is a licence
     // broken. And the card's room is decided by the photo: the 92% cap is for a card that carries one.
     const here = new URL('.', REPO_ROOT_URL);
@@ -2031,7 +2041,7 @@ describe('20 · every notice photo: the whole file, small, credited, a button th
             assert.match(fig, /<button type="button" class="notice-photo-open"><span class="visually-hidden">Show the whole photo: <\/span><img /, 'the photo is the button, and says what it does');
             assert.match(fig, /<span class="notice-photo-expand" aria-hidden="true"><svg /, 'the ⤢ mark is drawn, and silent');
             // Six photos, ~313 KB, in overlays nobody may open on this load: a hidden overlay's image is still fetched
-            // unless it waits to be shown (4 Dec 2026). The viewer reads `currentSrc || src`, so one never drawn still opens.
+            // unless it waits to be shown. The viewer reads `currentSrc || src`, so one never drawn still opens.
             assert.match(fig, /<img src="[^"]+" width="\d+" height="\d+" loading="lazy" /, 'the photo waits to be shown before it downloads');
             // Four credits, by licence: CC BY-SA (2.0 or 4.0) and CC BY name the author (linked to the source) and the
             // licence (linked), and "BY‑SA" never breaks at its hyphen; a public-domain photo of an unknown author links
@@ -2056,7 +2066,7 @@ describe('20 · every notice photo: the whole file, small, credited, a button th
     });
 });
 
-describe('21 · App Notices shows a notice again in full — through the one gate, never for a notice that acts or dates (owner, 4 Dec 2026)', () => {
+describe('21 · App Notices shows a notice again in full — through the one gate, never for a notice that acts or dates (owner decision)', () => {
     // What a wrong answer costs: a notice shown over a locked Calendar shows a member's business to whoever is at the
     // device; one stacked over another overlay shares its Escape; a notice whose words have gone out of date, or whose
     // button acts, shown "again" misleads. And "Read in full" on a record this page cannot open is a dead button.
@@ -2178,7 +2188,7 @@ describe('21 · App Notices shows a notice again in full — through the one gat
     });
 });
 
-describe('21b · a notice whose check throws is skipped quietly, for this load only (calendar audit D4, 16 Dec 2026)', () => {
+describe('21b · a notice whose check throws is skipped quietly, for this load only', () => {
     // An `alsoWhen` asks other modules (the New link and Selector doors, the Pay audience, the roster). With no catch on
     // the gate's chain a throw there became an unhandled rejection — reported as an app fault — and the notice vanished.
     test('a throw in a notice\'s own question opens nothing, flags nothing and leaves no unhandled rejection', async () => {
@@ -2204,39 +2214,36 @@ describe('21b · a notice whose check throws is skipped quietly, for this load o
     });
 });
 
-describe('22 · the Beatles at Marylebone: the third history notice, after the Great Central one, for every member, 6 Dec – 31 Jan (owner, 4 Dec 2026)', () => {
+/** Blocks 22 and 23: a one-link history notice on its first morning, the one before it answered — its link (out of
+ *  the app) and the close answer it; archived on OPEN under History, in words that stay true; no Not now. */
+async function oneLinkHistoryNoticeAnswers(/** @type {{ overlay: string, before: string, day: number, recordId: string }} */ { overlay, before, day, recordId }) {
+    const go = overlay.replace(/Lb$/, 'Go');
+    const n = /** @type {{ overlay: string }} */ (NOTICES.find(x => x.overlay === overlay));
+    mock.timers.setTime(new Date(2026, 11, day + 1, 9, 0).getTime());
+    await wire({ accessType: 'named', route: null, session: { name: 'G. Miller' },
+                 store: { [DONE_KEY_OF({ overlay: before })]: '1' }, present: [overlay, go] });
+    await settleAccess();
+    const lb = /** @type {any} */ (_openedViaHelper.find(l => l._cfg.overlay.id === overlay));
+    lb._cfg.onOpen();
+    const filed = _archived.find(r => r.id === recordId);
+    assert.ok(filed);
+    assert.equal(filed.section, 'History');
+    assert.equal(filed.date, `${day} Dec 2026`);
+    assert.doesNotMatch(filed.title + filed.body, /\btoday\b|\bthis (week|month)\b|\banniversary\b|\byears? ago\b|!/i);
+    document.getElementById(go).target = '_blank';
+    _listeners.get(`${go}:click`)?.({ preventDefault() {} });
+    assert.deepEqual(_writes, [[DONE_KEY_OF(n), '1']]);
+    assert.deepEqual(_closed, [overlay]);
+    assert.ok(!noticeBlock(overlay).includes('notice-later'), 'no Not now');
+}
+
+describe('22 · the Beatles at Marylebone: the third history notice, after the Great Central one, for every member, 6 Dec – 31 Jan (owner decision)', () => {
     // The other history notices' shape, so the same costs: shown on the load another is answered, two asks share a
     // visit; flagged before its Sunday, a device never sees it; a date the sources disagree on, stated as fact.
-    const BT = /** @type {{ overlay: string, audience: string, follows: string|null, starts: number|null }} */ (NOTICES.find(n => n.overlay === 'beatlesNoticeLb'));
-    const GC = /** @type {{ overlay: string }} */ (NOTICES.find(n => n.overlay === 'greatCentralNoticeLb'));
-    const DONE = DONE_KEY_OF(BT);
-    const ROW = ROW_OF('beatlesNoticeLb');   // a row of the plain table: the engine's own duties are block 24's
-    const DEC_7 = new Date(2026, 11, 7, 9, 0).getTime();
-    const opened = () => /** @type {any} */ (_openedViaHelper.find(lb => lb._cfg.overlay.id === BT.overlay));
-    const here = new URL('.', REPO_ROOT_URL);
-    const html = readFileSync(new URL('./index.html', here), 'utf8');
-    const at = html.indexOf('<div id="beatlesNoticeLb"');
-    const block = html.slice(at, html.indexOf('\n    </div>\n', at));
-    const ON_DESK = { accessType: /** @type {const} */ ('named'), route: null, session: { name: 'G. Miller' },
-                      store: { [DONE_KEY_OF(GC)]: '1' }, present: [BT.overlay, 'beatlesNoticeGo'] };
+    const block = noticeBlock('beatlesNoticeLb');
 
-    test('its link (out of the app) and the close answer it; archived on OPEN under History, in words that stay true', async () => {
-        mock.timers.setTime(DEC_7);
-        await wire(ON_DESK);
-        await settleAccess();
-        const lb = opened();
-        lb._cfg.onOpen();
-        const filed = _archived.find(n => n.id === 'beatles-2026');
-        assert.ok(filed);
-        assert.equal(filed.section, 'History');
-        assert.equal(filed.date, '6 Dec 2026');
-        assert.doesNotMatch(filed.title + filed.body, /\btoday\b|\bthis (week|month)\b|\banniversary\b|\byears? ago\b|!/i);
-        document.getElementById('beatlesNoticeGo').target = '_blank';
-        _listeners.get('beatlesNoticeGo:click')?.({ preventDefault() {} });
-        assert.deepEqual(_writes, [[DONE, '1']]);
-        assert.deepEqual(_closed, [BT.overlay]);
-        assert.ok(!block.includes('notice-later'), 'no Not now');
-    });
+    test('its link (out of the app) and the close answer it; archived on OPEN under History, in words that stay true', () =>
+        oneLinkHistoryNoticeAnswers({ overlay: 'beatlesNoticeLb', before: 'greatCentralNoticeLb', day: 6, recordId: 'beatles-2026' }));
 
     test('its words: the film, the place, "Sundays in April 1964" (the sources disagree on the first day), calm; the BFI\'s article', () => {
         assert.ok(block.includes('<div class="notice-badge notice-badge--history">📜 History</div>'));
@@ -2251,45 +2258,19 @@ describe('22 · the Beatles at Marylebone: the third history notice, after the G
     });
 });
 
-describe('23 · Wembley’s tower that never was: the fourth history notice, after the Beatles one, for every member, 8 Dec – 31 Jan (owner, 4 Dec 2026)', () => {
+describe('23 · Wembley’s tower that never was: the fourth history notice, after the Beatles one, for every member, 8 Dec – 31 Jan (owner decision)', () => {
     // The other history notices' shape, so the same costs: shown on the load another is answered, two asks share a
     // visit; flagged before its Tuesday, a device never sees it; a height or a year the sources disagree on, stated as fact.
-    const WT = /** @type {{ overlay: string, audience: string, follows: string|null, starts: number|null }} */ (NOTICES.find(n => n.overlay === 'watkinNoticeLb'));
-    const BT = /** @type {{ overlay: string }} */ (NOTICES.find(n => n.overlay === 'beatlesNoticeLb'));
-    const DONE = DONE_KEY_OF(WT);
-    const ROW = ROW_OF('watkinNoticeLb');   // a row of the plain table: the engine's own duties are block 24's
-    const DEC_9 = new Date(2026, 11, 9, 9, 0).getTime();
-    const opened = () => /** @type {any} */ (_openedViaHelper.find(lb => lb._cfg.overlay.id === WT.overlay));
-    const here = new URL('.', REPO_ROOT_URL);
-    const html = readFileSync(new URL('./index.html', here), 'utf8');
-    const at = html.indexOf('<div id="watkinNoticeLb"');
-    const block = html.slice(at, html.indexOf('\n    </div>\n', at));
-    const ON_DESK = { accessType: /** @type {const} */ ('named'), route: null, session: { name: 'G. Miller' },
-                      store: { [DONE_KEY_OF(BT)]: '1' }, present: [WT.overlay, 'watkinNoticeGo'] };
+    const block = noticeBlock('watkinNoticeLb');
 
-    test('its link (out of the app) and the close answer it; archived on OPEN under History, in words that stay true', async () => {
-        mock.timers.setTime(DEC_9);
-        await wire(ON_DESK);
-        await settleAccess();
-        const lb = opened();
-        lb._cfg.onOpen();
-        const filed = _archived.find(n => n.id === 'watkins-tower-2026');
-        assert.ok(filed);
-        assert.equal(filed.section, 'History');
-        assert.equal(filed.date, '8 Dec 2026');
-        assert.doesNotMatch(filed.title + filed.body, /\btoday\b|\bthis (week|month)\b|\banniversary\b|\byears? ago\b|!/i);
-        document.getElementById('watkinNoticeGo').target = '_blank';
-        _listeners.get('watkinNoticeGo:click')?.({ preventDefault() {} });
-        assert.deepEqual(_writes, [[DONE, '1']]);
-        assert.deepEqual(_closed, [WT.overlay]);
-        assert.ok(!block.includes('notice-later'), 'no Not now');
-    });
+    test('its link (out of the app) and the close answer it; archived on OPEN under History, in words that stay true', () =>
+        oneLinkHistoryNoticeAnswers({ overlay: 'watkinNoticeLb', before: 'beatlesNoticeLb', day: 8, recordId: 'watkins-tower-2026' }));
 
     test('its words: Watkin, the line into Marylebone, the first stage, "blown up by 1907", the stadium and our station since 1906, calm; Wikipedia\'s article', () => {
         assert.ok(block.includes('<div class="notice-badge notice-badge--history">📜 History</div>'));
         assert.ok(block.includes('<div class="lightbox-app-name">Wembley’s tower that never was</div>'));
         assert.ok(block.includes('<div class="notice-date">Posted 8 December 2026 <span class="notice-series">· 4 of 12</span></div>'));
-        const text = block.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+        const text = readable(block);
         assert.match(text, /Sir Edward Watkin, the railway chairman behind the line into Marylebone, began a tower at Wembley Park in the 1890s to outdo the Eiffel Tower\./);
         assert.match(text, /Only its first stage, about 47 metres high, was built\./);
         assert.match(text, /The ground sank, the money ran out, and it was blown up by 1907\./);
@@ -2313,7 +2294,7 @@ describe('24 · every plain notice — the 📜 History series and the two seaso
     test('premise: the page carries history notices', () => {
         assert.ok(history.length >= 4, `found ${history.length}`);
     });
-    test('each says where it stands in the series, "· N of 12", N its place in that order (owner, 5 Dec 2026)', () => {
+    test('each says where it stands in the series, "· N of 12", N its place in that order (owner decision)', () => {
         // The numbering is written by hand into each notice's date line, so a notice added, dropped or moved in the
         // order, with its number left as it was, is the failure this catches.
         const ORDER = ['historyNoticeLb', 'greatCentralNoticeLb', 'beatlesNoticeLb', 'watkinNoticeLb', 'closureNoticeLb', 'revampNoticeLb', 'platformsNoticeLb', 'westHampsteadNoticeLb', 'bankJobNoticeLb', 'shooterNoticeLb', 'evergreenNoticeLb', 'carolNoticeLb'];
@@ -2421,45 +2402,26 @@ describe('24 · every plain notice — the 📜 History series and the two seaso
     });
 });
 
-describe('25 · the station that nearly closed (10 Dec) and how the line was rebuilt (12 Dec): history notices five and six (owner, 4 Dec 2026)', () => {
+describe('25 · the station that nearly closed (10 Dec) and how the line was rebuilt (12 Dec): history notices five and six (owner decision)', () => {
     // The order, the builder and the photos are blocks 20 and 24. Here: their dates, and their words against the sources —
     // what the research could stand behind, and the claims it could not, kept out.
-    const here = new URL('.', REPO_ROOT_URL);
-    const html = readFileSync(new URL('./index.html', here), 'utf8');
-    const words = (/** @type {string} */ overlay) => {
-        const at = html.indexOf(`<div id="${overlay}"`);
-        return html.slice(at, html.indexOf('\n    </div>\n', at)).replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ')
-            .replace(/&nbsp;/g, ' ').replace(/&rarr;/g, '→').replace(/\s+/g, ' ');
-    };
-    const ON_DESK = { accessType: /** @type {const} */ ('named'), route: null, session: { name: 'G. Miller' } };
-    const opened = (/** @type {string} */ overlay) => /** @type {any} */ (_openedViaHelper.find(lb => lb._cfg.overlay.id === overlay));
+    const words = (/** @type {string} */ overlay) => noticeBlock(overlay).replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ')
+        .replace(/&nbsp;/g, ' ').replace(/&rarr;/g, '→').replace(/\s+/g, ' ');
 
-    for (const [overlay, key, day, follows, recordId, recordDate] of /** @type {const} */ ([
-        ['closureNoticeLb', 'myb_notice_marylebone_closure_2026_done', 10, 'myb_notice_watkins_tower_2026_done', 'marylebone-closure-2026', '10 Dec 2026'],
-        ['revampNoticeLb', 'myb_notice_marylebone_revamp_2026_done', 12, 'myb_notice_marylebone_closure_2026_done', 'marylebone-revamp-2026', '12 Dec 2026'],
+    // Block 24 wires each row on the evening before its day and on its morning; here, the literal key, day, followed key
+    // and record each one is held to, so a row edited in place cannot quietly agree with itself.
+    for (const [overlay, key, day, follows, recordId] of /** @type {const} */ ([
+        ['closureNoticeLb', 'myb_notice_marylebone_closure_2026_done', 10, 'myb_notice_watkins_tower_2026_done', 'marylebone-closure-2026'],
+        ['revampNoticeLb', 'myb_notice_marylebone_revamp_2026_done', 12, 'myb_notice_marylebone_closure_2026_done', 'marylebone-revamp-2026'],
     ])) {
-        test(`${overlay}: its own key, members only, from ${day} December to the end of 31 January, after ${follows}; not the evening before`, async () => {
+        test(`${overlay}: its own key, members only, from ${day} December to the end of 31 January, after ${follows}, filed as ${recordId}`, () => {
             const n = /** @type {{ overlay: string, audience: string, follows: string|null, starts: number|null }} */ (NOTICES.find(x => x.overlay === overlay));
             assert.equal(DONE_KEY_OF(n), key);
             assert.equal(n.audience, 'members');
             assert.equal(n.starts, new Date(2026, 11, day).getTime());
             assert.equal(n.follows, follows);
             assert.equal(ROW_OF(overlay)?.lastDay, '31 Jan 2027');
-            mock.timers.setTime(new Date(2026, 11, day - 1, 21, 0).getTime());
-            await wire({ ...ON_DESK, store: { [follows]: '1' }, present: [overlay, overlay.replace(/Lb$/, 'Go')] });
-            await settleAccess();
-            assert.equal(opened(overlay), undefined, 'the evening before its day');
-            mock.timers.setTime(new Date(2026, 11, day, 9, 0).getTime());
-            await wire({ ...ON_DESK, store: { [follows]: '1' }, present: [overlay, overlay.replace(/Lb$/, 'Go')] });
-            await settleAccess();
-            const lb = opened(overlay);
-            assert.ok(lb, 'on its day, once the one before is answered');
-            assert.deepEqual(_writes, [], 'unflagged until answered');
-            lb._cfg.onOpen();
-            const filed = _archived.find(r => r.id === recordId);
-            assert.equal(filed?.section, 'History');
-            assert.equal(filed?.date, recordDate);
-            assert.doesNotMatch(filed.title + filed.body, /\btoday\b|\bthis (week|month)\b|\banniversary\b|\byears? ago\b|!/i);
+            assert.equal(ROW_OF(overlay)?.record.id, recordId);
         });
     }
 
@@ -2472,7 +2434,7 @@ describe('25 · the station that nearly closed (10 Dec) and how the line was reb
         // Network SouthEast was launched on 10 June 1986, six weeks AFTER the reprieve; "notices posted at the station"
         // has one source; no single person is named as having saved it.
         assert.doesNotMatch(text, /Network ?SouthEast|NSE|notices? (were )?posted|Chris Green|saved by|!/);
-        assert.match(html, /href="https:\/\/archive\.londonreconnections\.com\/2014\/near-terminal-case-saving-marylebone-rail-road-conversion\/" id="closureNoticeGo" class="notice-cta" target="_blank" rel="noopener">/);
+        assert.match(INDEX_HTML, /href="https:\/\/archive\.londonreconnections\.com\/2014\/near-terminal-case-saving-marylebone-rail-road-conversion\/" id="closureNoticeGo" class="notice-cta" target="_blank" rel="noopener">/);
     });
 
     test('the rebuilding: the whole line at once, the 1990 signal box, platforms 2 and 3 on the cab road, Class 165s from 1991 — no cost', () => {
@@ -2486,170 +2448,88 @@ describe('25 · the station that nearly closed (10 Dec) and how the line was reb
         // The sources give £12.5m, £60m, £75m and £85m, and the train shed "span" is unsourced: none is stated. The land
         // was sold in the mid-1990s (the Architects' Journal, 1998), so never "sold to help pay" for the 1980s work.
         assert.doesNotMatch(text, /£|\bmillion\b|help pay|!/);
-        assert.match(html, /href="https:\/\/en\.wikipedia\.org\/wiki\/Marylebone_station" id="revampNoticeGo" class="notice-cta" target="_blank" rel="noopener">/);
+        assert.match(INDEX_HTML, /href="https:\/\/en\.wikipedia\.org\/wiki\/Marylebone_station" id="revampNoticeGo" class="notice-cta" target="_blank" rel="noopener">/);
     });
 });
 
-describe('26 · the station meant to be twice the size (14 Dec): history notice seven (owner, 4 Dec 2026)', () => {
-    // The order, the builder and the photo are blocks 20 and 24. Here: its day, and its words against the sources —
-    // eight planned and four built (Dow, via Wikipedia), never the poorly sourced "ten" or "six extra".
-    const html = readFileSync(new URL('./index.html', new URL('.', REPO_ROOT_URL)), 'utf8');
-    const at = html.indexOf('<div id="platformsNoticeLb"');
-    const block = html.slice(at, html.indexOf('\n    </div>\n', at));
-    const text = block.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
-    const KEY = 'myb_notice_marylebone_platforms_2026_done';
-    const FOLLOWS = 'myb_notice_marylebone_revamp_2026_done';
-    const opened = () => /** @type {any} */ (_openedViaHelper.find(lb => lb._cfg.overlay.id === 'platformsNoticeLb'));
-    const ON_DESK = { accessType: /** @type {const} */ ('named'), route: null, session: { name: 'G. Miller' },
-                      store: { [FOLLOWS]: '1' }, present: ['platformsNoticeLb', 'platformsNoticeGo'] };
-
-    test('its words: half the planned platforms, four of eight, nearly four times the estimate, the round building, six today', () => {
-        assert.ok(block.includes('<div class="lightbox-app-name">The station meant to be twice the size</div>'));
-        assert.ok(block.includes('<div class="notice-date">Posted 14 December 2026 <span class="notice-series">· 7 of 12</span></div>'));
-        assert.match(text, /Marylebone opened in 1899 with half the platforms the Great Central planned\./);
-        assert.match(text, /The line to London had cost nearly four times its estimate, so only four of eight were built/);
-        assert.match(text, /Offices later filled the spare land, and the round building beyond platforms 5 and 6 stands there today\./);
-        assert.match(text, /Those two platforms, added in 2006 on old sidings, bring the total to six\./);
-        // "Ten platforms" and "six extra" are poorly sourced; nothing says Watkin's retirement caused it, or that 2006
-        // "completed" the plan.
-        assert.doesNotMatch(text, /\bten\b|six extra|Watkin|complet|!/i);
-        assert.match(block, /href="https:\/\/en\.wikipedia\.org\/wiki\/Marylebone_station" id="platformsNoticeGo" class="notice-cta" target="_blank" rel="noopener">/);
-    });
+describe('26–31 · history notices seven to twelve (14–24 Dec): each one\'s words against the sources (owner decision)', () => {
+    // The order, the builder, the days and the photos are blocks 20 and 24. Here: each one's title, its place in the
+    // series, its words against the sources — what the research could stand behind — and the claims it could not, kept out.
+    /** @type {Array<{ overlay: string, about: string, title: string, posted: string, n: number, says: RegExp[], never: RegExp, link: RegExp }>} */
+    const ROWS = [
+        { overlay: 'platformsNoticeLb', title: 'The station meant to be twice the size', posted: '14 December', n: 7,
+          about: 'half the planned platforms, four of eight, nearly four times the estimate, the round building, six today',
+          says: [/Marylebone opened in 1899 with half the platforms the Great Central planned\./,
+                 /The line to London had cost nearly four times its estimate, so only four of eight were built/,
+                 /Offices later filled the spare land, and the round building beyond platforms 5 and 6 stands there today\./,
+                 /Those two platforms, added in 2006 on old sidings, bring the total to six\./],
+          // Eight planned and four built (Dow, via Wikipedia). "Ten platforms" and "six extra" are poorly sourced; nothing
+          // says Watkin's retirement caused it, or that 2006 "completed" the plan.
+          never: /\bten\b|six extra|Watkin|complet|!/i,
+          link: /href="https:\/\/en\.wikipedia\.org\/wiki\/Marylebone_station" id="platformsNoticeGo" class="notice-cta" target="_blank" rel="noopener">/ },
+        { overlay: 'westHampsteadNoticeLb', title: 'The interchange that never was', posted: '16 December', n: 8,
+          about: 'through without stopping, the 2001 and 2003 proposals, the benefits, 2007, and Network Rail\'s 2011 reasons',
+          says: [/Our trains pass West Hampstead’s Jubilee, Thameslink and Overground stations without stopping\./,
+                 /In 2001 and 2003 Chiltern proposed platforms there, putting Canary Wharf, the City, Gatwick and Luton one change away, avoiding central London\./,
+                 /It was deferred in 2007\. In 2011 Network Rail said it could relieve Marylebone, but given its cost, and more crowding at an already busy Jubilee line station, no backer was found\./],
+          // The benefits as the promoters argued them and Network Rail confirmed. No source says Baker Street or the
+          // Metropolitan line would have been relieved; no passenger forecast exists; Chiltern's commercial motive is
+          // unsourced; nothing says the idea is dead for good.
+          never: /Baker Street|Metropolitan|passengers a (day|year)|profit|never will|!/,
+          link: /href="https:\/\/en\.wikipedia\.org\/wiki\/Stations_in_West_Hampstead" id="westHampsteadNoticeGo" class="notice-cta" target="_blank" rel="noopener">/ },
+        { overlay: 'bankJobNoticeLb', title: 'The Baker Street bank job', posted: '18 December', n: 9,
+          about: 'September 1971, the tunnel, the corner, the radio amateur, hundreds of banks, four jailed — naming no one',
+          says: [/One weekend in September 1971, a gang tunnelled about 40 feet from a leather-goods shop, under a restaurant, into the vault of the Lloyds Bank on the corner of Baker Street and Marylebone Road, near the station\./,
+                 /A radio amateur overheard their walkie-talkies and told the police, who checked hundreds of banks, that one included, and missed it\. Four men were jailed; what was taken has never been known\. The story inspired the 2008 film The Bank Job ?\./],
+          // No names (the Balcombe Street rule); nothing disputed — the D-Notice, royal or political secrets — and no
+          // single figure for the haul (£150,000 to nearly £4m are given).
+          never: /Wolfe|Stephens?|Tucker|Gavin|Rowlands?|D-Notice|Princess|Margaret|royal|minister|£|\d+ million|!/i,
+          link: /href="https:\/\/en\.wikipedia\.org\/wiki\/Baker_Street_robbery" id="bankJobNoticeGo" class="notice-cta" target="_blank" rel="noopener">/ },
+        { overlay: 'shooterNoticeLb', title: 'The founder of Chiltern Railways', posted: '20 December', n: 10,
+          about: '1994, July 1996, the Clubman, the 20-year franchise, doubled, 2011, the bust — and only his Chiltern work',
+          says: [/Adrian Shooter took charge of Chiltern in 1994, and in July 1996 led the managers who took it over from British Rail\. Its Clubman trains, ordered that year, were the first new trains ordered after privatisation\./,
+                 /He won Chiltern a 20-year franchise in return for rebuilding the line, and passenger numbers doubled\. He retired in 2011\. His bust beside platform 1 was unveiled in August 2022, months before he died\./],
+          // What he did FOR CHILTERN (owner). Never "Sir" (he was CBE); not the garden railway, Vivarail, Oxford (it opened
+          // after he retired), a passenger figure, "most punctual" or the illness.
+          never: /\bSir\b|Darjeeling|garden|Beeches|Vivarail|Oxford|punctual|million|motor neurone|!/i,
+          link: /href="https:\/\/en\.wikipedia\.org\/wiki\/Adrian_Shooter" id="shooterNoticeGo" class="notice-cta" target="_blank" rel="noopener">/ },
+        { overlay: 'evergreenNoticeLb', title: 'Project Evergreen', posted: '22 December', n: 11,
+          about: '1998 to 2002, the second track, platforms 5 and 6, 100 mph, Oxford — no cost, no minutes',
+          says: [/Project Evergreen was Chiltern rebuilding its own railway\. From 1998 to 2002 it put back the second track between Princes Risborough and Aynho Junction, which British Rail had cut to a single line in 1968\./,
+                 /In 2006 it added platforms 5 and 6 at Marylebone, on old train-servicing sidings\. From 2011 trains ran at 100 mph, and in 2016 Chiltern reached Oxford, billed as the first new rail link between a major British city and London in 100 years\./],
+          // No cost (the sources disagree and the phases overlap), no journey time in minutes (90, 92 and 94 are all
+          // given), and not "six platforms" again, which the 14 December notice already says.
+          never: /£|\d+ million|\bminutes\b|six platforms|taxpayer|!/i,
+          link: /href="https:\/\/en\.wikipedia\.org\/wiki\/Chiltern_Railways_\(1996%E2%80%932026\)" id="evergreenNoticeGo" class="notice-cta" target="_blank" rel="noopener">/ },
+        { overlay: 'carolNoticeLb', title: 'Dickens and A Christmas Carol', posted: '24 December', n: 12,
+          about: 'six weeks in late 1843, the corner of Marylebone Road, 15 minutes\' walk, 19 December, 6,000 by Christmas Eve, 1958, the panel',
+          says: [/Charles Dickens wrote A Christmas Carol in about six weeks in late 1843, at his house on the corner of Marylebone Road and Marylebone High Street, about 15 minutes’ walk from the station\./,
+                 /Published on 19 December, its 6,000 copies sold out by Christmas Eve\. The house came down in 1958; a stone panel on the building there today shows Dickens with Scrooge and his other characters\./],
+          // The distance said honestly (about 1 km, 14 minutes' walk: never "beside" or "opposite" the station), and no
+          // figure for what he earned (£230 and £137 are both given).
+          never: /£|opposite|beside the station|next to the station|!/i,
+          link: /href="https:\/\/en\.wikipedia\.org\/wiki\/A_Christmas_Carol" id="carolNoticeGo" class="notice-cta" target="_blank" rel="noopener">/ },
+    ];
+    for (const { overlay, about, title, posted, n, says, never, link } of ROWS) {
+        test(`${overlay} (${n} of 12) — its words: ${about}`, () => {
+            const block = noticeBlock(overlay);
+            const text = readable(block);
+            assert.ok(block.includes(`<div class="lightbox-app-name">${title}</div>`), `${overlay}: its title`);
+            assert.ok(block.includes(`<div class="notice-date">Posted ${posted} 2026 <span class="notice-series">· ${n} of 12</span></div>`), `${overlay}: its date line`);
+            for (const said of says) assert.match(text, said, overlay);
+            assert.doesNotMatch(text, never, `${overlay}: a claim the sources do not carry, or an exclamation mark`);
+            assert.match(block, link, `${overlay}: its link`);
+        });
+    }
 });
 
-describe('27 · the interchange that never was (16 Dec): history notice eight, West Hampstead (owner, 4 Dec 2026)', () => {
-    // The order, the builder and the photo are blocks 20 and 24. Here: its day, and its words against the sources — the
-    // benefits as the promoters argued them and Network Rail confirmed, and the reasons it went nowhere.
-    const html = readFileSync(new URL('./index.html', new URL('.', REPO_ROOT_URL)), 'utf8');
-    const at = html.indexOf('<div id="westHampsteadNoticeLb"');
-    const block = html.slice(at, html.indexOf('\n    </div>\n', at));
-    const text = block.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
-    const KEY = 'myb_notice_west_hampstead_2026_done';
-    const FOLLOWS = 'myb_notice_marylebone_platforms_2026_done';
-    const opened = () => /** @type {any} */ (_openedViaHelper.find(lb => lb._cfg.overlay.id === 'westHampsteadNoticeLb'));
-    const ON_DESK = { accessType: /** @type {const} */ ('named'), route: null, session: { name: 'G. Miller' },
-                      store: { [FOLLOWS]: '1' }, present: ['westHampsteadNoticeLb', 'westHampsteadNoticeGo'] };
-
-    test('its words: through without stopping, the 2001 and 2003 proposals, the benefits, 2007, and Network Rail\'s 2011 reasons', () => {
-        assert.ok(block.includes('<div class="lightbox-app-name">The interchange that never was</div>'));
-        assert.ok(block.includes('<div class="notice-date">Posted 16 December 2026 <span class="notice-series">· 8 of 12</span></div>'));
-        assert.match(text, /Our trains pass West Hampstead’s Jubilee, Thameslink and Overground stations without stopping\./);
-        assert.match(text, /In 2001 and 2003 Chiltern proposed platforms there, putting Canary Wharf, the City, Gatwick and Luton one change away, avoiding central London\./);
-        assert.match(text, /It was deferred in 2007\. In 2011 Network Rail said it could relieve Marylebone, but given its cost, and more crowding at an already busy Jubilee line station, no backer was found\./);
-        // No source says Baker Street or the Metropolitan line would have been relieved; no passenger forecast exists;
-        // Chiltern's commercial motive is unsourced; nothing says the idea is dead for good.
-        assert.doesNotMatch(text, /Baker Street|Metropolitan|passengers a (day|year)|profit|never will|!/);
-        assert.match(block, /href="https:\/\/en\.wikipedia\.org\/wiki\/Stations_in_West_Hampstead" id="westHampsteadNoticeGo" class="notice-cta" target="_blank" rel="noopener">/);
-    });
-});
-
-describe('28 · the Baker Street bank job (18 Dec): history notice nine (owner, 5 Dec 2026)', () => {
-    // The order, the builder and the photo are blocks 20 and 24. Here: its day, and its words against the sources —
-    // naming no one (the Balcombe Street rule), and never the disputed D-Notice, the royal secrets or one figure for the haul.
-    const html = readFileSync(new URL('./index.html', new URL('.', REPO_ROOT_URL)), 'utf8');
-    const at = html.indexOf('<div id="bankJobNoticeLb"');
-    const block = html.slice(at, html.indexOf('\n    </div>\n', at));
-    const text = block.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
-    const KEY = 'myb_notice_baker_street_bank_2026_done';
-    const FOLLOWS = 'myb_notice_west_hampstead_2026_done';
-    const opened = () => /** @type {any} */ (_openedViaHelper.find(lb => lb._cfg.overlay.id === 'bankJobNoticeLb'));
-    const ON_DESK = { accessType: /** @type {const} */ ('named'), route: null, session: { name: 'G. Miller' },
-                      store: { [FOLLOWS]: '1' }, present: ['bankJobNoticeLb', 'bankJobNoticeGo'] };
-
-    test('its words: September 1971, the tunnel, the corner, the radio amateur, hundreds of banks, four jailed — naming no one', () => {
-        assert.ok(block.includes('<div class="lightbox-app-name">The Baker Street bank job</div>'));
-        assert.ok(block.includes('<div class="notice-date">Posted 18 December 2026 <span class="notice-series">· 9 of 12</span></div>'));
-        assert.match(text, /One weekend in September 1971, a gang tunnelled about 40 feet from a leather-goods shop, under a restaurant, into the vault of the Lloyds Bank on the corner of Baker Street and Marylebone Road, near the station\./);
-        assert.match(text, /A radio amateur overheard their walkie-talkies and told the police, who checked hundreds of banks, that one included, and missed it\. Four men were jailed; what was taken has never been known\. The story inspired the 2008 film The Bank Job ?\./);
-        // No names (the Balcombe Street rule); nothing disputed — the D-Notice, royal or political secrets — and no
-        // single figure for the haul (£150,000 to nearly £4m are given).
-        assert.doesNotMatch(text, /Wolfe|Stephens?|Tucker|Gavin|Rowlands?|D-Notice|Princess|Margaret|royal|minister|£|\d+ million|!/i);
-        assert.match(block, /href="https:\/\/en\.wikipedia\.org\/wiki\/Baker_Street_robbery" id="bankJobNoticeGo" class="notice-cta" target="_blank" rel="noopener">/);
-    });
-});
-
-describe('29 · the founder of Chiltern Railways (20 Dec): history notice ten, Adrian Shooter (owner, 5 Dec 2026)', () => {
-    // The order, the builder and the photo are blocks 20 and 24. Here: its day, and its words against the sources —
-    // what he did FOR CHILTERN (owner), never "Sir" (he was CBE), never Oxford (it opened after he retired), and no
-    // passenger figure or "most punctual" claim the sources do not carry for his years.
-    const html = readFileSync(new URL('./index.html', new URL('.', REPO_ROOT_URL)), 'utf8');
-    const at = html.indexOf('<div id="shooterNoticeLb"');
-    const block = html.slice(at, html.indexOf('\n    </div>\n', at));
-    const text = block.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
-    const KEY = 'myb_notice_adrian_shooter_2026_done';
-    const FOLLOWS = 'myb_notice_baker_street_bank_2026_done';
-    const opened = () => /** @type {any} */ (_openedViaHelper.find(lb => lb._cfg.overlay.id === 'shooterNoticeLb'));
-    const ON_DESK = { accessType: /** @type {const} */ ('named'), route: null, session: { name: 'G. Miller' },
-                      store: { [FOLLOWS]: '1' }, present: ['shooterNoticeLb', 'shooterNoticeGo'] };
-
-    test('its words: 1994, July 1996, the Clubman, the 20-year franchise, doubled, 2011, the bust — and only his Chiltern work', () => {
-        assert.ok(block.includes('<div class="lightbox-app-name">The founder of Chiltern Railways</div>'));
-        assert.ok(block.includes('<div class="notice-date">Posted 20 December 2026 <span class="notice-series">· 10 of 12</span></div>'));
-        assert.match(text, /Adrian Shooter took charge of Chiltern in 1994, and in July 1996 led the managers who took it over from British Rail\. Its Clubman trains, ordered that year, were the first new trains ordered after privatisation\./);
-        assert.match(text, /He won Chiltern a 20-year franchise in return for rebuilding the line, and passenger numbers doubled\. He retired in 2011\. His bust beside platform 1 was unveiled in August 2022, months before he died\./);
-        // Never "Sir"; not the garden railway, Vivarail, Oxford, a passenger figure, "most punctual" or the illness.
-        assert.doesNotMatch(text, /\bSir\b|Darjeeling|garden|Beeches|Vivarail|Oxford|punctual|million|motor neurone|!/i);
-        assert.match(block, /href="https:\/\/en\.wikipedia\.org\/wiki\/Adrian_Shooter" id="shooterNoticeGo" class="notice-cta" target="_blank" rel="noopener">/);
-    });
-});
-
-describe('30 · Project Evergreen (22 Dec): history notice eleven, Chiltern rebuilding its own railway (owner, 5 Dec 2026)', () => {
-    // The order, the builder and the photo are blocks 20 and 24. Here: its day, and its words against the sources —
-    // no cost (they disagree and the phases overlap), no journey time in minutes (90, 92 and 94 are all given), and
-    // not "six platforms" again, which the 14 December notice already says.
-    const html = readFileSync(new URL('./index.html', new URL('.', REPO_ROOT_URL)), 'utf8');
-    const at = html.indexOf('<div id="evergreenNoticeLb"');
-    const block = html.slice(at, html.indexOf('\n    </div>\n', at));
-    const text = block.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
-    const KEY = 'myb_notice_project_evergreen_2026_done';
-    const FOLLOWS = 'myb_notice_adrian_shooter_2026_done';
-    const opened = () => /** @type {any} */ (_openedViaHelper.find(lb => lb._cfg.overlay.id === 'evergreenNoticeLb'));
-    const ON_DESK = { accessType: /** @type {const} */ ('named'), route: null, session: { name: 'G. Miller' },
-                      store: { [FOLLOWS]: '1' }, present: ['evergreenNoticeLb', 'evergreenNoticeGo'] };
-
-    test('its words: 1998 to 2002, the second track, platforms 5 and 6, 100 mph, Oxford — no cost, no minutes', () => {
-        assert.ok(block.includes('<div class="lightbox-app-name">Project Evergreen</div>'));
-        assert.ok(block.includes('<div class="notice-date">Posted 22 December 2026 <span class="notice-series">· 11 of 12</span></div>'));
-        assert.match(text, /Project Evergreen was Chiltern rebuilding its own railway\. From 1998 to 2002 it put back the second track between Princes Risborough and Aynho Junction, which British Rail had cut to a single line in 1968\./);
-        assert.match(text, /In 2006 it added platforms 5 and 6 at Marylebone, on old train-servicing sidings\. From 2011 trains ran at 100 mph, and in 2016 Chiltern reached Oxford, billed as the first new rail link between a major British city and London in 100 years\./);
-        assert.doesNotMatch(text, /£|\d+ million|\bminutes\b|six platforms|taxpayer|!/i);
-        assert.match(block, /href="https:\/\/en\.wikipedia\.org\/wiki\/Chiltern_Railways_\(1996%E2%80%932026\)" id="evergreenNoticeGo" class="notice-cta" target="_blank" rel="noopener">/);
-    });
-});
-
-describe('31 · Dickens and A Christmas Carol (24 Dec): history notice twelve, the last of the series (owner, 5 Dec 2026)', () => {
-    // The order, the builder and the photo are blocks 20 and 24. Here: its day, and its words against the sources —
-    // the distance said honestly (about 1 km, 14 minutes' walk: never "beside" or "opposite" the station), and no
-    // figure for what he earned (£230 and £137 are both given).
-    const html = readFileSync(new URL('./index.html', new URL('.', REPO_ROOT_URL)), 'utf8');
-    const at = html.indexOf('<div id="carolNoticeLb"');
-    const block = html.slice(at, html.indexOf('\n    </div>\n', at));
-    const text = block.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
-    const KEY = 'myb_notice_christmas_carol_2026_done';
-    const FOLLOWS = 'myb_notice_project_evergreen_2026_done';
-    const opened = () => /** @type {any} */ (_openedViaHelper.find(lb => lb._cfg.overlay.id === 'carolNoticeLb'));
-    const ON_DESK = { accessType: /** @type {const} */ ('named'), route: null, session: { name: 'G. Miller' },
-                      store: { [FOLLOWS]: '1' }, present: ['carolNoticeLb', 'carolNoticeGo'] };
-
-    test('its words: six weeks in late 1843, the corner of Marylebone Road, 15 minutes\' walk, 19 December, 6,000 by Christmas Eve, 1958, the panel', () => {
-        assert.ok(block.includes('<div class="lightbox-app-name">Dickens and A Christmas Carol</div>'));
-        assert.ok(block.includes('<div class="notice-date">Posted 24 December 2026 <span class="notice-series">· 12 of 12</span></div>'));
-        assert.match(text, /Charles Dickens wrote A Christmas Carol in about six weeks in late 1843, at his house on the corner of Marylebone Road and Marylebone High Street, about 15 minutes’ walk from the station\./);
-        assert.match(text, /Published on 19 December, its 6,000 copies sold out by Christmas Eve\. The house came down in 1958; a stone panel on the building there today shows Dickens with Scrooge and his other characters\./);
-        assert.doesNotMatch(text, /£|opposite|beside the station|next to the station|!/i);
-        assert.match(block, /href="https:\/\/en\.wikipedia\.org\/wiki\/A_Christmas_Carol" id="carolNoticeGo" class="notice-cta" target="_blank" rel="noopener">/);
-    });
-});
-
-describe('32 · a thought for Christmas (22–27 Dec): first in the queue, for every member (owner, 5 Dec 2026)', () => {
+describe('32 · a thought for Christmas (22–27 Dec): first in the queue, for every member (owner decision)', () => {
     // "Something to make them think, philosophical perhaps, clever" — unsigned, every member, from 22 December, FIRST:
     // on a day it is due it opens before whatever else is, the history notice of the day included, which waits for the
     // next load. What a wrong answer costs: a greeting stacked over another notice, one that outstays Christmas, or one
     // App Notices offers again in March.
-    const html = readFileSync(new URL('./index.html', new URL('.', REPO_ROOT_URL)), 'utf8');
-    const at = html.indexOf('<div id="christmasNoticeLb"');
-    const block = html.slice(at, html.indexOf('\n    </div>\n', at));
-    const text = block.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+    const block = noticeBlock('christmasNoticeLb');
+    const text = readable(block);
     const ROW = ROW_OF('christmasNoticeLb');   // a row of the plain table: the engine's own duties are block 24's
     const KEY = 'myb_notice_christmas_2026_done';
     const opened = () => _openedViaHelper.map(lb => lb._cfg.overlay.id);
@@ -2710,14 +2590,12 @@ describe('32 · a thought for Christmas (22–27 Dec): first in the queue, for e
     });
 });
 
-describe('33 · a thought for the New Year (05:00 31 Dec – 3 Jan): the Christmas message\'s sibling (owner, 5 Dec 2026)', () => {
+describe('33 · a thought for the New Year (05:00 31 Dec – 3 Jan): the Christmas message\'s sibling (owner decision)', () => {
     // "Similarly intelligent classy", from 05:00 on New Year's Eve, "come down after the 3rd of January". Second in the
     // queue, behind the Christmas message (over by then), ahead of every other notice. What a wrong answer costs: a
     // greeting a day early, one that says "tonight" on New Year's Day, or one still in App Notices in February.
-    const html = readFileSync(new URL('./index.html', new URL('.', REPO_ROOT_URL)), 'utf8');
-    const at = html.indexOf('<div id="newYearNoticeLb"');
-    const block = html.slice(at, html.indexOf('\n    </div>\n', at));
-    const text = block.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+    const block = noticeBlock('newYearNoticeLb');
+    const text = readable(block);
     const ROW = ROW_OF('newYearNoticeLb');   // a row of the plain table: the engine's own duties are block 24's
     const KEY = 'myb_notice_new_year_2027_done';
     const opened = () => _openedViaHelper.map(lb => lb._cfg.overlay.id);

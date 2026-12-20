@@ -32,7 +32,7 @@ describe('calendarShownLine', () => {
     });
 });
 
-// Panels audit D8 (16 Dec 2026): the delegated click that opens Team View's ? read `e.target.closest` as though every
+// Panels audit D8: the delegated click that opens Team View's ? read `e.target.closest` as though every
 // target were an Element, and a click dispatched on the document itself threw. Drawn in a real DOM (test/fake-dom.mjs).
 describe('initTeamTips — the delegated click that opens Team View’s ?', () => {
     test('a click whose target is not an Element is ignored; one inside #teamHelpBtn opens its card', async () => {

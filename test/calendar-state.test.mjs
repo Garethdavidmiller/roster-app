@@ -43,23 +43,23 @@ const importedYear  = getDisplayYear();
 // the mocks above still apply (they key on the resolved specifier of `./ls.js`, which is unchanged).
 //
 // Organised by what a wrong answer costs. A month is kept for HALF AN HOUR, ahead of today's or behind
-// it (owner, 18 Nov 2026), and two failures are silent:
+// it (owner decision), and two failures are silent:
 //
 //   · DROPPING A MONTH STORED A MINUTE AGO. Somebody swipes to December, goes to Trains and comes
 //     back through the drawer — a fresh load — and is put on November. From August 2026 until
 //     18 Nov 2026 a month AHEAD of today was refused for exactly that, so that somebody who browsed
 //     ahead to plan leave would not open the app at their next shift on a month they are not
-//     working. The half hour (15 Nov 2026) answers that reason itself, and the refusal only made a
+//     working. The half hour answers that reason itself, and the refusal only made a
 //     reload disagree with a resume, which kept the month.
 //   · KEEPING A MONTH LONGER THAN THE HALF HOUR — the June that reopened for months (below).
 //
-// ON A PINNED CLOCK (test audit, 7 Nov 2026). The cases below re-derived "today" from the real
+// ON A PINNED CLOCK. The cases below re-derived "today" from the real
 // clock against a MAX_YEAR pinned at 2030, so the earlier-month case would have started failing in
 // 2031. The restore reads `new Date()` once, at import, so each re-import runs at a written-out date.
 //
 // THE MAX_YEAR BOUND IS NOW THE ONLY THING REFUSING A STORED YEAR PAST THE LAST ROSTER YEAR. While a
 // month ahead was refused, a stored 2031 was a FUTURE year on any clock before 2031, so that refusal
-// came first and the bound could be deleted with this file green (test audit, 7 Nov 2026). So the
+// came first and the bound could be deleted with this file green. So the
 // year-bounds case below asks it on today's pinned clock as well as on one after 2030.
 describe('restoreViewedMonth', () => {
     test('restores a valid past month and year from localStorage on module load', () => {
@@ -84,7 +84,7 @@ describe('restoreViewedMonth', () => {
         } finally { mock.timers.reset(); }
     }
 
-    // AHEAD OF TODAY IS KEPT TOO (owner, 18 Nov 2026). These two pinned the refusal until then.
+    // AHEAD OF TODAY IS KEPT TOO (owner decision). These two pinned the refusal until then.
     test('a LATER MONTH of this year, stored within the half hour, IS restored', async () => {
         assert.deepEqual(await restoreWith(7, 2026, 'next-month'), { month: 7, year: 2026 },
             'a month the member moved ahead to a minute ago was thrown away on a reload');
@@ -111,7 +111,7 @@ describe('restoreViewedMonth', () => {
             'a month the member was last looking at was thrown away');
     });
 
-    // KEPT FOR HALF AN HOUR (owner, 15 Nov 2026): "It always reopens on June 2026", the month the app was
+    // KEPT FOR HALF AN HOUR (owner decision): "It always reopens on June 2026", the month the app was
     // installed — stored then, when every render stored the month on screen. A past month was restored
     // on every launch and stored again each time it was drawn, until the member came back to today's.
     test('a month stored more than half an hour ago opens on today — the June that stayed for months', async () => {
@@ -178,7 +178,7 @@ describe('restoreViewedMonth', () => {
 
     test('a ?date= outside MIN_YEAR..MAX_YEAR is refused, and the stored month opens instead', async () => {
         // The link path honours FUTURE months, so its own bounds are the only thing that can refuse
-        // one — and neither was tested (test audit, 7 Nov 2026): deleting either left the file green.
+        // one — and neither was tested: deleting either left the file green.
         for (const [date, tag] of [['2031-03-10', 'date-above-max'], ['2023-03-10', 'date-below-min']]) {
             /** @type {any} */ (globalThis).location = { search: `?date=${date}`, href: `https://x.test/?date=${date}` };
             /** @type {any} */ (globalThis).history = { state: null, replaceState() {} };
@@ -214,7 +214,7 @@ describe('persistViewedMonth', () => {
         assert.equal(store.get('myb_roster_month_at'), String(MID_JULY_2026.getTime()), 'stored without the time it was stored');
     }));
 
-    // cal-data-1 (10 Nov 2026). Every render saves, so a member who simply had TODAY's month open
+    // cal-data-1. Every render saves, so a member who simply had TODAY's month open
     // saved it — and once that month ended it was a past month like any other, restored on every
     // launch until somebody navigated. Today's month is the default, so it is cleared, not stored.
     test('the CURRENT month is not stored — it clears a month stored before it', () => at(MID_JULY_2026, () => {
@@ -291,37 +291,21 @@ describe('changeDisplay', () => {
         setDisplayYear(2026);
     });
 
-    test('December + 1 wraps to January of the next year', () => {
-        setDisplayMonth(11);   // December
-        setDisplayYear(2026);
-        changeDisplay(1);
-        assert.equal(getDisplayMonth(), 0);    // January
-        assert.equal(getDisplayYear(), 2027);
-    });
-
-    test('January - 1 wraps to December of the previous year', () => {
-        setDisplayMonth(0);    // January
-        setDisplayYear(2026);
-        changeDisplay(-1);
-        assert.equal(getDisplayMonth(), 11);   // December
-        assert.equal(getDisplayYear(), 2025);
-    });
-
-    test('clamps at MAX_YEAR December — does not advance past it', () => {
-        setDisplayMonth(11);
-        setDisplayYear(2030);  // MAX_YEAR
-        changeDisplay(1);
-        assert.equal(getDisplayYear(), 2030);
-        assert.equal(getDisplayMonth(), 11);
-    });
-
-    test('clamps at MIN_YEAR January — does not go back past it', () => {
-        setDisplayMonth(0);
-        setDisplayYear(2024);  // MIN_YEAR
-        changeDisplay(-1);
-        assert.equal(getDisplayYear(), 2024);
-        assert.equal(getDisplayMonth(), 0);
-    });
+    // [month, year, delta, expected month, expected year, label]
+    for (const [month, year, delta, wantMonth, wantYear, label] of /** @type {Array<[number, number, number, number, number, string]>} */ ([
+        [11, 2026, 1, 0, 2027, 'December + 1 wraps to January of the next year'],
+        [0, 2026, -1, 11, 2025, 'January - 1 wraps to December of the previous year'],
+        [11, 2030, 1, 11, 2030, 'clamps at MAX_YEAR December — does not advance past it'],
+        [0, 2024, -1, 0, 2024, 'clamps at MIN_YEAR January — does not go back past it'],
+    ])) {
+        test(label, () => {
+            setDisplayMonth(month);
+            setDisplayYear(year);
+            changeDisplay(delta);
+            assert.equal(getDisplayMonth(), wantMonth);
+            assert.equal(getDisplayYear(), wantYear);
+        });
+    }
 
 });
 
@@ -403,7 +387,7 @@ describe('watchLocalDate', () => {
         assert.ok(r.timer(), 'the timer re-arms for the following midnight');
     });
 
-    // cal-data-1 (10 Nov 2026): the repaint kept the MONTH, so a page on November at midnight on the
+    // cal-data-1: the repaint kept the MONTH, so a page on November at midnight on the
     // 30th — or a phone resumed on 1 December — showed November with no today in it, and saved it.
     test('across a month end, a display on the month that was current moves to the new one BEFORE the repaint', () => {
         const r = rig('2026-11-30T23:59:00');
@@ -445,7 +429,7 @@ describe('watchLocalDate', () => {
         assert.equal(calls, 1, 'the date turned, so Today has to be redrawn');
     });
 
-    // v26.19 (owner, 15 Nov 2026): "It always reopens on June 2026." An app left in memory is not
+    // v26.19 (owner decision): "It always reopens on June 2026." An app left in memory is not
     // reloaded when it is opened again — it is just shown — so the restore's half-hour rule only held
     // when the phone had happened to close it. Back after longer than that: today's month.
     test('back after more than half an hour, a browsed month returns to today\'s — and repaints on the same day', () => {
@@ -492,7 +476,7 @@ describe('watchLocalDate', () => {
             'the first absence was still counted when the second ended: two short trips took the member off June');
     });
 
-    // TEAM VIEW (16 Nov 2026): its week is not this module's, so the listener is told what changed and
+    // TEAM VIEW: its week is not this module's, so the listener is told what changed and
     // the watcher is told when Team View is off this week — or a long absence on today's month redrew
     // nothing, and a Team View left on a browsed week stayed there.
     test('the listener is told the date it last saw, the date now, and whether the page was away', () => {

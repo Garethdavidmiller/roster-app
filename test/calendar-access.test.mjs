@@ -8,9 +8,9 @@
  * lands late, a sign-in in flight, an access lost mid-read — and none of those is visible from a pure
  * function. Everything asserts on ORDER as much as on outcome.
  *
- * THE STAFF PIN IS RETIRED FROM THE CLIENT (owner, 23 Nov 2026). Its unlock exchange, its card, its
+ * THE STAFF PIN IS RETIRED FROM THE CLIENT (owner decision). Its unlock exchange, its card, its
  * Lock and its late grant went, and their tests with them; the tests of a leftover PIN session's
- * teardown went in the cleanup release (27 Nov 2026), with the account. What stays: the boot asks the
+ * teardown went in the cleanup release, with the account. What stays: the boot asks the
  * teardown with no argument, the front door has no alternative, and a fallback that is not a PIN card
  * when its form cannot load.
  *
@@ -59,7 +59,7 @@ mock.module('../firebase-client.js', {
             currentUser = { uid: 'anon-1', isAnonymous: true };
             return { user: currentUser };
         },
-        // Subscribers are RETAINED, not just called once (v20.79). The late-restore watcher exists
+        // Subscribers are RETAINED, not just called once. The late-restore watcher exists
         // precisely because a second emission can arrive after the boot decision, and a fake that
         // fired once and forgot could never produce one — the watcher would look correct whether or
         // not it worked. `emitAuth` below is how a test delivers that later emission.
@@ -68,7 +68,7 @@ mock.module('../firebase-client.js', {
             cb(currentUser);
             return () => authSubs.delete(cb);
         },
-        // The shared boot authority (v21.29). The Calendar's access decision used to open its OWN
+        // The shared boot authority. The Calendar's access decision used to open its OWN
         // subscription here with its OWN 6s ceiling, stacked BEHIND the reconcile's 6.5s one — so a
         // wedged auth layer held the decision for ~12.5s. It now waits on the one boot restore and
         // reads ground truth, which is what this fake models: `bootRestoreHangs` is the wedged case.
@@ -97,7 +97,7 @@ function emitAuth(user) {
 }
 
 /** Every `initLoginOverlay` call the module makes — the front door is the shared card mounted
- *  INLINE (v23.19), and this is the seam: the real module imports the Firebase SDK through
+ *  INLINE, and this is the seam: the real module imports the Firebase SDK through
  *  perf-reporter, and its form is proven in a browser (e2e/calendar-access.spec.js). Here it records
  *  where it was asked to mount and what alternative it was given, and paints a marker into the host
  *  so `lastPanelHtml` can tell the sign-in card from the PIN card. @type {any[]} */
@@ -162,7 +162,7 @@ let silentReauthSucceeds = false;
 /** How many silent attempts have ANSWERED, ever — so a test on mocked timers can wait for a try to settle before it
  *  moves the clock on, rather than guessing how much real time that takes. */
 let silentAnswers = 0;
-/** The silent attempt never reached an answer — the signal dropped (owner, 12 Dec 2026). */
+/** The silent attempt never reached an answer — the signal dropped (owner decision). */
 let silentNoAnswer = false;
 /** …and the code it failed with. */
 let silentNoAnswerCode = 'auth/network-request-failed';
@@ -326,7 +326,7 @@ function _panelIsDown() { return !!lastPanel()?._removed; }
 // is. `waitFor` additionally stops the moment its condition holds, so the common case is faster
 // than the old sleep as well as steadier.
 //
-// …BUT SOME WAITS ARE FOR THE MODULE'S OWN REAL TIMERS (30 Nov 2026), and a turn count alone is the
+// …BUT SOME WAITS ARE FOR THE MODULE'S OWN REAL TIMERS, and a turn count alone is the
 // wrong bound for those: the come-back card comes after `SILENT_BEFORE_CARD_MS` (4 s), and 4000 turns
 // is barely 4 s on an idle machine. So `waitFor` never gives up before `minMs` has passed as well — a
 // failing wait reports later; a passing one still returns the moment its condition holds. And a test
@@ -448,7 +448,7 @@ describe('the render gate and the WRITE gate open at the same instant', () => {
     });
 });
 
-// ── THE PIN IS GONE FROM THIS MODULE (owner, 23 Nov 2026) ─────────────────────────────────────────
+// ── THE PIN IS GONE FROM THIS MODULE (owner decision) ─────────────────────────────────────────
 describe('the staff PIN\'s unlock and Lock are gone from the client', () => {
     test('the module exports no way to unlock with, or end, a PIN', () => {
         for (const gone of ['unlockWithPin', 'lockCalendar', 'isViewerMode']) {
@@ -469,7 +469,7 @@ describe('initCalendarAccess', () => {
     });
 
     // THE TEARDOWN. A restored identity with no local session is not granted, and the boot asks
-    // `reconcileExpiredIdentity` with NO argument — until the staff PIN was retired (23 Nov 2026) the
+    // `reconcileExpiredIdentity` with NO argument — until the staff PIN was retired the
     // Calendar passed `preserveCalendarViewer` here, and nothing may be kept any more.
     test('a restored identity with NO local session is NOT granted, and the boot asks the teardown to keep nothing', async () => {
         currentUser = { uid: 'member-1', isAnonymous: false, email: MILLER_EMAIL };
@@ -493,7 +493,7 @@ describe('initCalendarAccess', () => {
     // ── THE FRONT DOOR IS SIGN-IN FIRST (v23.19, owner decision) ────────────────────────────────
     //
     // A browser holding NOTHING gets the member sign-in card. From v20.12 to v23.18 it got the staff
-    // PIN's card first; since the PIN's retirement (23 Nov 2026) the sign-in is the only way in.
+    // PIN's card first; since the PIN's retirement the sign-in is the only way in.
 
     test('nothing at all → the SIGN-IN card, mounted inline, with no other way in', async () => {
         await initCalendarAccess({ onGranted: () => {} });
@@ -501,7 +501,7 @@ describe('initCalendarAccess', () => {
         const m = loginMounts[0];
         assert.equal(m.host, lastPanel(), 'the card was not mounted INTO the lock slot (inline), but as a modal over it');
         assert.ok(lastPanelHtml().includes('SIGN-IN CARD'));
-        // "Use the staff PIN instead" went with the PIN (owner, 23 Nov 2026).
+        // "Use the staff PIN instead" went with the PIN (owner decision).
         assert.equal(m.alternative ?? null, null, `the front door offers another way in: ${JSON.stringify(m.alternative)}`);
     });
 
@@ -576,7 +576,7 @@ describe('initCalendarAccess', () => {
         assert.ok(!html.includes('disabled'), 'the sign-in button is disabled on arrival');
     });
 
-    test("the member card's Sign in hands the overlay the name the card already shows (v23.58)", async () => {
+    test("the member card's Sign in hands the overlay the name the card already shows", async () => {
         // The heading says "Calendar · G. Miller". Until v23.58 the button under it opened a form
         // that asked them to pick their grade and then their own name from the whole roster — on
         // the routine way back in for every migrated iPhone member. The overlay's own behaviour
@@ -601,7 +601,7 @@ describe('initCalendarAccess', () => {
         assert.equal(loginMounts[0].pageLabel, 'Calendar', 'the come-back form is not labelled as the Calendar\'s other forms are');
     });
 
-    // K1 (review, 21 Nov 2026). The come-back card opens the MODAL form, whose way back — "← Back to
+    // K1. The come-back card opens the MODAL form, whose way back — "← Back to
     // roster" and Escape — went to `./`: the page it is on, reloading into the same card.
     test('the come-back form\'s way back is the come-back card, in place — its button and Escape, never a reload', async () => {
         sessionValue = { name: 'G. Miller' };
@@ -637,7 +637,7 @@ describe('initCalendarAccess', () => {
         assert.deepEqual(ops.filter(o => o === 'reload' || o.startsWith('replace')), [], 'the way back reloaded the page');
     });
 
-    // cal-data-9 (10 Nov 2026). A grant takes the SLOT down, and the come-back card's form is not in
+    // cal-data-9. A grant takes the SLOT down, and the come-back card's form is not in
     // the slot — it is a full-screen dialog on <body>. A slow restore that landed while it was open
     // granted and built the Calendar behind a form still asking for a password nobody needed.
     describe('a grant that lands while the come-back card\'s sign-in form is open', () => {
@@ -918,7 +918,7 @@ describe('a visitor with nothing is locked — there is no open, anonymous Calen
             + 'under the rules and would be a round trip for a token no rule accepts');
     });
 
-    test('a HUNG reconcile cannot hold the Calendar at a blank page (v20.45)', async (t) => {
+    test('a HUNG reconcile cannot hold the Calendar at a blank page', async (t) => {
         // The wedged-auth case. `reconcileExpiredIdentity` awaits the first auth emission with no
         // timeout of its own, and it runs BEFORE `firstAuthUser` — so until v20.45 the 6-second
         // ceiling that exists for exactly this sat behind an unbounded wait on the same emission
@@ -941,10 +941,10 @@ describe('a visitor with nothing is locked — there is no open, anonymous Calen
         }
     });
 
-    test('the reconcile and the boot restore SHARE one budget — a slow first step shortens the second (v21.29)', async (t) => {
+    test('the reconcile and the boot restore SHARE one budget — a slow first step shortens the second', async (t) => {
         // The two waits used to be sequential bounds, so a wedged auth layer held the decision for
-        // ~12.5s. `bootRestoreHangs` and `bootWaitedMs` were declared for exactly this and never set
-        // (test audit, 7 Nov 2026): handing the restore a fresh, full budget brought the stacked wait
+        // ~12.5s. `bootRestoreHangs` and `bootWaitedMs` were declared for exactly this and never set:
+        // handing the restore a fresh, full budget brought the stacked wait
         // back with every test green. Here the reconcile is slow, not stuck — 4s of the 6.5s — and
         // the restore never answers, so it may have only the 2.5s that is left.
         t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: new Date(2026, 10, 7, 12) });
@@ -1014,7 +1014,7 @@ describe('a returning named member is granted ONCE, and only after the identity 
 // Found by mutation when `calendar-lock-cards.js` was split out at v23.54 and its header wrote the
 // rules down: deleting the post-import access re-check left this whole file green. Writing an
 // invariant in a header is not protecting it. One-card-at-a-time is the SLOT's guarantee
-// (`mountLockCard` calls `unmountLockCard` itself). The PIN card's rules went with it (23 Nov 2026);
+// (`mountLockCard` calls `unmountLockCard` itself). The PIN card's rules went with it;
 // the front door's fallback, which was the PIN card, is pinned here instead.
 describe('the cards themselves', () => {
     test('a card must not mount over a Calendar that was granted while it loaded', () => {
@@ -1363,7 +1363,7 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         await waitFor(() => tries() === before + 2, 'a press once settled did not try', 2000);
     });
 
-    // CALENDAR AUDIT B2 (16 Dec 2026): a press while a QUIET try is out (the app just brought back on screen) adopts
+    // CALENDAR AUDIT B2: a press while a QUIET try is out (the app just brought back on screen) adopts
     // that try — no second sign-in, but "Trying…" now and its result reported. It left no trace before.
     test('Try again pressed while a QUIET try is out shows "Trying…" and reports what that try found', async () => {
         sessionValue = { name: 'G. Miller' };
@@ -1472,7 +1472,7 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         assert.equal(awaiting, before, 'the speed figures were told "awaiting input" a second time');
     });
 
-    // CALENDAR AUDIT O1 (16 Dec 2026): no answer KEEPS the member's own stored roster, under the card; only a refusal
+    // CALENDAR AUDIT O1: no answer KEEPS the member's own stored roster, under the card; only a refusal
     // deletes it. (The paint itself is calendar-own-copy.js's; here a stand-in is put in the slot as it would be.)
     describe('the member\'s stored roster and the no-connection card', () => {
         /** The paint `calendar-app.js` hands in, as `ownCopy.paintBeforeGrant` mounts it. @param {any[]} into */
@@ -1536,7 +1536,7 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         });
     });
 
-    // CALENDAR AUDIT O4 (16 Dec 2026): time on the no-connection card is the train's, not the app's.
+    // CALENDAR AUDIT O4: time on the no-connection card is the train's, not the app's.
     test('the no-connection card stops the speed sample as it goes up', async () => {
         let awaiting = 0;
         sessionValue = { name: 'G. Miller' };
@@ -1553,7 +1553,7 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         assert.ok(document.getElementById('calLockSubmit'), 'a refused member was not offered their sign-in');
     });
 
-    test('a transient failure that is not the connection\'s — a rate limit — keeps the member\'s sign-in (review, 12 Dec 2026)', async () => {
+    test('a transient failure that is not the connection\'s — a rate limit — keeps the member\'s sign-in', async () => {
         sessionValue = { name: 'G. Miller' };
         silentNoAnswer = true;
         silentNoAnswerCode = 'auth/too-many-requests';
@@ -1562,7 +1562,7 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         assert.ok(document.getElementById('calLockSubmit'));
     });
 
-    // CALENDAR AUDIT B3/O2 (16 Dec 2026): offline, the come-back card is never the answer. A "refusal" with no connection
+    // CALENDAR AUDIT B3/O2: offline, the come-back card is never the answer. A "refusal" with no connection
     // came from the device's own memory (a member flagged as migrated plans no attempt at all), and its password could not
     // be sent; the card's "Sign in instead" covers a browser that wrongly says it is offline.
     test('offline, a held session gets the no-connection card — never the password card, whatever the store says', async () => {
@@ -1596,7 +1596,7 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         assert.equal(getAccessType(), 'none');
     });
 
-    // ON A WEAK SIGNAL `online` NEVER FIRES (review, 12 Dec 2026): the card tries by itself on its own spaced timer, so
+    // ON A WEAK SIGNAL `online` NEVER FIRES: the card tries by itself on its own spaced timer, so
     // "opens by itself" is true; and stops when it goes.
     test('the card tries again by itself on its own timer, quietly, and grants when the signal is back', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -1653,7 +1653,7 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         assert.equal(tries(), after, 'the card kept trying after it had gone');
     });
 
-    test('an identity that lands under a sign-in which then FAILS is granted once the attempt settles (review, 20 Nov 2026)', async () => {
+    test('an identity that lands under a sign-in which then FAILS is granted once the attempt settles', async () => {
         const seen = [];
         sessionValue = { name: 'G. Miller' };
         await initCalendarAccess(hooks(seen));
@@ -1679,7 +1679,7 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         assert.equal(getAccessType(), 'none');
     });
 
-    // F1 (21 Nov 2026), found as a flaky test: a grant that WAITED could land after the page had been
+    // F1, found as a flaky test: a grant that WAITED could land after the page had been
     // granted and LOST since, re-granting in place a page granted before, with the identity the rules
     // had just refused. Mocked timers, so the wait runs when the test says and not before.
     test('a grant that waited for the form\'s sign-in to settle does not land after a later grant was LOST', async (t) => {

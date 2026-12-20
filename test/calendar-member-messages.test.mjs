@@ -43,7 +43,7 @@ describe('staleMemberLine', () => {
     });
 });
 
-// ── showFirstRunPrompt — whose name the first run asks for (5 Dec 2026) ──────────────────────────────────────
+// ── showFirstRunPrompt — whose name the first run asks for ──────────────────────────────────────
 //
 // Two readers meet the prompt (calendar-member.js → isFirstRun): a brand-new visitor, signed out, and a SIGNED-IN
 // login with no roster row of its own (Other Staff, a hidden manager — owner, 1 Dec 2026). The second's name is
@@ -85,7 +85,7 @@ describe('showFirstRunPrompt', () => {
     });
 });
 
-// ── showStaleMemberBanner — only ITS line times out (calendar audit B4, 16 Dec 2026) ───────────────────────
+// ── showStaleMemberBanner — only ITS line times out ───────────────────────
 // The start-up roster check may already have written "Some roster details couldn't load — please tell the admin."
 // into the banner, to stay until a reload. The stale line's 30 s timeout takes its own line away and hides the banner
 // only when nothing else is left in it; an unconditional hide survived every test before this.

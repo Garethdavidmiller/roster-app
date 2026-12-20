@@ -6,7 +6,7 @@
  * calendar-initial-fetch.test.mjs mocks `_initialFetchInProgress` as false, and a module mock's export
  * is a snapshot, so that file cannot reach the mid-load branch of the visibilitychange handler. This
  * one mocks it TRUE. The branch repaints "so the calendar is not blank" — and it drew with no access
- * check, so a Calendar locked mid-load was redrawn behind its lock card (whole-app review, 24 Nov 2026).
+ * check, so a Calendar locked mid-load was redrawn behind its lock card.
  *
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/calendar-initial-fetch-midload.test.mjs
  */

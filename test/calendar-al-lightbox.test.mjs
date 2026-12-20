@@ -5,7 +5,7 @@
  * `initCalendarLightboxes`.
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/calendar-al-lightbox.test.mjs   (part of test:unit)
  *
- * WHY THIS FILE EXISTS (17 Nov 2026). The leave panel's load was tested by its SOURCE TEXT only
+ * WHY THIS FILE EXISTS. The leave panel's load was tested by its SOURCE TEXT only
  * (al-entitlement.test.mjs pins the read's bounds), so nothing ran it, and the one rule that matters
  * most on a shared phone had no test at all: a balance is kept on this device only for the reader's
  * OWN panel, and only while it still is. A read can outlive what made it theirs — access lost, a
@@ -93,7 +93,7 @@ globalThis.document = /** @type {any} */ ({
 });
 
 // ── Firestore: each read waits for the test to answer it ────────────────────────────────────────
-// THE STAND-IN HONOURS THE QUERY (test audit, 24 Nov 2026). It used to ignore `where`, so a read that
+// THE STAND-IN HONOURS THE QUERY. It used to ignore `where`, so a read that
 // stopped at 31 December, or began on 1 January, was answered with every row a test offered and the
 // panel's figures came out right anyway — the bounds could only be pinned by reading the source. Now
 // each `where` is recorded and `answer()` returns only the rows it lets through, as Firestore would.
@@ -390,7 +390,7 @@ describe('the day panel', () => {
 
     test('25/26 December: a day a record changed FROM Christmas leave is captioned and said as that leave', () => {
         // The left badge is the Christmas leave there, and the base roster was the very turn on the
-        // right: "Changed from base roster 🏖️ AL → 🌙 13:30-21:00" said otherwise (18 Nov 2026).
+        // right: "Changed from base roster 🏖️ AL → 🌙 13:30-21:00" said otherwise.
         assert.equal(CAPTION_BASE, 'Changed from the base roster', 'premise: the markup\'s caption for an ordinary day');
         openDayDetail(cell({ detailShiftValue: '13:30-21:00', detailShift: 'Late shift 13:30-21:00', detailBase: 'Annual Leave',
             detailBaseShift: 'AL', detailNowShift: '13:30-21:00', detailFromChristmas: '1', detailBy: 'Last saved by A. Person' }));
@@ -440,7 +440,7 @@ describe('the day panel', () => {
     });
 });
 
-// ── EVERY EXIT FROM A PANEL LEAVES NO DEAD STEP IN BACK (lightbox review, 22 Nov 2026) ──────────────
+// ── EVERY EXIT FROM A PANEL LEAVES NO DEAD STEP IN BACK ──────────────
 // The browser proof is e2e/calendar-day-detail.spec.js ("one Back from …"); this is the wiring, which the browser
 // can only show through the history it leaves behind.
 describe('a panel\'s ways out', () => {
@@ -479,7 +479,7 @@ describe('a panel\'s ways out', () => {
     });
 });
 
-// ── ON A PHONE BOTH PANELS ARE SHEETS, AND EACH HANDLE CLOSES ITS OWN (owner, 29 Nov 2026) ─────────────────
+// ── ON A PHONE BOTH PANELS ARE SHEETS, AND EACH HANDLE CLOSES ITS OWN (owner decision) ─────────────────
 // The drag is sheet-drag.test.mjs's and the browser's is e2e/calendar-leave-panel.spec.js's; this is the
 // wiring: each panel's handle reaches the real `wireSheetDrag` with ITS panel and ITS lightbox's close, so a drag
 // leaves Back, focus and the scroll lock as that panel's ✕ does. A handle wired to the other panel's close would
@@ -537,7 +537,7 @@ describe('on a colleague\'s calendar, the panels offer nothing addressed to the 
         assert.equal(byId('dayDetailPayBtn').hidden, true, 'a colleague\'s payday opened the reader\'s own calculator');
     });
 
-    // "Absence dates" (owner, 19 Dec 2026): the leave button's twin, and the gate matters MORE here — another
+    // "Absence dates" (owner decision): the leave button's twin, and the gate matters MORE here — another
     // member's absence is nobody else's business, and the link would open the reader's own list under it.
     test('the day panel\'s "Absence dates" is the reader\'s own absent day only, for that day\'s year', () => {
         const day = cell({ detailShiftValue: 'SICK', detailShift: 'Absent', detailYear: '2027' });
@@ -554,7 +554,7 @@ describe('on a colleague\'s calendar, the panels offer nothing addressed to the 
     });
 });
 
-// ── WHAT THE READ REACHES, read through the figures (test audit, 24 Nov 2026) ──────────────────────
+// ── WHAT THE READ REACHES, read through the figures ──────────────────────
 // A year's allowance holds days dated outside it: next January's days a member chose to take from this year,
 // and the day in lieu for working last Boxing Day. The panel fetches its own records, so each is in its
 // answer only if the READ reaches it — and these were pinned by reading the source for the query's bounds,
@@ -621,7 +621,7 @@ describe('the panel reads every day this year\'s allowance holds', async () => {
         assert.equal(line.textContent, 'Allowance 24: 22 + 2 days in lieu for bank holidays worked');
     });
 
-    // The allowance stored from the clerks' sheet (owner, 30 Nov 2026): read with the member's records, it replaces
+    // The allowance stored from the clerks' sheet (owner decision): read with the member's records, it replaces
     // the code's figure on the panel, its line says where it came from, and the balance saved for the next open
     // carries it.
     test('an allowance stored from the clerks’ sheet: the figure, its line, and the saved balance', async () => {
@@ -650,7 +650,7 @@ describe('the panel reads every day this year\'s allowance holds', async () => {
             // Review, 1 Dec 2026: the code's 32 was drawn over the clerks' 30 the saved copy held. The saved copy was saved
             // only from a confirmed balance, so its allowance is the clerks' as last checked, and is said to be.
             assert.equal(byId('alLbEntitlement').textContent, '30', 'the code’s figure was drawn over the clerks’ last checked');
-            // Panels audit B3 (16 Dec 2026): the saved copy's own footnote, "From the clerks’ leave sheet", claimed the
+            // Panels audit B3: the saved copy's own footnote, "From the clerks’ leave sheet", claimed the
             // sheet's figure NOW, under a line saying it could not be checked. As last checked, as the stale path says.
             assert.equal(byId('alLbBreakdown').textContent, 'Allowance 30: from the clerks’ leave sheet when last checked',
                 'the footnote claimed the sheet’s figure now');
@@ -757,7 +757,7 @@ describe('the panel reads every day this year\'s allowance holds', async () => {
             assert.equal(note.hidden, false);
             assert.equal(note.textContent, 'Couldn’t check the clerks’ leave sheet again — allowance when last checked: 30 days',
                 'the line names the figure as last checked, as Admin’s banner does (al-allowance-state.js)');
-            // A saved copy OLDER than what this visit read (review, 1 Dec 2026): the visit's figure is the later check.
+            // A saved copy OLDER than what this visit read: the visit's figure is the later check.
             saveLeaveBalance(PERSON.name, THIS_YEAR, { taken: 0, booked: 0, entitlement: 28, breakdown: 'From the clerks’ leave sheet', sheetFigure: 28 });
             openLeavePanel();
             await answer([]);
@@ -800,7 +800,7 @@ test('premise: the year bounds the panel steps within are the calendar\'s own', 
 
 after(drainReads);
 
-// ── THE PANELS AUDIT (16 Dec 2026) ───────────────────────────────────────────────────────────────────────────────
+// ── THE PANELS AUDIT ───────────────────────────────────────────────────────────────────────────────
 // The auditor's repros (cal-audit/panels.md B1, B2, B4), adopted, and a test for each guard the audit found nothing
 // pinned (G1–G8) and for the owner's calls taken (O2, O3).
 
@@ -1036,7 +1036,7 @@ describe('panels audit: the panels’ remaining guards (G4–G8)', () => {
     });
 });
 
-// O3 (owner, 16 Dec 2026): the leave panel's read asks the one access state, as every other override read does
+// O3 (owner decision): the leave panel's read asks the one access state, as every other override read does
 // (CALENDAR_DATA.md 3). And the ORDER it could break (calendar.md): opened before the grant, then granted with it up.
 describe('panels audit O3: no access, no read — and a grant landing with the panel up loads it', () => {
     test('opened while access is shut: dashes, no read, no saved copy; granted while it is up: read and drawn', async () => {
