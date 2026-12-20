@@ -126,7 +126,7 @@ body {
    No width cap: a cap stopped them short of every other line in the section, on the right only. */
 
 /* An address on any domain (an Other Staff login, owner 12 Dec 2026) has no suffix: settings-app.js removes it, and the
-   field, now the row's last child, is a whole field with all four corners — seen under 381px, where it wears its own edge. */
+   field, now the row's last child, is a whole field with all four corners — seen when the row stacks, where it wears its own edge. */
 .contact-email-row .contact-email-input:last-child { border-radius: var(--radius-field); }
 
 /* ── THE SUMMARY STRIP ─────────────────────────────────────────────────────────────────
@@ -162,6 +162,12 @@ body {
 .col-side > .group-label:first-child { margin-top: 0; }
 
 /* The work-email domain, shown beside the field rather than appended in silence. */
+/* THE ROW STACKS WHEN ITS TEXT NEEDS IT, NOT AT A SCREEN WIDTH (Satin audit pass 2, 20 Dec 2026). The break was
+   `max-width: 380px`, but what has to fit is TEXT: "firstname.surname" at the field's 16px, the domain beside it and their
+   padding — about 346px with the default text, so from 381 to about 386px wide, and on a 412px phone with larger text,
+   the placeholder was cut to "firstname.su". So the card body is the container and the threshold is in its em, which
+   grows with the text: 24.75em is 346.5px at the 14px body text, so a 390px iPhone still joins and a 384px one stacks. */
+.card-body:has(> .contact-email-row) { container: email-row / inline-size; }
 /* The ROW carries the field's bottom margin, not the input (polish pass). With the margin on the
    input, `align-items: stretch` made the domain box stretch through it — the suffix measured 56px
    against a 42px field, hanging 14px below the box it labels. The domain also takes the FIELD's
@@ -193,7 +199,7 @@ body {
     border-bottom-right-radius: var(--radius-field);
     white-space: nowrap;
 }
-/* Below ~380px the domain and a usable field cannot share a row, so it drops beneath — still
+/* When the domain and a usable field cannot share a row (below 24.75em, above), so it drops beneath — still
    visible, which is the whole requirement, without squeezing the field it labels. Stacked, each is a
    whole box again, with the field's edge and corner on all four sides: this block still said
    `--radius-sm` and a 1.5px pale left edge after v25.12 moved the fields to `--radius-field` and
@@ -202,7 +208,7 @@ body {
 /* STACKED, THE SUFFIX IS TEXT (settings review, Nov 2026). A bordered, filled box under the field read as
    a second field — one that cannot take a caret — at the commonest phone widths. It is the rest of the
    address, so it reads as the rest of the address: no edge, no fill, aligned with the typed text. */
-@media (max-width: 380px) {
+@container email-row (width < 24.75em) {
     .contact-email-row { flex-direction: column; }
     .contact-email-row .contact-email-input { border-radius: var(--radius-field); }
     .contact-email-domain {
@@ -212,12 +218,12 @@ body {
         padding: 0 14px;
     }
 }
-/* SIDE BY SIDE, THE JOINED FIELD IS FOCUSED AS ONE (settings review, Nov 2026). From 381px the ROW is the field
+/* SIDE BY SIDE, THE JOINED FIELD IS FOCUSED AS ONE (settings review, Nov 2026). Joined, the ROW is the field
    (the Satin block below gives it the fill and the edge), so the ROW wears the focus: the outline, the ring, the navy
    edge and the white fill. The input inside wears none of them — its own ring drew a band round the address alone,
    inside a row that stayed grey (15 Dec 2026). e2e/pages.spec.js measures the row's outline, as it does the Links
    Selector's labelled rows. */
-@media (min-width: 381px) {
+@container email-row (width >= 24.75em) {
     .contact-email-row:has(.contact-email-input:focus-visible) {
         outline: var(--focus-outline);
         outline-offset: 2px;
@@ -466,8 +472,8 @@ body {
     /* THE EMAIL BOX IS ONE FIELD (the approval pack): "@chilternrailways.co.uk" sits quietly inside its right end — the row
        wears the field's fill and edge, the input and the domain none — rather than a second grey box joined on. The input
        wears the focus as every field does: the navy edge, the white fill and the ring (settings.css above gives it the
-       outline). Under 381px the domain sits under the field as plain text. */
-    @media (min-width: 381px) {
+       outline). Stacked (below 24.75em, settings.css above), the domain sits under the field as plain text. */
+    @container email-row (width >= 24.75em) {
       body.satinsettings .contact-email-row { border: var(--field-border); border-radius: var(--radius-field); background: var(--field-bg); }
       body.satinsettings .contact-email-row > .contact-email-input { border: 0; background: transparent; }
       body.satinsettings .contact-email-row > .contact-email-domain { border: 0; background: none; padding: 0 14px 0 6px; color: var(--text-mid); }
@@ -560,7 +566,7 @@ body {
     body.satinsettings #pwForm .pw-tile > .contact-label { margin-top: 16px; }
     /* The email's "@chilternrailways.co.uk" is the address's own other half, so it is set as the address is — the field's
        size, regular weight, in the quiet ink — not a 600-weight label at 12px beside a 16px address. */
-    @media (min-width: 381px) {
+    @container email-row (width >= 24.75em) {
       body.satinsettings .contact-email-row > .contact-email-domain { font-size: var(--type-body); font-weight: 400; }
     }
 
