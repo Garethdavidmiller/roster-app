@@ -30,13 +30,13 @@ const PRIVACY_FOOTER = 'Your own opens while signed in as admin are excluded. An
  */
 const PAGE_META = Object.fromEntries([
     // A page taken out of the drawer can keep a row here, marked "(archived)", while "Last month" still reads its
-    // counts; without one they show as its bare id and a 📄. Overtime's went on 19 Dec 2026 (owner), so its
-    // November and December views read as "overtime" until 1 February 2027, when both months have rolled off.
+    // counts; without one they show as its bare id and a 📄. Overtime has none (owner decision), so its last
+    // views read as "overtime" until both months have rolled off (1 February 2027).
     ...NAV_PAGES.map((page) => [page.id, { emoji: page.label.slice(0, page.label.indexOf(' ')), label: pageName(page) }]),
 ]);
 
 /**
- * The pages OPEN TO STAFF, whose row Usage shows even at 0 (owner, 28 Nov 2026) — absent would read as "not
+ * The pages OPEN TO STAFF, whose row Usage shows even at 0 (owner decision) — absent would read as "not
  * counted", not "nobody yet". Every drawer page but the admin's own (Operations: never counted, always 0) and one
  * PAUSED, read from the switch its pill obeys — through auth-policy.js's one reading of the pause
  * (`linkDesignerEnabled`), so its e2e seam reaches this list too.
@@ -96,7 +96,7 @@ function reportHeading(rank, emoji, label, { rule = false } = {}) {
 
 /** @typedef {{ page: string, count: number }} PageCount */
 /** PAGE POPULARITY'S ROWS for one month: views, busiest first, and document/guide opens apart. THIS month also lists
- *  each staff page nobody opened, at 0, in drawer order (owner, 28 Nov 2026: quiet, never missing); LAST month is as
+ *  each staff page nobody opened, at 0, in drawer order (owner decision: quiet, never missing); LAST month is as
  *  counted. @param {{ month: string, prevMonth: string, pageCounts: PageCount[], prevPageCounts: PageCount[] }} stats
  *  @param {'this'|'last'} which @param {ReadonlyArray<string>} [pageIds] `staffPageIds()`
  *  @returns {{ month: string, counts: PageCount[], opens: PageCount[] }} */

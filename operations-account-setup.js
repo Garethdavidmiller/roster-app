@@ -23,7 +23,7 @@ import { functionUrl } from './function-url.js';
 const SETUP_AUTH_URL = functionUrl('setupRosterAuth');
 
 /**
- * The sentence for a run the server ANSWERED with an error (5 Dec 2026): the endpoint writes its refusal
+ * The sentence for a run the server ANSWERED with an error: the endpoint writes its refusal
  * for the admin as `{ error }`, so that sentence is shown, as Reset's and Document links' failures show
  * theirs; a body with no such sentence, or markup from a proxy, gets the status and a next step instead
  * of the raw body. @param {number} status @param {string} body @returns {string}
@@ -37,15 +37,15 @@ function setupFailureLine(status, body) {
 
 /** No Firebase user on this device, even after the restore: the sign-in is the cause, never the connection. */
 const SIGN_IN_UNCONFIRMED = 'Your admin sign-in could not be confirmed on this device. Sign out, sign back in, then try again.';
-/** What `loadGaps` throws when there is nobody to ask as — the endpoint is not called (an audit, 18 Dec 2026: it was
- *  "Not signed in" from account-calls.js, shown as "check your connection"). */
+/** What `loadGaps` throws when there is nobody to ask as — the endpoint is not called, and the sign-in, not the
+ *  connection, is named as the cause. */
 const NO_ADMIN_HERE = new Error('No Firebase user on this device');
 
 /**
- * Why the AUDIT could not answer, in words that name the cause (an audit, 16 Dec 2026). Every failure said "check your
- * connection", a 403 from a lost admin claim and a 500 included, where the connection was not the cause. A refusal
- * gives the server's reason, as Document links' check does (`checkFailure`, operations-doc-links.js); a 5xx its own
- * sentence, or its status; only a request with no answer at all points at the connection.
+ * Why the AUDIT could not answer, in words that name the cause — never "check your connection" for a 403 from a lost
+ * admin claim or a 500. A refusal gives the server's reason, as Document links' check does (`checkFailure`,
+ * operations-doc-links.js); a 5xx its own sentence, or its status; only a request with no answer at all points at the
+ * connection.
  * @param {{ message?: string }|null|undefined} err  what `getAccountSetupGaps` (account-calls.js) threw @returns {string}
  */
 function gapsFailureLine(err) {
@@ -64,7 +64,7 @@ function gapsFailureLine(err) {
 /** An error's message as one sentence, ending in a full stop, so a next step can follow it. @param {unknown} err */
 const sentenceOf = (err) => `${String(/** @type {{ message?: unknown }|null} */ (err)?.message ?? err).trim().replace(/[.\s]+$/, '')}.`;
 
-/** What Set up accounts says when no answer it can read came back: the run may have happened (5b, owner, 16 Dec 2026). */
+/** What Set up accounts says when no answer it can read came back: the run may have happened (owner decision). */
 const RUN_UNKNOWN = Object.freeze({
     timeout: 'Timed out waiting for the server — account setup may still be running.',
     dropped: 'The connection dropped — account setup may still have run.',
@@ -81,18 +81,16 @@ const RUN_UNKNOWN = Object.freeze({
  *        reports nothing, because the strip it feeds treats an unreported item as UNKNOWN and an
  *        absent one as "nothing to do". Those must not be the same thing here.
  *        `onWithdraw` is called whenever a check could NOT answer, so that what an earlier one
- *        reported goes back to unknown with it — the re-audit after a run, or a Retry, that fails
- *        (whole-app check, 10 Nov 2026; settings-ops-6). Reporting nothing was right and was not
- *        enough: the strip kept "Leavers still active 2" beside a card saying it could not tell.
- *        As the Error Log's (`operations-errors.js`).
+ *        reported goes back to unknown with it — the re-audit after a run, or a Retry, that fails.
+ *        Reporting nothing is not enough: the strip would keep "Leavers still active 2" beside a card
+ *        saying it could not tell. As the Error Log's (`operations-errors.js`).
  *        `onRun` is called after a run the server answered: a run can take an account back to the
  *        surname default, so the page reads Account status again, or its rows go on saying "Own"
- *        until a reload (5 Dec 2026).
+ *        until a reload.
  * @returns {{ refresh: () => Promise<void> }}  `refresh` asks the audit again — for the page to call
- *        when a deep link to the card lands on a page already open, and on a return to the tab
- *        (whole-app check, 17 Nov 2026). The card read the audit once, at load, so a tap opened Staff
- *        Login Accounts on an answer from before it; the reset queue and the Error Log had both been
- *        given the same re-read before (Sep 2026, v26.04). A no-op where the card is not wired.
+ *        when a deep link to the card lands on a page already open, and on a return to the tab, as
+ *        the reset queue and the Error Log do — else a tap opens the card on an answer from before it.
+ *        A no-op where the card is not wired.
  */
 export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
     const unwired = { refresh: async () => {} };
@@ -262,8 +260,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
         const p = document.createElement('p');
         p.className = 'auth-gap-unknown';
         p.textContent = message;
-        // The page's other cards' way back, word and button alike (`card-retry-btn`, operations-reports.js):
-        // a text link reading "Retry" was the one odd one out.
+        // The page's other cards' way back, word and button alike (`card-retry-btn`, operations-reports.js).
         const retryBtn = document.createElement('button');
         retryBtn.type = 'button';
         retryBtn.className = 'btn-action btn-secondary card-retry-btn';
@@ -340,14 +337,13 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                     if (!r.ok) { const e = await r.text(); throw Object.assign(new Error(setupFailureLine(r.status, e)), { answered: true }); }
                     return await r.json();
                 } catch (err) {
-                    // A WRITE, and a broad one — it creates, disables and re-claims accounts. The abort
-                    // stopped us waiting, not the server working, so this must not read as "nothing
-                    // happened". Re-running is safe (the endpoint is idempotent), but the admin should look
-                    // first, so the copy says look. NOT ONLY A TIMEOUT (an audit, 16 Dec 2026): a connection
-                    // that drops after the request has gone ("Failed to fetch", Safari's "Load failed" — a
-                    // TypeError) and a 200 whose body cannot be read are the same nobody-knows, and showed the
-                    // browser's words as if the run had failed. Only the server's own answered failure, above,
-                    // knows it did not run.
+                    // A WRITE, and a broad one — it creates, disables and re-claims accounts. The abort stopped us
+                    // waiting, not the server working, so this must not read as "nothing happened". Re-running is safe
+                    // (the endpoint is idempotent), but the admin should look first, so the copy says look. NOT ONLY A
+                    // TIMEOUT: a connection that drops after the request has gone ("Failed to fetch", Safari's "Load
+                    // failed" — a TypeError) and a 200 whose body cannot be read are the same nobody-knows, never the
+                    // browser's words as a failure. Only the server's own answered failure, above, knows it did not
+                    // run.
                     if (/** @type {{ answered?: boolean }} */ (err)?.answered) throw err;
                     const lead = isFetchTimeout(err) ? RUN_UNKNOWN.timeout
                         : err instanceof SyntaxError ? RUN_UNKNOWN.unread : RUN_UNKNOWN.dropped;
@@ -365,8 +361,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
              * existed" list is the whole roster again, so it is left out of the appended part.
              * @param {any} data @param {HTMLElement|null} [afterConfirm]  the Confirm that was pressed, which goes —
              *        THAT one, never "the" Confirm by id: a confirm still out when the admin runs Set up accounts again
-             *        lands under the newer preview, and removing by id took the newer preview's Confirm with it
-             *        (slow-save audit, 14 Dec 2026)
+             *        lands under the newer preview, and removing by id would take the newer preview's Confirm
              */
             const renderResult = (data, afterConfirm = null) => {
                 const { created = [], skipped = [], reclaimed = [], disabled = [], failed = [], demoted = [],
@@ -395,7 +390,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                     lines.push(`⏭️ Not disabled — no longer found as a leaver since the preview (${named.length}): ${named.join(', ')}`);
                 }
                 if (notPreviewed.length) lines.push(`⚠️ Not disabled — not in the preview you confirmed (${notPreviewed.length}): ${notPreviewed.join(', ')} — press Set up accounts again with the leavers box ticked to preview them.`);
-                // Leavers disabled on an earlier run whose phones had saved their notification records again (D2).
+                // Leavers disabled on an earlier run whose phones had saved their notification records again.
                 if (disabledLeaverPushRemoved > 0) lines.push(`🔕 Notifications switched off on ${disabledLeaverPushRemoved} device${disabledLeaverPushRemoved !== 1 ? 's' : ''} of leavers disabled earlier`);
                 if (failed.length)   lines.push(`❌ Failed (${failed.length}): ${failed.join(', ')}`);
                 // Leaver-sweep failure is a FLAG on an otherwise-200 response — surface it.
@@ -406,7 +401,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                 if (afterConfirm) { afterConfirm.remove(); resultEl.insertAdjacentHTML('beforeend', html); }
                 else resultEl.innerHTML = html;
 
-                // B4 dry-run: the server previewed which accounts WOULD be disabled — require an
+                // Dry-run: the server previewed which accounts WOULD be disabled — require an
                 // explicit confirm before any account is disabled (no accidental leaver sweeps).
                 if (orphanDryRun) {
                     // The uids the confirm sends back, so it disables what is listed here and nothing else. Sent
@@ -424,7 +419,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                         resultEl.insertAdjacentHTML('beforeend',
                             `<p class="auth-result-line">🔍 <strong>${n}</strong> account${n !== 1 ? 's' : ''} would be disabled as leaver${n !== 1 ? 's' : ''}: ${escapeHtml(orphansToDisable.join(', '))}</p>`);
                         // Built, not written as HTML and then looked up by id: the handler holds THIS button, so no
-                        // lookup can reach another preview's (an audit, 16 Dec 2026).
+                        // lookup can reach another preview's.
                         const confirmBtn = document.createElement('button');
                         confirmBtn.type = 'button';
                         confirmBtn.className = 'btn-action';
@@ -438,7 +433,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                                 renderResult(await doSetup({ removeOrphans: true, confirmOrphanRemoval: true, confirmUids: previewedUids }), confirmBtn);
                                 // The confirm provisions too — the server walks the roster on EVERY call, before the
                                 // sweep — so it can reset somebody, and Account status must read again as after the
-                                // first run, or their row goes on saying "Own" (an audit, 16 Dec 2026).
+                                // first run, or their row goes on saying "Own".
                                 onRun?.();
                                 loadGaps().catch(() => {});   // the leavers line above should now clear (loadGaps shows its own failures)
                             } catch (e) {
@@ -446,7 +441,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                                 // confirmed >1h later) is retryable — never strand the button on
                                 // "Disabling…". Pressing it again is offered only when nothing ran: after a run
                                 // nobody knows the end of, the line's own next step is to look first, and a
-                                // second instruction to press at once contradicted it (an audit, 18 Dec 2026).
+                                // second instruction to press at once would contradict it.
                                 const again = /** @type {{ unknown?: boolean }} */ (e)?.unknown ? '' : ' Press Confirm to try again.';
                                 resultEl.insertAdjacentHTML('beforeend', `<p class="auth-result-error">❌ ${escapeHtml(sentenceOf(e))}${again}</p>`);
                                 confirmBtn.disabled = false;
@@ -454,8 +449,8 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                             }
                         });
                     } else if (!orphanSweepFailed) {
-                        // Not after a FAILED check (whole-app review, Oct 2026): "none" is not known
-                        // then, and the two lines side by side contradicted each other.
+                        // Not after a FAILED check: "none" is not known then, and the two lines side
+                        // by side would contradict each other.
                         resultEl.insertAdjacentHTML('beforeend', '<p class="auth-result-line">✓ No leaver accounts to disable.</p>');
                     }
                 }

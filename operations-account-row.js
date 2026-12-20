@@ -8,19 +8,17 @@
  * Does NOT own: the list, the grade filter, the email form or any write — operations-accounts.js runs those and calls
  *   back into it; what a Reset asks and says is operations-reset.js's.
  * Edit here for: what a row shows, or what it remembers across a redraw.
- * Split out of operations-accounts.js on 16 Dec 2026 (an audit): `initAccountStatus` was one 510-line closure, and the
- * row's rules could be tested only through a hand-built page.
+ * Apart from operations-accounts.js so the row's rules can be tested without a hand-built page.
  *
  * ── A ROW IS DRAWN FROM THE LEDGER, NEVER FROM WHAT A BUTTON SAID ────────────────────────────────────────────────────
  *
  * The list is rebuilt from the maps on every redraw — the grade filter, a re-read after Set up accounts, another write
- * about the member — and a rebuilt row knows only what it is given. Two things went missing that way:
- *  - WHAT IS STILL ON ITS WAY (`busy`, a slow-save audit, 14 Dec 2026). A row rebuilt mid-reset drew Reset ready to
- *    press, so a second reset could go, and the answer then landed on a button that had gone.
- *  - WHAT THE LAST ANSWER SAID (`said`, an audit, 16 Dec 2026). A Reset or Remove whose answer landed while the grade
- *    filter hid the member wrote "Try again", "Reset ✓" or "Couldn't remove" onto a row no longer on the page; back on
- *    All grades the row was rebuilt plain, as if nothing had been pressed, so the admin could not tell whether a
- *    password had changed. The answer is now kept here and every drawing of the row shows it, until that button is
+ * about the member — and a rebuilt row knows only what it is given. So two things are kept here:
+ *  - WHAT IS STILL ON ITS WAY (`busy`). Else a row rebuilt mid-reset draws Reset ready to press, a second reset can go,
+ *    and the answer lands on a button that has gone.
+ *  - WHAT THE LAST ANSWER SAID (`said`). Else a Reset or Remove whose answer lands while the grade filter hides the
+ *    member is lost: back on All grades the row is rebuilt plain, as if nothing had been pressed, and the admin cannot
+ *    tell whether a password changed. Every drawing of the row shows the answer, until that button is
  *    next pressed (or, for a removal, until the member's email is saved). An answer that landed with the row off the
  *    page is UNSEEN until a drawing shows it, and the card's note under the counts names whose is waiting, as it does
  *    for a parked email form.
@@ -97,7 +95,7 @@ export function paintReset(btn, name, ledger) {
 
 /**
  * Put the ledger's state on a member's Remove, and its failure line on their row — ITS OWN line only: the row's
- * first error may be an open edit form's (a 48-hour review, Nov 2026).
+ * first error may be an open edit form's.
  * @param {HTMLElement} row @param {string} name @param {RowLedger} ledger
  */
 export function paintRemove(row, name, ledger) {

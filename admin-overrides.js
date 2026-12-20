@@ -160,7 +160,7 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
     // copy can be a colleague's newer record — and comparing with that would delete it.
     const drawn = drawnRecords(document.getElementById('weekGrid')), shownDays = drawnDays(document.getElementById('weekGrid'));
     // Each day's before → after, read off the rows before the save redraws them: the receipt says what the
-    // preview beside Save said (owner, 27 Nov 2026).
+    // preview beside Save said (owner decision).
     const changes = stagedDayChanges(document.getElementById('weekGrid'), toSave, shownDays);
     const removedRows = toDelete.map(id => drawn.get(id) ?? getAllOverrides().find(o => o.id === id) ?? null);
     const total       = toSave.length + toDelete.length;
@@ -206,7 +206,7 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
         return;
     }
 
-    // RE-READ, not trusted (re-review R-A5): a range booking made while this row sat staged can
+    // RE-READ, not trusted: a range booking made while this row sat staged can
     // have replaced its document, and deleting the stale id would leave the new one as a duplicate.
     toSave = toSave.map(e => ({ ...e, existingId: buildMemberDateMap(e.memberName).get(e.date)?.id ?? null }));
     const deleteIds = withManualDuplicates(toDelete);   // or a deleted day's older duplicate resurfaces
@@ -278,7 +278,7 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
             kept.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
             return kept;
         });
-        // Only the view this save came from: a navigation while it waited drew rows nobody saved (A9).
+        // Only the view this save came from: a navigation while it waited would draw rows nobody saved.
         // ASKED AT EACH REDRAW, not once before the wait below — a navigation can land inside it too.
         const sameView = () => !!fieldMember?.value && !!fieldDate?.value
             && fieldMember.value === memberName && fieldDate.value === savedDate;
@@ -363,8 +363,8 @@ export function validateShiftRules(toSave, memberName, toDelete = []) {
 // ── RANGE ABSENCE SAVE ───────────────────────────────────────────────────────
 /**
  * Writes a batch of AL or absence overrides for a date range.
- * Filters out rest days and Sundays (`rangeWriteDates`: the range card skips every rest day, owner,
- * 30 Nov 2026 — leave on one that counts is the week grid's); writes RD corrections for Sundays that
+ * Filters out rest days and Sundays (`rangeWriteDates`: the range card skips every rest day, owner
+ * decision — leave on one that counts is the week grid's); writes RD corrections for Sundays that
  * have a worked base shift. Updates the in-memory cache, re-renders the table,
  * and brings the week grid into line with the booking (admin-own-write.js).
  *
@@ -456,7 +456,7 @@ export async function recordRangeOverrides({ type, value, memberName, dates, cha
             if (newDocs.length || deletedIds.size) {
                 const landed = new Set([...deletedIds, ...newDocs.map(d => d.id)]);   // in the cache first, should the re-read fail
                 mutateCache(rows => [...rows.filter(o => !landed.has(o.id)), ...newDocs]);
-                try { await loadOverrides({ everyone: false, member: memberName }); } catch { /* best-effort resync — of the BOOKED member, not the dropdown's (A14); a capped re-read would not cover them */ }
+                try { await loadOverrides({ everyone: false, member: memberName }); } catch { /* best-effort resync — of the BOOKED member, not the dropdown's; a capped re-read would not cover them */ }
                 /** @type {{ partialCommit?: boolean }} */ (err).partialCommit = true;
                 /** @type {{ cleared?: ReturnType<typeof syncWeekAfterOwnWrite> }} */ (err).cleared = syncWeekAfterOwnWrite(newDocs);   // the week follows the days that landed
             }
@@ -474,7 +474,7 @@ export async function recordRangeOverrides({ type, value, memberName, dates, cha
     mutateCache(rows => [...rows.filter(o => !deletedIds.has(o.id) && !newIds.has(o.id)), ...newDocs]);
     mutateCache(rows => [...rows].sort((a, b) => (b.date || '').localeCompare(a.date || '')));
     renderTable();
-    // The week follows the booking (admin-own-write.js): all of it when nothing is staged (review A5), else the booked
+    // The week follows the booking (admin-own-write.js): all of it when nothing is staged, else the booked
     // days' rows, a change staged on one of them cleared and named rather than saved over the leave; the caller's jump asks.
     const cleared = syncWeekAfterOwnWrite(newDocs);
     return { workingCount: workingDates.length, sundayCount: sundayCorrections.length, cleared };

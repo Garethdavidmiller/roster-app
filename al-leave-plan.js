@@ -10,28 +10,27 @@
  *   not-in-app    ADD leave, for a person the admin has confirmed
  *   rest-day      ASKED "was it a swapped working day?" where the swap rule asks it (`swapQuestion`, from
  *                 `swapDecisionDates`, al-swapped-days.js — the uploader keeps the question the range card
- *                 and the week grid no longer put): "swapped" adds leave that costs a day, "free" writes
+ *                 and the week grid do not put): "swapped" adds leave that costs a day, "free" writes
  *                 nothing and is named on the receipt, unanswered writes nothing
  *   free-in-app   asked by the same rule (`swapQuestion`): "swapped" rewrites the leave with the swap
  *                 recorded, so it costs a day; "free" leaves the leave as it is (`leftFreeHeld`); otherwise nothing
- *   differs/absence (`absenceQuestion`; owner, 29 Nov 2026) — ASKED "was it leave?": "leave" writes leave over the
+ *   differs/absence (`absenceQuestion`; owner decision) — ASKED "was it leave?": "leave" writes leave over the
  *                 absence ('add-over-absence') as Admin's card does — replacing it and its manual copies, carrying
  *                 `replacedType` from `nextReplacedType` (a swapped shift underneath is kept) — logged in `fromAbsence`
  *                 so Undo restores the absence; "absence" writes nothing (`keptAbsence`); unanswered nothing
- *   differs/shift (`shiftQuestion`; owner, 29 Nov 2026) — the same: "leave" writes 'add-over-shift' (`replacedType:
+ *   differs/shift (`shiftQuestion`; owner decision) — the same: "leave" writes 'add-over-shift' (`replacedType:
  *                 'shift'`, costs a day), logged in `fromShift` with the shift's value; "shift" → `keptShift`
  *                 Not asked: a roster shift in a week not yet worked, a record newer than the sheet (`newerRecord`),
  *                 or a day an earlier Save brought into line (`changedSince` — changed in the app since)
  *   anything else NOTHING: agreed leave needs nothing; other conflicts are Phase 3; RDW, an Other day or a
  *                 Spare turn is work and pay evidence, never overwritten (DECISIONS.md → The annual leave uploader)
- * For app-only leave (`appOnly`), by its verdict (al-leave-compare.js → "App-only leave"; owner, 29 Nov
- * 2026):
+ * For app-only leave (`appOnly`), by its verdict (al-leave-compare.js → "App-only leave"; owner decision):
  *   remove        DELETE every leave record of the person's on that day, checked like every other write
  *   replaced      ASKED per day: "remove" deletes it as `remove` does, carrying the winning row's `replacedType`
  *                 (`replacedFrom`) into the log's `removedReplaced` so Undo restores it WITH it; "keep" writes
  *                 nothing (`keptReplaced`); unanswered nothing
  *   anything else KEPT, as its verdict says
- * And the ALLOWANCE (owner, 30 Nov 2026): where it differs on the contract figure (`allowanceSet`), a
+ * And the ALLOWANCE (owner decision): where it differs on the contract figure (`allowanceSet`), a
  * confirmed Save sets the sheet's figure in `alAllowances`, logging "Name|YYYY|<old>|<new>" (<old> empty if
  * none) so Undo restores it (al-allowance-figures.js → `allowanceEntry`, `undoAllowanceStep`). Never where
  * `blocked`; never without a totals row.

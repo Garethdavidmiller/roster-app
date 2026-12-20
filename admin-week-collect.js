@@ -27,7 +27,7 @@ import { TYPES } from './admin-shift-types.js';
 import { composeOtherValue, OTHER_DAY_KINDS } from './override-utils.js';
 import { composeTimedValue } from './clock-input.js';
 
-// ── THE REST-DAY WARNING'S WORDS (owner, 30 Nov 2026) ─────────────────────────────────────────────
+// ── THE REST-DAY WARNING'S WORDS (owner decision) ─────────────────────────────────────────────────
 // Leave picked on a day the Calendar shows as rest is saved only once the warning is accepted, and then
 // it uses a leave day. ONE home for its words: the row draws them (admin-week-editor.js), the preview
 // beside Save says what a day waits for (admin-day-change.js), and this module and the save's own check
@@ -93,7 +93,7 @@ export function collectWeekRows({ rows, memberName, formatDate }) {
         // the pay estimate's Sunday-OT pre-fill).
         if (type === 'shift' && isSunday(date)) type = 'rdw';
 
-        // ── LEAVE ON A REST DAY IS SAVED ONLY ONCE ITS WARNING IS ACCEPTED (owner, 30 Nov 2026) ──────
+        // ── LEAVE ON A REST DAY IS SAVED ONLY ONCE ITS WARNING IS ACCEPTED (owner decision) ──────────
         // The row warns that leave on a day the Calendar shows as rest uses a leave day; accepted, it is
         // written as counting (`swapped`, below). Unaccepted, this refuses the day and names it.
         if (type === 'annual_leave' && row.dataset.alSwapAsk === '1' && row.dataset.alSwap !== 'yes') {

@@ -46,7 +46,7 @@ import { withSlowSaveNotice } from './slow-save.js';
 const REFUSALS = {
     'auth/session-expired': "You’ve been signed out, so nothing was saved — please sign in again.",
     // The range card's cure (admin-range-booking.js `RETRY_LINE`), never a reload: that re-runs sign-in and every
-    // card, and throws away what is staged in the week grid (Admin audit, 16 Dec 2026).
+    // card, and throws away what is staged in the week grid.
     'cache/load-failed':    "This member’s saved changes couldn’t be loaded, so nothing was saved — open Saved Changes and select ↻ Try again.",
     'leave-year/invalid':   "That year can’t be chosen for this day, so nothing was saved.",
 };

@@ -153,7 +153,7 @@ export function initAdminWeekSwipe({
                 return;
             }
 
-            // A LOAD CAN REDRAW THE GRID UNDER THE GESTURE (whole-app check, Nov 2026): a read landing
+            // A LOAD CAN REDRAW THE GRID UNDER THE GESTURE: a read landing
             // since the press replaced the panel taken then. Drag the one on screen, or two weeks stay.
             if (!swipePanelCurrent?.isConnected) swipePanelCurrent = weekGrid.querySelector('.week-panel:not(.week-carousel-panel)');
             if (!swipePanelCurrent) { swipeListening = false; return; }

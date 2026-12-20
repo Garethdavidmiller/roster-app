@@ -98,7 +98,7 @@ export function initOverrideStore({ renderTable, renderWeekGrid, holdsWork, onAf
 //     executeSave, or for a range by admin-range-booking.js), so no double-tap window.
 //   • The Change-a-Shift handler (admin-week-save-flow.js) gates its PRE-write reads (validateShiftRules, the
 //     AL over-entitlement check), disabling Save BEFORE the await.
-//   • The RANGE cards refuse until `hasOverrideAuthorityFor(member)` (admin-range-booking.js; admin-2-1), so
+//   • The RANGE cards refuse until `hasOverrideAuthorityFor(member)` (admin-range-booking.js), so
 //     their pre-save reads never come from a cold cache.
 // Resolving on FAILURE is deliberate: the write fails its own commit anyway, better than a Save hung for
 // ever. loadOverrides() runs unconditionally in the AUTHORISED init branch, after `sessionReady`, so no write
@@ -365,7 +365,7 @@ export const DELETE_REFUSED = 'overrides/delete-refused';
  * What a FAILED DELETE says on every Admin surface that deletes — one wording. A DELETE NEVER SAYS "Couldn't
  * save". Branches, in order:
  *   · REFUSED (`DELETE_REFUSED`) — nothing deleted; the refusal's line names the days;
- *   · OFFLINE (`unavailable`) — never blamed on anything else (admin-2-10);
+ *   · OFFLINE (`unavailable`) — never blamed on anything else;
  *   · UNKNOWN OUTCOME (`unconfirmedWriteLine`) — it may still land, so never called a failure;
  *   · anything else — "<what> — " and the fix; a refusal of access is a sign-in, not a poor signal
  *   (`isAccessFailure`).
@@ -549,7 +549,7 @@ export async function commitChecked(write, { shownFor, removed = [], line, holdO
             if (!holdOffline || !NO_SERVER.has(/** @type {{ code?: string }|null|undefined} */ (err)?.code)) throw err;
         }
     }
-    // HELD OFFLINE, a delete must travel with a set (27 Nov 2026): a queued delete reads as no record, so the
+    // HELD OFFLINE, a delete must travel with a set: a queued delete reads as no record, so the
     // next online save's check (`recordsClearOfOwnWrites`) cannot see it and it would land after that save. A
     // delete-only save is refused rather than held.
     const batch = writeBatch(db);
@@ -581,7 +581,7 @@ async function _loadOverridesInner(opts) {
     // Nobody selected and not asking for everyone: there is no query to run, and pretending to have
     // loaded would grant authority over a member we never read.
     if (!everyone && !member) { _resolveOverridesReady(); return; }
-    // THE ALLOWANCES FROM THE CLERKS' SHEET (owner, 30 Nov 2026; al-contract.js), every member's — the leave
+    // THE ALLOWANCES FROM THE CLERKS' SHEET (owner decision; al-contract.js), every member's — the leave
     // cards can be pointed at anybody — read beside the records, and waited for only briefly: failed or
     // slow, the code's figures are drawn, said to be unchecked, and never trusted by a save (header); a late
     // answer redraws the banners and re-checks a bar already up.
@@ -605,12 +605,12 @@ async function _loadOverridesInner(opts) {
                 rows.length = OVERRIDES_QUERY_CAP;   // drop the +1 probe row (already date-desc sorted)
                 console.warn(`[Admin] Override query hit the ${OVERRIDES_QUERY_CAP}-doc cap — oldest overrides not loaded. Consider archiving old overrides.`);
             }
-            // Capped: keep what individually-read members hold from beyond the cap (review A12).
+            // Capped: keep what individually-read members hold from beyond the cap.
             _allOverrides = _overridesTruncated ? mergeCappedRead(_allOverrides, rows, _coverage.members) : rows;
             // A CAPPED read covers the LIST, never a write — see admin-override-coverage.js.
             _coverage = withAll(_coverage, { complete: !_overridesTruncated });
             // …and a COMPLETE read answers for every member, so no member's earlier failed read is still the
-            // story: the two facts must not disagree (records audit, 16 Dec 2026). A capped one leaves them.
+            // story: the two facts must not disagree. A capped one leaves them.
             if (!_overridesTruncated) _loadFailedFor.clear();
             // So a member on screen whom only an earlier COMPLETE read covered has just lost cover, with
             // no read of their own coming (their week sat on "Loading…" for ever). Queue one.
@@ -631,7 +631,7 @@ async function _loadOverridesInner(opts) {
         }
         settleOnlineRetry(everyone);
         await figures;   // the banner, the projection and the over-allowance check all read the allowance
-        // NEWEST FIRST, WHICHEVER READ FILLED IT (admin-2-3). The member read has no `orderBy`, so it
+        // NEWEST FIRST, WHICHEVER READ FILLED IT. The member read has no `orderBy`, so it
         // comes in document-id order.
         _allOverrides.sort((a, b) => String(b.date).localeCompare(String(a.date)));
         _renderTable();
@@ -648,7 +648,7 @@ async function _loadOverridesInner(opts) {
         if (!everyone && member) _loadFailedFor.add(member);
         // The week grid is the DEFAULT focused card, so repaint it into its own failed state rather than
         // leave "Loading…" over a load that has stopped — unless edits are staged: those rows belong to
-        // a member already loaded, and a failed refresh must not wipe them (review A10).
+        // a member already loaded, and a failed refresh must not wipe them.
         if (!_holdsWork()) _renderWeekGrid();
         // …and the leave cards redraw too, so a range preview waiting on this member says the read failed rather than
         // "Still loading" over a load that has stopped (admin-range-booking.js asks `loadFailedFor`).
@@ -666,8 +666,8 @@ async function _loadOverridesInner(opts) {
             // retries as a member read: a capped "All staff" read never covers the member, so Retry would
             // redraw the same failure for ever.
             const again = () => { loadOverrides({ everyone }); };
-            // Back online, it tries again by itself. ONE retry waits, the latest: each failed load
-            // offline used to add another, and the signal's return fired them all.
+            // Back online, it tries again by itself. ONE retry waits, the latest — never one per failed load
+            // offline, all fired at once when the signal returns.
             if (offline) {
                 if (_onlineRetry) window.removeEventListener('online', _onlineRetry);
                 _onlineRetry = () => { _onlineRetry = null; again(); };

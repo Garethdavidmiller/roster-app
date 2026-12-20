@@ -48,8 +48,8 @@ const BULK_DELETE_CHUNK = 200;   // per transaction — under Firestore's 500, a
  */
 const _olderCopies = (n, where = 'that day') => n > 0 ? `, and ${n} earlier entr${n === 1 ? 'y' : 'ies'} for ${where}` : '';
 /**
- * Which of a bulk delete's days its older copies were on — "for that day" about five days named none of them
- * (5 Dec 2026).
+ * Which of a bulk delete's days its older copies were on — "for that day" about five days would name none of
+ * them.
  * @param {Array<{ memberName?: string, date?: string }|undefined>} picked the rows ticked
  * @param {Array<{ memberName?: string, date?: string }|undefined>} older their older copies
  */
@@ -130,8 +130,8 @@ export function renderTable() {
     const overridesMonthFilter = /** @type {HTMLSelectElement|null} */ (document.getElementById('overridesMonthFilter'));
     const countChip          = document.getElementById('overridesCountChip');
     const selectedMember     = fieldMember?.value;
-    // THE TICKS GO WITH THE RECORDS (slow-save audit, 14 Dec 2026): this runs whenever a load or write lands, and an
-    // unticked rebuild threw away a selection and an armed "Delete N?". Re-ticked by id; armed only if all came back.
+    // THE TICKS GO WITH THE RECORDS: this runs whenever a load or write lands, and an unticked rebuild would throw
+    // away a selection and an armed "Delete N?". Re-ticked by id; armed only if all came back.
     const ticked = new Set([...(tableBody?.querySelectorAll('.row-select:checked') ?? [])]
         .map(cb => /** @type {HTMLElement} */ (cb).dataset.id ?? ''));
     /** @param {number} kept the ticked rows listed again */
@@ -187,7 +187,7 @@ export function renderTable() {
     const rows = monthFilter
         ? memberRows.filter(o => (o.date || '').startsWith(monthFilter))
         : memberRows;
-    // The cap note only on a list the CAPPED read drew — a member's own read is complete (records audit B1, 16 Dec 2026).
+    // The cap note only on a list the CAPPED read drew — a member's own read is complete.
     const capped = isTruncated() && (showAll || !memberFilter || !hasOverrideAuthorityFor(memberFilter));
     if (listCount) listCount.textContent = listCountText(rows.length, showAll, capped ? OVERRIDES_QUERY_CAP : 0);
     // Header chip: the count while collapsed, empty at zero (:empty hides it), "+" when capped.
@@ -232,7 +232,7 @@ function _updateBulkDeleteVisibility(disarm = true) {
 }
 
 /** Every write to `#listFeedback`: ONE fade per line, cancelled by each new message, so one delete's fade
- *  no longer takes down the next one's refusal. @param {string} text @param {'success'|'error'} kind @param {number} [fade] */
+ *  never takes down the next one's refusal. @param {string} text @param {'success'|'error'} kind @param {number} [fade] */
 function _sayList(text, kind, fade = 0) {
     const el = document.getElementById('listFeedback');
     if (!el) return;
@@ -243,7 +243,7 @@ function _sayList(text, kind, fade = 0) {
 }
 
 /** A delete rebuilt the list under the focused control: hand focus to the ✕ now in its place, or to
- *  the line saying what happened — never to <body> (whole-app check, 10 Nov 2026). @param {number} pos */
+ *  the line saying what happened — never to <body>. @param {number} pos */
 function _refocusAfterDelete(pos) {
     const left = [...(document.getElementById('overrideTableBody')?.querySelectorAll('.btn-delete') ?? [])];
     /** @type {any} */ (left[Math.min(pos, left.length - 1)] ?? document.getElementById('listFeedback'))?.focus();

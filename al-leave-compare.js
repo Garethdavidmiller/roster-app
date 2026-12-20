@@ -10,21 +10,21 @@
  * together); standing is `alPosition`; what the app SHOWS is `resolveDayShift`.
  *
  * ── WHAT EACH STATE MEANS ── For every `leave` day on the sheet (counted or not — a misspelt day is still
- * leave, owner 14 Nov 2026):
+ * leave, owner decision):
  *   match         the app holds leave there, it costs a day, from the same year's allowance
  *   not-in-app    nothing recorded, and the pattern has them working: the app is a day short
  *   rest-day      nothing recorded, on a rest day — asked whether it was a swapped day where the swap rule
  *                 asks (`swapDecisionDates`, al-swapped-days.js; the range card skips such a day and the week
  *                 grid warns, but the uploader keeps the question)
  *   free-in-app   leave recorded, costing nothing (a rest day; asked about by the same rule)
- *   spare-week    leave on a Spare day past its week's four, costing nothing (owner, 21 Nov 2026) — explained,
+ *   spare-week    leave on a Spare day past its week's four, costing nothing (owner decision) — explained,
  *                 not "needs a look" (AL_WORKBOOK.md §10 question 17)
  *   other-year    leave that costs a day, charged to the other year's allowance (leave-year.js)
  *   carried       an other-year day the sheet pays for with a day carried forward (below)
  *   differs       a shift, an absence or a rest day recorded instead
  *   worked        RDW, an Other day or a Spare turn recorded there — work, and pay evidence
  *   before-start  before the member's start date, where the app shows and counts nothing
- * On `differs` the Save asks "was it leave?" (al-leave-plan.js; owner, 29 Nov 2026) for an ABSENCE the
+ * On `differs` the Save asks "was it leave?" (al-leave-plan.js; owner decision) for an ABSENCE the
  * Calendar draws (`absenceQuestion`) and a timed SHIFT it draws (`shiftQuestion`) — manual, or a roster
  * upload's in a week already worked (`roster-week`: the next upload would put it back). NOT for a record
  * NEWER THAN THE SHEET (`newerRecord`, or either time unknown) — the sheet could not know of it. Chip, count
@@ -35,7 +35,7 @@
  * `beyond`. A NEXT-January day left on its own year is next year's sheet's, not a difference (it once flagged
  * everyone who booked January in December).
  *
- * ── APP-ONLY LEAVE: WHETHER A SAVE MAY REMOVE IT (owner, 29 Nov 2026) ── "The workbook is the highest
+ * ── APP-ONLY LEAVE: WHETHER A SAVE MAY REMOVE IT (owner decision) ── "The workbook is the highest
  * authority", but only where the sheet COULD have held the day. Each app-only day's `removal` verdict, the
  * first that applies:
  *   newer        written AFTER the clerks last saved (or unknown): the sheet may not have it yet. Kept.
@@ -48,7 +48,7 @@
  *   replaced     recorded over something (`replacedType`, often a swap — the only record of it). ASKED per day, never
  *                removed unasked; logged with what it replaced, so Undo restores it whole (`planPerson`; `planUndo`).
  *   remove       none of the above: a confirmed Save removes it.
- * `roster-week` COMES AFTER EVERY REASON THAT KEEPS A DAY FOR GOOD (30 Nov 2026), so a week's end can only
+ * `roster-week` COMES AFTER EVERY REASON THAT KEEPS A DAY FOR GOOD, so a week's end can only
  * make a day removable or asked; still ahead of `replaced`, since the next upload would restore it whatever
  * is answered. Every leave record on the day goes with a removal (`rows`), so a roster copy cannot surface.
  *
@@ -60,7 +60,7 @@
  * allowance; the app takes the same January days from LAST year's (leave-year.js). So that many moved-back
  * days are `carried`, and come off the sheet's allowance before comparing.
  *
- * ── AN ALLOWANCE THAT DIFFERS CAN BE SET FROM THE SHEET (owner, 30 Nov 2026) ── The sheet's CONTRACT figure
+ * ── AN ALLOWANCE THAT DIFFERS CAN BE SET FROM THE SHEET (owner decision) ── The sheet's CONTRACT figure
  * is `sheet.allowance − sheet.joinerReduction` (carries are per day; a Boxing Day day in lieu is the app's
  * own addition). `allowanceSet` sets it against `entitlementFor` less the Boxing Day days, and the Save can
  * store it (`alAllowances`, al-contract.js); stored, the same sheet no longer differs on it.
@@ -112,7 +112,7 @@ export function leaveRecordability(member, year) {
     if (!member) return 'not-in-app';
     const allowance = entitlementFor(member, year);
     // Management is hidden as well, so it is asked first: a manager is not a leaver. And the YEAR
-    // decides, not today's grade (owner, 16 Nov 2026: "role at the time"): a member who moved into
+    // decides, not today's grade (owner decision: "role at the time"): a member who moved into
     // Management keeps the allowance of the graded post they held that year (`allowanceRole`), so that
     // year's leave is checked like anybody's. Only a year with no figure on record is a manager's.
     if (member.managerOnly || member.role === 'Management') return allowance === null ? 'manager' : null;
@@ -204,7 +204,7 @@ export function removalVerdict({ rows, date, year, clerksMs, undated, weekStart,
     if (noTotals) return 'no-totals';
     if (undated > 0) return 'undated';
     // After every reason that keeps a day for good, so the week's end can only make it removable or asked
-    // about — which `afterWeek` says (header; review, 30 Nov 2026).
+    // about — which `afterWeek` says (header).
     if (date >= weekStart && rows.some(r => (r.source ?? '') === 'roster_import')) return 'roster-week';
     // LAST of the reasons, because it is the only one an answer can override: ahead of the four that keep a
     // day whatever is answered, it would offer to remove leave the sheet could never have held.
@@ -285,7 +285,7 @@ export function comparePerson({ person, days, member, records, year, todayStr, f
         // Next January belongs here only when the app takes it from THIS year (header).
         if (date > `${year}-12-31` && leaveYearOf({ ...w, date }) !== year) continue;
         // WHICH year's allowance it costs, not only whether: a this-January day moved back costs last
-        // year a day, and "costs nothing" would say otherwise (review, 14 Nov 2026).
+        // year a day, and "costs nothing" would say otherwise.
         const chargedTo = consumesEntitlement(member, date, winners) ? leaveYearOf({ ...w, date }) : null;
         const rows = mine.filter(r => r.date === date && r.type === 'annual_leave');
         const verdict = { rows, date, year, clerksMs, undated: undatedDays, noTotals: !e0 };
@@ -336,7 +336,7 @@ export function comparePerson({ person, days, member, records, year, todayStr, f
              allowanceDiffers, carried, days: out, appOnly, beyond, counts, figuresGap,
              needsALook: reasons || counts.figures > 0, otherRows: Math.max(0, (person.sheetRows?.length ?? 0) - 1),
              // Each other row of theirs that carries a different number of days forward: the row used
-             // here may have lost them, and only the clerks can say which is right (review, 15 Nov 2026).
+             // here may have lost them, and only the clerks can say which is right.
              otherCarry: (person.sheetRows ?? []).filter((/** @type {any} */ r) => r && r !== row && r.printed
                  && r.printed.carriedForward !== (row?.printed?.carriedForward ?? 0)).map((/** @type {any} */ r) => r.printed.carriedForward),
              allowanceSet };
@@ -391,14 +391,14 @@ function leaveDayState({ member, date, ov, winners, chargedTo }) {
     // first, for any record, rather than only for leave.
     if (isBeforeMemberStart(member, parseISODate(date))) return { state: 'before-start', appYear: null, swapQuestion: false };
     // Does the swap rule ask "was it a swapped working day?" (`swapDecisionDates`, through `projectAlBooking`'s
-    // `asked`) — asked of a day holding leave as much as an empty one. Since 30 Nov 2026 the range card skips
-    // such a day and the week grid warns; the uploader keeps the question (al-swapped-days.js header). Leave
+    // `asked`) — asked of a day holding leave as much as an empty one. The range card skips such a
+    // day and the week grid warns; the uploader keeps the question (al-swapped-days.js header). Leave
     // over a correction, RDW, or an Other day or Spare turn on a rest day is settled by its record, never asked.
     const asks = () => projectAlBooking({ member, dates: [date], ovByDate: winners }).asked.includes(date);
     if (ov && ov.type === 'annual_leave') {
         if (!consumesEntitlement(member, date, winners)) {
-            // Free because a Spare week's four is spent, not because it is a rest day (review, 21 Nov 2026):
-            // it was told "recorded over a rest day" and put the person under "needs a look".
+            // Free because a Spare week's four is spent, not because it is a rest day: never "recorded over a
+            // rest day", and never "needs a look".
             if (costsWithoutSpareCap(member, date, winners)) return { state: 'spare-week', appYear: null, swapQuestion: false };
             return { state: 'free-in-app', appYear: null, swapQuestion: asks() };
         }

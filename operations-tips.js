@@ -2,10 +2,8 @@
 /**
  * operations-tips.js — CARD_TIPS for operations.html's `?` panels.
  *
- * Data, no DOM, in the shape `tips-lightbox.js` renders and `tips-content.test.mjs` pins — the split
- * Link Designer, Overtime and Trains had already made. It left `operations-app.js` in Oct 2026: the App Speed
- * review gave that card's panel the section it was missing ("A closer look"), the coordinator was at
- * its ratchet cap to the line, and content is not coordination.
+ * Data, no DOM, in the shape `tips-lightbox.js` renders and `tips-content.test.mjs` pins, as Link Designer,
+ * Overtime and Trains do: content is not coordination, so it stays out of `operations-app.js`.
  */
 import { isRecentIssue } from './newsletter-recency.js';
 import { LEAVE_FILE_MAX_AGE_DAYS } from './al-leave-file.js';
@@ -13,13 +11,12 @@ import { SAVE_WORDS } from './al-leave-words.js';
 
 /**
  * The Newsletter card's receipt words. The ☰ button offers an issue for six weeks from its date
- * (newsletter-recency.js, owner, 14 Nov 2026), so the receipt and the sign-out line ask THAT rule of
+ * (newsletter-recency.js, owner decision), so the receipt and the sign-out line ask THAT rule of
  * the date just uploaded: an older issue is filed, but no ☰ button will offer it, and the admin is
  * told so. Both are given the ISO date (doc-upload.js). The header hint (operations.html) and the `?`
- * panel (below) state the same rule. An old issue's sign-out line sent the admin to "the Calendar with
- * #newsletter on the end of its address" — words for a developer, and a link that opens the NEWEST
- * issue, not the one just filed (whole-app check, 17 Nov 2026); an upload for the same date replaces
- * the first, so uploading again is the check that always works.
+ * panel (below) state the same rule. An old issue's sign-out line never sends the admin to "#newsletter"
+ * — words for a developer, and a link that opens the NEWEST issue, not the one just filed; an upload for
+ * the same date replaces the first, so uploading again is the check that always works.
  */
 export const NEWSLETTER_CARD = {
     /** @param {string} iso */
@@ -36,7 +33,7 @@ export const CARD_TIPS = {
     'daily-huddle': {
         title: 'Daily Huddle',
         sections: [{ items: [
-            // The three documents need a sign-in (owner, 7 Sep 2026 — the staff PIN, which opened them too, is retired; calendar-doc-access.js).
+            // The three documents need a sign-in (owner decision; calendar-doc-access.js).
             { icon: '📋', html: 'Upload the day’s Huddle briefing. Staff open it from ☰ → <strong>Daily Huddle</strong> on the Calendar, once they have signed in.' },
             { icon: '📅', html: 'Set the date to the day the Huddle is <strong>for</strong> — tomorrow’s, for one sent the evening before.' },
             { icon: '📄', html: '<strong>PDF</strong> — opens in the browser. <strong>Word (.docx)</strong> — shown inside the app; one too large to convert, or uploaded while the converter could not be reached, opens in Microsoft’s Word viewer instead.' },
@@ -170,8 +167,7 @@ export const CARD_TIPS = {
                 { icon: '📝', html: 'You can do it on anyone’s behalf here — <strong>Set email</strong> or <strong>Edit</strong> to enter one, and a separate <strong>Remove</strong> button to clear it. Useful if somebody is having trouble doing it themselves.' },
             ]},
             { heading: 'Resetting a password', items: [
-                // Both lines rewritten at v21.94: Reset is offered to EVERYONE (see
-                // `buildRow` — v18.84), and the new password is compelled, not optional.
+                // Reset is offered to EVERYONE (see `buildRow`), and the new password is compelled, not optional.
                 { icon: '↩️', html: '<strong>Reset</strong> is offered next to <strong>everyone</strong>. Use it if someone has forgotten their password — it goes back to their <strong>surname default</strong> and they’re signed out on every device. Resetting an account that is already on the default is harmless, and still signs them out on every device.' },
                 { icon: '🔒', html: 'They sign in with their surname again, and the app then <strong>asks them to choose a new password</strong> before they can carry on.' },
                 { icon: '📵', html: 'If their phone is <strong>lost or stolen</strong>, tick the box in the Reset dialog. No reset notice is sent — it would show on that phone — and their notifications stop on every device, so <strong>tell them yourself</strong>.' },

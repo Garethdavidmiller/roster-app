@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * operations-doc-links.js — Operations → Document links: give every stored Huddle, Circular and Newsletter
- * file a NEW link, so that every old copy of its link stops working (owner, 12 Nov 2026 — ARCHITECTURE.md
+ * file a NEW link, so that every old copy of its link stops working (owner decision — ARCHITECTURE.md
  * EXC-007). The work is the server's: `rotateDocumentLinks` in functions/documents.js, whose rules (the three
  * steps, what it leaves alone) are functions/doc-link-rotation.js.
  *
@@ -59,7 +59,7 @@ export const ROTATE_LINKS_URL = functionUrl('rotateDocumentLinks');
 /** Past the endpoint's own 300 s limit, so the platform's answer arrives before this gives up. */
 const ROTATE_TIMEOUT_MS = 310_000;
 
-/** This card's requests still waiting for an answer — a check or a run (the header, v25.92). */
+/** This card's requests still waiting for an answer — a check or a run (the header). */
 let _inFlight = 0;
 
 /**
@@ -264,8 +264,8 @@ const reasonOf = (refused) => (isMarkup(refused.reason) ? `the server answered $
 
 /**
  * Why a CHECK failed. Nothing changes on a check, so there is no unknown to report — only the cause, and the
- * connection is named only when no answer came at all (an audit, 18 Dec 2026: a 500 or the endpoint's own 503 said
- * "check your connection", as the account audit's did until 16 Dec — `gapsFailureLine`, operations-account-setup.js).
+ * connection is named only when no answer came at all — never "check your connection" for a 500 or the endpoint's
+ * own 503 (as `gapsFailureLine`, operations-account-setup.js).
  * @param {any} err
  */
 export function checkFailure(err) {

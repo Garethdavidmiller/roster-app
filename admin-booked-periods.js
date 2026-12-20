@@ -36,8 +36,8 @@ import { twoTap, disarmConfirm, focusStillWith } from './two-tap.js';
  * …AND A SUNDAY THE BOOKING SET AS A REST DAY IS SAID TO BE BACK: its correction goes too, so the rostered
  * shift shows again.
  * THE CHRISTMAS ROW'S LINE NAMES THE DAYS, NOT A COUNT: that row says "Not counted", so "Deleted 2 days of Annual
- * Leave" read as two days back on the allowance. It says what its ✕'s name says — the leave recorded on Christmas
- * Day and Boxing Day (owner's call as recommended, Admin audit 16 Dec 2026).
+ * Leave" would read as two days back on the allowance. It says what its ✕'s name says — the leave recorded on
+ * Christmas Day and Boxing Day (owner decision).
  * @param {{ overrides: any[], type: string, memberName: string, start: string, end: string,
  *           isRestGap: (d: string) => boolean, listedCount?: number }} args
  * @returns {{ ids: string[], said: string }}
@@ -58,8 +58,8 @@ export function periodDelete({ overrides, type, memberName, start, end, isRestGa
     const older = ids.filter(id => !own.includes(id));
     const olderOn = datesOf(older, () => true);
     const sundays = datesOf(own, o => o.type === 'correction');
-    // The booking receipt's own words, so a delete undoes what "Recorded 5 days of Annual Leave" said
-    // (whole-app review, 24 Nov 2026); an absence keeps the Absence card's "absence day".
+    // The booking receipt's own words, so a delete undoes what "Recorded 5 days of Annual Leave" said;
+    // an absence keeps the Absence card's "absence day".
     const what = type === 'annual_leave' ? `day${listed !== 1 ? 's' : ''} of Annual Leave` : `absence day${listed !== 1 ? 's' : ''}`;
     const one = sundays.length === 1;
     const xmasDays = christmasRow
@@ -175,7 +175,7 @@ export function createBookedPeriods(deps) {
      * `consumes` (optional, per list): whether a recorded date counts. The AL card passes
      * `consumesEntitlement`, so list and banner share one rule; the absence card passes none.
      * `listed` (optional): which dates are SHOWN where that differs — a Spare day past its week's four is
-     * listed while the pill counts only what is charged (owner, 21 Nov 2026).
+     * listed while the pill counts only what is charged (owner decision).
      * @param {{ type: string, memberName: string, boxId: string, bodyId: string,
      *           consumes?: (memberObj: any, dateStr: string, ovByDate: Map<string, any>|null) => boolean,
      *           listed?: (memberObj: any, dateStr: string, ovByDate: Map<string, any>|null) => boolean,
@@ -196,7 +196,7 @@ export function createBookedPeriods(deps) {
         // some of their rows in the cache and would present a partial history as the whole of it.
         if (!deps.hasAuthority(memberName)) return hide();
 
-        // CHRISTMAS LEAVE (owner, 5 Nov 2026) — year → the member's Christmas leave dates, which the owner
+        // CHRISTMAS LEAVE (owner decision) — year → the member's Christmas leave dates, which the owner
         // asked to be RECORDED here. Derived from the roster, never stored, never counted (christmas-leave.js
         // → christmasLeaveByYear), so it is a row of its own and a year it falls in is a year with something
         // to show even when nothing else was booked.
@@ -233,7 +233,7 @@ export function createBookedPeriods(deps) {
             .filter(d => !shows || shows(memberObj, d, ovByDate))
             .sort();
         // What each period's pill COUNTS, when that is fewer than it lists — a Spare week's fifth and
-        // sixth days (owner, 21 Nov 2026). Null when everything listed is counted, as before.
+        // sixth days (owner decision). Null when everything listed is counted, as before.
         const charged = cfg.listed && cfg.consumes
             ? new Set(dateList.filter(d => /** @type {any} */ (cfg.consumes)(memberObj, d, ovByDate))) : null;
         if (!dateList.length && !hasXmas) return hide();
@@ -266,7 +266,7 @@ export function createBookedPeriods(deps) {
         const costs    = (/** @type {string} */ d) => !charged || charged.has(d);
 
         // Cut at every year end FIRST, so a 28 Dec → 1 Jan booking puts its January day under
-        // January's year — the owner's decision at v23.11, argued in the header.
+        // January's year — the owner's decision, argued in the header.
         const segments = splitAtYearEnd(periods, dateList);
         for (const y of bookedYears(segments)) addXmas(y);
         const years = [...new Set([...bookedYears(segments), ...Object.keys(xmas)])].sort();
@@ -390,7 +390,7 @@ export function createBookedPeriods(deps) {
 
         // YEAR CHIPS — only years that HAVE bookings, so a chip can never lead to an empty list.
         // Rendered even when there is one, because it is what tells the reader which year the
-        // months below belong to: the month headers no longer repeat it fifteen times.
+        // months below belong to: the month headers do not repeat it.
         const bar = deps.doc.createElement('div');
         bar.className = 'al-year-bar';
         bar.setAttribute('role', 'group');
@@ -467,7 +467,7 @@ export function createBookedPeriods(deps) {
                     note.textContent = `${moved.length === 1 ? '1 day' : `${moved.length} days`} from ${movedTo(moved[0])}’s allowance`;
                     dates.appendChild(note);
                 }
-                // A SPARE WEEK USES AT MOST FOUR (owner, 21 Nov 2026): the days past it are listed,
+                // A SPARE WEEK USES AT MOST FOUR (owner decision): the days past it are listed,
                 // since the member is off, and the row says why the pill counts fewer.
                 const inRow = dateList.filter(d => d >= p.start && d <= p.end);
                 const chargedHere = charged ? inRow.filter(d => charged.has(d)).length : p.count;

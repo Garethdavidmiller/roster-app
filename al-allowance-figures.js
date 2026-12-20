@@ -11,7 +11,7 @@
  *   leave sheet), or
  *   what a figure means — al-contract.js applies it, al-entitlement.js explains it.
  *
- * ── WHY A HELD SET, NOT AN ARGUMENT (owner, 30 Nov 2026) ────────────────────────────────────────
+ * ── WHY A HELD SET, NOT AN ARGUMENT (owner decision) ─────────────────────────────────────────────
  *
  * The allowance is asked for in a chain: a year's figure decides whether the Boxing Day before was spent that
  * December, and so back to the first Christmas the rules apply to (al-entitlement.js → `boxingDayLieuYear`).

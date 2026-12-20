@@ -34,8 +34,8 @@ export const TYPES = {
     // whose keyboard would cover the flavour chips); the collector, validateShiftRules and the
     // prefill still branch on type === 'other' explicitly.
     other:        { label: 'Other',            pill: 'Other',    fixed: false, timesOptional: true },
-    // No rows for `allocated`, `overtime` or `swap`: no record is of those types since the 4 Nov 2026
-    // conversion. Their names live on only as a historic `replacedType` (LEGACY_OVERRIDE_TYPES,
+    // No rows for `allocated`, `overtime` or `swap`: no record is of those types (all were converted).
+    // Their names live on only as a historic `replacedType` (LEGACY_OVERRIDE_TYPES,
     // override-utils.js), which nothing here labels.
 };
 
@@ -78,8 +78,7 @@ export function typePillHtml(type) {
 // of leave (admin-period-dates.js): the WORKED days (`shift`, `rdw` — real overtime) and a Spare turn, which is
 // NOT worked (`isWorkedShift` is false for SPARE) but is a standby the member was rostered for. The name is
 // older than the Spare member; renaming it touches every slice, so the comment says it. The three retired types are not in it: no record is of
-// them (owner, 7 Nov 2026 — Operations' count after the 4 Nov conversion read none left), so do not add them
-// back as a defence.
+// them (owner decision), so do not add them back as a defence.
 export const WORKED_OVERRIDE_TYPES = new Set(['rdw', 'shift', 'spare_shift']);
 
 

@@ -29,7 +29,7 @@
  *      scrolling straight to it would aim at a zero-height element, and the card is the immediate
  *      answer. But not a sufficient one: the box sits below the banner, the member row, the range
  *      picker, the preview and Save, so landing at the top of the card leaves the thing the link
- *      NAMED off the bottom of the screen (owner report, 6 Sep 2026). Hence `settleOn`: the second
+ *      NAMED off the bottom of the screen. Hence `settleOn`: the second
  *      scroll runs when the box actually appears, which the booked-dates renderer knows exactly
  *      (its `onRendered` hook, admin-booked-periods.js), so no timer or observer is needed.
  *
@@ -39,7 +39,7 @@
  *      **AND THE SECOND SCROLL MUST CANCEL THE FIRST** (`landing.settle`). Two smooth scrolls a
  *      frame apart do NOT resolve to the later one: a box near the foot of a short page clamps to
  *      the scroll maximum the page is *already* at, Chrome cancels nothing, and the card's
- *      animation finishes on top of it (measured at 390x844: the box's last 32px below the fold).
+ *      animation finishes on top of it (at 390x844 the box's last 32px stay below the fold).
  *      An instant scroll to the current position first aborts the animation in flight, and the box
  *      lands whole. Nothing else can see this, which is why the e2e asserts the box's BOTTOM edge
  *      rather than that it scrolled.
@@ -56,7 +56,7 @@
  */
 export const NESTED_DEEP_LINKS = {
     alBookedBox: { body: 'alBookedBody', chevron: 'alBookedChevron' },
-    // The Calendar's "Absence dates" (owner, 19 Dec 2026): the Absence card's own Recorded Absence dates list.
+    // The Calendar's "Absence dates" (owner decision): the Absence card's own Recorded Absence dates list.
     sickBookedBox: { body: 'sickBookedBody', chevron: 'sickBookedChevron' },
 };
 
@@ -121,10 +121,10 @@ export function createDeepLinkLanding(win) {
     // not know it throws a TypeError inside a rAF, where nothing reports it and the second scroll silently
     // stops happening.
     //
-    // …AND THAT ABORT IS NOT ENOUGH WHEN THE BOX ARRIVES A FRAME OR TWO AFTER THE CARD SCROLL (19 Dec 2026, found with
-    // the Absence list, whose records render the moment they are read): a smooth scroll Chrome has accepted but not yet
-    // started moving is not cancelled by a scroll to where the page already is, and the two together left the page
-    // where it began, the list 900px below the fold. So the box's scroll is INSTANT while the card's may still be in
+    // …AND THAT ABORT IS NOT ENOUGH WHEN THE BOX ARRIVES A FRAME OR TWO AFTER THE CARD SCROLL (as the Absence list,
+    // whose records render the moment they are read, can): a smooth scroll Chrome has accepted but not yet started
+    // moving is not cancelled by a scroll to where the page already is, and the two together leave the page where it
+    // began, the list far below the fold. So the box's scroll is INSTANT while the card's may still be in
     // flight — an instant scroll to somewhere else cancels any animation, in every engine — and smooth after it, as
     // before. No `performance` (a test's window) is the old answer, smooth.
     /** When the last smooth scroll was issued. */
@@ -160,9 +160,9 @@ export function createDeepLinkLanding(win) {
         /**
          * Give up the second scroll: the box it waits for is not coming. Called when the member's records were READ
          * and the box stayed hidden (nothing listed: only free leave, or Christmas only on a year not shown), and on
-         * the first member change. Without it the wait outlived the arrival, and the next booking that showed the box
-         * — minutes later, perhaps for somebody else — scrolled the page to it: the yank `settle` exists to prevent
-         * (shell audit B4, 16 Dec 2026).
+         * the first member change. Without it the wait would outlive the arrival, and the next booking that showed the
+         * box — minutes later, perhaps for somebody else — would scroll the page to it: the yank `settle` exists to
+         * prevent.
          *
          * NAMED, from a list's own render: the AL and Absence lists render one after the other on every refresh, so a
          * bare drop from the leave list — empty for a member with no leave — cancelled a landing on the ABSENCE list

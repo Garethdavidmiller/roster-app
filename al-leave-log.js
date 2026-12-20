@@ -6,7 +6,7 @@
  * "(header)" for a KIND of write); the writer is al-leave-save.js (docs/DECISIONS.md → The annual leave
  * uploader).
  *
- * ── EVERY RECORD A SAVE WRITES CARRIES THAT SAVE'S ID (15 Nov 2026) ── The log's id is minted before
+ * ── EVERY RECORD A SAVE WRITES CARRIES THAT SAVE'S ID ── The log's id is minted before
  * anything is sent and every write carries it (`uploadId`, buildOverrideWrite's third argument;
  * firestore.rules accepts it only on the admin's manual AL). Every other writer drops it, so the first
  * rewrite of the day by anybody removes the mark, and a record still carrying it is that Save's, unchanged —
@@ -27,14 +27,14 @@
  * with this year's and last year's logs (`uploadLogYears`; which copy is newer is this year's logs' question
  * alone). SO THE LOGS KEPT ARE THE TWO YEARS THE OLDEST SAVEABLE SHEET READS (`oldestKeptLogYear`): in January
  * last year's sheet can still be saved, and the logs of the year before it protect its first January days. A
- * prune that kept only the saveable years deleted those with the first Save of a new year, and a day cancelled
- * in the app came back (audit, 16 Dec 2026). A sheet older than last year's is a check only (`saveRefusal`).
+ * prune that kept only the saveable years would delete those with the first Save of a new year, and a day
+ * cancelled in the app would come back. A sheet older than last year's is a check only (`saveRefusal`).
  *
  * ── A LOG WRITTEN LATE IS ORDERED BY WHEN ITS SAVE BEGAN ── A Save whose read-back failed is logged by the
  * next check (operations-al-save.js → `finishPendingLog`), so the server's `savedAt` can be after a later
  * Save's. Every comparison of a log's time goes through `logBegan` — the earlier of `startedAt` and `savedAt`
  * — so the Undo on offer is the Save the admin made last, and an undo or removal made in between is judged
- * against when the Save happened, not when it was recorded (audit, 16 Dec 2026).
+ * against when the Save happened, not when it was recorded.
  */
 
 import { manualOverrideId } from './override-id.js';
@@ -71,7 +71,7 @@ const ABSENCE = 'sick';
  *   "Name|YYYY-MM-DD|<the type it replaced>" (`planUndo`; absent on a log from before them);
  *   `fromShift`: the days of `added` it wrote over a shift, each "Name|YYYY-MM-DD|<the shift's value>"
  *   (header; absent on a log from before them)
- *   `writesMarked`: every record of this Save carries its id (header); absent on a log from v26.13;
+ *   `writesMarked`: every record of this Save carries its id (header); absent on an older log;
  *   `allowances`: each allowance it set, "Name|YYYY|<old>|<new>" (header; absent on a log from before them)
  */
 
@@ -127,7 +127,7 @@ export function judgeUploads({ logs, file }) {
         : a.clerksLastSaved > b.clerksLastSaved ? -1 : 1);
     const ofYear = all.filter(l => l.year === file.year).sort(newerFirst);
     const newest = ofYear[0] ?? null;
-    // A Save that removed leave has an Undo too: it puts those days back (owner, 29 Nov 2026).
+    // A Save that removed leave has an Undo too: it puts those days back (owner decision).
     const lastAdding = ofYear.find(l => changedDays(l) > 0) ?? null;
     const saved = file?.source?.clerksLastSaved;
     const older = !!newest && typeof saved === 'string' && saved < newest.clerksLastSaved;
@@ -331,7 +331,7 @@ export function logFields({ file, inLine, added, removed = [], fromAbsence = [],
  * by the log's author, carrying the log's id). Rewritten since → kept; gone → neither. A pre-mark log takes
  * NOTHING back (the second lock behind withholding its Undo). A 'swap' is never undone: the rules stamp every
  * write afresh, so a "restored" record would be a new one claiming to be the old.
- * AND IT PUTS BACK WHAT THE SAVE REMOVED (owner, 29 Nov 2026), each day nobody has written since, as Admin's
+ * AND IT PUTS BACK WHAT THE SAVE REMOVED (owner decision), each day nobody has written since, as Admin's
  * leave card writes it. A removed next-January day charged to the sheet's year (al-leave-compare.js →
  * "App-only leave") comes back charged there. Lost: author, time and note.
  * LEAVE OVER A SWAPPED OR CHANGED DAY COMES BACK WITH WHAT IT REPLACED: a `removedReplaced` entry
@@ -343,13 +343,13 @@ export function logFields({ file, inLine, added, removed = [], fromAbsence = [],
  * A RESTORE CARRIES THE LOG'S OWN MARK, so an Undo cut short is finished by pressing again: a day already
  * back as marked plain leave with nothing since is `already` (unmarked, it read as "changed since" and a
  * removing Save's Undo could never finish).
- * LEAVE WRITTEN OVER AN ABSENCE GOES BACK TO THE ABSENCE (owner, 29 Nov 2026): a `fromAbsence` day still the
+ * LEAVE WRITTEN OVER AN ABSENCE GOES BACK TO THE ABSENCE (owner decision): a `fromAbsence` day still the
  * Save's own is REWRITTEN at its fixed id as Admin's absence card writes one (`recordRangeOverrides`) —
  * manual, by whoever undoes it, no note, no `leaveYear`, NO mark (the rules take `uploadId` on AL alone),
  * keeping the leave's `replacedType` so a swapped shift underneath survives. A log without `fromAbsence`
  * takes every day back as before. With no mark, a repeat press knows its own rewrite by SHAPE
  * (`alreadyAbsent`); somebody else's absence there is kept.
- * LEAVE WRITTEN OVER A SHIFT GOES BACK TO THE SHIFT (owner, 29 Nov 2026), the same way, from `fromShift`
+ * LEAVE WRITTEN OVER A SHIFT GOES BACK TO THE SHIFT (owner decision), the same way, from `fromShift`
  * ("Name|YYYY-MM-DD|HH:MM-HH:MM"), with no `replacedType`. A ROSTER-UPLOAD SHIFT COMES BACK AS A MANUAL ONE,
  * so it now outranks the next upload of its week. An entry that is not a timed shift is as none (the day is
  * deleted). Repeat press: `alreadyShift`.

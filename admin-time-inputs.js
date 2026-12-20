@@ -20,7 +20,7 @@
  * Assigning to `value` inside an `input` listener fires ANOTHER `input` event on iOS Safari (not on Android
  * Chrome). Without `_formatting` the handler reformats its own output.
  *
- * ── THE BOX IS SHAPED BEFORE ANYTHING READS IT (drawing audit, 16 Dec 2026) ─────────────────────
+ * ── THE BOX IS SHAPED BEFORE ANYTHING READS IT ─────────────────────────────────────────────────────
  *
  * Each row counts the line beside Save from its own `input` and `change` listeners on the box (admin-week-editor.js).
  * Those run in the TARGET phase, which comes before a `document` listener in the bubble phase — so the count read

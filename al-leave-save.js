@@ -47,11 +47,11 @@
  * changed it stays theirs). Days put back carry the log's mark (`uploadId`), so a repeat press counts them as
  * put back (`planUndo` → `already`) — unmarked, a removing Save's Undo could never finish. `removedReplaced`
  * days come back with their `replacedType`.
- * `fromAbsence` leave (owner, 29 Nov 2026) is rewritten as the absence at its fixed id, checked, counted in
+ * `fromAbsence` leave (owner decision) is rewritten as the absence at its fixed id, checked, counted in
  * `undone`; no mark (the rules take one on leave alone), so a repeat press knows it by shape. `fromShift`
  * likewise (`reshifted`); a roster-upload shift comes back manual.
  *
- * ── AN ALLOWANCE IS SET CHECKED TOO, AFTER ITS PERSON'S DAYS (owner, 30 Nov 2026) ── Written to
+ * ── AN ALLOWANCE IS SET CHECKED TOO, AFTER ITS PERSON'S DAYS (owner decision) ── Written to
  * `alAllowances` in its own read-first transaction that REFUSES unless the document still holds what the
  * check read (`setAllowanceChecked`); not set for a person whose days were refused. A re-run finding the
  * Save's own figure is done; a first attempt finding it is somebody else's. The Undo restores only where the
