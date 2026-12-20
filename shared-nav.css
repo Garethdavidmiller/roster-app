@@ -626,3 +626,7 @@ button.nav-panel-link--notices {
     .nav-panel-link,
     .nav-gs-input { min-height: 44px; }
 }
+
+/* TRAINS — a row that leaves the app ends in a quiet ↗, so the reader knows before the tap that it opens
+   another website. The row is the drawer's two-line row (above); the arrow is the only style of its own. */
+.nav-panel-link--out .nav-link-out { margin-left: auto; padding-left: 8px; align-self: center; color: var(--nav-text-faint); font-size: var(--type-small); }

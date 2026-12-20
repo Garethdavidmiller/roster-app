@@ -72,7 +72,6 @@ notice, and the Calendar stays put (block 13).
 | Settings page | `⚙️ Settings` | `notice-badge--settings` (indigo) |
 | Operations page | `🔧 Ops` | `notice-badge--ops` (orange) — short, like the page badge: a notice lightbox is a narrow box on a phone, so the section pill wants the abbreviation. The nav-drawer pill spells it in full, because a drawer row has the width. |
 | Calendar page | `📅 Calendar` | `notice-badge--calendar` (gold) |
-| Trains page | `🚆 Trains` | `notice-badge--trains` (raspberry, white type — the Trains pill's colour) |
 | New CEA Link page | `🔁 New CEA Link` | `notice-badge--newlink` (teal `--al`, white type — the New CEA Link pill's colour) |
 | Links Selector page | `🗓️ Links Selector` | `notice-badge--selector` (sky blue `--blue-sky`, white type — the Links Selector pill's colour) |
 | Local history (no page) | `📜 History` | `notice-badge--history` (sepia `--history`, white type) |
@@ -296,16 +295,16 @@ Keep this table current. `CLAUDE.md` keeps the rules that apply to every notice 
 | `team-view-2026` | `index.html` | See who you’re on duty with | 📅 Calendar | 27 Nov 2026 | 90 days (to 24 Feb 2027) | ✅ live — `'members'` with a team-grade line (`hasTeamGradeLine`, owner 16 Dec 2026; refused UNFLAGGED). After the install notice where it is this device's (and the retired timetable notice, passed by its end); the Selector and history notices follow it where it is theirs (`FOLLOWS_TEAM`). Its button presses the page's own 👥 Team. App Notices can show it again | One-time; `myb_notice_team_view_2026_done` set on any dismissal; archived as it opens |
 | `links-selector-2026` | `index.html` | See the new link as a calendar | 🗓️ Links Selector | 28 Nov 2026 | ends 11 Dec 2026 | ⛔ inert since 12 Dec — was `'members'` the Links Selector admits (`canOpenSelector`, at open time). After the timetable notice, then Team View and install where each is theirs; the history notices follow it. App Notices can show it again | One-time; `myb_notice_links_selector_2026_done` set on any dismissal; archived as it opens |
 | `christmas-2026`, `new-year-2027` | `index.html` | Christmas · New Year thoughts | seasonal cards; General | 22 Dec · 05:00 31 Dec | to 27 Dec · 3 Jan, then off App Notices (`until`) | ✅ `'members'`, wired 1st and 2nd; unsigned | One-time; `myb_notice_christmas_2026_done`, `…_new_year_2027_done` |
+| `train-sites-2026` | `index.html` | Trains, now live | 📣 General | 20 Dec 2026 | to 31 Jan 2027 | ✅ `'members'`, wired 3rd | One-time; `myb_notice_train_sites_2026_done` |
 | `balcombe-street-2026` | `index.html` | The siege beside the station | 📜 History (`notice-badge--history`, sepia — the first) | 2 Dec 2026 | ends 31 Jan 2027 | ✅ `'members'`, straight after the member's own previous notice (its `waitsFor`). No "Not now"; links open a new tab; photo whole on a tap; re-readable | One-time; `myb_notice_balcombe_street_2026_done` on any dismissal; archived as it opens |
 | `great-central-2026`, `beatles-2026`, `watkins-tower-2026`, `marylebone-closure-2026`, `marylebone-revamp-2026`, `marylebone-platforms-2026`, `west-hampstead-2026`, `baker-street-bank-2026`, `adrian-shooter-2026`, `project-evergreen-2026`, `christmas-carol-2026` | `index.html` | When Marylebone ran to Manchester · The Beatles at Marylebone · Wembley’s tower that never was · The station that nearly closed · How the line was rebuilt · The station meant to be twice the size · The interchange that never was · The Baker Street bank job · The founder of Chiltern Railways · Project Evergreen · Dickens and A Christmas Carol | 📜 History | 4–24 Dec 2026, every other day | all end 31 Jan 2027 | ✅ `'members'`, IN THAT ORDER after Balcombe Street, each a row of `HISTORY_NOTICES` (photo, links out, no "Not now", re-readable). Words and sources beside each in index.html | One-time; each its own `myb_notice_…_2026_done` |
 
 Retired or replaced, and what still refers to them: `newlink-2026`, `newlink-vote-2026` and `newlink-vote-open-2026`
 (replaced in turn) — their archived records are still corrected on every load, and nothing follows their keys.
-`newlink-result-2026` (replaced by `newlink-week-2026`, 20 Dec 2026) — its record stays on devices as archived.
 `timetable-soon-2026`, `-countdown-2026` and `-launch-2026` (retired 20 Dec 2026, past their ends) — their records
 (`timetable-notice-words.js`) are still corrected on every load; `timetable-soon-2026`'s key keeps its `FOLLOWED_ENDS`
-entry and its place in `e2e/notice-flags.js` while Team View, the Links Selector and Balcombe Street name it. No live
-notice wears the Trains badge, so it is not scanned on the glass; the audience proof runs on Team View. `ytd_2627`
+entry and its place in `e2e/notice-flags.js` while Team View, the Links Selector and Balcombe Street name it. The Trains
+page and its badge retired with them (20 Dec 2026); their section chip stays while the records are listed. `ytd_2627`
 (retired 20 Dec 2026) — `myb_pc_ytd_notice_2_shown` is a RETIRED device key (`paycalc-migrations.js`, `mirror-gate.js`).
 The rest is git history.
 
@@ -350,7 +349,7 @@ expiry (`sign-in-2026`, owner decision). Check what its tests carried first (an 
 ### A queue of notices: one per load, each with a way back
 
 Notices on one page open one per load, never two at once: each later one waits for the one before it
-(`FOLLOWS`). Two habits worth copying: a notice whose body names its menu route (☰ then 🚆 Trains)
+(`FOLLOWS`). Two habits worth copying: a notice whose body names its menu route (☰ then 🔁 New CEA Link)
 loses nothing when the reader closes it; and a notice whose link opens another notice's target
 counts that other notice as seen, so the reader is not asked twice.
 

@@ -42,7 +42,7 @@ import { readFileSync } from 'node:fs';
 import { PAGE_POLICIES } from '../auth-policy.js';
 import { TYPES, PILL_TYPES } from '../admin-shift-types.js';
 import { NEWSLETTER_RECENT_DAYS } from '../newsletter-recency.js';
-import { NAV_PAGES, NAV_INFORMATION, PILL_GATES } from '../nav-destinations.js';
+import { NAV_PAGES, NAV_INFORMATION, NAV_TRAIN_SITES, PILL_GATES } from '../nav-destinations.js';
 import { sheetFiles } from '../scripts/app-pages.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -130,6 +130,20 @@ test('4. the Staff Guide\'s Latest tile names exactly the documents the menu sho
     const named = tile.replace(/^Latest\s*—\s*/, '').split(/\s*,\s*/).map(x => x.trim()).filter(Boolean);
     assert.deepEqual(named, latestDocs(), `the guide's Latest tile reads "${tile}" — name the documents the menu shows (nav-destinations.js), `
         + `in menu order, the Newsletter with "(${WINDOW_WORDS})", then run npm run generate:guide-index`);
+});
+
+test('4. the Staff Guide\'s Trains tile and section name exactly the websites the menu links, each at its own address', () => {
+    const tile = marked('data-menu-trains');
+    const named = tile.replace(/^Trains\s*—\s*/, '').replace(/\s*\([^)]*\)\s*$/, '').split(/\s*,\s*/).map(x => x.trim());
+    assert.deepEqual(named, NAV_TRAIN_SITES.map(l => l.label), `the guide's Trains tile reads "${tile}" — name the menu's links (nav-destinations.js), in menu order`);
+    // The section links each site itself (a guide has no menu): the same address as the menu's, opening in a new tab.
+    for (const l of NAV_TRAIN_SITES) {
+        const a = GUIDE.match(new RegExp(`<a href="${l.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"([^>]*)><strong>([^<]+)</strong>`));
+        assert.ok(a, `the Staff Guide's Trains section does not link ${l.label} at the menu's address`);
+        assert.equal(a[2], l.label);
+        assert.match(a[1], /target="_blank"/);
+        assert.match(a[1], /rel="noopener noreferrer"/);
+    }
 });
 
 test('4. the welcome email names exactly the documents the menu shows', () => {

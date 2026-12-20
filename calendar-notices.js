@@ -252,6 +252,16 @@ const EVERGREEN_RECORD = {
         + 'at Marylebone in 2006, 100 mph running from 2011, and Oxford in 2016.',
 };
 
+/** What App Notices keeps of the Trains notice: where the links are, and what they can see. Kept for the usual six
+ *  months, and true after its run: it names the menu route, not a date. */
+const TRAIN_SITES_RECORD = {
+    id: 'train-sites-2026', section: 'General', date: '20 Dec 2026',
+    title: 'Trains, now in the menu',
+    body: 'Four websites that show the trains as they are running today — the Marylebone Board, Realtime Trains, a '
+        + 'Journey Planner and a Signal Map — are in the menu (☰), under Trains. Unlike the printed timetable, they '
+        + 'can see delays, cancellations and today’s platforms. Each opens in a new tab.',
+};
+
 /** What App Notices keeps of the Christmas message: its thought, unsigned. */
 const CHRISTMAS_RECORD = {
     id: 'christmas-2026', section: 'General', date: '22 Dec 2026', until: '27 Dec 2026',   // leaves App Notices with it
@@ -456,8 +466,9 @@ const THEIRS = {
 
 /**
  * WIRED FIRST, before every hand-written notice, waiting for nobody: on its days each opens before whatever else is
- * due (openNoticeIfClear leaves the rest unflagged for the next load). Both are about this season, so neither is
- * offered again in full, and each record LEAVES App Notices once its last day has passed (`until`, notice-archive.js).
+ * due (openNoticeIfClear leaves the rest unflagged for the next load). The two seasonal messages are about this season,
+ * so neither is offered again in full, and each record LEAVES App Notices once its last day has passed (`until`,
+ * notice-archive.js). Behind them, the Trains announcement: a record that stays, because it says where the links are.
  * @type {readonly PlainNotice[]}
  */
 export const SEASON_NOTICES = Object.freeze([
@@ -468,6 +479,10 @@ export const SEASON_NOTICES = Object.freeze([
     // 05:00 on Thursday 31 December (owner) through the whole of Sunday 3 January.
     { overlay: 'newYearNoticeLb', record: NEW_YEAR_RECORD, doneKey: 'myb_notice_new_year_2027_done',
       starts: new Date(2026, 11, 31, 5, 0), lastDay: '3 Jan 2027' },
+    // ── Trains, now in the menu (owner, 20 Dec 2026) ── third, behind both (so a seasonal day keeps its message), and
+    // ahead of the history series: where the four websites are, from 20 December through the whole of 31 January.
+    { overlay: 'trainSitesNoticeLb', record: TRAIN_SITES_RECORD, doneKey: 'myb_notice_train_sites_2026_done',
+      starts: new Date(2026, 11, 20), lastDay: '31 Jan 2027' },
 ]);
 
 /**

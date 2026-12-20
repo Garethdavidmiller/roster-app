@@ -1379,7 +1379,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `mirror-gate.js` — none
 - `mirror-move-words.js` — `MAIN_ADDRESS`
 - `nav-bell.js` — `wireNavBell`
-- `nav-destinations.js` — `NAV_PAGES` · `pageName` · `NAV_INFORMATION` · `NAV_LIVE_TRAINS` · `NAV_GUIDES` · `SECTION_MODS` · `PILL_GATES` · `visiblePills`
+- `nav-destinations.js` — `NAV_PAGES` · `pageName` · `NAV_INFORMATION` · `NAV_TRAIN_SITES` · `NAV_GUIDES` · `SECTION_MODS` · `PILL_GATES` · `visiblePills`
 - `nav-drawer-lightboxes.js` — `FOCUS_DELAY_MS` · `createDrawerLightboxes`
 - `nav-guide-fold.js` — `wireGuideFold`
 - `nav-guide-search.js` — `searchStatusText` · `initGuideSearch`

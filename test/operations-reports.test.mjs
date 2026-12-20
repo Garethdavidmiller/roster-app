@@ -42,7 +42,7 @@ doc.activeElement = doc.body;
 /** @type {any} */ (globalThis).document = doc;
 
 const { reportHeading, metaFor, OPEN_META, PAGE_META, monthLabel, cardLoadError } = await import('../operations-reports.js');
-const { NAV_GUIDES, NAV_LIVE_TRAINS } = await import('../nav-destinations.js');
+const { NAV_GUIDES, NAV_TRAIN_SITES } = await import('../nav-destinations.js');
 
 test('a heading is the rank the caller states, with the class that rank wears', () => {
     const section = reportHeading(3, '🔑', 'Signing in');
@@ -75,9 +75,9 @@ test('every guide row in OPEN_META is the drawer\'s own icon and label — and t
     for (const g of NAV_GUIDES) assert.deepEqual(OPEN_META[g.openId], { emoji: g.icon, label: g.label }, g.openId);
     const guides = Object.keys(OPEN_META).filter(id => id.startsWith('guide-'));
     assert.deepEqual(guides.sort(), NAV_GUIDES.map(g => g.openId).sort());
-    // The Live Trains links the same way: each row the drawer's own, and no row the drawer does not draw.
-    for (const l of NAV_LIVE_TRAINS) assert.deepEqual(OPEN_META[l.openId], { emoji: l.icon, label: l.label }, l.openId);
-    assert.deepEqual(Object.keys(OPEN_META).filter(id => id.startsWith('live-')).sort(), NAV_LIVE_TRAINS.map(l => l.openId).sort());
+    // The Trains links the same way: each row the drawer's own, and no row the drawer does not draw.
+    for (const l of NAV_TRAIN_SITES) assert.deepEqual(OPEN_META[l.openId], { emoji: l.icon, label: l.label }, l.openId);
+    assert.deepEqual(Object.keys(OPEN_META).filter(id => id.startsWith('train-')).sort(), NAV_TRAIN_SITES.map(l => l.openId).sort());
     assert.deepEqual(OPEN_META.huddle, { emoji: '📋', label: 'Daily Huddle' });
     assert.deepEqual(OPEN_META.circular, { emoji: '📰', label: 'Weekly Retail Circular' });
     assert.deepEqual(OPEN_META.newsletter, { emoji: '🗞️', label: 'Marylebone Newsletter' });

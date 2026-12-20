@@ -36,6 +36,34 @@ test('calendar: nav drawer opens on burger click', async ({ page }) => {
     await expect(page.locator('#navMenuBtn')).toHaveAttribute('aria-expanded', 'true');
 });
 
+// Trains (owner, 20 Dec 2026): four websites under Latest, each opened in a NEW tab, because the member leaves for a
+// site the app does not control. Assert: the group sits under Latest, each link is a new tab, a tap opens one, and the
+// drawer closes properly (its history entry popped — a dead one would swallow the next Back press). The sites
+// themselves are answered here, so the suite reaches nothing outside.
+test('calendar: a Trains link opens its website in a new tab and closes the menu, leaving Back working', async ({ page }) => {
+    await drawerAsDialog(page);
+    await page.context().route(/^https:\/\/(www\.nationalrail\.co\.uk|www\.realtimetrains\.co\.uk|www\.opentraintimes\.com)\//,
+        route => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>stand-in</title>' }));
+    await page.goto('/');
+    await expect(page.locator('#teamMemberSelect option').first()).toBeAttached();
+    await page.locator('#navMenuBtn').click();
+    await expect(page.locator('#navMenuBtn')).toHaveAttribute('aria-expanded', 'true');
+    const group = page.locator('#navTrainSites');
+    await expect(group.locator('.nav-panel-section-heading')).toHaveText('Trains');
+    await expect(group.locator('.nav-link-title')).toHaveText(['Marylebone Board', 'Realtime Trains', 'Journey Planner', 'Signal Map']);
+    const link = group.locator('a', { hasText: 'Realtime Trains' });
+    await expect(link).toHaveAttribute('target', '_blank');
+    const [tab] = await Promise.all([page.context().waitForEvent('page'), link.click()]);
+    await tab.waitForLoadState();
+    expect(tab.url()).toContain('realtimetrains.co.uk');
+    await expect(page.locator('#navMenuBtn')).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#navPanel')).toHaveAttribute('aria-hidden', 'true');
+    // The drawer's pushed entry is consumed: the Calendar is where it was, with no extra step left behind.
+    await expect.poll(() => page.evaluate(() => history.state?.mybNavPanel ?? null), 'the drawer\'s entry was left behind').toBeNull();
+    expect(page.url()).not.toContain('realtimetrains');
+    await tab.close();
+});
+
 // Guide links navigate in the SAME window (v18.81 — was target="_blank", which from the installed
 // PWA wrapped every guide in Android's Chrome Custom Tab / iOS's in-app Safari chrome: the "extra
 // header at the top of all the guides" staff report). Assert: no popup, the SAME tab lands on the

@@ -4,7 +4,7 @@
  * the footer) and its two lightboxes, built once per `initNavPanel` and appended to document.body.
  *
  * nav-panel.js wires what this draws. WHAT it draws is DATA — nav-destinations.js's NAV_PAGES,
- * NAV_INFORMATION and NAV_GUIDES, filtered by `visiblePills` — and the drawer's SHAPE (three zones, one pill
+ * NAV_INFORMATION, NAV_TRAIN_SITES and NAV_GUIDES, filtered by `visiblePills` — and the drawer's SHAPE (four zones, one pill
  * per row, Reference expanded, `aria-expanded` the fold's only state) is argued in nav-panel.js's header.
  *
  * Two rules that live in THIS file:
@@ -17,7 +17,7 @@ import { notifSupported } from './notif.js';
 import { APP_VERSION, avatarInitials, avatarHue } from './roster-data.js';
 import { newsletterInMenu } from './newsletter-recency.js';
 import { docDateLabel } from './doc-dates.js';
-import { NAV_PAGES, NAV_INFORMATION, NAV_GUIDES, visiblePills } from './nav-destinations.js';
+import { NAV_PAGES, NAV_INFORMATION, NAV_TRAIN_SITES, NAV_GUIDES, visiblePills } from './nav-destinations.js';
 
 /**
  * A document row's label with the latest issue's date under it (doc-dates.js), so a member can tell before
@@ -55,6 +55,13 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
                 return `<li><a href="${link.url}" class="nav-panel-link"><span aria-hidden="true">${link.icon}</span> ${link.label}</a></li>`;
             }).join('')}
         </ul>`;
+
+    // Trains — four websites, each in a NEW TAB (the member leaves for a site the app does not control, and
+    // Done or Back brings them home). The ↗ says so before the tap; the hidden words say it to a screen reader.
+    // `noopener noreferrer`: the site gets no handle on this page and no address it came from.
+    const liveLinks = NAV_TRAIN_SITES
+        .map(l => `<li><a href="${l.url}" target="_blank" rel="noopener noreferrer" class="nav-panel-link nav-panel-link--out nav-panel-link--stacked" data-open-id="${l.openId}"><span aria-hidden="true">${l.icon}</span><span class="nav-link-text"><span class="nav-link-title">${l.label}</span><span class="nav-link-sub">${l.sub}</span></span><span class="nav-link-out" aria-hidden="true">↗</span><span class="visually-hidden"> (opens another website)</span></a></li>`)
+        .join('');
 
     // Guides — expanded by default; the toggle can collapse the list. They navigate in the SAME TAB,
     // and the click handler appends ?from=<this page> so the guide's ← comes back HERE (guide-back.js).
@@ -120,6 +127,12 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
                          information. "Latest" is true of all three and needs no idiom. -->
                     <p class="nav-panel-section-heading">Latest</p>
                     ${infoLinks}
+                </div>
+                <div class="nav-panel-section" id="navTrainSites">
+                    <!-- Under Latest: the railway as it is running NOW, for anyone signed in (Other Staff
+                         included). Every row leaves the app, so it is the drawer's fourth zone. -->
+                    <p class="nav-panel-section-heading">Trains</p>
+                    <ul class="nav-panel-links">${liveLinks}</ul>
                 </div>
                 <div class="nav-panel-section">
                     <!-- EXPANDED BY DEFAULT (owner): a collapsed section is one you have to know is
