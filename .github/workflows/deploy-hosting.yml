@@ -26,7 +26,6 @@ on:
       - '**/*.zip'
       - 'firestore.rules'
       - 'example-payslips/**'
-      - '**/*.pdf'
       - '**/*.jpg'
       - '**/*.jpeg'
       - 'package.json'

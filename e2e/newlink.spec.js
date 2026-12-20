@@ -487,13 +487,13 @@ test.describe('new link', () => {
     // "The pdfs on the new links page don't have a close button like the huddle pdf does. This is particularly an issue on
     // iphone": an app installed from the github.io address opened them in its own window, where an iPhone has no way back.
     // They now open in pdf-viewer.js — drawn by the vendored PDF.js, in a panel with a ✕. The files are served here from
-    // the repository itself (the real PDFs), so the test needs no network and reads exactly what the mirror serves.
-    const MIRROR_PACK = 'https://garethdavidmiller.github.io/roster-app/docs/links-26/';
+    // the repository itself (the real PDFs), so the test needs no network and reads exactly what Firebase serves.
+    const PACK_URL = 'https://myb-roster.firebaseapp.com/newlink-pack/';   // PACK_BASE: Firebase's second address since 20 Dec 2026
     /** Serve the pack's address from the repository; `answer` may replace a file's response. @param {import('@playwright/test').Page} page */
     async function servePack(page, answer = /** @type {null|((route: import('@playwright/test').Route) => Promise<void>)} */ (null)) {
-        await page.route(`${MIRROR_PACK}**`, async (route) => {
+        await page.route(`${PACK_URL}**`, async (route) => {
             if (answer) return answer(route);
-            const path = decodeURIComponent(new URL(route.request().url()).pathname.replace('/roster-app/', ''));
+            const path = decodeURIComponent(new URL(route.request().url()).pathname.slice(1));
             return route.fulfill({ path, contentType: 'application/pdf', headers: { 'access-control-allow-origin': '*' } });
         });
     }
@@ -518,14 +518,14 @@ test.describe('new link', () => {
         return dark;
     });
 
-    test('the pack: every file is listed, a real link to where docs/ is served', async ({ page }) => {
+    test('the pack: every file is listed, a real link to where the pack is served', async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
         const links = page.locator('#nlPackList a.nl-file');
         await expect(links).toHaveCount(PACK.length);   // what the generated data lists — since 8 Nov 2026 each shortlisted link's presentation and proposal sheet, and the rules
         for (const a of await links.all()) {
             // Still a real link, so a Ctrl- or middle-click gives a desktop reader a tab of its own.
-            await expect(a).toHaveAttribute('href', /^https:\/\/garethdavidmiller\.github\.io\/roster-app\/docs\/links-26\/.+\.pdf$/);
+            await expect(a).toHaveAttribute('href', /^https:\/\/myb-roster\.firebaseapp\.com\/newlink-pack\/.+\.pdf$/);
             await expect(a).toHaveAttribute('aria-haspopup', 'dialog');
         }
         await expect(page.locator('#nlPackList')).toContainText('The files open on this page, and need a connection.');
@@ -671,7 +671,7 @@ test.describe('new link', () => {
         await expect(pages.first().locator('.visually-hidden')).not.toHaveText('', { timeout: 10_000 });
         // In a browser tab the file may also open on its own — to print or save it.
         await expect(page.locator('#pdfViewerFoot')).toBeVisible();
-        await expect(page.locator('#pdfViewerOutside')).toHaveAttribute('href', MIRROR_PACK + file.path);
+        await expect(page.locator('#pdfViewerOutside')).toHaveAttribute('href', PACK_URL + file.path);
 
         // ZOOM: the page grows and is drawn again, sharper — not the old drawing stretched.
         const before = await pages.first().evaluate(e => e.getBoundingClientRect().width);
@@ -770,7 +770,7 @@ test.describe('new link', () => {
         let release = () => {};
         const held = new Promise(r => { release = () => r(undefined); });
         await servePack(page, async (route) => {
-            const path = decodeURIComponent(new URL(route.request().url()).pathname.replace('/roster-app/', ''));
+            const path = decodeURIComponent(new URL(route.request().url()).pathname.slice(1));
             if (path.endsWith(slow.path)) await held;
             return route.fulfill({ path, contentType: 'application/pdf', headers: { 'access-control-allow-origin': '*' } });
         });
@@ -805,10 +805,10 @@ test.describe('new link', () => {
     test('a file that does not arrive says why and offers Try again — which works once it can', async ({ page }) => {
         let fail = /** @type {'gone'|'offline'|null} */ ('offline');
         await servePack(page, async (route) => {
-            const cors = { 'access-control-allow-origin': '*' };   // GitHub Pages sends it on every answer, a 404 included
+            const cors = { 'access-control-allow-origin': '*' };   // the folder's header (firebase.json), on a 404 too
             if (fail === 'gone') return route.fulfill({ status: 404, body: 'Not Found', headers: cors });
             if (fail === 'offline') return route.abort('internetdisconnected');
-            const path = decodeURIComponent(new URL(route.request().url()).pathname.replace('/roster-app/', ''));
+            const path = decodeURIComponent(new URL(route.request().url()).pathname.slice(1));
             return route.fulfill({ path, contentType: 'application/pdf', headers: cors });
         });
         await seedSession(page, 'G. Miller');
@@ -870,7 +870,7 @@ test.describe('new link', () => {
         const errors = collectFatalErrors(page);
         await page.addInitScript(() => { delete (/** @type {any} */ (Promise)).withResolvers; });
         /** @type {string[]} */ const asked = [];
-        page.on('request', r => { if (/\/pdfjs\/|\/docs\/links-26\//.test(r.url())) asked.push(r.url()); });
+        page.on('request', r => { if (/\/pdfjs\/|\/newlink-pack\//.test(r.url())) asked.push(r.url()); });
         await servePack(page);
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
@@ -882,7 +882,7 @@ test.describe('new link', () => {
             'This device’s software is too old to show files inside the app. Use ‘Open the PDF on its own’, below, to read it.');
         await expect(page.locator('#pdfViewerRetry'), 'a Try again would fail the same way').toBeHidden();
         await expect(page.locator('#pdfViewerFoot')).toBeVisible();
-        await expect(page.locator('#pdfViewerOutside')).toHaveAttribute('href', MIRROR_PACK + file.path);
+        await expect(page.locator('#pdfViewerOutside')).toHaveAttribute('href', PACK_URL + file.path);
         await expect(page.locator('#pdfViewerPages')).toHaveAttribute('aria-busy', 'false');
         await expect(page.locator('#pdfViewerSheet .pdf-viewer-page')).toHaveCount(0);
         await expect(page.locator('#pdfViewerZoomIn')).toBeDisabled();

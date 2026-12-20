@@ -762,8 +762,8 @@ there), and the server then deletes that dead record. The main address keeps its
 - **The Pay Calculator's one way through.** A browser holding Pay Calculator figures at the mirror is told so
   on `moved.html` and offered `paycalc.html?keep=pay` there, to save a backup (💾 Move Your Pay Data):
   storage belongs to an address, so those figures would otherwise be stranded.
-- **Every committed file, `docs/` included.** The New link page's pack PDFs come from here (`PACK_BASE`,
-  `newlink-config.js`), because Firebase Hosting serves nothing under `docs/`.
+- **Every committed file, `docs/` included** — which nothing in the app reads any more: the New link page's
+  pack PDFs moved to Firebase on 20 Dec 2026 (`newlink-pack/`, below).
 
 **How it is published.** `deploy-mirror.yml` publishes only the commit a SUCCESSFUL "Deploy Firebase Hosting"
 run released (a fork's look-alike run is refused), proves the live mirror serves that version, and reports a
@@ -773,7 +773,7 @@ workflow, from `main`; it publishes the newest commit Hosting released, never ma
 
 **Turning Pages off — the owner's, no deadline.** In one change, in this order:
 
-1. **Move the New link PDFs into a served folder** and change `PACK_BASE`, or every pack link breaks.
+1. ~~Move the New link PDFs into a served folder~~ — done 20 Dec 2026 (`newlink-pack/`, `PACK_BASE`).
 2. **Turn off Pages** (Settings → Pages) and delete `.github/workflows/deploy-mirror.yml` and `.nojekyll` in
    the same change (the workflow fails, by design, when it cannot read the Pages setting).
 3. **Remove the address** from the API-key referrer allowlist (`garethdavidmiller.github.io/*`), from
@@ -1217,10 +1217,13 @@ contract gets the page once on the roster, and a leaver loses it when `hidden` i
 `npm run generate:roster-members`, no Set up accounts. `newlink-config.test.mjs` refuses a name not active
 on the roster.
 
-**Its PDFs come from the GitHub Pages mirror** (`PACK_BASE`), because Firebase Hosting serves nothing
-under `docs/`. Retiring the mirror breaks those links — move the files into a served folder first. And a
-`docs/`-only push republishes nothing (`docs/**` is in the Hosting deploy's `paths-ignore`), so a changed
-PDF reaches the page only with the next app release.
+**Its PDFs are served by Firebase from `newlink-pack/`** (20 Dec 2026; the Pages mirror before), on the
+project's SECOND address, `myb-roster.firebaseapp.com` (`PACK_BASE`): outside the scope of an app installed
+from `myb-roster.web.app`, so "Open the PDF on its own" still gives a phone its own viewer, with Done. The
+folder holds byte-for-byte copies of the eight originals under `docs/links-26/` (Firebase serves nothing
+under `docs/`), and `newlink-config.test.mjs` fails while any copy differs — so **a changed pack PDF is
+copied into `newlink-pack/` too** (`git add -f`: PDFs are git-ignored), then bumped and released. It also
+fails on any other tracked PDF outside `docs/`, because Firebase now deploys PDFs.
 
 ### When the new link starts — bringing it into the roster
 
