@@ -60,9 +60,30 @@ test('on a computer the bulk bar opens folded, and its title opens it', () => {
     assert.equal(btn.getAttribute('aria-expanded'), 'false');
 });
 
-test('on a phone the bulk bar opens open', () => {
+test('on a phone the bulk bar opens folded too (owner, 20 Dec 2026: open, it took 290px of the first screen)', () => {
     const { document, window } = page(390);
     foldBulkBar(window);
-    assert.ok(!document.getElementById('bulkBar')?.classList.contains('sp-folded'));
+    assert.ok(document.getElementById('bulkBar')?.classList.contains('sp-folded'));
+    assert.equal(document.getElementById('bulkBarToggle')?.getAttribute('aria-expanded'), 'false');
+});
+
+test('ticking a day in the week opens the bulk bar — the tick is its first step — and an untick never folds it', () => {
+    const { document, window } = page(390);
+    foldBulkBar(window);
+    const bar = /** @type {HTMLElement} */ (document.getElementById('bulkBar'));
+    const tick = (/** @type {string} */ cls, /** @type {boolean} */ on) => {
+        const cb = document.createElement('input');
+        cb.type = 'checkbox'; cb.className = cls; cb.checked = on;
+        document.body.append(cb);
+        cb.dispatchEvent(new window.Event('change', { bubbles: true }));
+    };
+    tick('other-rdw-cb', true);
+    assert.ok(bar.classList.contains('sp-folded'), 'another tick box on the page does not open it');
+    tick('day-cb', false);
+    assert.ok(bar.classList.contains('sp-folded'), 'an untick does not open it');
+    tick('day-cb', true);
+    assert.ok(!bar.classList.contains('sp-folded'), 'a day ticked opens it');
     assert.equal(document.getElementById('bulkBarToggle')?.getAttribute('aria-expanded'), 'true');
+    tick('day-cb', false);
+    assert.ok(!bar.classList.contains('sp-folded'), 'and unticking it leaves it open');
 });

@@ -176,10 +176,17 @@ export function renderStationCard(state) {
     setText('trStationTitle', name ?? 'Stations');
     // The lines that call at the station, in words and their colour (trains-routes.js).
     setHTML(el('trStationLines'), name && state.station ? routeTagsHtml(state.station) : '');
-    // The subtitle shows the journey the card is about, the way a departure board does — and the day,
-    // which the day tabs cannot say on paper.
+    // The subtitle says the day, which the day tabs cannot say on paper, and which way the card reads. Not the whole
+    // journey: the title above it already names the station, and "London Marylebone → Birmingham Moor Street" wrapped
+    // to two lines on a phone (owner, 20 Dec 2026, white space). The whole journey is still what the page SAYS
+    // (`data-journey`, read by trains-status.js's statusLine).
+    const hint = el('trStationHint');
     setText('trStationHint', !name ? 'Where is the customer going, or coming back from?'
-        : `${DAY_NAMES[state.day]} · ${state.sdir === 'dep' ? `London Marylebone → ${name}` : `${name} → London Marylebone`}`);
+        : `${DAY_NAMES[state.day]} · ${state.sdir === 'dep' ? 'from' : 'to'} London Marylebone`);
+    if (hint) {
+        if (name) hint.dataset.journey = `${DAY_NAMES[state.day]}, ${state.sdir === 'dep' ? `London Marylebone to ${name}` : `${name} to London Marylebone`}`;
+        else delete hint.dataset.journey;
+    }
     // The search box and the chips are for FINDING a station; under a chosen one they fold away, and
     // "Change station" stands in their place (the answer sat 266px below the station's name).
     const folded = !!state.station && !state.pickerOpen;
@@ -187,6 +194,8 @@ export function renderStationCard(state) {
     if (picker) picker.hidden = folded;
     const change = el('trStationChange');
     if (change) change.hidden = !folded;
+    const meta = el('trStationMeta');
+    if (meta) meta.hidden = !name;
     const dirs = el('trStationDir');
     if (dirs) dirs.hidden = !state.station;
     const p = phase();

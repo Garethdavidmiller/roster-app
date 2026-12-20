@@ -13,9 +13,19 @@
 import { test, expect } from './fixtures.js';
 import { seedSession, scaleText, isTouchProject } from './helpers.js';
 import { CONFIG } from '../roster-data.js';
+import { loneActs, repeatedTitles, wrappedLabels } from './satin-lone.js';
 
 /** The reference phone (§0.4): the owner's width, at the text sizes Android's "Large" and "Larger" give. */
 const PHONE = { width: 412, height: 915 };
+/** The station card at its fullest (below), px at 1.3× text: 602 measured on 20 Dec 2026 (it was 669 before "Change
+ * station" joined the line tags' row, the sub-line stopped repeating the name and the labels fitted their column). */
+const STATION_CARD_BUDGET = 610;
+/**
+ * A label that may wrap beside one-line figures, each argued. "Daytime, trains an hour" is the shortest wording that keeps
+ * the daytime on the label a reader sees; a heading over the two daytime rows ("In the daytime, 10:00 until 16:00") was
+ * tried and measured taller in five of six states (20 Dec 2026), because it costs a row where nothing wrapped.
+ */
+const MAY_WRAP = new Set(['Daytime, trains an hour']);
 
 for (const k of [1.15, 1.3]) {
     test(`density: Trains on the reference phone at ${k}× text — the head is one band, and six trains show on the first screen`, async ({ page }, info) => {
@@ -57,3 +67,38 @@ test('density: every card page\'s head on the reference phone at 1.3× text is o
     }
     expect(Object.entries(heads).filter(([, h]) => h > 125), `every page head, px at 1.3×: ${JSON.stringify(heads)}`).toEqual([]);
 });
+
+// A card IN USE, not only the first screen (§0.4 step 5, "every state you touch"; owner, 20 Dec 2026, a photo of the
+// station card with Birmingham Moor Street chosen: "Still looks like a lot of unnecessary white space?"). It had
+// "Change station" alone on a band, a sub-line repeating the station's name, and a label taking two lines beside ":00".
+// Birmingham Moor Street is the longest station name, and Sunday's figures carry small print, so this is the card at
+// its fullest. MEASURED (412px): the card from its name to the foot of its table, 1.3× text, going there.
+for (const k of [1.15, 1.3]) {
+    test(`density: Trains' station card in use on the reference phone at ${k}× text spends no band on nothing`, async ({ page }, info) => {
+        test.skip(!isTouchProject(info), 'a phone budget: every touch engine');
+        await page.clock.setFixedTime(new Date('2026-12-20T09:18:00Z'));   // a Sunday
+        await seedSession(page, 'G. Miller');
+        await page.setViewportSize(PHONE);
+        await page.goto('/trains.html');
+        await page.locator('button[data-view="stations"]').click();
+        await page.locator('#trStationInput').fill('Birmingham Moor');
+        await page.locator('#trStationPicks button[data-station]').first().click();
+        await expect(page.locator('#trStation .tr-verdict')).toBeVisible();
+        await scaleText(page, k);
+        for (const dir of ['dep', 'arr']) {
+            await page.locator(`[data-sdir="${dir}"]`).click();
+            await expect(page.locator(`[data-sdir="${dir}"]`)).toHaveAttribute('aria-pressed', 'true');
+            const card = page.locator('#trStationsCard');
+            expect(await card.evaluate(loneActs), `${dir}: no button alone on a band`).toEqual([]);
+            expect(await page.evaluate(repeatedTitles), `${dir}: the sub-line adds to the station's name`).toEqual([]);
+            expect((await card.evaluate(wrappedLabels)).filter(l => !MAY_WRAP.has(l.label)), `${dir}: no row label wraps beside one-line figures`).toEqual([]);
+            if (k === 1.3 && dir === 'dep') {
+                const span = await card.evaluate(c => {
+                    const top = /** @type {Element} */ (c.querySelector('.card-header')).getBoundingClientRect().top;
+                    return Math.round(/** @type {Element} */ (c.querySelector('.tr-st-table')).getBoundingClientRect().bottom - top);
+                });
+                expect(span, 'the station card, from its name to the foot of its table').toBeLessThanOrEqual(STATION_CARD_BUDGET);
+            }
+        }
+    });
+}

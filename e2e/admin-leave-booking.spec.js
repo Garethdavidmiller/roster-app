@@ -640,7 +640,7 @@ test('admin: the over-entitlement question stays up past an earlier success mess
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
     await expect(page.locator('#weekNavLabel')).toContainText(/Nov(?: 2026)?$/);
-    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
+    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
     await page.locator('#bulkSelAll').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();
@@ -682,7 +682,7 @@ test('admin: picking a leave range leaves the week grid\'s over-allowance questi
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
     await expect(page.locator('#weekNavLabel')).toContainText(/Nov(?: 2026)?$/);
-    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
+    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
     await page.locator('#bulkSelAll').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();
@@ -735,7 +735,7 @@ test('admin: "Save anyway" does not start while a booking is still sending', asy
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
     await expect(page.locator('#weekNavLabel')).toContainText(/Nov(?: 2026)?$/);
-    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
+    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
     await page.locator('#bulkSelAll').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();
@@ -779,7 +779,7 @@ async function weekQuestionUp(page) {
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
     await expect(page.locator('#weekNavLabel')).toContainText(/Nov(?: 2026)?$/);
-    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
+    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
     await page.locator('#bulkSelAll').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();
@@ -1427,7 +1427,7 @@ test('admin: after "Save anyway" on the week grid, focus is on the receipt, not 
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
     await expect(page.locator('#weekNavLabel')).toContainText(/Nov(?: 2026)?$/);
-    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
+    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
     await page.locator('#bulkSelAll').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();

@@ -53,7 +53,7 @@ test('admin: saving reports the DAYS it changed, not just how many', async ({ pa
     await expect(page.locator('#weekNavLabel')).toContainText(/Jan(?: 2027)?$/);
 
     // Stage several days through the real bulk path, then save.
-    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
+    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
     await page.locator('#bulkSelMonFri').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();
@@ -254,7 +254,7 @@ test('admin: a save that is waiting for the server says so, and the notice clear
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
     await expect(page.locator('#weekNavLabel')).toContainText(/Jan(?: 2027)?$/);
-    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
+    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
     await page.locator('#bulkSelMonFri').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();
@@ -314,7 +314,7 @@ test('admin: a slow save says "Waiting for signal" only when the browser reports
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
     await expect(page.locator('#weekNavLabel')).toContainText(/Jan(?: 2027)?$/);
-    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
+    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
     await page.locator('#bulkSelMonFri').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();
@@ -363,7 +363,7 @@ test('admin: a change tapped while a save is still sending is refused, not taken
     const box  = (/** @type {string} */ d) => page.locator(`.day-row[data-date="${d}"] .day-cb`);
     const pill = (/** @type {string} */ d, /** @type {string} */ t) =>
         page.locator(`.day-row[data-date="${d}"] .type-pill-btn[data-type="${t}"]`);
-    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js): open before the save holds the week
+    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js): open before the save holds the week
     await box('2027-01-11').click();
     await pill('2027-01-11', 'annual_leave').click();
     await page.locator('#saveBtn').click();
@@ -425,7 +425,7 @@ test('admin: a save whose sign-in is revoked mid-save stops waiting and offers t
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
     await expect(page.locator('#weekNavLabel')).toContainText(/Jan(?: 2027)?$/);
-    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
+    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
     await page.locator('#bulkSelMonFri').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();
@@ -456,7 +456,7 @@ test('admin: after a save left unconfirmed by a sign-out, the next save is refus
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
     await expect(page.locator('#weekNavLabel')).toContainText(/Jan(?: 2027)?$/);
-    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
+    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
     await page.locator('#bulkSelMonFri').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();
@@ -807,7 +807,7 @@ test('admin: ticked days and the bulk bar\'s type and time survive a saved chang
     const monday = weekRow(page, '2026-08-24');
     await expect(monday.locator('.overwrite-badge')).toContainText('Saved');
     for (const date of ['2026-08-25', '2026-08-26']) await clickInView(weekRow(page, date).locator('.day-cb'));
-    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
+    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
     await clickInView(page.locator('#bulkTypePills .pill-rdw'));
     await page.locator('#bulkStart').fill('06:30');
     await expect(page.locator('#bulkSelCount'), 'premise').toHaveText('2 days selected');
@@ -839,7 +839,7 @@ test('admin: days ticked before a type is chosen survive a saved change being de
 test('admin: the bulk bar\'s type and time survive a delete with no day ticked yet', async ({ page }) => {
     await openWeekWithMondayLeave(page);
     await expect(weekRow(page, '2026-08-24').locator('.overwrite-badge')).toContainText('Saved');
-    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
+    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
     await clickInView(page.locator('#bulkTypePills .pill-rdw'));   // type first, days next: a natural order
     await page.locator('#bulkStart').fill('06:30');
     await page.locator('#overridesToggleHeader').click();
@@ -878,7 +878,7 @@ test('admin: a saved-change delete that lands late leaves focus where the admin 
     await page.locator('#overridesToggleHeader').click();
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.txHold = true; });
     await deleteSavedChange(page, OWN_MON);
-    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
+    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
     const time = page.locator('#bulkStart');
     await clickInView(page.locator('#bulkTypePills .pill-rdw'));
     await time.focus();                                  // the admin goes on to type a time meanwhile

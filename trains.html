@@ -300,7 +300,6 @@
                 <div>
                     <h2><span aria-hidden="true">🚉</span> <span id="trStationTitle" tabindex="-1">Stations</span></h2>
                     <span class="hint" id="trStationHint">Where is the customer going, or coming back from?</span>
-                    <span class="tr-st-lines" id="trStationLines"></span>
                 </div>
                 <div class="card-header-actions">
                     <button type="button" class="btn-card-tips" data-card="stations"
@@ -323,7 +322,12 @@
                                placeholder="Start typing a station">
                         <div class="tr-picks" id="trStationPicks"></div>
                     </div>
-                    <button type="button" class="tr-more tr-change-station" id="trStationChange" hidden>Change station</button>
+                    <!-- The chosen station's lines and "Change station" share ONE row (owner, 20 Dec 2026: "Still looks like a lot
+                         of unnecessary white space" — the button stood on a band of its own under the tags). -->
+                    <div class="tr-st-meta" id="trStationMeta" hidden>
+                        <span class="tr-st-lines" id="trStationLines"></span>
+                        <button type="button" class="tr-more tr-change-station" id="trStationChange" hidden>Change station</button>
+                    </div>
                     <div class="tr-tabs tr-tabs--in-card" role="group" aria-label="Direction" id="trStationDir">
                         <button type="button" class="tr-tab" data-sdir="dep" aria-pressed="true">Going there</button>
                         <button type="button" class="tr-tab" data-sdir="arr" aria-pressed="false">Coming back</button>

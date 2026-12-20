@@ -339,14 +339,34 @@ A change is done when **all** of these hold, and not before:
      line is re-worded or held together (`\u00a0`), and a row that wraps to three lines at 1.15× is asked whether it
      needs to (Trains named three stops; two tell one train from another, and every stop is a tap away).
    - **Count what each band costs**: a band, a margin or a line that holds nothing a reader needs is cut, not balanced.
+   - **No act stands alone on a band**: a button narrower than its row, with nothing beside it, spends a whole band on one
+     word. Put it beside its neighbour — "Change station" now shares the line tags' row on the station card.
+     A full-width button is a choice, not a gap.
+   - **A sub-line adds; it never repeats its title**: "Birmingham Moor Street" over "Sundays · London Marylebone →
+     Birmingham Moor Street" spent a second line saying the name again. It now reads "Sundays · from London
+     Marylebone", and the full journey stays where a screen reader needs it.
+   - **A table's labels fit their column**: a row label that wraps beside one-line figures spends a line on the label
+     alone. The figures are usually short, so widen the label column or shorten the label ("Daytime, leaves
+     Birmingham Moor Street at" took three lines; "Daytime, leaves at" takes one, and the note under the table names the
+     station).
+
+   **Every state you touch, not only the first screen** (owner, 20 Dec 2026, a second Trains photo: "Still looks like a
+   lot of unnecessary white space?" — the station card, once a station was chosen). The first screen is where a page
+   OPENS; a member spends their time in a card that is open, with a choice made and an answer showing. Photograph that
+   too: each card open, each tab or direction chosen, an answer on screen, a long name in it (Birmingham Moor Street is
+   the longest station name). The survey (`experiments/livery/states.spec.mjs` with `REF=1`) prints each of the faults
+   above for every state it opens, so a new state belongs in its list.
 
    `e2e/satin-space.js` finds paper with NOTHING on it (padding, empty bands); this step is the other half — space
-   spent on something that did not need it — and `e2e/satin-density.spec.js` holds the budgets:
+   spent on something that did not need it. `e2e/satin-lone.js` finds it: a lone word (`loneSurvey`), an act alone on a
+   band (`loneActs`), a sub-line repeating its title (`repeatedTitles`) and a label wrapping beside one-line figures
+   (`wrappedLabels`). `e2e/satin-density.spec.js` holds the budgets:
 
    | Page, on the reference phone | Budget (a test) |
    |---|---|
    | Trains at 1.15× and 1.3× | "Find a train" on the page name's line; the page head ≤ 110px; all six of Next out's trains on the first screen |
    | Every card page at 1.3× (Admin, Settings, Pay, Trains, New link, Operations, the Links Selector) | the page head ≤ 125px |
+   | Trains' station card in use, at 1.15× and 1.3×, both directions, Birmingham Moor Street | no act alone on a band, no sub-line repeating its title, no label wrapping beside one-line figures (one argued exception, named in the test); the card from its name to the foot of its table ≤ 610px at 1.3× (669 → 602) |
 
    A new budget is a row here **and** a test there, in the same change. Put the before and after numbers in the PR.
 6. **Run the checks**: `npm run check`; the e2e set for the pages you touched plus `e2e/satin-pages.spec.js` (its pop-up
@@ -1147,8 +1167,10 @@ moved. One jump is by design and stays: **Settings opens a card that needs atten
 notifications — once that member's data arrives, and the cards under it move down. A member with nothing outstanding
 sees no movement.
 
-**Many days at once folds on a computer** (owner, 10 Dec 2026: "Fold on computers"): Admin's panel opens folded at
-1024px and wider — one 48px row, its title a button with a ▾ — and open on a phone; one press either way. Satin only.
+**Many days at once opens folded, on every screen** (owner, 10 Dec 2026: "Fold on computers"; then phones too, 20 Dec
+2026, the space check — open, it took 290px of the reference phone's first screen): one 48px row, its title a button
+with a ▾, one press either way, and **a day ticked in the week opens it**, because the tick is its first step. Folded in
+the MARKUP, so a phone's week does not jump when the script folds it. Satin only.
 
 ### 6.9 Operations is a card page
 

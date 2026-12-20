@@ -732,7 +732,7 @@ describe('the words on screen', () => {
         const view = stationView([row('10:06', 'OXF', '', '', 'GER1028 OXF1112')], [row('10:08', 'OXF')], 'GER', 'dep');
         const html = renderStation(view, { stations: STATIONS, dir: 'dep', showTrains: false });
         assert.match(html, /tr-verdict--unknown/);
-        assert.match(html, /Daytime, leaves Marylebone at/);
+        assert.match(html, /<th scope="row">Daytime, leaves at<\/th>/);
         assert.match(html, /<span class="sr-only">not known yet<\/span>/);
         assert.doesNotMatch(html, /sr-only">none</, 'an unknown December figure is not "none"');
         assert.doesNotMatch(html, /tr-route|tr-sub/, 'no train list, and no "trains that end here" label, where nothing ends');
@@ -759,7 +759,7 @@ describe('the words on screen', () => {
             assert.doesNotMatch(real, /not known yet|tr-sub|cannot be compared/, `${dir} ${crs}`);
         }
         const back = renderStation(stationView(TIMETABLES.now.SX.arr, TIMETABLES.dec.SX.arr, 'AYS', 'arr'), { stations: STATIONS, dir: 'arr', showTrains: true });
-        assert.match(back, /Daytime, leaves Aylesbury at/);
+        assert.match(back, /<th scope="row">Daytime, leaves at<\/th>/);
         assert.match(back, /Times are when trains leave Aylesbury; the small time under each is when it gets into Marylebone\./);
         assert.match(back, /<details class="tr-route" open>/);
     });
