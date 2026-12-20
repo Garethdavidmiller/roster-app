@@ -98,7 +98,7 @@ const CAPS = {
     'link-designer-app.js':            1250,   // ← 1 Dec 2026, the working state (1300 earlier that day)
     'paycalc-app.js':          1000,
     'admin-overrides.js':      550,
-    'login-overlay.js':        900,
+    'login-overlay.js':        850,
     'admin-week-editor.js':    610,
     'admin-saved-changes.js':  440,
     'admin-app.js':            972,
@@ -128,7 +128,7 @@ const CAPS = {
                                                  //   candidate in this block for a rule to leave.
     'functions/index.js':                 600,   // the composition root; its exports ARE the deploy surface
     'functions/auth-endpoints.js':        650,
-    'functions/documents.js':             600,
+    'functions/documents.js':             550,
 };
 
 describe('an already-large module may not get larger', () => {

@@ -53,7 +53,7 @@ const lines = (/** @type {string} */ f) => countLines(readRepoFile(f, REPO_ROOT_
  */
 const CAPS = {
     // The Calendar: one sheet split in seven at its component borders (3 Dec 2026), every page linking all seven in order.
-    'index.css':          785,   // the Calendar's chrome, controls, prompt strips, month grid and legend
+    'index.css':          750,   // the Calendar's chrome, controls, prompt strips, month grid and legend
     'index-layouts.css':  400,   // desktop, tablet, short-window and phone-on-its-side layouts
     'index-team.css':     600,   // Team Week View and its "On with" card
     'index-print.css':    450,   // paper: the month and Team View
@@ -82,7 +82,7 @@ const CAPS = {
     'operations-review.css':   300,   // the roster review's rows, the form inputs, the widths
     'operations-accounts.css': 450,   // work email, account status, account setup, error log, reset requests
     'operations-leave.css':    250,   // the Annual Leave sheet card
-    'operations-reports.css':   850,  // Usage and App Speed, the attention strip's place, then Operations' Satin rules
+    'operations-reports.css':   800,  // Usage and App Speed, the attention strip's place, then Operations' Satin rules
     // The Pay Calculator: split in six (4 Dec 2026); its Satin rules close paycalc-fields.css (2.8).
     'paycalc.css':             300,   // the page's tokens, the shared recipes it leans on, the period selector
     'paycalc-result.css':      350,   // the result card, the content cards, the ? panels, Show more

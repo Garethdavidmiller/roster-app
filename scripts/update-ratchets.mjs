@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // @ts-check
 /**
- * update-ratchets.mjs — `npm run ratchets:update` — lowers the five ratchet tests' figures to what each
+ * update-ratchets.mjs — `npm run ratchets:update` — lowers the six ratchet tests' figures to what each
  * test's own rule allows, and NEVER raises one.
  *
  * ── WHAT IT WRITES ─────────────────────────────────────────────────────────────────────────────
@@ -18,9 +18,11 @@
  *                                            generous (past DOC_SLACK — the test lets a document shrink a
  *                                            sentence without touching its cap); a NEW document is given
  *                                            its cap by the rule, as the test asks; a gone one's is deleted.
+ *   test-size-ratchet    CAPS                lowered to `suiteCapFor(lines)` when above it.
+ *   comment-size-ratchet CAPS                lowered to `commentCapFor(lines)` when above it.
  *
  * How a file is measured, which files each test covers and each rounding rule come from
- * scripts/ratchet-rules.mjs, which the five tests import too — so this and they cannot disagree.
+ * scripts/ratchet-rules.mjs, which the six tests import too — so this and they cannot disagree.
  *
  * ── WHAT IT REFUSES ────────────────────────────────────────────────────────────────────────────
  *
