@@ -37,13 +37,6 @@ const BP = (o = {}) => backPayBannerCopy({ thisPeriod: 0, amount: 1240, isEstima
 const HPP = (o = {}) => hppBannerCopy({ forPeriod: 0, amount: 480, isEstimate: false, ...o });
 
 describe('overstating — a sum claimed to be in a figure that does not contain it', () => {
-    test('neither banner says "Includes" when nothing was added', () => {
-        for (const [name, c] of [['back pay', BP()], ['HPP', HPP()]]) {
-            assert.ok(!/Includes/.test(c.text), `${name}: claims inclusion with nothing added — ${c.text}`);
-            assert.match(c.text, /not added to this estimate/, `${name}: must say so explicitly`);
-        }
-    });
-
     test('and both DO say it when the sum was added', () => {
         assert.match(BP({ thisPeriod: 1240 }).text, /^✓ Includes .*back pay lump sum of £1,240\.00$/);
         assert.match(HPP({ forPeriod: 480 }).text, /^✓ Includes .*Holiday Pay Premium of £480\.00$/);

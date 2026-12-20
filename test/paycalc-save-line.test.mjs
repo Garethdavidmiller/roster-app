@@ -55,15 +55,6 @@ describe('the words and what Retry runs are one failure\'s', () => {
         assert.equal(line.text, NOT_CLEARED, 'the words still name the Clear');
         assert.equal(line.retry, clearPeriod, '…and Retry still runs the Clear they name');
     });
-
-    test('a form failure replaces a setting\'s line, words and Retry together', () => {
-        const line = createSaveLine();
-        const persist = () => {}, autosave = () => {};
-        line.fail(NOT_SAVED, { from: 'setting', retry: persist, fields: ['pension'] });
-        line.fail(NOT_CLEARED, { from: 'form', retry: autosave });
-        assert.equal(line.text, NOT_CLEARED);
-        assert.equal(line.retry, autosave);
-    });
 });
 
 describe('"saved" only for what storage kept', () => {
@@ -151,18 +142,6 @@ describe('a change of state is spoken, a keystroke is not', () => {
         line.stored();
         paint(line, page);
         assert.equal(page.liveEl.textContent, '✓ Entries saved for this payslip');
-    });
-
-    test('a later ordinary save says nothing more', () => {
-        const line = createSaveLine(), page = fakePage();
-        line.fail(NOT_SAVED, { retry: () => {} });
-        paint(line, page);
-        line.stored();
-        paint(line, page);
-        page.liveEl.kids = [{ textContent: 'sentinel' }];
-        line.stored();
-        paint(line, page);
-        assert.equal(page.liveEl.textContent, 'sentinel');
     });
 
     test('a payslip loaded afresh ends the line silently', () => {

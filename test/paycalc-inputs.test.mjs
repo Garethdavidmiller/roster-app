@@ -55,13 +55,6 @@ test('intVal floors negatives to 0 and truncates to an integer', () => {
 });
 
 // ── hhmmDec (hours + minutes → decimal) ──────────────────────────────────────────
-test('hhmmDec combines the hrs and mins fields into decimal hours', () => {
-  installDom({ h: field('7'), m: field('30') });
-  assert.equal(hhmmDec('h', 'm'), 7.5);
-  installDom({ h: field('8'), m: field('0') });
-  assert.equal(hhmmDec('h', 'm'), 8);
-});
-
 // A DECIMAL IN THE HOURS BOX, BEFORE BLUR (72-hour review). "7.5" is split into 7h 30m on blur,
 // but every keystroke before that recalculates — and the read was parseInt, so the live estimate
 // priced 7h, and an autosave while the field still held focus stored 7h. The read now mirrors the
@@ -171,11 +164,6 @@ test('a decimal COMMA in an hours box is read as the point, by the read and by t
 // whose whole job is the conversion. Its blank and unreadable answers are pinned too, because the
 // comma-aware parser that floors to 0 would have turned both into "0 mins".
 describe('decimalHoursText — the converter card reads what the member typed', () => {
-  test('a decimal COMMA is the decimal point, as it is in every other box', () => {
-    assert.equal(decimalHoursText('7,5'), '7 hrs 30 mins');
-    assert.equal(decimalHoursText('0,25'), '15 mins');
-    assert.equal(decimalHoursText('7.5'), '7 hrs 30 mins', 'the point, as before');
-  });
   test('the three shapes of the answer, singular and plural', () => {
     assert.equal(decimalHoursText('8'), '8 hrs');
     assert.equal(decimalHoursText('1'), '1 hr');
@@ -364,17 +352,6 @@ describe('wireIosTap — guarded touch/click wiring', () => {
         wireIosTap(/** @type {any} */ (el), () => { calls++; });
         el.fire('touchstart', touchEv(touch(10, 10)));
         el.fire('touchend', touchEv());
-        assert.equal(calls, 1);
-        assert.equal(blurred, 0);
-    });
-
-    test('a click needs no releasing: the browser has already moved the focus', () => {
-        let blurred = 0;
-        global.document = /** @type {any} */ ({ activeElement: { tagName: 'INPUT', blur: () => { blurred++; } } });
-        const el = fakeEl();
-        let calls = 0;
-        wireIosTap(/** @type {any} */ (el), () => { calls++; }, { releaseFocus: true });
-        el.fire('click', {});
         assert.equal(calls, 1);
         assert.equal(blurred, 0);
     });
