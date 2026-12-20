@@ -927,6 +927,28 @@ label.field-eyebrow { display: block; }
         body.satinpage #loginCard, body.satinpage #pwForceContent, body.satinpage .cal-lock-card, body.satinpage .role-card, body.satinadmin #loginCard, body.satinadmin #pwForceContent, body.satinadmin .cal-lock-card, body.satinadmin .role-card { max-width: 440px; margin-inline: auto; }
         body.satinpage #loginOverlay:not(.login-overlay--inline), body.satinpage #pwForceOverlay:not(.login-overlay--inline), body.satinadmin #loginOverlay:not(.login-overlay--inline), body.satinadmin #pwForceOverlay:not(.login-overlay--inline) { justify-content: center; padding-top: 16px; }
     }
+    /* A SHORT SCREEN SLIMS THE BAR (device audit, owner 20 Dec 2026: "slim the Links Selector bar"). Wider than tall and
+       under 560px high (a laptop at 150%, 853 × 533 or 911 × 512; a phone on its side), the bar's tiles-over-words took 70px,
+       a sixth of the screen, laid over the month or the grid. Here each button is its tile BESIDE its word, one 44px line
+       (the reach, §7.1), and the page keeps that much less room under its last row. An upright phone never matches: there
+       the two-line buttons are where the thumb is, by design (§7.2). The Calendar's dock is the same bar, so it slims too;
+       the Selector's row in the page (from 1024px) is not floating and is left alone. Held by e2e/satin-pages.spec.js →
+       "a short screen slims the floating bar". */
+    @media (orientation: landscape) and (max-height: 560px) {
+        body.satinnav.spbar nav.sp-bar:not(.sp-selbar--inpage) { align-items: center; padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
+        body.satinnav.spbar nav.sp-bar:not(.sp-selbar--inpage) button { flex-direction: row; justify-content: center; align-self: center; gap: 8px; height: 44px; min-height: 44px; padding: 0 6px; margin: 0; }
+        body.satinnav.spbar nav.sp-bar:not(.sp-selbar--inpage) button > span[aria-hidden="true"] { width: 28px; height: 24px; border-radius: var(--radius-sm); font-size: var(--type-body); }
+        html body.satinnav.satinpage.spbar { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+        html:has(> body.spbar) { scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+    }
+    @media (orientation: landscape) and (max-height: 560px) and (min-width: 600px) and (min-height: 500px) {
+        body.satinnav.spbar nav.sp-bar:not(.sp-selbar--inpage) { padding-inline: 6px; bottom: 12px; }
+        html body.satinnav.satinpage.spbar { padding-bottom: 76px; }
+    }
+    @media (orientation: landscape) and (max-height: 560px) and (min-width: 1024px) {
+        html body.satinnav.satinpage.spbar { padding-bottom: 24px; }
+        body.satinnav.spbar nav.sp-bar:not(.sp-selbar--inpage) { bottom: 24px; }   /* the dock's 24px, as the page leaves (CAL2) */
+    }
     @media (min-width: 600px) and (min-height: 900px) {
         body.satinpage:not(.sp-rail) #calendarDisplay .calendar-day, body.satinpage:not(.sp-rail) #calendarDisplay .cp-d, body.satinpage:not(.sp-rail) #calendarSnapshot .calendar-day, body.satinpage:not(.sp-rail) #calendarSnapshot .cp-d { min-height: max(70px, calc((100dvh - 440px) / 6)); }
         body.satinpage:not(.sp-rail) #calendarDisplay .calendar-day:not(.other-month), body.satinpage:not(.sp-rail) #calendarSnapshot .calendar-day:not(.other-month) { display: flex; flex-direction: column; justify-content: center; }
