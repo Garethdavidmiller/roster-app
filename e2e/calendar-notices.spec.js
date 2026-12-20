@@ -340,7 +340,7 @@ test('New link notice: a colleague the page is for is told the result, and its l
     const notice = page.locator('#newlinkNoticeLb');
     await expect(notice, 'on a desk there is no install notice to wait for, and on a phone the seeders answered it')
         .toHaveClass(/\bopen\b/, { timeout: 15_000 });
-    await expect(page.locator('#newlinkNoticeContent .lightbox-app-name')).toHaveText('Balanced V6: send Resources your preferred week');
+    await expect(page.locator('#newlinkNoticeContent .lightbox-app-name')).toHaveText('Your preferred week on Balanced V6');
     await waitForOverlayAtRest(page.locator('#newlinkNoticeContent'));
     const fit = await page.locator('#newlinkNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight);
     expect(fit, 'it fits without scrolling').toBeLessThanOrEqual(0);
