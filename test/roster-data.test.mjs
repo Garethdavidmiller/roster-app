@@ -1061,6 +1061,76 @@ test('getBaseShift: Christmas Day (Dec 25) always returns RD regardless of roste
     assert.equal(getBaseShift(member, d(2026, 12, 25)), 'RD');
 });
 
+// ── NOTHING READS A MEMBER'S DAY OFF THE PATTERN TABLES BUT getBaseShift (CLAUDE.md, the architecture table) ──
+//
+// `roster.data[week][day]` skips everything getBaseShift applies on the way: the start-date suppression, the
+// Christmas rest days, the fixed patterns that rest on a bank holiday and every rosterChanges move. Until
+// 20 Dec 2026 the rule was prose only — a hygiene audit added `roster.data[0][1]` to override-utils.js and every
+// suite stayed green. Three shapes are refused, in code (comments are stripped first):
+//   1. indexing a roster descriptor's `data` — `roster.data[…]`, `…Roster….data?.[…]`, `x.data[week…]`;
+//   2. taking `data` out of getRosterForMember — the descriptor's other fields (`weekPrefix`, `cycleLength`)
+//      are labels, and the Calendar's header reads them; `data` is the table itself;
+//   3. importing a pattern table at all — each module that does is allowed below with what it reads.
+describe('getBaseShift is the only way a member\'s day is read off the roster patterns', () => {
+    const TABLES = /\b(?:weeklyRoster|fixedRoster|bilingualRoster|cesRoster|dispatcherRoster)\b/;
+    /** Modules that may NAME a pattern table, each with why it is not a member's-day lookup. */
+    const MAY_NAME_A_TABLE = {
+        'roster-cycle-data.js': 'it DEFINES the tables',
+        'roster-data.js': 'getPatternShift (behind getBaseShift) reads them, getRosterForMember hands out the descriptor, '
+            + 'validateRosterPatterns checks their shape, and it re-exports them',
+        'link-designer-seed.js': 'samples the WHOLE main cycle as the seed of a new link design — the roster\'s shape, '
+            + 'never any member\'s day',
+        'link-designer-today.js': 'lists the shift times the main cycle uses, for the designer\'s pickers — no member, no date',
+        'calendar-member.js': 'reads only the fixed patterns\' NAMES (Object.keys), to check a fixed member\'s pattern exists',
+    };
+    /** The one module that may take `data` out of getRosterForMember. */
+    const MAY_DESTRUCTURE_DATA = new Set(['roster-data.js']);
+    const DESCRIPTOR_INDEX = [/\b\w*roster\w*\s*\??\.\s*data\s*(?:\?\.)?\[/i, /\.data\s*(?:\?\.)?\[\s*(?:week|wk)\w*/i,
+        /\bgetRosterForMember\s*\([^()]*\)\s*\??\.\s*data\b/];
+    const DATA_OUT = /\{[^{}]*\bdata\b[^{}]*\}\s*=\s*getRosterForMember\s*\(/;
+    const code = (/** @type {string} */ t) => t.replace(/\/\*[\s\S]*?\*\//g, ' ')
+        .split('\n').map(l => l.replace(/(^|[\s;,{}()])\/\/.*$/, '$1')).join('\n');
+    const read = (/** @type {string} */ f) => code(readFileSync(new URL(f, REPO_ROOT_URL), 'utf8'));
+    const MODULES = [
+        ...readdirSync(REPO_ROOT_URL).filter(f => f.endsWith('.js')),
+        ...readdirSync(new URL('./functions/', REPO_ROOT_URL)).filter(f => f.endsWith('.js')).map(f => `functions/${f}`),
+    ].sort();
+
+    test('the patterns see what they are for — guard the guard', () => {
+        assert.ok(MODULES.length > 300 && MODULES.includes('override-utils.js') && MODULES.includes('functions/index.js'),
+            `the module listing is wrong (${MODULES.length})`);
+        for (const line of ['const s = roster.data[0][1];', 'x = getRosterForMember(m, d).data?.[w]', 'const r = desc.data[weekNum][k];']) {
+            assert.ok(DESCRIPTOR_INDEX.some(re => re.test(code(line))), `not seen: ${line}`);
+        }
+        assert.ok(DATA_OUT.test('const { type, data } = getRosterForMember(member, date);'));
+        assert.ok(!DATA_OUT.test('const { weekPrefix } = getRosterForMember(member, date);'), 'a label is not the table');
+        assert.ok(!DESCRIPTOR_INDEX.some(re => re.test(code('// roster.data[week][day] — never read this directly'))),
+            'a comment naming the rule is not a read');
+        assert.ok(DATA_OUT.test(read('roster-data.js')), 'getPatternShift\'s own read is no longer seen');
+    });
+
+    test('no module indexes a roster descriptor\'s data, or takes data out of getRosterForMember', () => {
+        const bad = [];
+        for (const f of MODULES) {
+            const src = read(f);
+            if (DESCRIPTOR_INDEX.some(re => re.test(src))) bad.push(`${f}: indexes a roster's data directly`);
+            if (!MAY_DESTRUCTURE_DATA.has(f) && DATA_OUT.test(src)) bad.push(`${f}: takes data out of getRosterForMember`);
+        }
+        assert.deepEqual(bad, [], 'Read a member\'s day with getBaseShift(member, date) — a direct read skips the start '
+            + 'date, Christmas, the bank-holiday patterns and rosterChanges (CLAUDE.md, the architecture table):\n  '
+            + bad.join('\n  '));
+    });
+
+    test('only the argued modules name a pattern table — and each still does', () => {
+        const naming = MODULES.filter(f => TABLES.test(read(f)));
+        assert.deepEqual(naming.filter(f => !(f in MAY_NAME_A_TABLE)), [],
+            'these modules use a roster pattern table directly. A member\'s day is getBaseShift(member, date); if this '
+            + 'reads the pattern\'s SHAPE for no member and no date, argue it in MAY_NAME_A_TABLE');
+        assert.deepEqual(Object.keys(MAY_NAME_A_TABLE).filter(f => !naming.includes(f)), [],
+            'these allowed modules no longer name a table — remove them from MAY_NAME_A_TABLE');
+    });
+});
+
 // ---------------------------------------------------------------------------
 // getALEntitlement
 // ---------------------------------------------------------------------------
