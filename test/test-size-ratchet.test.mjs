@@ -35,7 +35,7 @@ import { TEST_SUITES, suiteFiles, suiteLines, suiteCapFor } from '../scripts/rat
 
 /** Each suite's cap, in lines (`countLines`, summed over `suiteFiles`). Lowered by `npm run ratchets:update`. */
 const CAPS = {
-    'test/': 181_000,   // 19 Dec 2026: set at 179,934 measured
+    'test/': 181_200,   // 19 Dec 2026: set at 179,934 measured; RAISED 181,000 -> 181,200 (20 Dec, at 181,068 after the not-counted cases were table-driven) for App Speed's `leftBeforeReady` and document-open timing, which guard what nothing guarded before
     'e2e/':   76_000,   // 19 Dec 2026: set at 72,905 measured; RAISED 74,000 -> 76,000 (the rule's figure at 74,098) for the Pay Calculator's A4 print check and its 1.5x/2x text check (evolution Release 10), which guard what nothing guarded before
 };
 

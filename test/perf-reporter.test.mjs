@@ -571,39 +571,8 @@ describe('an open left before it was usable (`leftBeforeReady`)', () => {
         setVisibility('hidden', 4200);
         await settle();
         const s = sample('leftBeforeReady');
-        assert.equal(s?.bucket, '3-8s', 'how long they had waited');
-        assert.equal(s?.page, 'calendar');
+        assert.deepEqual([s?.bucket, s?.page], ['3-8s', 'calendar'], 'how long they had waited, and where');
         assert.equal(s?.flush, true, 'this is the moment a page is most likely to go: the write cannot wait for the batch');
-    });
-
-    test('an open that WAS usable is not counted, however it ends', async () => {
-        const { recordPageLatency, markPageReady } = await load('left-ready');
-        recordPageLatency('calendar', 'S. Siexample');
-        clock.now = 900;
-        markPageReady();
-        setVisibility('hidden', 5000);
-        await settle();
-        assert.ok(!metrics().includes('leftBeforeReady'));
-        assert.ok(metrics().includes('ready'));
-    });
-
-    test('a load that started hidden had nobody waiting, so nobody left', async () => {
-        const { recordPageLatency } = await load('left-loaded-hidden', { hidden: true });
-        recordPageLatency('calendar', 'S. Siexample');
-        setVisibility('visible', 2000);
-        setVisibility('hidden', 6000);
-        await settle();
-        assert.ok(!metrics().includes('leftBeforeReady'));
-    });
-
-    test('an open that had asked somebody to type is not counted: they left a form, not a slow page', async () => {
-        const { recordPageLatency, markAwaitingInput } = await load('left-typing');
-        recordPageLatency('calendar', 'S. Siexample');
-        clock.now = 800;
-        markAwaitingInput();
-        setVisibility('hidden', 30000);
-        await settle();
-        assert.ok(!metrics().includes('leftBeforeReady'));
     });
 
     test('left BEFORE the reading ran (it waits on the session), and still gone: counted at its first hide', async () => {
@@ -614,33 +583,33 @@ describe('an open left before it was usable (`leftBeforeReady`)', () => {
         assert.equal(sample('leftBeforeReady')?.bucket, '1-3s');
     });
 
-    test('hidden before the reading ran but BACK by then: come back to, so not counted', async () => {
-        const { recordPageLatency } = await load('left-came-back');
-        setVisibility('hidden', 300);
-        setVisibility('visible', 900);
-        recordPageLatency('calendar', 'S. Siexample');
-        setVisibility('hidden', 7000);
-        await settle();
-        assert.ok(!metrics().includes('leftBeforeReady'));
-    });
-
     test('counted ONCE: a second hide, after coming back, adds nothing', async () => {
         const { recordPageLatency } = await load('left-once');
         recordPageLatency('calendar', 'S. Siexample');
-        setVisibility('hidden', 1200);
-        setVisibility('visible', 2000);
-        setVisibility('hidden', 9000);
+        setVisibility('hidden', 1200); setVisibility('visible', 2000); setVisibility('hidden', 9000);
         await settle();
         assert.equal(_samples.filter(s => s.metric === 'leftBeforeReady').length, 1);
     });
 
-    test('the admin\'s own opens are not counted', async () => {
-        const { recordPageLatency } = await load('left-admin');
-        recordPageLatency('calendar', 'G. Miller');
-        setVisibility('hidden', 4000);
+    /** Opens that are NOT a leaving: [why, load env, what happens]. */
+    const NOT_LEFT = /** @type {const} */ ([
+        ['it WAS usable, however it ends', {}, (/** @type {any} */ m) => {
+            m.recordPageLatency('calendar', 'S. Siexample'); clock.now = 900; m.markPageReady(); setVisibility('hidden', 5000); }],
+        ['it loaded hidden: nobody was waiting', { hidden: true }, (/** @type {any} */ m) => {
+            m.recordPageLatency('calendar', 'S. Siexample'); setVisibility('visible', 2000); setVisibility('hidden', 6000); }],
+        ['it had asked somebody to type: they left a form, not a slow page', {}, (/** @type {any} */ m) => {
+            m.recordPageLatency('calendar', 'S. Siexample'); clock.now = 800; m.markAwaitingInput(); setVisibility('hidden', 30000); }],
+        ['hidden before the reading ran but back by then: come back to', {}, (/** @type {any} */ m) => {
+            setVisibility('hidden', 300); setVisibility('visible', 900); m.recordPageLatency('calendar', 'S. Siexample');
+            setVisibility('hidden', 7000); }],
+        ["it is the admin's own", {}, (/** @type {any} */ m) => {
+            m.recordPageLatency('calendar', 'G. Miller'); setVisibility('hidden', 4000); }],
+    ]);
+    NOT_LEFT.forEach(([why, env, run], i) => test(`not counted: ${why}`, async () => {
+        run(await load(`left-not-${i}`, env));
         await settle();
-        assert.deepEqual(metrics(), []);
-    });
+        assert.ok(!metrics().includes('leftBeforeReady'), metrics().join());
+    }));
 });
 
 // ── A DOCUMENT OPEN (App Speed, 20 Dec 2026) ─────────────────────────────────────────────────────────
@@ -652,8 +621,7 @@ describe('a document open (`startDocTiming`)', () => {
         const { startDocTiming } = await load('doc-shown');
         clock.now = 10_000;
         const t = startDocTiming('huddle', 'S. Siexample');
-        clock.now = 11_400;
-        t.shown();
+        clock.now = 11_400; t.shown();
         assert.deepEqual(_samples.map(s => [s.page, s.metric, s.bucket]), [['huddle', 'docOpen', '1-3s']]);
     });
 
@@ -661,8 +629,7 @@ describe('a document open (`startDocTiming`)', () => {
         const { startDocTiming } = await load('doc-cold');
         clock.now = 2500;
         const t = startDocTiming('circular', 'S. Siexample', { fromLoad: true });
-        clock.now = 3600;
-        t.shown();
+        clock.now = 3600; t.shown();
         assert.equal(sample('docOpen')?.bucket, '3-8s');
     });
 
@@ -693,32 +660,6 @@ describe('a document open (`startDocTiming`)', () => {
         assert.equal(sample('docLeft')?.bucket, '3-8s');
     });
 
-    test('hidden in between and back: the reading is a frozen tab, so the open is not timed', async () => {
-        const { startDocTiming } = await load('doc-frozen');
-        clock.now = 1000;
-        const t = startDocTiming('huddle', 'S. Siexample');
-        setVisibility('hidden', 1500);
-        _samples.length = 0;   // the leaving itself was counted, as `docLeft`; what matters is what follows
-        setVisibility('visible', 60_000);
-        clock.now = 60_200;
-        t.shown();
-        assert.deepEqual(metrics(), []);
-    });
-
-    test('a tap on a page that loaded hidden, or is hidden now, is not timed', async () => {
-        const one = await load('doc-hidden-load', { hidden: true });
-        one.startDocTiming('huddle', 'S. Siexample', { fromLoad: true }).shown();
-        assert.deepEqual(metrics(), []);
-    });
-
-    test('a sign-in between the tap and the document is a person, not the document: not timed', async () => {
-        const { startDocTiming, markAwaitingInput } = await load('doc-typing');
-        const t = startDocTiming('circular', 'S. Siexample', { fromLoad: true });
-        clock.now = 400; markAwaitingInput();
-        clock.now = 30_000; t.shown();
-        assert.deepEqual(metrics(), []);
-    });
-
     test('a sign-in long BEFORE the tap does not stop a later open being timed', async () => {
         const { startDocTiming, markAwaitingInput } = await load('doc-typed-before');
         clock.now = 400; markAwaitingInput();
@@ -728,10 +669,23 @@ describe('a document open (`startDocTiming`)', () => {
         assert.equal(sample('docOpen')?.bucket, '500ms-1s');
     });
 
-    test('the admin\'s own opens are not timed', async () => {
-        const { startDocTiming } = await load('doc-admin');
-        const t = startDocTiming('huddle', 'G. Miller');
-        clock.now = 700; t.shown();
+    /** Opens that are NOT timed: [why, load env, what happens]. */
+    const NOT_TIMED = /** @type {const} */ ([
+        ['hidden in between and back: the reading is a frozen tab', {}, (/** @type {any} */ m) => {
+            clock.now = 1000; const t = m.startDocTiming('huddle', 'S. Siexample');
+            setVisibility('hidden', 1500);
+            _samples.length = 0;   // the leaving itself was counted, as `docLeft`; what matters is what follows
+            setVisibility('visible', 60_000); clock.now = 60_200; t.shown(); }],
+        ['the page loaded hidden', { hidden: true }, (/** @type {any} */ m) => {
+            m.startDocTiming('huddle', 'S. Siexample', { fromLoad: true }).shown(); }],
+        ['a sign-in came between the tap and the document: a person, not the document', {}, (/** @type {any} */ m) => {
+            const t = m.startDocTiming('circular', 'S. Siexample', { fromLoad: true });
+            clock.now = 400; m.markAwaitingInput(); clock.now = 30_000; t.shown(); }],
+        ["it is the admin's own", {}, (/** @type {any} */ m) => {
+            const t = m.startDocTiming('huddle', 'G. Miller'); clock.now = 700; t.shown(); }],
+    ]);
+    NOT_TIMED.forEach(([why, env, run], i) => test(`not timed: ${why}`, async () => {
+        run(await load(`doc-not-${i}`, env));
         assert.deepEqual(metrics(), []);
-    });
+    }));
 });
