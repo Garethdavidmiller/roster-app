@@ -45,13 +45,14 @@ test('the premise: the fixture dates really are rest and working days on the lin
     }
 });
 
-test('no rest days in the booking → no question at all (the owner\'s rule 1)', () => {
-    assert.deepEqual(swapDecisionDates({ dates: WORKING, memberObj: MEMBER, ovByDate: null }), []);
-});
-
-test('a Sunday is never asked about — it cannot hold annual leave', () => {
-    const out = swapDecisionDates({ dates: SUNDAYS, memberObj: MEMBER, ovByDate: null });
-    assert.deepEqual(out, []);
+test('no question for a booking with no rest days (the owner\'s rule 1), Sundays, no member, or no dates', () => {
+    for (const [args, why] of /** @type {[any, string][]} */ ([
+        [{ dates: WORKING, memberObj: MEMBER, ovByDate: null }, 'no rest days in the booking'],
+        [{ dates: SUNDAYS, memberObj: MEMBER, ovByDate: null }, 'a Sunday is never asked about — it cannot hold annual leave'],
+        [{ dates: REST, memberObj: null, ovByDate: null }, 'no member: asks nothing rather than throwing'],
+        [{ dates: [], memberObj: MEMBER, ovByDate: null }, 'no dates'],
+        [{ dates: null, memberObj: MEMBER }, 'null dates'],
+    ])) assert.deepEqual(swapDecisionDates(args), [], why);
 });
 
 test('a day already recorded as swapped is NOT asked again', () => {
@@ -61,7 +62,7 @@ test('a day already recorded as swapped is NOT asked again', () => {
     assert.deepEqual(out, [REST[1], REST[2]]);
 });
 
-test('an absence already carrying a swap is NOT asked again (review A2)', () => {
+test('an absence already carrying a swap is NOT asked again', () => {
     // swap → absence → leave: the absence doc holds `replacedType: 'shift'`, which the AL written
     // over it inherits. Asking again offered a "free" answer the write could not honour.
     const ov = new Map([[REST[0], { type: 'sick', value: 'SICK', replacedType: 'shift' }]]);
@@ -69,12 +70,6 @@ test('an absence already carrying a swap is NOT asked again (review A2)', () => 
     const plain = new Map([[REST[0], { type: 'sick', value: 'SICK' }]]);
     assert.deepEqual(swapDecisionDates({ dates: [REST[0]], memberObj: MEMBER, ovByDate: plain }),
         [REST[0]], 'an absence with no chain says nothing about the contract, so the question stands');
-});
-
-test('no member, or no dates, asks nothing rather than throwing', () => {
-    assert.deepEqual(swapDecisionDates({ dates: REST, memberObj: null, ovByDate: null }), []);
-    assert.deepEqual(swapDecisionDates({ dates: [], memberObj: MEMBER, ovByDate: null }), []);
-    assert.deepEqual(swapDecisionDates({ dates: /** @type {any} */ (null), memberObj: MEMBER }), []);
 });
 
 test('duplicates collapse and the order is ascending', () => {
@@ -127,7 +122,7 @@ test('every value it can write is one the Firestore rules accept', () => {
     }
 });
 
-test('a range never writes leave on an ASKED rest day — even one holding an absence (review A2)', () => {
+test('a range never writes leave on an ASKED rest day — even one holding an absence', () => {
     // The range card skips rest days and declares no swap (owner, 30 Nov 2026).
     const sick = new Map([[REST[0], { type: 'sick', value: 'SICK' }]]);
     const args = { type: 'annual_leave', dates: [WORKING[0], REST[0], REST[1]], memberObj: MEMBER, ovByDate: sick };
@@ -137,7 +132,7 @@ test('a range never writes leave on an ASKED rest day — even one holding an ab
     assert.deepEqual(rangeWriteDates({ ...args, memberObj: null }), []);
 });
 
-test('Christmas Day and Boxing Day are never asked about from 2026 — the answer is fixed (v25.37)', () => {
+test('Christmas Day and Boxing Day are never asked about from 2026 — the answer is fixed', () => {
     // Leave there costs nothing whatever the answer, so the question could change nothing; and a
     // member due at work already HAS the leave, shown from the roster (christmas-leave.js).
     assert.deepEqual(swapDecisionDates({ dates: ['2026-12-25', '2026-12-26'], memberObj: MEMBER, ovByDate: null }), []);
@@ -146,7 +141,7 @@ test('Christmas Day and Boxing Day are never asked about from 2026 — the answe
         ['2025-12-25', '2025-12-26']);
 });
 
-// ── NOTHING BEFORE THE START DATE (whole-app check, 10 Nov 2026 — the range card's twin of admin-1-11) ──
+// ── NOTHING BEFORE THE START DATE (the range card's twin of the week grid's rule) ──────────────────
 // Before a member's start date the base roster reads as rest, so the AL card asked "swapped or free?"
 // about days they had not yet joined for, and "swapped" wrote leave the Calendar never shows and the
 // allowance counted. Such a day is never asked about and never written, and the booking's projection
@@ -188,7 +183,7 @@ test('the booking projection writes and counts exactly what the range writer wri
     assert.deepEqual(p.consuming, POST, 'the preview and the allowance check count no day before the start');
 });
 
-// ── AN ABSENCE RANGE LEAVES ALONE A DAY WHERE THE ABSENCE WOULD HIDE WHAT IS THERE (review, Nov 2026) ──
+// ── AN ABSENCE RANGE LEAVES ALONE A DAY WHERE THE ABSENCE WOULD HIDE WHAT IS THERE ──────────────────
 // The Calendar hides an absence on a base rest day unless it replaced contracted work. The range wrote one
 // over a rest day's Rest Day Working, or over leave that cost nothing — a record that showed, replaced by one
 // that never does, and counted as an absence day. INVENTED people on real patterns: Q. Example on fixed

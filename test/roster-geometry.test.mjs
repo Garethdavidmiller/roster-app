@@ -428,7 +428,7 @@ describe('matchGeometryRow — one row, or none', () => {
         assert.equal(matchGeometryRow('G. Miller', rows('Tom Miller')), null, 'wrong initial');
     });
 
-    // ── THE TIE THAT IS BROKEN, AND THE THREE THAT ARE NOT (v24.03) ────────────────────────────
+    // ── THE TIE THAT IS BROKEN, AND THE THREE THAT ARE NOT ─────────────────────────────────────
     //
     // Found on a real Dispatch sheet: an EMPTY `S Faexample` placeholder row sits above the real
     // `S. Faexample` row. The two tokenise identically, so the rule above refused both and that member
@@ -446,21 +446,14 @@ describe('matchGeometryRow — one row, or none', () => {
         assert.equal(got && got.name, 'S. Faexample', 'the empty placeholder must not blind the real row');
     });
 
-    test('and it is NOT broken when both tied rows carry content — that sheet really is ambiguous', () => {
-        assert.equal(matchGeometryRow('S. Faexample', [row('S Faexample', WORKED), row('S. Faexample', WORKED)]), null);
-    });
-
-    test('nor when neither does — an empty row states nothing to prefer', () => {
-        assert.equal(matchGeometryRow('S. Faexample', [row('S Faexample', EMPTY), row('S. Faexample', EMPTY)]), null);
-    });
-
-    test('it can never PROMOTE a non-match: a lone wrong name stays unmatched however full it is', () => {
-        assert.equal(matchGeometryRow('S. Faexample', [row('T. Nowak', WORKED)]), null);
-    });
-
-    test('an unmatched member is null, never the nearest row', () => {
-        assert.equal(matchGeometryRow('S. Siexample', rows('G. Miller', 'M. Roexample')), null);
-        assert.equal(matchGeometryRow('', rows('G. Miller')), null);
+    test('no match: two tied rows that both say something, or neither; a lone wrong name; an unmatched member', () => {
+        for (const [name, candidates, why] of /** @type {[string, any[], string][]} */ ([
+            ['S. Faexample', [row('S Faexample', WORKED), row('S. Faexample', WORKED)], 'NOT broken when both tied rows carry content — that sheet really is ambiguous'],
+            ['S. Faexample', [row('S Faexample', EMPTY), row('S. Faexample', EMPTY)], 'nor when neither does — an empty row states nothing to prefer'],
+            ['S. Faexample', [row('T. Nowak', WORKED)], 'it can never PROMOTE a non-match: a lone wrong name stays unmatched however full it is'],
+            ['S. Siexample', rows('G. Miller', 'M. Roexample'), 'an unmatched member is null, never the nearest row'],
+            ['', rows('G. Miller'), 'an empty name matches nothing'],
+        ])) assert.equal(matchGeometryRow(name, candidates), null, why);
     });
 });
 

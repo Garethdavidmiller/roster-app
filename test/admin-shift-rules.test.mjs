@@ -29,8 +29,8 @@ import { TYPES } from '../admin-shift-types.js';
 function check(toSave, { shifts = {}, base = {} } = {}) {
     return checkShiftRules({
         toSave,
-        // Production's own predicate (admin-overrides.js), not a list of this file's (test audit,
-        // 7 Nov 2026): the list here named `rdw` as fixed, so no case could see an RDW time checked.
+        // Production's own predicate (admin-overrides.js), not a list of this file's: a local list
+        // that named `rdw` as fixed would hide every RDW time from these cases.
         isFixedType: t => Boolean(TYPES[t]?.fixed),
         resolveShift: iso => shifts[iso] ?? '',
         baseShiftFor: iso => base[iso] ?? '',
@@ -133,41 +133,27 @@ describe('a breach that must not be missed', () => {
 });
 
 describe('a refusal that must not be raised', () => {
-    test('exactly 12 hours of rest is legal — the boundary is not a breach', () => {
-        const { errors } = check([{ date: '2026-06-16', value: '10:00-18:00', type: 'shift' }],
-            { shifts: { '2026-06-15': '14:00-22:00' } });
-        assert.deepEqual(errors, [], '22:00 → 10:00 is exactly 12h');
-    });
-
-    test('exactly 12 hours long is legal', () => {
-        const { errors } = check([{ date: '2026-06-15', value: '07:00-19:00', type: 'shift' }]);
-        assert.deepEqual(errors, []);
-    });
-
-    test('a fixed-value type is never time-checked', () => {
-        // AL, absence, Spare and Rest Day carry 'AL', 'SICK', 'SPARE', 'RD' — not times. Checking
-        // them would compare nonsense and could only ever produce a false refusal. RDW is NOT one of
-        // them (this said it was until the test audit, 7 Nov 2026): it carries the worked times.
-        const { errors } = check([{ date: '2026-06-15', value: 'AL', type: 'annual_leave' }]);
-        assert.deepEqual(errors, []);
+    // Each row is [the row saved, its neighbours, why it is legal].
+    test('the legal cases: both 12-hour boundaries, a fixed type, an exempt Other day, a rest day next door', () => {
+        for (const [row, around, why] of /** @type {[any, any, string][]} */ ([
+            [{ date: '2026-06-16', value: '10:00-18:00', type: 'shift' }, { shifts: { '2026-06-15': '14:00-22:00' } },
+                'exactly 12 hours of rest (22:00 → 10:00) — the boundary is not a breach'],
+            [{ date: '2026-06-15', value: '07:00-19:00', type: 'shift' }, {}, 'exactly 12 hours long'],
+            // AL, absence, Spare and Rest Day carry 'AL', 'SICK', 'SPARE', 'RD' — not times. Checking
+            // them would compare nonsense and could only ever produce a false refusal. RDW is NOT one
+            // of them: it carries the worked times (the next test).
+            [{ date: '2026-06-15', value: 'AL', type: 'annual_leave' }, {}, 'a fixed-value type is never time-checked'],
+            [{ date: '2026-06-16', value: '02:00-10:00', type: 'shift' }, { shifts: { '2026-06-15': 'TRG' }, base: { '2026-06-15': 'RD' } },
+                'an untimed Other day whose base is a rest day is exempt'],
+            [{ date: '2026-06-16', value: '02:00-10:00', type: 'shift' }, { shifts: { '2026-06-15': 'RD' } },
+                'a rest day next door constrains nothing'],
+        ])) assert.deepEqual(check([row], around).errors, [], why);
     });
 
     test('…and a Rest Day Working day IS, like any shift', () => {
         const { errors } = check([{ date: '2026-06-13', value: '06:00-19:00', type: 'rdw' }]);
         assert.equal(errors.length, 1, 'a 13-hour RDW went unchecked');
         assert.match(errors[0], /shift is 13 hours long — the longest allowed is 12 hours/);
-    });
-
-    test('an untimed Other day whose base is a rest day is exempt', () => {
-        const { errors } = check([{ date: '2026-06-16', value: '02:00-10:00', type: 'shift' }],
-            { shifts: { '2026-06-15': 'TRG' }, base: { '2026-06-15': 'RD' } });
-        assert.deepEqual(errors, []);
-    });
-
-    test('a rest day next door constrains nothing', () => {
-        const { errors } = check([{ date: '2026-06-16', value: '02:00-10:00', type: 'shift' }],
-            { shifts: { '2026-06-15': 'RD' } });
-        assert.deepEqual(errors, []);
     });
 
     test('an over-long shift reports ONCE, not once per neighbour too', () => {
