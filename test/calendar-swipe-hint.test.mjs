@@ -44,7 +44,7 @@ test('opened into Team View: neither shown nor retired until the month view; the
     }
 });
 
-// ── The audit's T13 (16 Dec 2026): the module's three other rules, each of which once had no test ──────────────────
+// ── The audit's T13: the module's three other rules, each of which once had no test ──────────────────
 /** A fresh page for one test: the hint hidden, the name picker, the pointer and the stored flag as given. */
 function pageWith({ coarse = true, seen = false } = {}) {
     store.clear();

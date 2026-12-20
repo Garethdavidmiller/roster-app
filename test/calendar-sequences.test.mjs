@@ -5,11 +5,11 @@
  * event.
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/calendar-sequences.test.mjs
  *
- * ── WHY IT EXISTS (external review, 11 Nov 2026) ────────────────────────────────────────────────
+ * ── WHY IT EXISTS ────────────────────────────────────────────────
  *
  * The Calendar's regressions have come from its STATE, and each one was an order of events nobody had
  * written a test for: an answer from an earlier grant kept under the next one (v25.63, F2), a failed
- * re-check that left a month drawn as current (F1), a retry that waited for ever (v25.69). The unit
+ * re-check that left a month drawn as current (F1), a retry that waited for ever. The unit
  * suites test the orders their authors thought of, one at a time, and that stays the first line
  * (.claude/rules/calendar.md → "A change to the Calendar's state brings a test of the ORDER it could
  * break"). This file tries the orders nobody thought of: thousands of sequences of the events that
@@ -81,12 +81,12 @@
  *     CALENDAR_SEQUENCE_SEED=<seed> node --experimental-test-module-mocks scripts/run-tests.mjs test/calendar-sequences.test.mjs
  * A seed is never "flaky": the same seed is the same sequence. Fix the code, not the seed list.
  *
- * ── THE FIRST LOAD IS ONE OF THE EVENTS (data audit, 16 Dec 2026) ─────────────────────────────────
+ * ── THE FIRST LOAD IS ONE OF THE EVENTS ─────────────────────────────────
  *
  * Two sequences in three start the REAL first load (calendar-initial-fetch.js) at the first grant, as
  * calendar-app.js does: its cache paint, today's month, the months either side, its 10-second deadline,
  * its chip and the chip's retry, and the page coming back into view through its own listener. The
- * today-first split (11 Dec 2026) met orders the one-window read never had — a neighbour hung past the
+ * today-first split met orders the one-window read never had — a neighbour hung past the
  * deadline, one neighbour failing beside the other's answer — and this file did not see them because
  * the first load was not here. Its clock is node's mock timers, moved by the 'time passes' event. Its
  * reads are told apart by who issued them (`firstLoad`): a stale one may hand the months to the grant
@@ -660,7 +660,7 @@ test('the Calendar keeps its eight rules through thousands of random orders of i
     // Node's own warnings are not the modules' errors. Node 24 — CI's runtime — writes them through
     // console.error, so they land in this stub (Node 22 writes them past it), and the two this file
     // earns reach it after it is in place: module mocking is experimental, and `namedExports` is
-    // deprecated. They failed CI's first run of this file (11 Nov 2026). Only those two KINDS pass
+    // deprecated. They failed CI's first run of this file. Only those two KINDS pass
     // through, to the real console; on Node 24 any other warning still fails the run, as an error
     // would.
     const unexpected = [];

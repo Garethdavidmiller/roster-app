@@ -29,7 +29,7 @@ const anon    = { uid: 'anon-1', isAnonymous: true };
 const session = { name: 'G. Miller' };
 
 describe('decideAccess', () => {
-    test('a Firebase user who is somebody ELSE is not this session\'s member (v24.38)', async () => {
+    test('a Firebase user who is somebody ELSE is not this session\'s member', async () => {
         const { nameToEmail } = await import('../auth-identity.js');
         const s = { name: 'G. Miller' };
         assert.equal(decideAccess({ session: s, firebaseUser: { uid: 'a', isAnonymous: false, email: nameToEmail('G. Miller') } }), 'named');
@@ -84,7 +84,7 @@ describe('decideAccess', () => {
 describe('the constants are the contract', () => {
     test('no PIN helper is left in the client (the staff PIN is retired, 23 Nov 2026)', async () => {
         const core = await import('../calendar-access-core.js');
-        // The second half went in the cleanup release (27 Nov 2026), with the account.
+        // The second half went in the cleanup release, with the account.
         for (const gone of ['PIN_LENGTH', 'PIN_FIRST_HASH', 'normalisePin', 'isCompletePin', 'classifyUnlockFailure', 'attemptBackoffMs',
             'isViewerUser', 'CALENDAR_VIEWER_UID', 'CALENDAR_VIEWER_CLAIM']) {
             assert.equal(gone in core, false, `${gone} came back`);
@@ -191,7 +191,7 @@ describe('heldLockReason', () => {
             assert.equal(heldLockReason({ online: true, authStatus }), 'no-answer', authStatus);
         }
     });
-    test('a transient failure is no answer only when it is the CONNECTION\'s (review, 12 Dec 2026)', () => {
+    test('a transient failure is no answer only when it is the CONNECTION\'s', () => {
         for (const authError of ['auth/network-request-failed', 'auth/timeout', 'auth/reset-check-unavailable']) {
             assert.equal(heldLockReason({ online: true, authStatus: 'degraded', authError }), 'no-answer', authError);
         }
@@ -208,7 +208,7 @@ describe('heldLockReason', () => {
     test('a browser that says it is offline makes any transient failure no answer…', () => {
         assert.equal(heldLockReason({ online: false, authStatus: 'degraded', authError: 'auth/internal-error' }), 'no-answer');
     });
-    // CALENDAR AUDIT B3/O2 (16 Dec 2026): offline, NOTHING is a refusal. A member this device has flagged as migrated,
+    // CALENDAR AUDIT B3/O2: offline, NOTHING is a refusal. A member this device has flagged as migrated,
     // whose reset was checked in the last six hours, sends no attempt at all (silent-sign-in.js → `planSilentAttempt`),
     // so the store ends `signedOut` with no error — the device's own memory, not a server — and the card asked for a
     // password the sign-in could not then send. A wrong `navigator.onLine` is answered by "Sign in instead" on the card.
@@ -224,7 +224,7 @@ describe('heldLockReason', () => {
     });
 });
 
-// WHICH NO ANSWER (calendar audit O3, 16 Dec 2026): the card says "No connection" only when that is known — the
+// WHICH NO ANSWER: the card says "No connection" only when that is known — the
 // browser is offline, or the attempt failed on the network — and "Still connecting" while an attempt is merely slow,
 // which a working connection also produces.
 describe('noAnswerKind', () => {

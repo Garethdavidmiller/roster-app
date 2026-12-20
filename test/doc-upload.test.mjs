@@ -6,7 +6,7 @@
  * that mis-classifies a file would reject a valid upload or (worse) accept a wrong type past the
  * client gate.
  *
- * The card (whole-app review, 10 Nov 2026) is driven through a small fake DOM, and where what the
+ * The card is driven through a small fake DOM, and where what the
  * admin is TOLD depends on the upload engine, through the REAL `documents-client.js` with fakes only
  * at the Firebase boundary — "the rule tested, the wiring not" is how a card came to say "Upload
  * failed" about a document the engine had just judged may be live.
@@ -20,7 +20,7 @@ import assert from 'node:assert/strict';
 
 mock.module('../session.js', { namedExports: { sessionReady: Promise.resolve() } });
 const _realDateFormat = await import('../date-format.js?real');   // spread first: only what is named is replaced
-/** The REAL formatISO for the London-day tests below (5 Dec 2026); a fixed date for every other block. formatISO lives
+/** The REAL formatISO for the London-day tests below; a fixed date for every other block. formatISO lives
  *  in date-format.js since v29.69, so it is seamed there: a seam left on roster-data.js would replace nothing. */
 let _realISO = false;
 mock.module('../date-format.js', { namedExports: { ..._realDateFormat,
@@ -46,37 +46,26 @@ const { collection, query, where, orderBy, limit, applyQuery } = await import('.
 const f = (/** @type {string} */ type, /** @type {string} */ name) => ({ type, name });
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-describe('isPdfFile', () => {
-    test('accepts by MIME type', () => {
-        assert.equal(isPdfFile(f('application/pdf', 'huddle')), true);
-    });
-    test('accepts by .pdf extension even when the MIME is missing/wrong (some browsers)', () => {
-        assert.equal(isPdfFile(f('', 'Daily Huddle.pdf')), true);
-        assert.equal(isPdfFile(f('application/octet-stream', 'plan.PDF')), true, 'case-insensitive extension');
-    });
-    test('rejects a non-PDF', () => {
-        assert.equal(isPdfFile(f(DOCX_MIME, 'circular.docx')), false);
-        assert.equal(isPdfFile(f('image/png', 'scan.png')), false);
-        assert.equal(isPdfFile(f('', 'notes.txt')), false);
-    });
-    test('does not accept a name that merely CONTAINS "pdf" (must END with .pdf)', () => {
-        assert.equal(isPdfFile(f('', 'pdf-notes.docx')), false);
-    });
+describe('isPdfFile / isDocxFile', () => {
+    // [the check, the file, expected, label] — a MIME type or the extension (case-insensitive, and it must END the name).
+    for (const [check, file, expected, label] of /** @type {Array<[(f: any) => boolean, any, boolean, string]>} */ ([
+        [isPdfFile, f('application/pdf', 'huddle'), true, 'PDF: accepts by MIME type'],
+        [isPdfFile, f('', 'Daily Huddle.pdf'), true, 'PDF: accepts by .pdf extension when the MIME is missing (some browsers)'],
+        [isPdfFile, f('application/octet-stream', 'plan.PDF'), true, 'PDF: accepts by a case-insensitive extension when the MIME is wrong'],
+        [isPdfFile, f(DOCX_MIME, 'circular.docx'), false, 'PDF: rejects a Word file'],
+        [isPdfFile, f('image/png', 'scan.png'), false, 'PDF: rejects an image'],
+        [isPdfFile, f('', 'notes.txt'), false, 'PDF: rejects a text file'],
+        [isPdfFile, f('', 'pdf-notes.docx'), false, 'PDF: does not accept a name that merely CONTAINS "pdf" (must END with .pdf)'],
+        [isDocxFile, f(DOCX_MIME, 'circular'), true, 'DOCX: accepts by the Word MIME type'],
+        [isDocxFile, f('', 'Retail Circular.docx'), true, 'DOCX: accepts by .docx extension when the MIME is missing'],
+        [isDocxFile, f('application/octet-stream', 'news.DOCX'), true, 'DOCX: accepts by a case-insensitive extension'],
+        [isDocxFile, f('application/pdf', 'huddle.pdf'), false, 'DOCX: rejects a PDF'],
+        [isDocxFile, f('', 'old.doc'), false, 'DOCX: legacy .doc is not .docx'],
+    ])) {
+        test(label, () => { assert.equal(check(file), expected); });
+    }
 });
 
-describe('isDocxFile', () => {
-    test('accepts by the Word MIME type', () => {
-        assert.equal(isDocxFile(f(DOCX_MIME, 'circular')), true);
-    });
-    test('accepts by .docx extension when the MIME is missing', () => {
-        assert.equal(isDocxFile(f('', 'Retail Circular.docx')), true);
-        assert.equal(isDocxFile(f('application/octet-stream', 'news.DOCX')), true, 'case-insensitive extension');
-    });
-    test('rejects a PDF and other types', () => {
-        assert.equal(isDocxFile(f('application/pdf', 'huddle.pdf')), false);
-        assert.equal(isDocxFile(f('', 'old.doc')), false, 'legacy .doc is not .docx');
-    });
-});
 
 // ── The card, driven ────────────────────────────────────────────────────────────────────────────
 
@@ -346,7 +335,7 @@ describe('a receipt says whether staff will be shown the upload', () => {
         assert.equal(els.feedback.textContent, CIRCULAR('10 November 2026'));
     });
 
-    // …AND WHAT THE NEWSLETTER'S ☰ BUTTON IS TOLD (18 Nov 2026). The card told it the upload's OWN date, so on a device
+    // …AND WHAT THE NEWSLETTER'S ☰ BUTTON IS TOLD. The card told it the upload's OWN date, so on a device
     // that had never asked, an old issue filed for the record hid the button — although the receipt had just read a
     // newer issue. Driven through the real recency rule, which is what decides the button.
     test('a back-dated issue tells the ☰ menu the newer one the receipt read, so its button stays', async () => {
@@ -373,7 +362,7 @@ describe('a receipt says whether staff will be shown the upload', () => {
     });
 });
 
-// ── THE DATE IS LONDON'S, AND A REFUSED ONE SAYS WHAT IS ALLOWED (5 Dec 2026) ───────────────────
+// ── THE DATE IS LONDON'S, AND A REFUSED ONE SAYS WHAT IS ALLOWED ───────────────────
 // The default date and its cap were the DEVICE's day. A laptop on UTC, between midnight and 01:00 in
 // British Summer Time, offered yesterday — and an untouched upload replaced yesterday's document.
 describe('the upload date is London’s day, whatever the device’s clock is set to', () => {

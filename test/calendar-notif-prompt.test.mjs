@@ -64,7 +64,7 @@ globalThis.requestAnimationFrame = /** @type {any} */ ((/** @type {Function} */ 
 /** Has the install notice taken this visit's ask (install-prompt.js)? False unless a test says so. */
 let installHasVisit = false;
 mock.module('../install-prompt.js', { namedExports: { installNoticeHasTheVisit: () => installHasVisit } });
-/** Who is signed in — the offer's wording asks (17 Nov 2026). @type {{ name: string } | null} */
+/** Who is signed in — the offer's wording asks. @type {{ name: string } | null} */
 let session = null;
 mock.module('../session.js', { namedExports: { getSession: () => session } });
 const { initNotifPrompt } = await import('../calendar-notif-prompt.js');
@@ -103,7 +103,7 @@ beforeEach(() => {
     installHasVisit = false;
 });
 
-// ── ONE ASK AT A TIME (calendar audit T2, 16 Dec 2026) ──────────────────────────────────────────────
+// ── ONE ASK AT A TIME ──────────────────────────────────────────────
 // The install notice takes the visit's ask and hides this strip when it yields; the strip's own late `authReady`
 // must not then put it back up beside the notice. The mock fixed the answer at false, so nothing held this.
 describe('the strip stays down once the install notice has the visit', () => {
@@ -166,7 +166,7 @@ describe('the offer names the pay reminder only to a member it is sent to', () =
         });
     }
 
-    // AS THE SERVER DECIDES IT (18 Nov 2026). The strip asked the grade held TODAY; the server sends to
+    // AS THE SERVER DECIDES IT. The strip asked the grade held TODAY; the server sends to
     // the RECORDED role of a visible row (functions/pay-reminder.js). So a CES whose move into
     // management was released was promised the reminder until the move's first day, and a hidden leaver
     // for good. Invented members, added to the real roster for the one test, so the rule is pinned
@@ -359,7 +359,7 @@ describe('Enable is answered, not just acted on (cal-docs-5, whole-app review 10
     });
 });
 
-// ── TURNED ON ELSEWHERE, AND NOT OFFERED ON THE MIRROR (owner, 26 Nov 2026) ─────────────────────────────
+// ── TURNED ON ELSEWHERE, AND NOT OFFERED ON THE MIRROR (owner decision) ─────────────────────────────
 describe('the strip follows the rest of the page, and the address it is on', () => {
     test('turned on by the drawer\'s bell in the same visit: the strip goes', async () => {
         initNotifPrompt({ authReady: Promise.resolve(), getAccessType: () => 'named' });

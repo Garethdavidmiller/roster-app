@@ -203,7 +203,7 @@ describe('isFirstRun', () => {
         assert.equal(isFirstRun(), false);
     });
 
-    // CALENDAR AUDIT B1 (16 Dec 2026): a first run is held for the page, as a selection is (cal-data-2). A hidden
+    // CALENDAR AUDIT B1: a first run is held for the page, as a selection is (cal-data-2). A hidden
     // manager on the "Choose whose roster to see" prompt picked a colleague in ADMIN, which writes the shared key, and
     // pressed Back: the page came back from the back/forward cache and drew that colleague's calendar under a picker
     // still reading "Choose a name". Only a pick on THIS page ends it.
@@ -464,7 +464,7 @@ describe('validateTeamMembers', () => {
     test('the optional fields are checked too (Nov 2026) — each wrong shape is named', () => {
         const cases = /** @type {Array<[any, RegExp]>} */ ([
             [{ ...ok, role: 'Supervisor' }, /Unknown role "Supervisor"/],
-            // An "Other Staff" login is one shape and holds no role (owner, 23 Nov 2026).
+            // An "Other Staff" login is one shape and holds no role (owner decision).
             [{ ...ok, role: 'Other Staff', hidden: true }, /role "Other Staff" needs otherStaff: true/],
             [{ ...ok, hidden: true, otherStaff: true }, /otherStaff needs role "Other Staff"/],
             [{ ...ok, role: 'Other Staff', otherStaff: true }, /otherStaff needs hidden: true/],
@@ -474,7 +474,7 @@ describe('validateTeamMembers', () => {
             [{ ...ok, proRatedAL: { 2026: 12.5 } }, /proRatedAL must map a year/],
             [{ ...ok, proRatedAL: { '26': 12 } }, /proRatedAL must map a year/],
             [{ ...ok, proRatedAL: 12 }, /proRatedAL must map a year/],
-            // A Dispatcher's days in lieu as the clerks credit them (owner, 29 Nov 2026): a whole number a year, a Dispatcher only.
+            // A Dispatcher's days in lieu as the clerks credit them (owner decision): a whole number a year, a Dispatcher only.
             [{ ...ok, role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: 1, lieuDays: { 2026: 1.5 } }, /lieuDays must map a year/],
             [{ ...ok, role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: 1, lieuDays: { 2026: -1 } }, /lieuDays must map a year/],
             [{ ...ok, role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: 1, lieuDays: 2 }, /lieuDays must map a year/],
@@ -491,7 +491,7 @@ describe('validateTeamMembers', () => {
             [{ ...ok, roleHistory: [{ role: 'Trainee', until: new Date(2026, 6, 1) }] }, /unknown role "Trainee"/],
             [{ ...ok, roleHistory: [{ role: 'CEA', until: new Date(2026, 6, 1, 23, 59) }] }, /until must be a Date at midnight/],
             [{ ...ok, roleHistory: [{ role: 'CEA', until: new Date(2026, 8, 1) }, { role: 'CES', until: new Date(2026, 6, 1) }] }, /sorted ascending by until/],
-            // A fixed member's week names a pattern, so it is bounded by the patterns that exist (whole-app review, 24 Nov 2026).
+            // A fixed member's week names a pattern, so it is bounded by the patterns that exist.
             [{ ...ok, currentWeek: Object.keys(fixedRoster).length + 1 }, /names no fixed pattern/],
             [{ ...ok, rosterChanges: [{ from: new Date(2026, 6, 1), rosterType: 'fixed', currentWeek: Object.keys(fixedRoster).length + 1 }] }, /invalid currentWeek/],
         ]);
@@ -501,7 +501,7 @@ describe('validateTeamMembers', () => {
         }
     });
 
-    test('a name that appears twice is named — every override is keyed on it (whole-app review, 24 Nov 2026)', () => {
+    test('a name that appears twice is named — every override is keyed on it', () => {
         const errors = validating([ok, { ...ok, currentWeek: 1 }]);
         assert.ok(errors.some(e => /D\. Invented: the name appears more than once/.test(e)), JSON.stringify(errors));
         assert.deepEqual(validating([ok, { ...ok, name: 'E. Other' }]), [], 'two names, no complaint');
@@ -646,7 +646,7 @@ describe('populateTeamMemberDropdown — who the picker offers', () => {
             .filter(c => c._tag === 'optgroup').map(c => c.label);
 
         test('a Dispatcher listed before the first CES still comes after CES', () => {
-            // The live roster's own shape when this was found (18 Nov 2026): first-appearance order
+            // The live roster's own shape when this was found: first-appearance order
             // put Dispatcher second here and third on Admin.
             withRoster([
                 { name: 'A. Smith', currentWeek: 1, role: 'CEA',        rosterType: 'main' },

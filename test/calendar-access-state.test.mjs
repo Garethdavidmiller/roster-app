@@ -19,7 +19,7 @@
  *     REAL and driven through the one write. At no step may they disagree, and a refused read must
  *     shut the documents with nothing to copy the fact across.
  *
- * ONE WRITE, ONE NAME (v25.76). Until then each gate also exported the write under a name of its
+ * ONE WRITE, ONE NAME. Until then each gate also exported the write under a name of its
  * own, `setOverrideAccess` and `setDocumentAccess`, kept so their older tests could stay untouched
  * while the copies were removed. Both are gone, with the six tests here that proved the three names
  * were one write; the scan at the foot now fails if either comes back, or if a gate is ever given a
@@ -190,7 +190,7 @@ describe('the roster gate and the document gate cannot disagree', () => {
     });
 
     test('a REFUSED month read shuts the documents too — with nothing to copy it across', async () => {
-        // The route that mattered. A read refused for access shuts as it notices (v20.15); before
+        // The route that mattered. A read refused for access shuts as it notices; before
         // v25.74 that shut the ROSTER reads only, and the documents stayed open unless the
         // coordinator's wrapper remembered them. Here there is no coordinator at all.
         setCalendarAccess(true);

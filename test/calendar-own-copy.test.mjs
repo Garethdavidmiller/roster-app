@@ -158,7 +158,7 @@ describe('createOwnCopy — save and snapshotFor, wired as the page wires them',
         assert.equal(ask(), null, 'no named grant');
     });
 
-    // D4 (data audit, 16 Dec 2026): a month is stamped with when the SERVER answered it. A page left in memory
+    // D4: a month is stamped with when the SERVER answered it. A page left in memory
     // re-stamped every settled month on every render, so MAX_AGE_MS counted from the last save — and a month
     // last read days ago went on being kept as fresh.
     test('a month is stamped with when the server answered it, never with the render that saved it', () => {

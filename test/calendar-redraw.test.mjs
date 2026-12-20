@@ -214,7 +214,7 @@ describe('rule 1 — never while a gesture is live', () => {
         assert.equal(p.redraw.owed().name, false);
     });
 
-    test('a held name change is never dropped, however many polls it waits through (v16.19)', () => {
+    test('a held name change is never dropped, however many polls it waits through', () => {
         const p = page();
         p.world.gesture = true;
         p.world.picked = 'B';
@@ -406,7 +406,7 @@ describe('rule 3 — the surface is asked when the work runs', () => {
         assert.equal(p.pending(), 0);
     });
 
-    test('a Calendar repaint held while Team View is OPENED is dropped, not painted into it (v16.21)', () => {
+    test('a Calendar repaint held while Team View is OPENED is dropped, not painted into it', () => {
         const p = page();
         p.world.gesture = true;
         p.redraw.repaint('month-read');
@@ -483,7 +483,7 @@ describe('keyboard focus across a draw', () => {
         assert.equal(redraw.focusWanted(onAControl), false);
     });
 
-    test('a panel with no day cells OWES the focus to the grid that follows it (10 Nov 2026)', () => {
+    test('a panel with no day cells OWES the focus to the grid that follows it', () => {
         const { redraw } = page();
         // PageDown onto a month still loading: the cell had focus, "Checking this month" has no cell.
         assert.equal(redraw.focusWanted(onCell), true);
@@ -528,7 +528,7 @@ describe('keyboard focus across a draw', () => {
     });
 });
 
-// ── WHICH DAY A REDRAW GIVES FOCUS BACK TO (26 Nov 2026) ────────────────────────────────────────
+// ── WHICH DAY A REDRAW GIVES FOCUS BACK TO ────────────────────────────────────────
 // The reported order: a keyboard reader on the cached September grid arrowed from Wednesday 16th to
 // Friday 18th; the background read for the month then landed, the grid was redrawn, and focus jumped
 // back to the 16th — the grid's anchor (today) — in the same month. The page's draw is walked here
