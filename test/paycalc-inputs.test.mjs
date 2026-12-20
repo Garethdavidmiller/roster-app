@@ -249,25 +249,20 @@ describe('wireIosTap — guarded touch/click wiring', () => {
         assert.equal(calls, 2);
     });
 
-    test('a scroll flick that ends on the element does NOT fire — destructive buttons are wide', () => {
-        const el = fakeEl();
-        let calls = 0;
-        wireIosTap(/** @type {any} */ (el), () => { calls++; });
-        el.fire('touchstart', touchEv(touch(10, 100)));
-        el.fire('touchmove', touchEv(touch(10, 60)));   // 40px — a scroll, not a tap
-        el.fire('touchend', touchEv());
-        assert.equal(calls, 0);
-    });
-
-    test('finger jitter within the slop still counts as a tap', () => {
-        const el = fakeEl();
-        let calls = 0;
-        wireIosTap(/** @type {any} */ (el), () => { calls++; });
-        el.fire('touchstart', touchEv(touch(10, 100)));
-        el.fire('touchmove', touchEv(touch(14, 95)));   // 5px — nobody's finger is a stylus
-        el.fire('touchend', touchEv());
-        assert.equal(calls, 1);
-    });
+    for (const [title, to, want] of [
+        ['a scroll flick that ends on the element does NOT fire — destructive buttons are wide', touch(10, 60), 0],   // 40px — a scroll, not a tap
+        ['finger jitter within the slop still counts as a tap', touch(14, 95), 1],   // 5px — nobody's finger is a stylus
+    ]) {
+        test(title, () => {
+            const el = fakeEl();
+            let calls = 0;
+            wireIosTap(/** @type {any} */ (el), () => { calls++; });
+            el.fire('touchstart', touchEv(touch(10, 100)));
+            el.fire('touchmove', touchEv(to));
+            el.fire('touchend', touchEv());
+            assert.equal(calls, want);
+        });
+    }
 
     // THE BRANCH THE IMPLEMENTATION WAS WRITTEN FOR, AND THE ONE NOTHING TESTED (v21.78, external
     // review). `preventDefault()` exists precisely because the synthesised click often never
