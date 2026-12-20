@@ -3,7 +3,7 @@
 //                     is the version bump → new SW → new cache (roster DATA is live from Firestore). A
 //                     MISS is fetched from the network; for HTML, with a 2 s race against a cached copy.
 //   Firebase SDK → cache-first, in its own SDK-versioned cache.   Icons, fonts, manifest → cache-first.
-//   Anything under docs/ → left to the browser.
+//   Anything under docs/ or newlink-pack/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
 const APP_VERSION = '30.12';
@@ -757,8 +757,10 @@ self.addEventListener("fetch", event => {
         );
         return;
     }
-    // …and docs/ (the New link pack, read by pdf-viewer.js) is a document: to the network, never kept for a release.
-    if (url.origin !== self.location.origin || url.pathname.startsWith(`${SCOPE_PATH}docs/`)) return;
+    // …and docs/ and newlink-pack/ (the New link pack, read by pdf-viewer.js) are documents: to the network, never kept
+    // for a release. The pack is fetched from Firebase's second address, so here only on that address itself.
+    if (url.origin !== self.location.origin || url.pathname.startsWith(`${SCOPE_PATH}docs/`)
+        || url.pathname.startsWith(`${SCOPE_PATH}newlink-pack/`)) return;
 
     const path = url.pathname;
     const isDoc          = path === '/' || path.endsWith('/') || path.endsWith('.html');

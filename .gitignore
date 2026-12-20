@@ -6,7 +6,8 @@
 # so they can never be accidentally committed. These rules are a safety net
 # in case any payslip/screenshot is ever dropped into the working tree.
 # EITHER CASE: matching is case-sensitive on Linux, where sessions run, and a phone or a scanner
-# names its files IMG_0042.JPG, IMG_0042.HEIC and SCAN.PDF. (The Links 26 PDFs are force-added.)
+# names its files IMG_0042.JPG, IMG_0042.HEIC and SCAN.PDF. (The Links 26 PDFs, and their served copies in
+# newlink-pack/, are force-added: newlink-config.test.mjs fails on any other PDF Firebase would deploy.)
 *.[pP][dD][fF]
 *.[jJ][pP][gG]
 *.[jJ][pP][eE][gG]

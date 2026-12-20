@@ -12,6 +12,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { PACK } from '../newlink-data.js';
+import { canOpenOutside } from '../pdf-viewer-core.js';
 import * as config from '../newlink-config.js';
 import { CHOSEN, STARTS, START_DAY, START_DAY_CONFIRMED, startQualifier, TIMETABLE_STARTS, CONTACT, CONTACT_ROLE, AUDIENCE, audienceNames, PACK_BASE, chosenProposal } from '../newlink-config.js';
 import { CHANGE_DATE } from '../trains-data.js';
@@ -23,6 +26,9 @@ import { NAV_PAGES } from '../nav-destinations.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
+/** The CSP's connect-src, from firebase.json's header. */
+const cspConnect = /connect-src ([^;]+)/.exec(JSON.parse(readFileSync(new URL('firebase.json', REPO_ROOT_URL), 'utf8')).hosting.headers
+    .flatMap((/** @type {any} */ h) => h.headers).find((/** @type {any} */ h) => h.key === 'Content-Security-Policy').value)?.[1].split(' ') ?? [];
 
 test('the page is open — the policy and the pill agree', () => {
     assert.deepEqual(PAGE_POLICIES.newlink.role, ['admin', 'newlinkPreview', 'newlinkAudience']);
@@ -111,8 +117,28 @@ test('the audience: null stands for everyone on a normal CEA contract, not a CEA
     }
 });
 
-test('the pack base is the served docs folder, over https', () => {
-    assert.match(PACK_BASE, /^https:\/\/[^/]+\/.*docs\/links-26\/$/);
+// ── THE PACK, ON FIREBASE'S SECOND ADDRESS (20 Dec 2026) ── off the retiring Pages mirror, into newlink-pack/: copies of
+// the originals under docs/ (which Firebase never serves), held equal here, and the only PDFs the deploy now carries.
+test('the pack is served from newlink-pack/ on Firebase\'s second address: outside the installed app, so a phone opens it with Done', () => {
+    assert.equal(PACK_BASE, 'https://myb-roster.firebaseapp.com/newlink-pack/');
+    for (const f of PACK) {
+        const url = PACK_BASE + f.path;
+        assert.equal(canOpenOutside({ fileUrl: url, pageUrl: 'https://myb-roster.web.app/newlink.html', standalone: true }), true,
+            `${f.path}: inside the app's scope an iPhone would open it with no way back`);
+        assert.ok(cspConnect.includes(new URL(url).origin), `${f.path}: the CSP must let the viewer fetch it`);
+    }
+});
+
+test('newlink-pack/ is the pack and nothing else, each file byte-for-byte its original under docs/links-26/', () => {
+    const served = execFileSync('git', ['ls-files', '*.pdf'], { cwd: REPO_ROOT_URL, encoding: 'utf8' })
+        .split('\n').filter(Boolean).filter(f => !f.startsWith('docs/'));
+    assert.deepEqual(served.sort(), PACK.map(f => `newlink-pack/${f.path}`).sort(),
+        'firebase.json no longer skips PDFs, so every tracked one outside docs/ is deployed: it must be a pack file');
+    for (const f of PACK) {
+        const copy = readFileSync(new URL(`newlink-pack/${f.path}`, REPO_ROOT_URL));
+        assert.ok(copy.equals(readFileSync(new URL(`docs/links-26/${f.path}`, REPO_ROOT_URL))),
+            `newlink-pack/${f.path} differs from docs/links-26/${f.path}: copy the new one across`);
+    }
 });
 
 test('the new link starts on the pack\'s day — not with the timetable, which changes in December', () => {

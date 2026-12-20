@@ -163,8 +163,12 @@ export function audienceNames() {
 }
 
 /**
- * Where the pack's PDFs are served. Firebase Hosting serves nothing under docs/ (firebase.json `ignore`); the GitHub
- * Pages mirror serves the whole repository, so both addresses read them from there, in the app's PDF viewer — why the
- * CSP's connect-src names the mirror. Retiring the mirror breaks the pack: move the files into a served folder first.
+ * Where the pack's PDFs are served: `newlink-pack/`, byte-for-byte copies of the originals under docs/links-26/
+ * (newlink-pack.test.mjs holds them equal), on Firebase Hosting's SECOND address (20 Dec 2026). Until then they
+ * came from the GitHub Pages mirror, which is retiring. The second address and not this one, because an app
+ * installed from myb-roster.web.app must still find the pack OUTSIDE its own scope: there "Open the PDF on its
+ * own" opens the phone's own viewer, with Done, where a file inside the scope would open in the app's window with
+ * no way back on an iPhone (pdf-viewer-core.js → `canOpenOutside`), and an iPhone too old for the in-app viewer is
+ * sent there. Same deploy, same files — so the CSP's connect-src names it, and firebase.json gives the folder CORS.
  */
-export const PACK_BASE = 'https://garethdavidmiller.github.io/roster-app/docs/links-26/';
+export const PACK_BASE = 'https://myb-roster.firebaseapp.com/newlink-pack/';

@@ -548,6 +548,12 @@ describe('service worker — the pack under docs/ goes to the network, never to 
         assert.equal(answers({ ...FIREBASE, path: '/docs/links-26/links-26-rules.pdf' }), false);
     });
 
+    test('nor the pack where it is served since 20 Dec 2026, newlink-pack/ — on its own address, and fetched from another', () => {
+        assert.equal(answers({ ...FIREBASE, path: '/newlink-pack/links-26-rules.pdf' }), false, 'kept for a release, an updated file stays old');
+        assert.equal(answers({ ...MIRROR, path: '/roster-app/newlink-pack/presentations/x.pdf' }), false);
+        assert.equal(answers({ ...FIREBASE, path: '/newlink-pack-notes.png', destination: 'image' }), true, 'the folder, not the prefix');
+    });
+
     test('the viewer\'s own library is still the worker\'s — it is part of the app', () => {
         assert.equal(answers({ ...MIRROR, path: '/roster-app/pdfjs/6.5.438/pdf.min.mjs', destination: 'script' }), true);
         assert.equal(answers({ ...FIREBASE, path: '/pdf-viewer.js', destination: 'script' }), true);
