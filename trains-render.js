@@ -349,8 +349,8 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
         + row('First train', nowCell(s => s.first), decCell(d => d.first))
         + row('Last train', nowCell(s => s.last), decCell(d => d.last))
         + '</tbody></table>';
-    /** ":27 means 27 minutes past every hour", or nothing with no minute. @param {number|undefined} m */
-    const minuteMeaning = (m) => m === undefined ? '' : ` :${String(m).padStart(2, '0')} means ${m ? `${m} minute${m === 1 ? '' : 's'} past` : 'on'} every hour.`;
+    /** ":27 means 27 min past every hour", or nothing with no minute. @param {number|undefined} m */
+    const minuteMeaning = (m) => m === undefined ? '' : ` :${String(m).padStart(2, '0')} means ${m ? `${m} min past` : 'on'} every hour.`;
     const minutesNote = '<p class="card-explainer tr-note">'
         + (leaving ? 'Times are when trains leave Marylebone.' : `Times are when trains leave ${esc(name)}; the small time under each is when it gets into Marylebone.`)
         + ` Daytime means ${DAYTIME}.`
@@ -362,13 +362,13 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
     const leafNote = leafFall && !leaving
         // The route is named ("on this line" was untrue on Aylesbury's card, which holds trains via High
         // Wycombe too), and what the season is, in one clause.
-        ? `<p class="card-explainer tr-note"><strong>Leaf fall:</strong> until ${esc(leafFall.until)}, trains to London via Amersham leave up to ${leafFall.minutes} minutes earlier than usual `
+        ? `<p class="card-explainer tr-note"><strong>Leaf fall:</strong> until ${esc(leafFall.until)}, trains to London via Amersham leave up to ${leafFall.minutes} min earlier than usual `
             + '(Chiltern’s autumn timetable: fallen leaves make the rails slippery, so these trains leave earlier to give them more time). '
             // Only a LATER December time can be the season: leaf fall moves today's trains earlier, so a
             // December train earlier still is a real change. "Check the journey planner before 10 January"
             // read as a deadline and left out the 10th, the last leaf-fall day — the note is still up on it
             // (trains-cards.js).
-            + `The ${esc(labels.old)} column includes that and the ${esc(labels.new)} column does not, so a train up to ${leafFall.minutes} minutes later in the ${esc(labels.new)} column may be leaf fall, not a real change. For trains up to and including ${esc(leafFall.until)}, check the journey planner.</p>`
+            + `The ${esc(labels.old)} column includes that and the ${esc(labels.new)} column does not, so a train up to ${leafFall.minutes} min later in the ${esc(labels.new)} column may be leaf fall, not a real change. For trains up to and including ${esc(leafFall.until)}, check the journey planner.</p>`
         : '';
     if (!trains) return endedNote + verdict + planner + table + minutesNote + leafNote;
     const changed = trains.filter(t => t.kind !== 'same' || (/** @type {any} */ (t).farShift ?? 0) !== 0);
@@ -430,7 +430,7 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
     const tally = (changedN && !sameN ? (changedN === 1 ? was('Its one train changes', 'Its one train changed') : `All ${changedN} ${was('change', 'changed')}`)
         : changedN ? `${changedN} ${was(changedN === 1 ? 'changes' : 'change', 'changed')}, ${sameN} ${was(sameN === 1 ? 'stays' : 'stay', 'stayed')} the same`
         : sameN === 1 ? was('Its one train stays the same', 'Its one train stayed the same') : `All ${sameN} ${was('stay', 'stayed')} the same`)
-        + (leafFall && leafy ? ` · ${leafy} of them by ${leafFall.minutes} minute${leafFall.minutes === 1 ? '' : 's'} or less, which may be leaf fall` : '');
+        + (leafFall && leafy ? ` · ${leafy} of them by ${leafFall.minutes} min or less, which may be leaf fall` : '');
     const list = shown.length
         ? `<table class="tr-trains"><thead><tr><th scope="col">${esc(labels.old)}</th><th scope="col">${esc(labels.new)}</th><th scope="col">${was('What changes', 'What changed')}</th></tr></thead>`
             + `<tbody>${rowsHtml}</tbody></table>`
@@ -767,7 +767,7 @@ export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, starte
     // A time after midnight, named by the date it falls on, from the evening before's trains (external review, 2 Dec 2026).
     const evening = date && askedOn && isoDate(askedOn) !== isoDate(date)
         ? `<p class="card-explainer tr-lead tr-lead-note">After midnight, trains run in the timetable of the evening before, ${esc(dateWords(isoDate(date), 0, { weekday: true }))}.</p>` : '';
-    const within = `${esc(dayName)}, leaving within ${NEAR_WINDOW_MIN} minutes of ${esc(at)}`;
+    const within = `${esc(dayName)}, leaving within ${NEAR_WINDOW_MIN} min of ${esc(at)}`;
     const endedNote = (ended ? ENDED_NOTE : '') + evening;
     if (same) {
         // "In both timetables": the two labels lower-cased read "the same trains until 12 dec and from 13 dec"

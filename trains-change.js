@@ -517,8 +517,10 @@ export function daysUntil(today, changeDate) {
 /**
  * A number of minutes in a change's words — "1 min", "6 min" — whichever way it moved: the sign is said
  * by the word after it ("later", "earlier"). ONE FORM ON THE PAGE (polish pass 2, 19 Dec 2026): the change
- * said "2 mins earlier" beside the countdown's "in 13 min" and the journey's "53 min"; "min" is the unit
- * after a figure, as a timetable prints it, and takes no plural. A sentence spells the word out.
+ * said "2 mins earlier" beside the countdown's "in 13 min" and the journey's "53 min". THE RULE, for every
+ * word the page and its ? panels write: after a figure it is "min", no plural, as a timetable prints it —
+ * in a chip and in a sentence alike ("leave up to 3 min earlier", ":27 means 27 min past every hour").
+ * "Minutes" is spelled out only with no figure before it ("a few minutes earlier").
  * @param {number} n
  * @returns {string}
  */

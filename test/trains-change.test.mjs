@@ -535,6 +535,12 @@ describe('the Trains tips hold on both sides of the change', () => {
             const festive = timetablePhase(day, TIMETABLE_DATES).festive;
             const leafFall = daysUntil(day, LEAF_FALL.until) >= 0;   // the station card's own test (trains-cards.js)
             assert.equal(/Christmas and New Year times are not on this page/.test(words(day)), festive, `${iso}: the Christmas line and the overview's note disagree`);
+            // Every card whose answer carries the short Christmas line keeps its why one tap away, in its own ? panel —
+            // Find a train's too (polish pass 2's review: an answer for an ordinary 4 January had its reason a card away).
+            for (const card of ['next', 'lookup']) {
+                const why = tipsOn(day)[card].sections.flatMap(s => s.items.map(i => i.html)).join(' ');
+                assert.equal(/Chiltern is changing some times between/.test(why), festive, `${iso}: ${card}'s ? panel and the Christmas line disagree`);
+            }
             assert.equal(/leaf-fall/.test(words(day)), leafFall, `${iso}: the leaf-fall line and the station card's note disagree`);
             assert.equal(tipsOn(day).overview.sections.flatMap(s => s.items).length, all - (festive ? 0 : 1) - (leafFall ? 0 : 1), `${iso}: another line went too`);
             assert.ok(Object.values(tipsOn(day)).every(p => p.sections.every(s => s.items.length)), `${iso}: a heading is left over an empty section`);

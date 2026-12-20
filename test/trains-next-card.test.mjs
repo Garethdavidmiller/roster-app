@@ -18,7 +18,7 @@ import { domFrom, installDom } from './fake-dom.mjs';
 const isNode = (actual, expected, message) => assert.ok(actual === expected, message ?? 'not the node expected');
 
 const { document, window } = domFrom(`<span id="trNextHint"></span><p id="trFestive" hidden></p>
-    <span id="trNextChevron" tabindex="0" role="button"></span><div id="trNext"></div>`);
+    <span id="trNextChevron" tabindex="0" role="button"></span><div id="trNext"></div><p id="trNextLiveLead"></p>`);
 installDom(document, window);
 /** @type {HTMLElement|null} */ let focused = null;
 Object.defineProperty(document, 'activeElement', { configurable: true, get: () => (focused?.isConnected ? focused : document.body) });
@@ -88,6 +88,47 @@ describe('the words', () => {
             assert.equal(link?.getAttribute('href'), JOURNEY_PLANNER_URL);
             assert.equal(link?.getAttribute('target'), '_blank');
             assert.match(link?.getAttribute('rel') ?? '', /noopener/);
+        });
+    }
+});
+
+// THE PLANNER ONCE PER CARD (polish pass 2's review, 19 Dec 2026). Under the Christmas line (#trFestive), which says
+// "…check the journey planner", each note keeps its fact and drops its own planner; without that line it keeps it.
+describe('under the Christmas line, the card points to the journey planner no more', () => {
+    const festive = /** @type {HTMLElement} */ (document.getElementById('trFestive'));
+    for (const [iso, what, fact] of [
+        ['2026-12-26T13:00:00Z', 'Boxing Day, 13:00', /Boxing Day’s trains are not on this page — these are an ordinary Saturday’s\./],
+        ['2026-12-28T10:00:00Z', 'the Christmas bank holiday', /The Christmas bank holiday’s trains are not on this page/],
+        ['2027-01-01T10:00:00Z', 'New Year\'s Day', /New Year’s Day’s trains are not on this page/],
+        ['2026-12-26T01:00:00Z', '01:00 on 26 December', /^No Chiltern trains run on Christmas Day\.$/],
+        ['2026-12-24T23:58:00Z', 'Christmas Eve after its last train', /^No Chiltern trains run on Christmas Day\.$/],
+        ['2026-12-31T23:50:00Z', 'New Year\'s Eve, 23:50', /New Year’s Day’s trains are not on this page\.$/],
+    ]) {
+        test(`${what}: the fact, and no planner of its own under the line — with it, without the line`, () => {
+            festive.hidden = false;
+            try {
+                draw(iso, { more: false });
+                assert.match(box.textContent?.trim() ?? '', fact);
+                assert.equal(box.querySelectorAll('a').length, 0, box.textContent ?? '');
+            } finally { festive.hidden = true; }
+            draw(iso, { more: false });
+            assert.equal(box.querySelectorAll(`a[href="${JOURNEY_PLANNER_URL}"]`).length, 1, 'no line above: the card says where');
+        });
+    }
+});
+
+// "NOT LIVE" ONCE ON EVERY DAY (polish pass 2's review): the clock line on an ordinary day; the line over Realtime Trains
+// where the clock line names a holiday or usual times instead.
+describe('the card says once, on every day with trains listed, that its times are not live', () => {
+    const lead = /** @type {HTMLElement} */ (document.getElementById('trNextLiveLead'));
+    for (const [iso, where] of [['2026-12-15T10:00:00Z', 'hint'], ['2026-12-26T13:00:00Z', 'lead'], ['2027-01-01T10:00:00Z', 'lead'],
+        ['2026-12-31T23:50:00Z', 'lead'], ['2026-12-25T10:00:00Z', 'neither']]) {
+        test(`${iso}: said in the ${where}`, () => {
+            draw(iso, { more: false });
+            const said = [/Scheduled times only/.test(hint.textContent ?? ''), /not live/.test(lead.textContent ?? '')];
+            assert.deepEqual(said, where === 'hint' ? [true, false] : where === 'lead' ? [false, true] : [false, false], `${hint.textContent} | ${lead.textContent}`);
+            assert.match(lead.textContent ?? '', /For delays, platforms and cancellations:$/);
+            if (where === 'neither') assert.equal(rows().length, 0, 'premise: no times to say it of');
         });
     }
 });

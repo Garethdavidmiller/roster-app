@@ -53,26 +53,32 @@ const PLANNER = `<a href="${JOURNEY_PLANNER_URL}" target="_blank" rel="noopener 
 /** …as a part `html` puts in as it is. */
 const planner = safe(PLANNER);
 
-/** Where Boxing Day's trains are — Christmas Day's answer after its "no trains". (Next out says neither where the
- *  Christmas line above it already does: trains-next-card.js.) */
+/** Where Boxing Day's trains are — Christmas Day's answer after its "no trains". */
 export const BOXING_DAY_LINE = `<p class="card-explainer tr-lead">For Boxing Day’s trains, check ${PLANNER}.</p>`;
 
+/** Christmas Day's "no trains", alone: Next out's, under a Christmas line that already points to the planner
+ *  (trains-next-card.js). */
+export const CHRISTMAS_NONE = `<p class="tr-answer"><strong>${NO_TRAINS_CHRISTMAS}</strong></p>`;
+
 /** Christmas Day's whole answer, for a journey or a time alone: no train, and where Boxing Day's are. */
-export const CHRISTMAS_ANSWER = `<p class="tr-answer"><strong>${NO_TRAINS_CHRISTMAS}</strong></p>` + BOXING_DAY_LINE;
+export const CHRISTMAS_ANSWER = CHRISTMAS_NONE + BOXING_DAY_LINE;
 
 /**
  * On Boxing Day or a bank holiday the books hold an ordinary day's trains, so the answer says so first; '' on any other
  * date, and on Christmas Day, which has its own answer (`CHRISTMAS_ANSWER`). `day` is the holiday the trains shown stand
  * in for (`referenceOf`, trains-service-day.js) where it is not the railway day's own: the 00:01 filed under Thursday
  * that leaves on Good Friday is "Good Friday's trains are not on this page — these are an ordinary Thursday's".
+ * WITHOUT THE PLANNER (`planner: false`) under a line that already points to it — Next out's Christmas line (polish
+ * pass 2's review, 19 Dec 2026: "…check the journey planner" twice, back to back, on Boxing Day).
  * @param {Date} date  the railway day the trains are filed under
  * @param {string|null} [day]
+ * @param {{ planner?: boolean }} [opts]
  */
-export const holidayNote = (date, day = holidayOf(date)) => {
+export const holidayNote = (date, day = holidayOf(date), { planner: withPlanner = true } = {}) => {
     if (!day || day === 'Christmas Day') return '';
     const named = day.charAt(0).toUpperCase() + day.slice(1);
     return String(html`<p class="card-explainer tr-lead tr-jr-holiday"><strong>${named}’s trains are not on this page — these are an ordinary ${
-        date.toLocaleDateString('en-GB', { weekday: 'long' })}’s.</strong> Check ${planner}.</p>`);
+        date.toLocaleDateString('en-GB', { weekday: 'long' })}’s.</strong>${withPlanner ? html` Check ${planner}.` : ''}</p>`);
 };
 
 /** Words that name a day — "tomorrow", "Monday", "sat", "weekend" — for which the day tabs are the way to ask: the words the
@@ -268,9 +274,10 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
     // ANSWER (polish pass 2, 19 Dec 2026, measured on the screenshots): with an answer on screen, Next out's line is a
     // screen above it on a phone and on a 1366 laptop alike, and "Find a train" at the top jumps past it — and this is
     // the time a colleague tells a customer. Not where a holiday's own line already sends the reader to the planner
-    // (`holidayNote`, from `meta`): Boxing Day said "check the journey planner" twice, back to back.
+    // (`holidayNote`, from `meta`): Boxing Day said "check the journey planner" twice, back to back. Worded for TODAY, as
+    // Next out's is ("From 13 December to 10 January" asked before the change, "Until 10 January" from it).
     const festive = (/** @type {import('./trains-journey.js').JourneyDay|null} */ day) => day?.timetable.festive && !refOf(day)
-        ? html`<p class="card-explainer tr-note tr-festive">${safe(furtherChangesShort(CHANGE_DATE, FURTHER_CHANGES_UNTIL, true))}</p>` : '';
+        ? html`<p class="card-explainer tr-note tr-festive">${safe(furtherChangesShort(CHANGE_DATE, FURTHER_CHANGES_UNTIL, isoDate(railwayToday(now)) >= CHANGE_DATE))}</p>` : '';
     // The day sentences only for words that name a day; the route sentence only where the answer names each train's
     // route (`via`) — of Gerrards Cross no train here says one.
     const shownVia = j.trains.length ? j.via : !!j.next?.via;
@@ -347,8 +354,8 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
     const toWhere = out ? `to ${name}` : `from ${name} to ${london}`;
     // Coming back on the Amersham line before leaf fall ends: a train may leave earlier than these times (the header).
     const leaf = (/** @type {import('./trains-journey.js').JourneyDay} */ day) => day.leafFall
-        ? cat(html`<p class="card-explainer tr-note tr-jr-leaf">Until ${dateWords(day.leafFall.until, 0, { weekday: true })}, trains via Amersham towards London can leave up to ${day.leafFall.minutes} minutes `,
-            html`earlier than these times: Chiltern’s autumn changes for leaves on the line are not in this timetable. To be safe, be on the platform ${day.leafFall.minutes} minutes early.</p>`) : '';
+        ? cat(html`<p class="card-explainer tr-note tr-jr-leaf">Until ${dateWords(day.leafFall.until, 0, { weekday: true })}, trains via Amersham towards London can leave up to ${day.leafFall.minutes} min `,
+            html`earlier than these times: Chiltern’s autumn changes for leaves on the line are not in this timetable. To be safe, be on the platform ${day.leafFall.minutes} min early.</p>`) : '';
     // A train listed last-first that leaves after midnight runs on the calendar day after its railway day: "Last train today …
     // 00:10", asked at 00:30, read as a train gone twenty minutes before (Trains audit, 4 Dec 2026) — and so did "Tuesday 15
     // December · Last train to Aylesbury · 00:10" asked at 14:00, under the main heading (Trains audit, 15 Dec 2026). So it

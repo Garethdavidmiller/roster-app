@@ -965,13 +965,13 @@ describe('the station card, the lookup and the totals as a member reads them (v2
             started: true, leafFall: { minutes: 3, until: '10 January' } });
         assert.match(html, /<th scope="col">Until 12 Dec<\/th><th scope="col">From 13 Dec<\/th>/);
         // "Via Amersham", not "on this line": Aylesbury's card holds trains via High Wycombe too. And what leaf fall is.
-        assert.match(html, /<strong>Leaf fall:<\/strong> until 10 January, trains to London via Amersham leave up to 3 minutes earlier than usual \(Chiltern’s autumn timetable: fallen leaves make the rails slippery, so these trains leave earlier to give them more time\)\./);
+        assert.match(html, /<strong>Leaf fall:<\/strong> until 10 January, trains to London via Amersham leave up to 3 min earlier than usual \(Chiltern’s autumn timetable: fallen leaves make the rails slippery, so these trains leave earlier to give them more time\)\./);
         // It names the columns as the table above it does, so it stays true when they are renamed on 13 December.
         // Only a LATER December time can be the season — leaf fall moves today's trains earlier (v24.89).
         // The planner line takes in the last leaf-fall day: "before 10 January" read as a deadline and left the 10th out.
-        assert.match(html, /The Until 12 Dec column includes that and the From 13 Dec column does not, so a train up to 3 minutes later in the From 13 Dec column may be leaf fall, not a real change\. For trains up to and including 10 January, check the journey planner\./);
+        assert.match(html, /The Until 12 Dec column includes that and the From 13 Dec column does not, so a train up to 3 min later in the From 13 Dec column may be leaf fall, not a real change\. For trains up to and including 10 January, check the journey planner\./);
         assert.doesNotMatch(html, /before 10 January/);
-        assert.doesNotMatch(html, /a change of 3 minutes or less/);
+        assert.doesNotMatch(html, /a change of 3 min or less/);
         assert.match(view.verdict.text, /they leave at :14 past the hour, was :08/, 'Saturday Amersham, timed at Amersham');
         assert.doesNotMatch(renderStation(stationView(TIMETABLES.now.SO.dep, TIMETABLES.dec.SO.dep, 'AMR', 'dep'),
             { stations: STATIONS, dir: 'dep', showTrains: false, leafFall: { minutes: 3, until: '10 January' } }), /Leaf fall/, 'not going there');
@@ -1138,7 +1138,7 @@ describe('the UX pass (v24.92): leads and chips, the two lines, one train at a t
         assert.equal((html.match(/tr-chip--same">\d mins? later · may be leaf fall</g) ?? []).length, quiet.length);
         assert.equal((html.match(/tr-chip--moved">[123] mins? later</g) ?? []).length, loud.length, 'a via-Wycombe train keeps its chip: leaf fall is the Amersham line\'s');
         assert.match(html, /tr-chip--moved">\d+ min later</, 'a bigger shift keeps its chip');
-        assert.match(html, new RegExp(`${quiet.length} of them by 3 minutes or less, which may be leaf fall`));
+        assert.match(html, new RegExp(`${quiet.length} of them by 3 min or less, which may be leaf fall`));
         assert.doesNotMatch(html, /earlier · may be leaf fall/);
         const dep = renderStation(stationView(TIMETABLES.now.SX.dep, TIMETABLES.dec.SX.dep, 'AYS', 'dep'), { stations: STATIONS, dir: 'dep', showTrains: true, allTrains: true, leafFall: leaf });
         assert.doesNotMatch(dep, /may be leaf fall/);
@@ -1424,6 +1424,10 @@ describe('the whole-app fix (Nov 2026): the overview\'s words by date, and the s
         assert.deepEqual([...new Set(chips.filter(([k]) => k === 'same').map(([, w]) => w))], ['No change']);
         assert.deepEqual([...new Set(chips.map(([k]) => k))].sort(), ['gone', 'moved', 'new', 'same'].filter(k => chips.some(([c]) => c === k)).sort());
         assert.doesNotMatch(html, /tr-chip--rerouted|tr-row--rerouted/);
+        // A train whose end moved to another route (`rerouted`): High Wycombe coming back on a weekday, its 07:21 now the
+        // 07:27 from Princes Risborough, is a moved chip, its row a moved row.
+        const hwy = renderStation(stationView(TIMETABLES.now.SX.arr, TIMETABLES.dec.SX.arr, 'HWY', 'arr'), { stations: STATIONS, dir: 'arr', showTrains: true, allTrains: true, started: true });
+        assert.match(hwy, /<tr class="tr-row tr-row--moved"[^>]*><td>07:21.*?<span class="tr-chip tr-chip--moved">6 min later, now comes from Princes Risborough<\/span>/);
     });
 
     test('a station card with no labels given names the columns from the change date, never a typed one', () => {
@@ -1719,7 +1723,7 @@ describe('the days a figure is true of, and the rest of what changed (external r
         const ays = renderStation(view('dep', 'AYS'), { stations: STATIONS, dir: 'dep', showTrains: false });
         assert.match(ays, /<p class="tr-verdict tr-verdict--more">6 more trains a day: 47, was 41\. <span class="tr-verdict-also">First train earlier: 06:01, was 06:35\.<\/span> <span class="tr-verdict-also">Fastest journey 2 min longer: 53 min, was 51\.<\/span><\/p>/);
         // The table's minutes are taught under it once: ":27" is shorthand a colleague new to timetables may not read.
-        assert.match(ays, /Daytime means 10:00 until 16:00\. :27 means 27 minutes past every hour\.<\/p>/);
+        assert.match(ays, /Daytime means 10:00 until 16:00\. :27 means 27 min past every hour\.<\/p>/);
         const forged = { ...view('dep', 'AYS'), verdict: { tone: /** @type {const} */ ('more'), text: 'x', also: ['<b>y</b>'] } };
         assert.match(renderStation(forged, { stations: STATIONS, dir: 'dep', showTrains: false }), /<span class="tr-verdict-also">&lt;b&gt;y&lt;\/b&gt;<\/span>/);
     });

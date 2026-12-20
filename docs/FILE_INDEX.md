@@ -1529,7 +1529,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `trains-next-card.js` — `renderNext`
 - `trains-next.js` — `NEXT_COUNT` · `nextOut` · `countdownWords`
 - `trains-question.js` — `NAMED_DAYS` · `DATE_TYPED` · `parseQuestion` · `questionText` · `findStation`
-- `trains-render-journey.js` — `NO_TRAINS_CHRISTMAS` · `BOXING_DAY_LINE` · `CHRISTMAS_ANSWER` · `holidayNote` · `DAY_WORDS` · `unreadNote` · `timeHint` · `MARYLEBONE_HINT` · `JOURNEY_HINT` · `journeyHint` · `renderJourney` · `renderChoice` · `renderWhichStation` · `renderNoStation`
+- `trains-render-journey.js` — `NO_TRAINS_CHRISTMAS` · `BOXING_DAY_LINE` · `CHRISTMAS_NONE` · `CHRISTMAS_ANSWER` · `holidayNote` · `DAY_WORDS` · `unreadNote` · `timeHint` · `MARYLEBONE_HINT` · `JOURNEY_HINT` · `journeyHint` · `renderJourney` · `renderChoice` · `renderWhichStation` · `renderNoStation`
 - `trains-render.js` — `DAY_NAMES` · `wholeNameHtml` · `wholeNamesHtml` · `DAYTIME` · `changesTitle` · `HEADLINES_SHOWN` · `showMoreWords` · `partialStopsNote` · `leadWords` · `renderFurtherChanges` · `furtherChangesShort` · `signInAbout` · `chipWordsHtml` · `renderHeadlines` · `endWords` · `renderStation` · `renderGrid` · `renderTotals` · `renderPicks` · `renderLookup` · `renderLastTrains`
 - `trains-routes.js` — `ROUTES` · `trainRoute` · `stationRoutes` · `routeTag` · `routesAt` · `routeTagsHtml`
 - `trains-service-day.js` — `holidayOf` · `departsOn` · `referenceOf`
