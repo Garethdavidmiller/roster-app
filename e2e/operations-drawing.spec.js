@@ -255,20 +255,22 @@ test.describe('Operations drawing — larger text stays on the card', () => {
         expect(touching, touching.join('\n')).toEqual([]);
     });
 
-    test('App Speed\'s "By page" keeps its column heads and counts on a phone\'s card at 1.3× and 1.5× text', async ({ page }) => {
+    // Measured against the TABLE's own box, not the card's outer edge (Operations polish, 19 Dec 2026): at 320px and
+    // normal text the row ran 7px into the card's padding, which the card's edge never saw — "opens" sat against the rim.
+    test('App Speed\'s "By page" keeps its column heads and counts inside the card on a phone, at normal, 1.3× and 1.5× text', async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 800 });
         await openOperations(page);
-        for (const [width, k] of [[320, 1.3], [360, 1.5]]) {
+        for (const [width, k] of [[320, 1], [320, 1.3], [360, 1.5]]) {
             await page.setViewportSize({ width, height: 800 });
             await scaleText(page, k);
             const off = await page.evaluate(() => {
-                const card = /** @type {Element} */ (document.getElementById('pageSpeedCard')).getBoundingClientRect();
+                const box = /** @type {Element} */ (document.querySelector('#pageSpeedContent .speed-rows')).getBoundingClientRect();
                 return [...document.querySelectorAll('#pageSpeedContent .speed-row--dual > *')]
-                    .filter(el => { const r = el.getBoundingClientRect(); return r.width && r.right > card.right + 0.5; })
-                    .map(el => `"${el.textContent?.trim()}" ends at ${Math.round(el.getBoundingClientRect().right)}, the card at ${Math.round(card.right)}`);
+                    .filter(el => { const r = el.getBoundingClientRect(); return r.width && r.right > box.right + 0.5; })
+                    .map(el => `"${el.textContent?.trim()}" ends at ${Math.round(el.getBoundingClientRect().right)}, the table at ${Math.round(box.right)}`);
             });
             expect(await page.locator('#pageSpeedContent .speed-dual-head').count(), 'premise: "By page" has its column heads').toBeGreaterThan(0);
-            expect(off, `at ${width}px and ${k}× text "By page" runs off the card:\n  ${off.join('\n  ')}`).toEqual([]);
+            expect(off, `at ${width}px and ${k}× text "By page" runs out of the table:\n  ${off.join('\n  ')}`).toEqual([]);
         }
         // At Android's largest text a verdict's figure stands over its sentence, which then has the panel's whole width.
         await page.setViewportSize({ width: 360, height: 800 });
