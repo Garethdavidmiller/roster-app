@@ -132,8 +132,10 @@ function setsDisplay(css, selector) {
 function hasHiddenCompanion(css, selector) {
     const esc = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return new RegExp(`${esc}\\[hidden\\]`).test(css)
-        // A page-wide `[hidden] { display: none !important }` covers everything on that sheet.
-        || /(^|[,{}\s])\[hidden\][^{}]*\{[^}]*display\s*:\s*none\s*!important/m.test(css);
+        // A page-wide `[hidden] { display: none !important }` covers everything on that sheet — but only a BARE
+        // `[hidden]` selector is page-wide. `.pr-mast [hidden]` (shared-cards.css) covers the masthead alone, and
+        // when a descendant one counted, deleting `.nav-notices-list[hidden]` or `.login-back[hidden]` stayed green.
+        || /(^|[{},])\s*\[hidden\]\s*(?:,[^{}]*)?\{[^}]*display\s*:\s*none\s*!important/m.test(css);
 }
 
 test('the page and selector lists are not empty — guard the guard', () => {
@@ -255,6 +257,14 @@ test('a JS-hidden element with a display rule also has its [hidden] companion', 
     assert.deepEqual(broken, [], `\n  ${broken.join('\n  ')}\n`);
 });
 
+/**
+ * Hidden on screen and SHOWN ON PAPER, by design: its display rule is the print block's, and a `[hidden]` companion
+ * would stop it printing. `.print-notice` is what Admin, Settings and Operations print instead of themselves
+ * (shared-cards.css, "WHAT ADMIN, SETTINGS AND OPERATIONS PRINT"). Before the page-wide match was narrowed to a bare
+ * `[hidden]`, `.pr-mast [hidden]` passed it by accident.
+ */
+const PRINT_ONLY = new Set(['.print-notice']);
+
 test('a markup-hidden element with a display rule also has its [hidden] companion', () => {
     /** @type {string[]} */
     const broken = [];
@@ -263,7 +273,7 @@ test('a markup-hidden element with a display rule also has its [hidden] companio
         const sheets = stylesheetsFor(page).map(f => ({ file: f, css: stripCss(read(`./${f}`)) }));
         for (const sel of hiddenSelectors(html)) {
             for (const { file, css } of sheets) {
-                if (!setsDisplay(css, sel)) continue;
+                if (!setsDisplay(css, sel) || PRINT_ONLY.has(sel)) continue;
                 if (hasHiddenCompanion(wholeSheetOf(file), sel)) continue;
                 broken.push(`${page}: "${sel}" gets a display rule in ${file} with no ${sel}[hidden] companion `
                     + '— the element will render in full while the code believes it is hidden');
