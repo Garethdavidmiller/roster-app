@@ -21,7 +21,7 @@ export const CALENDAR_NOTICE_FLAGS = Object.freeze([
     'myb_notice_timetable_soon_2026_done',    // 16 Nov – 12 Dec 2026
     'myb_notice_timetable_countdown_daily_2026_done', // the countdown to the new timetable, once a day 8–12 Dec 2026, first; it answers the one above too
     'myb_notice_timetable_launch_2026_done',  // the new timetable has started, 13–15 Dec 2026, first
-    'myb_notice_newlink_result_2026_done',    // the New link result notice, 7 Dec 2026 for two weeks
+    'myb_notice_newlink_week_2026_done',      // the New link preferred-week notice, 20–23 Dec 2026 (re-posts the 8 Dec result)
     'myb_notice_team_view_2026_done',         // the Team View notice, from 27 Nov 2026 for 90 days
     'myb_notice_links_selector_2026_done',    // the Links Selector notice, 28 Nov – 11 Dec 2026
     'myb_notice_balcombe_street_2026_done',   // the Balcombe Street history notice, 2 Dec 2026 – 31 Jan 2027

@@ -446,8 +446,8 @@ test('paycalc: on a shared phone, the premium notice a joiner cannot use still r
 for (const { when, day, ytdAnswered, opens, flag } of [
     { when: 'the evening before it was posted', day: new Date('2026-11-15T21:00:00Z'), ytdAnswered: true,  opens: false, flag: null },
     // The Year to Date notice ended in November and flags itself unseen, so it holds nothing back.
-    { when: 'its last day, 8 January',          day: new Date('2027-01-08T20:00:00Z'), ytdAnswered: false, opens: true,  flag: null },
-    { when: 'the morning after its last day',   day: new Date('2027-01-09T09:00:00Z'), ytdAnswered: false, opens: false, flag: '1' },
+    { when: 'its last day, 15 January',         day: new Date('2027-01-15T20:00:00Z'), ytdAnswered: false, opens: true,  flag: null },
+    { when: 'the morning after its last day',   day: new Date('2027-01-16T09:00:00Z'), ytdAnswered: false, opens: false, flag: '1' },
 ]) {
     test(`paycalc: the premium notice on ${when} (v26.22)`, async ({ page }) => {
         const errors = collectFatalErrors(page);

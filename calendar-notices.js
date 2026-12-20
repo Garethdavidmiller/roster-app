@@ -121,14 +121,17 @@ const NEWLINK_VOTE_OPEN_RECORD = {
 };
 
 /**
- * What App Notices keeps of the result notice (8 Dec 2026): which design was chosen, from when, and where to see it. Listed
- * for 180 days, long after the link has started, so nothing in it is "new", "now" or "starts".
+ * What App Notices keeps of the preferred-week notice (20 Dec 2026, re-posting the 8 Dec result): which design was chosen,
+ * from when, what members were asked, and where to see it. Listed for 180 days, long after the link has started, so nothing
+ * in it is "new", "now", "soon" or "starts". The 8 Dec record (`newlink-result-2026`) stays on the devices that have it, and
+ * stays true, so it needs no revising.
  */
-const NEWLINK_RESULT_RECORD = {
-    id: 'newlink-result-2026', section: 'New CEA Link', date: '8 Dec 2026',
-    title: 'The new CEA link: Balanced V6',
-    body: 'Balanced V6 was chosen as the new CEA link, from January 2027. Its weeks are on the New CEA Link page — open it from '
-        + 'the menu: ☰\u00a0then 🔁\u00a0New\u00a0CEA\u00a0Link.',
+const NEWLINK_WEEK_RECORD = {
+    id: 'newlink-week-2026', section: 'New CEA Link', date: '20 Dec 2026',
+    title: 'Balanced V6: send Resources your preferred week',
+    body: 'Balanced V6 was chosen as the new CEA link, from January 2027, and in December 2026 members were asked to email '
+        + 'Resources with their preferred week. Its weeks are on the New CEA Link page — open it from the menu: '
+        + '☰\u00a0then 🔁\u00a0New\u00a0CEA\u00a0Link.',
 };
 
 /**
@@ -791,8 +794,9 @@ export function initCalendarNotices({ after } = {}) {
             releaseInstallNoticeYield);   // refused at the open: the strip and the ask come back for this visit
     }());
 
-    // ── The new CEA link: Balanced V6 (owner, 6 Dec 2026: "Calendar notice") ── The vote's result. REPLACES "Vote now"
-    // (4 Dec) in the same place, for the same people, on a NEW key — a member who closed "Vote now" still gets this. Its
+    // ── Balanced V6: send Resources your preferred week (owner, 20 Dec 2026) ── RE-POSTS the vote's result (8 Dec), which
+    // replaced "Vote now" (4 Dec), in the same place, for the same people, on a NEW key: everybody who closed the result is
+    // asked again, because the ask — email Resources your preferred week, as soon as you can — is new. Its
     // words name the design and the start month and nothing about how the vote was run, and its link opens that design's
     // weeks on New CEA Link (`?weeks=`). A ONE-OFF; its body names the menu route, so any close loses nothing.
     // ONLY WHERE THE PAGE WOULD LET THEM IN: the drawer pill's own `canOpenNewlink` (newlink-config.test.mjs holds it
@@ -801,19 +805,18 @@ export function initCalendarNotices({ after } = {}) {
     // IN SEQUENCE: waits for the install notice only where that is this device's (a desktop never gets it, and the
     // managers this is for are mostly on desktops). Nothing waits for it. Wired where "Vote now" was, after the timetable
     // and install notices, so either of those due on the same load asks for the screen first.
-    // From `STARTS` (before it, unflagged) for two weeks (`DAYS`), asked at wiring AND again once access is decided.
+    // From `STARTS` (before it, unflagged) through the whole of `LAST_DAY`, asked at wiring AND again once access is decided.
     // Archived on OPEN. Never shown again in full from App Notices: "until then" dates (its record is worded to stay true).
     (function () {
-        const DONE_KEY        = 'myb_notice_newlink_result_2026_done';   // NOT the "vote now" key: it would hide this from all who closed that
-        const STARTS          = new Date(2026, 11, 8);     // local midnight, Tuesday 8 December — its posting day
-        const POSTED          = '8 Dec 2026';
-        const DAYS            = 14;                       // two weeks
+        const DONE_KEY        = 'myb_notice_newlink_week_2026_done';   // NOT the result's key: it would hide this from all who closed that
+        const STARTS          = new Date(2026, 11, 20);    // local midnight, Sunday 20 December — its posting day
+        const LAST_DAY        = '23 Dec 2026';             // owner: offered through the whole of the Wednesday
         const FOLLOWS_INSTALL = 'myb_notice_install_app_2026_done';   // …where that notice is this device's
 
         const overlay = document.getElementById('newlinkNoticeLb');
         if (!overlay) return;
         if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(POSTED, DAYS)) { lsSet(DONE_KEY, '1'); return; }
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
         if (Date.now() < STARTS.getTime()) return;
         const installNoticeDone = followedDone(FOLLOWS_INSTALL);
 
@@ -823,7 +826,7 @@ export function initCalendarNotices({ after } = {}) {
             overlay,
             content:  /** @type {HTMLElement} */ (document.getElementById('newlinkNoticeContent')),
             closeBtn: /** @type {HTMLElement} */ (document.getElementById('newlinkNoticeClose')),
-            onOpen() { archiveNotice(NEWLINK_RESULT_RECORD); },
+            onOpen() { archiveNotice(NEWLINK_WEEK_RECORD); },
             onClose() { markDone(); },
         });
 
@@ -831,7 +834,7 @@ export function initCalendarNotices({ after } = {}) {
 
         // 'members' — the page is signed-in only (owner, 2 Nov 2026), as every notice now is.
         _openWhenAudienceAllows(lb, 'members',
-            () => !isNoticeExpired(POSTED, DAYS) && canOpenNewlink(getSession()?.name) && (installNoticeDone || !installRoute()));
+            () => !isNoticeExpired(LAST_DAY, 1) && canOpenNewlink(getSession()?.name) && (installNoticeDone || !installRoute()));
     }());
 
     // ── See who you're on duty with: Team Week View (owner, 27 Nov 2026) ── Team View answers two questions

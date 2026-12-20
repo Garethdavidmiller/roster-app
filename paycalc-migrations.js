@@ -262,7 +262,7 @@ const _ACTIVE_DEVICE_KEYS = [
     'myb_pc_cea_migrated',
     'myb_pc_pension_v882_migrated',
     'myb_pc_ytd_notice_2_shown',
-    'myb_pc_hpp_notice_2526_shown',   // the Holiday Pay Premium notice, 16 Nov 2026 – 8 Jan 2027 (v26.22)
+    'myb_pc_hpp_notice_2526_shown',   // the Holiday Pay Premium notice, 16 Nov 2026 – 15 Jan 2027 (v26.22)
     'myb_pc_ns_migrated',
     'myb_pc_ns_claim',                // who answered "mine" while their copy is unfinished (NS_CLAIM_KEY)
 ];

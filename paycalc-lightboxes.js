@@ -143,16 +143,17 @@ export function initPaycalcLightboxes() {
   //    is the DEVICE's, so flagging it for one member would take it from the next one signed in here.
   //  · It never opens over a card a link opened (any `#…` — the Calendar's Year to Date link, this
   //    notice's own, the backup card's), nor on the load the ownership prompt goes up.
-  //  · It runs from its posting day to Friday 8 January 2027: the January payslip can be in hand from
-  //    its cut-off on the 9th (`payslipMayBeInHand`), and from then the box under "Last year" takes
-  //    the real figure. The start is checked too, so a clock set before it cannot raise it.
+  //  · It runs from its posting day to Friday 15 January 2027 (owner, 20 Dec 2026: extended from the 8th).
+  //    So for its last week it runs BESIDE the January payslip: that can be in hand from its cut-off on
+  //    the 9th (`payslipMayBeInHand`), and from then the box under "Last year" takes the real figure — a
+  //    known overlap, chosen. The start is checked too, so a clock set before it cannot raise it.
   //  · A one-off: every answer sets the flag — the ✕, the backdrop, Escape and the link (its "Not now" was removed, owner,
   //    9 Dec 2026: it did what the ✕ does, so the card offered one answer twice).
   // paycalc-notice-order.test.mjs pins the dates, the order and the link to the payslip grid.
   const showHppNotice = (function () {
     const NOTICE_DATE = '16 Nov 2026';
     const STARTS      = new Date(2026, 10, 16);   // local midnight, its posting day
-    const LAST_DAY    = '8 Jan 2027';             // the day before the January 2027 payslip's cut-off
+    const LAST_DAY    = '15 Jan 2027';            // owner, 20 Dec 2026 — a week past the January payslip's cut-off
     const TAX_YEAR    = '2025/26';
     const noop = () => {};
     if (Date.now() < STARTS.getTime()) return noop;

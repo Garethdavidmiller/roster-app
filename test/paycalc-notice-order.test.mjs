@@ -158,12 +158,12 @@ describe('the Holiday Pay Premium notice comes second, and only to the member it
         assert.equal(hppConst('TAX_YEAR'), '2025/26', 'the year whose premium the January 2027 payslip carries');
     });
 
-    test('it runs from its posting day to 8 January, and its expiry flags it unseen', () => {
+    test('it runs from its posting day to 15 January, and its expiry flags it unseen', () => {
         assert.equal(hppConst('NOTICE_DATE'), '16 Nov 2026');
         assert.match(HPP_IIFE, /const STARTS\s*=\s*new Date\(2026, 10, 16\);/,
             'STARTS is the posting day, local midnight — a clock set before it cannot raise the notice');
         assert.match(HPP_IIFE, /if \(Date\.now\(\) < STARTS\.getTime\(\)\) return noop;/);
-        assert.equal(hppConst('LAST_DAY'), '8 Jan 2027', 'paycalc-hpp.test.mjs ties this to the January payslip\'s cut-off');
+        assert.equal(hppConst('LAST_DAY'), '15 Jan 2027', 'owner, 20 Dec 2026 — paycalc-hpp.test.mjs holds it to the January payslip\'s cut-off');
         assert.match(HPP_IIFE,
             /if \(isNoticeExpired\(LAST_DAY, 1\) && !lsGet\(NOTICE_HPP_KEY\)\) \{ lsSet\(NOTICE_HPP_KEY, '1'\); return noop; \}/,
             'offered the whole of its last day, and flagged unseen from the next midnight');
