@@ -174,13 +174,10 @@ describe('mergeCappedRead', () => {
         { id: 'gone',  memberName: 'G. Miller', date: '2026-06-20' },   // inside the window, not re-read: deleted
     ];
 
-    test('keeps a covered member\'s documents from beyond the cap', () => {
+    test('keeps a covered member\'s documents from beyond the cap, and nobody else\'s', () => {
         const ids = mergeCappedRead(cache, fresh, ['G. Miller']).map(d => d.id);
-        assert.ok(ids.includes('old-g'));
-    });
-
-    test('adds nothing for a member the coverage does not vouch for', () => {
-        assert.ok(!mergeCappedRead(cache, fresh, ['G. Miller']).some(d => d.id === 'old-s'));
+        assert.ok(ids.includes('old-g'), 'keeps a covered member\'s documents from beyond the cap');
+        assert.ok(!ids.includes('old-s'), 'adds nothing for a member the coverage does not vouch for');
     });
 
     test('a document inside the read window that the read did not return has been deleted', () => {

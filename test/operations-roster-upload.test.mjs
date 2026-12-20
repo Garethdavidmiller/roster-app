@@ -138,20 +138,12 @@ const SUN = '2026-06-21';
 const MON = '2026-06-15';
 
 describe('shiftValueToOverrideType — existing vocabulary (regression)', () => {
-    test('AL → annual_leave; SICK → sick; SPARE → spare_shift', () => {
-        assert.equal(shiftValueToOverrideType('AL', MON), 'annual_leave');
-        assert.equal(shiftValueToOverrideType('SICK', MON), 'sick');
-        assert.equal(shiftValueToOverrideType('SPARE', MON), 'spare_shift');
-    });
-
-    test('RD / OFF → correction', () => {
-        assert.equal(shiftValueToOverrideType('RD', MON), 'correction');
-        assert.equal(shiftValueToOverrideType('OFF', MON), 'correction');
-    });
-
-    test('pipe-encoded RDW and bare RDW → rdw', () => {
-        assert.equal(shiftValueToOverrideType('RDW|14:30-22:00', MON), 'rdw');
-        assert.equal(shiftValueToOverrideType('RDW', MON), 'rdw');
+    test('AL, SICK, SPARE, RD / OFF and RDW map to their override types', () => {
+        for (const [value, type, why] of [
+            ['AL', 'annual_leave', 'AL → annual_leave'], ['SICK', 'sick', 'SICK → sick'], ['SPARE', 'spare_shift', 'SPARE → spare_shift'],
+            ['RD', 'correction', 'RD → correction'], ['OFF', 'correction', 'OFF → correction'],
+            ['RDW|14:30-22:00', 'rdw', 'pipe-encoded RDW → rdw'], ['RDW', 'rdw', 'bare RDW → rdw'],
+        ]) assert.equal(shiftValueToOverrideType(value, MON), type, why);
     });
 
     test('plain time → shift on a weekday, rdw on a Sunday (Sundays uncontracted)', () => {

@@ -25,15 +25,14 @@ describe('prevMonthKey', () => {
 });
 
 describe('monthKey / dayKey', () => {
-    test('zero-pads month and day', () => {
-        const d = new Date(2026, 0, 5); // 5 Jan 2026 (local)
-        assert.equal(monthKey(d), '2026-01');
-        assert.equal(dayKey(d), '2026-01-05');
-    });
-    test('handles a two-digit month/day', () => {
-        const d = new Date(2026, 11, 25); // 25 Dec 2026
-        assert.equal(monthKey(d), '2026-12');
-        assert.equal(dayKey(d), '2026-12-25');
+    test('zero-pads a one-digit month and day, and keeps a two-digit one', () => {
+        for (const [d, month, day] of /** @type {[Date, string, string][]} */ ([
+            [new Date(2026, 0, 5), '2026-01', '2026-01-05'],     // 5 Jan 2026 (local): zero-pads month and day
+            [new Date(2026, 11, 25), '2026-12', '2026-12-25'],   // 25 Dec 2026: handles a two-digit month/day
+        ])) {
+            assert.equal(monthKey(d), month);
+            assert.equal(dayKey(d), day);
+        }
     });
 });
 

@@ -912,13 +912,10 @@ describe('getEffectiveShift', () => {
         assert.equal(getEffectiveShift('C. Reexample', '2026-06-15', []), '12:00-19:00');
     });
 
-    test('falls back to base roster — C. Reexample Sunday returns RD', () => {
+    test('returns RD on the base roster\'s Sunday, and for a member name not in teamMembers', () => {
         // 2026-06-14 is Sunday.
-        assert.equal(getEffectiveShift('C. Reexample', '2026-06-14', []), 'RD');
-    });
-
-    test('returns RD for a member name not in teamMembers', () => {
-        assert.equal(getEffectiveShift('Imaginary Person', '2026-06-15', []), 'RD');
+        assert.equal(getEffectiveShift('C. Reexample', '2026-06-14', []), 'RD', 'falls back to base roster — C. Reexample Sunday returns RD');
+        assert.equal(getEffectiveShift('Imaginary Person', '2026-06-15', []), 'RD', 'returns RD for a member name not in teamMembers');
     });
 
     test('an override being DELETED in the same save is ignored (v16.83)', () => {
@@ -995,19 +992,11 @@ describe('validateShiftRules', () => {
         assert.deepEqual(validateShiftRules([], 'NONEXISTENT'), []);
     });
 
-    test('fixed type annual_leave is skipped — no errors', () => {
-        const toSave = [{ date: '2026-06-15', value: 'AL', type: 'annual_leave' }];
-        assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT'), []);
-    });
-
-    test('fixed type correction is skipped — no errors', () => {
-        const toSave = [{ date: '2026-06-15', value: 'RD', type: 'correction' }];
-        assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT'), []);
-    });
-
-    test('fixed type sick is skipped — no errors', () => {
-        const toSave = [{ date: '2026-06-15', value: 'SICK', type: 'sick' }];
-        assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT'), []);
+    test('a fixed type (annual_leave, correction, sick) is skipped — no errors', () => {
+        for (const [value, type] of [['AL', 'annual_leave'], ['RD', 'correction'], ['SICK', 'sick']]) {
+            const toSave = [{ date: '2026-06-15', value, type }];
+            assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT'), [], `fixed type ${type} is skipped — no errors`);
+        }
     });
 
     test('training WITHOUT times is skipped — the pay defaults apply, nothing to validate', () => {

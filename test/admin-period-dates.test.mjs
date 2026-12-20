@@ -124,12 +124,11 @@ describe('addDays — stepping a date without falling off a month or a year', ()
 });
 
 describe('the wording a manager reads', () => {
-    test('a range that CROSSES a month names both, or the reader cannot date the start', () => {
-        assert.equal(fmtPeriodRange('2026-06-29', '2026-07-03'), 'Mon 29 Jun – Fri 3 Jul');
-    });
-
-    test('a single-day range still reads as a range, not as a bare date', () => {
-        assert.equal(fmtPeriodRange('2026-06-15', '2026-06-15'), 'Mon 15 – Mon 15 Jun');
+    test('a range that crosses a month names both; a single-day range still reads as a range', () => {
+        assert.equal(fmtPeriodRange('2026-06-29', '2026-07-03'), 'Mon 29 Jun – Fri 3 Jul',
+            'a range that CROSSES a month names both, or the reader cannot date the start');
+        assert.equal(fmtPeriodRange('2026-06-15', '2026-06-15'), 'Mon 15 – Mon 15 Jun',
+            'a single-day range still reads as a range, not as a bare date');
     });
 
     test('a range crossing a YEAR end names both months (same month NUMBER, different year)', () => {
