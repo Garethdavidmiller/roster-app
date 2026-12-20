@@ -71,3 +71,6 @@ ui-debug.log
 *.[lL][eE][aA][vV][eE]*.[jJ][sS][oO][nN]*
 *.[lL][oO][cC][aA][lL]*.[jJ][sS][oO][nN]*
 [aA][nN][sS][wW][eE][rR][sS]*.[jJ][sS][oO][nN]*
+
+# npm run notice:photos — pictures of every notice card, for a person to look at (e2e/playwright.notice-photos.mjs)
+e2e/notice-photos/

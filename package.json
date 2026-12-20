@@ -17,6 +17,7 @@
     "test:visual:from-pr": "node scripts/refresh-baselines-from-pr.mjs",
     "test:offline": "playwright test --config=playwright.offline.mjs",
     "test:live": "playwright test --config=playwright.live.mjs",
+    "notice:photos": "playwright test -c e2e/playwright.notice-photos.mjs",
     "test:signed-in": "node scripts/signed-in.mjs playwright test --config=e2e/playwright.signed-in.mjs",
     "test:functions": "node scripts/run-tests.mjs --lane functions",
     "test:nodeps": "node scripts/test-nodeps.mjs",

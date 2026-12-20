@@ -856,6 +856,16 @@ jobs:
         with:
           persist-credentials: false
 
+      # ROOM ON THE DISK (20 Dec 2026). Shard 5 ran out of space ("ENOSPC: no space left on device") eight times on
+      # 19-20 Dec, always late in the shard, in the Pay Calculator specs it runs last — a re-run did not help, and the
+      # logs never said what had filled it. So: the runner's preinstalled toolchains this job never touches go first
+      # (.NET, Haskell, Boost, CodeQL: about 10 GB, in seconds), and the step after the tests says where the space went.
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          df -h /
+
       - name: Install Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -900,6 +910,13 @@ jobs:
           PW_FAIL_ON_FLAKY: ${{ github.event_name == 'pull_request' }}
           # Where the cut falls: the entry's `weights` (the smoke job above says why; the measurements are below).
           PWTEST_SHARD_WEIGHTS: ${{ matrix.weights }}
+
+      # Where the space went — every run, so the next shortfall names its cause (Free disk space, above, says why).
+      - name: Disk use after the tests
+        if: ${{ !cancelled() }}
+        run: |
+          df -h /
+          du -xsh test-results playwright-report /tmp "$HOME/.cache"/* 2>/dev/null | sort -h | tail -8 || true
 
       - name: Upload Playwright report on failure
         if: failure()

@@ -10,8 +10,9 @@ name: Safari (nightly)
 # paused (owner, 4 Dec 2026).
 #
 # What that trades: a fault only a Mac's Safari shows is found the next morning rather than before the
-# merge. A failed scheduled run is emailed by GitHub to the account that last changed this file's
-# schedule. This list and e2e.yml's are written from playwright.webkit.mjs's projects by `npm run generate:copies`
+# merge — IF somebody looks. GitHub emails a failed scheduled run only to the account that last changed this file's
+# schedule, and the CI audit of 20 Dec 2026 found the nightly red four nights running (17-20 Dec) with nobody aware.
+# So a failure now opens ONE issue (the `report` job at the foot), and comments on it each night it stays red. This list and e2e.yml's are written from playwright.webkit.mjs's projects by `npm run generate:copies`
 # (scripts/ci-shards.mjs → `laneFor`), so no Safari project can drop out of both.
 
 on:
@@ -92,3 +93,45 @@ jobs:
           name: playwright-report-webkit-${{ matrix.project }}-shard${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
+
+  # ── THE ALERT: ITS OWN JOB, THE ONLY ONE THAT CAN WRITE, AND IT RUNS NOTHING INSTALLED ──────────
+  # live-health.yml's pattern: a fresh runner with no checkout, so nothing the test jobs installed can reach the token.
+  # Deduped onto its own label — a run of red nights is one situation, and N issues teach the reader to ignore them.
+  report:
+    needs: webkit
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Say so, once, in an issue
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -uo pipefail
+          LABEL="nightly-failure"
+          gh label create "$LABEL" --color D93F0B --description "A nightly test lane failed" 2>/dev/null || true
+          EXISTING=$(gh issue list --label "$LABEL" --state open --limit 1 --json number \
+            --jq '.[0].number' 2>/dev/null || true)
+          BODY=$(printf '%s\n' \
+          "**The Safari nightly failed.**" \
+          "" \
+          "Desktop Safari, and the iPhone's Link Designer project, are tested only here, once a night on main." \
+          "A red night means a fault only Safari shows has reached main — or an install step failed; the run says which:" \
+          "" \
+          "${RUN_URL}" \
+          "" \
+          "Each failed job uploads its Playwright report. Fix the cause (never skip the test), run this workflow again" \
+          "from the Actions tab, and close this issue when it is green.")
+          # Never fails the job: a failed notification must not bury the real error under a second one.
+          if [ -n "${EXISTING:-}" ]; then
+            gh issue comment "$EXISTING" --body "$BODY" || echo "::warning::could not comment on issue #${EXISTING}"
+          else
+            gh issue create --title "⚠️ The Safari nightly is failing" --label "$LABEL" --body "$BODY" \
+              || echo "::warning::could not open the Safari nightly issue"
+          fi

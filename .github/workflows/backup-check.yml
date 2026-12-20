@@ -72,6 +72,8 @@ jobs:
       issues: write          # to say so, once, on the thread the other checks already use
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false   # nothing here pushes; the token stays off the disk (CI audit, 20 Dec 2026)
 
       # WHICH ACCOUNT ASKS (whole-app review, Oct 2026). A question this read-only should not be
       # asked as the DEPLOY account, which can replace the whole project. The owner creates a

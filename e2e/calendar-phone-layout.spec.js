@@ -343,9 +343,12 @@ test('calendar: a strip shown above the month joins it, however it is shown, and
     await expect(page.locator('.calendar-day').first()).toBeVisible();
     const month = page.locator('#calendarDisplay > .calendar-container');
     const corner = () => month.evaluate(el => parseFloat(getComputedStyle(el).borderTopLeftRadius));
-    // On an iPhone browser the "Add to home screen" strip is up (install-prompt.js), and the month rightly joins it:
-    // take it down, so the premise is a month with no strip at all.
-    await page.locator('#installPrompt').evaluate(el => { /** @type {HTMLElement} */ (el).style.display = 'none'; });
+    // On an iPhone browser the "Add to home screen" strip is up (install-prompt.js), and on a Mac's Safari, which can take
+    // notifications without an install, the notifications strip (20 Dec 2026: four red nights on the Safari nightly) —
+    // and the month rightly joins either: take both down, so the premise is a month with no strip at all.
+    for (const id of ['installPrompt', 'notifPrompt']) {
+        await page.locator(`#${id}`).evaluate(el => { /** @type {HTMLElement} */ (el).style.display = 'none'; });
+    }
     expect(await corner(), 'premise: with no strip the month has the sheet\'s corners').toBeGreaterThan(20);
     for (const shown of ['flex', '', 'block']) {
         await page.locator('#notifPrompt').evaluate((el, d) => { /** @type {HTMLElement} */ (el).style.display = d; }, shown);
