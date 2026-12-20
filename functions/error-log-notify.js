@@ -2,7 +2,7 @@
 
 /**
  * functions/error-log-notify.js — tell the ADMIN's devices when new entries have reached the Error Log
- * (v26.04). documents.js runs it every fifteen minutes (`sendErrorLogNotification`), as it runs the pay
+ * documents.js runs it every fifteen minutes (`sendErrorLogNotification`), as it runs the pay
  * reminder whose send is ./pay-reminder.js. The RULES — what counts as new, what the notice says, when
  * one may be sent — are ./error-log-notice.js, pure and tested apart; this file reads, sends and keeps
  * the record.
@@ -16,7 +16,7 @@
  *
  * ── WHO IS TOLD ──────────────────────────────────────────────────────────────────────────────────
  *
- * The ADMIN only: roster-members.json `roles.admin` (owner, 13 Nov 2026). Never a manager, who cannot
+ * The ADMIN only: roster-members.json `roles.admin` (owner decision). Never a manager, who cannot
  * open the Error Log. Each name's account must be enabled and carry the `admin` claim or it is dropped
  * — the one rule every admin notice shares, ./admin-recipients.js. No account left sends nothing.
  *

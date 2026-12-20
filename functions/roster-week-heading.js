@@ -2,7 +2,7 @@
 
 /**
  * functions/roster-week-heading.js — the week the roster SAYS it is for, and the refusal when that is
- * not the week chosen on the upload form (import-server-2; the owner supplied a real sheet, 10 Nov 2026).
+ * not the week chosen on the upload form (import-server-2).
  *
  * `roster-geometry.js` collects the headings from the text runs it already reads, and
  * `functions/index.js` checks them before the model is asked anything — or, when its early wait on

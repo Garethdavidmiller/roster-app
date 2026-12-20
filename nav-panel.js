@@ -283,7 +283,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
     });
 
     /**
-     * "Read in full" on an App Notices record (owner, 4 Dec 2026). On the page that holds the notice, App Notices
+     * "Read in full" on an App Notices record (owner decision). On the page that holds the notice, App Notices
      * CLOSES and the notice opens once it has gone and that close's Back has landed (`whenHistorySettled`), as the brand opens About:
      * left under it, the drawer's entry would be the step a Back from the notice's own link landed on. From any other
      * page the Calendar holds it, so App Notices' entry is REPLACED with the Calendar asked to open it, as a pill
@@ -291,8 +291,8 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
      *
      * That leave goes through a LINK in the drawer, clicked here, never a bare `location.replace`: a page with
      * unsaved work asks before a drawer link leaves (`askBeforeLeavingByDrawer`, page-session.js), and it hears only
-     * a link's click — so a button that navigated itself took half-finished leave answers on Operations without a
-     * word (4 Dec 2026). The panel's own click handler then leaves, below (`.nav-panel-read-again`).
+     * a link's click — a button that navigated itself would discard unsaved work without a word. The panel's own
+     * click handler then leaves, below (`.nav-panel-read-again`).
      * @param {string} id  the record's id — one `noticeReadsAgain` names
      */
     function _readNoticeAgain(id) {
@@ -338,7 +338,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         if (circular) { _openLatestDoc(circular, getLatestCircular, 'circular'); return; }
         const newsletter = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.nav-panel-link--newsletter'));
         if (newsletter) { _openLatestDoc(newsletter, getLatestNewsletter, 'newsletter'); return; }
-        // THE DAILY HUDDLE, IN ONE TAP WHEN IT IS A FILE (owner, 11 Dec 2026): else the row is the link to the viewer.
+        // THE DAILY HUDDLE, IN ONE TAP WHEN IT IS A FILE (owner decision): else the row is the link to the viewer.
         // Why on the tap, from what the device last heard: doc-dates.js. Locked, the viewer says why it cannot.
         const huddle = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.nav-panel-link--huddle'));
         if (huddle && huddleOpensAsFile() && canReadDocuments()) { e.preventDefault(); _openLatestDoc(huddle, getLatestHuddle, 'huddle'); return; }
@@ -438,7 +438,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         closePanel();
         await new Promise((resolve) => whenHistorySettled(() => resolve(undefined)));
         try {   // a throw re-arms the button rather than leaving it dead until a reload
-            // Ask FIRST: releasing before a cancelled sign-out left the device with no push record.
+            // Ask FIRST: releasing before a cancelled sign-out would leave the device with no push record.
             if (beforeSignOut && await beforeSignOut() === false) { signingOut = false; return; }
             // Release this device's push record WHILE still signed in (only its owner may delete it), so
             // targeted notices stop reaching a device they have left. Best-effort; never blocks sign-out.
@@ -464,8 +464,8 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
 
     /** THE ROWS THAT CHANGE WITH THE PAGE OPEN — the bell, the Newsletter's row and each document's date — on opening, AND
      *  when a date changes (doc-dates.js, newsletter-recency.js) or the page comes back into view, AND once as it is built:
-     *  on a wide screen the menu is a RAIL that never opens (nav-rail.js); it named a stale Huddle (10 Dec 2026) and offered
-     *  a gone account's session the bell (2.11). A closed drawer is hidden, so that first paint shows on a rail alone. */
+     *  on a wide screen the menu is a RAIL that never opens (nav-rail.js), and would otherwise name a stale Huddle and
+     *  offer a gone account's session the bell. A closed drawer is hidden, so that first paint shows on a rail alone. */
     function _refreshLiveRows() {
         _refreshBell();
         const nl = panel.querySelector('.nav-panel-link--newsletter')?.parentElement; if (nl) nl.hidden = !newsletterInMenu();

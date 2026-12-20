@@ -1,9 +1,8 @@
 // @ts-check
 /**
  * page-session.js — how a signed-in page LEAVES a session, and what it does when the session leaves IT: four
- * routines every protected page once assembled for itself, three of the differences defects (unsaved edits
- * lost at sign-out on a phone; Back after sign-out showing the previous member's page on a shared device; a
- * revoked session leaving a page whose every save failed).
+ * routines shared by every protected page, so none can lose unsaved edits at sign-out, show the previous
+ * member's page on Back after sign-out, or stay on a revoked session whose every save fails.
  *
  * `warnOnUnload(isDirty)` — the browser's "Leave site?" for unsaved work; stands down once a sign-out has
  * been ANSWERED, and for an update reload the page has asked about (`reloadKeepingDraft`, which keeps the draft).
@@ -97,8 +96,7 @@ export function warnOnUnload(isDirty) {
 }
 
 /** Where the app draws links that leave the page: the drawer, and every page's About panel
- *  (`#iconLightbox`, about-lightbox.js) — Admin's "Calendar" (once "View staff roster") and "Staff & Admin Guide" went
- *  straight past the question for as long as it asked about the drawer alone. */
+ *  (`#iconLightbox`, about-lightbox.js) — both are asked about, not the drawer alone. */
 const LEAVING_ZONES = ['.nav-panel', '#iconLightbox'];
 
 /**
@@ -259,8 +257,8 @@ export function onReturnToPage(afterMs, fn) {
  */
 export function askBeforeSignOut(isDirty) {
     return async () => {
-        // A TITLE ON EACH, AND THE CONSEQUENCE STATED (confirm review, Nov 2026): untitled, the dialog's
-        // accessible name was its whole message, and "Sign out anyway?" did not say the work is lost.
+        // A TITLE ON EACH, AND THE CONSEQUENCE STATED: untitled, the dialog's accessible name is its whole
+        // message, and the question must say the work is lost.
         if (writesInFlight() > 0) {
             // Both facts when both are true — one question must not hide the other.
             const dirty = isDirty();
@@ -346,9 +344,9 @@ const LATE_IDENTITY_RELOAD = 'myb_late_identity_reload';
  * stamped), `'too-soon'` inside them, and `'no-memory'` when this tab cannot remember one at all.
  * sessionStorage (one tab's journey), read directly in a try/catch — iOS private mode throws.
  *
- * WITHOUT THAT MEMORY, NO AUTOMATIC RELOAD (external review, 23 Nov 2026): "one per page load" is no limit,
- * because a reload IS a page load, and a start-up that stalls every time flashed the sign-in card away in a
- * loop. With nothing to count reloads by, the page asks instead (`guardNamedSession` → the card's Try again),
+ * WITHOUT THAT MEMORY, NO AUTOMATIC RELOAD: "one per page load" is no limit, because a reload IS a page load,
+ * and a start-up that stalls every time would loop. With nothing to count reloads by, the page asks instead
+ * (`guardNamedSession` → the card's Try again),
  * and a reload is the colleague's own tap — which no loop can make.
  * @param {number} now @param {string} [key]  whose allowance: the late identity's (default) or the online event's
  * @returns {'reload'|'too-soon'|'no-memory'}
@@ -378,8 +376,8 @@ function sessionName(raw) {
 /** What the shared sign-in says once this page has signed the member out on this device. */
 export const SIGNED_OUT_NOTICE = 'You’ve been signed out on this device. Sign in again to carry on.';
 /** What the card says when the page's identity got NO ANSWER (`pending`): a dropped signal is not a sign-out, and
- *  the session is kept (owner, 12 Dec 2026: on a train, a page "dropped out to the sign in screen"). It promises only
- *  what the page does — Try again, and one reload when the browser says it is back online (review, 12 Dec 2026). */
+ *  the session is kept (owner decision). It promises only what the page does — Try again, and one reload when the
+ *  browser says it is back online. */
 export const NO_CONNECTION_NOTICE = 'Can’t connect right now. You’re still signed in, so there’s no need to sign in again: press Try again when you have a signal.';
 /** sessionStorage key: when the page last reloaded because the browser came back online. Its own allowance, apart
  *  from the late identity's, so one cannot use up the other. */
@@ -390,15 +388,13 @@ const ONLINE_RELOAD = 'myb_online_reload';
  * mid-visit.
  * @param {{ page: string, pageLabel: string, member: string, established: Promise<any>|any,
  *           beforeSignIn?: () => void, about?: import('./login-overlay.js').LoginAbout|null }} opts
- *        The card is the shared in-place sign-in, reloading on success, on EVERY page (external review of
- *        v26.67: Admin and Overtime passed a card of their own, which never heard `back` — so a tab that
- *        could not reload by itself showed them no "signed in again" and no Try again). It is FOR `member`
- *        (their grade and name chosen, the password next) and, once this page has cleared the session, says
- *        so (`SIGNED_OUT_NOTICE`): a blank card asking for grade and name again read like a fault (review,
- *        Nov 2026). `about` is what it says the page is, for a page whose card at load carries one (Trains,
- *        Admin). `beforeSignIn` runs before each card is drawn — what the page must put away first (no page
- *        passes one today; Overtime, archived 4 Dec 2026, cleared the availability it was showing, so Ctrl+P
- *        could not print it from behind the card).
+ *        The card is the shared in-place sign-in, reloading on success, on EVERY page — a page's own card
+ *        never hears `back`, so a tab that cannot reload by itself would show no "signed in again" and no
+ *        Try again. It is FOR `member` (their grade and name chosen, the password next) and, once this page
+ *        has cleared the session, says so (`SIGNED_OUT_NOTICE`): a blank card asking for grade and name again
+ *        reads like a fault. `about` is what it says the page is, for a page whose card at load carries one
+ *        (Trains, Admin). `beforeSignIn` runs before each card is drawn — what the page must put away first,
+ *        e.g. so Ctrl+P cannot print it from behind the card (no page passes one today).
  * @returns {Promise<void>}
  */
 export function guardNamedSession({ page, pageLabel, member, established, beforeSignIn = () => {}, about = null }) {
@@ -422,7 +418,7 @@ export function guardNamedSession({ page, pageLabel, member, established, before
         })
         .catch((err) => { console.error('[page-session] sign-in could not load:', err); window.location.reload(); }); };
     // The sign-in waits for the reset's history step to land: it pushes an entry of its own. This device's
-    // push record goes FIRST, as at every other end of a member's hold (audit A1) — never awaited. The
+    // push record goes FIRST, as at every other end of a member's hold — never awaited. The
     // identity has usually gone already, so the release drops the browser subscription and the next send's
     // 410 deletes the record.
     const relogin = () => { releasePushForEndingHold(); clearSession(); resetNavPanel(); whenHistorySettled(() => showSignIn(true)); };
@@ -438,8 +434,8 @@ export function guardNamedSession({ page, pageLabel, member, established, before
         // THE SIGNAL COMING BACK OPENS THE PAGE: a reload re-runs the sign-in the dropped connection stopped. Once per two
         // minutes, on an allowance of its own (`ONLINE_RELOAD`) so it never uses up the late identity's; never over
         // anything typed — a sign-in in flight, or a password half entered, keeps the card. The password box is asked for
-        // BY ITS ID, never by `type="password"`: Show makes it a text box, and a password typed in plain sight was thrown
-        // away by the reload (an outside review, 12 Dec 2026).
+        // BY ITS ID, never by `type="password"`: Show makes it a text box, and a password typed in plain sight would be
+        // thrown away by the reload.
         const onOnline = () => {
             window.removeEventListener('online', onOnline);
             const form = document.getElementById('loginOverlay');

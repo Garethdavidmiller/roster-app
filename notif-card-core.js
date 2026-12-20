@@ -4,8 +4,7 @@
  *
  * Owns: the card's words and the state it reports to the Settings summary (`notifCardWords`), which kinds of
  * notification it lists, the installed app's name under its icon (`homeScreenLabel`), and the separators between
- * the listed kinds (`punctuateKinds`). (It listed the one-off timetable change too, until its reminder went on
- * 12 December 2026; the reminder and its item were retired after the change, owner, 7 Nov 2026.)
+ * the listed kinds (`punctuateKinds`).
  * Does NOT own: any read. The permission, subscription and platform are read by notif-card.js through
  * notif.js and handed in. What a card state MEANS to the summary is settings-status.js's.
  * Edit here for: a wording change or a new state.
@@ -25,7 +24,7 @@ import { MAIN_ADDRESS } from './mirror-move-words.js';
 
 /**
  * The installed app's name as it appears under its icon, READ from the page's `<meta
- * name="apple-mobile-web-app-title">` rather than written here (owner, 22 Nov 2026), so the advice follows a
+ * name="apple-mobile-web-app-title">` rather than written here (owner decision), so the advice follows a
  * rename and the source holds no app name in copy — that label is the one place the station code may name the
  * app (CLAUDE.md, app-name-parity.test.mjs). `null` when the meta is missing or empty.
  * @param {{ querySelector(sel: string): { getAttribute(name: string): string|null } | null } | null | undefined} doc

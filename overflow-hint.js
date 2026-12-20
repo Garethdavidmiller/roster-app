@@ -10,11 +10,8 @@
  *   `touch-only` decides that, and this only ever hides what that would show.
  *
  * `touch-only` shows a line on any coarse pointer, so a tablet, a phone on its side or a touch
- * laptop, where the table fits, was told to swipe a table that does not move (desktop audit
- * follow-up, Nov 2026). Team view's week was the first case; the Trains grid was the second, where a
- * screen-width cut-off at 700px stood in for the measurement and was wrong below it — measured at
- * 600 and 699px wide, 10 of the 12 day-and-timetable grids fitted, and every one still showed the
- * line. A width can only guess at a table whose width depends on its data; the box knows.
+ * laptop, where the table fits, would be told to swipe a table that does not move. A screen-width
+ * cut-off is no better: a width can only guess at a table whose width depends on its data; the box knows.
  *
  * Measured as the table is drawn, so the line never arrives showing, and again whenever the box or
  * its table changes size (a rotation, a resized window, the typeface arriving), which one

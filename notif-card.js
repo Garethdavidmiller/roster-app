@@ -19,7 +19,7 @@
  * painted over a later one (`_gen`), and no read is painted while a button's action is in flight; that action
  * repaints when it ends.
  *
- * ── SETTINGS RE-REGISTERS THE DEVICE ONCE (owner, 22 Nov 2026) ───────────────────────────────────
+ * ── SETTINGS RE-REGISTERS THE DEVICE ONCE (owner decision) ───────────────────────────────────
  *
  * Every other read here is `peekNotifState`, which writes nothing. But a record released at a sign-out
  * (`releaseDevicePush`) was otherwise saved again only by a signed-in Calendar load, so Settings could read
@@ -151,7 +151,7 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
     }
 
     /**
-     * FOCUS STAYS ON THE CARD (owner, 26 Nov 2026). The button pressed is disabled while it works and then
+     * FOCUS STAYS ON THE CARD (owner decision). The button pressed is disabled while it works and then
      * hidden (Turn on gives way to Turn off), which drops focus to `<body>`. When focus has fallen there (and
      * only then: a member who has moved on keeps their place), it goes to whichever button the card now
      * shows. A card with neither (blocked) leaves it; the status line, a live region, says
@@ -216,7 +216,7 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
         clearTimeout(timer);
         _busy = false;
         await safeRefresh();
-        // A failed subscribe used to leave the card exactly as it was, as if the tap had not landed.
+        // A failed subscribe must not leave the card exactly as it was, as if the tap had not landed.
         // (A dismissed prompt is 'off-default' and a refusal 'denied' — both say so above.)
         if (result === 'off-lapsed') _statusMsg.textContent = ENABLE_FAILED_LINE;
         keepFocus();

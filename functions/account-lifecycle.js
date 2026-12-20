@@ -2,7 +2,7 @@
 
 /**
  * functions/account-lifecycle.js — the pure rules Set up accounts and the admin reset apply at the
- * edges of an account's life (sign-in audit, Nov 2026). No Firebase, no HTTP — it requires only the
+ * edges of an account's life (the sections below keep their audit labels). No Firebase, no HTTP — it requires only the
  * pure account-rules.js — so every rule is tested on its own (account-lifecycle.test.mjs) and
  * through the real handlers (auth-endpoints.test.mjs). auth-endpoints.js is the orchestration.
  *

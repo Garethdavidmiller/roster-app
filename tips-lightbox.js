@@ -13,7 +13,7 @@
  * With no getIsAdmin the reader is treated as staff: adminOnly items are hidden and staffOnly items shown
  * (admin.html supplies one, to show different tips to admins and staff).
  *
- * THE GLOSSARY OPENS IN THE SAME PANEL (26 Nov 2026). "Glossary" (glossary.js) is one more set of tips, keyed
+ * THE GLOSSARY OPENS IN THE SAME PANEL. "Glossary" (glossary.js) is one more set of tips, keyed
  * `GLOSSARY_KEY`: a panel whose text uses one of its words ends with a "What these words mean" button that
  * redraws THIS panel as the glossary — no second overlay, so no shared Escape and no second history entry —
  * and the drawer's Reference row opens it through `openGlossary`. Focus goes to the ✕, because the button

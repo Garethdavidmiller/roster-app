@@ -43,8 +43,8 @@ export function notifOffByChoice() {
     return lsGet(USER_OFF_KEY) === '1';
 }
 /**
- * No subscription: a lapse, unless the member chose it — or this device never had one to lose (owner, 26 Nov
- * 2026). Granted permission with no subscription is also a device granted permission once and never
+ * No subscription: a lapse, unless the member chose it — or this device never had one to lose (owner
+ * decision). Granted permission with no subscription is also a device granted permission once and never
  * subscribed here, which must not be told notifications "have stopped". The VAPID fingerprint is the device's
  * memory of a subscription: written only once one exists (a successful `subscribe`, or `getNotifState`
  * finding a live one), and cleared by nothing, so an absent fingerprint means nothing here was ever on. The
@@ -59,8 +59,8 @@ export { isIOS, isStandalone as isStandalonePWA };
 
 /**
  * True on the GitHub Pages mirror (`garethdavidmiller.github.io/roster-app/`) rather than the main address.
- * Matched on the host alone: nothing else the app is served from ends in `github.io`. The mirror closed at the
- * end of 17 Dec 2026 (mirror-move-words.js); it still serves `paycalc.html?keep=pay`, so this still decides —
+ * Matched on the host alone: nothing else the app is served from ends in `github.io`. The mirror is closed
+ * (mirror-move-words.js) but still serves `paycalc.html?keep=pay`, so this still decides —
  * never an install or a subscription there, which would pin a member to the address the app has moved off. One
  * copy, as `isStandalonePWA`.
  * @returns {boolean}
@@ -284,7 +284,7 @@ export async function enableNotifications({ beforeSubscribe } = {}) {
 
 /**
  * Tell every other notification control on the page what the setting is now: the drawer's bell and the
- * Settings card each repainted only themselves, so turning off with the bell left the card on "✓ On" until a
+ * Settings card each repaint only themselves, else turning off with the bell leaves the card on "✓ On" until a
  * reload. Listeners re-read the state rather than trusting `detail`, which is there for logs.
  * @template T
  * @param {T} state
@@ -301,7 +301,7 @@ function _announce(state) {
  */
 async function _enableNotifications(beforeSubscribe) {
     if (!notifSupported()) return 'unsupported';
-    // NEVER TURNED ON AT THE PAGES MIRROR (owner, 26 Nov 2026). A subscription made there belongs to the
+    // NEVER TURNED ON AT THE PAGES MIRROR (owner decision). A subscription made there belongs to the
     // mirror's origin, which has closed, and a member who also turns them on at the main address gets every
     // broadcast twice (`fanOutPush` sends to both records). Refused HERE, at the one function every turn-on
     // goes through, so no caller can reopen it. 'off-default' — off, nothing changed — which every caller
@@ -363,7 +363,7 @@ const SUB_LOOKUP_GRACE_MS = 1000;
  * signed-in uid, and TARGETED notices (a reset request naming a colleague, "the admin reset your password")
  * go to every device that uid owns — on a shared device, to whoever came next.
  * A CONFIRMED delete keeps the browser subscription (the device keeps its setting): the throttle is cleared
- * and the next `getNotifState()` (a named Calendar load, or Settings since 22 November 2026, owner) re-saves
+ * and the next `getNotifState()` (a named Calendar load, or Settings — owner decision) re-saves
  * it as whoever is signed in. The bell (`peekNotifState`) writes nothing, so it may show "on" without a
  * record until then.
  * UNLESS THE RECORD CANNOT BE DELETED: only its owner may, and the Calendar's member card appears exactly

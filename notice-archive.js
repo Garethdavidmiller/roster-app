@@ -50,9 +50,8 @@ export function noticeDateInFull(dateStr) {
  *   if (isNoticeExpired(NOTICE_DATE))     { lsSet(DONE_KEY, '1'); return; }  // 28-day (default)
  *   if (isNoticeExpired(NOTICE_DATE, 90)) { lsSet(DONE_KEY, '1'); return; }  // 90-day (long)
  * `isNoticeExpired(day, 1)` is "its last day is `day`": offered all that day, gone at the next midnight.
- * COUNTED IN DAYS, NOT MILLISECONDS (docs-notifs-20, 18 Dec 2026): it was 86,400,000 ms a day from local
- * midnight, and the day the clocks change is 23 or 25 hours long — a last day of 25 Oct 2026 ended at 23:00,
- * one of 28 Mar 2027 at 01:00 the next morning. Day numbers come from each date's own figures, in UTC, so
+ * COUNTED IN DAYS, NOT MILLISECONDS: the day the clocks change is 23 or 25 hours long, so a millisecond
+ * count ends a notice an hour early or late. Day numbers come from each date's own figures, in UTC, so
  * no clock change moves them (as newsletter-recency.js `_dayNumber`).
  * @param {string} dateStr - "D Mon YYYY", e.g. "22 Jun 2026"
  * @param {number} [days=28] - expiry window: 28 for short-range, 90 for long-range
@@ -74,7 +73,7 @@ const _pastItsLastDay = n => typeof n.until === 'string' && isNoticeExpired(n.un
 /**
  * Archive a notice so it appears in the App Notices panel. Call this when the user dismisses a notice
  * lightbox. Entries older than ARCHIVE_EXPIRY_DAYS (180) are pruned automatically.
- * A RECORD MAY END ON A DAY OF ITS OWN (`until`, owner, 5 Dec 2026): the Christmas message leaves App Notices
+ * A RECORD MAY END ON A DAY OF ITS OWN (`until`, owner decision): the Christmas message leaves App Notices
  * once its last day has passed, on every page, rather than sitting in the list into the spring. It is read
  * here and in `readArchivedNotices`, so the list stops showing it at that midnight whether or not anything
  * is archived again.
@@ -171,7 +170,7 @@ export function readArchivedNotices() {
 }
 
 /**
- * THE NOTICES APP NOTICES CAN SHOW AGAIN IN FULL (owner, 4 Dec 2026) — "Read in full" on their record, which opens the
+ * THE NOTICES APP NOTICES CAN SHOW AGAIN IN FULL (owner decision) — "Read in full" on their record, which opens the
  * notice itself, photo, links and all. Only these: a notice whose words stay true and which asks nothing of the
  * reader. The history notices, and the two that explain a part of the app (Team View, the Links Selector). The
  * install, move, timetable and New link notices are LEFT OUT: their words go out of date, or their buttons act.

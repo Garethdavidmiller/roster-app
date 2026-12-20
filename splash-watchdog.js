@@ -37,8 +37,7 @@
     function pageIsUsable() {
         // Any lock card — the sign-in card, the re-lock card, or the one saying the sign-in form could not
         // load — is a working page with a next step on it. Asked by the slot's CLASS, never a list of ids
-        // (whole-app review, 24 Nov 2026): an id list missed a card with an id of its own, which was then
-        // reloaded and covered by the recovery panel.
+        // — an id list can miss a card with an id of its own, which would be reloaded and covered by the recovery panel.
         if (document.querySelector('section.cal-lock')) return true;
         // The member's own stored roster (`calendarSnapshot`): their real shifts, labelled as the stored copy
         // and painted before the access decision (CALENDAR_DATA.md 17). It is the answer the member came for,
@@ -54,7 +53,7 @@
         return !!(display && display.firstElementChild);
     }
 
-    // ── 20 SECONDS OF THE PAGE BEING SEEN, NOT 20 SECONDS FROM LOAD (7 Nov 2026, iPhone audit) ──────
+    // ── 20 SECONDS OF THE PAGE BEING SEEN, NOT 20 SECONDS FROM LOAD ──────
     //
     // A hidden page cannot finish loading here: the Calendar takes its splash down inside a
     // requestAnimationFrame, and a hidden page runs no frames. That is ordinary — an update reloads the

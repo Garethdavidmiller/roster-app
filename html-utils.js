@@ -3,10 +3,8 @@
  * html-utils.js — escaping text for HTML. Pure, no imports, so a module that builds markup need not load the roster
  * to make it safe.
  *
- * It lived in roster-data.js, which every page loads, and was imported from there by about thirty modules that wanted
- * nothing else from it (an outside audit of v29.65, 17 Dec 2026: roster-data.js had grown to 114 importers, many for a
- * helper like this one). Moved with every importer in the same change, and nothing re-exports it, so an import from
- * the old home fails at load rather than lingering.
+ * Its own module, not roster-data.js, so the many modules that want only this need not import the roster. Nothing
+ * re-exports it from roster-data.js, so an import from there fails at load rather than lingering.
  */
 
 /**

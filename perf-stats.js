@@ -7,8 +7,7 @@
  * The reporter (perf-reporter.js) calls firebase-client.recordPerfSample, which increments an anonymous
  * monthly counter `analytics/perf_<YYYY-MM>.samples[<key>]`. NO member identity is ever part of a key — only
  * app version, page, metric, a duration BUCKET (never raw milliseconds), PWA display mode, and the kind of
- * device (`deviceClass`: iPhone or iPad, Android, computer — the connection class sat in that slot until
- * 19 Dec 2026, read by nothing).
+ * device (`deviceClass`: iPhone or iPad, Android, computer).
  */
 
 import { storedCount } from './usage-stats.js';
@@ -168,9 +167,8 @@ export function summarisePerf(samples, { metric = 'domReady' } = {}) {
 
 // ── WHY a page is slow, not just THAT it is ── Every sample carries VERSION, PWA MODE and DEVICE
 // (`perfSampleKey`); breaking a page down by them distinguishes fixes of very different cost (vendoring the
-// SDK, bisecting a release, a platform's own behaviour). Read-side only: no new privacy surface. A key written
-// before 19 Dec 2026 holds a CONNECTION class in the device slot ('4g', 'unknown'), which the device breakdown
-// reads as 'unknown' — not recorded.
+// SDK, bisecting a release, a platform's own behaviour). Read-side only: no new privacy surface. An older key
+// holds a CONNECTION class in the device slot ('4g', 'unknown'), which the device breakdown reads as 'unknown'.
 
 /** The dimensions a breakdown can group by, and how each renders for a non-technical reader. */
 export const PERF_DIMENSIONS = {
@@ -480,8 +478,7 @@ export function summariseDocOpens(samples) {
  * THE MONTH THE MEASUREMENT CHANGED. From CLEAN_TIMINGS_FROM a load nobody watched, and time spent typing,
  * are left out of every page timing (perf-reporter.js); older versions counted both, so no version row on
  * the App Speed card crosses it (`_bucketVersions`). Like UPDATE_OPENS_FROM, this MUST be the release that
- * ships the recorder change. (The card's "timed the older way" banner went on 19 Dec 2026: it reads only
- * this month and last, both timed this way throughout.)
+ * ships the recorder change.
  */
 export const CLEAN_TIMINGS_FROM = '24.98';
 
@@ -603,7 +600,7 @@ const VERDICT_TEXT = {
         momentSlow: 'Sign-ins most often take a moment, and some take longer.',
         bad:  'Signing in is taking too long for some staff.',
         mixed:      'Under half of sign-ins are quick; the rest take a moment or longer.',
-        none: 'No sign-ins recorded for this period.',   // month-neutral: this headline also renders in the Last-month view (v16.22)
+        none: 'No sign-ins recorded for this period.',   // month-neutral: this headline also renders in the Last-month view
         thin: 'Too few sign-ins to read as a trend.',
     },
 };

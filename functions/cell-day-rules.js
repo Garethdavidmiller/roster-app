@@ -18,7 +18,7 @@
  *
  * ── NOT AVAILABLE ────────────────────────────────────────────────────────────────────────────────
  *
- * `NA` / `N/A` and `NS` are A REST DAY, ON EVERY DAY (owner, 6 Nov 2026: "NA and NS should be treated
+ * `NA` / `N/A` and `NS` are A REST DAY, ON EVERY DAY (owner decision: "NA and NS should be treated
  * as rest days on the roster uploader", Sundays included), so `normaliseShift` records both as the
  * rest day, beside `SN`. Their RECOGNISERS stay here: `normaliseShift` asks them, and so does the
  * Sunday scan repair (`roster-sunday-repair.js`), which reads the printed code before anything has

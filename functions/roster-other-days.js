@@ -22,7 +22,7 @@
  * UNREADABLE review cell. roster-prompt-parity.test.mjs checks the right of every prompt row as well
  * as the left.
  *
- * ── A MEETING IS ALWAYS A MEETING, TIMES AND ALL (owner, 6 Nov 2026) ────────────────────────────
+ * ── A MEETING IS ALWAYS A MEETING, TIMES AND ALL (owner decision) ────────────────────────────
  *
  * "MTG should always be other (with the meeting flavour)." A meeting is an attend-an-event day
  * (`hideBaseTime`), so a time printed with it is the meeting's own and worth keeping: the sheet
@@ -31,8 +31,8 @@
  * names a meeting as it names the other five, is how `normaliseShift` refuses to keep the time and drop the code.
  *
  * The other five keep the rule they had: no times on the roster. A timed one goes to review in
- * EITHER order — code first ("TRG 08:00-16:00") and, since Dec 2026, time first ("08:00-16:00 TRG"),
- * which until then imported as a plain shift with the training day silently gone. `namesOtherDay` is
+ * EITHER order — code first ("TRG 08:00-16:00") or time first ("08:00-16:00 TRG"), never as a plain
+ * shift with the training day silently gone. `namesOtherDay` is
  * how `normaliseShift` refuses to keep the time and drop any Other-family code.
  */
 

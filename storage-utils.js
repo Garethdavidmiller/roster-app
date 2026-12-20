@@ -109,8 +109,8 @@ export function resolveDocumentOpenUrl({ signed, stored, fileType, storagePath }
     // THE SAME FILE, not merely the same kind. The server signs whatever is latest when IT looks, and the
     // caller holds whatever was latest when Firestore was read; an upload between the two would make the
     // button describe one document while opening another. So a url for any other file — or one that names
-    // no file — is passed over for this document's own stored url. The server has named the file on every
-    // signed answer since v24.33 and refuses to sign without one, so a document with no storagePath never
+    // no file — is passed over for this document's own stored url. The server names the file on every
+    // signed answer and refuses to sign without one, so a document with no storagePath never
     // matches either.
     const sameFile = !!s && typeof s.storagePath === 'string' && s.storagePath === storagePath;
     const fresh = sameFile && isSafeStorageUrl(s.url)

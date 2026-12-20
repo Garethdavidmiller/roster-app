@@ -4,27 +4,23 @@
  * a device wearing Satin: satin-early.js adds this module to the page when its own tag names the page
  * (`data-satin-wait="pay"`), so nobody else downloads a byte of it.
  *
- * TRANSITIONAL: it exists only because Satin is dressed over today's page. When Satin is each page's only design (owner,
- * 10 Dec 2026: it replaces today's), the page draws itself in Satin and this goes.
+ * TRANSITIONAL: it exists only because Satin is dressed over today's page. When Satin is each page's only design (owner
+ * decision), the page draws itself in Satin and this goes.
  *
- * ── IT IMPORTS ITS DRESS, NEVER `import()`s IT (the speed audit, 10 Dec 2026) ─────────────────────────────────
+ * ── IT IMPORTS ITS DRESS, NEVER `import()`s IT ─────────────────────────────────
  *
- * For one release (v28.74, unmerged) this module served the Calendar too, so it loaded each page's dress with
- * `import()`. That cost Pay 0.7 seconds: an `import()` made at the top of the page is answered only after the page's
- * own script has run, and Pay's runs for about a second on a phone. Satin reached Pay at 1.44s instead of 0.72s, and
- * Pay's first content, which waits behind the loading sheet, at 1.64s instead of 0.94s (4G, 4× CPU, median of 5).
- * Imported statically, the dress is part of this module's graph, which runs the moment it has arrived. The Calendar had
- * its own starter (satin-boot-calendar.js) until its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.11), when it began to
- * draw itself in Satin and the starter went.
+ * An `import()` made at the top of the page is answered only after the page's own script has run (about a second on a
+ * phone for Pay), so the design would arrive that much later. Imported statically, the dress is part of this module's
+ * graph, which runs the moment it has arrived.
  *
- * ── WHY IT EXISTS (owner, 10 Dec 2026: "Can we fix this?") ──────────────────────────────────────────────────
+ * ── WHY IT EXISTS (owner decision) ──────────────────────────────────────────────────
  *
  * Each page's app module starts Satin (`import('./satin-dress-cards.js')` in its init). That module comes after the page's whole
- * module graph — Firebase included — so on a slow connection Satin's own download did not even BEGIN until the page's
- * script had arrived: measured on a throttled phone (300ms, 1.6Mbit/s), 13–16 seconds. The loading sheet
- * (the loading sheet: Satin's shared block, the end of shared-cards.css) gives up after 3 seconds, so the page showed today's design for ten
- * seconds and then changed under the reader's thumb. This module's graph is Satin's alone (a few small files), fetched
- * the moment the head is read, so the design is on the page about as soon as the page is.
+ * module graph — Firebase included — so on a slow connection Satin's own download would not BEGIN until the page's
+ * script had arrived, many seconds in. The loading sheet (Satin's shared block, the end of shared-cards.css) gives up
+ * after 3 seconds, so the page would show today's design and then change under the reader's thumb. This module's graph
+ * is Satin's alone (a few small files), fetched the moment the head is read, so the design is on the page about as soon
+ * as the page is.
  *
  * ── WHAT IT MAY DO ──────────────────────────────────────────────────────────────────────────────────────────
  *
@@ -37,7 +33,7 @@
  *
  * The page name is read from satin-early.js's tag, never a query string: the service worker caches files by name.
  */
-// SATIN-FLAG.JS AS A WHOLE, NEVER BY NAME (three iPhones, 11 Dec 2026). satin-early.js adds this starter late, so on a
+// SATIN-FLAG.JS AS A WHOLE, NEVER BY NAME. satin-early.js adds this starter late, so on a
 // phone opening an older version as a new one takes over, it can arrive from the NEW version while satin-flag.js was
 // already loaded from the OLD one. A named import the older file lacks stops this module linking at all ("Importing
 // binding name 'startWhenParsed' is not found"); taken whole, a missing helper is simply not there, the starter does

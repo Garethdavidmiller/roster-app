@@ -16,8 +16,8 @@
  * come from the caller. `ttlSeconds` — how long a push service may hold the notice for a phone that is
  * off (functions/push.js `pushSendOptions`): web-push's default is FOUR WEEKS, so a phone switched off over
  * a deadline would show "cut-off today" days later. Each feature says how long its words stay true, HERE,
- * beside the words (docs-notifs proposal A, 18 Dec 2026): it was a second table keyed by tag in push.js, and
- * a feature added here without a row there got a day, caught only by a test. Now one without it cannot load.
+ * beside the words, not in a second table where a missing row would silently get a default. One without it
+ * cannot load.
  * @typedef {{ emoji: string, tag: string, ttlSeconds: number, defaultHeadline?: string, hashPath?: string }} NotificationFeature
  */
 const HOUR = 3600;
@@ -26,7 +26,7 @@ const HOUR = 3600;
 
 const NOTIFICATION_FEATURES = {
     // Document arrivals — title "<emoji> Latest <Doc>", in the document's FULL name, as the Operations
-    // card and the nav drawer spell it (owner, 26 Nov 2026). "Latest", never a day-relative word: the
+    // card and the nav drawer spell it (owner decision). "Latest", never a day-relative word: the
     // Huddle is the next-day plan sent the evening before.
     // TTL: the Huddle is the next day's plan, sent the evening before; the weekly documents are still the
     // latest for days.

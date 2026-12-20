@@ -3,7 +3,7 @@
  * glossary.js — "Glossary": the roster words a newcomer meets before anybody explains them, one line each,
  * and the one test of whether a piece of help text uses one.
  *
- * WHY (owner, 26 Nov 2026). The app's words are the railway's: RDW, AL, Spare, a pay cut-off, a lieu day,
+ * WHY (owner decision). The app's words are the railway's: RDW, AL, Spare, a pay cut-off, a lieu day,
  * Year to Date. Each page explains its own, but a colleague who meets one elsewhere — at 22:00 on a late
  * turn, with nobody to ask — needs somewhere to look it up (CLAUDE.md → "Plain English that TEACHES"). So the
  * words are defined ONCE, here, and shown in the page's own `?` panel (tips-lightbox.js): from the drawer's
@@ -25,7 +25,7 @@
  */
 
 /**
- * The panel's headings, in order (owner, 28 Nov 2026: 17 words in one list made HPP or CEA hard to find). Each entry
+ * The panel's headings, in order (owner decision: one long list makes HPP or CEA hard to find). Each entry
  * names its own, and the panel draws one section per heading, in this order (tips-lightbox.js).
  */
 export const GLOSSARY_GROUPS = Object.freeze(['Days on your calendar', 'Pay', 'Grades and rosters', 'Travel']);
@@ -55,7 +55,7 @@ export const GLOSSARY = Object.freeze(/** @type {GlossaryEntry[]} */ ([
     { group: 'Days on your calendar', term: 'Swap', icon: '\ud83d\udd04', line: 'A shift exchanged with a colleague, or a working day moved onto a rest day; leave on a swapped day uses your allowance.', match: [/\bswap(?:s|ped)?\b/i] },
     { group: 'Days on your calendar', term: 'BH', full: 'Bank holiday', icon: '\ud83c\udfdb\ufe0f', line: 'A public holiday; hours worked on one are paid at a higher rate.', match: [/\bBH\b/, /\bbank holidays?\b/i] },
     // christmas-leave.js; admin-tips.js: from 2026 somebody due at work on either day is shown on leave, at no cost —
-    // never on a Sunday, which is not contracted (`isChristmasDueByPattern`'s rule 2; the Staff Guide says so too, 5 Dec 2026).
+    // never on a Sunday, which is not contracted (`isChristmasDueByPattern`'s rule 2; the Staff Guide says so too).
     { group: 'Days on your calendar', term: 'Christmas leave', icon: '\ud83c\udf84', line: 'From 2026, Christmas Day and Boxing Day show as leave if your pattern has you at work (never on a Sunday), without using your allowance.', match: [/\bChristmas leave\b/i] },
     // Earned by working Boxing Day when the pattern had you at work (`boxingDayLieuDays`, christmas-leave.js); held in
     // that December's allowance or the next year's (`boxingDayLieuYear`, al-entitlement.js), so the line names no year.
@@ -63,7 +63,7 @@ export const GLOSSARY = Object.freeze(/** @type {GlossaryEntry[]} */ ([
     { group: 'Days on your calendar', term: 'Lieu day', icon: '\ud83c\udf81', line: 'A day of leave added for working Boxing Day when due at work, or, for a Dispatcher, a bank holiday worked, as the roster clerks record it.', match: [/\blieu\b/i] },
     { group: 'Pay', term: 'Pay cut-off', icon: '\u2702\ufe0f', line: 'The last day of shifts paid on the coming payday; shifts after it are paid on the payday after that.', match: [/\bpay cut-off\b/i] },
     { group: 'Pay', term: 'Year to Date', icon: '\ud83d\udcca', line: 'The running totals on your payslip since the tax year began on 6\u00a0April, such as Taxable Pay and Tax\u00a0Paid.', match: [/\byear to date\b/i] },
-    // The Pay Calculator's header (owner, 28 Nov 2026); paycalc-calc.js: January 2027 carries 2025/26's premium.
+    // The Pay Calculator's header (owner decision); paycalc-calc.js: January 2027 carries 2025/26's premium.
     { group: 'Pay', term: 'HPP', full: 'Holiday Pay Premium', icon: '\ud83d\udcb7', line: 'Extra pay for the overtime and rest-day pay your annual leave missed, paid each January for the tax year before.', match: [/\bHPP\b/, /Holiday Pay Premium/i] },
     // The Pay Calculator's back-pay header, in the Glossary's plain form (no contractions).
     { group: 'Pay', term: 'Back pay', icon: '\ud83d\udcc8', line: 'When a pay rise is backdated, what you are owed for the months already worked, paid as one lump on one payslip.', match: [/\bback pay\b/i] },
@@ -76,9 +76,9 @@ export const GLOSSARY = Object.freeze(/** @type {GlossaryEntry[]} */ ([
     { group: 'Pay', term: 'Student loan', icon: '\ud83c\udf93', line: 'Repayments taken from your pay when a student loan deduction line is on your payslip; the plan number is printed there.', match: [/\bstudent loan\b/i] },
     { group: 'Grades and rosters', term: 'CEA', full: 'Customer Experience Ambassador', icon: '\ud83e\udeaa', line: 'A station grade, with its own roster and pay rate.', match: [/\bCEA\b/] },
     { group: 'Grades and rosters', term: 'CES', full: 'Customer Experience Supervisor', icon: '\ud83e\udeaa', line: 'The supervisors\u2019 grade, with its own roster and pay rate.', match: [/\bCES\b/] },
-    // The owner's words (28 Nov 2026): "A dispatcher dispatches trains."
+    // The owner's words: "A dispatcher dispatches trains."
     { group: 'Grades and rosters', term: 'Dispatcher', icon: '\ud83e\udeaa', line: 'The grade that dispatches trains, with its own roster.', match: [/\bdispatchers?\b/i] },
-    // The owner (28 Nov 2026): a contract once given to staff needed for tourists, gradually merged into the main CEA grade.
+    // The owner: a contract once given to staff needed for tourists, gradually merged into the main CEA grade.
     // Its allowance differs (al-contract.js), but no figure is said here (rule 2).
     { group: 'Grades and rosters', term: 'Bilingual contract', icon: '\ud83d\udde3\ufe0f', line: 'A CEA contract once given to staff who could help tourists in another language, now being merged into the main CEA grade.', match: [/\bbilingual\b/i] },
     // newlink-tips.js's own definition (rule 1).

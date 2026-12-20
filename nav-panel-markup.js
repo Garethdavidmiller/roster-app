@@ -81,8 +81,7 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
                             data-notif-state="loading" data-cs-title="Notifications blocked" data-cs-icon="🔕">
                         <span id="navNotifIcon" aria-hidden="true">🔄</span>
                     </button>` : '';
-    // The footer exists for a member only: name, bell and Sign out. ("End staff PIN", the footer a PIN
-    // viewer had, went with the PIN, 23 Nov 2026.)
+    // The footer exists for a member only: name, bell and Sign out.
     const footerHtml = onSignOut ? `
         <div class="nav-panel-footer">
             <div class="nav-panel-footer-row">

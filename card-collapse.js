@@ -191,8 +191,7 @@ export function openCardNamedByHash(cardId, bodyId, toggleId) {
         observer = new ResizeObserver(correct);
         observer.observe(document.body);
     } else {
-        // No observer: the pre-v21.50 single retry. It is what those devices already had, and it is
-        // still better than never correcting at all.
+        // No observer: a single retry, still better than never correcting at all.
         setTimeout(correct, 400);
     }
     return true;

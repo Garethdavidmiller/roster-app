@@ -4,7 +4,7 @@
  * functions/pay-reminder.js — WHO the four-weekly pay reminder reaches, and the targeted send.
  * The schedule that decides WHEN stays in documents.js (`sendPayReminderNotification`).
  *
- * ── CEA AND CES MEMBERS, NOBODY ELSE (owner decision, 10 November 2026) ─────────────────────────
+ * ── CEA AND CES MEMBERS, NOBODY ELSE (owner decision) ─────────────────────────
  *
  * "Open the Pay Calculator to estimate your pay" invites the reader to a page that prices only the
  * grades `gradeForRole` (roster-data.js) knows; as a broadcast every Dispatcher's and manager's tap

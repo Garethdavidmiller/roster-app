@@ -24,7 +24,7 @@
  *
  * A LONG SHEET EARNS A FILTER (rules at `SEARCH_FROM`).
  *
- * ON A PHONE THE SHEET RISES FROM THE BOTTOM EDGE (owner, 29 Nov 2026), via shared.css's `.lb-sheet`, with a
+ * ON A PHONE THE SHEET RISES FROM THE BOTTOM EDGE (owner decision), via shared.css's `.lb-sheet`, with a
  * pointer-only drag handle in `.picker-top` that closes through the lightbox's own close (sheet-drag.js) — a
  * dismissal, nothing picked. Wider, a centred dialog.
  *
@@ -306,7 +306,7 @@ export function enhanceSelect(select, opts = {}) {
     // ── A HIDDEN SELECT IS A VALUE HOLDER, NOT A CONTROL ── The trigger inherits nothing but classes, so
     // `hidden` did not carry: Admin's retired `#alMember`/`#sickMember` each grew a visible picker that
     // changed the saved member while every other surface stayed on the old one — leave recorded against one
-    // person under another's name (owner, 14 Sep 2026). Refusing outright is wrong (a page may hide a field
+    // person under another's name (owner decision). Refusing outright is wrong (a page may hide a field
     // and reveal it later), so the trigger MIRRORS the select's hidden state, now and on every change.
     // `select-sheet-parity.test.mjs` refuses a hidden select in an `initSelectSheets` list.
     select.dataset.sheetEnhanced = '1';
@@ -350,8 +350,8 @@ export function enhanceSelect(select, opts = {}) {
         // several are rebuilt, so a width taken at enhancement time would be the width of a list
         // that no longer exists.
         sizer.textContent = widestOptionLabel(select, opts.placeholder);
-        // A title that is a question ("Whose roster are you reading?") already ends its sentence: a ". " after it was read
-        // as "?." (screen-reader pass, 16 Dec 2026). One without its own stop still takes the full stop that separates it.
+        // A title that is a question ("Whose roster are you reading?") already ends its sentence: a ". " after it is read
+        // as "?.". One without its own stop still takes the full stop that separates it.
         btn.setAttribute('aria-label', `${title}${/[.?!:]$/.test(title) ? ' ' : '. '}${own ? own.spoken : label}`);
         btn.disabled = select.disabled || select.options.length === 0;
         // The trigger stands in for the select, so it is present exactly when the select is.
@@ -370,10 +370,9 @@ export function enhanceSelect(select, opts = {}) {
     // AND on `input` — the only signal a PROGRAMMATIC selection gives: `option.selected = true` /
     // `selectedIndex = n` mutate no attribute and fire no event. `_setSelectPeriod` (paycalc-periods.js) and
     // `_setSelectValue` (admin-app.js) select that way (an unoffered value leaves the select as it was, where
-    // `.value` would empty it) and dispatch `input`. (WebKit does honour `.value` inside optgroups — measured
-    // 10 Nov 2026 — and `onPick` relies on it.)
-    // MISSING, the trigger kept the PREVIOUS value's label: the pay-period picker named the wrong TAX YEAR
-    // and the AL and Absence pickers the wrong PERSON, with nothing thrown and nothing any test saw.
+    // `.value` would empty it) and dispatch `input`. (WebKit does honour `.value` inside optgroups, and
+    // `onPick` relies on it.)
+    // MISSING, the trigger keeps the PREVIOUS value's label — the wrong TAX YEAR or the wrong PERSON, silently.
     select.addEventListener('input', paint);
     // AND on any rebuild or disable, because those do NOT fire `change`. Half these selects are
     // repopulated after boot and several are disabled by an access change; without this the face
@@ -425,7 +424,7 @@ export function enhanceSelect(select, opts = {}) {
  * `createLightbox`'s `close()` promise): a dialog opened before the echo would race the traversal and pop
  * itself (the cell editor opens `promptDialog` here). `onPreview` fires SYNCHRONOUSLY on the tap. A dismissal
  * calls neither.
- * `focusOnPick` returns the field to type into next, focused INSIDE THE TAP (iPhone audit, 7 Nov 2026): iOS
+ * `focusOnPick` returns the field to type into next, focused INSIDE THE TAP: iOS
  * raises its keyboard only for a focus inside the gesture, and `onPick` is long after it. It runs AFTER
  * `close()` begins, which synchronously returns focus to the opener. A throwing callback costs the focus,
  * never the pick.

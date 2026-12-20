@@ -43,7 +43,7 @@
  *   · NEVER below 6.5.438: earlier 5.x/6.x can HANG synchronously on a malformed Type 4 function (pdf.js PR
  *   22365), and no time budget can stop a synchronous loop;
  *   · the optional native canvas is pinned too (`overrides`, 1.2.1);
- *   · the in-app PDF viewer runs this version too since 2 Dec 2026, by decision rather than by tie: its
+ *   · the in-app PDF viewer runs this version too, by decision rather than by tie: its
  *   own pin moves on its own (pdf-viewer.js; DECISIONS.md).
  */
 

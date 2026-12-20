@@ -48,16 +48,15 @@ import { markPageReady } from './perf-reporter.js';
  */
 export function init() {
     // THE NEW DESIGN IS THIS PAGE'S OWN (docs/SATIN_ONLY_PLAN.md 2.1): its markup carries the body classes, the head and
-    // each section's datum on its hint, and settings.css its rules. What every card page shares is still started by
-    // satin-dress-cards.js until the shared layer moves (step 10); where satin-early.js has already started it, this
-    // call does nothing. Your data's place is this page's own rule (yourDataUnderAccount, below).
+    // each section's datum on its hint, and settings.css its rules. What every card page shares is started by
+    // satin-dress-cards.js; where satin-early.js has already started it, this call does nothing. Your data's place is
+    // this page's own rule (yourDataUnderAccount, below).
     Promise.all([import('./satin-dress-cards.js'), import('./satin-common.js')])
         .then(([cards, common]) => { cards.startSatinPage('settings'); common.watch(yourDataUnderAccount); })
         .catch(err => console.error('[satin] could not start:', err));
 
-    // Listen for the browser's install offer NOW, before the sign-in wait (Sep 2026 review):
-    // Chromium fires `beforeinstallprompt` once, early, and the Device card is wired only after
-    // sign-in — so the event had come and gone before anything listened, and the row never showed.
+    // Listen for the browser's install offer NOW, before the sign-in wait: Chromium fires
+    // `beforeinstallprompt` once, early, and the Device card is wired only after sign-in.
     const installOffer = captureInstallOffer();
 
     // ── IS THIS ACCOUNT AND THIS DEVICE SET UP? ──────────────────────────
@@ -120,8 +119,8 @@ export function init() {
         const items = document.getElementById('settingsSummaryItems');
         if (!box || !line || !items) return;
         const s = summarise(_states);
-        // ONLY WHEN IT CHANGES (15 Dec 2026): the line is a live region, and every report rewrote it — a screen reader heard
-        // it again for each card that answered, and the to-do links were rebuilt under the reader's focus.
+        // ONLY WHEN IT CHANGES: the line is a live region, so a rewrite on every report is re-announced for each card
+        // that answers, and rebuilds the to-do links under the reader's focus.
         const shownNow = JSON.stringify([s.tone, s.headline, s.items, s.cards, s.ids]);
         if (shownNow === _summaryShown) return;
         _summaryShown = shownNow;
@@ -129,7 +128,7 @@ export function init() {
         box.setAttribute('data-tone', s.tone);
         setStatus(line, s.headline);
         items.textContent = '';
-        s.items.forEach((t, i) => {   // each to-do is a link to the card that fixes it (desktop audit, 7 Nov 2026)
+        s.items.forEach((t, i) => {   // each to-do is a link to the card that fixes it
             const a = items.appendChild(document.createElement('li')).appendChild(document.createElement('a'));
             a.href = `#${s.cards[i]}`; a.textContent = t;
             a.onclick = () => _cardHandles[s.ids[i]]?.setOpen(true);   // open first, so the jump lands on it open
@@ -137,7 +136,7 @@ export function init() {
     }
 
     // Tear down a lingering privileged Firebase identity whose local app session has expired, so a
-    // direct deep-link to this page can't keep an old credential live (review item 7 / Finding #9).
+    // direct deep-link to this page can't keep an old credential live.
     // Fire-and-forget, login-safe: no-op on a valid session, stands down if a login supersedes it.
     reconcileExpiredIdentity().catch(() => {});   // it handles and logs its own failures; this only keeps an unexpected one from going unhandled
 
@@ -153,8 +152,8 @@ export function init() {
     let openAboutLightbox = null;
 
     // Nav panel. NOT wired at module scope for a signed-out visitor — initAuthorised() wires it, so the
-    // drawer renders ONCE, with the signed-in identity (do not restore a module-scope call: it
-    // double-rendered with two identities). A signed-out visitor is not stranded: the full-screen login
+    // drawer renders ONCE, with the signed-in identity (a module-scope call double-renders with two
+    // identities). A signed-out visitor is not stranded: the full-screen login
     // overlay carries its own "← Back to calendar" (login-overlay.js). Only ever wired for a signed-in
     // member, so Sign out is always there.
     function wireNavPanel() {
@@ -238,7 +237,7 @@ export function init() {
             });
         });
         // Pay Calculator Data — a pointer card, so collapse and the inventory are all it has. Read
-        // BEFORE the Install card (Nov 2026): on an iPhone its first step copies the figures across
+        // BEFORE the Install card: on an iPhone its first step copies the figures across
         // when this device holds some, and this card's inventory is the one count of them.
         let holdsPayFigures = false;
         wireCard('pay-data', () => {
@@ -327,7 +326,7 @@ export function init() {
 
         _cardHandles['work-email'] = initCardCollapse('contactToggleHeader', 'contactBody', 'contactChevron');
 
-        // AN OTHER STAFF LOGIN TYPES THE WHOLE ADDRESS, on any domain (owner, 12 Dec 2026): they need not have a
+        // AN OTHER STAFF LOGIN TYPES THE WHOLE ADDRESS, on any domain (owner decision): they need not have a
         // Chiltern mailbox. For them the field is a plain email box — no domain beside it, nothing stripped or
         // completed — and the save asks only that it is an address. Everyone else is held to Chiltern's, as the
         // staffContact rule holds them (emailMayBeAnyDomain, email-utils.js).
@@ -360,14 +359,14 @@ export function init() {
         emailInput.addEventListener('blur', () => {
             stripDomain();
         });
-        // "✓ SAVED" ANSWERS THE ADDRESS IT WAS SAID ABOUT (settings review, Nov 2026). Typing a different one
-        // left the tick beside it, reading as though the new address were saved before Save was pressed.
+        // "✓ SAVED" ANSWERS THE ADDRESS IT WAS SAID ABOUT: typing a different one clears it, else the new address
+        // reads as saved before Save is pressed.
         let savedEmail = '';   // the full address the card last saw saved; '' when none is
         /** Whether the box now holds what is saved — an empty box when nothing is. */
         const boxIsSaved = () => (emailInput.value.trim() ? full(emailInput.value) : '').toLowerCase() === savedEmail.toLowerCase();
         emailInput.addEventListener('input', () => {
             if (feedback.classList.contains('ok') && !boxIsSaved()) setFeedback('', '');
-            // …and "not saved yet" is untrue once the box is typed back to the saved address (15 Dec 2026).
+            // …and "not saved yet" is untrue once the box is typed back to the saved address.
             else if (feedback.classList.contains('pending') && boxIsSaved()) setFeedback('', '');
         });
 
@@ -419,13 +418,12 @@ export function init() {
 
         // Load existing email; show a loading message while waiting.
         setFeedback('Checking for a saved email…', '');
-        // Through the claim retry, as Operations reads the same collection (settings review, Nov 2026): a
-        // token minted before this member's `name` claim existed is refused until it refreshes, which read
-        // here as "Couldn’t check" for a member whose email is saved.
+        // Through the claim retry, as Operations reads the same collection: a token minted before this
+        // member's `name` claim existed is refused until it refreshes, else "Couldn’t check" for a saved email.
         sessionReady.then(() => withClaimRetry(() => getStaffContact(/** @type {string} */ (currentUser)))).then(data => {
             // A fast type-and-save can beat this slow initial load: once the user has SAVED, the load's
             // stale result must not wipe the "✓ Saved" feedback or re-hide the Remove button — bail
-            // entirely (the saved state on screen is newer than this read) (v16.69 review fix).
+            // entirely (the saved state on screen is newer than this read).
             if (userSaved) return;
             if (data?.workEmail && !userHasTyped) {
                 emailInput.value = shown(data.workEmail);
@@ -442,7 +440,7 @@ export function init() {
         }).catch(err => {
             console.warn('[staffContact] Load failed:', err);
             // The `.then`'s rule holds here too: a save made while this read was out is newer than its
-            // failure, so "✓ Saved" and its chip stay (4 Dec 2026).
+            // failure, so "✓ Saved" and its chip stay.
             if (userSaved) return;
             setFeedback('Couldn’t check your saved email — check your connection.', 'err');
             // NOT 'action': nothing was learnt, so the summary must not count it as a to-do and
@@ -471,13 +469,13 @@ export function init() {
 
             saveBtn.disabled    = true;
             saveBtn.textContent = 'Saving…';
-            // A CORRECTION TYPED WHILE THE SAVE IS OUT IS KEPT (an outside review, 12 Dec 2026): the answer used to put the
-            // OLD address back in the box under "✓ Saved". Anything typed since stays, and the card says it is not saved yet.
+            // A CORRECTION TYPED WHILE THE SAVE IS OUT IS KEPT, never overwritten by the saved address under "✓ Saved":
+            // anything typed since stays, and the card says it is not saved yet.
             const typedSince = watchTyping(emailInput);   // the same address retyped is nothing new (typed-since.js)
             try {
                 await sessionReady;
                 // withSlowSaveNotice: offline, a Firestore write settles only when the server answers,
-                // and "Saving…" alone read as a freeze (Admin has said why since v24.21).
+                // and "Saving…" alone reads as a freeze.
                 await withSlowSaveNotice(saveStaffContact(currentUser, email));
                 const today = formatDayMonthYear(new Date());
                 const kept = typedSince(now => full(now).toLowerCase() === email.toLowerCase());
@@ -486,7 +484,7 @@ export function init() {
                 if (kept) setFeedback(`Saved ${email}. The change you made since is not saved yet — select Save email to save it.`, 'pending');
             } catch (err) {
                 console.warn('[staffContact] Save failed:', err);
-                // The app never verifies an email, so the check is the member's: is it SAVED (settings review).
+                // The app never verifies an email, so the check is the member's: is it SAVED.
                 saveUnknown = isUnknownOutcome(err);
                 setFeedback(writeFailureLine(err, { failed: 'Couldn’t save', what: 'the save', whereToCheck: 'that your email is saved' }), 'err');
             } finally {
@@ -533,25 +531,24 @@ export function init() {
 
         wireHeaderLogo();   // the header logo goes back to the calendar (about-lightbox.js)
         // The coming-soon lightbox is owned entirely by nav-panel.js (open/close, Escape,
-        // Android Back, focus trap). Do not re-wire it here — a duplicate handler used to
-        // live in this function and left the nav-panel state flags out of sync.
+        // Android Back, focus trap). Do not re-wire it here — a duplicate handler leaves the
+        // nav-panel state flags out of sync.
     }
 }
 
 /**
- * YOUR DATA STANDS UNDER YOUR ACCOUNT (owner, 10 Dec 2026, option A). On a computer Settings is two equal columns
- * (settings.css → the new design's rules); with Your data in the right-hand one, under This device, a set-up account —
- * its sections folded — had 163px on the left and 344px on the right. Under Your account the two stand 263 / 186. On a
- * phone the order becomes Your account, Your data, This device: the member's own things, then this phone's.
+ * YOUR DATA STANDS UNDER YOUR ACCOUNT (owner decision). On a computer Settings is two equal columns (settings.css → the
+ * new design's rules), and Your data under Your account balances them. On a phone the order becomes Your account, Your
+ * data, This device: the member's own things, then this phone's.
  *
- * …UNLESS YOUR ACCOUNT HAS OPENED ITSELF (the Satin review, 13 Dec 2026). Work Email and Password open by themselves when
- * they need the member (settings-status.js → `shouldOpen`); the left column then ran about twice the right's length and
- * Pay Calculator Data fell below a 768px screen. While either chip says so — its tone `action`, `blocked` or `error`,
- * set by this module with its words — Your data stays at the foot of the right column, where the markup puts it.
+ * …UNLESS YOUR ACCOUNT HAS OPENED ITSELF. Work Email and Password open by themselves when they need the member
+ * (settings-status.js → `shouldOpen`), and the left column then runs far longer than the right. While either chip says
+ * so — its tone `action`, `blocked` or `error`, set by this module with its words — Your data stays at the foot of the
+ * right column, where the markup puts it.
  *
  * Moved only when not already in place, and never while focus is inside it, so a control is not moved under the reader.
- * Run on every change to the page (satin-common.js → watch), and NOT UNTIL BOTH TONES HAVE ARRIVED (15 Dec 2026): before,
- * the section went under Your account and came straight back when a card opened itself — a jump on screen.
+ * Run on every change to the page (satin-common.js → watch), and NOT UNTIL BOTH TONES HAVE ARRIVED, else the section
+ * jumps under Your account and back when a card opens itself.
  */
 const OPENS_ITSELF = ['action', 'blocked', 'error'];
 function yourDataUnderAccount() {

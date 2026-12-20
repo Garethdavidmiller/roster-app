@@ -177,7 +177,7 @@ export function settleOrTimeout(promise, ms) {
  *   · The change is timed ALONE and may come back `pending` (timed with the migration stamp, a slow stamp
  *   turned a changed password into "we couldn't confirm").
  *   · The change is COUNTED for as long as it runs (`track` — claim-retry.js → trackBackgroundWrite), past
- *   the deadline too, so every page's update reload and sign-out question can see it (audit E5).
+ *   the deadline too, so every page's update reload and sign-out question can see it.
  *   · A failure carries `reauthed`, the STAGE it came from: a write refused after the current password was
  *   accepted must never read "Current password incorrect" (`passwordChangeFailure`).
  * @param {object} a

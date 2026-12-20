@@ -24,7 +24,7 @@
  * colour and one emoji"); `label` is its emoji and name, which its header and About badges repeat.
  * `name` — the page's full name where the pill's is short ("Pay"): the Operations reports and a guide's
  * back arrow read the name from here (`pageName`), so a new page is named once.
- * `otherStaffHidden` — not drawn for an "Other Staff" login (owner, 23 Nov 2026), who is shown the Calendar, Trains
+ * `otherStaffHidden` — not drawn for an "Other Staff" login (owner decision), who is shown the Calendar, Trains
  * and Settings; drawn for everyone else, signed out included. auth-policy.js refuses the same pages. Its
  * gate, `isNotOtherStaff`, is the one `initNavPanel` defaults to TRUE: a page that passes no gates (signed out) keeps
  * Admin and Pay as it always has, and every page that knows its member spreads `navGatesFor`.
@@ -35,15 +35,15 @@ export const NAV_PAGES = Object.freeze([
     { id: 'admin',      label: '📝 Admin',       url: './admin.html',      colorClass: 'nav-panel-pill--admin',      otherStaffHidden: true },
     { id: 'paycalc',    label: '💷 Pay',         name: 'Pay Calculator', url: './paycalc.html',    colorClass: 'nav-panel-pill--pay',        otherStaffHidden: true },
     { id: 'operations', label: '🔧 Operations',   url: './operations.html', colorClass: 'nav-panel-pill--operations', adminOnly: true },
-    // PAUSED (owner, 27 Nov 2026): `isLinksDesigner` is false for everyone while CONFIG.LINK_DESIGNER_ENABLED is off.
+    // PAUSED (owner decision): `isLinksDesigner` is false for everyone while CONFIG.LINK_DESIGNER_ENABLED is off.
     { id: 'links',      label: '📐 Link Designer', url: './link-designer.html',      colorClass: 'nav-panel-pill--links',      linksDesignerOnly: true },
-    // Trains is every member's (owner, 20 Oct 2026). A gate here and the auth-policy role always move
+    // Trains is every member's (owner decision). A gate here and the auth-policy role always move
     // together — nav-gates.test.mjs checks it.
     { id: 'trains',     label: '🚆 Trains',        url: './trains.html',     colorClass: 'nav-panel-pill--trains'     },
     // The new link's shortlisted proposals: every colleague on a normal CEA contract and the managers since it opened, with
     // the admin and the named previewers (`canOpenNewlink`) — the gate and auth-policy.js's role move together (nav-gates.test.mjs).
     { id: 'newlink',    label: '🔁 New CEA Link', url: './newlink.html',    colorClass: 'nav-panel-pill--newlink',    newlinkAudienceOnly: true },
-    // A proposal as a calendar (owner, 27 Nov 2026), beside the page that sets the proposals out: the New link page's
+    // A proposal as a calendar (owner decision), beside the page that sets the proposals out: the New link page's
     // audience (`canOpenSelector`) — nav-gates.test.mjs.
     { id: 'selector',   label: '🗓️ Links Selector', url: './links-selector.html', colorClass: 'nav-panel-pill--selector', selectorAudienceOnly: true },
     // SETTINGS IS A PAGE, SO IT IS A PILL (nav-panel.js's header has why); its badges' indigo (shared.css
@@ -64,7 +64,7 @@ export function pageName(page) {
  * The Latest section — flat, always open: the live workplace documents, in menu order. A document
  * row is a button (`circular` / `newsletter`) that opens the latest issue; a plain row is a link.
  * The Newsletter's row is drawn `hidden` unless its latest issue is under six weeks old, and asked again
- * on every open (newsletter-recency.js, owner, 14 Nov 2026), so an old issue is never offered as the latest.
+ * on every open (newsletter-recency.js, owner decision), so an old issue is never offered as the latest.
  * `body` is what the drawer's info panel says when no document can be opened.
  * @type {ReadonlyArray<{ icon: string, label: string, url?: string, circular?: boolean, newsletter?: boolean, body?: string }>}
  */
@@ -109,7 +109,7 @@ export const NAV_GUIDES = Object.freeze([
  * neutral grey; `calendar-notices.test.mjs` fails on an archived section with no entry here, and on
  * an entry with no `--on-navy-*` colour in shared.css.
  * `Links` stays beside `Link Designer`: a notice archived before the page was renamed keeps the old section name.
- * `History` is the one section with no page: the station's own history (📜, the Balcombe Street notice, 2 Dec 2026).
+ * `History` is the one section with no page: the station's own history (📜, e.g. the Balcombe Street notice).
  * @type {Readonly<Record<string, string>>}
  */
 export const SECTION_MODS = Object.freeze({ Pay: 'pay', 'Link Designer': 'links', Links: 'links', Settings: 'settings', Operations: 'ops', Calendar: 'calendar', Trains: 'trains', 'New CEA Link': 'newlink', 'New link': 'newlink', 'Links Selector': 'selector', History: 'history' });

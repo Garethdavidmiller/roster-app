@@ -15,12 +15,11 @@
  * Evidence chips: a provisional state the page declares is shown on the row, one chip per state, never merged
  * into a "worst" and never dropped (guide-search.js header, rule 1). A state the unit declares only through ONE
  * CLAIM inside it (the Shakespeare Explorer's break of journey, the Vilnius–Riga train on two FIP cards) says so —
- * "one rule in conflict" — rather than marking the whole product as a source conflict (guides check, 16 Dec 2026;
- * scripts/guide-index-lib.mjs → CLAIM_MARKERS).
+ * "one rule in conflict" — rather than marking the whole product as a source conflict
+ * (scripts/guide-index-lib.mjs → CLAIM_MARKERS).
  *
- * THE COUNT IS THE WHOLE COUNT (guides check, 16 Dec 2026). The rows stop at RESULT_LIMIT, and the line said
- * "8 matches" for any query with more, read out as the whole answer through the live region: now "8 of 23 matches"
- * when capped, "3 matches" when not.
+ * THE COUNT IS THE WHOLE COUNT. The rows stop at RESULT_LIMIT, but the live region reads the line as the whole
+ * answer: "8 of 23 matches" when capped, "3 matches" when not.
  *
  * SEARCH MODE: while a query is active the drawer's pills and Latest section step aside, so the results sit
  * just under the box rather than ~500px down — under the iPhone keyboard, which does not resize the page. The

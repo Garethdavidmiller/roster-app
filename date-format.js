@@ -5,9 +5,7 @@
  * Functions keep their own MONTH_ABB_EN (CommonJS).
  *
  * THE RULE: `Intl` / `toLocaleDateString` with `month: 'short'` is NOT this vocabulary — en-GB gives "Sept"
- * (measured on Node, Chromium and WebKit) beside the app's "Sep". It had been fixed twice LOCALLY: Team View
- * built the string from MONTH_ABB by hand (v22.86), and Overtime trimmed ICU's result with
- * `.replace(/\bSept\b/, 'Sep')`. These composers replace every such strategy, and
+ * beside the app's "Sep". Spell dates through these composers, never a local fix;
  * `month-vocabulary-parity.test.mjs` fails on a new one.
  *
  * THE ZONE: every composer reads the LOCAL getters of the Date it is handed; for London wall-clock (a
@@ -16,28 +14,18 @@
 
 
 /**
- * The two NAME TABLES, owned here rather than in roster-data.js (v24.06).
- *
- * They started there — they are shared constants, and that is where the app's shared constants
- * live — and moved when five paycalc suites went red: each mocks `./roster-data.js` with an
- * explicit `namedExports` list, so a formatter reaching through that module for a table broke
- * every test that had not been told to expect it. That is a signal, not an obstacle. The tables ARE
- * the vocabulary; a module that spells dates and then asks another module how to spell them is
- * split across a seam that does not exist. So this file imports NOTHING, and `roster-data.js`
- * re-exports both for the ~8 modules that already read them from there — the same shape
- * `normaliseSurname` has, living in the pure `auth-identity.js` and re-exported by
- * `firebase-client.js`.
+ * The two NAME TABLES, owned here rather than in roster-data.js: the tables ARE the vocabulary, so the
+ * module that spells dates owns them and imports NOTHING (tests that mock `./roster-data.js` with an
+ * explicit `namedExports` list stay unaffected). `roster-data.js` re-exports both for the modules that
+ * read them from there — the same shape `normaliseSurname` has in `auth-identity.js` / `firebase-client.js`.
  */
 export const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 /** The weekday in FULL — "Saturday", Sunday first as `DAY_NAMES` is — for a heading or a sentence. */
 export const DAY_NAMES_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 export const MONTH_ABB = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /**
- * The FULL register — "September". It lived in roster-data.js, read only by the heading builders,
- * until a composer needed it (22 Nov 2026): a date WITH its year is written in full, so
- * `formatDayMonthYear` spells from this table. It moved here for the reason MONTH_ABB did — the
- * vocabulary owns the words it spells with — and roster-data.js re-exports it, so nothing that
- * reads it there had to change.
+ * The FULL register — "September": a date WITH its year is written in full, so `formatDayMonthYear`
+ * spells from this table. Owned here for the reason MONTH_ABB is; roster-data.js re-exports it.
  */
 export const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 // The year is the device's own calendar year, deliberately: these take a Date that a caller has
@@ -57,16 +45,15 @@ export const NO_DATE = '—';
 export const formatDayMonth = d => (usable(d) ? `${d.getDate()} ${MONTH_ABB[d.getMonth()]}` : NO_DATE);
 
 /**
- * "18 September 2026" — a date with its year is written IN FULL, everywhere (owner, 22 Nov 2026): the year
+ * "18 September 2026" — a date with its year is written IN FULL, everywhere (owner decision): the year
  * marks a date a reader may keep or act on. The short form stays where there is no year ("18 Sep" in a cell,
  * an Admin row, a deadline).
- * Every caller was re-measured at 320px. A surface that cannot fit it takes a SEPARATELY NAMED short helper
- * with its reason, never a flag here (which would let the short form back by default). The three ("All of
- * them", owner, 22 Nov 2026):
+ * A surface that cannot fit it at 320px takes a SEPARATELY NAMED short helper with its reason, never a flag
+ * here (which would let the short form back by default). The three (owner decision):
  *   · `shortWeekLabel` (admin-week-editor.js) — Admin's week navigator, "30 Aug–5 Sep 2026": short months, its
- *   year always (owner, 10 Dec 2026).
+ *   year always.
  *   · `formatTeamWeekLabel` (calendar-team-week.js) — Team View's week, between its arrows.
- *   · `shortLabel` (date-picker.js) — Operations' date fields beside a file button (owner, 24 Nov 2026).
+ *   · `shortLabel` (date-picker.js) — Operations' date fields beside a file button.
  * @param {Date} d
  */
 export const formatDayMonthYear = d => (usable(d) ? `${d.getDate()} ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}` : NO_DATE);
@@ -79,8 +66,7 @@ export const formatWeekdayDate = (d, withYear = false) => (usable(d)
 /**
  * "Printed Fri 18 September 2026 · 14:23" — the provenance line every printable surface closes on; ONE SHAPE
  * across the four. Two printouts of the same week are ordered only by the time, and the YEAR matters because
- * a printout goes in a folder. The TIME is passed in, not read off `date` — no default zone to inherit. Every
- * caller passes the device's today; the Overtime sheet, archived 4 Dec 2026, stated LONDON wall-clock.
+ * a printout goes in a folder. The TIME is passed in, not read off `date` — no default zone to inherit.
  * @param {Date} date   the calendar date to name
  * @param {string} clock  the time to name, already in that same calendar
  */
@@ -106,8 +92,7 @@ export const londonClock = at => {
 /**
  * The instant a London shim was handed, as a Date. `null` and `undefined` are UNUSABLE rather than
  * what `new Date` makes of them (1 Jan 1970, and a RangeError out of `Intl`), so the two shims answer
- * like the composers (whole-app review, 10 Nov 2026): their callers test for a missing time first,
- * and the module's promise above is that none has to.
+ * like the composers: no caller has to test for a missing time first.
  * @param {number|Date|null|undefined} at @returns {Date}
  */
 function instant(at) {
@@ -151,7 +136,7 @@ export function londonDate(at) {
 }
 
 
-// ── ISO DATES (moved from roster-data.js with their importers, an outside audit of v29.65, 17 Dec 2026) ──
+// ── ISO DATES ──
 // The machine spelling of a day, "YYYY-MM-DD", beside the words above: both are how this app writes a date.
 
 const _isoCache = new Map();

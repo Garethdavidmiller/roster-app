@@ -106,8 +106,8 @@ export function disarmConfirm(btn, idleText) {
  * Whether focus is still the control's to hand on when its action lands: on the control itself, or on nothing
  * (disabled while it worked, or removed by a redraw, it drops to <body>). Each delete hands focus on as it lands —
  * to the ✕ now in its place — so a keyboard user is not left at the top of the page; but a slow delete can land
- * after the admin has gone on to type somewhere else, and pulling focus away mid-word lost the next keys
- * (slow-save audit, 14 Dec 2026). Ask this AT THE LANDING, beside what the press recorded.
+ * after the admin has gone on to type somewhere else, and pulling focus away mid-word would lose the next keys.
+ * Ask this AT THE LANDING, beside what the press recorded.
  * @param {HTMLElement} btn
  * @returns {boolean}
  */

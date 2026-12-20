@@ -48,10 +48,10 @@ var countryCards = Array.prototype.slice.call(document.querySelectorAll('[id^="c
 var jumpChips = Array.prototype.slice.call(document.querySelectorAll('.country-jump a[href^="#country-"]'));
 
 // Each card's words, read once: the cards are static, and the filter runs on every keystroke.
-// WITHOUT ITS "✓ Checked" LINE (guides audit, 16 Dec 2026). Every card ends "✓ Checked <Mon> <Year> against Rail
-// Staff Travel", so "rail", "staff", "travel", "checked" and the month each matched every card, and a reader who
-// typed "rail" was shown every card, counted, which reads as a broken filter. The line is evidence ABOUT the
-// card, not what it says. (The "⤓ Print <country>" buttons are not read either: they are added further down.)
+// WITHOUT ITS "✓ Checked" LINE: every card ends "✓ Checked <Mon> <Year> against Rail Staff Travel", so "rail",
+// "staff", "travel", "checked" and the month would match every card — a broken-looking filter. The line is
+// evidence ABOUT the card, not what it says. (The "⤓ Print <country>" buttons are not read either: they are
+// added further down.)
 var cardWords = countryCards.map(function (card) {
     var copy = /** @type {Element} */ (card.cloneNode(true));
     copy.querySelectorAll('.country-reviewed').forEach(function (line) { line.remove(); });
@@ -62,7 +62,7 @@ var printBtn = document.querySelector('.btn-print');
 /**
  * Say what the ⤓ button will actually print, now that it prints what is on screen.
  *
- * The VISIBLE label is the glyph alone (since v29.24 the button sits in the guide's door, `.sp-gdoor`, beside the
+ * The VISIBLE label is the glyph alone (the button sits in the guide's door, `.sp-gdoor`, beside the
  * title — not in the sticky header, so it scrolls away with the door). A glyph carries no word for WCAG 2.5.3
  * (Label in Name) to require, so the scope goes in the accessible name, which costs the layout nothing; the name
  * still opens with "PDF", the word a reader hears for this control on every guide.
@@ -112,10 +112,9 @@ function applyCountryFilter(/** @type {string} */ raw) {
         countEl.hidden = !showCount;
         // The second clause is the VISIBLE half of describePrintScope: a sighted reader filtering to one
         // country needs to see that ⤓ follows their filter. It states the RULE, not the number, so it
-        // reads correctly at one country and at twelve. It NAMES THE CONTROL AS IT IS DRAWN, and where
-        // (guides audit, 16 Dec 2026): since v29.24 the button is a bare ⤓ in the door at the top of the
-        // page, out of sight while the reader filters far below it, and "the PDF" named a button that no
-        // longer says PDF.
+        // reads correctly at one country and at twelve. It NAMES THE CONTROL AS IT IS DRAWN, and where:
+        // the button is a bare ⤓ in the door at the top of the page, out of sight while the reader filters
+        // far below it.
         countEl.textContent = showCount
             ? ('Showing ' + shown + ' of ' + countryCards.length + ' cards · the ⤓ button at the top saves these, with what to carry and the key rules')
             : '';
@@ -166,9 +165,9 @@ function revealAndOpen(id) {
     return revealed;
 }
 
-/** Open whatever the current URL hash points at (deep links + back/forward navigation). A Back to a country the
- *  finder has since hidden cleared nothing until 16 Dec 2026 (guides audit), so the page went nowhere. The
- *  browser has already tried to scroll by the time `hashchange` arrives — to a card that was hidden — so a card
+/** Open whatever the current URL hash points at (deep links + back/forward navigation), including a Back to a
+ *  country the finder has since hidden. The browser has already tried to scroll by the time `hashchange`
+ *  arrives — to a card that was hidden — so a card
  *  revealed here is scrolled to; a link's click (below) reveals BEFORE its own scroll, and needs no help. */
 function openHashTarget() {
     var revealed = revealAndOpen(safeDecode(location.hash.slice(1)));
@@ -209,7 +208,7 @@ openHashTarget();   // first load: honour a deep link (defer → the DOM is alre
 /** @type {Array<[HTMLDetailsElement, boolean]>} */
 var _fipOpenRestore = [];
 var _fipPrepared = false;
-// A SEARCH PRINTS ITS CARDS AND THE KEY RULES, NOT THE BOOK (owner, 18 Nov 2026): the cards plus "What to
+// A SEARCH PRINTS ITS CARDS AND THE KEY RULES, NOT THE BOOK (owner decision): the cards plus "What to
 // carry" and "Important to know", not the general chapters. The same CSS-state pattern as "Print this
 // country" below (`body[data-print-filtered]`, the kept blocks marked `fip-filter-print`), set here because
 // both print routes come through this function, and taken off by the restore. A search that matches nothing
@@ -300,7 +299,7 @@ document.querySelector('.btn-print')?.addEventListener('click', function () {
     expandAllForPrint();
 }, true);
 // …and when guide-print.js REFUSES the print (a home-screen app on iOS 27), nothing will restore
-// what the prepare opened — so the refusal says so, and the page puts itself back (whole-app review).
+// what the prepare opened — so the refusal says so, and the page puts itself back.
 document.addEventListener('guide:print-refused', resetStalePrint);
 
 // ── PRINT THIS COUNTRY ────────────────────────────────────────────────────────────────
@@ -335,15 +334,15 @@ document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') clearCountryPrint();
 });
 
-// THE FERRY CARDS PRINT ALONE TOO (owner, 24 Nov 2026: "yes"). Lake Constance's card is a `country-` id and had a
-// button; the three ferries beside it are `ferry-` ids and had none, though they are the same kind of card.
+// THE FERRY CARDS PRINT ALONE TOO (owner decision): Lake Constance's card is a `country-` id, and the ferries
+// beside it are `ferry-` ids, though they are the same kind of card.
 var printableCards = countryCards.concat(Array.prototype.slice.call(document.querySelectorAll('details[id^="ferry-"]')));
 
 printableCards.forEach(function (card) {
     var body = card.querySelector('.detail-body');
     if (!body) return;                                  // the two not-FIP <div>s have no body
-    // A card whose title says more than its name ("Latvia — not a FIP member") names itself in `data-print-name`
-    // (whole-app review, 24 Nov 2026): the button repeated the status line.
+    // A card whose title says more than its name ("Latvia — not a FIP member") names itself in `data-print-name`,
+    // so the button does not repeat the status line.
     var name = card.getAttribute('data-print-name')
         || (card.querySelector('summary')?.textContent || '').replace('▾', '').trim().replace(/^\S+\s/, '');
     var btn = document.createElement('button');
@@ -358,7 +357,7 @@ printableCards.forEach(function (card) {
         card.classList.add(PRINT_COUNTRY_MARK);
         document.body.setAttribute('data-print-country', card.id);
         expandAllForPrint();
-        // No `window.print()` here since v24.61: guide-print.js's delegated handler prints (or, in a
+        // No `window.print()` here: guide-print.js's delegated handler prints (or, in a
         // home-screen app on iOS 27, explains why it cannot) once this handler has prepared the page.
     });
     body.appendChild(btn);

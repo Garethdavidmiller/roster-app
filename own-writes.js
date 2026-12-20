@@ -44,7 +44,7 @@ export function ownWritesSent(waitForPendingWrites, ms = OWN_WRITES_WAIT_MS, { o
 // and nobody can sign that account in to send them.
 // The check needs less than an empty queue: that no record THIS save touches has this account's write on its
 // way — answered per record from the cache (`metadata.hasPendingWrites`), where another account's queue does
-// not show. So on running out, the records are asked (owner, 24 Nov 2026): clear → the transaction goes
+// not show. So on running out, the records are asked (owner decision): clear → the transaction goes
 // ahead; otherwise held or refused, writing nothing. Price: a phone with no data waits about sixteen seconds
 // before a save is held — accepted.
 
@@ -76,7 +76,7 @@ export async function recordsClearOfOwnWrites(readFromCache, refs) {
 /** What the diagnostic says after "ran out", per answer. @type {Record<RecordsState, string>} */
 const RECORDS_WORDS = { clear: 'its records clear', queued: 'a record still queued', unknown: 'records unreadable' };
 
-// ── ONLINE, THE RECORDS FIRST — ON EVERY PHONE (owner, 27 Nov 2026) ── The leftover never leaves (4.20.0
+// ── ONLINE, THE RECORDS FIRST — ON EVERY PHONE (owner decision) ── The leftover never leaves (4.20.0
 // still looks past the account), and a per-phone note still cost eight seconds and a "Slow save (diagnostic)"
 // each week. So online, EVERY checked save asks its own records first; clear goes straight to the server, and
 // the SDK wait is only for a record still queued or unanswerable. OFFLINE, the wait still comes first (held

@@ -7,7 +7,7 @@
  *
  * WHAT IS REPLACED: each file's permanent BEARER link (`…/o/<path>?alt=media&token=<key>`), checked against
  * the file's `firebaseStorageDownloadTokens`, NOT storage.rules. The app keeps one in `storageUrl` as the
- * fallback when a 15-minute signed link cannot be had (owner, 7 Oct 2026 — DECISIONS.md); copies live in
+ * fallback when a 15-minute signed link cannot be had (owner decision — DECISIONS.md); copies live in
  * histories, forwards, the Office viewer. The 15-minute links are signed from the PATH (getDocumentUrl), so
  * nothing members normally open is touched.
  *

@@ -64,7 +64,7 @@ export const CARD_TIPS = {
             ]},
         ],
     },
-    // The Install card gained its siblings' header, `?` included (settings review, Nov 2026).
+    // The Install card has its siblings' header, `?` included.
     'install': {
         title: 'Install on this device',
         sections: [
@@ -92,7 +92,7 @@ export const CARD_TIPS = {
     },
 };
 
-/** An Other Staff login's first Work Email tip: their address may be on any domain (owner, 12 Dec 2026). */
+/** An Other Staff login's first Work Email tip: their address may be on any domain (owner decision). */
 const ANY_DOMAIN_EMAIL_TIP = { icon: '✉️', html: 'Type your <strong>whole work email address</strong>. It does not have to be a Chiltern one.' };
 
 /**

@@ -57,8 +57,8 @@ const VAPID_PRIVATE_KEY  = defineSecret('VAPID_PRIVATE_KEY');
 const VAPID_PUBLIC_KEY = 'BDycpNlvciF7kfUv3yxSQ0iRzWdi3BDZipNf-vk7QYaOSsbbIgb5FRSW9GrJlZJlmThoyQrbK0t9sd3hEdmhgSg';
 
 // Staff-facing URL — change here when the domain changes, push payloads update automatically.
-// CANONICAL: Firebase Hosting at the bare web.app origin (no sub-path). The GitHub Pages mirror closed
-// after 17 Dec 2026 (mirror-gate.js). This only sets the payload's path + hash: each device's service
+// CANONICAL: Firebase Hosting at the bare web.app origin (no sub-path). The GitHub Pages mirror is
+// closed (mirror-gate.js). This only sets the payload's path + hash: each device's service
 // worker discards the origin and re-bases the page onto its OWN registration scope (notificationclick,
 // service-worker.js), so a tap lands on whichever origin the app was installed from.
 // No trailing slash: the payloads (push-notices.js `hashPath`, pay-reminder.js) append `/#huddle` and `/paycalc.html`.

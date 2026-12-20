@@ -1,11 +1,10 @@
 // @ts-check
 /**
  * print-notice.js — on a page that prints a NOTE instead of itself (Admin, Settings, Operations), the print key says so
- * instead of opening a print preview of that note (owner, 11 Dec 2026: "Settings and operations should refuse to be
- * printed?" — "Ok", to catching the shortcut as well as designing the sheet).
+ * instead of opening a print preview of that note (owner decision).
  *
  * ── WHAT A PAGE CAN AND CANNOT REFUSE ───────────────────────────────────────────────────────────────────────────
- * The three pages are interactive, and print no content by decision (v18.71); none offers a Print button. What is left
+ * The three pages are interactive, and print no content by decision; none offers a Print button. What is left
  * is the browser's own Print. Its MENU, and a phone's share sheet, cannot be stopped by a page, so each page carries a
  * `.print-notice` that its print rules show in the page's place (the end of shared-cards.css — every page is Satin
  * only). Its KEYBOARD shortcut can be: Ctrl+P, or ⌘P on a Mac, is a keydown the page sees first, and

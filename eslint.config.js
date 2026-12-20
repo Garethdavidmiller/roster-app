@@ -4,9 +4,9 @@ import { CEILING, CAPS, SCOPE } from './scripts/complexity-caps.mjs';
 import { classicScripts } from './scripts/classic-scripts.mjs';
 
 // Files that never run in a page: Node (the Cloud Functions, the scripts, this config, the Node-side
-// test fixtures) and the service worker, whose globals are a worker's. They used to inherit the
-// browser's globals with everyone else, so `status`, `name`, `event` or `document` in one of them
-// linted clean and failed only in production, as a ReferenceError (whole-app check, 10 November 2026).
+// test fixtures) and the service worker, whose globals are a worker's. Given the browser's globals,
+// `status`, `name`, `event` or `document` in one of them would lint clean and fail only in production,
+// as a ReferenceError.
 const NOT_A_PAGE = ['functions/**', 'scripts/**', 'test-fixtures/**/*.mjs', 'eslint.config.js', 'service-worker.js'];
 
 // The page scripts loaded by a plain `<script src … defer>` — classic SCRIPTS, where an `import` or
@@ -119,12 +119,11 @@ export default [
         },
     },
 
-    // ── THE CODE THAT CHECKS THE CODE (v24.28 review) ─────────────────────────────────────────
-    // Tests, e2e specs, scripts, the Playwright configs and the service worker used to be IGNORED
-    // outright, each with a note naming the globals it needed rather than supplying them. That left
-    // the highest-outage-risk file in the repo (service-worker.js) and every guard in the estate
-    // unlinted: an undefined name, a useless assignment or an unused label went unseen in exactly
-    // the files a reader trusts to be right. Each now gets the environment it actually runs in.
+    // ── THE CODE THAT CHECKS THE CODE ─────────────────────────────────────────
+    // Tests, e2e specs, scripts, the Playwright configs and the service worker are LINTED, never
+    // ignored: an undefined name, a useless assignment or an unused label would go unseen in exactly
+    // the files a reader trusts to be right (service-worker.js above all). Each gets the environment
+    // it actually runs in.
     {
         // Node test runner + Playwright. BOTH global sets: a test stubs `document`/`window` onto
         // globalThis and then reads them bare, and an e2e spec's page.evaluate() callback runs in the
@@ -140,8 +139,8 @@ export default [
         rules: { 'no-unused-vars': 'off' },
     },
     {
-        // …EXCEPT A DEAD IMPORT OR BINDING IN AN e2e SPEC (e2e audit, Dec 2026): four specs carried imports nothing
-        // read, and one a roster lookup it never used. Partial harness returns stay allowed — arguments, the rest
+        // …EXCEPT A DEAD IMPORT OR BINDING IN AN e2e SPEC: an import nothing reads, or a lookup never used.
+        // Partial harness returns stay allowed — arguments, the rest
         // of a destructured object, array holes — and `_` marks a binding kept on purpose.
         files: ['e2e/**/*.js', 'e2e/**/*.mjs'],
         rules: { 'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true,

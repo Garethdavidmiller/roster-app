@@ -105,7 +105,7 @@ export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName,
         // only the reporter knows, so it is a line for them to fill, with where to find it, above the
         // auto-filled block (an iPad that reports itself as a Mac is caught by its touch points).
         //
-        // FIVE MORE THE ADMIN CANNOT ASK FOR AFTERWARDS (v28.78): which ADDRESS (the main one, or the closed GitHub
+        // FIVE MORE THE ADMIN CANNOT ASK FOR AFTERWARDS: which ADDRESS (the main one, or the closed GitHub
         // Pages mirror's one way through — it serves no headers, so it fails differently), which DESIGN, whether the
         // phone thought it was ONLINE, the SCREEN in CSS pixels (most layout faults depend on it), and the last
         // error this page caught — the line that matches the email to its Error Log entry (last-error.js).
@@ -174,8 +174,8 @@ export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName,
 }
 
 /**
- * THE APP'S NAME IS NEVER CUT FOR THE PAGE BADGE (owner, 27 Nov 2026: "Marylebone Ro…" beside "NEW CEA LINK"
- * on an Android phone with larger text). The header gives the name what the badge leaves, and a width rule
+ * THE APP'S NAME IS NEVER CUT FOR THE PAGE BADGE (owner decision), e.g. to "Marylebone Ro…" on a phone with
+ * larger text. The header gives the name what the badge leaves, and a width rule
  * cannot see text size, so the header is MEASURED: when the name would be cut, the badge shows its emoji
  * alone (`.app-header--tight`, shared.css) — its colour still says which page, and the words stay for a
  * screen reader. Re-measured whenever the header's size changes (a rotation, a text-size change) — and when
@@ -203,9 +203,8 @@ function fitHeaderBadge() {
 /**
  * The sub-page header logo is a BACK-TO-CALENDAR control (About lives on the drawer logo).
  *
- * ONE copy, because the copies were the bug: two later pages shipped the `#appIcon` labelled "Back to
- * calendar" with nobody wiring it. Idempotent (`data-wired`): Overtime's start(), archived 4 Dec 2026, re-ran
- * on an in-place sign-in; no page wires it twice today, and the guard is cheap insurance. The only module allowed to wire `#appIcon`: page-contract-parity.test.mjs refuses any other.
+ * ONE copy, so no page can ship an `#appIcon` labelled "Back to calendar" with nobody wiring it. Idempotent
+ * (`data-wired`): no page wires it twice today, and the guard is cheap insurance. The only module allowed to wire `#appIcon`: page-contract-parity.test.mjs refuses any other.
  * @param {() => void} [onActivate] - What a tap does. Default: go to the app root. A page with
  *   unsaved work passes its own confirm-then-go here, exactly as its other exits do.
  */
@@ -215,7 +214,7 @@ export function wireHeaderLogo(onActivate = () => { window.location.href = './';
     if (!icon || icon.dataset.wired) return;
     icon.dataset.wired = '1';
     icon.setAttribute('aria-label', 'Back to calendar');
-    // Keyboard-operable: the logo is an interactive control (it was a non-focusable <img>). v18.29.
+    // Keyboard-operable: the logo is an interactive control.
     icon.setAttribute('role', 'button');
     icon.tabIndex = 0;
     icon.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); icon.click(); } });

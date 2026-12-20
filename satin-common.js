@@ -1,9 +1,8 @@
 // @ts-check
 /**
  * satin-common.js — what every Satin page shares: the menu, the pop-ups, the sign-in cards, the sub-pages' masthead, and
- * the watcher that keeps them dressed. Used by satin-dress-cards.js, which every app page starts (the Calendar too, since
- * its move to Satin only, docs/SATIN_ONLY_PLAN.md 2.11: its month's heading and day faces, dressed here until then, are
- * the Calendar's own — calendar-month-head.js and calendar-renderer.js).
+ * the watcher that keeps them dressed. Used by satin-dress-cards.js, which every app page starts. The Calendar's month
+ * heading and day faces are its own (calendar-month-head.js, calendar-renderer.js; docs/SATIN_ONLY_PLAN.md 2.11).
  *
  * Owns: the moves and the words-nobody-reads that the shared parts of the design need (the end of shared-cards.css draws them).
  * Like the page modules, it MOVES and ANNOTATES the page's own elements and never replaces one: an id, a handler or a
@@ -17,10 +16,9 @@ import { emojiOnWindows } from './windows-emoji.js';
 export const RAIL_MIN_WIDTH = 1200;
 
 /**
- * On a wide screen the menu is a RAIL: always there, down the left, instead of a drawer behind the ☰ (owner, 9 Dec 2026:
- * "create the app for larger screen sizes"). A computer has the width a phone lacks, and spending it on the menu puts
- * every page one click away — the drawer made the most common move on a computer, going to another page, two clicks and
- * a slide. The body class lets the end of shared-cards.css draw it; `setNavRail` (nav-rail.js) gives it the rail's role.
+ * On a wide screen the menu is a RAIL: always there, down the left, instead of a drawer behind the ☰ (owner decision),
+ * so every page is one click away. The body class lets the end of shared-cards.css draw it; `setNavRail` (nav-rail.js)
+ * gives it the rail's role.
  * Asked of the WINDOW, not the screen, so a window narrowed beside another app gets the drawer back, and again on every
  * change of width. A page whose drawer is built later (Settings, after its sign-in) is covered: the drawer asks itself.
  * @param {Window} [win]
@@ -49,24 +47,20 @@ export function hide(e) { e.setAttribute('aria-hidden', 'true'); return e; }
  * dressed thing alone.
  *
  * TRANSITIONAL: re-dressing after the page's own drawing exists only because Satin is dressed over today's design; a
- * page that draws itself in Satin needs none of it (owner, 10 Dec 2026).
+ * page that draws itself in Satin needs none of it (owner decision).
  *
- * ── ONCE A FRAME WHILE THE PAGE LOADS, BEFORE THE PAINT ONCE IT IS SHOWN (the speed audit, 10 Dec 2026) ─────────
+ * ── ONCE A FRAME WHILE THE PAGE LOADS, BEFORE THE PAINT ONCE IT IS SHOWN ─────────
  *
- * Once the page is up, the dress runs in the MutationObserver's callback, at the microtask checkpoint after the change
- * and so before that frame's paint. A frame later, a page that draws inside a frame of its own (the Calendar's month)
- * was PAINTED undressed once and re-dressed a frame later, and its month and header jumped. Its own writes are taken off
- * the queue (`takeRecords`) rather than answered: they are the dress, already done.
+ * Once the page is shown, the dress runs in the MutationObserver's callback, before that frame's paint — a frame later,
+ * a page that draws inside a frame of its own (the Calendar's month) is painted undressed and jumps. Its own writes are
+ * taken off the queue (`takeRecords`) rather than answered: they are the dress, already done.
  *
- * While the document is still loading, it runs once a frame instead. A page draws in many small steps as it starts, and
- * dressing after every one of them cost Trains and Pay about 0.15 seconds each (4G, 4× CPU, median of 5). Nobody sees
- * that frame: until the page has loaded it is behind the Calendar's splash or a card page's loading sheet.
+ * While the document is still loading it runs once a frame instead: a page draws in many small steps as it starts, and
+ * dressing after each was slow. Nobody sees that frame: it is behind the Calendar's splash or a card page's loading sheet.
  *
- * "SHOWN" IS EITHER (v28.77): a card page's sheet now lifts when the page has DRAWN (perf-reporter.js → markPageDrawn),
- * which can be before the document has loaded. In that gap a frame's wait was a painted frame — on CI, Pay's payslip
- * title showed once in today's words ("● Paid 23 October 2026 · P32", two lines) and was shortened a frame later,
- * moving everything under it 24px. So once the page is drawn the dress runs before the paint, and it runs once at the
- * moment it is drawn, for whatever changed while the frame's wait was pending.
+ * "SHOWN" IS EITHER loaded or DRAWN (perf-reporter.js → markPageDrawn), since a card page's sheet lifts when the page
+ * has drawn, which can be before load — else a frame's wait is a painted frame and the page shifts. So it also runs
+ * once at the moment the page is drawn, for whatever changed while the frame's wait was pending.
  * @param {() => void} dress
  */
 export function watch(dress) {
@@ -92,34 +86,31 @@ export const PAGE_DRAWN_EVENT = 'myb:page-drawn';
 export function dressSubMasthead() {
     const h1 = document.querySelector('.app-header h1');
     if (!h1 || h1.querySelector('.sp-w1')) return;
-    // A real space between the words, not only a margin: without it the heading's name, spoken and copied, was
-    // "MaryleboneRoster" (the review of 10 Dec 2026). Inter's space is the 0.28em the margin was, so it looks the same.
+    // A real space between the words, not only a margin, else the name is spoken and copied as "MaryleboneRoster".
     h1.replaceChildren(el('span', 'sp-w1', 'Marylebone'), ' ', el('span', 'sp-w2', 'Roster'));
 }
 
 /**
- * THE DATUM BESIDE ITS TITLE WHERE IT FITS (owner, 9 Dec 2026: "excluding the page header the height of the cards should
- * be similar to the legacy design"). Today's puts a section's pill on the title's row; at the start of the hint's line
- * it pushed a one-line hint onto two. So the page's headers are tried with the pill up (`.sp-chip-up`,
+ * THE DATUM BESIDE ITS TITLE WHERE IT FITS (owner decision: cards no taller than the legacy design). A pill at the start
+ * of the hint's line pushes a one-line hint onto two, so the page's headers are tried with the pill up (`.sp-chip-up`,
  * the end of shared-cards.css) and keep it there only if every title is still one line — a long title, a narrow phone or
  * larger text keep the page's pills on their hints' lines, and no title ever wraps for one. Asked on every pass (a
  * pill's words arrive after load) and on a resize; a class is not a change the pages' observer sees, so this cannot
  * wake itself.
  */
 export function chipsBesideTitles() {
-    // ONE PLACE FOR A PAGE'S PILLS: up for every section only if every one fits. Pay's three year sections are one stack,
-    // and "26/27" up on one and down on the next, the next title being longer, read as a fault.
+    // ONE PLACE FOR A PAGE'S PILLS: up for every section only if every one fits — a pill up on one section and down on
+    // the next reads as a fault.
     const withChip = [];
     for (const h of document.querySelectorAll('.card-header-toggle')) {
         const title = h.querySelector('h2');
-        // Drawn at all: no boxes means `display: none`, its own or a parent's — what `checkVisibility()` answers, which
-        // Safari has only from 17.4 and which THREW on the iOS 16.4–17.3 the app supports, stopping the page's dress
-        // half-way (the iPhone audit, 9 Dec 2026; test/ios-floor-parity.test.mjs).
+        // Drawn at all: no boxes means `display: none`, its own or a parent's. Not `checkVisibility()`: Safari has it
+        // only from 17.4 and it throws on the iOS 16.4–17.3 the app supports (test/ios-floor-parity.test.mjs).
         const chip = [...h.querySelectorAll('.card-year-chip')].filter(c => c instanceof HTMLElement).find(c => !c.hidden && (c.textContent ?? '').trim() && c.getClientRects().length > 0);
         if (title && chip) { withChip.push(title); h.classList.add('sp-chip-up'); } else h.classList.remove('sp-chip-up');
     }
-    // One line AND the whole of it: a one-word title cannot wrap, so squeezed beside its pill it runs on under it — Operations'
-    // "📊 Usage" under "0 this month" at 320px in larger text (plan 2.5, 13 Dec 2026), one line high and three pixels too wide.
+    // One line AND the whole of it: a one-word title cannot wrap, so squeezed beside its pill it overflows under it
+    // while still one line high.
     const fits = withChip.every(title => title.getBoundingClientRect().height <= (parseFloat(getComputedStyle(title).lineHeight) || 18) * 1.5
                                       && title.scrollWidth <= title.clientWidth + 1);
     if (!fits) for (const title of withChip) title.closest('.card-header-toggle')?.classList.remove('sp-chip-up');
@@ -129,8 +120,7 @@ let chipsOnResize = false;
 /**
  * Re-decide where each pill goes when the width changes (a phone turned, larger text set) — and when a section or a
  * pill is SHOWN or HIDDEN, which a page does with the `hidden` attribute: the pages' observer watches words and
- * elements, not attributes, so Settings' Install card, shown on an iPhone after the page has loaded, kept its pill on
- * the hint's line while its neighbours' had gone up (CI's iPhone run, 9 Dec 2026). Watching `hidden` alone cannot wake
+ * elements, not attributes (e.g. Settings' Install card, shown after load). Watching `hidden` alone cannot wake
  * itself: this only ever changes a class. Once per page.
  */
 export function chipsBesideTitlesOnResize() {
@@ -170,7 +160,7 @@ function dressMenu() {
 /** A notice's section as a page tile beside its title, its word leading the date; About's name in two weights. */
 function dressNotices() {
     for (const head of document.querySelectorAll('.notice-head')) {
-        // Christmas and the New Year keep today's card, masthead and all (owner, 9 Dec 2026): no tile, no date rewrite.
+        // Christmas and the New Year keep today's card, masthead and all (owner decision): no tile, no date rewrite.
         if (head.closest('.notice-lb-content--christmas, .notice-lb-content--newyear')) continue;
         const badge = head.querySelector('.notice-badge');
         if (!badge || head.querySelector('.sp-ptile')) continue;
@@ -181,7 +171,7 @@ function dressNotices() {
         head.prepend(tile);
         // The section's word leads the date, drawn from an attribute (the end of shared-cards.css), never written into
         // the date's text: a notice that rewrites its own date as it opens (the timetable countdown's "Posted …")
-        // replaced the word, and that one notice lost its section (the Satin check, 11 Dec 2026).
+        // would otherwise lose its section.
         const date = /** @type {HTMLElement|null} */ (head.querySelector('.notice-date'));
         if (date && words.length) date.dataset.section = words.join(' ');
     }
@@ -243,15 +233,15 @@ function dressDoorHeads(page = document.body.dataset.satinPage ?? 'calendar') {
     const [emoji, kind, name] = PAGE_DOOR[page] ?? PAGE_DOOR.calendar;
     const login = document.getElementById('loginCard');
     if (login && !login.querySelector('.sp-door-head')) door(login, pageTile(emoji, kind), el('h2', 'sp-door-title', 'Sign in'), el('div', 'sp-door-line', name));
-    // THE CALENDAR'S FRONT DOOR SAYS WHAT SIGNING IN GIVES YOU (owner, 10 Dec 2026, approving the line proposed on 6 Dec
-    // after seeing it beside today's): one quiet sentence under the head, for the colleague who has never signed in.
+    // THE CALENDAR'S FRONT DOOR SAYS WHAT SIGNING IN GIVES YOU (owner decision): one quiet sentence under the head, for
+    // the colleague who has never signed in.
     // The front door only — a page's own sign-in card is already on the page it names.
     if (page === 'calendar' && login?.closest('#calendarLock') && !login.querySelector('.sp-door-lead')) {
         login.querySelector('.sp-door-head')?.after(el('p', 'sp-door-lead', 'Your shifts, rest days and leave for any month, and who you’re on with each day.'));
     }
     const again = document.querySelector('.cal-lock-card:not(.cal-noconn-card)');
     door(again, pageTile('📅', 'calendar'), el('h2', 'sp-door-title', 'Sign in'), again?.querySelector('.login-subtitle') ?? null);
-    // NO CONNECTION (owner, 12 Dec 2026): the same door, headed by the STATE, never "Sign in" — a dropped signal is not a
+    // NO CONNECTION (owner decision): the same door, headed by the STATE, never "Sign in" — a dropped signal is not a
     // sign-out. Its own title moves into the head (as the set-a-password step's does), so a retry that retitles it
     // ("Still no connection") is what the head shows.
     const noconn = document.querySelector('.cal-noconn-card');
@@ -267,7 +257,7 @@ function dressDoorHeads(page = document.body.dataset.satinPage ?? 'calendar') {
     }
 }
 
-// ═══ SATIN ON PAPER — the printed masthead (owner, 11 Dec 2026: the print prototype approved) ═════════════════════════
+// ═══ SATIN ON PAPER — the printed masthead (owner decision) ═════════════════════════
 //
 // Every Satin printout opens with ONE block, so a roster, a team week and a pay estimate laid side by side read as papers
 // from the same app (SATIN_DESIGN_LANGUAGE.md §6.12; the end of shared-cards.css draws it, in print only):
@@ -312,9 +302,8 @@ function printDocument(doc = document) {
     const b = doc.body;
     if (b.classList.contains('satinsel')) {   // before the Calendar: the Selector wears .satinpage too
         const { before, printed } = splitPrinted(words(doc.getElementById('selectorPrintChoice')));
-        // "Balanced V6 (MB-26-V6 · 1818a1c2), the year 2027 · …": the name, then the reference and the rest. The Year view's
-        // ", the year" printed as ", , the year"; and Compare all names no proposal, so its first phrase is the title and
-        // the rest the line beneath, not one title over two lines (the rest of the paper, 11 Dec 2026).
+        // "Balanced V6 (MB-26-V6 · 1818a1c2), the year 2027 · …": the name, then the reference and the rest (leading
+        // separators dropped). Compare names no proposal, so its first phrase is the title and the rest the line beneath.
         const m = before.match(/^([^(]+)\(([^)]*)\)[\s,·]*(.*)$/);
         if (m) return { tool: 'Links Selector', title: m[1].trim(), sub: [m[2], m[3]].filter(Boolean).join(' · '), printed };
         const [title, ...rest] = before.split(' · ');

@@ -5,8 +5,8 @@
  * Firebase, HTTP, clock or node_modules, keeping `doc-url-core.test.mjs` in test:hygiene. Imported by
  * `functions/documents.js` (`getDocumentUrl`) and `functions/doc-link-rotation.js` (`DOC_KINDS`).
  *
- * WHY (owner, 19 Sep 2026): the documents opened through a PERMANENT tokenised URL that bypasses
- * `storage.rules`, so whoever held one kept the file until retention (AUTH_AND_SESSIONS.md → "The document
+ * WHY (owner decision): a PERMANENT tokenised URL bypasses
+ * `storage.rules`, so whoever holds one keeps the file until retention (AUTH_AND_SESSIONS.md → "The document
  * files (E6)", ARCHITECTURE.md EXC-007). Converting `.docx` to HTML was REFUSED (a designed Circular would
  * degrade), and requiring PDF too (**they arrive as `.docx`**). So the Office viewer stays and its URL is
  * SHORT-LIVED.
@@ -53,7 +53,7 @@ const SIGNED_URL_TTL_MS = 15 * 60 * 1000;
  */
 function mayReceiveDocumentUrl(claims) {
     if (!claims || typeof claims !== 'object') return false;
-    // The member door is the BOUND name (v24.23), exactly as `isMember()` in the rules: a bare
+    // The member door is the BOUND name, exactly as `isMember()` in the rules: a bare
     // `name` string is a self-set display name as often as it is a member. member-identity.js.
     if (memberNameFromClaims(claims)) return true;
     if (claims.admin === true) return true;

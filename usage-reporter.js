@@ -25,8 +25,7 @@
  * The identity is the SESSION's, never the Calendar's selection: a selection says whose roster is on screen,
  * not who is looking at it, and an exclusion keyed on it dropped real staff opens. A load with nobody signed in
  * records the page view and no account — it has no Firebase identity, so the rules would refuse the count
- * anyway. (The selection was a fallback identity while the staff PIN opened the Calendar to nobody in
- * particular; it went with the PIN, and the per-address counters with the GitHub Pages mirror, 18 Dec 2026.)
+ * anyway.
  *
  * ── A RELEASE RELOAD IS NOT A VISIT ────────────────────────────────────────
  *
@@ -66,7 +65,7 @@ export function recordUsage(page, signedIn = null) {
         const rollStoreKey   = `myb_usage_d30_${signedIn}`;
 
         const monthHit = shouldCountMonth(lsGet(monthStoreKey), now);
-        // The rolling count MOVES to today rather than freezing for 30 days (v25.00 — `rollingMove`).
+        // The rolling count MOVES to today rather than freezing for 30 days (`rollingMove`).
         const move = rollingMove(parseInt(lsGet(rollStoreKey) || '', 10), now);
         if (!monthHit && !move) return;
 

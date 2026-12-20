@@ -114,7 +114,7 @@ async function sendToRecords(docs, payload, sendOptions, logTag) {
  * **It FAILS CLOSED in three places**, each guarding against telling 50 people something meant for one:
  *   1. Empty/absent `ownerUids` sends NOTHING — no fallback to everyone; that is the bug this shape makes
  *      unwritable.
- *   2. A record with NO `owner` (written before v17.76) is SKIPPED, never assumed. Accepted cost: such a
+ *   2. A record with NO `owner` (an old one) is SKIPPED, never assumed. Accepted cost: such a
  *      device gets nothing until its bell is toggled off and on.
  *   3. Zero matches logs and returns: a notice that cannot go privately does not go.
  * Dead-subscription cleanup as fanOutPush (410/404 delete, 401 log-only).

@@ -49,7 +49,7 @@ export function shouldReport(message, src, hostname, stack = '') {
     // ANCHORED, NOT A SUBSTRING: Chromium's message is the whole string, bare or behind its error name, and a
     // plain `includes` would also swallow "Transition was skipped by the overlay because it never opened" —
     // an app fault. `skip` is an ordinary word in this app (a skipped save, a skipped roster row).
-    // Chrome 158 (Dec 2026) appends the REASON as a second sentence, "Navigation aborted" — the member
+    // Chrome 158 appends the REASON as a second sentence, "Navigation aborted" — the member
     // tapped on, or went Back, before the animation ran. That one reason is named in full too, so a
     // different second sentence still reaches the log.
     if (/(^|:\s*)Transition was skipped\.?(\s+Navigation aborted\.?)?$/.test(message.trim())) return false;
@@ -180,10 +180,10 @@ export function capUnresolvedErrors(fetchedUnresolved, cap) {
 }
 
 /**
- * PURE: fold the Error Log's ordered entries into groups of the SAME fault (v28.79, owner, 11 Dec 2026).
+ * PURE: fold the Error Log's ordered entries into groups of the SAME fault (owner decision).
  *
- * One fault on ten phones was ten rows, and the admin read the same message ten times to learn one thing —
- * and missed the one that mattered beneath them. Entries are the same fault when they share the page, the
+ * One fault on ten phones must not be ten rows that bury the one that matters. Entries are the same fault when
+ * they share the page, the
  * message and the resolved state: a resolved fault that comes back is a NEW group, because "it came back" is
  * the finding. A group keeps the order of its first (newest) entry, which is its representative row, and
  * carries every id, so resolving the group resolves every copy.
@@ -226,14 +226,14 @@ export function groupSeenLine(g) {
 
 /**
  * PURE: is this message a browser refusing to LINK one script to another — the shape of an UPDATE THAT ARRIVED WHILE
- * THE PAGE WAS LOADING (owner, 11 Dec 2026: "label them as updates mid-load")?
+ * THE PAGE WAS LOADING (owner decision: "label them as updates mid-load")?
  *
  * The service worker takes over an open page the moment a new version installs (service-worker.js: skipWaiting, then
  * clients.claim), so a page still fetching its scripts can get the old version of one and the new version of another.
  * When the new one asks the old one for something it does not have yet, the browser refuses to run it, in its own
  * words: Safari "Importing binding name 'x' is not found." (or "… cannot be resolved by star export entries."), Chrome
  * "The requested module './y.js' does not provide an export named 'x'", Firefox "import not found: x". The page's own
- * fallbacks carry it, and the reload that follows an update loads one version throughout (the 28.81 report, 11 Dec 2026).
+ * fallbacks carry it, and the reload that follows an update loads one version throughout.
  *
  * The same words would come from a script genuinely asking for something that was never there, but that fails on EVERY
  * load of the page — the test suite loads every page on every release — so in the field it is the mid-load update. The
@@ -249,7 +249,7 @@ export function isMidLoadUpdateError(message) {
 }
 
 /**
- * PURE: the `context` a record carries (v28.79; the rules accept it from v28.78): where and how the page ran — the
+ * PURE: the `context` a record carries: where and how the page ran — the
  * address as a closed label (`originLabel`, usage-stats.js: web / pages / fb / other), the design, the installed
  * app, whether the error was caught before the page's sign-in settled (error-reporter.js holds those), and whether
  * it is an update that arrived while the page was loading (`isMidLoadUpdateError`). Short words a person can read in
@@ -263,7 +263,7 @@ export function errorContext({ address, satin, installed, early = false, midLoad
 }
 
 /**
- * PURE: read `errorContext`'s words back. A record from before v28.79 has none, and anything unrecognised is left
+ * PURE: read `errorContext`'s words back. An older record has none, and anything unrecognised is left
  * out rather than guessed — each field is null when it is not known.
  * @param {unknown} text
  * @returns {{ address: string|null, design: string|null, installed: boolean|null, early: boolean, midLoad: boolean }}

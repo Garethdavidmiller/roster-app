@@ -1,13 +1,8 @@
 // @ts-check
 /**
- * mirror-gate.js — CLASSIC (non-module) script: at the GitHub Pages mirror the app does not open — on a computer since
- * 11 December 2026, and on EVERY device since Friday 18 December 2026. The page is
- * replaced by `moved.html`, a page in the new design (Satin) saying the app has moved, linking to the same page at
- * myb-roster.web.app, with the steps for the device it is on (owner, 11 Dec 2026: "Can we block access to the github
- * pages version of the app on desktop with a highly designed satin message saying that the site has moved and to update
- * bookmarks"; 16 Dec 2026, asked whether the copy really closes: "Yes, close 17 Dec" — usable through the whole of
- * Thursday 17 December). It replaced the "this address is closing" line a computer saw there from v27.03
- * (mirror-move.js), retired on 11 December (owner: "can be removed").
+ * mirror-gate.js — CLASSIC (non-module) script: at the GitHub Pages mirror the app does not open, on any device
+ * (owner decision). The page is replaced by `moved.html`, a page in the new design (Satin) saying the app has moved,
+ * linking to the same page at myb-roster.web.app, with the steps for the device it is on.
  *
  * ONE FILE, TWO JOBS, so the rules below exist once: on every app page and guide it is the GATE; on `moved.html` it
  * FILLS the page (the button's address, the Pay Calculator's way through) or, where the page is not due, sends the
@@ -15,10 +10,9 @@
  *
  * ── WHO IS SENT AWAY ───────────────────────────────────────────────────────────────────────────────────────────
  *
- * Every device at the mirror: computers, phones, tablets and the installed app. Until 18 December a phone or a tablet
- * there still opened the app (a computer only was sent away, from 11 December); that date test went at v29.75, once no
- * clock could still read before it that mattered. The installed app reaches `moved.html` from its own cache — the
- * service worker precaches it, and a navigation is matched with its query ignored — so it shows offline too.
+ * Every device at the mirror: computers, phones, tablets and the installed app. No clock is read. The installed app
+ * reaches `moved.html` from its own cache — the service worker precaches it, and a navigation is matched with its
+ * query ignored — so it shows offline too.
  *
  * The page shows a computer the bookmark steps and anything else the phone steps (`fill`, below). A computer is the
  * mirror's address in a browser tab, not the home-screen app, with a FINE primary pointer. An iPad with a keyboard
@@ -26,21 +20,20 @@
  *
  * ── WHY A PAGE OF ITS OWN, NOT THE MESSAGE DRAWN HERE ──────────────────────────────────────────────────────────
  *
- * The first version stopped the page (`window.stop()`) and drew the message in its place. A page stopped in its
- * head never painted in Chromium — not one animation frame ran (measured, 11 Dec 2026) — so the message would have
- * been a blank window. `location.replace` leaves before any stylesheet or module of the app loads (this runs in the
+ * Not `window.stop()` and the message drawn in place: a page stopped in its head never paints in Chromium, so the
+ * message would be a blank window. `location.replace` leaves before any stylesheet or module of the app loads (this runs in the
  * head, straight after `satin-early.js`; in a guide, after its policy line), and Back does not return to the gate.
  *
  * ── THE ONE WAY THROUGH: PAY FIGURES SAVED AT THIS ADDRESS ─────────────────────────────────────────────────────
  *
- * A redirect with no exception was ruled out in v27.03 for a reason that still holds: storage belongs to an
- * ADDRESS, so a member's Pay Calculator figures here would be left behind unsaid. A browser holding them (any
+ * Not a redirect with no exception: storage belongs to an ADDRESS, so a member's Pay Calculator figures here
+ * would be left behind unsaid. A browser holding them (any
  * `myb_pc_` key that is not one of the device's own flags — paycalc-migrations.js → DEVICE_KEYS, copied below and
  * held equal by mirror-gate.test.mjs) is told so on `moved.html`, and offered the Pay Calculator HERE to save a
  * backup (💾 Move Your Pay Data). That is `paycalc.html?keep=pay`, the only address the gate lets through, and only
  * for such a browser.
  *
- * The button keeps the page's own file name, query and hash (the retired line's rule), so a bookmark of Pay becomes a
+ * The button keeps the page's own file name, query and hash, so a bookmark of Pay becomes a
  * bookmark of Pay. Only a plain file name is carried, never a path, so nothing typed into the address bar can steer
  * the link off the main address.
  *

@@ -88,17 +88,17 @@ function normaliseShift(raw, { quiet = false } = {}) {
     const _code = s.replace(/[./]/g, '');
     if (['RD', 'OFF', 'AL', 'SPARE', 'SICK'].includes(_code)) return _code;
 
-    // SN = sick on a day the person was NOT booked to work (owner, Sep 2026). NOT a synonym of SC
+    // SN = sick on a day the person was NOT booked to work (owner decision). NOT a synonym of SC
     // (sickness against a booked turn, an absence): an SN day is the REST DAY it already was. Kept as
     // its own list so roster-prompt-parity reads the code out of the source.
     if (['SN'].includes(_code)) return 'RD';
 
-    // NA and NS — NOT AVAILABLE — are REST DAYS, on every day (owner, 6 Nov 2026): "NA and NS
+    // NA and NS — NOT AVAILABLE — are REST DAYS, on every day (owner decision): "NA and NS
     // should be treated as rest days on the roster uploader". cell-day-rules.js's recognisers read the
     // spellings (`N/A`, `N.A.`) for this and for the Sunday scan repair alike.
     if (isNotAvailable(s) || isNotAvailableSunday(s)) return 'RD';
 
-    // Paid-absence roster codes (owner, Jul 2026; CL Sep 2026): HA Hospital Appointment, OD paid absence
+    // Paid-absence roster codes (owner decision): HA Hospital Appointment, OD paid absence
     // (often long-term sickness), SC sick on a booked turn, ML Maternity, CL Compassionate — all the app's
     // Absent day ('SICK'). The reason is never stored (GDPR), which is why five collapse to ONE value and CL
     // must never reach a staff surface as itself. A raw code echoed by the AI still maps, punctuated forms
@@ -109,7 +109,7 @@ function normaliseShift(raw, { quiet = false } = {}) {
     if (['HA', 'OD', 'SC', 'ML', 'CL'].includes(_code)) return 'SICK';
 
     // Training / Induction / Assessment / Team Day / Union course / Meeting — roster-other-days.js,
-    // which reads a MEETING whole, its times included (owner, 6 Nov 2026: "MTG should always be other,
+    // which reads a MEETING whole, its times included (owner decision: "MTG should always be other,
     // with the meeting flavour"). The other five carry no times on the roster.
     const otherDay = readOtherDayCell(s, workedRange);
     if (otherDay) return otherDay;

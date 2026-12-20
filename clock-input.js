@@ -34,7 +34,7 @@ export function isClockTime(v) {
 }
 
 /**
- * What a TEXT clock box shows after each keystroke (iOS audit): the numeric keypad has no colon, so a box
+ * What a TEXT clock box shows after each keystroke: the numeric keypad has no colon, so a box
  * demanding `HH:MM` could not be filled from a phone. Keep the digits (at most four); the colon goes after
  * the hour once there is one; a four-digit non-time ("2400", "6300") is left for `isClockTime` to refuse —
  * reshaping would invent one. Assigning the same value is a caret no-op, so callers may assign
@@ -65,10 +65,10 @@ export function formatClockInput(raw, { edited = false } = {}) {
  */
 export function finaliseClockInput(raw, { edited = false } = {}) {
     const d = String(raw ?? '').replace(/[^0-9]/g, '').slice(0, 4);
-    // ANY three digits left in the box are a dropped zero when that reads as a time (owner, 24 Nov 2026): "130"
-    // was left as "13:0" and refused at Save, though it can only mean 01:30 — and a keyboard that types a colon
+    // ANY three digits left in the box are a dropped zero when that reads as a time (owner decision): "130"
+    // can only mean 01:30, not "13:0" refused at Save — and a keyboard that types a colon
     // makes it common ("1:30" is the digits 130). A reading that is no time ("199", 01:99) is left as typed.
-    // NOT FOR AN EDIT (external review of v26.79): `edited` says the digits were left by deleting from a
+    // NOT FOR AN EDIT: `edited` says the digits were left by deleting from a
     // time, so they are what is left of THAT time, not a new one typed short.
     if (d.length === 3 && !edited) {
         const dropped = `0${d[0]}:${d.slice(1)}`;
@@ -78,12 +78,12 @@ export function finaliseClockInput(raw, { edited = false } = {}) {
 }
 
 // ── A NEW TIME TYPED SHORT, OR WHAT IS LEFT OF AN OLD ONE ── The dropped-zero shortcuts are right for a time
-// TYPED and wrong for one EDITED: deleting the last 0 of 22:30 left "22:3", settled to 02:23 — valid, so
-// saved. A string cannot tell them apart, so each box remembers whether its digits are what is left of a time
+// TYPED and wrong for one EDITED: deleting the last 0 of 22:30 leaves "22:3", which would settle to 02:23 — valid,
+// so saved. A string cannot tell them apart, so each box remembers whether its digits are what is left of a time
 // it held; if so, no shortcut applies, and the incomplete time is refused at Save.
-// The memory is a WeakMap keyed by the box, holding what it last showed (rules from the 25 Nov 2026 review):
+// The memory is a WeakMap keyed by the box, holding what it last showed:
 //   1. AN EDIT KEEPS WHAT IS IN THE BOX — digits and colon where the member left them, never re-split
-//      (re-splitting moved the colon and turned an intended 12:30 into 23:01). With no colon left, it goes
+//      (re-splitting would move the colon and turn an intended 12:30 into 23:01). With no colon left, it goes
 //      after the hour as usual.
 //   2. TYPING OVER PART OF A TIME IS AN EDIT, as deleting from one is (typing 4 over the 30 of 22:30 settled
 //      to 02:24). When none of the held digits survive (select all, then type or paste), it is a new time.

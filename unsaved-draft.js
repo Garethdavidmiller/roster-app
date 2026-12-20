@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * unsaved-draft.js — a copy of unsaved work, kept on this device for the moments a page goes away without
- * asking (iPhone audit, Nov 2026).
+ * asking.
  *
  * ── WHY IT EXISTS ───────────────────────────────────────────────────────────────────────────────
  *

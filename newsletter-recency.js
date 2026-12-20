@@ -2,7 +2,7 @@
 /**
  * newsletter-recency.js — the ☰ menu offers the Marylebone Newsletter only while its latest issue is RECENT.
  *
- * ── WHY IT EXISTS (owner, 14 Nov 2026) ───────────────────────────────────────────────────────────
+ * ── WHY IT EXISTS (owner decision) ───────────────────────────────────────────────────────────
  *
  * With no newsletter for months, the menu offered an old issue as "the latest". The owner asked for the
  * button to hide itself once the latest issue is a month or more old, and come back with the next upload. The
