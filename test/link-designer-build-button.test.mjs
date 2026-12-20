@@ -18,23 +18,17 @@ import assert from 'node:assert/strict';
 const { boxFigure, STILL_LOADING } = await import('../link-designer-build-button.js');
 
 describe('a box\'s own figure, never a falsy one swapped for the default (rule 4)', () => {
-    test('0 is a real answer', () => {
-        assert.equal(boxFigure('0', 4), 0);
-    });
-
-    test('only a box holding no number falls back to the default', () => {
-        for (const empty of ['', '  ', 'abc', '—']) assert.equal(boxFigure(empty, 4), 4, JSON.stringify(empty));
-    });
-
-    test('a figure under the minimum is raised to it, and a figure over it is kept', () => {
-        assert.equal(boxFigure('0', 6, 1), 1);
-        assert.equal(boxFigure('-3', 6, 1), 1);
-        assert.equal(boxFigure('9', 6, 1), 9);
-    });
-
-    test('a box is read as a whole number (parseInt), its leading figure only', () => {
-        assert.equal(boxFigure('3.9', 4), 3);
-        assert.equal(boxFigure('5 lines', 4), 5);
+    test('0 is a real answer; only an empty box defaults; the minimum raises; a box is read with parseInt', () => {
+        assert.equal(boxFigure('0', 4), 0, '0 is a real answer');
+        for (const empty of ['', '  ', 'abc', '—']) {
+            assert.equal(boxFigure(empty, 4), 4, `only a box holding no number falls back to the default: ${JSON.stringify(empty)}`);
+        }
+        const min = 'a figure under the minimum is raised to it, and a figure over it is kept';
+        assert.equal(boxFigure('0', 6, 1), 1, min);
+        assert.equal(boxFigure('-3', 6, 1), 1, min);
+        assert.equal(boxFigure('9', 6, 1), 9, min);
+        assert.equal(boxFigure('3.9', 4), 3, 'a box is read as a whole number (parseInt), its leading figure only');
+        assert.equal(boxFigure('5 lines', 4), 5, 'a box is read as a whole number (parseInt), its leading figure only');
     });
 });
 

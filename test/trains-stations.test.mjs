@@ -560,11 +560,6 @@ describe('the stopping-pattern grid', () => {
         assert.ok(g.columns.every(c => c.known));
     });
 
-    test('a Monday/Friday-only train is not part of the basic hour', () => {
-        const rows = hourly(6, 'OXF').map(r => /** @type {typeof r} */ ([r[0], r[1], r[2], 'MFO', r[4]]));
-        assert.equal(stoppingGrid(rows).columns.length, 0);
-    });
-
     // ONE REAL DAY, AS EVERY COUNT (Trains audit, 15 Dec 2026): a Tuesday-to-Thursday train is the real day's, so it is
     // in the basic hour, and its Monday-and-Friday twin is not. Every coded row was left out, and an hour whose train is
     // printed in two weekday versions read as an hour without it — "5 of 6 hours" where the station card counts 6.

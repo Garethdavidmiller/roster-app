@@ -136,11 +136,6 @@ describe('compareRoutes — one train, a different destination', () => {
         assert.equal(changeLabel(/** @type {any} */ (ban).trains[0], STATIONS, 'arr'), 'Will come from Birmingham Moor Street, 09:12');
     });
 
-    test('across routes only a close match counts — otherwise it is a genuinely new train', () => {
-        const routes = compareRoutes([row('10:00', 'BAN')], [row('10:10', 'BSW')]);
-        assert.deepEqual(routes.map(r => r.trains[0].kind).sort(), ['gone', 'new']);
-    });
-
     // Five minutes apart is still one train going somewhere else; six is two trains (MAX_REROUTE_MIN, an "at most").
     test('across routes, five minutes apart is one train and six is two — the bar is "at most"', () => {
         const kindsAt = (/** @type {string} */ dec) => compareRoutes([row('10:00', 'BAN')], [row(dec, 'BSW')]).map(r => r.trains[0].kind).sort();

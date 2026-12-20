@@ -303,14 +303,10 @@ describe('huddleCutoffISO — three months back, clamped at a month end', () => 
         assert.equal(huddleCutoffISO(ldn(2026, 4, 31)), '2026-02-28');
         assert.equal(huddleCutoffISO(ldn(2028, 4, 31)), '2028-02-29');
     });
-    test('31 Aug → 31 May (the target month has the day: nothing to clamp)', () => {
-        assert.equal(huddleCutoffISO(ldn(2026, 7, 31)), '2026-05-31');
-    });
-    test('29 Feb → 29 Nov of the year before', () => {
-        assert.equal(huddleCutoffISO(ldn(2028, 1, 29)), '2027-11-29');
-    });
-    test('31 Dec → 30 Sep (September has 30 days)', () => {
-        assert.equal(huddleCutoffISO(ldn(2026, 11, 31)), '2026-09-30');
+    test('31 Aug → 31 May, 29 Feb → 29 Nov of the year before, 31 Dec → 30 Sep', () => {
+        assert.equal(huddleCutoffISO(ldn(2026, 7, 31)), '2026-05-31', '31 Aug → 31 May (the target month has the day: nothing to clamp)');
+        assert.equal(huddleCutoffISO(ldn(2028, 1, 29)), '2027-11-29', '29 Feb → 29 Nov of the year before');
+        assert.equal(huddleCutoffISO(ldn(2026, 11, 31)), '2026-09-30', '31 Dec → 30 Sep (September has 30 days)');
     });
 
     test('is the browser\'s algorithm: equal to sixMonthCutoffISO, asked for six months, on every day of 2027–2028', () => {

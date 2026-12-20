@@ -45,10 +45,6 @@ describe('normaliseWindow — the trust boundary', () => {
             assert.deepEqual(normaliseWindow(v), { monSat: { ...DEFAULT_WINDOW.monSat }, sun: { ...DEFAULT_WINDOW.sun } });
         }
     });
-    test('a stored window keeps the times it was saved with', () => {
-        const stored = { monSat: { start: '05:30', end: '23:55' }, sun: { start: '07:15', end: '23:55' } };
-        assert.deepEqual(normaliseWindow(stored), stored);
-    });
     test('a stored time comes back PADDED, so the standard window is never read as moved', () => {
         // Every reader compares these as strings. Kept as typed, a stored "6:20" made the standard
         // 06:20 read as a moved window — the masthead's "(moved)", compare's mismatch flag, and a

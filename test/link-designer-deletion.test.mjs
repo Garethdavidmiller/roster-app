@@ -35,23 +35,15 @@ const UNRESOLVED = { name: 'Design 1', patterns: {}, deletedAt: null, deletedBy:
 const LIVE = { name: 'Design 1', patterns: {}, updatedAt: ts(NOW), updatedBy: 'S. Siexample' };
 
 describe('isDeleted — is this design in the bin?', () => {
-    test('no deletedAt key → live', () => {
-        assert.equal(isDeleted(LIVE), false);
-    });
-    test('a resolved deletedAt → deleted', () => {
-        assert.equal(isDeleted(binned(1)), true);
-    });
-    test('an UNRESOLVED deletedAt → deleted (the deleter\'s own device)', () => {
-        // Requiring a usable number here would leave the design in the picker on the very device
-        // that just deleted it, until a server round trip it may not get offline.
-        assert.equal(isDeleted(UNRESOLVED), true);
-    });
-    test('an explicitly undefined deletedAt → live (a cleared field reads as absent)', () => {
-        assert.equal(isDeleted({ ...LIVE, deletedAt: undefined }), false);
-    });
-    test('null/undefined document → live, never a crash', () => {
-        assert.equal(isDeleted(null), false);
-        assert.equal(isDeleted(undefined), false);
+    test('the KEY decides: a resolved or UNRESOLVED deletedAt is deleted; none, undefined or no document is live', () => {
+        // An UNRESOLVED deletedAt is the deleter's own device: requiring a usable number here would leave the design in
+        // the picker on the very device that just deleted it, until a server round trip it may not get offline.
+        assert.equal(isDeleted(LIVE), false, 'no deletedAt key → live');
+        assert.equal(isDeleted(binned(1)), true, 'a resolved deletedAt → deleted');
+        assert.equal(isDeleted(UNRESOLVED), true, 'an UNRESOLVED deletedAt → deleted (the deleter\'s own device)');
+        assert.equal(isDeleted({ ...LIVE, deletedAt: undefined }), false, 'an explicitly undefined deletedAt → live (a cleared field reads as absent)');
+        assert.equal(isDeleted(null), false, 'null document → live, never a crash');
+        assert.equal(isDeleted(undefined), false, 'undefined document → live, never a crash');
     });
 });
 
@@ -88,17 +80,15 @@ describe('deletedLabel — the staff-facing line', () => {
     // CALENDAR DAYS (test audit, 7 Nov 2026). The age was counted in elapsed 24-hour blocks, so the
     // label disagreed with the clock on the wall either side of midnight — and with lastSavedLabel
     // beside it, which already counts calendar days.
-    test('a design binned late last night was deleted YESTERDAY, an hour after midnight', () => {
-        const at = new Date(2026, 10, 6, 23, 30).getTime(), now = new Date(2026, 10, 7, 0, 30).getTime();
-        assert.equal(deletedLabel({ deletedAt: ts(at) }, now), 'Deleted yesterday');
-    });
-    test('one binned at 23:00 two evenings ago is two days ago, not yesterday', () => {
-        const at = new Date(2026, 10, 5, 23, 0).getTime(), now = new Date(2026, 10, 7, 1, 0).getTime();
-        assert.equal(deletedLabel({ deletedAt: ts(at) }, now), 'Deleted 2 days ago');
-    });
-    test('CONTROL: binned just after midnight and read just before the next one is still today', () => {
-        const at = new Date(2026, 10, 7, 0, 10).getTime(), now = new Date(2026, 10, 7, 23, 50).getTime();
-        assert.equal(deletedLabel({ deletedAt: ts(at) }, now), 'Deleted today');
+    test('the age is counted in calendar days either side of midnight', () => {
+        for (const [at, now, want, label] of /** @type {const} */ ([
+            [[6, 23, 30], [7, 0, 30], 'Deleted yesterday', 'a design binned late last night was deleted YESTERDAY, an hour after midnight'],
+            [[5, 23, 0], [7, 1, 0], 'Deleted 2 days ago', 'one binned at 23:00 two evenings ago is two days ago, not yesterday'],
+            [[7, 0, 10], [7, 23, 50], 'Deleted today', 'CONTROL: binned just after midnight and read just before the next one is still today'],
+        ])) {
+            const ms = (/** @type {readonly number[]} */ [d, h, m]) => new Date(2026, 10, d, h, m).getTime();
+            assert.equal(deletedLabel({ deletedAt: ts(ms(at)) }, ms(now)), want, label);
+        }
     });
     test('a 25-hour day across the autumn clock change still counts as one day', () => {
         const was = process.env.TZ;

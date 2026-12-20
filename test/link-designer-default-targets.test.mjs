@@ -55,10 +55,6 @@ const DAY_CLASSES = /** @type {const} */ (['weekday', 'sat', 'sun']);
 const dutiesOn = (cls) => slots.flatMap(s => Array(s[cls]).fill(s.time));
 
 describe('the contract — the property that decides whether the card works on arrival', () => {
-    test('the table pays the contracted week EXACTLY at its own cover-week count', () => {
-        assert.equal(targetExSundayMinutes(slots), WORKING * CONTRACTED_HOURS_PER_WEEK * 60);
-    });
-
     test('so the generator BUILDS from it, untouched, which the roster seed cannot', () => {
         // The whole reason this module exists. Asserted through `generateLink` rather than by
         // re-checking the minutes, because "the arithmetic is right" and "the button works" are

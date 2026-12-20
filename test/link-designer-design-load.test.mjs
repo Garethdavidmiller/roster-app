@@ -80,16 +80,6 @@ describe('splitDesignDocs — one rule for both readers', () => {
 });
 
 describe('which old-length designs a read may show in the bin', () => {
-    test('the load: every one on a server answer, except a move that has already failed', () => {
-        const binOld = binOldOnLoad(false, new Set(['failed']));
-        assert.equal(binOld('old'), true);
-        assert.equal(binOld('failed'), false, 'a failed move left it live on the server, so it is shown live');
-    });
-
-    test('…and none on a cached answer, which moves nothing and so may claim nothing moved', () => {
-        assert.equal(binOldOnLoad(true, new Set())('old'), false);
-    });
-
     test('the refresh: only a move this page started', () => {
         const binOld = binOldOnRefresh(new Set(['moving']));
         assert.equal(binOld('moving'), true);

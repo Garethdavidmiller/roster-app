@@ -766,38 +766,20 @@ describe('createDayCell', () => {
 // ── getSwipeDirection ─────────────────────────────────────────────────────────
 
 describe('getSwipeDirection', () => {
-    test('horizontal left swipe over threshold → "left"', () => {
-        // 120px left in 300ms → distance > 75, mostly horizontal
-        assert.equal(getSwipeDirection(200, 100, 80, 100, 300), 'left');
-    });
-
-    test('horizontal right swipe over threshold → "right"', () => {
-        assert.equal(getSwipeDirection(80, 100, 200, 100, 300), 'right');
-    });
-
-    test('below distance threshold AND below velocity threshold → null', () => {
-        // 50px in 300ms = 0.167 px/ms < 0.4; 50px < 75px threshold
-        assert.equal(getSwipeDirection(100, 100, 50, 100, 300), null);
-    });
-
-    test('diagonal swipe (45°) → null', () => {
-        // Equal x and y — 45° from horizontal, > 30° limit
-        assert.equal(getSwipeDirection(0, 0, 100, 100, 300), null);
-    });
-
-    test('fast flick: below distance threshold but velocity ≥ 0.4 → commits', () => {
-        // 50px in 50ms = 1.0 px/ms > 0.4 — fast flick to left
-        assert.equal(getSwipeDirection(100, 100, 50, 100, 50), 'left');
-    });
-
-    test('zero elapsed → velocity treated as 0; distance alone decides', () => {
-        // 100px left, elapsed=0 → velocity=0 but distance(100) > threshold(75)
-        assert.equal(getSwipeDirection(200, 100, 100, 100, 0), 'left');
-    });
-
-    test('small distance with zero elapsed → null', () => {
-        // 30px left, elapsed=0 → velocity=0, distance(30) < threshold(75)
-        assert.equal(getSwipeDirection(100, 100, 70, 100, 0), null);
+    test('distance, velocity and angle decide the swipe — every boundary row', () => {
+        // [startX, startY, endX, endY, elapsedMs, expected, the case it was]. Threshold 75px, flick 0.4 px/ms, 30° limit.
+        const rows = [
+            [200, 100, 80, 100, 300, 'left', 'horizontal left swipe over threshold → "left" (120px in 300ms)'],
+            [80, 100, 200, 100, 300, 'right', 'horizontal right swipe over threshold → "right"'],
+            [100, 100, 50, 100, 300, null, 'below distance threshold AND below velocity threshold → null (50px, 0.167 px/ms)'],
+            [0, 0, 100, 100, 300, null, 'diagonal swipe (45°) → null — past the 30° limit'],
+            [100, 100, 50, 100, 50, 'left', 'fast flick: below distance threshold but velocity ≥ 0.4 → commits (1.0 px/ms)'],
+            [200, 100, 100, 100, 0, 'left', 'zero elapsed → velocity treated as 0; distance alone decides (100px > 75)'],
+            [100, 100, 70, 100, 0, null, 'small distance with zero elapsed → null (30px < 75)'],
+        ];
+        for (const [x0, y0, x1, y1, ms, want, label] of rows) {
+            assert.equal(getSwipeDirection(x0, y0, x1, y1, ms), want, label);
+        }
     });
 });
 

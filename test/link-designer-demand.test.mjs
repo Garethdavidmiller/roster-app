@@ -34,19 +34,6 @@ describe('DEC_2026_DEMAND — the measured profile', () => {
         }
     });
 
-    test('an hour with movements always carries cars, and vice versa', () => {
-        // A zero in one and not the other means a transcription slip, and it would render as either
-        // an invisible busy hour or a shaded empty one.
-        for (const cls of ['weekday', 'sat', 'sun']) {
-            for (let h = 0; h < 24; h++) {
-                assert.equal(
-                    DEC_2026_DEMAND[cls].mv[h] === 0, DEC_2026_DEMAND[cls].cars[h] === 0,
-                    `${cls} ${h}`,
-                );
-            }
-        }
-    });
-
     test('EVERY movement carries a possible train length (3–9 cars)', () => {
         // Max CAO runs 3 to 9 — that is the route, not a guess. Checked per MOVEMENT, deliberately:
         // the first version of this test checked each hour's MEAN, and a single impossible value

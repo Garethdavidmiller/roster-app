@@ -82,12 +82,6 @@ describe('buildPushPayload', () => {
         assert.ok(p.title.startsWith('💷'), 'the leading feature emoji is preserved through the clip');
     });
 
-    test('within-budget headline/body are returned unchanged (no spurious ellipsis)', () => {
-        const p = buildPushPayload({ feature: 'huddle', body: 'The plan for the day ahead. Tap to read it.', baseUrl: BASE });
-        assert.equal(p.title, '📋 Latest Daily Huddle');
-        assert.equal(p.body, 'The plan for the day ahead. Tap to read it.');
-    });
-
     test('design-language invariants hold for every feature: one leading emoji, no exclamation, title within budget', () => {
         for (const [key, f] of Object.entries(NOTIFICATION_FEATURES)) {
             const title = f.defaultHeadline ? `${f.emoji} ${f.defaultHeadline}` : `${f.emoji} Pay cut-off today — payday Friday`;

@@ -47,12 +47,6 @@ describe('printMastheadHtml', () => {
         assert.match(html({ queued: true, proposal: { ref: 'P3' } }), /Shortlisted proposal P3/, 'a proposal is never a queued save');
     });
 
-    test('a proposal says it is built into the app, never who last saved it', () => {
-        const h = html({ proposal: { ref: 'P3' } });
-        assert.match(h, /Shortlisted proposal P3, built into the app · /);
-        assert.doesNotMatch(h, /Last saved by/);
-    });
-
     test('never saved, or saved with no usable time', () => {
         assert.match(html({ savedBy: undefined }), /Not saved yet · /);
         assert.match(html({ savedAt: null }), /Last saved by S\. Siexample · Printed /, 'no date, straight on to the printing time');

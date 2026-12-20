@@ -475,13 +475,11 @@ test('calcHourlyCoverage counts on-duty heads per hour', () => {
 // wrapping duty looked SAFER than it is.
 
 describe('endMinutesAbs — one reading of a duty that runs past midnight', () => {
-    test('an ordinary duty is unchanged', () => {
-        assert.equal(endMinutesAbs('06:20-14:20'), 14 * 60 + 20);
-        assert.equal(endMinutesAbs('15:15-23:55'), 23 * 60 + 55);
-    });
-    test('a wrapping duty gains 24h rather than going backwards', () => {
-        assert.equal(endMinutesAbs('20:30-04:30'), 28 * 60 + 30);
-        assert.equal(endMinutesAbs('22:00-00:30'), 24 * 60 + 30);
+    test('an ordinary duty is unchanged; a wrapping duty gains 24h rather than going backwards', () => {
+        assert.equal(endMinutesAbs('06:20-14:20'), 14 * 60 + 20, 'an ordinary duty is unchanged');
+        assert.equal(endMinutesAbs('15:15-23:55'), 23 * 60 + 55, 'an ordinary duty is unchanged');
+        assert.equal(endMinutesAbs('20:30-04:30'), 28 * 60 + 30, 'a wrapping duty gains 24h rather than going backwards');
+        assert.equal(endMinutesAbs('22:00-00:30'), 24 * 60 + 30, 'a wrapping duty gains 24h rather than going backwards');
     });
     test('no times, no answer', () => {
         for (const s of ['RD', 'OFF', 'SPARE', '', null, undefined, 42]) assert.equal(endMinutesAbs(s), null);

@@ -96,18 +96,12 @@ describe('false reassurance — the silent failure', () => {
 });
 
 describe('false alarm — the noisy failure', () => {
-    test('a configured card does not open itself', () => {
-        assert.equal(shouldOpen('ok'), false);
-    });
-
-    test('nor does one that has not reported yet', () => {
+    test('a configured card does not open itself, nor one not reported yet, nor one with nothing to be right about', () => {
         // Opening on `unknown` means every card flaps open at first paint and shuts as its answer
         // lands — the reflow this whole feature exists to remove.
-        assert.equal(shouldOpen('unknown'), false);
-    });
-
-    test('nor one that has nothing to be right or wrong about', () => {
-        assert.equal(shouldOpen('n/a'), false);
+        assert.equal(shouldOpen('ok'), false, 'a configured card does not open itself');
+        assert.equal(shouldOpen('unknown'), false, 'nor does one that has not reported yet');
+        assert.equal(shouldOpen('n/a'), false, 'nor one that has nothing to be right or wrong about');
     });
 
     test('but anything the member must look at DOES open', () => {
