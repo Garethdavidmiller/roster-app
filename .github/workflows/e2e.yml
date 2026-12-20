@@ -914,9 +914,13 @@ jobs:
       # Where the space went — every run, so the next shortfall names its cause (Free disk space, above, says why).
       - name: Disk use after the tests
         if: ${{ !cancelled() }}
+        # 20 Dec 2026: a shard used ~49 GB while the folders above held under 400 MB — so the whole disk is walked too,
+        # bounded, to name the folder that grows (the system log, the journal, the runner's home, the work tree).
         run: |
           df -h /
           du -xsh test-results playwright-report /tmp "$HOME/.cache"/* 2>/dev/null | sort -h | tail -8 || true
+          sudo journalctl --disk-usage 2>/dev/null || true
+          sudo timeout 120 du -xh -d 3 / 2>/dev/null | sort -h | tail -25 || true
 
       - name: Upload Playwright report on failure
         if: failure()
