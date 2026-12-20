@@ -1,13 +1,13 @@
 // @ts-check
 /**
- * ratchet-rules.mjs — how the five size ratchets MEASURE a file, which files each one covers, and the
+ * ratchet-rules.mjs — how the six size ratchets MEASURE a file, which files each one covers, and the
  * rule that turns a measurement into a figure, stated once for the tests that enforce the figures and
  * for `npm run ratchets:update` (scripts/update-ratchets.mjs), which writes them.
  *
  * ── WHY ONE PLACE ───────────────────────────────────────────────────────────────────────────────
  *
- * The figures live in five tests (coordinator-ratchet, stylesheet-ratchet, any-ratchet, test-size-ratchet and
- * doc-size-ratchet), and they were hand-edited every time a file shrank. A tool that writes them is
+ * The figures live in six tests (coordinator-ratchet, stylesheet-ratchet, any-ratchet, test-size-ratchet,
+ * doc-size-ratchet and comment-size-ratchet), and they were hand-edited every time a file shrank. A tool that writes them is
  * only safe if it measures exactly as the test that reads them does: count lines one way here and
  * another way there, and the tool lowers a figure the test then fails on, or leaves one the test calls
  * generous. So nothing below is restated in either place — each test and the tool import it.
@@ -169,3 +169,27 @@ export const suiteLines = (suite, root = REPO_ROOT_URL) =>
 /** The cap the test ratchet SETS for a suite of `n` lines: the measured size plus 1,000, rounded up to the
  *  next 1,000 — 1,000 to 1,999 lines of room, a few days' honest growth, never a month's. @param {number} n */
 export const suiteCapFor = (n) => Math.ceil((n + 1000) / 1000) * 1000;
+
+// ── THE COMMENT RATCHET: comment-size-ratchet.test.mjs ───────────────────────────────────────────
+
+/**
+ * The code whose comments are held: every served script (`servedScripts` — the root's modules and the Cloud
+ * Functions). One figure for the whole of it: what grows is the habit, one comment at a time, not one file.
+ */
+export const COMMENT_SCOPES = { 'served code': servedScripts };
+
+/**
+ * Comment lines in a file: lines whose text, indent trimmed, opens with `//`, `/*` or `*` (a block comment's body).
+ * A generated block's inner lines are not counted (`countLines` says why). Blank lines are not comments.
+ * @param {string} src
+ */
+export const commentLines = (src) => src.replace(GENERATED_BLOCK, '$1$2').split('\n')
+    .filter(l => /^\s*(\/\/|\/\*|\*)/.test(l)).length;
+
+/** A scope's comment lines, summed over its files. @param {string} scope @param {URL} [root] */
+export const scopeCommentLines = (scope, root = REPO_ROOT_URL) =>
+    (COMMENT_SCOPES[/** @type {keyof typeof COMMENT_SCOPES} */ (scope)]?.(root) ?? [])
+        .reduce((sum, f) => sum + commentLines(readRepoFile(f, root)), 0);
+
+/** The cap the comment ratchet SETS for `n` comment lines: plus 500, rounded up to the next 500. @param {number} n */
+export const commentCapFor = (n) => Math.ceil((n + 500) / 500) * 500;

@@ -82,6 +82,13 @@ const CAPS = {
 };
 `;
 
+const COMMENTS = `// @lane hygiene
+/** Comment lines allowed. */
+const CAPS = {
+    'served code': 1_500,   // notes.js's 600 and the three in small.js and functions/other.js
+};
+`;
+
 /** A scratch tree on which every figure is exactly where its rule puts it. */
 function cleanTree(/** @type {any} */ t) {
     const dir = mkdtempSync(join(tmpdir(), 'update-ratchets-'));
@@ -95,6 +102,8 @@ function cleanTree(/** @type {any} */ t) {
     put('test/any-ratchet.test.mjs', ANY);
     put('test/doc-size-ratchet.test.mjs', DOCS);
     put('test/test-size-ratchet.test.mjs', TESTSIZE);
+    put('test/comment-size-ratchet.test.mjs', COMMENTS);
+    put('notes.js', '// a comment\n'.repeat(600));                  // 603 comment lines in all: commentCapFor = 1_500
     put('e2e/big.spec.js', linesOf(1_500));                         // suiteCapFor(1500) = 3000
     put('big.js', linesOf(1000));                                   // lineCapFor(1000) = 1050
     put('functions/fn.js', linesOf(920));                           // lineCapFor(920)  = 1000
@@ -114,7 +123,7 @@ function cleanTree(/** @type {any} */ t) {
         read: (/** @type {string} */ f) => readFileSync(join(dir, f), 'utf8') };
 }
 
-const TESTS = ['test/coordinator-ratchet.test.mjs', 'test/stylesheet-ratchet.test.mjs', 'test/any-ratchet.test.mjs', 'test/doc-size-ratchet.test.mjs', 'test/test-size-ratchet.test.mjs'];
+const TESTS = ['test/coordinator-ratchet.test.mjs', 'test/stylesheet-ratchet.test.mjs', 'test/any-ratchet.test.mjs', 'test/doc-size-ratchet.test.mjs', 'test/test-size-ratchet.test.mjs', 'test/comment-size-ratchet.test.mjs'];
 
 /** Run the tool in-process, quietly, and keep what it said. @param {URL} root @param {boolean} [check] */
 function run(root, check = false) {
@@ -135,6 +144,7 @@ function makeEveryChangeDue(tree) {
     tree.rm('docs/sub/B.md');                                // a capped document that is gone
     tree.put('docs/new.md', charsOf(2_000));                 // a new document: given 3_000
     tree.put('e2e/big.spec.js', linesOf(400));               // tests deleted: e2e/ 3_000 → suiteCapFor(400) = 2_000
+    tree.put('notes.js', 'const a = 1;\n');                  // comments trimmed: 1_500 → commentCapFor(2) = 1_000
 }
 
 describe('ratchets:update', () => {
@@ -182,6 +192,9 @@ describe('ratchets:update', () => {
         assert.equal(tree.read('test/test-size-ratchet.test.mjs'), TESTSIZE.replace("'e2e/':  3_000,", "'e2e/':  2_000,"),
             'a suite whose tests left has its cap brought down with them, the reason kept');
 
+        assert.equal(tree.read('test/comment-size-ratchet.test.mjs'), COMMENTS.replace("'served code': 1_500,", "'served code': 1_000,"),
+            'comments trimmed bring their cap down, the reason kept in its column');
+
         assert.match(r.out, /big\.js 1050 → 950 \(measured 900 lines\)/);
         assert.match(r.out, /docs\/new\.md added at 3000/);
     });
@@ -201,7 +214,7 @@ describe('ratchets:update', () => {
         const before = TESTS.map(tree.read);
         const r = run(tree.root, true);
         assert.equal(r.exitCode, 1);
-        assert.equal(r.changes.length, 9, r.out);
+        assert.equal(r.changes.length, 10, r.out);
         assert.match(r.out, /would change {2}test\/coordinator-ratchet\.test\.mjs CAPS: big\.js 1050 → 950/);
         assert.deepEqual(TESTS.map(tree.read), before);
 
