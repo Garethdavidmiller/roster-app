@@ -1,11 +1,9 @@
 // @ts-check
 // guide-print.js — the ⤓ PDF button on every guide, and the FIP guide's per-country print buttons.
 //
-// A MODULE since v24.61 (it was a classic `<script defer>` for the three guides that then loaded it;
-// the Railcard and Rangers guides each carried their own two-line copy). It became one so that it
-// could import the print guard: in a home-screen web app on iOS 27 `window.print()` does nothing
-// (print-guard.js has the reference), and a button that silently does nothing is the worst kind of
-// broken. All five guides now load this one file as `<script type="module">`.
+// A MODULE, so that it can import the print guard: in a home-screen web app on iOS 27 `window.print()`
+// does nothing (print-guard.js has the reference), and a button that silently does nothing is the worst
+// kind of broken. All five guides load this one file as `<script type="module">`.
 //
 // ONE DELEGATED LISTENER, on the document, in the bubble phase. The FIP guide's per-country buttons
 // are created at runtime and prepare the page in their own handlers (fip-guide.js) — bound on the
@@ -15,7 +13,7 @@
 import { printOrExplain, openInSafari, PRINT_UNAVAILABLE_TEXT, OPEN_IN_SAFARI_LABEL } from './print-guard.js';
 import { emojiOnWindows } from './windows-emoji.js';
 
-// SATIN'S EMOJI ON A WINDOWS PC (moved here with the guides' move to Satin only, docs/SATIN_ONLY_PLAN.md 2.7, v29.24): Windows
+// SATIN'S EMOJI ON A WINDOWS PC (docs/SATIN_ONLY_PLAN.md 2.7): Windows
 // draws its own flat emoji, so there the guides, as every page, take the app's Noto set (`html.sp-win`, the emoji block at the
 // end of guide-shell.css). satin-dress-guides.js did this while it dressed each guide; a guide's own module does it now,
 // because it is a question only the browser can answer. guide-print.js because every guide loads it as a module.
@@ -27,15 +25,15 @@ const NOTICE_ID = 'printUnavailable';
  * Say why the button did nothing, once, with the one tap that fixes it — under the door that holds the ⤓ (under the
  * header on a page with no door).
  *
- * TWO THINGS SO A SCREEN READER HEARS IT (guides check, 16 Dec 2026). A live region inserted with its words already in
- * it is often not announced, and focus then moves to the button, which read only "Open in Safari, button". So the
+ * TWO THINGS SO A SCREEN READER HEARS IT. A live region inserted with its words already in
+ * it is often not announced, and focus then moves to the button, which reads only "Open in Safari, button". So the
  * button is DESCRIBED by the words (`aria-describedby`), which a reader announces on focus whatever the region did.
  * And not straight under the header: Satin's navy corners hang 24px below it, over the strip's first line.
  */
 function explain() {
-    // A page that PREPARED for this print undoes it now (whole-app review, Oct 2026): the FIP guide
-    // opens every country card before deciding, and with no print coming neither `afterprint` nor a
-    // return to the page ever fires, so every card stayed open on an installed iOS 27 app.
+    // A page that PREPARED for this print undoes it now: the FIP guide opens every country card before
+    // deciding, and with no print coming neither `afterprint` nor a return to the page ever fires, so
+    // every card would stay open on an installed iOS 27 app.
     document.dispatchEvent(new Event('guide:print-refused'));
     let notice = document.getElementById(NOTICE_ID);
     if (!notice) {

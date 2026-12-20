@@ -199,8 +199,8 @@
     // A guide-search result IS a deep link (rangers-guide.html#rr-thames). The browser scrolls to the
     // #fragment as soon as the target is laid out, using the stylesheet's FALLBACK scroll-margin — the real
     // sticky stack is known only once adjustScrollOffsets has measured it — and Chromium stops re-applying a
-    // fragment once the page has loaded, which on a phone serving from cache is usually first (a card landed
-    // 48px short, under the chip bar, at 375px). So each measurement re-lands the fragment while the page is
+    // fragment once the page has loaded, which on a phone serving from cache is usually first (a card lands
+    // short, under the chip bar). So each measurement re-lands the fragment while the page is
     // still LANDING: until it has loaded and measured with its fonts, or the reader touches, clicks, scrolls
     // with a wheel or types. A reload or Back/Forward restores the reader's own position, so it is left alone.
     var landingId = '';
@@ -215,8 +215,8 @@
      * The chip of the section an element sits in: the last chipped heading at or before it in the page.
      * A link can name a card or a sub-heading inside a section; one before the first section has none.
      * An element that WRAPS a chipped heading (a block with an id round a section's heading) is that section's:
-     * the heading reads such a wrapper as PRECEDING-and-CONTAINING, not following, and the loop broke one chip
-     * early (guides check, 16 Dec 2026 — no guide has one today). Relies on the chips being in document order,
+     * the heading reads such a wrapper as PRECEDING-and-CONTAINING, not following, so a plain loop breaks one chip
+     * early (no guide has one today). Relies on the chips being in document order,
      * which page-contract-parity.test.mjs pins.
      * @param {Element} el
      */

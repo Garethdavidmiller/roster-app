@@ -99,8 +99,8 @@ export function verdictFor(now, dec, trains, dir = 'dep', { change = null, start
  */
 function leadOf(now, dec, trains, dir, change, started) {
     const from = dateWords(change || CHANGE_DATE);
-    // No train either side — a station that only some days reach. It used to say "No change." over a
-    // table of noughts, which a reader takes for "the trains carry on as they are".
+    // No train either side — a station that only some days reach. Never "No change." over a table of
+    // noughts, which a reader takes for "the trains carry on as they are".
     if (!now.total && !dec.total) {
         return { tone: 'same', kind: 'none', text: dir === 'dep'
             ? `No direct trains from Marylebone on this day${started ? '' : `, now or from ${from}`}.`
@@ -112,7 +112,7 @@ function leadOf(now, dec, trains, dir, change, started) {
             : `New from ${from}: ${dec.total} direct trains a day.` };
     }
     // Never "No direct trains from 13 December": coming back, "trains from" names where a train starts,
-    // and the sentence read as trains from a place (Trains review, Nov 2026).
+    // and the sentence would read as trains from a place.
     if (now.total && !dec.total) {
         return { tone: 'less', kind: 'gone', text: started ? `No direct trains on this day since ${from}.` : `From ${from}, no direct trains on this day.` };
     }
@@ -190,8 +190,8 @@ export function hourChanged(now, dec) {
 
 /**
  * A number of trains in an hour as the page says it: "none" for no train, else the figure — "none to 2", "none (1 in one
- * hour)", as `hourNote` already said it. A bare "0" in a cell beside the card's "was hardly any" read as a figure missing
- * (owner, 15 Dec 2026). The figures cell's typical hour is written through it too (trains-render.js).
+ * hour)", as `hourNote` already says it. A bare "0" in a cell beside the card's "was hardly any" reads as a figure missing
+ * (owner decision). The figures cell's typical hour is written through it too (trains-render.js).
  * @param {number} n
  * @returns {string}
  */
@@ -254,8 +254,8 @@ export function hourNote(s) {
     const [lo, hi] = s.hourRange, t = s.typical;
     if (lo === hi || t === null) return '';
     const odd = s.hourCounts.filter(n => n !== t);
-    // Each count an unusual hour has, named: a range hid a 5 inside "4 (6 in some hours)" and put the
-    // typical inside its own exception — "2 (1 to 3 in some hours)" (Trains review, Nov 2026).
+    // Each count an unusual hour has, named: a range would hide a 5 inside "4 (6 in some hours)" and put the
+    // typical inside its own exception — "2 (1 to 3 in some hours)".
     const other = andList([...new Set(odd)].sort((a, b) => a - b).map(hourCount), 'or');
     return `${other} in ${odd.length === 1 ? 'one hour' : 'some hours'}`;
 }

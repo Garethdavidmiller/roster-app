@@ -62,9 +62,9 @@ export function lookupLine() {
         : after?.matches('.tr-jr-ask') ? Math.max(at, kids.findIndex((n, k) => k > at && n.matches('.tr-jr-first')))
         : after?.matches('.tr-lead') ? at + 1 : at;
     // A note said BEFORE the answer — the timetables ended, Boxing Day's, Christmas Day's, a time after midnight — is said,
-    // and then the answer's own first line, never the note in its place (a Boxing Day time alone said only the note). Words the
-    // box did not read (`.tr-unread`, a date typed with a time alone) are such a note: "24/12 17:00" was said only as "This
-    // box reads a station and a time…", never "No weekday train leaves at exactly 17:00" (5 Dec 2026).
+    // and then the answer's own first line, never the note in its place. Words the box did not read (`.tr-unread`, a date
+    // typed with a time alone) are such a note: "24/12 17:00" says "This box reads a station and a time…" and then "No
+    // weekday train leaves at exactly 17:00".
     const note = '.tr-ended, .tr-jr-holiday, .tr-lead-note, .tr-unread';
     const lines = at < 0 ? [...kids.filter(n => n.matches(note)), kids.find(n => n.matches(`p:not(${note})`))]
         : kids.slice(0, end + 1).filter((n, k) => k === at || k === end || n.matches('.tr-lead, .tr-unread, .tr-readas, .tr-reading, .tr-jr-left, .tr-festive, .tr-jr-ask'));
@@ -106,7 +106,7 @@ export function statusLine(state) {
         const focus = document.querySelector('#trPattern .tr-grid-focus');
         return focus ? wordsOf(focus, 'button') : wordsOf(document.getElementById('trPatternHint'));
     }
-    // No station chosen yet: the card's own question, so pressing Stations says what the view is for (it said nothing, 6 Dec 2026).
+    // No station chosen yet: the card's own question, so pressing Stations says what the view is for.
     if (!state.station) return wordsOf(document.getElementById('trStationHint'));
     // The whole journey, spoken ("Weekdays, London Marylebone to Amersham" — the subtitle draws only the day and the
     // direction, the title naming the station: trains-cards.js), then the answer's first line.
@@ -123,7 +123,7 @@ export function statusLine(state) {
  */
 export function matchesLine() {
     // …or under a section that has been left: another tab hides the whole Stations view, not the picker, so
-    // a count due inside the pause replaced the new tab's own line (external review of v26.55). `closest`
+    // a count due inside the pause would replace the new tab's own line. `closest`
     // tests the picker itself too.
     if (document.getElementById('trStationPicker')?.closest('[hidden]')) return null;
     if (!(/** @type {HTMLInputElement|null} */ (document.getElementById('trStationInput'))?.value.trim())) return '';

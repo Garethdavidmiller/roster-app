@@ -3,7 +3,7 @@
  * trains-journey.js — PURE: the trains that answer a question read by trains-question.js ("Aylesbury, after
  * 17:15"): the first train from Marylebone that stops there and the two after it, on one date.
  *
- * The question at the barrier (owner, Nov 2026). It answers ONE date, as a departure board does; the two
+ * The question at the barrier (owner decision). It answers ONE date, as a departure board does; the two
  * timetables side by side are the time-alone lookup's job (trains-render.js → `renderLookup`).
  *
  * NOTHING HERE IS A SECOND COPY: the timetable is `timetablePhase` (`timetableOn`, trains-change.js), the stops
@@ -37,7 +37,7 @@ import { DAY_NAMES_FULL } from './date-format.js';
 /**
  * The date a question's day names, or null for none / today ("today", "tonight" — kind from `dayKindAsked`):
  * "tomorrow" is the calendar's next date; a weekday the next date that is one (today, when today is — but "next
- * Wednesday" asked on a Wednesday is a week on: `next`). A DATE TYPED (trains-question.js → `takeDates`; owner, 15 Dec 2026):
+ * Wednesday" asked on a Wednesday is a week on: `next`). A DATE TYPED (trains-question.js → `takeDates`; owner decision):
  * 'YYYY-MM-DD' is that date, and 'MM-DD' the next time it comes round on the calendar, today included — "5 January" asked in
  * December is next year's, and "29 February" the next leap year's. A date past the books says so (`journey` → `beyond`).
  * @param {string} day  `Question.day` (trains-question.js)
@@ -66,7 +66,7 @@ export function dayDate(day, now, next = false) {
 export const dayKindOf = (date) => { const dow = date.getDay(); return dow === 6 ? 'SO' : dow === 0 ? 'SU' : 'SX'; };
 
 /**
- * The RAILWAY day a named day and time are in (external review, 2 Dec 2026): the day named (`dayDate`) — but a time
+ * The RAILWAY day a named day and time are in: the day named (`dayDate`) — but a time
  * from 00:00 to 02:59 is that date's small hours, which the books file under the evening before, so "Saturday after
  * 00:01" is Friday's railway day and its 00:05. A weekday whose small hours have already gone is next week's. Null
  * when no day is named, as `dayDate`.
@@ -137,11 +137,10 @@ export function journeyDate(today, kind) {
 
 /**
  * Whether a train the books hold for the railway day `date`, leaving at `dep`, is one that does not run because NO CHILTERN
- * TRAIN RUNS ON CHRISTMAS DAY (owner, 28 Nov 2026): it leaves on Christmas Day's CALENDAR date (from 00:00 on 25 December),
+ * TRAIN RUNS ON CHRISTMAS DAY (owner decision): it leaves on Christmas Day's CALENDAR date (from 00:00 on 25 December),
  * or its railway day is Christmas Day's (whose small hours, on the 26th, the page already answers as Christmas Day). The
  * books file the 00:01 to Oxford, the 00:05 to Banbury and the 00:10 to Aylesbury under the evening before, so on Christmas
- * Eve's railway day they leave on Christmas Day — and were offered as "Scheduled": "Last train to Oxford" on 24 December
- * was the 00:01 (4 Dec 2026). A time from 00:00 to 02:59 is the calendar day after its railway day
+ * Eve's railway day they leave on Christmas Day, and are never offered as "Scheduled". A time from 00:00 to 02:59 is the calendar day after its railway day
  * (`serviceMinutes`); a time not known (`null`, coming back) is taken as the railway day's own.
  * @param {Date} date  the railway day
  * @param {string|null} dep  'HH:MM'
@@ -156,7 +155,7 @@ export function christmasTrain(date, dep) {
  * Whether some trains the books hold for the railway day `date` leave on Christmas Day (`christmasTrain`): Christmas Eve's
  * railway day, whose after-midnight trains do, and Christmas Day's own. A time alone with no day typed on such a day is
  * dated, as Boxing Day's is (trains-cards.js → `renderLookup`), so none of those trains is listed near midnight
- * (5 Dec 2026: "23:50" on Christmas Eve listed the 00:05 to Banbury, and "00:05" then said it does not run).
+ * ("23:50" on Christmas Eve never lists the 00:05 to Banbury that "00:05" says does not run).
  * @param {Date} date  the railway day
  * @returns {boolean}
  */
@@ -164,8 +163,7 @@ export const runsIntoChristmas = (date) => christmasTrain(date, '00:00');
 
 /**
  * A deadline from 03:00 to 04:59 can be the END of a night rather than the start of the next railway day: no train runs
- * then, so "by 4am" asked at 23:00 means tonight's last trains. 03:00 alone was taken this way; 04:00 answered "no train"
- * (the Trains audit, 4 Dec 2026). @param {string|null|undefined} t @returns {boolean}
+ * then, so "by 4am" asked at 23:00 means tonight's last trains — 04:00 as well as 03:00. @param {string|null|undefined} t @returns {boolean}
  */
 export const nightEnd = (t) => !!t && /^0[34]:/.test(t);
 /**
@@ -184,12 +182,10 @@ export const deadlineMinutes = (t, from = null) => nightEnd(t) && (!from || serv
  * A DEADLINE THAT HAS PASSED IS THE NEXT ONE, AT ANY HOUR (`by`): "by 09:00" at 17:40 is tomorrow's question,
  * and the answer says it moved (`renderJourney`, `passed`). A time to leave at keeps today's trains — a small-hours one
  * too: "Banbury after 00:30" at 01:00 is tonight's, then the coming day's first train. Moved to the next night, it
- * looked only at that night's small hours, and the "next day's first" skipped the whole day between (a 31-hour wait;
- * external review, 2 Dec 2026).
+ * would look only at that night's small hours, and the "next day's first" skip the whole day between.
  * A TIME READ FROM THE CLOCK ("4.30", "half four": the next one to come round) moves on like a deadline once passed, but is
  * not one: only a real deadline from 03:00 to 04:59 is the night's end (`deadlineMinutes`). Taken as one, "Banbury half
- * four" at 17:00 on a Friday was read as 04:30 and answered with Friday's trains, gone that morning, and on Christmas Eve
- * with Christmas Eve's (6 Dec 2026). So `deadline` says which it is.
+ * four" at 17:00 on a Friday would be answered with Friday's trains, gone that morning. So `deadline` says which it is.
  * @param {Date} now
  * @param {DayKind} kind  the day tab chosen
  * @param {string|null} at  the time typed, 'HH:MM', or null
@@ -311,7 +307,7 @@ const DAY_START = RAILWAY_DAY_START;
  * leaving Marylebone (`out`) or leaving `crs` for Marylebone (`in`).
  * `by`: the trains that GET THERE by `at`, last first. `leaveBy`: those that LEAVE by `at`, last first.
  * `arriveAfter`: those that GET THERE at or after `at`, the earliest there first (today, only those still to leave);
- * with `last`, the last there first ("last train to Aylesbury arriving after 22:00" — `last` was dropped, 4 Dec 2026).
+ * with `last`, the last there first ("last train to Aylesbury arriving after 22:00").
  * `last`: the day's last trains (at or after `at` if given).
  * A DEADLINE OFFERS NO TRAIN THAT HAS GONE: on today's railway day the page passes the clock as `leaving`
  * (trains already gone were once offered as "Scheduled").
@@ -351,10 +347,10 @@ export function journey({ crs, at, date, timetables, dates, count = JOURNEY_TRAI
         // The time the question turns on, for every train that stops there: when it leaves, coming back; when it gets
         // there, for a deadline to arrive by. One not known, and the answer could be a train this page cannot see.
         const missing = all.some(t => !t.dep || ((until && !leaves) || reach) && !t.arrives) ? 'times' : null;
-        // Within the deadline. 03:00–04:59 is the railway day's END as a deadline, never its start (`nightEnd`): "by 3am" once
-        // took no train at all, and "by 4am" did until the Trains audit of 4 December 2026.
-        // Asked at the clock `leaving` — never a time read off `from`: at exactly 03:00 the day's start looked like no clock at all,
-        // and "by 4am" offered tonight's last trains there, where at 03:01 it said none (Trains audit, 15 Dec 2026).
+        // Within the deadline. 03:00–04:59 is the railway day's END as a deadline, never its start (`nightEnd`), else "by
+        // 3am" takes no train at all.
+        // Asked at the clock `leaving` — never a time read off `from`: at exactly 03:00 the day's start looks like no clock at
+        // all, and "by 4am" would offer tonight's last trains there, where at 03:01 it says none.
         const done = (/** @type {Departure} */ t) => mins(leaves ? t.dep : t.arrives) <= deadlineMinutes(/** @type {string} */ (until), leaving);
         const trains = missing || timetable.ended ? []
             : reach ? all.filter(t => mins(t.dep) >= serviceMinutes(from) && serviceMinutes(t.arrives ?? '') >= serviceMinutes(reach))

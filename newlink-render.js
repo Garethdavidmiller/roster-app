@@ -9,10 +9,10 @@
  * ── THREE RULES THE PAGE KEEPS ─────────────────────────────────────────────────────────────────
  *
  *  1. EVENLY, THE CHOSEN ONE NAMED. The three proposals appear A to Z everywhere, in the same colour, and nothing
- *     names a recommendation (owner, 2 Nov 2026: "No, three evenly"). Two marks single a design out: the sheet's own —
+ *     names a recommendation (owner decision: "three evenly"). Two marks single a design out: the sheet's own —
  *     bold green on the best of the three FOR ONE KIND OF COLLEAGUE, row by row, which lands on each of the three
  *     somewhere — and, since the vote, the chosen one's outlined tile, its "Chosen" pill and its weeks shown first
- *     (owner, 6 Dec 2026: "Winner leads").
+ *     (owner decision: "Winner leads").
  *  2. NOT YOUR ROSTER. A proposal's weeks are labelled as a proposal wherever drawn, numbered by week rather than
  *     dated, and framed unlike any roster surface — a dashed edge no roster wears (newlink.css) — so a screenshot cannot
  *     be mistaken for a roster.
@@ -31,8 +31,7 @@ import { DAYS, DAY_SHORT, DAY_LONG, isCoverWeek, startMinutes, classifyShift } f
 import { SUNDAY_OVERTIME_WORDS } from './shift-words.js';
 
 /**
- * THE WAY TO THE LINKS SELECTOR (owner, 28 Nov 2026: "There needs to be a link from New CEA Link to Links Selector and
- * vice versa"), the page that draws the new link on DATES. Its address takes the sheet code as `proposal`
+ * THE WAY TO THE LINKS SELECTOR, and back from it (owner decision), the page that draws the new link on DATES. Its address takes the sheet code as `proposal`
  * (links-selector-core.js → initialChoice and choiceQuery; links-selector-core.test.mjs holds the two to one word) and
  * keeps the line this device last chose, so a link names the proposal and nothing else.
  */
@@ -84,7 +83,7 @@ function parseIsoDay(iso) {
 
 /**
  * When the new link starts, with its preposition: "in January 2027" for a month 'YYYY-MM' (the day is not known yet —
- * owner, 8 Nov 2026), or "on 18 January 2027" for a day 'YYYY-MM-DD'. Null for anything else, so the page says nothing
+ * owner decision), or "on 18 January 2027" for a day 'YYYY-MM-DD'. Null for anything else, so the page says nothing
  * rather than something untrue.
  * @param {string|null|undefined} starts
  */
@@ -136,15 +135,15 @@ export function renderStatus({ proposals, chosen, starts = null, timetable = nul
     // tiles that looked pressable and did nothing broke the page's own rule. The name only: the sheet code told a colleague nothing
     // and took a second line on a phone, so it lives on the weeks' caption.
     const tiles = aToZ(proposals).map(p => `<li><button type="button" class="nl-name${p === chosen ? ' nl-name--won' : ''}" data-open-weeks="${esc(p.id)}"><span class="nl-name-title">${esc(designName(p))}</span>${p === chosen ? '<span class="nl-name-won">Chosen</span>' : ''}<span class="nl-name-go">See its weeks</span></button></li>`).join('');
-    // The link and the timetable change on DIFFERENT dates (owner, 2 Nov 2026), and the gap is the next question —
+    // The link and the timetable change on DIFFERENT dates (owner decision), and the gap is the next question —
     // which link do I work in between? Today's, until the new one starts.
     const from = startsWords(starts);
     // THE TENSE FOLLOWS THE DATE, or in January the line would still say the link "starts on 1 January 2027". ISO dates
     // compare as strings. A MONTH ('YYYY-MM') is reached on its first day (a 'YYYY-MM-DD' today compares at or after it).
     const reached = (/** @type {string|null} */ iso) => !!(iso && today && today >= iso);
     const timetableLine = reached(timetable) ? 'The new timetable started in December' : 'The new timetable comes first, in December';
-    // The two words after the preposition stay together with a no-break space ("18 January", "January 2027"); at 390px
-    // "1" was stranded. "UNTIL THEN" SITS BESIDE THE START IT MEANS: at the end of the timetable's sentence its nearest
+    // The two words after the preposition stay together with a no-break space ("18 January", "January 2027"), else at
+    // 390px "1" is stranded. "UNTIL THEN" SITS BESIDE THE START IT MEANS: at the end of the timetable's sentence its nearest
     // "then" was December, reading as today's link ending with the timetable.
     const held = (/** @type {string} */ words) => esc(words).replace(/^(in|on) (\S+) /, '$1 $2\u00a0');
     const when = from && !reached(starts) ? ` The new link starts ${held(from)}, and today’s link carries on until then. ${timetableLine}.` : '';
@@ -170,7 +169,7 @@ function weeksShape(proposals) {
     });
     const [{ weeks, cover }] = shapes;
     if (!cover || !shapes.every(s => s.weeks === weeks && s.cover === cover)) return '';
-    // "IF A COVER WEEK FALLS BADLY" IS SAID HERE, ONCE (owner, 12 Nov 2026: "It should be for dummies"): every card
+    // "IF A COVER WEEK FALLS BADLY" IS SAID HERE, ONCE (owner decision: "for dummies"): every card
     // uses it, and it means the four shifts landing in the worst place — with the cover week's Sunday worked as
     // overtime too, as RULES.md §3 counts every worst case. AND WHAT A LINK IS: the page's title uses the word, so it
     // is said as the Link Designer says it, "the rota everyone works through in turn".
@@ -204,7 +203,7 @@ export function renderCommon({ gains, costs }) {
 
 /**
  * Where the three differ: for each proposal, A to Z, what it does better than BOTH others and worse — the at-a-glance
- * sheet's points by its rule (newlink-data.js → DIFFERS, from edge-cost.mjs). Asked for by the owner (12 Nov 2026).
+ * sheet's points by its rule (newlink-data.js → DIFFERS, from edge-cost.mjs) (owner decision).
  *
  * EVENLY (rule 1): every proposal gets the same two panels, drawn as "What it means for everyone" draws a gain and a cost
  * (`.nl-side`), so the shape favours none. The LENGTHS are the rule's — a point is listed only where a figure is
@@ -240,9 +239,9 @@ const HEADING_BREAKS = Object.freeze({ Balanced: 'Bal\u00adanced', Crossing: 'Cr
 
 /**
  * A column heading, escaped, with its listed words given their soft hyphens — each such word in a `.nl-word`, so its
- * hyphen is used only when the WORD does not fit its column (device audit, Dec 2026). Bare in the heading's line, a
+ * hyphen is used only when the WORD does not fit its column. Bare in the heading's line, a
  * soft hyphen is a break like any other: "Level Crossing" takes two lines in a phone's column, and Safari's engine
- * filled the first with "Level Cross-", cutting the word at the normal size where it fitted whole. As an inline-block
+ * fills the first with "Level Cross-", cutting the word at the normal size where it fits whole. As an inline-block
  * (newlink.css → .nl-word) the word moves whole to the next line, as a held figure run does (`figureText`), and breaks
  * at its hyphen only when even a line of its own is too narrow: at 320px, or with larger text.
  * @param {string} text
@@ -308,7 +307,7 @@ export function renderPersonas(personas, columns, chosen) {
     }
     const shown = chosen === 'all' ? personas : personas.filter(p => p.id === chosen);
     // A way back that says where it goes: the six short answers vanish once a tile is chosen, and pressing the chosen tile
-    // again — the only route back until the review of 2 Nov 2026 — is nowhere written down.
+    // again is nowhere written down.
     return shown.map(p => `<section class="nl-persona" aria-labelledby="nl-${p.id}-h">
         <h3 class="nl-persona-h" id="nl-${p.id}-h"><span aria-hidden="true">${esc(p.icon)}</span> ${esc(ifYou(p.who))}</h3>
         <p class="nl-gist">${esc(p.gist)}</p>
@@ -446,15 +445,15 @@ export function fileRow(f, base) {
 
 /**
  * The pack's colleague files, a group per proposal A to Z, then what applies to all three. Each OPENS ON THIS PAGE in
- * the app's PDF viewer with a ✕ (pdf-viewer.js, via `data-file`): as a link, an app installed from github.io showed the
- * PDF in its own window, where an iPhone has no way back (owner, 10 Nov 2026). It stays a real link, so a modified
+ * the app's PDF viewer with a ✕ (pdf-viewer.js, via `data-file`): as a link, an installed app can show the
+ * PDF in its own window, where an iPhone has no way back (owner decision). It stays a real link, so a modified
  * click still gives a desktop reader a tab.
  * @param {ReadonlyArray<PackFile>} pack @param {string} base  where docs/links-26/ is served
  */
 export function renderPack(pack, base) {
     const link = (/** @type {PackFile} */ f) => fileRow(f, base);
-    // A TO Z HERE TOO (rule 1; the 22 Nov review): the generator writes the pack A to Z and asserts it, but `aToZ` promises every
-    // list of the three on the page — this one took the data's order on trust
+    // A TO Z HERE TOO (rule 1): the generator writes the pack A to Z and asserts it, but `aToZ` promises every
+    // list of the three on the page — never the data's order on trust
     const designs = aToZ([...new Set(pack.filter(f => f.design).map(f => /** @type {string} */ (f.design)))].map(name => ({ name }))).map(d => d.name);
     const groups = designs.map(d => `<h3 class="nl-sub">${esc(d)}</h3><ul class="nl-files">${pack.filter(f => f.design === d).map(link).join('')}</ul>`);
     const common = pack.filter(f => !f.design);

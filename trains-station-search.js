@@ -5,7 +5,7 @@
  * ("bicester"). The station box and Find a train (trains-question.js → `findStation`) both ask here, in one
  * order (`searchOrder`: busiest first on the timetable running), so Enter opens the same station in both.
  *
- * Its own module since 4 December 2026: trains-stations.js is the timetable seen from a station; this is
+ * Its own module: trains-stations.js is the timetable seen from a station; this is
  * reading a name.
  */
 
@@ -44,8 +44,8 @@ const SHORT_FORMS = /** @type {Readonly<Record<string, readonly string[]>>} */ (
 /**
  * A name or a query as the words a person types: lower case, "&" as "and", an apostrophe or full stop inside a word
  * dropped ("king's" is "kings", "st." is "st"), and EVERY OTHER MARK that is not a letter or a digit a gap between words
- * — a hyphen, a slash, a comma, a colon. Only the first two were taken out, so "denham:" stayed one word no name began
- * with, and Enter opened Haddenham & Thame Parkway, whose run-together name holds "denham" (the Trains audit, 15 Dec 2026).
+ * — a hyphen, a slash, a comma, a colon. Else "denham:" stays one word no name begins with, and Enter opens Haddenham &
+ * Thame Parkway, whose run-together name holds "denham".
  * @param {string} s
  * @returns {string[]}
  */
@@ -130,8 +130,8 @@ export function matchStations(stations, typed, n = 6, prefer = []) {
  * The stations a TOWN's name alone names: "bicester" is Bicester North and Bicester Village, "birmingham"
  * Moor Street and Snow Hill. Typed as words, it begins two or more station names (or a name one goes by, or a
  * short form: "bham"), word for word — the last word may be half typed, "bic" — and is no station's whole
- * name ("aylesbury", or "ayl", opens Aylesbury). Ranked by how busy each is, "bicester" was a different
- * station on each timetable, so Find a train asks which instead (owner, 1 December 2026; trains-question.js →
+ * name ("aylesbury", or "ayl", opens Aylesbury). Ranked by how busy each is, "bicester" would be a different
+ * station on each timetable, so Find a train asks which instead (owner decision; trains-question.js →
  * `findStation`). In the alphabet's order, the same on every timetable; [] when the words name one station, or none.
  * @param {Readonly<Record<string, string>>} stations
  * @param {string} typed

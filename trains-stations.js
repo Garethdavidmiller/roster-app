@@ -206,7 +206,7 @@ export function summarise(rows, crs, dir) {
  * The station, before and after. `dec` is null when December cannot be answered yet (the header).
  * `ending` is the fallback for a station most trains run THROUGH: the trains ending here need no stops, and
  * at Oxford or High Wycombe they are most of the service, so they are never hidden with the through trains
- * (owner, 7 Oct 2026); `through` counts the callers that run on, which the card says it is NOT comparing.
+ * (owner decision); `through` counts the callers that run on, which the card says it is NOT comparing.
  * @param {TrainRow[]} nowRows
  * @param {TrainRow[]} decRows
  * @param {string} crs
@@ -518,8 +518,8 @@ export function stoppingGrid(rows) {
     for (const r of rows) {
         const h = Number(r[0].slice(0, 2));
         // One real day, as every count on the page (trains-weekdays.js): a Tuesday-to-Thursday train is in the basic
-        // hour and its Mondays-and-Fridays twin is not. Leaving out every coded row dropped the Tuesday-to-Thursday
-        // one too, and the hour it ran in read as an hour without the train (Trains audit, 15 Dec 2026).
+        // hour and its Mondays-and-Fridays twin is not. Leaving out every coded row would drop the Tuesday-to-Thursday
+        // one too, and the hour it runs in would read as an hour without the train.
         if (h < PATTERN_HOURS.from || h >= PATTERN_HOURS.to || !runsOn(r[3], REAL_DAY)) continue;
         const m = Number(r[0].slice(3, 5));
         if (!byMinute.has(m)) byMinute.set(m, []);
@@ -585,10 +585,9 @@ export function pairColumns(now, dec) {
     // The route as `uncross` reads it: a line's onward station carries its line's route (AVP is via Amersham).
     const route = (/** @type {{ end: string, via?: string }} */ c) =>
         LINES[routeKey(['', c.end, c.via ?? '', '', ''])]?.via ?? c.via ?? '';
-    // NEAREST FIRST OVER THE WHOLE GRID, not column by column (Trains audit, 4 Dec 2026): taken in December's order,
-    // a :00 took today's :10 (10 minutes off) before December's :12 (2 minutes off) was asked, and the :12 was drawn
-    // with nothing to compare. Every candidate pair is ranked by its gap, then taken once each side — December's
-    // column order breaks a tie, as before.
+    // NEAREST FIRST OVER THE WHOLE GRID, not column by column: taken in December's order, a :00 would take today's :10
+    // (10 minutes off) before December's :12 (2 minutes off) was asked. Every candidate pair is ranked by its gap, then
+    // taken once each side — December's column order breaks a tie.
     const gap = (/** @type {number} */ a, /** @type {number} */ b) => Math.min(Math.abs(a - b), 60 - Math.abs(a - b));
     const pairs = dec.flatMap((d, di) => now.map((n, ni) => ({ di, ni, gap: gap(n.minute, d.minute) }))
         .filter(x => now[x.ni].end === d.end && route(now[x.ni]) === route(d) && x.gap <= MAX_SHIFT_MIN))

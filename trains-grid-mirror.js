@@ -27,8 +27,7 @@
  * Owned by trains-app.js, which calls `syncGridMirror` after every render: the copy is rebuilt from whatever
  * grid is on the page, and torn down when there is none. A render that left the grid as it was (trains-cards.js → `setHTML`
  * skips an unchanged one, so its box is the same element) keeps the copy, and only asks for it to be placed again on the
- * next frame — rebuilt, every press on the grid view cloned every head and measured the page there and then (Trains
- * audit, 15 Dec 2026).
+ * next frame — rebuilt, every press on the grid view would clone every head and measure the page there and then.
  */
 import { watchOverflowHint } from './overflow-hint.js';
 
@@ -41,7 +40,7 @@ let swipeFit = null;
 /**
  * How far the copy slides: the grid's sideways scroll, held to the range a scroll can really have. iOS
  * reports a `scrollLeft` OUTSIDE that range while it rubber-bands at either end, and the raw figure slid the
- * copy off the columns it names until the bounce settled (iPhone audit); clamped, it stays on the first or last column.
+ * copy off the columns it names until the bounce settles; clamped, it stays on the first or last column.
  * @param {number} left  the box's scrollLeft, as reported
  * @param {number} scrollWidth @param {number} clientWidth
  * @returns {number}
@@ -100,7 +99,7 @@ export function syncGridMirror(host) {
         if (!table || !thead) { stick.hidden = true; return; }
         const t = table.getBoundingClientRect(), h = thead.getBoundingClientRect();
         // While the real header is above the screen — above the mirror's own top edge, which sits
-        // under an installed iPhone's status bar (env(safe-area-inset-top), v24.96) — and the table's
+        // under an installed iPhone's status bar (env(safe-area-inset-top)) — and the table's
         // foot is not.
         const inset = parseFloat(getComputedStyle(stick).top) || 0;
         const show = h.height > 0 && h.bottom < inset && t.bottom > inset + (stick.offsetHeight || tall || h.height) + 8;
@@ -110,7 +109,7 @@ export function syncGridMirror(host) {
         const w = wrap.getBoundingClientRect();
         stick.style.left = `${w.left}px`;
         // As wide as the TABLE when it is narrower than its box (600–1023px, where it is not stretched across the
-        // card): sized to the box, the copy ran on past the last column as a bar over nothing (Trains review, 22 Nov 2026).
+        // card): sized to the box, the copy runs on past the last column as a bar over nothing.
         stick.style.width = `${Math.min(w.width, t.width)}px`;
         st.style.width = `${heads[0].getBoundingClientRect().width}px`;
         cells.forEach((c, i) => { c.style.width = `${heads[i + 1].getBoundingClientRect().width}px`; });

@@ -1,10 +1,10 @@
 // @ts-check
 /**
- * trains-next-card.js — draws "Next out" (trains-next.js) into #trNext, the first card on the Trains page (owner, 13 Dec
- * 2026: option A of ROADMAP.md → "Trains page — what comes after the preview", B).
+ * trains-next-card.js — draws "Next out" (trains-next.js) into #trNext, the first card on the Trains page (owner decision:
+ * option A of ROADMAP.md → "Trains page — what comes after the preview", B).
  *
  * TIMETABLED, AND SAYS SO. Live running — a delay, a platform, a cancellation — is Realtime Trains', which the card's
- * foot links to (trains.html → #trNextLive); the card never presents a timetabled time as live (owner, 12 Dec 2026).
+ * foot links to (trains.html → #trNextLive); the card never presents a timetabled time as live (owner decision).
  *
  * Each train is one row a colleague on the gateline reads in a glance, left to right: WHEN (the departure, with "in 4 min"
  * under it), WHERE (the far end in full) and the first stops; its line is the coloured rail down the row's edge (Satin).
@@ -34,8 +34,7 @@ import { JOURNEY_PLANNER_URL, clockOf } from './trains-change.js';
 
 /** Each kind of day as a title opens with it ("Weekday timetable")… */
 const KIND_WORDS = /** @type {const} */ ({ SX: 'Weekday', SO: 'Saturday', SU: 'Sunday' });
-/** …and mid-phrase, in sentence case ("Usual weekday times shown"): Saturday and Sunday are names, a weekday is not (Trains
- *  audit, 15 Dec 2026: "Usual Weekday" on the Christmas bank holiday and New Year's Day). */
+/** …and mid-phrase, in sentence case ("Usual weekday times shown"): Saturday and Sunday are names, a weekday is not. */
 const KIND_INLINE = /** @type {const} */ ({ SX: 'weekday', SO: 'Saturday', SU: 'Sunday' });
 /** What a row says in place of a countdown when its time is only a reference (`nextOut` → `reference`). */
 const USUAL = 'Usual';
@@ -43,9 +42,8 @@ const USUAL = 'Usual';
 const capital = (name) => name.charAt(0).toUpperCase() + name.slice(1);
 /** The journey planner, as a link in a sentence — as the page's other holiday lines write it (trains-render-journey.js). */
 const PLANNER = `<a href="${JOURNEY_PLANNER_URL}" target="_blank" rel="noopener noreferrer">the journey planner</a>`;
-/** How many stops a row names before "and N more". Two, not three (owner, 20 Dec 2026: "a lot of white space"): on a
- *  phone at larger text a third name wrapped the line to three, so six rows took 640px at 1.3x and only four trains
- *  showed; with two every row is two lines (486px). The next two stops tell one train from another; every stop is a tap away. */
+/** How many stops a row names before "and N more". Two, not three (owner decision): on a phone at larger text a third
+ *  name wraps the line to three; with two every row is two lines. The next two stops tell one train from another; every stop is a tap away. */
 const FIRST_STOPS = 2;
 /** The card's HTML as last written, so a draw that would write the same writes nothing (the header). */
 const written = new WeakMap();
@@ -55,7 +53,7 @@ const written = new WeakMap();
  * @param {import('./trains-next.js').NextTrain} t
  * @param {string|null} [instead]  for a train whose time is only a reference (`reference`), what it says in place of
  *        the countdown ("Usual", `USUAL`): they are an ordinary day's times, kept for reference, and "in 2 min" under one
- *        read as a train actually leaving — on the gateline, to a passenger (an outside review of v29.28, 14 Dec 2026)
+ *        reads as a train actually leaving — on the gateline, to a passenger
  */
 function rowHtml(t, instead = null) {
     const stops = t.stops.filter(s => s.crs !== t.to);
@@ -65,12 +63,11 @@ function rowHtml(t, instead = null) {
     const when = t.day || instead ? `<span class="tr-next-day">${esc(t.day || instead || '')}</span>` : `<span class="tr-next-in${t.inMinutes <= 5 ? ' tr-next-in--soon' : ''}">${countdownWords(t.inMinutes)}</span>`;
     const all = t.stops.map(s => `<li><span class="tr-next-stop-time">${esc(s.time)}</span> ${esc(STATIONS[s.crs] ?? s.crs)}</li>`).join('');
     // Keyed by its date, time and destination — never by the words "Tomorrow" or "Today", which change at midnight under a
-    // row someone has opened (an outside review, 14 Dec 2026: the 05:55 folded shut at 00:00).
+    // row someone has opened (else an open row folds shut at 00:00).
     return `<li class="tr-next-row" data-route="${t.route}" data-key="${esc(`${t.date} ${t.dep} ${t.to}`)}"><details><summary>`
         + `<span class="tr-next-when"><span class="tr-next-time">${esc(t.dep)}</span>${when}</span>`
         // The row names where and when; its LINE is the rail down its edge (Satin), and its tag heads the opened stops.
-        // Beside the name, the tag took a line of its own after a long one ("Aylesbury Vale Parkway"), so Satin's card
-        // stood taller than today's by however many long names were due (the review, 13 Dec 2026).
+        // Beside the name, the tag would take a line of its own after a long one ("Aylesbury Vale Parkway").
         + `<span class="tr-next-what"><span class="tr-next-dest">${esc(STATIONS[t.to] ?? t.to)}</span>`
         + `<span class="tr-next-calls">${calls}</span></span></summary>`
         + `<p class="tr-next-line"><span class="tr-route-tag" data-route="${t.route}">${esc(routeTag(t.route))}</span></p>`
@@ -82,10 +79,9 @@ function rowHtml(t, instead = null) {
  * The notes over the list: none left, Christmas Day's "no trains", or what a holiday's trains are (`holidayNote`) — said
  * only while one is listed, never of the morning after them.
  *
- * THE PLANNER ONCE PER CARD (polish pass 2's review, 19 Dec 2026): under the Christmas line (#trFestive), which already
- * says "…check the journey planner", a note keeps its fact and drops its own planner — Boxing Day, the bank holidays,
- * New Year's Day, Christmas Eve after its last train and 00:00–03:00 on the 26th each said it twice, back to back, as
- * Find a train's answer did on Boxing Day (trains-render-journey.js → `festive`). On Christmas Day itself the line leads
+ * THE PLANNER ONCE PER CARD: under the Christmas line (#trFestive), which already says "…check the journey planner", a
+ * note keeps its fact and drops its own planner, so it is never said twice, back to back (as Find a train's answer
+ * does: trains-render-journey.js → `festive`). On Christmas Day itself the line leads
  * with "no trains today" (`saidAbove`), so the card says nothing.
  * @param {ReturnType<typeof nextOut>} r
  * @param {import('./trains-next.js').NextTrain[]} shown
@@ -115,10 +111,9 @@ function cardNotes(r, shown, saidAbove, plannerAbove) {
 function stoppedLine(r, christmasDay, plannerAbove) {
     if (!r.stoppedAt || christmasDay) return r.booksEnd && r.trains.length ? '<p class="card-explainer tr-note tr-next-stopped"><strong>The timetables on this page end here.</strong> For later trains, use Realtime Trains, below.</p>' : '';
     if (r.stoppedAt === 'Christmas Day') return `<p class="card-explainer tr-note tr-next-stopped"><strong>${NO_TRAINS_CHRISTMAS}</strong> The list ends with Christmas Eve’s last train.</p>`;
-    // …and where they are, as every other holiday line says (owner, 15 Dec 2026): the line named what the page lacks and
-    // left the colleague on the gateline to find the planner for themselves.
+    // …and where they are, as every other holiday line says (owner decision): never what the page lacks alone.
     // After midnight ON the holiday, the rows above are the evening before's last trains, leaving on the holiday: "the
-    // rest of" its trains, so the line does not deny the rows above it (an outside review of v29.64, 17 Dec 2026).
+    // rest of" its trains, so the line does not deny the rows above it.
     return `<p class="card-explainer tr-note tr-next-stopped"><strong>${r.stoppedToday ? 'The rest of ' : ''}${
         esc(r.stoppedToday ? r.stoppedAt : capital(r.stoppedAt))}’s trains are not on this page.</strong>${plannerAbove ? '' : ` Check ${PLANNER}.`}</p>`;
 }
@@ -131,8 +126,7 @@ function stoppedLine(r, christmasDay, plannerAbove) {
 export function renderNext(now, state) {
     const box = document.getElementById('trNext');
     if (!box) return;
-    // Six more is always LOOKED FOR, so the button can say what pressing it adds (an outside review, 14 Dec 2026: with
-    // exactly six left it said "Show six more" and added none).
+    // Six more is always LOOKED FOR, so the button can say what pressing it adds, never a "Show more" that adds none.
     const r = nextOut(now, { timetables: TIMETABLES, dates: DATES, count: NEXT_COUNT * 2 });
     const shown = state.more ? r.trains : r.trains.slice(0, NEXT_COUNT);
     const extra = r.trains.length - shown.length;
@@ -142,18 +136,15 @@ export function renderNext(now, state) {
     const hint = document.getElementById('trNextHint');
     // The clock leads the hint rather than a chip: a section's chip is hidden while it is open (Satin, §6.2).
     // Christmas Day runs no timetable at all, so the hint names the day rather than the books' ordinary Friday — the
-    // CALENDAR day beside the clock (an outside review, 14 Dec 2026): the railway's Christmas Day runs to 03:00 on the
-    // 26th, and "It is 00:35 · Christmas Day" was read as wrong. Which trains to list stays the railway day's.
+    // CALENDAR day beside the clock: the railway's Christmas Day runs to 03:00 on the 26th, and "It is 00:35 · Christmas
+    // Day" reads as wrong. Which trains to list stays the railway day's.
     const dayName = holidayOf(now);
     const named = dayName === 'Christmas Day' || r.holiday === 'Christmas Day' ? dayName ?? 'Christmas Day' : null;
-    // "Scheduled times only" in the line every glance reads (an outside review of v29.28, 14 Dec 2026): the card's
-    // "not live" sat under the list, a scroll away on a phone. On a holiday whose trains are not in the books, the line
+    // "Scheduled times only" in the line every glance reads, not under the list a scroll away on a phone. On a holiday whose trains are not in the books, the line
     // names the day and says whose times these are instead.
     //
-    // THE LINE DESCRIBES THE TRAINS SHOWN (an outside review of v29.65, 17 Dec 2026): it described the clock's railway
-    // day, so at 00:11 on 2 January, New Year's Day's last train gone, it said "New Year's Day's late trains · Usual
-    // weekday times" over a list of Saturday mornings — and on New Year's Day with nothing listed, "Usual weekday times
-    // shown" over nothing. It now reads the FIRST train shown: the kind of day it is filed under, and whether its time is
+    // THE LINE DESCRIBES THE TRAINS SHOWN, never the clock's railway day (else at 00:11 on 2 January it names New Year's
+    // Day over a list of Saturday mornings). It reads the FIRST train shown: the kind of day it is filed under, and whether its time is
     // a reference (`reference`, the shared decision: trains-service-day.js). The holiday is named as the colleague's clock
     // reads it — the holiday itself on the day, "…'s late trains" after its midnight, "… from midnight" the evening before.
     const lead = shown[0] ?? null;
@@ -175,17 +166,16 @@ export function renderNext(now, state) {
     const plannerAbove = !!festive && !festive.hidden;
     const { notes, christmasDay } = cardNotes(r, shown, plannerAbove && holidayOf(now) === 'Christmas Day', plannerAbove);
     // Under each time, one short word where its time is only a reference (`reference`, decided per train): the clock line
-    // above says whose times they are, and "Usual Saturday" ran 12px past its column into the stops (an outside review of
-    // v29.64, 17 Dec 2026).
+    // above says whose times they are, as "Usual Saturday" runs past its column into the stops.
     const list = shown.length ? `<ol class="tr-next-list">${shown.map(t => rowHtml(t, t.reference ? USUAL : null)).join('')}</ol>` : '';
     const stopped = reachesEnd ? stoppedLine(r, christmasDay, plannerAbove) : '';
-    // "Not live" said ONCE on the card, wherever it is (polish pass 2's review, 19 Dec 2026): the clock line says
+    // "Not live" said ONCE on the card, wherever it is: the clock line says
     // "Scheduled times only" on an ordinary day; where it names a holiday or usual times instead, the line over Realtime
     // Trains says it. With no train listed (Christmas Day) there is no time to say it of.
     const liveLead = document.getElementById('trNextLiveLead');
     if (liveLead) liveLead.textContent = `${shown.length && !hint?.textContent?.includes('Scheduled times only') ? 'Times from the timetable, not live. ' : ''}For delays, platforms and cancellations:`;
     // "Show fewer" stays whenever more is shown, even where the longer list has since run into a stop — or it could
-    // not be folded back (the review, 13 Dec 2026).
+    // not be folded back.
     const moreBtn = state.more || extra > 0
         ? `<button type="button" class="tr-more" id="trNextMore" aria-expanded="${state.more}">${state.more ? 'Show fewer' : showMoreWords(extra)}</button>` : '';
     // A row someone has opened to read its stops stays open through the minute's redraw (it is keyed by its train),
@@ -211,8 +201,8 @@ export function renderNext(now, state) {
     }
     if (focusedMore) back = document.getElementById('trNextMore');
     if (focusedLink) back = /** @type {HTMLElement[]} */ ([...box.querySelectorAll('a[href]')]).find(a => a.getAttribute('href') === focusedLink) ?? null;
-    // What held the focus has gone — its train left, or Show fewer went with a list that had shrunk meanwhile (Trains audit,
-    // 15 Dec 2026): the first row takes it, or with none the card's chevron, never the page (the header).
+    // What held the focus has gone — its train left, or Show fewer went with a list that had shrunk meanwhile: the first
+    // row takes it, or with none the card's chevron, never the page (the header).
     if (held && !back) back = box.querySelector('.tr-next-row summary') ?? document.getElementById('trNextChevron');
     back?.focus({ preventScroll: true });
 }

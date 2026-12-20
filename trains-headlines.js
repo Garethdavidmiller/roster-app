@@ -28,7 +28,7 @@ import { hourChanged, minutesMoved, rateWords, minutesWords, andList, EDGE_SHIFT
  * @typedef {{ kind: string, named: string, tail: string, tone: 'more'|'less'|'moved', score: number, brief?: string, note?: string }} HeadlinePart
  *   named — the clause when it opens the sentence (it carries the station's name); tail — as a
  *   later clause, when the name has already been said; brief / note — the opening clause for the
- *   screen (v24.92): the sentence without its figures, and the figures alone ("47, was 41")
+ *   screen: the sentence without its figures, and the figures alone ("47, was 41")
  * @typedef {{ crs: string, tone: 'more'|'less'|'moved', score: number, parts: HeadlinePart[], text: string, lead: string, tails: string[], route: 'new'|'gone'|null, delta: number, sig: Set<string> }} Headline
  *   sig — the trains the station's change is made of: '+' and the December train for each new one,
  *   '-' and today's for each that goes, so two stations' changes can be compared train for train;
@@ -36,12 +36,12 @@ import { hourChanged, minutesMoved, rateWords, minutesWords, andList, EDGE_SHIFT
  *   here, and the clauses a fold adds to it; route says which of the two it is; delta — the
  *   station's change in trains a day, for the chip
  *
- * ON SCREEN A HEADLINE IS A LEAD AND ITS DETAIL (v24.92). `text` is still the whole sentence — what a
- * test pins and a screen reader hears — but a row that was six lines of bold on a phone now opens
+ * ON SCREEN A HEADLINE IS A LEAD AND ITS DETAIL. `text` is still the whole sentence — what a
+ * test pins and a screen reader hears — but a row on a phone opens
  * with its one bold clause, `lead` ("6 more trains a day to Aylesbury"), and carries the figures and
  * every further clause beneath it as `detail` ("47, was 41 · they also stop at …"). `chip` is the
  * words for the coloured chip: the change in trains a day where there is one ("+6 a day"), which
- * scans down a list the way seven green "More trains" did not, else the kind of change.
+ * scans down a list the way seven green "More trains" would not, else the kind of change.
  * @param {TrainRow[]} nowRows   leaving Marylebone, one day
  * @param {TrainRow[]} decRows
  * @param {Readonly<Record<string, string>>} stations
@@ -124,9 +124,8 @@ function changedTrains(days, paired, crs, known) {
 /**
  * One station's changes as clauses, IN THE STATION CARD'S ORDER (`verdictFor`, trains-verdict.js): the daytime hour,
  * then the trains a day, then the minutes past the hour, then the last train. The first is the headline's lead, so a
- * headline and the card it opens never lead with different facts (owner, 15 Dec 2026: ranked by score, "leave at :10
- * past the hour" led a headline whose card opened "2 more trains a day"). Each part's `score` ranks the STATION among
- * the others — its biggest change — and no longer orders its own clauses.
+ * headline and the card it opens never lead with different facts (owner decision). Each part's `score` ranks the
+ * STATION among the others — its biggest change — and does not order its own clauses.
  * @param {import('./trains-stations.js').StationSummary} now
  * @param {import('./trains-stations.js').StationSummary} dec
  * @param {string} name  the station's name
@@ -157,7 +156,7 @@ function changeParts(now, dec, name) {
     }
     if (now.last && dec.last && Math.abs(serviceMinutes(dec.last) - serviceMinutes(now.last)) >= EDGE_SHIFT_MIN) {
         // Never "now": read before the change, "Last train to Hatton now 21:02" named a train that
-        // does not stop there yet (v24.83). Later/earlier says which way, true on either side of it.
+        // does not stop there yet. Later/earlier says which way, true on either side of it.
         const later = serviceMinutes(dec.last) > serviceMinutes(now.last) ? 'Later' : 'Earlier';
         parts.push({ kind: 'last', named: `${later} last train to ${name}: ${dec.last} (was ${now.last})`, tail: `${later.toLowerCase()} last train, ${dec.last} (was ${now.last})`, tone: 'moved', score: 30,
             brief: `${later} last train to ${name}: ${dec.last}`, note: `was ${now.last}` });
@@ -211,7 +210,7 @@ function foldOnward(out, nowRows, decRows, stations) {
 function headlineChip(tone, route, delta) {
     if (route === 'new') return 'New route';
     if (route === 'gone') return 'No direct trains';
-    // No tense: "Times move" read as still to come weeks after the change (Trains review, Nov 2026).
+    // No tense: "Times move" reads as still to come weeks after the change.
     if (tone === 'moved') return 'New times';
     if (delta) return `${delta > 0 ? '+' : '−'}${Math.abs(delta)} a day`;
     return tone === 'less' ? 'Fewer trains' : 'More trains';

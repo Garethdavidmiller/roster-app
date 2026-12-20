@@ -1,9 +1,8 @@
 // @ts-check
 /**
  * trains-routes.js — which ROUTE a train runs, and which routes call at a station, so the new design can draw each
- * Chiltern route in its own colour, as a line map does (owner, 10 Dec 2026: "Trains needs redesigning in Satin. Too
- * much white and little use of colour"; and, asked whether routes may take a colour — reversing 8 Dec 2026's "routes and
- * proposals take no colour" for this page — "Yes, route colours").
+ * Chiltern route in its own colour, as a line map does (owner decision: on this page routes DO take a colour, unlike
+ * the "routes and proposals take no colour" rule elsewhere).
  *
  * Owns: the five routes, a train's route from its far end and route code, and a station's routes from the trains that
  * call there. Pure: no DOM, no storage. The colours are the stylesheet's (trains.css, Satin's part, `--route-*`); this
