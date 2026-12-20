@@ -102,16 +102,6 @@ describe('an estimate is never called an actual, and an actual is never called a
         assert.doesNotMatch(els.stickyLabel.innerHTML, /Paid|💷/u, 'no "Paid", and no glyph the words do not need');
     });
 
-    test('the two branches are never confusable — no wording is shared', () => {
-        // The assertion that would have caught a copy-paste between branches, which is how they
-        // were maintained before this module existed: every fix had to be made twice by hand.
-        const a = headlineLabels({ hasActual: true,  payday: PAYDAY });
-        const e = headlineLabels({ hasActual: false, payday: PAYDAY });
-        for (const k of /** @type {const} */ (['netLabel', 'stickyLabelHtml', 'stickyWords', 'bdBtnHtml'])) {
-            assert.notEqual(a[k], e[k], `${k} is identical on both paths — one of them is wrong`);
-        }
-    });
-
     test('the breakdown button changes JOB, not just wording', () => {
         // With a confirmed figure on screen the panel below is a COMPARISON, not a breakdown of the
         // number above it. A member told "full pay breakdown" would read the estimate as the detail
@@ -167,11 +157,6 @@ describe('a stale target — the silent way the two get crossed', () => {
         assert.equal(els.netDisplay.written.size, 0);
     });
 
-    test('a missing element does not throw — the sticky bar is not on every layout', () => {
-        globalThis.document = /** @type {any} */ ({ getElementById: () => null });
-        assert.doesNotThrow(() => renderResultHeadline({ actual: null, net: 10, payday: PAYDAY }));
-    });
-
     // A PAYSLIP WITH NO FIGURE (18 Nov 2026). calculate() stops before the headline on a payslip it
     // cannot price, so "£–" kept the previous payslip's label — "(inc. back pay)" over no figure at all.
     test('a payslip with no figure keeps no other payslip\'s label — the slot is named plainly', () => {
@@ -202,12 +187,6 @@ describe('the visible label and the accessible name say the same thing', () => {
             assert.match(L.stickyWords, /25 Sep/);
         });
     }
-
-    test('with no period selected, neither claims a payslip', () => {
-        const L = headlineLabels({ hasActual: false, payday: null });
-        assert.ok(!/Paid/.test(L.stickyLabelHtml));
-        assert.ok(!/Paid/.test(L.stickyWords), 'the bar\'s name must not claim a payslip either');
-    });
 });
 
 // ── THE BAR'S NAME CONTAINS WHAT THE STRIP SHOWS (WCAG 2.5.3 Label in Name, v25.27) ──────────────

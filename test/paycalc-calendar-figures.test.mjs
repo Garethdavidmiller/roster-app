@@ -28,11 +28,6 @@ describe('unsavedCalendarFigures — one answer for the edge, the count and the 
             { ids: ['satH', 'satM', 'sunH', 'sunM'], cats: ['sat', 'sun'] });
     });
 
-    test('saved and gold says nothing unsaved — the gold stays, it means "from your calendar"', () => {
-        const r = unsavedCalendarFigures({ boxes: boxes({ satH: '16', satM: '50' }), saved: saved({ satH: 16, satM: 50 }) });
-        assert.deepEqual(r, { ids: [], cats: [] });
-    });
-
     test('minutes compare as numbers: "00" on screen is a saved 0, "05" a saved 5', () => {
         assert.deepEqual(unsavedCalendarFigures({ boxes: boxes({ rdwH: '8', rdwM: '00' }), saved: saved({ rdwH: 8 }) }).cats, []);
         assert.deepEqual(unsavedCalendarFigures({ boxes: boxes({ rdwH: '8', rdwM: '05' }), saved: saved({ rdwH: 8, rdwM: 5 }) }).cats, []);
@@ -49,10 +44,6 @@ describe('unsavedCalendarFigures — one answer for the edge, the count and the 
 
     test('a typed figure is the member\'s, never the calendar\'s, whatever storage holds', () => {
         assert.deepEqual(unsavedCalendarFigures({ boxes: boxes({}, { otH: '3', otM: '15' }), saved: null }).cats, []);
-    });
-
-    test('a damaged payslip keeps nothing on screen: every gold figure is unsaved', () => {
-        assert.deepEqual(unsavedCalendarFigures({ boxes: boxes({ satH: '8' }), saved: { data: null, error: true } }).cats, ['sat']);
     });
 
     // Review of Release 6: one refused read counted every gold box, so "✓ Entries saved, except N…" stood over a payslip

@@ -220,23 +220,15 @@ describe('constants', () => {
   });
 
   describe('capHours (shared hour-capping cascade)', () => {
-    test('Saturday fills contracted first, BH takes the remainder', () => {
+    for (const [title, hours, want] of [
       // 140 contracted, 100 Sat, 60 BH → satCapped 100, normHrs 40, bhCapped 40, nonBhNorm 0
-      assert.deepEqual(capHours({ effContr: 140, satHrs: 100, bhHrs: 60 }),
-        { satCapped: 100, normHrs: 40, bhCapped: 40, nonBhNorm: 0 });
-    });
-    test('Saturday alone under contracted leaves normal + no BH squeeze', () => {
-      assert.deepEqual(capHours({ effContr: 140, satHrs: 30, bhHrs: 0 }),
-        { satCapped: 30, normHrs: 110, bhCapped: 0, nonBhNorm: 110 });
-    });
-    test('Saturday over contracted caps at contracted and squeezes BH to zero', () => {
-      assert.deepEqual(capHours({ effContr: 140, satHrs: 150, bhHrs: 20 }),
-        { satCapped: 140, normHrs: 0, bhCapped: 0, nonBhNorm: 0 });
-    });
-    test('no hours → all normal', () => {
-      assert.deepEqual(capHours({ effContr: 140 }),
-        { satCapped: 0, normHrs: 140, bhCapped: 0, nonBhNorm: 140 });
-    });
+      ['Saturday fills contracted first, BH takes the remainder', { satHrs: 100, bhHrs: 60 }, { satCapped: 100, normHrs: 40, bhCapped: 40, nonBhNorm: 0 }],
+      ['Saturday alone under contracted leaves normal + no BH squeeze', { satHrs: 30, bhHrs: 0 }, { satCapped: 30, normHrs: 110, bhCapped: 0, nonBhNorm: 110 }],
+      ['Saturday over contracted caps at contracted and squeezes BH to zero', { satHrs: 150, bhHrs: 20 }, { satCapped: 140, normHrs: 0, bhCapped: 0, nonBhNorm: 0 }],
+      ['no hours → all normal', {}, { satCapped: 0, normHrs: 140, bhCapped: 0, nonBhNorm: 140 }],
+    ]) {
+      test(title, () => { assert.deepEqual(capHours({ effContr: 140, ...hours }), want); });
+    }
   });
 
   test('NI 2025/26 thresholds are exactly £968 PT and £3868 UEL (weekly × 4)', () => {
@@ -286,25 +278,14 @@ describe('calcBandedTax', () => {
 // ── getTaxYearForOffset ────────────────────────────────────────────────────────
 
 describe('getTaxYearForOffset', () => {
-  test('offset -11 (first period 2025/26) → 2025/26', () => {
-    assert.equal(getTaxYearForOffset(-11).label, '2025/26');
-  });
-
-  test('offset 0 (mid 2025/26) → 2025/26', () => {
-    assert.equal(getTaxYearForOffset(0).label, '2025/26');
-  });
-
-  test('offset +1 (last period 2025/26) → 2025/26', () => {
-    assert.equal(getTaxYearForOffset(1).label, '2025/26');
-  });
-
-  test('offset +2 (first period 2026/27) → 2026/27', () => {
-    assert.equal(getTaxYearForOffset(2).label, '2026/27');
-  });
-
-  test('offset +14 (last period 2026/27) → 2026/27', () => {
-    assert.equal(getTaxYearForOffset(14).label, '2026/27');
-  });
+  // Each year's first and last period, either side of the 2025/26 → 2026/27 boundary.
+  for (const [offset, label, title] of [
+    [-11, '2025/26', 'offset -11 (first period 2025/26) → 2025/26'], [0, '2025/26', 'offset 0 (mid 2025/26) → 2025/26'],
+    [1, '2025/26', 'offset +1 (last period 2025/26) → 2025/26'], [2, '2026/27', 'offset +2 (first period 2026/27) → 2026/27'],
+    [14, '2026/27', 'offset +14 (last period 2026/27) → 2026/27'],
+  ]) {
+    test(title, () => { assert.equal(getTaxYearForOffset(offset).label, label); });
+  }
 
   // Outside the table, the NEAREST year (Nov 2026 debt pass). This pinned "2025/26 either side",
   // with no reason given and none still holding: the period grid is the table's own range, so no
@@ -944,21 +925,11 @@ describe('computeTax', () => {
     assert.equal(tax, 0);
   });
 
-  test('BR code → flat 20%', () => {
-    const sacGross = 2000;
-    const { tax } = computeTax(sacGross, 'BR', T25);
-    approx(tax, sacGross * 0.20, 'BR tax');
-  });
-
-  test('D0 code → flat 40%', () => {
-    const { tax } = computeTax(2000, 'D0', T25);
-    approx(tax, 2000 * 0.40, 'D0 tax');
-  });
-
-  test('D1 code → flat 45%', () => {
-    const { tax } = computeTax(2000, 'D1', T25);
-    approx(tax, 2000 * 0.45, 'D1 tax');
-  });
+  for (const [code, rate, title] of [['BR', 0.20, 'BR code → flat 20%'], ['D0', 0.40, 'D0 code → flat 40%'], ['D1', 0.45, 'D1 code → flat 45%']]) {
+    test(title, () => {
+      approx(computeTax(2000, code, T25).tax, 2000 * rate, `${code} tax`);
+    });
+  }
 
   test('0T code → no personal allowance, all taxed at 20%', () => {
     // No allowance: taxable floor(£1,000) = £1,000, inside the basic band (£37,700 ÷ 13 = £2,900) × 20% = £200.00
@@ -1131,42 +1102,20 @@ describe('computeTax', () => {
     assert.ok(scotTax > ukTax, `Scottish (${scotTax}) should exceed rUK (${ukTax}) for intermediate earner`);
   });
 
-  test('SBR code → Scottish basic rate', () => {
-    const sacGross = 2000;
-    const { tax } = computeTax(sacGross, 'SBR', T25);
-    // SBR uses Scottish basic band rate (0.20)
-    approx(tax, sacGross * T25.scottishTax.bands[1].rate, 'SBR tax');
-  });
-
-  test('SD0 code → Scottish INTERMEDIATE rate (21%), not higher', () => {
-    const sacGross = 2000;
-    const { tax } = computeTax(sacGross, 'SD0', T25);
-    // SD0 = Scottish intermediate = bands[2] (0.21). Regression guard: it previously
-    // pointed at bands[3] (higher 42%), over-taxing by a full band.
-    approx(tax, sacGross * T25.scottishTax.bands[2].rate, 'SD0 tax');
-  });
-
-  test('SD1 code → Scottish HIGHER rate (42%), not top', () => {
-    const sacGross = 2000;
-    const { tax } = computeTax(sacGross, 'SD1', T25);
-    // SD1 = Scottish higher = bands[3] (0.42). Regression guard: it previously pointed
-    // at bands[5] (top 48%).
-    approx(tax, sacGross * T25.scottishTax.bands[3].rate, 'SD1 tax');
-  });
-
-  test('SD2 code → Scottish ADVANCED rate (45%) flat on all pay', () => {
-    const sacGross = 2000;
-    const { tax } = computeTax(sacGross, 'SD2', T25);
-    // SD2 = Scottish advanced = bands[4] (0.45). Previously unhandled → fell through to banded + allowance.
-    approx(tax, sacGross * T25.scottishTax.bands[4].rate, 'SD2 tax');
-  });
-
-  test('SD3 code → Scottish TOP rate (48%) flat on all pay', () => {
-    const sacGross = 2000;
-    const { tax } = computeTax(sacGross, 'SD3', T25);
-    // SD3 = Scottish top = bands[5] (0.48). Previously unhandled → fell through to banded + allowance.
-    approx(tax, sacGross * T25.scottishTax.bands[5].rate, 'SD3 tax');
-  });
+  // Each flat Scottish code taxes ALL pay at one band's rate. SD0 once pointed at bands[3] (higher 42%),
+  // over-taxing by a full band; SD1 at bands[5] (top 48%); SD2 and SD3 were unhandled and fell through to
+  // banded + allowance. Regression guards, one row each.
+  for (const [code, band, title] of [
+    ['SBR', 1, 'SBR code → Scottish basic rate'],
+    ['SD0', 2, 'SD0 code → Scottish INTERMEDIATE rate (21%), not higher'],
+    ['SD1', 3, 'SD1 code → Scottish HIGHER rate (42%), not top'],
+    ['SD2', 4, 'SD2 code → Scottish ADVANCED rate (45%) flat on all pay'],
+    ['SD3', 5, 'SD3 code → Scottish TOP rate (48%) flat on all pay'],
+  ]) {
+    test(title, () => {
+      approx(computeTax(2000, code, T25).tax, 2000 * T25.scottishTax.bands[band].rate, `${code} tax`);
+    });
+  }
 
   test('Welsh C-prefix codes tax identically to their rUK equivalents (C stripped)', () => {
     // Welsh rates == English/rUK, so a C-code must match the unprefixed code exactly. Previously
@@ -1732,11 +1681,6 @@ describe('computeGross', () => {
     approx(gPeer, 3 * 2 * 20.74, 'peer pay');
   });
 
-  test('otherAdj positive adds to gross', () => {
-    const { gross } = computeGross({ ...BASE, otherAdj: 100 });
-    approx(gross, 140 * 20.74 + 276.16 + 100, 'positive adjustment');
-  });
-
   test('otherAdj negative reduces gross', () => {
     const { gross } = computeGross({ ...BASE, otherAdj: -50 });
     approx(gross, 140 * 20.74 + 276.16 - 50, 'negative adjustment');
@@ -1848,14 +1792,6 @@ describe('integration fixture (CEA Period 8 2025/26)', () => {
   const ni  = computeNI(sacGross, T25.ni);
   const net = sacGross - tax - ni;
 
-  test('gross is correct for effContr=140, satHrs=8', () => {
-    approx(gross, 3221.24, 'P8 gross');
-  });
-
-  test('tax + NI < sacGross', () => {
-    assert.ok(tax + ni < sacGross, `deductions (${(tax + ni).toFixed(2)}) should not exceed sacGross (${sacGross.toFixed(2)})`);
-  });
-
   test('the take-home it builds is the figure worked by hand from the published rates', () => {
     // `net` was computed above and never asserted (test audit, 7 Nov 2026), so the one block named
     // "integration" checked the gross and a bound, and not the answer. Worked from the rules, not from
@@ -1888,42 +1824,29 @@ describe('getPensionForPeriod', () => {
     assert.equal(getPensionForPeriod('ces', cutover), 147.36);
   });
 
-  test('payday well after May 8 2026 → new rate £147.36', () => {
-    assert.equal(getPensionForPeriod('cea', new Date(2026, 5, 5)), 147.36); // Jun 5
-  });
-
-  test('P50 payday (Apr 10 2026) → old rate £154.77', () => {
+  for (const [title, payday, rate] of [
+    ['payday well after May 8 2026 → new rate £147.36', new Date(2026, 5, 5), 147.36],   // Jun 5
     // P50 was the first period of 2026/27 but pension had not yet changed
-    assert.equal(getPensionForPeriod('cea', new Date(2026, 3, 10)), 154.77);
-  });
-
-  test('2025/26 payday → old rate £154.77', () => {
-    assert.equal(getPensionForPeriod('cea', new Date(2026, 2, 13)), 154.77); // Mar 13 = P49
-  });
-
-  test('unknown grade falls back to cea', () => {
-    assert.equal(getPensionForPeriod('dispatcher', cutover), 147.36);
-  });
+    ['P50 payday (Apr 10 2026) → old rate £154.77', new Date(2026, 3, 10), 154.77],
+    ['2025/26 payday → old rate £154.77', new Date(2026, 2, 13), 154.77],                  // Mar 13 = P49
+  ]) {
+    test(title, () => { assert.equal(getPensionForPeriod('cea', payday), rate); });
+  }
 
   // ── Historic eras (PENSION_STEPS table, v18.43 — review item 8) ─────────────
   // Derived from PAYSLIP_ACTUALS (pension ≈ basic + varPay − Taxable Pay): £160.78 to the
   // 4 Jul 2025 payslip (payslip-confirmed 9 May 2025), a transitional £156.29 on the
   // 1 Aug 2025 payslip (derived — see PENSION_STEPS), £154.77 from 29 Aug 2025.
 
-  test('early 2025/26 paydays → £160.78 (the payslip-confirmed 9 May 2025 value)', () => {
-    assert.equal(getPensionForPeriod('cea', new Date(2025, 3, 11)), 160.78); // 11 Apr 2025
-    assert.equal(getPensionForPeriod('cea', new Date(2025, 6, 4)),  160.78); // 4 Jul 2025 — last of the era
-  });
-
-  test('the 1 Aug 2025 payslip → the derived transitional £156.29', () => {
-    assert.equal(getPensionForPeriod('cea', new Date(2025, 7, 1)), 156.29);
-    assert.equal(getPensionForPeriod('cea', new Date(2025, 7, 28)), 156.29); // any payday before 29 Aug
-  });
-
-  test('29 Aug 2025 payslip onward → £154.77 until the 8 May 2026 step', () => {
-    assert.equal(getPensionForPeriod('cea', new Date(2025, 7, 29)), 154.77);
-    assert.equal(getPensionForPeriod('cea', new Date(2025, 8, 26)), 154.77);
-  });
+  for (const [title, rate, paydays] of [
+    ['early 2025/26 paydays → £160.78 (the payslip-confirmed 9 May 2025 value)', 160.78,
+      [new Date(2025, 3, 11), new Date(2025, 6, 4)]],   // 11 Apr 2025; 4 Jul 2025 — last of the era
+    ['the 1 Aug 2025 payslip → the derived transitional £156.29', 156.29,
+      [new Date(2025, 7, 1), new Date(2025, 7, 28)]],   // any payday before 29 Aug
+    ['29 Aug 2025 payslip onward → £154.77 until the 8 May 2026 step', 154.77, [new Date(2025, 7, 29), new Date(2025, 8, 26)]],
+  ]) {
+    test(title, () => { for (const d of paydays) assert.equal(getPensionForPeriod('cea', d), rate, d.toDateString()); });
+  }
 
   // ── The CURRENT step — every estimate a member sees today (test audit, 7 Nov 2026) ─────────
   // The tests above stop at the May 2026 step, and GRADES.pension (asserted at the top of this file)

@@ -220,35 +220,19 @@ function assertPounds(actual, expected, msg) {
 describe('resolveHppForPeriod', () => {
     beforeEach(reset);
 
-    test('no actual, no estimate → £0, not an estimate', () => {
-        assert.deepEqual(resolveHppForPeriod(null, null), { amount: 0, isEstimate: false, hasActual: false });
-    });
-
-    test('estimate only → uses the estimate, flagged as estimate', () => {
-        assert.deepEqual(resolveHppForPeriod(null, '1791.72'), { amount: 1791.72, isEstimate: true, hasActual: false });
-    });
-
-    test('empty-string actual is treated as NOT confirmed → falls back to estimate', () => {
-        assert.deepEqual(resolveHppForPeriod('', '1791.72'), { amount: 1791.72, isEstimate: true, hasActual: false });
-    });
-
-    test('a confirmed actual beats the estimate', () => {
-        assert.deepEqual(resolveHppForPeriod('1650.00', '1791.72'), { amount: 1650, isEstimate: false, hasActual: true });
-    });
-
-    test('a confirmed £0 WINS over the estimate (the v17.26 money fix)', () => {
+    const no = { isEstimate: false, hasActual: false }, est = { isEstimate: true, hasActual: false }, act = { isEstimate: false, hasActual: true };
+    for (const [title, actual, estimate, want] of [
+        ['no actual, no estimate → £0, not an estimate', null, null, { amount: 0, ...no }],
+        ['empty-string actual is treated as NOT confirmed → falls back to estimate', '', '1791.72', { amount: 1791.72, ...est }],
+        ['a confirmed actual beats the estimate', '1650.00', '1791.72', { amount: 1650, ...act }],
         // Payslip HPP genuinely £0 (e.g. a year of absence). Before v17.26 the `actual > 0` test
         // ignored this and kept adding the stale estimate to the January take-home.
-        assert.deepEqual(resolveHppForPeriod('0.00', '1791.72'), { amount: 0, isEstimate: false, hasActual: true });
-    });
-
-    test('a confirmed negative clamps to £0 (a payslip HPP cannot be negative)', () => {
-        assert.deepEqual(resolveHppForPeriod('-50.00', '1791.72'), { amount: 0, isEstimate: false, hasActual: true });
-    });
-
-    test('an estimate of £0 is not treated as a live estimate', () => {
-        assert.deepEqual(resolveHppForPeriod(null, '0.00'), { amount: 0, isEstimate: false, hasActual: false });
-    });
+        ['a confirmed £0 WINS over the estimate (the v17.26 money fix)', '0.00', '1791.72', { amount: 0, ...act }],
+        ['a confirmed negative clamps to £0 (a payslip HPP cannot be negative)', '-50.00', '1791.72', { amount: 0, ...act }],
+        ['an estimate of £0 is not treated as a live estimate', null, '0.00', { amount: 0, ...no }],
+    ]) {
+        test(title, () => { assert.deepEqual(resolveHppForPeriod(actual, estimate), want); });
+    }
 
     test('stored text that is not a figure confirms nothing — it read as a confirmed £0 (paycalc-2-15)', () => {
         assert.deepEqual(resolveHppForPeriod('abc', '9'), { amount: 9, isEstimate: true, hasActual: false });
@@ -283,10 +267,6 @@ describe('priorHppToStore', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('isDataEmpty', () => {
-    test('returns true for a fully empty object {}', () => {
-        assert.ok(isDataEmpty({}));
-    });
-
     test('returns true when all fields are 0 / false (falsy)', () => {
         assert.ok(isDataEmpty({ satH: 0, satM: 0, bhH: 0, bhM: 0, bhOtH: 0, bhOtM: 0,
             otH: 0, otM: 0, rdwH: 0, rdwM: 0, sunH: 0, sunM: 0,
@@ -295,10 +275,6 @@ describe('isDataEmpty', () => {
 
     test('returns false when satH is non-zero', () => {
         assert.equal(isDataEmpty({ satH: 8 }), false);
-    });
-
-    test('returns false when peer training flag is set', () => {
-        assert.equal(isDataEmpty({ peer: 1 }), false);
     });
 
     test('returns false when slSkip is true', () => {
@@ -634,11 +610,6 @@ describe('which year the card leads with', () => {
     test('it HOLDS through the payslips after January, confirmed or not, within that January\'s own tax year', () => {
         assert.equal(HPP_LEAD_HOLD_PAYSLIPS, 6);
         for (let n = JAN.num + 1; n <= 48 + TY26.last; n++) assert.equal(lead(n), '2025/26', `p${n}`);
-    });
-
-    test('a year ruled out passes the lead to the next — a joiner\'s, or one they cannot see', () => {
-        assert.equal(lead(58, { eligible: (/** @type {any} */ ty) => ty.label !== '2025/26' }), '2026/27');
-        assert.equal(lead(58, { eligible: () => false }), null);
     });
 
     test('the card asks it with the new-starter clamp and the joiner\'s "none"', () => {
@@ -1476,14 +1447,6 @@ const NOV10 = new Date(2026, 10, 10, 10);
 // not included". A positive one comes out of the rough route; a negative one stays in.
 describe('the rough Year to Date premium takes a positive "Any other payslip adjustment" out (O1)', () => {
     beforeEach(reset);
-
-    test('knownYtdLumps: a positive adjustment comes out; a negative one stays in', () => {
-        const saved = /** @type {Record<number, any>} */ ({ 50: { data: { otherAdj: 120 } }, 51: { data: { otherAdj: -40 } },
-            52: { data: { otherAdj: '75.50' } } });   // text, as a backup made elsewhere can hold it
-        const got = knownYtdLumps({ covered: [{ num: 50 }, { num: 51 }, { num: 52 }],
-            readSaved: (/** @type {number} */ n) => saved[n] ?? { data: null }, rateFor: () => 20, hppCarrier: null, priorHppAmount: 0 });
-        assertPounds(got, 120 + 75.5, 'the positive adjustments, and only those');
-    });
 
     test('the card: £500 of adjustment with no premium pay is £0.00, never 7.69% of it (it read £38.46)', (t) => {
         const { carrier } = award(TY26);

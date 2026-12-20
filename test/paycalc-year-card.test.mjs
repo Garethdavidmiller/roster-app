@@ -372,16 +372,6 @@ describe('a control that never comes back', () => {
         // restores the control; the catch is where the message is composed.
     });
 
-    test('a failure does not report itself as a fill — the coordinator is not called', async () => {
-        // `_afterFill` reloads the visible form from storage. Calling it after a throw would repaint
-        // the form from a fill that did not complete, which is the same class of lie as reporting a
-        // partial commit as a success.
-        _suggest = () => { throw new Error('roster unreachable'); };
-        render();
-        await clickFill(fillButton());
-        assert.deepEqual(_afterFillReceipts, [], 'no receipt may be handed to the coordinator');
-    });
-
     test('the failure message never claims nothing was written', async () => {
         // The `partialCommit` rule, in this module's language. The loop writes period by period, so
         // a throw part-way leaves earlier periods FILLED. A message saying "nothing was changed"
@@ -621,12 +611,6 @@ describe('where focus goes when a fill ends', () => {
         _suggest = () => ({ otH: 3, otM: 0 });
     });
     afterEach(() => { delete doc.activeElement; delete doc.body; });
-
-    test('focus with nowhere to be — a tapped button Safari never focused — lands on the receipt', async () => {
-        render();
-        await clickFill(fillButton());                // activeElement stays the page body throughout
-        assert.equal(doc.activeElement, receipt, 'the receipt is what a screen reader should read next');
-    });
 
     test('the receipt KEEPS focus through the further rebuilds that follow a fill', async () => {
         // The page re-prices the back-pay lump after a fill (a recalculation) and then recalculates

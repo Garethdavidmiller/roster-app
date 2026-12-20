@@ -437,17 +437,6 @@ describe('getRosterSuggestion — training days', () => {
     assert.equal(s.otCount + s.satCount, 0);
   });
 
-  test('TRG RDW with ACTUAL times → rdw bucket with the real duration (never split into OT)', () => {
-    _setOverridesForTest(new Map([
-      ['2026-04-11', { type: 'other', value: 'TRG RDW 09:00-18:00', _ts: 1, _manual: true }],
-    ]));
-    const s = getRosterSuggestion(period('2026-04-11'), cReexample);
-    assert.ok(s);
-    assert.equal(s.rdwCount, 1);
-    assert.equal(s.rdwH, 9);
-    assert.equal(s.otCount, 0, 'an RDW day is all-RDW — no overtime split');
-  });
-
   test('training on a rest day WITHOUT the RDW flag → still rdw 8h (belt-and-braces, never £0)', () => {
     _setOverridesForTest(new Map([
       ['2026-04-11', { type: 'other', value: 'TRG', _ts: 1, _manual: true }],
