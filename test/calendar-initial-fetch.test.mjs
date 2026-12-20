@@ -422,11 +422,17 @@ describe('the months either side of today, each on its own', () => {
 // ── Success path ──────────────────────────────────────────────────────────────
 
 describe('success path', () => {
-    test('renderCalendar() called when fetch resolves and not in team view', async () => {
-        let rendered = false;
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { rendered = true; } });
+    test('in calendar view, renderCalendar() is called when the fetch resolves, and renderTeamView() is not', async () => {
+        // The calendar-view mirror of the team-view test below.
+        let rendered = false, teamRendered = false;
+        initInitialFetch({
+            isTeamViewMode: () => false,
+            renderCalendar: () => { rendered = true; },
+            renderTeamView: () => { teamRendered = true; },
+        });
         await flushAsync();
-        assert.equal(rendered, true);
+        assert.equal(rendered, true, 'renderCalendar() called when fetch resolves and not in team view');
+        assert.equal(teamRendered, false, 'renderTeamView() NOT called when in calendar view');
     });
 
     test('renderCalendar() NOT called when isTeamViewMode() returns true', async () => {
@@ -451,17 +457,6 @@ describe('success path', () => {
         await flushAsync();
         assert.equal(teamRendered, true,  'team view must be repainted from the fresh cache');
         assert.equal(calRendered,  false, 'the personal calendar render stays suppressed in team view');
-    });
-
-    test('renderTeamView() NOT called when in calendar view', async () => {
-        let teamRendered = false;
-        initInitialFetch({
-            isTeamViewMode: () => false,
-            renderCalendar: () => {},
-            renderTeamView: () => { teamRendered = true; },
-        });
-        await flushAsync();
-        assert.equal(teamRendered, false);
     });
 
     test('setInitialFetchInProgress(false) called in finally on success', async () => {

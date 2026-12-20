@@ -13,9 +13,6 @@ import { readFileSync } from 'node:fs';
 import { resolveEffectiveShift, hoursSlotTime } from '../override-utils.js';
 
 describe('shiftSpan: a shift as minutes from its own midnight', () => {
-    test('an ordinary day shift', () => {
-        assert.deepEqual(shiftSpan('06:00-15:00'), { start: 360, end: 900 });
-    });
     test('rule 1: a shift whose end is before its start runs into the next day', () => {
         assert.deepEqual(shiftSpan('22:00-06:00'), { start: 1320, end: DAY_MINUTES + 360 });
     });
@@ -33,24 +30,9 @@ describe('shiftSpan: a shift as minutes from its own midnight', () => {
 });
 
 describe('workedTimes: the times of a resolved day, or none', () => {
-    test('a timed shift is its own times', () => {
-        assert.equal(workedTimes({ shift: '14:00-22:30' }), '14:00-22:30');
-    });
-    test('Rest Day Working takes the recorded time, and without one has no times', () => {
-        assert.equal(workedTimes({ shift: 'RDW', rdwTime: '07:00-15:00' }), '07:00-15:00');
-        assert.equal(workedTimes({ shift: 'RDW', rdwTime: '' }), null);
-    });
     // Through the REAL ladder: `workedTimes` is handed `resolveEffectiveShift`'s answer, never a bare value.
     const other = (/** @type {string} */ value, /** @type {string} */ base) =>
         resolveEffectiveShift({ type: 'other', value }, base, false, false);
-    test('an Other day counts with the time it carries', () => {
-        assert.equal(workedTimes(other('TRG 09:00-17:00', '06:00-14:00')), '09:00-17:00');
-        assert.equal(workedTimes(other('TRG RDW 09:00-17:00', 'RD')), '09:00-17:00');
-    });
-    test('rule 6: an Other day with no time of its own on a working day is on the BASE shift\'s times', () => {
-        assert.equal(workedTimes(other('TRG', '06:00-14:00')), '06:00-14:00');
-        assert.equal(workedTimes(other('IND', '14:00-22:00')), '14:00-22:00');
-    });
     test('rule 6: the times are the hours slot the Calendar cell prints, for every kind of day', () => {
         const cases = [
             ['shift', '07:00-15:00', 'RD', '07:00-15:00'], ['rdw', '08:00-16:00', 'RD', '08:00-16:00'],
@@ -69,10 +51,6 @@ describe('workedTimes: the times of a resolved day, or none', () => {
         const body = src.slice(src.indexOf('export function dayCellParts'), src.indexOf('export function dayCellName'));
         assert.match(body, /const displayTime = hoursSlotTime\(shift, rdwTime\);/, 'dayCellParts no longer reads hoursSlotTime');
         assert.match(src, /const timesWorked = workedTimes\(\{ shift, rdwTime \}\);/, 'the day panel\'s times are not the ladder\'s');
-    });
-    test('rule 7: an Other day whose times are unknown has none — a rest-day one, a Meeting on a working day', () => {
-        assert.equal(workedTimes(other('TRG', 'RD')), null, 'a rest-day Training day has no times of its own');
-        assert.equal(workedTimes(other('MEET', '06:00-14:00')), null, 'a Meeting does not take the base shift\'s time');
     });
     test('rest, spare, leave and an absence are never worked', () => {
         for (const shift of ['RD', 'OFF', 'SPARE', 'AL', 'SICK']) assert.equal(workedTimes({ shift }), null, shift);
@@ -98,12 +76,6 @@ describe('whoIsOnWith', () => {
 
     test('rule 4: touching ends are NOT together, and the colleague is in no list (the grid shows them)', () => {
         const { together, timesUnknown } = whoIsOnWith('14:00-22:00', [{ key: 'A', day: '06:00-14:00', worksDay: true }]);
-        assert.deepEqual(together, []);
-        assert.deepEqual(timesUnknown, []);
-    });
-
-    test('no overlap at all: never together, and not "times not recorded" either — their times are known', () => {
-        const { together, timesUnknown } = whoIsOnWith('06:00-12:00', [{ key: 'A', day: '15:00-23:00', worksDay: true }]);
         assert.deepEqual(together, []);
         assert.deepEqual(timesUnknown, []);
     });

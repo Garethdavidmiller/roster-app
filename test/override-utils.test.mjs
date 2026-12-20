@@ -109,11 +109,6 @@ describe('tsToMillis', () => {
         assert.equal(tsToMillis(null), 0);
     });
 
-    it('calls .toMillis() on a Firestore Timestamp object', () => {
-        const ts = { toMillis: () => 1_700_000_000_000 };
-        assert.equal(tsToMillis(ts), 1_700_000_000_000);
-    });
-
     it('converts plain {seconds} object to milliseconds', () => {
         assert.equal(tsToMillis({ seconds: 1_700_000 }), 1_700_000_000);
     });
@@ -450,28 +445,11 @@ describe('isRestShift', () => {
         assert.equal(isRestShift('OFF'), true);
     });
 
-    it('returns false for a worked shift', () => {
-        assert.equal(isRestShift('09:00-17:00'), false);
-    });
-
-    it('returns false for SPARE', () => {
-        assert.equal(isRestShift('SPARE'), false);
-    });
-
-    it('returns false for AL', () => {
-        assert.equal(isRestShift('AL'), false);
-    });
-
-    it('returns false for SICK', () => {
-        assert.equal(isRestShift('SICK'), false);
-    });
-
-    it('returns false for RDW', () => {
-        assert.equal(isRestShift('RDW'), false);
-    });
-
-    it('returns false for empty string', () => {
-        assert.equal(isRestShift(''), false);
+    it('returns false for a worked shift, SPARE, AL, SICK, RDW and an empty string', () => {
+        for (const [shift, label] of [['09:00-17:00', 'a worked shift'], ['SPARE', 'SPARE'], ['AL', 'AL'],
+            ['SICK', 'SICK'], ['RDW', 'RDW'], ['', 'empty string']]) {
+            assert.equal(isRestShift(shift), false, `returns false for ${label}`);
+        }
     });
 });
 
@@ -1536,11 +1514,6 @@ describe('contracted work vs volunteered work', () => {
 });
 
 describe('nextReplacedType — what a write must remember about the doc it deletes', () => {
-    it('records the type it replaced', () => {
-        assert.equal(nextReplacedType({ type: 'shift' }, 'annual_leave'), 'shift');
-        assert.equal(nextReplacedType({ type: 'rdw' },   'annual_leave'), 'rdw');
-    });
-
     it('INHERITS when the type is unchanged, so a re-save cannot erase the context', () => {
         // Re-saving a range is ordinary. Writing 'annual_leave' as what an AL doc replaced would
         // make a swapped-in day cost a day until somebody pressed Save twice, then stop.

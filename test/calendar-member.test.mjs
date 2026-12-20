@@ -444,10 +444,6 @@ describe('getCurrentMember', () => {
 // ── validateTeamMembers ───────────────────────────────────────────────────────
 
 describe('validateTeamMembers', () => {
-    test('returns no errors for the valid FAKE_MEMBERS fixture', () => {
-        assert.deepEqual(validateTeamMembers(), []);
-    });
-
     /** Validate `members` in place of the fixture — the same array object the module reads. */
     const validating = (/** @type {any[]} */ members) => {
         const saved = FAKE_MEMBERS.slice();

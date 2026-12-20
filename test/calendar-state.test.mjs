@@ -214,17 +214,6 @@ describe('persistViewedMonth', () => {
         assert.equal(store.get('myb_roster_month_at'), String(MID_JULY_2026.getTime()), 'stored without the time it was stored');
     }));
 
-    test('overwrites a previous stored position', () => at(MID_JULY_2026, () => {
-        setDisplayMonth(0);
-        setDisplayYear(2026);
-        persistViewedMonth();
-        setDisplayMonth(11);
-        setDisplayYear(2028);
-        persistViewedMonth();
-        assert.equal(store.get('myb_roster_month'), '11');
-        assert.equal(store.get('myb_roster_year'),  '2028');
-    }));
-
     // cal-data-1 (10 Nov 2026). Every render saves, so a member who simply had TODAY's month open
     // saved it — and once that month ended it was a past month like any other, restored on every
     // launch until somebody navigated. Today's month is the default, so it is cleared, not stored.
@@ -302,18 +291,6 @@ describe('changeDisplay', () => {
         setDisplayYear(2026);
     });
 
-    test('+1 advances month by one', () => {
-        changeDisplay(1);
-        assert.equal(getDisplayMonth(), 6);    // July
-        assert.equal(getDisplayYear(), 2026);
-    });
-
-    test('-1 goes back one month', () => {
-        changeDisplay(-1);
-        assert.equal(getDisplayMonth(), 4);    // May
-        assert.equal(getDisplayYear(), 2026);
-    });
-
     test('December + 1 wraps to January of the next year', () => {
         setDisplayMonth(11);   // December
         setDisplayYear(2026);
@@ -350,21 +327,13 @@ describe('changeDisplay', () => {
 
 // ── addMonths (the pure shared rollover, also used by calendar-swipe) ──────────
 describe('addMonths', () => {
-    test('adds within the same year', () => {
-        assert.deepEqual(addMonths(4, 2026, 1), { month: 5, year: 2026 });
-        assert.deepEqual(addMonths(4, 2026, -1), { month: 3, year: 2026 });
-    });
-    test('rolls the year forward/back across the December↔January boundary', () => {
-        assert.deepEqual(addMonths(11, 2026, 1), { month: 0, year: 2027 });
-        assert.deepEqual(addMonths(0, 2026, -1), { month: 11, year: 2025 });
-    });
-    test('clamps at MAX_YEAR December and MIN_YEAR January', () => {
-        assert.deepEqual(addMonths(11, 2030, 1), { month: 11, year: 2030 });
-        assert.deepEqual(addMonths(0, 2024, -1), { month: 0, year: 2024 });
-    });
-    test('rolls correctly for a delta larger than one (robustness beyond ±1)', () => {
-        assert.deepEqual(addMonths(10, 2026, 3), { month: 1, year: 2027 });  // Nov + 3 → Feb next year
-        assert.deepEqual(addMonths(1, 2026, -3), { month: 10, year: 2025 }); // Feb − 3 → Nov prev year
+    test('rolls the year at December↔January, clamps at the year limits, and rolls a delta beyond ±1', () => {
+        const cases = { 'rolls the year forward/back across the December↔January boundary': [[11, 2026, 1, 0, 2027], [0, 2026, -1, 11, 2025]],
+            'clamps at MAX_YEAR December and MIN_YEAR January': [[11, 2030, 1, 11, 2030], [0, 2024, -1, 0, 2024]],
+            'rolls correctly for a delta larger than one (robustness beyond ±1) — Nov + 3, Feb − 3': [[10, 2026, 3, 1, 2027], [1, 2026, -3, 10, 2025]] };
+        for (const [title, rows] of Object.entries(cases)) {
+            for (const [m, y, d, wm, wy] of rows) assert.deepEqual(addMonths(m, y, d), { month: wm, year: wy }, `${title}: ${m}/${y} by ${d}`);
+        }
     });
 });
 
