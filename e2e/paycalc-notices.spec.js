@@ -68,7 +68,6 @@ test('paycalc: the January banner offers last year\'s premium on the pass that w
         sunH: 0, sunM: 0, boxH: 0, boxM: 0, peer: 0, slSkip: false, otherAdj: 0, actualNet: null });
     await page.addInitScript(({ seed, pc }) => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
-        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
         localStorage.setItem(`${pc}grade`, 'cea');
         localStorage.setItem(`${pc}setup`, '1');
         localStorage.setItem(`${pc}p45`, seed);   // a 2025/26 payslip with premium hours
@@ -125,32 +124,31 @@ test('paycalc: a joiner is not pointed at a 2025/26 premium: the card leads with
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
-// The Pay page's re-posted Year to Date notice runs 90 days from 28 Aug 2026 — to 23:00 on 25 Nov
-// (`isNoticeExpired('28 Aug 2026', 90)`). The two tests below are about that notice, so they pin the
-// clock inside its life, as the Calendar's notice tests further down do. On the real clock they would
-// have turned the release gate red on 26 Nov: from then the notice never opens, so the second test
-// fails and the first ("…and alone") passes whatever the code does (test audit, 7 Nov 2026 — proved
-// with the clock pinned to 20 and 27 Nov). When the notice is retired, these two go with it.
-const PAY_YTD_NOTICE_LIVE = new Date('2026-10-22T09:00:00Z');
+// The test below needs the Pay page's notice LIVE and owed — the second overlay the ownership prompt must keep off the
+// screen — so it pins the clock inside the Holiday Pay Premium notice's life (16 Nov 2026 – 15 Jan 2027). On a clock
+// past its end the notice never opens, and "…and alone" would pass whatever the code did (test audit, 7 Nov 2026). It
+// ran on the Year to Date notice until that was retired on 20 Dec 2026 (its own "appears on a clean device" test went
+// with it: the premium notice's tests below show that one opening on a clean device).
+const PAY_NOTICE_LIVE = new Date('2026-11-20T09:00:00Z');
 
 test('paycalc: the data-ownership prompt opens for legacy data, and alone', async ({ page }) => {
-    await page.clock.setFixedTime(PAY_YTD_NOTICE_LIVE);
-    await seedSession(page);   // signs in as a real member (G. Miller)
+    await page.clock.setFixedTime(PAY_NOTICE_LIVE);
+    await seedSession(page);   // signs in as a real member (G. Miller), one the premium notice is for
     await page.addInitScript(() => {
         // Genuine unnamespaced legacy pay data → migration pending.
         localStorage.setItem('myb_pc_rate', '20.74');
         localStorage.removeItem('myb_pc_ns_migrated');
-        // The YTD notice is live again and would otherwise be the second overlay. Left UNSET on
+        // The premium notice is live and would otherwise be the second overlay. Left UNSET on
         // purpose — suppressing it here would be suppressing the thing under test.
-        localStorage.removeItem('myb_pc_ytd_notice_2_shown');
+        localStorage.removeItem('myb_pc_hpp_notice_2526_shown');
     });
     await page.goto('/paycalc.html');
 
     await expect(page.locator('#dataOwnerLightbox.visible')).toBeVisible();
     await expect(page.locator('.lb-overlay.visible'), 'exactly one overlay open').toHaveCount(1);
-    // And specifically not the lower-stakes one: a prompt about copying two figures off a payslip
+    // And specifically not the lower-stakes one: a prompt about copying a figure off a payslip
     // must never sit in front of a decision about whose pay data this device is holding.
-    await expect(page.locator('#noticeYtdLightbox.visible')).toHaveCount(0);
+    await expect(page.locator('#noticeHppLightbox.visible')).toHaveCount(0);
 
     // Both answers must read as BUTTONS on the navy sheet (desktop audit, Nov 2026): the primary was
     // navy on navy, 1:1, so "Yes, it's mine" was words with no button round them. 3:1 is WCAG's floor
@@ -200,36 +198,14 @@ test('paycalc: the data-ownership prompt opens for legacy data, and alone', asyn
     // evidence that the suite stays green; it will.
 });
 
-// The other half: on a device with nothing competing, the re-posted notice DOES appear. Without this
-// the test above passes just as well against a notice that is broken and never opens at all — which
-// is the state it was actually in from 5 Jul, and which nothing detected.
-test('paycalc: the re-posted YTD notice appears on a clean device', async ({ page }) => {
-    await page.clock.setFixedTime(PAY_YTD_NOTICE_LIVE);
-    await seedSession(page);
-    await page.addInitScript(() => {
-        localStorage.setItem('myb_pc_ns_migrated', '1');          // no ownership prompt
-        localStorage.removeItem('myb_pc_ytd_notice_2_shown');     // not yet seen on this device
-    });
-    await page.goto('/paycalc.html');
-
-    await expect(page.locator('#noticeYtdLightbox.visible')).toBeVisible();
-    // Closing it flags the device, and the flag is the NEW key — re-dating the old one would have
-    // reached nobody, because every device that arrived after the first run expired already carries
-    // it, set by the silent-expiry branch without ever showing the notice.
-    await page.locator('#noticeYtdClose').click();
-    await expect.poll(() => page.evaluate(() => localStorage.getItem('myb_pc_ytd_notice_2_shown')))
-        .toBe('1');
-});
-
-
 // ── The Holiday Pay Premium notice (hpp_2526, owner 16 Nov 2026 — v26.22) ─────────────────────────
-// Second in the Pay page's sequence: the load AFTER the Year to Date notice, never the same one. It is
+// The Pay page's one notice (the Year to Date notice it came the load after was retired on 20 Dec 2026). It is
 // for a member with a 2025/26 payslip and no figure of their own for that year's premium yet, and its
 // link opens the last 2025/26 payslip with the Year to Date card open, where the one figure the rough
 // estimate needs is typed. Its wiring is pinned in paycalc-notice-order.test.mjs and its reader and
 // dates in paycalc-hpp.test.mjs; these are the halves only a browser proves — the order across real
 // loads, the landing, the route ending in a figure under "Last year (2025/26)", and the refusals.
-// Clock pinned inside both notices' lives: the Year to Date notice runs to ~26 Nov.
+// Clock pinned inside its life.
 const HPP_NOTICE_DAY = new Date('2026-11-20T09:00:00Z');
 /** The established seed: a CEA with no start date, so employed the whole of 2025/26. */
 const HPP_MEMBER = 'G. Miller';
@@ -237,7 +213,7 @@ const HPP_MEMBER = 'G. Miller';
 const HPP_JOINER = JOINER;
 
 /**
- * A member signed in on `day` with neither Pay notice answered. Not `seedSession`, which marks both
+ * A member signed in on `day` with the Pay notice unanswered. Not `seedSession`, which marks it
  * done on every load — `extra` keys are set on every load instead, and nothing else is.
  * @param {import('@playwright/test').Page} page @param {Date} day
  * @param {string} [name] @param {Record<string, string>} [extra]
@@ -253,19 +229,12 @@ async function payMemberWithNoNoticeAnswered(page, day, name = HPP_MEMBER, extra
 const HPP_FLAG = 'myb_pc_hpp_notice_2526_shown';
 const hppFlag = (/** @type {import('@playwright/test').Page} */ page) => page.evaluate(k => localStorage.getItem(k), HPP_FLAG);
 
-test('paycalc: the Holiday Pay Premium notice comes the load after the Year to Date notice, never the same one (v26.22)', async ({ page }) => {
+test('paycalc: the Holiday Pay Premium notice opens on a clean device, alone, and its ✕ answers it for good (v26.22)', async ({ page }) => {
+    // It came the load after the Year to Date notice until that was retired (20 Dec 2026); now it is the first and only.
     test.setTimeout(60_000);
     const errors = collectFatalErrors(page);
     await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY);
     await page.goto('/paycalc.html');
-    await expect(page.locator('#noticeYtdLightbox.visible')).toBeVisible();
-    await page.locator('#noticeYtdClose').click();
-    await expect(page.locator('#noticeYtdLightbox.visible')).toHaveCount(0);
-    await page.waitForTimeout(2000);
-    await expect(page.locator('.lb-overlay.visible'), 'nothing follows the Year to Date notice on its own load').toHaveCount(0);
-    expect(await hppFlag(page), 'and the premium notice is still owed').toBeNull();
-
-    await page.reload();
     await expect(page.locator('#noticeHppLightbox.visible')).toBeVisible();
     await expect(page.locator('.lb-overlay.visible'), 'exactly one overlay open').toHaveCount(1);
     // What it teaches: the premium, the year, the payslip, the figure on it, and where that goes.
@@ -290,7 +259,7 @@ test('paycalc: the Holiday Pay Premium notice comes the load after the Year to D
 test('paycalc: the premium notice\'s link opens the last 2025/26 payslip, and its route gives last year\'s premium a figure (v26.22)', async ({ page }) => {
     test.setTimeout(60_000);
     const errors = collectFatalErrors(page);
-    await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY, HPP_MEMBER, { myb_pc_ytd_notice_2_shown: '1' });
+    await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY, HPP_MEMBER);
     await page.goto('/paycalc.html');
     await expect(page.locator('#noticeHppLightbox.visible')).toBeVisible();
     await page.locator('#noticeHppGo').click();
@@ -335,7 +304,7 @@ test('paycalc: the premium notice\'s link opens the last 2025/26 payslip, and it
 test('paycalc: one Back from the payslip the premium notice opened leaves the notice behind, and the next Back leaves Pay', async ({ page }) => {
     test.setTimeout(60_000);
     const errors = collectFatalErrors(page);
-    await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY, HPP_MEMBER, { myb_pc_ytd_notice_2_shown: '1' });
+    await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY, HPP_MEMBER);
     await page.goto('/railcard-guide.html');                   // where the member came from
     await page.goto('/paycalc.html');
     await expect(page.locator('#noticeHppLightbox.visible')).toBeVisible();
@@ -357,7 +326,7 @@ test('paycalc: the premium notice\'s link, already on that payslip, opens its ca
     test.setTimeout(60_000);
     const errors = collectFatalErrors(page);
     await page.setViewportSize({ width: 390, height: 844 });
-    await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY, HPP_MEMBER, { myb_pc_ytd_notice_2_shown: '1' });
+    await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY, HPP_MEMBER);
     await page.goto('/railcard-guide.html');                   // where the member came from
     await page.goto('/paycalc.html?payday=2026-03-13');        // the Calendar's pay jump to that payday
     await expect(page.locator('#noticeHppLightbox.visible')).toBeVisible();
@@ -375,29 +344,6 @@ test('paycalc: the premium notice\'s link, already on that payslip, opens its ca
     expect(errors).toHaveLength(0);
 });
 
-// IT STILL COMES ONCE THE YEAR TO DATE NOTICE'S CODE IS GONE (App Notices review, 24 Nov 2026). It used to wait for that
-// notice's flag alone, which only that notice's own code sets on a device that never saw it — so deleting that code at
-// the monthly cleanup would leave every new phone waiting for ever. Served here WITHOUT that notice's expiry branch, as
-// a device meets the page once the code is removed: past the Year to Date notice's end, with no flag, it still arrives.
-test('paycalc: the premium notice still comes once the Year to Date notice\'s code is gone', async ({ page }) => {
-    test.setTimeout(60_000);
-    const errors = collectFatalErrors(page);
-    const branch = "if (isNoticeExpired(NOTICE_DATE, YTD_NOTICE_DAYS) && !lsGet(NOTICE_YTD_KEY)) { lsSet(NOTICE_YTD_KEY, '1'); return noop; }";
-    let removed = false;
-    await page.route('**/paycalc-lightboxes.js', async route => {
-        const res = await route.fetch();
-        const body = await res.text();
-        removed = body.includes(branch);
-        await route.fulfill({ response: res, body: body.replace(branch, 'if (isNoticeExpired(NOTICE_DATE, YTD_NOTICE_DAYS)) return noop;') });
-    });
-    await payMemberWithNoNoticeAnswered(page, new Date('2026-11-27T09:00:00Z'));   // the Year to Date notice ended at 23:00 on 25 Nov
-    await page.goto('/paycalc.html');
-    await expect(page.locator('#noticeHppLightbox.visible')).toBeVisible();
-    expect(removed, 'premise: the served file had the branch, and it was taken out').toBe(true);
-    expect(await page.evaluate(() => localStorage.getItem('myb_pc_ytd_notice_2_shown')), 'nothing set the Year to Date flag').toBeNull();
-    expect(errors).toHaveLength(0);
-});
-
 for (const { who, name, extra } of [
     // Their first pay period came after 2025/26 ended, so no 2025/26 premium is due them.
     { who: 'a joiner who started after 2025/26', name: HPP_JOINER, extra: {} },
@@ -412,7 +358,7 @@ for (const { who, name, extra } of [
 ]) {
     test(`paycalc: the premium notice is not for ${who}, and is not answered for them (v26.22)`, async ({ page }) => {
         const errors = collectFatalErrors(page);
-        await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY, name, { myb_pc_ytd_notice_2_shown: '1', ...extra });
+        await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY, name, extra);
         await page.goto('/paycalc.html');
         await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
         await page.waitForTimeout(2000);
@@ -427,7 +373,7 @@ for (const { who, name, extra } of [
 test('paycalc: on a shared phone, the premium notice a joiner cannot use still reaches the next member signed in (v26.22)', async ({ page }) => {
     test.setTimeout(60_000);
     const errors = collectFatalErrors(page);
-    await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY, HPP_JOINER, { myb_pc_ytd_notice_2_shown: '1' });
+    await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY, HPP_JOINER);
     await page.goto('/paycalc.html');
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     await page.waitForTimeout(2000);
@@ -443,15 +389,14 @@ test('paycalc: on a shared phone, the premium notice a joiner cannot use still r
     expect(errors).toHaveLength(0);
 });
 
-for (const { when, day, ytdAnswered, opens, flag } of [
-    { when: 'the evening before it was posted', day: new Date('2026-11-15T21:00:00Z'), ytdAnswered: true,  opens: false, flag: null },
-    // The Year to Date notice ended in November and flags itself unseen, so it holds nothing back.
-    { when: 'its last day, 8 January',          day: new Date('2027-01-08T20:00:00Z'), ytdAnswered: false, opens: true,  flag: null },
-    { when: 'the morning after its last day',   day: new Date('2027-01-09T09:00:00Z'), ytdAnswered: false, opens: false, flag: '1' },
+for (const { when, day, opens, flag } of [
+    { when: 'the evening before it was posted', day: new Date('2026-11-15T21:00:00Z'), opens: false, flag: null },
+    { when: 'its last day, 15 January',         day: new Date('2027-01-15T20:00:00Z'), opens: true,  flag: null },
+    { when: 'the morning after its last day',   day: new Date('2027-01-16T09:00:00Z'), opens: false, flag: '1' },
 ]) {
     test(`paycalc: the premium notice on ${when} (v26.22)`, async ({ page }) => {
         const errors = collectFatalErrors(page);
-        await payMemberWithNoNoticeAnswered(page, day, HPP_MEMBER, ytdAnswered ? { myb_pc_ytd_notice_2_shown: '1' } : {});
+        await payMemberWithNoNoticeAnswered(page, day, HPP_MEMBER);
         await page.goto('/paycalc.html');
         await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
         if (opens) {
@@ -468,7 +413,7 @@ for (const { when, day, ytdAnswered, opens, flag } of [
 
 test('paycalc: the premium notice never opens over a card a link opened, and is not lost by it (v26.22)', async ({ page }) => {
     const errors = collectFatalErrors(page);
-    await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY, HPP_MEMBER, { myb_pc_ytd_notice_2_shown: '1' });
+    await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY, HPP_MEMBER);
     await page.goto('/paycalc.html#payTransferCard');
     await expect(page.locator('#payTransferBody')).toHaveClass(/open/);
     await page.waitForTimeout(2000);
@@ -489,7 +434,7 @@ test('paycalc: the premium notice never opens over a card a link opened, and is 
 for (const [w, h] of [[360, 740], [375, 667]]) {
     test(`paycalc: the premium notice fits a ${w}x${h} phone without scrolling, its button on one line (v26.22)`, async ({ page }) => {
         await page.setViewportSize({ width: w, height: h });
-        await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY, HPP_MEMBER, { myb_pc_ytd_notice_2_shown: '1' });
+        await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY, HPP_MEMBER);
         await page.goto('/paycalc.html');
         await expect(page.locator('#noticeHppLightbox.visible')).toBeVisible();
         const fit = await page.evaluate(() => {

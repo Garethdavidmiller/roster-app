@@ -1350,18 +1350,19 @@ describe('the January notice\'s dates and link are the payslip grid\'s own (v26.
         assert.ok(words(IIFE).includes(`Your ${day} payslip gives a rough figure`), 'and App Notices');
     });
 
-    test('it ends the day before that January payslip can be in hand', (t) => {
-        const dayBefore = new Date(carrier.cutoff);
-        dayBefore.setDate(dayBefore.getDate() - 1);
+    // Until 20 Dec 2026 it ended the day before; the owner extended it a week past the cut-off, so its last week runs
+    // beside the box that takes the real figure — chosen, and pinned here so a later date is chosen too.
+    test('it ends a week after that January payslip can be in hand (owner, 20 Dec 2026)', (t) => {
+        const lastDay = new Date(carrier.cutoff);
+        lastDay.setDate(lastDay.getDate() + 6);
         // LAST_DAY is never shown: it is read by `isNoticeExpired`, whose parser takes the notice system's
         // "8 Jan 2027" form — so it is checked in that form, not in the full one the copy uses.
-        assert.equal(literal('LAST_DAY'), `${_fdShort(dayBefore)} ${dayBefore.getFullYear()}`,
-            'LAST_DAY is the eve of the January payslip’s cut-off');
-        // Asked of the app's own rule (`payslipMayBeInHand`, from the cut-off — noon, the grid's anchor
-        // hour): not in hand at any moment of the notice's last day, so it never runs beside the box that
-        // takes the real figure; in hand from the cut-off on the 9th.
+        assert.equal(literal('LAST_DAY'), `${_fdShort(lastDay)} ${lastDay.getFullYear()}`,
+            'LAST_DAY is six days after the January payslip’s cut-off');
+        // Asked of the app's own rule (`payslipMayBeInHand`, from the cut-off — noon, the grid's anchor hour): not in
+        // hand the day before the cut-off, in hand from the cut-off on the 9th — so the overlap is 9 to 15 January.
         t.mock.timers.enable({ apis: ['Date'], now: new Date(2027, 0, 8, 23, 59, 59) });
-        assert.equal(_realPeriods.payslipMayBeInHand(carrier), false, 'the last moment of its last day');
+        assert.equal(_realPeriods.payslipMayBeInHand(carrier), false, 'the eve of the cut-off');
         t.mock.timers.setTime(carrier.cutoff.getTime());
         assert.equal(_realPeriods.payslipMayBeInHand(carrier), true, 'the cut-off, on the 9th');
         assert.equal(carrier.cutoff.getDate(), 9);

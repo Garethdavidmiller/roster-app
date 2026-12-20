@@ -53,21 +53,22 @@ test('paycalc: the Settings deep link lands on the backup card OPEN', async ({ p
 // ── The Year to Date card's deep link (v24.86) ───────────────────────────────────────────────────
 // The Calendar's Year to Date notice that first linked here was retired on 22 Nov 2026 with the October
 // timetable notice; the link it used, paycalc.html#payslipCard, is still the Pay page's own route to the
-// card (the premium notice's too). Clock pinned inside the Pay page's own Year to Date notice's life
-// (to ~26 Nov), so it does not silently retire and leave this proving nothing.
-const YTD_NOTICE_DAY = new Date('2026-10-22T09:00:00Z');
+// card (the premium notice's too). Clock pinned inside the Pay page's notice's life — the Holiday Pay Premium notice,
+// 16 Nov 2026 – 15 Jan 2027, since the Year to Date notice was retired (20 Dec 2026) — so it does not silently retire
+// and leave this proving nothing.
+const PAY_NOTICE_DAY = new Date('2026-11-20T09:00:00Z');
 
 test('paycalc: the Year to Date card\'s deep link lands on that card OPEN, and the Pay notice stays out of its way', async ({ page }) => {
     // Phone width for the same reason as the backup card's deep link above: on one column the card
     // sits far down a page that keeps growing after load, which is what the correction is for.
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.clock.setFixedTime(YTD_NOTICE_DAY);
-    await seedSession(page);
+    await page.clock.setFixedTime(PAY_NOTICE_DAY);
+    await seedSession(page);   // G. Miller, a member the premium notice is for
     await page.addInitScript(() => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
-        // The Pay page's own Year to Date notice, UNSEEN — on a clean device it opens (the test
-        // above proves it). Arriving by this link must keep it off the card the link opened.
-        localStorage.removeItem('myb_pc_ytd_notice_2_shown');
+        // The Pay page's own notice, UNSEEN — on a clean device it opens (paycalc-notices.spec.js
+        // proves it). Arriving by this link must keep it off the card the link opened.
+        localStorage.removeItem('myb_pc_hpp_notice_2526_shown');
     });
     await page.goto('/paycalc.html#payslipCard');
     await expect(page.locator('#payslipCardBody')).toHaveClass(/open/);
@@ -79,15 +80,14 @@ test('paycalc: the Year to Date card\'s deep link lands on that card OPEN, and t
     const vh = page.viewportSize().height;
     expect(box.y, `card landed at y=${Math.round(box.y)} of ${vh}`).toBeLessThan(vh / 3);
 
-    // Never opened over the two boxes it asks the member to fill — and NOT flagged seen (App Notices
-    // review, 24 Nov 2026): the Calendar notice that made this link a delivery of the same message was
-    // retired, so a link that opened a card is any other link now, and the notice waits for a load
+    // Never opened over the box it asks the member to fill — and NOT flagged seen (App Notices
+    // review, 24 Nov 2026): a link that opened a card is any link, and the notice waits for a load
     // without one.
     await page.waitForTimeout(1500);
-    await expect(page.locator('#noticeYtdLightbox.visible')).toHaveCount(0);
-    expect(await page.evaluate(() => localStorage.getItem('myb_pc_ytd_notice_2_shown'))).toBeNull();
+    await expect(page.locator('#noticeHppLightbox.visible')).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('myb_pc_hpp_notice_2526_shown'))).toBeNull();
     await page.goto('/paycalc.html');
-    await expect(page.locator('#noticeYtdLightbox.visible'), 'a load with no link gets it').toBeVisible();
+    await expect(page.locator('#noticeHppLightbox.visible'), 'a load with no link gets it').toBeVisible();
 });
 
 test('paycalc: a long confirm dialog keeps its own buttons on screen', async ({ page }) => {

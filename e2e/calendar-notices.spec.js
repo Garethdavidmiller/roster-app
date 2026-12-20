@@ -1,6 +1,6 @@
 /**
  * calendar-notices.spec.js — the Calendar (index.html): the install strip and the one-time notices —
- * install, New link and the timetable — and their order.
+ * install, New link, Team View and the Links Selector — and their order.
  *
  * Split by feature out of calendar.spec.js on 25 Nov 2026, test for test and unchanged; what more than
  * one calendar-*.spec.js file needs is in calendar-helpers.js. Every file keeps the old file's
@@ -317,7 +317,7 @@ test('install notice: never on a desktop — and not flagged there, so the membe
 // sign-in reaches the gate, that the link really lands them ON the New link page (which turns away
 // anybody the notice should not have told), and that on a real phone the order holds across reloads.
 // Who it is for, every name on the roster, and the dates are pinned there.
-const NEWLINK_NOTICE_DAY = new Date('2026-12-08T09:00:00Z');   // the result notice's first day; offered for two weeks
+const NEWLINK_NOTICE_DAY = new Date('2026-12-21T09:00:00Z');   // the preferred-week notice's second day; offered 20–23 Dec 2026
 /** Somebody on the roster who fits — found, not named, so a leaver cannot break a test (newlink.spec.js's rule),
  *  and never on a role list, which would reach the page by that list instead. @param {string} what
  *  @param {(m: any) => boolean} fits @returns {string} */
@@ -335,12 +335,12 @@ test('New link notice: a colleague the page is for is told the result, and its l
     await page.clock.setFixedTime(NEWLINK_NOTICE_DAY);
     await seedSession(page, NEWLINK_COLLEAGUE);
     await seedMemberSession(page, NEWLINK_COLLEAGUE);
-    await clearNoticeFlags(page, ['myb_notice_newlink_result_2026_done']);   // after the seeders: last write wins
+    await clearNoticeFlags(page, ['myb_notice_newlink_week_2026_done']);   // after the seeders: last write wins
     await page.goto('/');
     const notice = page.locator('#newlinkNoticeLb');
     await expect(notice, 'on a desk there is no install notice to wait for, and on a phone the seeders answered it')
         .toHaveClass(/\bopen\b/, { timeout: 15_000 });
-    await expect(page.locator('#newlinkNoticeContent .lightbox-app-name')).toHaveText('The new CEA link: Balanced V6');
+    await expect(page.locator('#newlinkNoticeContent .lightbox-app-name')).toHaveText('Balanced V6: send Resources your preferred week');
     await waitForOverlayAtRest(page.locator('#newlinkNoticeContent'));
     const fit = await page.locator('#newlinkNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight);
     expect(fit, 'it fits without scrolling').toBeLessThanOrEqual(0);
@@ -348,7 +348,7 @@ test('New link notice: a colleague the page is for is told the result, and its l
     // and the one that re-enabled this notice for the test clears the flag — in whichever order they happen to run.
     // A document listener bubbles after the link's own, and sessionStorage survives the navigation untouched.
     await page.evaluate(() => document.addEventListener('click', () => {
-        sessionStorage.setItem('__newlinkDoneAtClick', localStorage.getItem('myb_notice_newlink_result_2026_done') ?? 'unset');
+        sessionStorage.setItem('__newlinkDoneAtClick', localStorage.getItem('myb_notice_newlink_week_2026_done') ?? 'unset');
     }));
     await page.locator('#newlinkNoticeGo').click();
     await expect(page).toHaveURL(/\/newlink\.html\?weeks=MB-26-V6$/);
@@ -357,7 +357,7 @@ test('New link notice: a colleague the page is for is told the result, and its l
         .toBeVisible({ timeout: 15_000 });
     expect(await page.evaluate(() => sessionStorage.getItem('__newlinkDoneAtClick')), 'the link marks it done as it is pressed').toBe('1');
     const filed = await page.evaluate(() => JSON.parse(localStorage.getItem('myb_app_notices') || '[]')
-        .filter((/** @type {any} */ n) => n.id === 'newlink-result-2026').map((/** @type {any} */ n) => n.section));
+        .filter((/** @type {any} */ n) => n.id === 'newlink-week-2026').map((/** @type {any} */ n) => n.section));
     expect(filed, 'archived on open, under its own section').toEqual(['New CEA Link']);
     expect(errors).toHaveLength(0);
 });
@@ -378,7 +378,7 @@ test('New link notice: one Back from the page its link opened returns to the Cal
     await page.addInitScript(() => {
         if (location.pathname !== '/' || sessionStorage.getItem('__e2e_newlink_offered')) return;
         sessionStorage.setItem('__e2e_newlink_offered', '1');
-        localStorage.removeItem('myb_notice_newlink_result_2026_done');
+        localStorage.removeItem('myb_notice_newlink_week_2026_done');
     });
     await page.goto('/railcard-guide.html');                   // where the member came from
     await page.goto('/');
@@ -399,20 +399,19 @@ test('New link notice: never for a colleague the page turns away — and not fla
     await page.clock.setFixedTime(NEWLINK_NOTICE_DAY);
     await seedSession(page, NOT_NEWLINK);
     await seedMemberSession(page, NOT_NEWLINK);
-    await clearNoticeFlags(page, ['myb_notice_newlink_result_2026_done']);
+    await clearNoticeFlags(page, ['myb_notice_newlink_week_2026_done']);
     await page.goto('/');
     await page.waitForSelector('#calendarDisplay table, #calendarDisplay .calendar-container', { timeout: 15_000 });
     await page.waitForTimeout(2500);                          // past the 1,500ms defer
     await expect(page.locator('#newlinkNoticeLb')).not.toHaveClass(/\bopen\b/);
-    expect(await page.evaluate(() => localStorage.getItem('myb_notice_newlink_result_2026_done')), 'refused, so left unflagged').toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('myb_notice_newlink_week_2026_done')), 'refused, so left unflagged').toBeNull();
     expect(errors).toHaveLength(0);
 });
 
 test('on a phone, the New link notice comes the load after the install notice — never both at once (v25.61)', async ({ page }, info) => {
     // The owner's "third in sequence", on a real page across real reloads. The session is seeded WITHOUT the
     // seeders' notice flags, as in the test above this block: here the flags are the subject. By 27 November the
-    // October notices have ended and flag themselves; the install notice is still running. The timetable notice runs
-    // then too, and comes after these two (its own test, below) — answered here, so this one is about the pair.
+    // October notices have ended and flag themselves; the install notice is still running.
     test.skip(!isTouchProject(info), 'the install notice is offered only on a touch screen');
     test.setTimeout(90_000);
     const errors = collectFatalErrors(page);
@@ -427,8 +426,7 @@ test('on a phone, the New link notice comes the load after the install notice �
         // below must survive the reload that follows it (helpers.js → seedCalendarMember).
         if (!sessionStorage.getItem('__e2e_flags_cleared')) {
             sessionStorage.setItem('__e2e_flags_cleared', '1');
-            for (const k of ['myb_notice_install_app_2026_done', 'myb_notice_newlink_result_2026_done']) localStorage.removeItem(k);
-            localStorage.setItem('myb_notice_timetable_soon_2026_done', '1');
+            for (const k of ['myb_notice_install_app_2026_done', 'myb_notice_newlink_week_2026_done']) localStorage.removeItem(k);
             localStorage.setItem('myb_notice_team_view_2026_done', '1');   // the Team View notice, after these two: its own test
         }
     }, NEWLINK_COLLEAGUE);
@@ -448,15 +446,16 @@ test('on a phone, the New link notice comes the load after the install notice �
     expect(errors).toHaveLength(0);
 });
 
-// ── The timetable notice: from 16 November after the install and New link notices, first in its final week (v26.21) ──
+// ── The queue across real reloads: the install notice, then Team View, one a load ──
 //
 // What calendar-notices.test.mjs cannot see: the order holding on a real page across real reloads, each flag surviving a
-// reload exactly as a dismissal leaves it. Who waits for what, and every date, are pinned there. Both sessions are seeded
-// WITHOUT the seeders' notice flags, as in the order tests above: here the flags are the subject.
-const TIMETABLE_NOTICE_DAY = new Date('2026-12-05T09:00:00Z');   // before the New link result notice (8 Dec 2026); the timetable notice is offered to 12 December
-const TIMETABLE_FINAL_WEEK = new Date('2026-12-07T09:00:00Z');   // inside its final week, from Sunday 6 December
+// reload exactly as a dismissal leaves it. Who waits for what, and every date, are pinned there. The session is seeded
+// WITHOUT the seeders' notice flags, as in the order tests above: here the flags are the subject. (This ran on the
+// timetable notice's queue, 16 Nov – 12 Dec 2026, until that notice was retired on 20 Dec 2026.)
+const TEAM_QUEUE_DAY = new Date('2026-12-14T09:00:00Z');   // past the retired timetable notice's end; before the New link notice (20 Dec)
+const TEAM_NOTICE_DAY = new Date('2026-12-05T09:00:00Z');  // inside Team View's run, with every notice before it answered
 
-/** Sign the New link colleague in on this device and open the Calendar, with no notice answered yet. */
+/** Sign the New link colleague in on this device and open the Calendar, with no notice of the queue answered yet. */
 async function colleagueWithNoNoticesAnswered(page, day) {
     await page.clock.setFixedTime(day);
     await page.addInitScript((n) => {
@@ -469,8 +468,9 @@ async function colleagueWithNoNoticesAnswered(page, day) {
         // below must survive the reload that follows it (helpers.js → seedCalendarMember).
         if (!sessionStorage.getItem('__e2e_flags_cleared')) {
             sessionStorage.setItem('__e2e_flags_cleared', '1');
-            for (const k of ['myb_notice_install_app_2026_done', 'myb_notice_newlink_result_2026_done', 'myb_notice_timetable_soon_2026_done',
-                             'myb_notice_team_view_2026_done', 'myb_notice_links_selector_2026_done']) localStorage.removeItem(k);
+            // The retired timetable notice's flag too: past its end, Team View passes it without one (FOLLOWED_ENDS).
+            for (const k of ['myb_notice_install_app_2026_done', 'myb_notice_newlink_week_2026_done', 'myb_notice_timetable_soon_2026_done',
+                             'myb_notice_team_view_2026_done']) localStorage.removeItem(k);
         }
     }, NEWLINK_COLLEAGUE);
     await page.goto('/');
@@ -491,32 +491,14 @@ async function answerInOrder(page, order) {
     await expect(page.locator('.notice-lb-content:visible'), 'every one answered: nothing more').toHaveCount(0);
 }
 
-test('from 16 November the timetable notice comes after the install notice, and the Team View notice after it — one a load (v26.21)', async ({ page }, info) => {
-    // By 5 December the October notices have ended and flag themselves. The install notice is offered on a touch screen
-    // only, so a desk starts at the timetable notice. The Links Selector notice (to 11 December) comes last; the history
-    // notices behind it stay answered by the seeders.
+test('the install notice, then the Team View notice — one a load, past the retired timetable notice without its flag', async ({ page }, info) => {
+    // The install notice is offered on a touch screen only, so a desk starts at Team View. The Links Selector notice
+    // ended on 11 December; the history notices behind Team View stay answered by the seeders.
     test.setTimeout(90_000);
     const errors = collectFatalErrors(page);
-    await colleagueWithNoNoticesAnswered(page, TIMETABLE_NOTICE_DAY);
-    // The New link result notice is not due until 8 Dec 2026, and nothing New link is ahead of the timetable notice any more.
+    await colleagueWithNoNoticesAnswered(page, TEAM_QUEUE_DAY);
     await answerInOrder(page, [...(isTouchProject(info) ? [['#installNoticeLb', '#installNoticeClose']] : []),
-                               ['#timetableSoonNoticeLb', '#timetableSoonNoticeClose'],
-                               ['#teamNoticeLb', '#teamNoticeClose'],
-                               ['#selectorNoticeLb', '#selectorNoticeClose']]);
-    expect(errors).toHaveLength(0);
-});
-
-test('in its final week the timetable notice goes first — the install notice, still running, comes the load after (v26.21)', async ({ page }, info) => {
-    // A week before the change, the reminder cannot wait behind a notice that runs to January. On Monday 7 December the
-    // New link result notice is not yet due (posted 8 Dec 2026), so Team View follows the install notice directly.
-    test.skip(!isTouchProject(info), 'the install notice is offered only on a touch screen');
-    test.setTimeout(75_000);
-    const errors = collectFatalErrors(page);
-    await colleagueWithNoNoticesAnswered(page, TIMETABLE_FINAL_WEEK);
-    await answerInOrder(page, [['#timetableSoonNoticeLb', '#timetableSoonNoticeClose'],
-                               ['#installNoticeLb', '#installNoticeClose'],
-                               ['#teamNoticeLb', '#teamNoticeClose'],
-                               ['#selectorNoticeLb', '#selectorNoticeClose']]);   // last in the queue (owner, 28 Nov 2026)
+                               ['#teamNoticeLb', '#teamNoticeClose']]);
     expect(errors).toHaveLength(0);
 });
 
@@ -528,7 +510,7 @@ test('Team View notice: its button opens Team Week View, and it fits the smalles
     // button presses the page's own 👥 Team, and the notice is answered.
     const errors = collectFatalErrors(page);
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.clock.setFixedTime(TIMETABLE_NOTICE_DAY);
+    await page.clock.setFixedTime(TEAM_NOTICE_DAY);
     await seedMemberSession(page);
     await clearNoticeFlags(page, ['myb_notice_team_view_2026_done']);
     await page.goto('/');
@@ -555,81 +537,10 @@ test('Team View notice: its button opens Team Week View, and it fits the smalles
     expect(errors).toHaveLength(0);
 });
 
-// ── The countdown to the new timetable: first, 8–12 December, and it replaces the timetable notice (owner, 8 Dec 2026) ──
-//
-// Who gets it, its days, its place in the queue and every count are pinned in calendar-notices.test.mjs (block 34). What
-// only a browser shows: with BOTH timetable notices owed, the countdown is the one that opens, its title is the day's
-// count and names the dialog, the card fits the two smallest phones, and one answer answers both — for the DAY (once a
-// day from 9 December, owner).
-const COUNTDOWN_DAY = new Date('2026-12-10T09:00:00Z');
-// FIRST EVERY DAY (owner, 9 Dec 2026: "It should sit first in the sequence each day"): with EVERY Calendar notice owed
-// — nothing answered on this device — the day's timetable notice is the one on the screen, on a desk and on a phone.
-for (const [iso, lb, title] of [['2026-12-10T09:00:00Z', '#timetableCountdownNoticeLb', '3 days until the new timetable'],
-                                ['2026-12-12T09:00:00Z', '#timetableCountdownNoticeLb', 'The new timetable starts tomorrow'],
-                                ['2026-12-13T09:00:00Z', '#timetableLaunchNoticeLb', 'The new timetable is now running']]) {
-    test(`Timetable notices: first of every notice owed on ${iso.slice(0, 10)} — "${title}"`, async ({ page }) => {
-        const errors = collectFatalErrors(page);
-        await page.clock.setFixedTime(new Date(iso));
-        await seedMemberSession(page);
-        await clearNoticeFlags(page);                         // every Calendar notice owed
-        await page.goto('/');
-        await expect(page.locator(lb)).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        await expect(page.getByRole('dialog', { name: title })).toBeVisible();
-        await expect(page.locator('.lb-overlay.open'), 'the only notice on the screen').toHaveCount(1);
-        expect(errors).toHaveLength(0);
-    });
-}
-
-for (const [width, height] of [[360, 740], [375, 667]]) {
-    test(`Timetable countdown: opens first on 10 December with the day's count and date, fits a ${width}x${height} phone without scrolling, and answers the timetable notice too`, async ({ page }) => {
-        const errors = collectFatalErrors(page);
-        await page.setViewportSize({ width, height });
-        await page.clock.setFixedTime(COUNTDOWN_DAY);
-        await seedMemberSession(page);
-        await clearNoticeFlags(page, ['myb_notice_timetable_countdown_daily_2026_done', 'myb_notice_timetable_soon_2026_done']);
-        await page.goto('/');
-        const notice = page.locator('#timetableCountdownNoticeLb');
-        await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        await expect(page.locator('#timetableSoonNoticeLb'), 'the notice it replaces stays shut').not.toHaveClass(/\bopen\b/);
-        await expect(page.locator('#timetableCountdownTitle')).toHaveText('3 days until the new timetable');
-        await expect(page.locator('#timetableCountdownDate')).toHaveText('Posted 10 December 2026');
-        await expect(page.getByRole('dialog', { name: '3 days until the new timetable' })).toBeVisible();
-        await waitForOverlayAtRest(page.locator('#timetableCountdownNoticeContent'));   // so the card is measured at rest
-        const fit = await page.locator('#timetableCountdownNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight);
-        expect(fit, 'it fits without scrolling').toBeLessThanOrEqual(0);
-        await page.locator('#timetableCountdownNoticeClose').click();
-        await expect(notice).not.toHaveClass(/\bopen\b/);
-        expect(await page.evaluate(() => [localStorage.getItem('myb_notice_timetable_countdown_daily_2026_done'),
-            localStorage.getItem('myb_notice_timetable_soon_2026_done')]), 'one answer answers both — this one for the day').toEqual(['2026-12-10', '1']);
-        await page.waitForTimeout(2500);                      // past the defer: nothing follows on this load
-        await expect(page.locator('.notice-lb-content:visible'), 'nothing after it on its own load').toHaveCount(0);
-        expect(errors).toHaveLength(0);
-    });
-
-    test(`Timetable launch: opens first on Sunday 13 December, "is now running" by 09:00, fits a ${width}x${height} phone without scrolling`, async ({ page }) => {
-        const errors = collectFatalErrors(page);
-        await page.setViewportSize({ width, height });
-        await page.clock.setFixedTime(new Date('2026-12-13T09:00:00Z'));
-        await seedMemberSession(page);
-        await clearNoticeFlags(page, ['myb_notice_timetable_launch_2026_done']);
-        await page.goto('/');
-        const notice = page.locator('#timetableLaunchNoticeLb');
-        await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        await expect(page.getByRole('dialog', { name: 'The new timetable is now running' })).toBeVisible();
-        await waitForOverlayAtRest(page.locator('#timetableLaunchNoticeContent'));
-        const fit = await page.locator('#timetableLaunchNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight);
-        expect(fit, 'it fits without scrolling').toBeLessThanOrEqual(0);
-        await page.locator('#timetableLaunchNoticeClose').click();
-        await expect(notice).not.toHaveClass(/\bopen\b/);
-        expect(await page.evaluate(() => localStorage.getItem('myb_notice_timetable_launch_2026_done'))).toBe('1');
-        expect(errors).toHaveLength(0);
-    });
-}
-
 // ── The Links Selector notice: what the page is, with a link to it, 28 November – 11 December (owner, 28 Nov 2026) ──
 //
-// Who gets it, the order and every date are pinned in calendar-notices.test.mjs; the order on a real page is the final-week
-// test above. What only a browser shows: the card fits the two smallest phones the app is measured at, and its link opens
+// Who gets it, the order and every date are pinned in calendar-notices.test.mjs (its order on a real page was the timetable
+// notice's final-week test, retired with that notice on 20 Dec 2026). What only a browser shows: the card fits the two smallest phones the app is measured at, and its link opens
 // the page for somebody the page admits.
 const SELECTOR_NOTICE_DAY = new Date('2026-11-30T09:00:00Z');
 for (const [width, height] of [[360, 740], [375, 667]]) {

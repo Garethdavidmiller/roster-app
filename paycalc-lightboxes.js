@@ -3,7 +3,8 @@
  * paycalc-lightboxes.js — Lightbox and overlay initialisation for paycalc.html.
  *
  * Owns: About panel, the `?` panels' wiring (the shared Tips panel; content in paycalc-help.js), the page's
- * two one-time notices (Year to Date, then the Holiday Pay Premium notice — one opener, `showPayNotice`),
+ * one-time notice (the Holiday Pay Premium notice — opened by `showPayNotice`; the Year to Date notice before it
+ * was retired on 20 Dec 2026),
  * Decimal hours converter card, the data-ownership prompt and the developer-only payslip actuals import.
  * Does NOT own: pay calculation (paycalc-app.js), period arithmetic (paycalc-periods.js), settings
  * persistence (paycalc-settings.js).
@@ -18,7 +19,7 @@ import { initTipsLightbox } from './tips-lightbox.js';
 import { archiveNotice, isNoticeExpired } from './notice-archive.js';
 import { lsGet, lsSet, lsAvailable } from './ls.js';
 import { decimalHoursText } from './paycalc-inputs.js';
-import { NOTICE_YTD_KEY, NOTICE_HPP_KEY, hasPendingLegacyMigration, resolveLegacyMigration,
+import { NOTICE_HPP_KEY, hasPendingLegacyMigration, resolveLegacyMigration,
          readPayslipActuals, writePayslipActuals, clearPayslipActuals, isActualsDev } from './paycalc-migrations.js';
 import { getLoggedMember } from './paycalc-settings.js';
 import { premiumStillToEstimate } from './paycalc-hpp-reads.js';
@@ -26,13 +27,6 @@ import { TAX_YEARS } from './paycalc-calc.js';
 
 import { setStatus } from './status-text.js';
 
-/**
- * The Year to Date notice's posting date, and so its end: it is offered for 90 days from it. A
- * module constant because the premium notice behind it asks the same question — see `showHppNotice`.
- */
-const YTD_NOTICE_DATE = '28 Aug 2026';
-/** How long the Year to Date notice is offered, in days from `YTD_NOTICE_DATE`. */
-const YTD_NOTICE_DAYS = 90;
 /**
  * The page chrome every Pay Calculator view needs, the refusal card's included: the About panel (lifecycle,
  * SW status, bug link and print button are the shared about-lightbox.js) and the header logo as a
@@ -64,8 +58,8 @@ export function initPaycalcLightboxes() {
   // One-time notices must not stack — overlay.js manages a single active overlay (history entry + focus
   // trap), so two open at once fight over Back/Escape/Tab.
   //
-  // THE PAGE'S NOTICES GO LAST, ALWAYS — the Year to Date notice, then the Holiday Pay Premium estimate
-  // notice, second and never on the same load (paycalc-notice-order.test.mjs). They are the lowest-stakes
+  // THE PAGE'S NOTICE GOES LAST, ALWAYS — the Holiday Pay Premium estimate notice (paycalc-notice-order.test.mjs;
+  // the Year to Date notice that came before it was retired on 20 Dec 2026). Notices are the lowest-stakes
   // things this page can open: the ownership prompt guards another member's pay data and forces a reload, and
   // the forced set-password overlay is a block the member has to satisfy. Two guards, catching different
   // cases:
@@ -87,79 +81,35 @@ export function initPaycalcLightboxes() {
   // every other card page, with the content in paycalc-help.js.
   initTipsLightbox(HELP_CONTENT);
 
-  // ── YTD NOTICE ──────────────────────────────────────────────────────────────
-  // Shown once per device, on its own key (NOTICE_YTD_KEY), for one 90-day run from YTD_NOTICE_DATE. Expiry
-  // here is silent: the branch below flags the device and shows nothing. A ONE-OFF, not a recurring prompt —
-  // a lasting one should key off whether the member has entered Year to Date figures for the current tax
-  // year, a different mechanism from the one-time notice pattern.
-  const showYtdNotice = (function () {
-    const NOTICE_DATE = YTD_NOTICE_DATE;
-    const noop = () => {};
-    if (isNoticeExpired(NOTICE_DATE, YTD_NOTICE_DAYS) && !lsGet(NOTICE_YTD_KEY)) { lsSet(NOTICE_YTD_KEY, '1'); return noop; }
-    if (lsGet(NOTICE_YTD_KEY)) return noop;
-    if (window.location.hash) return noop;   // a link opened a card — never cover it (21 Nov 2026)
-    if (_ownerPending) return noop;   // data-ownership prompt takes priority this load
-
-    const lb = document.getElementById('noticeYtdLightbox');
-    if (!lb) return noop;
-
-    const notice = createLightbox({
-      overlay:  lb,
-      content:  /** @type {Element|undefined} */ (document.getElementById('noticeYtdContent') ?? undefined),
-      closeBtn: /** @type {Element|undefined} */ (document.getElementById('noticeYtdClose') ?? undefined),
-      onClose: () => {
-        archiveNotice({
-          id:      'ytd_2627',
-          title:   'Enter your Year to Date figures',
-          section: 'Pay',
-          date:    NOTICE_DATE,
-          body:    'On the Pay page (☰\u00a0then 💷\u00a0Pay), open 📊\u00a0Year to Date Figures and copy the Taxable Pay and '
-                 + 'Tax Paid from the Year to Date box on your latest payslip, for accurate tax estimates. Check the tax code '
-                 + 'in ⚙️\u00a0Your Settings is the one at the top of the same payslip.',
-        });
-        lsSet(NOTICE_YTD_KEY, '1');
-      },
-    });
-
-    // Handed back rather than called — the coordinator opens it after everything else has had its
-    // turn. `openNoticeIfClear` is still the only way it may open (a bare `.open()` on a stacked
-    // notice archives and flags a notice nobody saw — the v19.53 bug).
-    return () => openNoticeIfClear(notice);
-  })();
-
   // ── HOLIDAY PAY PREMIUM NOTICE (hpp_2526, owner 16 Nov 2026) ─────────────────────────────────────
-  // SECOND IN THE PAY SEQUENCE, after the Year to Date notice above. The January 2027 payslip carries the
-  // 2025/26 Holiday Pay Premium, a year this calculator holds no hours for, so "Last year (2025/26)" reads
+  // THE PAGE'S ONE NOTICE now (the Year to Date notice it followed was retired on 20 Dec 2026). The January
+  // 2027 payslip carries the 2025/26 Holiday Pay Premium, a year this calculator holds no hours for, so "Last year (2025/26)" reads
   // £–. The rough estimate from Year to Date pay can still give a figure, and this notice sends the member to
   // the payslip that figure is printed on: the LAST of 2025/26, whose Year to Date box holds the whole year.
   //
-  //  · It waits for the Year to Date notice, reading that one's flag as it is WIRED, so it never comes
-  //    on the load the other is answered (the Calendar's FOLLOWS rule) — OR FOR THAT NOTICE'S END, at
-  //    23:00 on 25 November 2026 (90 days counted across the October clock change). The flag alone is
-  //    the trap `FOLLOWED_ENDS` (calendar-notices.js) fixes: only the Year to Date notice's own code
-  //    sets it, so once that code is deleted a new phone would wait for ever.
+  //  · It waits for nothing: it waited for the Year to Date notice, or for that notice's end (23:00 on
+  //    25 November 2026), and that wait went with the notice on 20 Dec 2026, a month past its end.
   //  · It is for a member with a 2025/26 payslip and no figure of their own for its premium yet
   //    (`premiumStillToEstimate`). A 'none' or a 'done' keeps it shut WITHOUT flagging it: the flag
   //    is the DEVICE's, so flagging it for one member would take it from the next one signed in here.
   //  · It never opens over a card a link opened (any `#…` — the Calendar's Year to Date link, this
   //    notice's own, the backup card's), nor on the load the ownership prompt goes up.
-  //  · It runs from its posting day to Friday 8 January 2027: the January payslip can be in hand from
-  //    its cut-off on the 9th (`payslipMayBeInHand`), and from then the box under "Last year" takes
-  //    the real figure. The start is checked too, so a clock set before it cannot raise it.
+  //  · It runs from its posting day to Friday 15 January 2027 (owner, 20 Dec 2026: extended from the 8th).
+  //    So for its last week it runs BESIDE the January payslip: that can be in hand from its cut-off on
+  //    the 9th (`payslipMayBeInHand`), and from then the box under "Last year" takes the real figure — a
+  //    known overlap, chosen. The start is checked too, so a clock set before it cannot raise it.
   //  · A one-off: every answer sets the flag — the ✕, the backdrop, Escape and the link (its "Not now" was removed, owner,
   //    9 Dec 2026: it did what the ✕ does, so the card offered one answer twice).
   // paycalc-notice-order.test.mjs pins the dates, the order and the link to the payslip grid.
   const showHppNotice = (function () {
     const NOTICE_DATE = '16 Nov 2026';
     const STARTS      = new Date(2026, 10, 16);   // local midnight, its posting day
-    const LAST_DAY    = '8 Jan 2027';             // the day before the January 2027 payslip's cut-off
+    const LAST_DAY    = '15 Jan 2027';            // owner, 20 Dec 2026 — a week past the January payslip's cut-off
     const TAX_YEAR    = '2025/26';
     const noop = () => {};
     if (Date.now() < STARTS.getTime()) return noop;
     if (isNoticeExpired(LAST_DAY, 1) && !lsGet(NOTICE_HPP_KEY)) { lsSet(NOTICE_HPP_KEY, '1'); return noop; }
     if (lsGet(NOTICE_HPP_KEY)) return noop;
-    // Second in line: the Year to Date notice is still to come — unless its run has ended.
-    if (!lsGet(NOTICE_YTD_KEY) && !isNoticeExpired(YTD_NOTICE_DATE, YTD_NOTICE_DAYS)) return noop;
     if (window.location.hash) return noop;     // a link opened a card — never cover it
     if (_ownerPending) return noop;            // the data-ownership prompt goes first, this load
     const ty = TAX_YEARS.find(t => t.label === TAX_YEAR);
@@ -213,12 +163,10 @@ export function initPaycalcLightboxes() {
     return () => openNoticeIfClear(notice);
   })();
 
-  // ONE opener for the page's notices, in their order. At most one is due on any load: the premium notice
-  // reads the Year to Date notice's flag as it is wired, so it is never due on a load that one opens — and
-  // were both somehow due, `openNoticeIfClear` would leave the second unflagged. NONE where storage will not
-  // keep the flag: every write fails silently there, so a one-time notice would open on every load
-  // (calendar-notices.js says the same).
-  const showPayNotice = () => { if (!lsAvailable()) return; showYtdNotice(); showHppNotice(); };
+  // ONE opener for the page's notices — the premium notice alone now; a notice added later joins it here, in its
+  // order. NONE where storage will not keep the flag: every write fails silently there, so a one-time notice would
+  // open on every load (calendar-notices.js says the same).
+  const showPayNotice = () => { if (!lsAvailable()) return; showHppNotice(); };
 
   // ── DECIMAL HOURS CONVERTER ─────────────────────────────────────────────────
   (function () {

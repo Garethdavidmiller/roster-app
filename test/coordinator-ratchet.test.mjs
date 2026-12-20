@@ -109,7 +109,7 @@ const CAPS = {
     'firebase-client.js':       750,
     'session.js':               750,
     'calendar-app.js':         850,
-    'calendar-notices.js':     1150,
+    'calendar-notices.js':     900,    // ← 20 Dec 2026, when the three timetable notices were retired (1150 before)
     'roster-data.js':          830,   // mostly data, not logic
     'operations-roster-upload.js':  1040,
     'nav-panel.js':             530,

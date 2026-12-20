@@ -241,11 +241,11 @@ describe('every pay-data write goes through the write gate', () => {
     test('the not-pay-data keys are per-member answers the gate need not hold, and the device flags are declared', () => {
         for (const k of Object.keys(NOT_PAY_DATA)) assert.match(k, /^SK\.\w+$/, `${k} is an SK key`);
         // The resolver must know a device flag when it sees one — or every notice flag would read as pay data.
-        assert.equal(kindOf(['NOTICE_YTD_KEY'], ''), 'device');
+        assert.equal(kindOf(['NOTICE_HPP_KEY'], ''), 'device');
         assert.equal(kindOf(["'myb_pc_pension_v882_migrated'"], ''), 'device');
         assert.equal(kindOf(['periodKey(pNum)'], ''), 'pay');
         assert.equal(kindOf(['key'], 'const key = periodKey(1);'), 'pay', 'a key it cannot resolve is pay data');
-        assert.equal(kindOf(['NOTICE_YTD_KEY', 'periodKey(pNum)'], ''), 'pay', 'a device flag in front hides no pay-data key');
+        assert.equal(kindOf(['NOTICE_HPP_KEY', 'periodKey(pNum)'], ''), 'pay', 'a device flag in front hides no pay-data key');
         assert.equal(kindOf(null, ''), 'pay', 'a helper handed on writes keys nobody can see');
     });
 
