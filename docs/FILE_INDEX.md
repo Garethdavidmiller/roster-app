@@ -872,7 +872,7 @@ roster-app/
 │   ├── file-index-generator.test.mjs ← `npm run generate:file-index` adds and removes module rows and touches nothing else; the real index needs nothing
 │   ├── guide-sources.test.mjs ← GUIDE_SOURCES.md's structure and its two-way contract with the pages
 │   ├── app-name-parity.test.mjs ← **"MYB" may name the STATION, never the SOFTWARE** ("Marylebone Roster")
-│   ├── staff-wording-parity.test.mjs ← **the app speaks UK English** (its word list: its header), and **RDW has one name on screen: "Rest Day Working"**
+│   ├── staff-wording-parity.test.mjs ← **the app speaks UK English** (its word list: its header), **dates day-first, times 24-hour and no exclamation marks**, and **RDW has one name on screen: "Rest Day Working"**
 │   ├── welcome-email-parity.test.mjs ← the rules the welcome email's generated copies follow (grade, Pay Calculator section, phone fit)
 │   ├── al-copy-parity.test.mjs ← the Annual Leave help teaches the rule the save follows
 │   ├── admin-al-week-save.test.mjs ← a week-grid save's annual leave

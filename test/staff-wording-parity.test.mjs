@@ -6,10 +6,10 @@
  *
  * @nodeps-safe — runs on a bare checkout with nothing installed.
  *
- * Two rules of one kind — a spelling refused in every file staff are served, with comments stripped
+ * Three rules of one kind — a spelling refused in every file staff are served, with comments stripped
  * so a header may quote what it forbids — in one file with one reader and one comment stripper
- * (they were uk-english-parity and rdw-term-parity; 1 Dec 2026). app-name-parity.test.mjs is the
- * third of the kind and keeps its own file.
+ * (they were uk-english-parity and rdw-term-parity; 1 Dec 2026; the third, dates, times and a calm
+ * tone, joined on 20 Dec 2026). app-name-parity.test.mjs is another of the kind and keeps its own file.
  *
  * ═══ 1. UK ENGLISH ════════════════════════════════════════════════════════════════════════════
  *
@@ -59,6 +59,49 @@
  * Not functions/: the one use there is the roster-import prompt's vocabulary, read by a model, and
  * no push notification names RDW. Copy assembled at runtime from parts is beyond a source scan; the
  * anchors below pin the surfaces that matter by name.
+ *
+ * ═══ 3. 3 NOVEMBER 2026, 17:15, AND NO EXCLAMATION MARKS ══════════════════════════════════════
+ *
+ * ── WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────
+ *
+ * CLAUDE.md names this file as the guard of "UK English — British spelling, 3 November 2026 dates,
+ * 24-hour times", and staff-copy.md asks for a calm tone with no exclamation marks. Until the hygiene
+ * audit of 20 Dec 2026 the file checked spelling only: "November 3, 2026", "6:30 PM" and "Saved!"
+ * typed into admin.html all passed, while "favorite color" in the same spot failed. The formatters
+ * were already held to en-GB (the locale rules in block 1); a date or time WRITTEN OUT in copy was not.
+ *
+ * ── WHAT IT REFUSES, IN THE SAME FILES AND WITH THE SAME COMMENT STRIPPER AS BLOCK 1 ───────────
+ *
+ *   - a month-first date: "November 3, 2026", "Nov 3, 2026", "Nov. 3", "January 1st";
+ *   - a 12-hour time: "6:30 PM", "6pm", "6:30am", "5.15pm", "515pm", "6 p.m.";
+ *   - an exclamation mark ending a word of copy: "Saved!", "<p>Done!</p>", aria-label="Try again!".
+ *
+ * ── WHAT IT LEAVES ALONE, BY CONSTRUCTION RATHER THAN BY A LIST ────────────────────────────────
+ *
+ *   - CODE'S `!`: an exclamation mark counts only straight after a letter, digit or closing quote and
+ *     straight before a space, a quote, a tag or the end, which is where a sentence ends. `!x`, `!==`,
+ *     `a != b`, `<!doctype html>`, `red !important`, Python's `{x!r}` and a regex class `[a-z!/]` have
+ *     a different neighbour on one side or the other.
+ *   - A PATTERN: a date phrase written straight after the regex escape `\b` is something a script is
+ *     LOOKING FOR in somebody else's text (the Links 26 tooling's `\b(January 1st)\b` finds the start
+ *     day in Chiltern's own wording), and `\b` cannot occur in copy.
+ *   - AN INPUT EXAMPLE OF A 12-HOUR TIME: Find a train reads "5.15pm" and "after 9am" because customers
+ *     say them, so its tips teach those forms. A 12-hour time is spared inside quotation marks (“…”,
+ *     &ldquo;…&rdquo;: what a customer says) or in a sentence that tells the reader what to TYPE (the
+ *     word type/typed/typing earlier in the same sentence, on the same line). Anything the app
+ *     itself STATES as a time stays refused.
+ *   - guide-index.js: GENERATED from the guide pages (scripts/generate-guide-index.mjs), which this scan
+ *     reads with their quotation marks intact. The index keeps the words and drops the punctuation,
+ *     so it cannot carry the quotation that spares the guide's own sentence. The test checks that it
+ *     is still generated, so the exemption cannot outlive its reason.
+ *
+ * Measured on 20 Dec 2026: no date and no exclamation mark in copy broke the rule, and one 12-hour time
+ * fell outside both constructions — Find a train's tip "It reads a date too … such as Oxford 26 December
+ * 10am" (trains-tips.js), an input example whose sentence says "reads", not "type", and has no quotation
+ * marks. It is in OWNER_TO_DECIDE below rather than in a wider construction ("reads" would also spare
+ * "the panel reads 6pm", which is the app stating a time). That list is a RATCHET: it fails the day an
+ * entry no longer occurs, or no longer breaks the rule, so it can only shrink. Quoting the example, or
+ * writing it as 10:00, empties it.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -108,7 +151,9 @@ const LANG_RE = /\b(?:lang|altLang|xml:lang)=\\?(['"])en-US\\?\1/g;
 /** Strip comments — JS block and line, HTML, CSS, Python — so a comment may quote what it must
  *  (an API name, a browser's error text). The `//` rule spares `https://`, as app-name-parity does. */
 function code(/** @type {string} */ src, /** @type {string} */ file) {
-    let s = src.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/<!--[\s\S]*?-->/g, ' ');
+    // Blanked rather than removed, keeping their line breaks, so the line a failure names is the source's.
+    const blank = (/** @type {string} */ c) => c.replace(/[^\n]/g, ' ');
+    let s = src.replace(/\/\*[\s\S]*?\*\//g, blank).replace(/<!--[\s\S]*?-->/g, blank);
     if (file.endsWith('.py')) return s.replace(/(^|\s)#[^\n]*/g, '$1');
     return s.replace(/(^|[^:\\'"])\/\/[^\n]*/g, '$1 ');
 }
@@ -230,5 +275,106 @@ describe('RDW is "Rest Day Working" everywhere a colleague reads it', () => {
         // (e2e/print.spec.js), which has a few pixels to spare.
         assert.match(read('./staff-guide.html'), /<span class="badge-desc">Rest day working \(overtime\)<\/span>/,
             'the Staff Guide badge key');
+    });
+});
+
+// ═══ 3. 3 NOVEMBER 2026, 17:15, AND NO EXCLAMATION MARKS ═════════════════════════════════════════
+
+const MONTH = '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?'
+    + '|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
+/** A month-first date — "November 3, 2026", "Nov. 3", "January 1st" — and not one written straight after
+ *  a regex's `\b`, which is a pattern looking for the phrase rather than copy stating it (the header). */
+const US_DATE_RE = new RegExp(`(?<!\\\\b\\(?)\\b${MONTH}\\.?[ \\t]+\\d{1,2}(?:st|nd|rd|th)?\\b(?![:.]?\\d)`, 'g');
+/** A 12-hour time: "6:30 PM", "6pm", "6:30am", "5.15pm", "515pm", "6 p.m.". */
+const H12_RE = /(?<![\w.:])\d{1,2}(?:[:.]?\d{2})?[ \t]?(?:[ap]m|[ap]\.m\.)(?!\w)/gi;
+/** An exclamation mark ending a word of copy — after a letter, digit or closing quote and before a space,
+ *  a quote, a tag or the end. Code's `!` (`!x`, `!==`, `<!doctype`, `{x!r}`, `[a-z!/]`) has another neighbour. */
+const BANG_RE = /(?<=[\p{L}\p{N}’”"'])!(?=[\s'"`’”<]|$)/gu;
+
+/** Is the 12-hour time at `at` an example of what a customer SAYS or the reader TYPES (the header)?
+ *  Inside quotation marks, or in a sentence on the same line that says type, typed or typing. */
+function isInputExample(/** @type {string} */ src, /** @type {number} */ at) {
+    const before = src.slice(src.lastIndexOf('\n', at - 1) + 1, at);
+    const opened = Math.max(before.lastIndexOf('“'), before.lastIndexOf('&ldquo;'));
+    const closed = Math.max(before.lastIndexOf('”'), before.lastIndexOf('&rdquo;'));
+    if (opened > closed) return true;
+    const sentence = before.split(/[.!?](?=\s|<|$)/).pop() ?? '';
+    return /\btyp(?:e|ed|ing)\b/i.test(sentence);
+}
+
+/** Copy that breaks a rule here and is the OWNER's to decide, each with the exact text it covers. Not a
+ *  place to put a new hit: it only shrinks (the ratchet test below), and a hit belongs in the copy. */
+const OWNER_TO_DECIDE = [
+    {
+        file: './trains-tips.js',
+        text: 'Oxford 26 December 10am',
+        why: 'an example of a date and time Find a train reads, unquoted, in a sentence that says "reads" — '
+            + 'quote it (&ldquo;…&rdquo;) or write 10:00 and this entry goes (listed 20 Dec 2026)',
+    },
+];
+
+/** Is the hit at `at` in `file` inside the text an OWNER_TO_DECIDE entry covers?
+ *  @param {string} file @param {string} src @param {number} at */
+const ownerToDecide = (file, src, at) => OWNER_TO_DECIDE.some(e => {
+    if (e.file !== file) return false;
+    for (let i = src.indexOf(e.text); i !== -1; i = src.indexOf(e.text, i + 1)) if (at >= i && at < i + e.text.length) return true;
+    return false;
+});
+
+/** The generated search index, read through the guide pages it is generated from (the header). */
+const GENERATED_INDEX = './guide-index.js';
+
+/** Every month-first date, 12-hour time and exclamation mark in one comment-stripped source, as
+ *  "file:line  match". @param {string} file @param {string} src */
+function toneHits(file, src) {
+    /** @type {string[]} */ const out = [];
+    const at = (/** @type {number} */ i, /** @type {string} */ what) =>
+        out.push(`${file.replace(/^\.\//, '')}:${src.slice(0, i).split('\n').length}  "${what}"`);
+    for (const m of src.matchAll(US_DATE_RE)) at(m.index, m[0]);
+    for (const m of src.matchAll(H12_RE)) if (!isInputExample(src, m.index) && !ownerToDecide(file, src, m.index)) at(m.index, m[0]);
+    for (const m of src.matchAll(BANG_RE)) at(m.index, src.slice(Math.max(src.lastIndexOf('\n', m.index) + 1, m.index - 20), m.index + 1).trim());
+    return out;
+}
+
+describe('dates are 3 November 2026, times are 17:15, and the copy is calm', () => {
+    test('the matcher catches each form it refuses, and spares code, patterns and input examples', () => {
+        // Guard the guard: each shape the audit typed into admin.html and saw pass (20 Dec 2026).
+        for (const s of ['<p>Saved on November 3, 2026</p>', 'Nov 3, 2026', 'from Nov. 3', 'on January 1st',
+            'at 6:30 PM', 'by 6pm', 'from 6:30am', 'after 5.15pm', 'at 515pm', 'at 6 p.m.',
+            "'Saved!'", '<p>Done!</p>', 'aria-label="Try again!"', '`All set!`']) {
+            assert.equal(toneHits('x', s).length, 1, `the matcher misses ${JSON.stringify(s)}`);
+        }
+        for (const s of ['3 November 2026', '17:15', 'Mon 3 Nov', 'November 2026', 'Dec 2026 change', 'at 06:30',
+            'if (!ok && a !== b && c != d) {}', '<!doctype html>', '.a { color: red !important }',
+            "f'{path}: {old!r} not found'", 'const isMarkup = (t) => /<[a-z!/]/i.test(t);',
+            String.raw`re.compile(r'\b(January 1st)\b')`, 'const START = /\\b(January 1st)\\b/gi;',
+            'Type a time like 17:15, 1715 or 5.15pm.', 'It answers for the day typed — <strong>after 9am</strong>',
+            'customers ask, too: &ldquo;Banbury tomorrow after 9am&rdquo;', 'they ask for “the 5pm”',
+            'i.e. 10 amps', 'spam', 'x = 12am_total']) {
+            assert.deepEqual(toneHits('x', s), [], `the matcher wrongly flags ${JSON.stringify(s)}`);
+        }
+        // A quotation or a "type" earlier on the line, closed or ended before the time, spares nothing.
+        assert.equal(toneHits('x', 'Say “yes”. Your shift starts at 6pm').length, 1);
+        assert.equal(toneHits('x', 'Type your name. Your shift starts at 6pm').length, 1);
+    });
+
+    test('no month-first date, 12-hour time or exclamation mark in anything staff see or receive', () => {
+        assert.match(read(GENERATED_INDEX).split('\n').slice(0, 3).join('\n'), /GENERATED by scripts\/generate-guide-index\.mjs/,
+            'guide-index.js is no longer generated from the guide pages, so its exemption here has lost its reason');
+        const offenders = FILES.filter(f => f !== GENERATED_INDEX).flatMap(f => toneHits(f, code(read(f), f)));
+        assert.deepEqual(offenders, [],
+            'the app writes dates day-first (3 November 2026), times on the 24-hour clock (17:15) and a calm\n' +
+            'sentence with no exclamation mark (CLAUDE.md → How to work with the owner; staff-copy.md). An\n' +
+            'example of what a customer says or types goes in quotation marks:\n  ' + offenders.join('\n  '));
+    });
+
+    test('the owner\'s list only shrinks: every entry still occurs, and still breaks the rule', () => {
+        // A ratchet needs teeth in both directions (module-coverage-parity's allowlist has the history):
+        // an entry left behind after the copy was fixed would spare the next hit typed in the same words.
+        for (const e of OWNER_TO_DECIDE) {
+            assert.ok(read(e.file).includes(e.text), `${e.file} no longer says "${e.text}" — remove its OWNER_TO_DECIDE entry`);
+            assert.ok(toneHits('x', e.text).length > 0, `"${e.text}" no longer breaks a rule here — remove its OWNER_TO_DECIDE entry`);
+            assert.ok(e.why.length > 40, `${e.file}: the entry needs its reason`);
+        }
     });
 });
