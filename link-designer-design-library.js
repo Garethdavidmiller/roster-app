@@ -77,7 +77,7 @@ import { LOAD_FAILED_NO_MAKE, QUEUED_SAVE } from './link-designer-action-words.j
 const EDITS_KEPT = 'What you changed in the open design while they moved is still here, not saved — Save keeps it as a new design.';
 
 /** What a write still in this browser's queue is called — `saveChanges`'s own words (`QUEUED_SAVE`), one sentence in
- *  one place (it was spelt out again here until 16 Dec 2026). */
+ *  one place. */
 const IN_THIS_BROWSER = `${QUEUED_SAVE}.`;
 
 /**
@@ -91,7 +91,7 @@ export function createDesignLibrary(ctx) {
      *  @type {Array<{id:string, name:string, patterns:Object, window?:*, deletedAt:*, deletedBy:string}>}
      */
     let bin = [];
-    /** Automatic moves to the bin still in flight (v24.48). @type {Map<string, Promise<any>>} */
+    /** Automatic moves to the bin still in flight. @type {Map<string, Promise<any>>} */
     const _pending = new Map();
     /**
      * Bin rows with a Restore or Remove for good still answering. The buttons stay live during the await, and a second
@@ -145,11 +145,11 @@ export function createDesignLibrary(ctx) {
         // and its name would be checked against a list that is not there (LOAD_FAILED_NO_MAKE).
         if (ctx.loadFailed?.()) { ctx.actionStatus(LOAD_FAILED_NO_MAKE); return; }
         // …nor while it is still LOADING: the design made would be checked against a list that has not arrived, and the
-        // load replaces the working copy when it lands (16 Dec 2026).
+        // load replaces the working copy when it lands.
         if (ctx.isLoading?.()) return;
         // An import ends in `_activateDesign`, so it replaces the working copy like the other paths
         // that ask first — and asks here, before any typing, as `createDesign` does: the page's ONE discard question,
-        // titled, with the action's own word on the button (16 Dec 2026).
+        // titled, with the action's own word on the button.
         if (ctx.isDirty() && !await confirmDialog({ ...DISCARD_QUESTION, confirmLabel: 'Import' })) return;
         const text = _importEl('linksImportText');
         const name = _importEl('linksImportName');
@@ -264,8 +264,8 @@ export function createDesignLibrary(ctx) {
         try {
             await _pending.get(id);
             const res = await ctx.store.restore(id, ctx.currentUser);
-            // TWO OUTCOMES A COLLEAGUE ALREADY SETTLED — neither changed by retrying; both once read "check your
-            // connection", blaming the network for a deliberate act. One handler: only the sentence differs. The store
+            // TWO OUTCOMES A COLLEAGUE ALREADY SETTLED — neither changed by retrying, so never "check your
+            // connection", which blames the network for a deliberate act. One handler: only the sentence differs. The store
             // reports the state; the wording is the workspace's.
             const settledElsewhere = /** @type {Record<string, string>} */ ({
                 gone: `“${d.name}” was already removed for good by someone else, so there was nothing to restore.`,
@@ -452,7 +452,7 @@ export function createDesignLibrary(ctx) {
             danger: true,
         })) return;
         keeping = true;
-        // Where the page stood as the moves began: a design edited while they run keeps its edits (bug, Nov 2026).
+        // Where the page stood as the moves began: a design edited while they run keeps its edits.
         const mark = ctx.snapshot?.() ?? null;
         try {
             const results = await Promise.allSettled(older.map(d => ctx.store.binIfStill(d.id, ctx.currentUser, isOlderDesign)));
@@ -475,7 +475,7 @@ export function createDesignLibrary(ctx) {
     // older is left, run through the masthead's `viaSheet` so the sheet has faded before the dialog arrives.
     const keepRow = document.getElementById('keepShortlistBtn');
     // The date the row names is OLDER_BEFORE's, read from its UTC parts so no time zone moves the day —
-    // never typed into the markup beside it (whole-app review, 24 Nov 2026).
+    // never typed into the markup beside it.
     const _olderBefore = new Date(OLDER_BEFORE);
     const _beforeWords = formatDayMonthYear(new Date(_olderBefore.getUTCFullYear(), _olderBefore.getUTCMonth(), _olderBefore.getUTCDate()));
     document.getElementById('designMoreBtn')?.addEventListener('click', () => {

@@ -1,8 +1,8 @@
 // @ts-check
 /**
  * link-designer-design-store.js — the PERSISTENCE LIFECYCLE of a link design, and the concurrency protocol
- * that goes with it (several people edit one collection; a protocol spread across eight functions once let
- * two silent overwrites through).
+ * that goes with it (several people edit one collection; a protocol spread across many functions lets silent
+ * overwrites through).
  *
  * **1. A read that a write depends on happens INSIDE the write's transaction** — re-run on any change
  * underneath, so the decision is true at COMMIT.
@@ -267,12 +267,10 @@ export function createDesignStore(deps) {
          *                                     they approved replacing.
          * @param {number|null} [o.loadedRevision]  the revision we hold — the exact identity
          * @param {number|null} [o.forceAgainstUpdatedAt]  the `updatedAt` millis the conflict dialog
-         *                                     showed them, or null if it carried no timestamp (named
-         *                                     `forceAgainstRevision` until 16 Dec 2026, beside the field
-         *                                     that really carries the revision)
+         *                                     showed them, or null if it carried no timestamp
          * @param {number|null} [o.forceAgainstRev]  the REVISION that dialog showed them. Preferred
          *                                     over the timestamp; the timestamp remains for a design
-         *                                     nobody has saved since v22.18
+         *                                     saved before revisions existed
          * @returns {Promise<{status: 'saved'|'conflict'|'deleted-elsewhere'|'queued', conflict?: any, deletedData?: any, baseline?: any, updatedAt?: any, settled?: Promise<Settled>}>}
          */
         async save({ id, buildPayload, baseline, baselineUnknown, currentUser, loadedRevision = null,

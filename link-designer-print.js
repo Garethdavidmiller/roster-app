@@ -6,7 +6,7 @@
  * ── WHY EVERY `<details>` IS OPENED, AND BY SCRIPT ──────────────────────────────────────────────
  *
  * CSS cannot open a disclosure for print: Chromium hides a closed `details`'s content through an internal slot no
- * author rule reaches (measured: a `@media print` override still printed 13 of the fatigue panel's 24 rows). The sheet
+ * author rule reaches (measured: a `@media print` override still drops rows). The sheet
  * goes to the assessing manager, so dropping completed checks from it is the false-assurance failure the Design checks
  * exist to prevent. Restoring afterwards matters too: printing must not expand for good what the designer collapsed.
  *

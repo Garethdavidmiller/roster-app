@@ -10,7 +10,7 @@
  * Paused, the page is one card (link-designer-paused.js → `startPaused`), and the workspace is never imported: it is
  * reached only by the dynamic import below, which the service worker's warm-up does not follow while the switch is off
  * (scripts/generate-copies.mjs → `appModules`, `pausedModules`), so no device downloads a workspace nobody can open
- * (an outside audit of v29.65, 17 Dec 2026, when it was 44 modules and about 940 KB). Turning the switch on is a regenerate
+ * (dozens of modules, most of a megabyte). Turning the switch on is a regenerate
  * (`npm run generate:copies`), which puts the workspace back in the warm-up.
  */
 import { linkDesignerEnabled } from './auth-policy.js';
@@ -19,7 +19,7 @@ import { reloadIfRestoredForSomeoneElse } from './page-session.js';
 
 // THE BACK GUARD FIRST, here and not only in the start-up both branches run (page-start.js step 1): the live branch
 // reaches its start-up through a dynamic import, which lands after the page's load event, and a Back-restore in that
-// gap would show the last member's page unasked. Installed once, whoever calls it first (v29.69; the test is
+// gap would show the last member's page unasked. Installed once, whoever calls it first (the test is
 // e2e/auth.spec.js → "Back to links after a sign-out reloads the page").
 reloadIfRestoredForSomeoneElse();
 

@@ -13,9 +13,8 @@
  *
  * ── HELP TEXT GOES STALE SILENTLY ─────────────────────────────────────────────────────────────
  *
- * Two old tips were untrue for many releases: a guarantee that "start times only move later" which the generator never
- * kept, and a table "pre-filled from the current roster" after the designed default replaced the seed. Prose about a
- * feature is only checked by somebody who knows the feature. So the standing rule is the card's own
+ * Prose about a feature is only checked by somebody who knows the feature, so a tip can stay untrue for many releases
+ * (a promise that "start times only move later" the generator never kept). So the standing rule is the card's own
  * (`.claude/rules/link-designer.md` → "The generator intro must not restate a guarantee"): describe what the generator
  * DOES and point at the Design checks for what it achieved — never a promise about the result. "The default table"
  * restates `link-designer-default-targets.js`'s header and must change with it; its figures are read from the table and
@@ -79,7 +78,7 @@ export const CARD_TIPS = {
         title: 'Check staffing coverage',
         sections: [{ items: [
             { icon: '📊', html: 'Each cell shows how many people are <strong>on duty during that hour</strong> — rows are days, columns are hours of the day' },
-            // A cell counts everyone on duty at ANY point in its hour (links-analysis-1), so "at once" was wrong.
+            // A cell counts everyone on duty at ANY point in its hour (links-analysis-1), so never "at once".
             { icon: '🔵', html: 'Darker blue = more people on duty at some point in that hour' },
             // A gap is any hour the station is OPEN with nobody on — opening and closing hours included — and a shut
             // hour is grey, as the card's own note (link-designer-analysis.js) says.
@@ -129,7 +128,7 @@ export const CARD_TIPS = {
                 { icon: '➕', html: 'If it is <strong>short</strong>, it says how many hours of duty are missing. Only three things close that gap: more duties, longer ones, or more cover weeks.' },
                 { icon: '➖', html: 'If it is <strong>over</strong>, it says how many hours of duty too many — a surplus would be permanent overtime nobody has agreed to. The remedies are the opposite ones: fewer duties, shorter ones, or fewer cover weeks.' },
             ]},
-            // The prose that led the card until v22.32 — see the module header. A restatement of
+            // The card's explanation lives here — see the module header. A restatement of
             // link-designer-default-targets.js's header; when that table changes, change this.
             { heading: 'The default table', items: [
                 { icon: '🚆', html: 'A new design starts from a table built against the <strong>December 2026 train service</strong>, not from today’s roster. <strong>↺ Copy staffing from today’s roster</strong> swaps in what the current roster actually provides; <strong>↺ Use the starting table (Short Run’s duties)</strong> returns to it.' },

@@ -100,7 +100,7 @@ export function init() {
     // The shared start-up (page-start.js): the Back guard, the policy from the LOCAL session, the in-place sign-in
     // (after which init() runs again, once, decided afresh) and, for a designer, their OWN named session re-established
     // (or every write fails), the set-password step and the error reporter. A signed-in non-designer goes to Admin.
-    // PAUSED (owner, 27 Nov 2026; CONFIG.LINK_DESIGNER_ENABLED) is decided FIRST, so everyone — signed
+    // PAUSED (owner decision; CONFIG.LINK_DESIGNER_ENABLED) is decided FIRST, so everyone — signed
     // in or not, the admin included — gets a "paused" note and the drawer, no sign-in and nothing read.
     if (!startPage({ page: 'links', label: 'Link Designer', again: init,
         decide: (_session, byPolicy) => (linkDesignerEnabled() ? byPolicy() : PAUSED),
@@ -380,7 +380,7 @@ export function init() {
         else {
             queuedSaves.acked(id);   // forgotten: the work is on screen, unsaved, and a hide keeps that copy
             // No name until its first save (header rule 3); the generator table tuned under its dead id comes with it, or
-            // the next Save adopted the empty 'unsaved' table and it reopened on the default (shell audit B4).
+            // the next Save adopts the empty 'unsaved' table and it reopens on the default.
             _openAsNew(ws.design.patterns, ws.design.window, id);
         }
         renderDesignPicker(); if (open) updateSaveBtn();   // before the line: it clears a dirty design's status
@@ -498,8 +498,8 @@ export function init() {
 
     /**
      * Rename or Delete pressed for a design that is no longer in `designs`: a list refresh (`mergeListAnswer`) drops a
-     * row a colleague binned or removed, while the open working copy keeps its id, so ✎ and Delete stay live — and both
-     * once returned without a word (4 Dec 2026). The same sentences as a rename or delete that found it gone
+     * row a colleague binned or removed, while the open working copy keeps its id, so ✎ and Delete stay live and must
+     * not return without a word. The same sentences as a rename or delete that found it gone
      * itself: binned (its row is in the bin the same refresh read) or removed for good. While it is still on screen,
      * the way to keep it is said too: Save a copy as… takes the working copy. @param {string} id @param {'rename'|'delete'} action
      */
@@ -532,7 +532,7 @@ export function init() {
             const { baselineFresh, updatedAt: renamedAt, revision: renamedRev } = await store.rename(
                 { id, name, by: currentUser, preBaseline, preRevision });
             // The list may have been re-read while the rename was out (`_refreshLists` replaces entries), so
-            // the entry updated is the LIVE one, not the one captured before the awaits (whole-app review, 24 Nov 2026).
+            // the entry updated is the LIVE one, not the one captured before the awaits.
             const live = designs.find(x => x.id === id) ?? d;
             live.name = name;
             ws.renamed(id, name);
@@ -555,7 +555,7 @@ export function init() {
                 designs = designs.filter(x => x.id !== id);
                 if (binned) library.upsertBin(binEntryFromDoc(id, binned));
                 renderDesignPicker();
-                // Open, it says how to keep the work, as `_goneFromList` does for the same discovery (shell audit B5).
+                // Open, it says how to keep the work, as `_goneFromList` does for the same discovery.
                 const line = renameRefusedLine(d.name, binned);
                 _designActionStatus(id === ws.designId ? stillOnScreenLine(line) : line);
                 return;
@@ -582,8 +582,8 @@ export function init() {
     /** @param {string} id @param {any} d its entry in `designs` */
     async function _deleteDesign(id, d) {
         // A SAVE STILL IN FLIGHT is asked about before any dialog: the design is dirty until it lands, so "Save, then
-        // delete" met a `saveChanges` that returns at once, and said "Couldn’t save" of a save that may yet succeed
-        // (5 Dec 2026). The same words `selectDesign` uses for a design still saving.
+        // delete" would meet a `saveChanges` that returns at once, and say "Couldn’t save" of a save that may yet
+        // succeed. The same words `selectDesign` uses for a design still saving.
         if (savingKeys.has(id)) { _designActionStatus(stillSavingLine(d.name, 'delete'), ''); return; }
         // UNSAVED WORK IS NOT IN THE BIN, which holds the last SAVED version, so it SAVES first rather than warns:
         // restoring brings back what was on screen. No "delete without saving" — that needs a three-action dialog in
@@ -611,7 +611,7 @@ export function init() {
             // `deletedAt` null until the server resolves it, never a client clock's invented time.
             if (found === 'already-deleted') library.upsertBin(binEntryFromDoc(id, deletedData));
             else if (found !== 'gone') library.addToBin(binEntryFrom(d, currentUser));
-            // A delete QUEUED in this browser says so, in the neutral voice, wherever a line is shown (16 Dec 2026).
+            // A delete QUEUED in this browser says so, in the neutral voice, wherever a line is shown.
             const outcome = deleteOutcomeLine(found, d.name, deletedData, { queued: deleteQueued });
             const wasOpen = id === ws.designId;
             const newActive = wasOpen && ws.contentKey() === before ? (firstNotSaving() ?? PROPOSAL_ENTRIES[0] ?? null) : null;
@@ -647,7 +647,7 @@ export function init() {
         // refused here as well as by the shut picker face (`pickerLocked`), so the rule never rests on a button alone.
         if (loadFailed) { renderDesignPicker(); _designActionStatus(LOAD_FAILED_NO_MAKE); return; }
         // Not while its save is in flight, and before anything is asked: its entry still holds the version from BEFORE
-        // the save, and the next save met that save as somebody else's — "This design changed", in your own name (Nov 2026).
+        // the save, so the next save would meet that save as somebody else's — "This design changed", in your own name.
         const saving = savingKeys.has(id) ? designs.find(x => x.id === id) : null;
         if (saving) { renderDesignPicker(); _designActionStatus(stillSavingLine(saving.name, 'open'), ''); return; }
         // A switch that does NOT happen must put the picker back (link-designer-design-header.js's render).
@@ -705,7 +705,7 @@ export function init() {
     /**
      * The working copy as a NEW unsaved design: work whose design is not in the list (a draft of one never saved or
      * since deleted, edits made while its delete was in flight). Nothing may go on describing the design it came from —
-     * its "Last saved by" and its generator table both stayed behind once. The caller renders.
+     * neither its "Last saved by" nor its generator table. The caller renders.
      * @param {any} patterns @param {any} window
      * @param {string|null} [tableFrom]  a design whose generator table comes WITH the work: a create the server refused,
      *   whose tuning moved to its id when it was queued (`targets.adopt`). Otherwise the new design's own table shows.
@@ -736,7 +736,7 @@ export function init() {
     // ── GRID ──
 
     /** Open the Build a link card in code, chevron and ARIA included: `initCardCollapse` syncs `aria-expanded` only on a
-     *  real click, and one of two call sites once left it "false" over an open card. */
+     *  real click, so a call site that skips this leaves it "false" over an open card. */
     function _openGenerator() {
         const body    = document.getElementById('generatorBody');
         const chevron = document.getElementById('generatorChevron');
@@ -1092,7 +1092,7 @@ export function init() {
         if (!ids.length) return;
         let failed = 0, said = '';
         // A move that ends late re-says the line — but an EMPTY one clears only its own earlier line, never a status
-        // written since ("Not saved — …"), which it used to wipe (shell audit B6).
+        // written since ("Not saved — …").
         const say = () => {
             const { msg, kind } = oldLengthBinLine(binnedOnLoad, failed);
             if (msg || (said && saveRowSays() === said)) _designActionStatus(msg, kind, true);
@@ -1111,9 +1111,7 @@ export function init() {
     }
 
     /** Load every named design (the store's `loadAll`, which says whether the cache answered). The pre-multi-design
-     *  `combined-28` grid has no name, so it is read past like any other unnamed document: its one-time migration needed
-     *  a collection that had never held a design, which has not been true since Sep 2026, and it was retired with nothing
-     *  left to migrate (link audit, 16 Dec 2026). */
+     *  `combined-28` grid has no name, so it is read past like any other unnamed document; its migration is retired. */
     async function loadDesigns() {
         listLoading = true;
         loadFailed = false;
@@ -1148,7 +1146,7 @@ export function init() {
     }
 
     // Figures the static markup carries, stamped from their constants so the HTML cannot go stale: the rotation length
-    // (fifteen prose copies of an old one once did), the minimum rest in the line-order note, a cover week's duties.
+    // (invariant 1), the minimum rest in the line-order note, a cover week's duties.
     for (const el of document.querySelectorAll('.js-rotating-lines')) el.textContent = String(ROTATING_LINES);
     for (const el of document.querySelectorAll('.js-min-rest-hours')) el.textContent = String(MIN_REST_MINUTES / 60);
     for (const el of document.querySelectorAll('.js-spare-worked-days')) el.textContent = String(SPARE_WORKED_DAYS);

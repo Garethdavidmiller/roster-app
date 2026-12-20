@@ -4,7 +4,7 @@
  *
  * ── WHY THIS EXISTS ────────────────────────────────────────────────────────────────────────────
  *
- * Owner, Aug 2026: "I want others to be able to mess about but not lose my shift times set." The per-design working
+ * Owner decision: "I want others to be able to mess about but not lose my shift times set." The per-design working
  * copy in localStorage is per-DEVICE and per-DESIGN — invisible to other designers. So named sets live in a shared
  * Firestore collection (`linkTargetSets`) with ONE server-enforced rule: anyone may save a NEW set; only its creator —
  * or the admin — may overwrite or delete it. A colleague gets a working copy to change freely and keeps their version
@@ -26,7 +26,7 @@
  * downstream panel reports confidently about it. A count must be one the generator accepts (`bad-target`), and a time
  * must be a CEA shift as the Custom… box would write it (`isSetupShiftTime`): the generator reads a night or wrapping
  * time without complaint, and the rules check nothing inside `slots`, so this is where "no night time is offered
- * anywhere" is kept for a setup (generator audit, 16 Dec 2026). `targetSetProblem` refuses the same times before a
+ * anywhere" is kept for a setup. `targetSetProblem` refuses the same times before a
  * save, so nothing this reader would skip is ever written.
  *
  * Pure — no DOM, no Firebase. The caller injects the timestamp (`serverTimestamp()`), the seam
@@ -41,7 +41,7 @@ export const MAX_SET_NAME = 60;
 /** The most rows a set may carry — far above any real table, the default included. */
 export const MAX_SET_SLOTS = 60;
 
-/** The most spare lines a set may carry — the rules refuse `spareLines >= 30` (v24.38). */
+/** The most spare lines a set may carry — the rules refuse `spareLines >= 30`. */
 export const SPARE_WEEKS_CAP = 29;
 
 /**

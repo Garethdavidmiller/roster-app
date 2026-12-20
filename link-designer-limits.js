@@ -6,17 +6,16 @@
  * prescriptive: amber, never red). A design over a HARD limit cannot be run; amber would understate it as much as red
  * would overstate the ORR rows.
  *
- * WHOSE LIMIT IT IS: **CHILTERN's roster limit** (owner, Aug 2026: carried in company policy). Its ORIGIN is the
+ * WHOSE LIMIT IT IS: **CHILTERN's roster limit** (owner decision: carried in company policy). Its ORIGIN is the
  * post-**Hidden report** working-hours standard (Clapham Junction, 12 December 1988). **That industry standard was
  * WITHDRAWN in 2007, and this row must not imply otherwise**: the ORR now expects risk-based fatigue management, and
  * RAIB's London Bridge report calls the "Hidden limits" historic, kept only by operators who choose to. Chiltern is
  * such an operator — so **a company limit with a named historic origin**, never "the current industry limit" (a manager
  * checking that citation would discount the whole sheet).
  *
- * ⚠️ **IT IS NOT LEGISLATION, AND THE WORDING MUST NOT DRIFT THERE.** It has been mis-attributed four times — "the UK
- * railway legal maximum" (printed "cannot be run" in red), a bare "Chiltern company limit", and the Hidden report as a
- * current industry limit — before "Chiltern policy, Hidden origin"; which is why the claim is test-pinned as hard as
- * the number. The ORR's FF11 (more than 13 shifts WITHOUT A 48h BREAK) is a different measurement, in
+ * ⚠️ **IT IS NOT LEGISLATION, AND THE WORDING MUST NOT DRIFT THERE.** Never "the UK railway legal maximum", a bare
+ * "Chiltern company limit", or the Hidden report as a current industry limit — "Chiltern policy, Hidden origin" is the
+ * claim, test-pinned as hard as the number. The ORR's FF11 (more than 13 shifts WITHOUT A 48h BREAK) is a different measurement, in
  * `link-designer-fatigue.js`: same number, different question.
  *
  * "13 CONSECUTIVE DAYS" vs THE HISTORIC "13 SHIFTS IN 14 DAYS": equivalent for a one-duty-per-day roster, which
@@ -29,8 +28,8 @@
  * limit is shown as **configured here** from Chiltern practice, source **outstanding** — the number, the separation and
  * the red are not softened.
  *
- * ⚠️ **`POLICY_SOURCE_CONFIRMED` IS THE SWITCH, AND THE WORDING IS DERIVED FROM IT — never edited to match.** Every
- * earlier correction left a copy behind; the claim's strength now has one home. When the citation arrives, flip the
+ * ⚠️ **`POLICY_SOURCE_CONFIRMED` IS THE SWITCH, AND THE WORDING IS DERIVED FROM IT — never edited to match.** The
+ * claim's strength has one home, so a correction cannot leave a copy behind. When the citation arrives, flip the
  * flag and fill `basis`; a test fails if wording and flag disagree.
  *
  * THE SEPARATION IS STRUCTURAL: own module, function, total and section. Inside `assessFatigue`'s `results` it would be
@@ -52,7 +51,7 @@ import { toSequence } from './link-designer-fatigue.js';
 const worked = (x) => !isRest(x.shift);
 
 /**
- * The maximum consecutive days a person may work: **Chiltern's roster limit**, in company policy (owner, Aug 2026),
+ * The maximum consecutive days a person may work: **Chiltern's roster limit**, in company policy (owner decision),
  * historically from the post-Clapham Hidden standard — read the header's attribution rules before changing this or its
  * wording. Named because it is quoted on screen, on the printed sheet and in the tests, which must never disagree.
  */
@@ -77,7 +76,7 @@ const BASIS = POLICY_SOURCE_CONFIRMED ? CONFIRMED_BASIS : UNCONFIRMED_BASIS;
 
 /**
  * How strongly a surface may name this limit, derived from the switch above — exported so the Design checks card and
- * compare mode read ONE string (compare mode once typed "Hard limits", a stronger claim than the evidence carries).
+ * compare mode read ONE string (a typed "Hard limits" would claim more than the evidence carries).
  */
 export const LIMIT_CLAIM = POLICY_SOURCE_CONFIRMED
     ? 'Chiltern roster policy — must be met'
@@ -85,7 +84,7 @@ export const LIMIT_CLAIM = POLICY_SOURCE_CONFIRMED
 
 /**
  * THE CONTRACTED-DAYS CEILING — the link rules' fourth hard limit (`docs/links-26/
- * RULES.md`, set by the owner 1 Oct 2026): a design must give **219 contracted days a year or
+ * RULES.md`, set by the owner): a design must give **219 contracted days a year or
  * fewer**, today's roster's own figure. The contract fixes the minutes; this fixes how many duties
  * they are split into, so a design cannot pay the week by adding short turns. Unlike the run limit
  * its source is the owner's written rules for this link (`docs/links-26/RULES.md`), not a company
@@ -98,8 +97,8 @@ export const LIMIT_CLAIM = POLICY_SOURCE_CONFIRMED
 export const CONTRACTED_DAYS_CEILING = 219;
 
 /**
- * A row is titled by the RULE, never by the breach (Nov 2026): "More than 13 consecutive days worked"
- * sat over a green "met" and read as a finding against the design.
+ * A row is titled by the RULE, never by the breach: "More than 13 consecutive days worked" over a green
+ * "met" reads as a finding against the design.
  */
 const RUN_TITLE = `No more than ${MAX_CONSECUTIVE_WORKED_DAYS} consecutive days worked`;
 
@@ -120,8 +119,7 @@ export function contractedDaysPerYear(patterns, lines) {
         const row = patterns?.[String(pos)] || {};
         if (isCoverWeek(row)) { cover++; continue; }
         // A lone SPARE day on a working week is a worked day of unknown time, so it is a DAY here,
-        // as it is in the run checks (Nov 2026: it counted as none, and a design over the ceiling
-        // read as within it).
+        // as it is in the run checks (counted as none, a design over the ceiling reads as within it).
         for (const d of DAYS) {
             if (d === 'sun' || typeof row[d] !== 'string') continue;
             if (/^\d/.test(row[d]) || row[d] === 'SPARE') duties++;
@@ -234,8 +232,8 @@ export function assessHardLimits(patterns, lines = ROTATING_LINES) {
     // The ceiling is assessed only once every line is designed: an undrawn line has no duties yet, so the figure can
     // only RISE, and "within the ceiling" on a half-built design is the unearned pass rule 2 forbids. Only at the
     // link's OWN length: a shorter test rotation has no such rule. `unfilled` is asked HERE too: the early return above
-    // covers only a design with no run breach, so a part-built design breaking the run limit once got a green "within
-    // the 219" on undrawn lines.
+    // covers only a design with no run breach, so a part-built design breaking the run limit would otherwise get a
+    // green "within the 219" on undrawn lines.
     if (lines === ROTATING_LINES && unfilled.size === 0) {
         const days = Math.round(contractedDaysPerYear(patterns, lines) * 10) / 10;
         const over = days > CONTRACTED_DAYS_CEILING;

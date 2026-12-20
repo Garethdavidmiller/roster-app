@@ -15,7 +15,7 @@
  * Rules that must survive an edit:
  * WAVES by start time (within `WAVE_SPAN_MINUTES`, the FF19 threshold), each a contiguous block of lines a
  * line never leaves. A wave too small to fund a line is **merged into its nearer neighbour**, and a lap is
- * **spread across the week, never front-loaded** — both were unfair links once. The rotating fallback
+ * **spread across the week, never front-loaded** — else the link is unfair. The rotating fallback
  * **refuses** (`no-rest`) when strides cannot fund a lap. Interleaving waves here is a WON'T-DO (tried and
  * reverted): the generator owns the SHAPE, `link-designer-adjacency.js` the ORDER; a test fails if it
  * returns. **A LATE wave is walked latest first**, so a week rotates forward, never backward (FF17); an early
@@ -54,7 +54,7 @@ import { DAYS, ROTATING_LINES, MIN_REST_MINUTES, CONTRACTED_HOURS_PER_WEEK,
  * SPARE IS A WHOLE WEEK (owner): `spareLines` whole lines reserved and spread round the wheel, the rotation
  * built over the rest; every day shows exactly `spareLines` on standby, as the real roster does.
  *
- * SUNDAY IS NOT CONTRACTED, and the generator does NOT model that (owner, Aug 2026): `sun` is just a third
+ * SUNDAY IS NOT CONTRACTED, and the generator does NOT model that (owner decision): `sun` is just a third
  * day class. For fatigue an hour is an hour; but a Sunday target met is a plan, not a commitment, and an
  * unworked Sunday is the DEFAULT, which is why `link-designer-adjacency.js` splits days-off from
  * contracted-days-given. A spare week's four days come from Mon–Sat; a Sunday RDW is on top.
@@ -316,7 +316,7 @@ function slotAt(/** @type {Array<any>} */ group, /** @type {string} */ cls, /** 
 
 /**
  * Repair every turnaround shorter than the minimum rest by SWAPPING TWO LINES' DUTIES ON ONE DAY.
- * A minimum rest is a GATE, not a finding (owner, Aug 2026: an 11h45 gap "would never be allowed by
+ * A minimum rest is a GATE, not a finding (owner decision: an 11h45 gap "would never be allowed by
  * Chiltern"). A swap within one day column changes nothing anybody asked for — headcounts, targets, contract
  * and heat map are untouched; only WHO works WHICH duty moves.
  * Timed↔timed swaps first (days worked unchanged); timed↔rest only if none fixes it (a line's week shifts by
@@ -439,7 +439,7 @@ export function generateLink({ slots, spareLines = 0, lines = ROTATING_LINES, se
         totalFor[cls] = total;
     }
 
-    // ── THE CONTRACT IS A CONSTRAINT ON THE TARGETS, NOT A REPORT ON THE RESULT ── Owner, Aug 2026: a
+    // ── THE CONTRACT IS A CONSTRAINT ON THE TARGETS, NOT A REPORT ON THE RESULT ── Owner decision: a
     // generated link averages exactly the contracted week ex-Sunday, or is not produced. BOTH DIRECTIONS
     // (owner): an equality, not a floor; the two refusals share arithmetic and differ only in the verb.
     // ⚠️ AN EQUALITY OVER WHOLE DUTIES IS NOT ALWAYS SATISFIABLE, and that is not a defect to tolerance away:
@@ -469,7 +469,7 @@ export function generateLink({ slots, spareLines = 0, lines = ROTATING_LINES, se
         if (alloc) {
             // Each wave owns a contiguous block of the working rotation, and slides its own window
             // inside it. A line therefore never leaves its wave, which is what makes the week settled.
-            // THE DIRECTION OF A WEEK (16 Dec 2026). `pos` FALLS day by day (`idx − starts[i]`), so a group walked
+            // THE DIRECTION OF A WEEK. `pos` FALLS day by day (`idx − starts[i]`), so a group walked
             // earliest first steps a line to EARLIER starts through its week: ORR's backward rotation (FF17), on
             // every default build (23 backward steps against 8 forward, as built). A LATE wave is therefore walked
             // latest first, so its weeks rotate forward, as the fallback's already do. Measured on the default
