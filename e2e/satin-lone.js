@@ -33,6 +33,8 @@ export function loneSurvey() {
         for (const t of tops) if (!lines.length || t - lines[lines.length - 1] > lh * 0.5) lines.push(t);
         if (lines.length < 2) continue;
         const text = (el.innerText || '').trim();
+        // No rendered words (a folded card's body keeps its boxes, but innerText reads it as not rendered): not a line spent.
+        if (!text) continue;
         const words = text.split(/\s+/);
         const last = words[words.length - 1] ?? '';
         // The last line's width: one short word alone?

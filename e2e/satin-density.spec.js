@@ -12,6 +12,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { seedSession, scaleText, isTouchProject } from './helpers.js';
+import { CONFIG } from '../roster-data.js';
 
 /** The reference phone (§0.4): the owner's width, at the text sizes Android's "Large" and "Larger" give. */
 const PHONE = { width: 412, height: 915 };
@@ -32,7 +33,27 @@ for (const k of [1.15, 1.3]) {
                      titleBottom: r('.sp-door-title').bottom, lastRowBottom: Math.max(...rows.map(b => b.bottom)), screen: innerHeight };
         });
         expect(m.findTop, '"Find a train" sits on the page name\'s line, not on a band of its own').toBeLessThan(m.titleBottom);
-        expect(m.head, 'the page head: its name, its line and the button beside the name').toBeLessThanOrEqual(125);
+        expect(m.head, 'the page head: its name, its line and the button beside the name').toBeLessThanOrEqual(110);
         expect(m.lastRowBottom, 'all six of Next out\'s trains on the first screen').toBeLessThanOrEqual(m.screen);
     });
 }
+
+// Every card page's head, at the larger text (§0.4 step 5, "the page head is one band"): its name, its line and any act
+// beside the name. Measured 20 Dec 2026 at 1.3×: Operations 75px, Admin, Settings, Pay and the Selector 98px, Trains 105px,
+// New link 122px (its line runs to three). A head past 125px has gained a band of its own.
+test('density: every card page\'s head on the reference phone at 1.3× text is one band, 125px at most', async ({ page }, info) => {
+    test.skip(!isTouchProject(info), 'a phone budget: every touch engine');
+    await seedSession(page, CONFIG.ADMIN_NAMES[0]);
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await page.setViewportSize(PHONE);
+    /** @type {Record<string, number>} */
+    const heads = {};
+    for (const url of ['/admin.html', '/settings.html', '/paycalc.html', '/trains.html', '/newlink.html', '/operations.html', '/links-selector.html?proposal=MB-26-V6&line=7']) {
+        await page.goto(url);
+        const head = page.locator('.sp-page-head').filter({ visible: true }).first();
+        await expect(head, `${url} opens on its name`).toBeVisible();
+        await scaleText(page, 1.3);
+        heads[url] = Math.round(await head.evaluate(h => h.getBoundingClientRect().height));
+    }
+    expect(Object.entries(heads).filter(([, h]) => h > 125), `every page head, px at 1.3×: ${JSON.stringify(heads)}`).toEqual([]);
+});

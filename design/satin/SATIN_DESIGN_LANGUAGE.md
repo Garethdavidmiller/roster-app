@@ -329,7 +329,10 @@ A change is done when **all** of these hold, and not before:
    at 1×, Android's "Large" (1.15×) and "Larger" (1.3×) text** (`scaleText` in `e2e/helpers.js`; it is the owner's phone),
    photograph the first screen of every page you touched, before and after, and answer each of these with a number:
    - **The page head is one band**: its name, its one line, and its act beside the name wherever the width allows — never a
-     band of its own for a button when the name's line has room (Trains' head: 152 → 120px at 1.3×).
+     band of its own for a button when the name's line has room (Trains' head: 152 → 105px at 1.3×). **An act beside
+     the name never moves the name**: every page's name stands 14px under the masthead (`satin-pages.spec.js`, "every
+     card page opens the same way"), so a button there is drawn 36px with a 44px reach and centred on the name's line —
+     a 44px one centred there pushed Trains' name to 25px, and top-aligned it left a 22px gap under the name.
    - **The first screen shows the page's answer**: write down how many of its rows, or how much of its first card, the
      first 915px hold, and say why if a change lowers it. Where a page has a budget below, it is a test.
    - **No row spends a line on a lone word**: a row's line that wraps to put one word, or a number, alone on its last
@@ -342,7 +345,8 @@ A change is done when **all** of these hold, and not before:
 
    | Page, on the reference phone | Budget (a test) |
    |---|---|
-   | Trains at 1.15× and 1.3× | "Find a train" on the page name's line; the page head ≤ 125px; all six of Next out's trains on the first screen |
+   | Trains at 1.15× and 1.3× | "Find a train" on the page name's line; the page head ≤ 110px; all six of Next out's trains on the first screen |
+   | Every card page at 1.3× (Admin, Settings, Pay, Trains, New link, Operations, the Links Selector) | the page head ≤ 125px |
 
    A new budget is a row here **and** a test there, in the same change. Put the before and after numbers in the PR.
 6. **Run the checks**: `npm run check`; the e2e set for the pages you touched plus `e2e/satin-pages.spec.js` (its pop-up

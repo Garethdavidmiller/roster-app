@@ -1102,9 +1102,13 @@ body:not(.auth-ready) #trainsMain { display: none; }
     body.satintrains #trainsMain { container: tr-main / inline-size; }
     @container tr-main (min-width: 17.5em) {
         body.satintrains .sp-page-head { grid-template-columns: 48px minmax(0, 1fr) auto; }
-        body.satintrains .sp-page-head > .tr-head-find { grid-column: 3; grid-row: 1; align-self: center; margin-top: 0; }
+        /* The name stays where every page's stands, 14px under the masthead (satin-pages "every card page opens the
+           same way"): a 44px button centred on the name's 22px line pushed the name down to 25px, and one top-aligned
+           left a 22px gap under the name. So, on this line only, the button is DRAWN 36px and REACHES 44 (§ "Every
+           control reaches 44px": an invisible pseudo-element), centred on the name's line by pulling it up 7px. */
+        body.satintrains .sp-page-head > .tr-head-find { grid-column: 3; grid-row: 1; align-self: start; min-height: 36px; margin-top: -7px; position: relative; }
+        body.satintrains .sp-page-head > .tr-head-find::before { content: ''; position: absolute; inset: -4px 0; }
         body.satintrains .sp-page-head > .sp-door-line { grid-column: 2 / span 2; }
-        body.satintrains .sp-page-head > .sp-door-title { align-self: center; }
     }
     @media (min-width: 600px) {
         body.satintrains .sp-page-head { grid-template-columns: 48px minmax(0, 1fr) auto; }
