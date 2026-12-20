@@ -281,6 +281,25 @@ describe('Save sends exactly the ticked rows, as roster-import records', () => {
     });
 });
 
+describe('each person’s section', () => {
+    test('the header names them and counts their changes; a section of notices only has no count and no Skip all', async () => {
+        await read(parseOf([row(A, { [TUE]: NEW_TIME, [WED]: NEW_TIME }), row(B, { [SUN]: 'TRG' })]));
+        assert.equal(sectionOf(A).querySelector('.roster-person-name').textContent, A.name);
+        assert.equal(sectionOf(A).querySelector('.roster-change-badge')?.textContent, '2');
+        assert.ok(sectionOf(B), 'premise: a Sunday training day is shown as a notice');
+        assert.ok(rowOf(B, SUN).classList.contains('roster-change-guarded'));
+        assert.equal(sectionOf(B).querySelector('.roster-change-badge'), null, 'a "0" badge on a section of notices');
+        assert.equal(sectionOf(B).querySelector('.roster-skip-all-btn'), null);
+    });
+
+    test('a name not on the roster gets no section, whatever the read says', async () => {
+        await read(parseOf([row(A, { [TUE]: NEW_TIME }), { memberName: 'Nobody Onroster', shifts: { [TUE]: NEW_TIME, [WED]: 'AL' } }]));
+        assert.deepEqual($$('.roster-person-section').map(x => x.dataset.member), [A.name]);
+        await tap($('#rosterApplyBtn'));
+        assert.deepEqual(sets().map(r => r.memberName), [A.name]);
+    });
+});
+
 // ── 2. THE REVIEW'S CONTROLS change what Save writes ─────────────────────────────────────────────────────────
 describe('a tick, Skip all and a conflict choice reach the Save', () => {
     test('unticking a row drops it from the Save, and ticking it again puts it back', async () => {
@@ -717,6 +736,7 @@ describe('a Save the server refused or never confirmed', () => {
         commitHook = () => { throw Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' }); };
         await tap($('#rosterApplyBtn'));
         assert.equal($('#rosterApplyFeedback').textContent, 'Couldn’t save — your session may have expired. Try signing out and back in.');
+        assert.ok($('#rosterApplyFeedback').classList.contains('huddle-feedback--err'));
         assert.ok($('#rosterReviewSection').classList.contains('visible'));
         assert.equal($('#rosterApplyBtn').textContent, 'Save 1 change');
         assert.equal($('#rosterApplyBtn').disabled, false);
@@ -729,9 +749,9 @@ describe('a Save the server refused or never confirmed', () => {
         /** @type {any} */ let during = null;
         commitHook = () => { during = { work: card.rosterUploadWork(), inert: $('#rosterChangeList').inert,
             cancel: $('#rosterCancelBtn').disabled, file: $('#rosterFileInput').disabled, label: $('#rosterApplyBtn').textContent,
-            parse: $('#rosterParseBtn').disabled }; };
+            parse: $('#rosterParseBtn').disabled, save: $('#rosterApplyBtn').disabled }; };
         await tap($('#rosterApplyBtn'));
-        assert.deepEqual(during, { work: 'saving', inert: true, cancel: true, file: true, label: 'Saving 1 change…', parse: true });
+        assert.deepEqual(during, { work: 'saving', inert: true, cancel: true, file: true, label: 'Saving 1 change…', parse: true, save: true });
     });
 });
 
