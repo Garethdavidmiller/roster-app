@@ -28,8 +28,9 @@ export async function openGuideSearch(page) {
  */
 export async function openAbout(page) {
     const logo = page.locator('.title-icon').first(), brand = page.locator('#navPanelBrand');
-    // One of the two, waited for: `isVisible()` alone is a snapshot, and a header not yet drawn read as "no logo".
-    await expect(logo.or(brand).first()).toBeVisible();
+    // One of the two, waited for: `isVisible()` alone is a snapshot, and a header not yet drawn read as "no logo". Polled,
+    // not `logo.or(brand).first()`: on a computer the logo is in the page but hidden, and `.first()` waits on it for ever.
+    await expect.poll(async () => await logo.isVisible() || await brand.isVisible(), { message: 'the logo or the rail\'s brand' }).toBe(true);
     if (await logo.isVisible()) await logo.click();
     else await brand.click();
 }
