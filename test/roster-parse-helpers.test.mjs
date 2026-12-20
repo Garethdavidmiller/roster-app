@@ -1065,6 +1065,42 @@ describe('applySundayScanCorrections', () => {
             assert.equal(entries[0].shifts[DATES[1]], '06:00-14:00');
         }
     });
+
+    // ── Its early returns, and the settle step's choice of rows (mutation audit, Dec 2026) ──
+    // Each could be deleted with every suite green: the cases above asserted the cells, and a row that is
+    // left as it was but REPORTED as disputed looks the same there. Being disputed is not harmless — the
+    // settle step sends a disputed Sunday to review — so these assert the list too.
+    const LEFT_SHIFTED = ['06:00-14:00', '07:00-15:00', 'RD', '08:00-16:00', 'RD', 'AL', EMPTY_SAT];
+
+    test('no Sunday column: a left-shift signature is neither moved nor disputed — there is no Sunday to anchor on', () => {
+        const entries = [fullWeek(LEFT_SHIFTED)];
+        assert.deepEqual(applySundayScanCorrections(entries, { 'G. Miller': 'blank' }, false, DATES), []);
+        assert.deepEqual(DATES.map(d => entries[0].shifts[d]), LEFT_SHIFTED, 'the week was moved with no Sunday column');
+    });
+
+    test('fewer than seven dates: no repair and no dispute — the shift needs the whole week', () => {
+        const six = DATES.slice(0, 6);
+        const entries = [{ memberName: 'G. Miller', shifts: Object.fromEntries(six.map((d, i) => [d, LEFT_SHIFTED[i]])) }];
+        assert.deepEqual(applySundayScanCorrections(entries, { 'G. Miller': 'blank' }, true, six), []);
+        assert.deepEqual(six.map(d => entries[0].shifts[d]), LEFT_SHIFTED.slice(0, 6));
+    });
+
+    test('settleDisputedSundays sends ONLY the disputed members\' Sundays to review — a colleague\'s worked Sunday stands', () => {
+        const quiet = (/** @type {() => any} */ fn) => { const w = console.warn; console.warn = () => {}; try { return fn(); } finally { console.warn = w; } };
+        const disputedRow = fullWeek(['06:00-14:00', '07:00-15:00', 'RD', 'RD', 'RD', 'RD', '09:00-17:00']);
+        const colleague = { memberName: 'L. Spexample', shifts: Object.fromEntries(DATES.map((d, i) => [d, i === 0 ? '10:00-18:00' : 'RD'])) };
+        quiet(() => settleDisputedSundays([disputedRow, colleague], ['G. Miller'], { ran: false }, DATES, { 'G. Miller': 'blank' }));
+        assert.match(disputedRow.shifts[DATES[0]], /^UNKNOWN\|06:00-14:00 was read for Sunday/, 'premise: the disputed Sunday goes to review');
+        assert.equal(colleague.shifts[DATES[0]], '10:00-18:00', 'a member nobody disputed lost their worked Sunday to the review');
+    });
+
+    test('settleDisputedSundays with no list of disputes changes nothing, and does not throw', () => {
+        const entries = [fullWeek(['06:00-14:00', '07:00-15:00', 'RD', 'RD', 'RD', 'RD', '09:00-17:00'])];
+        for (const none of [null, undefined, []]) {
+            assert.doesNotThrow(() => settleDisputedSundays(entries, /** @type {any} */ (none), { ran: false }, DATES));
+            assert.equal(entries[0].shifts[DATES[0]], '06:00-14:00', `${none}: a Sunday was sent to review with nothing disputed`);
+        }
+    });
 });
 
 // ── Case A on the blank contract the model has used since v22.25 ─────────────────────────────
