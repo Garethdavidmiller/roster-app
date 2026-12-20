@@ -1463,11 +1463,30 @@ test('no view of the page runs off a phone\'s screen with larger text', async ({
     expect([await tops(DAY), await tops(VIEWS)], 'at the normal size the Day and the views are a row each').toEqual([1, 1]);
     await open(320, 2, 'changes');
     expect([await tops(DAY), await tops(VIEWS)], 'at 2 times on a 320px phone each stands one above another').toEqual([3, 3]);
-    // At 1.75 times on a 320px phone the train list is past help, but a station's figures are not: a figure's
-    // label may break inside a word ("Beaconsfield") rather than push the table off the card.
-    await open(320, 1.75, 'stations');
-    expect(await page.locator('#trStation .tr-st-table').evaluate(t => t.getBoundingClientRect().right - /** @type {Element} */ (t.closest('.card')).getBoundingClientRect().right),
-        'the figures at 1.75 times on a 320px phone').toBeLessThanOrEqual(1);
+    // At 1.75 times on a 320px phone the train list is past help, but a station's figures are not. Three columns there
+    // left a label 84px, and "Daytime," "leaves" and "Fastest" broke inside the word ("Dayti / me,"); each label now takes
+    // a line of its own above its two figures (trains.css, "A LABEL ABOVE ITS FIGURES", 20 Dec 2026). A word is broken
+    // when its own run of letters is drawn on two lines.
+    const figures = () => page.locator('#trStation .tr-st-table tbody tr').evaluateAll(rows => rows.map((row) => {
+        const th = /** @type {HTMLElement} */ (row.querySelector('th')), td = /** @type {HTMLElement} */ (row.querySelector('td'));
+        const text = /** @type {Text} */ (th.firstChild), range = document.createRange();
+        const broken = [...(text.data.matchAll(/\S+/g))].filter((m) => {
+            range.setStart(text, m.index); range.setEnd(text, m.index + m[0].length);
+            return new Set([...range.getClientRects()].map(r => Math.round(r.top))).size > 1;
+        }).map(m => m[0]);
+        return { label: text.data, broken, above: th.getBoundingClientRect().bottom <= td.getBoundingClientRect().top + 1 };
+    }));
+    for (const k of [1.75, 2]) {
+        await open(320, k, 'stations');
+        expect(await page.locator('#trStation .tr-st-table').evaluate(t => t.getBoundingClientRect().right - /** @type {Element} */ (t.closest('.card')).getBoundingClientRect().right),
+            `the figures at ${k} times on a 320px phone`).toBeLessThanOrEqual(1);
+        const rows = await figures();
+        expect(rows.flatMap(r => r.broken), `no label broken inside a word at ${k} times on a 320px phone`).toEqual([]);
+        expect(rows.filter(r => !r.above).map(r => r.label), `each label above its figures at ${k} times`).toEqual([]);
+    }
+    // Premise, the other way: where the three columns fit, the label stays beside its figures.
+    await open(320, 1.5, 'stations');
+    expect((await figures()).filter(r => r.above).map(r => r.label), 'at 1.5 times on a 320px phone the labels sit beside their figures').toEqual([]);
 });
 
 // ── THE WHOLE-APP FIX (Nov 2026) ─────────────────────────────────────────────────────────────────────

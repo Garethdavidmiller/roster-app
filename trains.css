@@ -812,7 +812,19 @@ size or colour here would win over shared.css at equal specificity (until v24.93
    card (polish pass 1, 19 Dec 2026): the card's 32px of padding hid that a 360–375px phone was short of the 352px the
    one-line heads need, and "What changed" and its chips were cut at the card's edge. */
 #trLast { container: tr-last / inline-size; }
-@container tr-station (max-width: 12em) { .tr-st-table tbody th { overflow-wrap: anywhere; } }
+/* A LABEL ABOVE ITS FIGURES (20 Dec 2026). Where the card is too narrow for its text — 320px at 1.75 times and larger — three
+   columns left the label 84px, and "Daytime," "leaves" and "Fastest" broke inside the word ("Dayti / me,"). Each row is
+   then a grid: its label a line of its own, the two figures under their heads. The markup spells out the table's roles
+   (trains-render.js), so a screen reader still hears a table. The empty corner head stays for a screen reader only. */
+@container tr-station (max-width: 12em) {
+    .tr-st-table { position: relative; }
+    .tr-st-table > thead, .tr-st-table > tbody { display: block; }
+    .tr-st-table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-bottom: 1px solid var(--border-light); }
+    .tr-st-table th, .tr-st-table td { border-bottom: 0; min-width: 0; }
+    .tr-st-table thead th:first-child { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+    .tr-st-table tbody th { grid-column: 1 / -1; width: auto; padding-bottom: 0; }
+    body.satintrains .tr-st-table thead th:nth-child(2) { border-radius: 7px 0 0 7px; }   /* the first head drawn */
+}
 /* A station's name is one unit on a line (`.tr-name`; trains-render.js → `wholeNameHtml`) — until the box is too narrow
    for its text to hold the longest, "Haddenham & Thame Parkway", when a name wraps like any words rather than run past
    its card. Each threshold is below what a 320px phone measures at the normal size, so that page is unchanged. */

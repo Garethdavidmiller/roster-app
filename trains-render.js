@@ -330,7 +330,7 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
     const nowCell = (/** @type {(s: import('./trains-stations.js').StationSummary) => string|number|null} */ f) => cell(f(now)) + dayNotes('now', f, f(now));
     const decCell = (/** @type {(s: NonNullable<typeof dec>) => string|number|null} */ f) => dec ? cell(f(dec)) + dayNotes('dec', f, f(dec)) : notKnown;
     const row = (/** @type {string} */ label, /** @type {string} */ a, /** @type {string} */ b) =>
-        `<tr><th scope="row">${esc(label)}</th><td>${a}</td><td>${b}</td></tr>`;
+        `<tr role="row"><th scope="row" role="rowheader">${esc(label)}</th><td role="cell">${a}</td><td role="cell">${b}</td></tr>`;
     const journey = (/** @type {number|null} */ n) => n === null ? null : `${n} min`;
     /** The typical hour, with its exception as small print beneath — read aloud as "2 (1 in some hours)". */
     const hourCell = (/** @type {import('./trains-stations.js').StationSummary} */ x) => {
@@ -340,8 +340,11 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
     /** The minutes that repeat; "Varies" when trains run in the daytime but at no regular minute. */
     const pastHour = (/** @type {import('./trains-stations.js').StationSummary} */ x) =>
         x.minutes.length ? minutesWords(x.minutes) : x.hourRange[1] ? 'Varies' : null;
-    const table = '<table class="tr-st-table"><thead><tr><th scope="col"><span class="sr-only">Figure</span></th>'
-        + `<th scope="col">${esc(labels.old)}</th><th scope="col">${esc(labels.new)}</th></tr></thead><tbody>`
+    // THE ROLES ARE SPELLED OUT because a box too narrow for its text lays each row out as a grid, the label on a line of its
+    // own above its two figures (trains.css, "A LABEL ABOVE ITS FIGURES"), and a browser may stop reading a table as a table
+    // once its rows are not drawn as one. The FIP guide's table does the same, for the same reason (20 Dec 2026).
+    const table = '<table class="tr-st-table" role="table"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader"><span class="sr-only">Figure</span></th>'
+        + `<th scope="col" role="columnheader">${esc(labels.old)}</th><th scope="col" role="columnheader">${esc(labels.new)}</th></tr></thead><tbody role="rowgroup">`
         + row('Trains a day', nowCell(s => s.total), decCell(d => d.total))
         + row('Daytime, trains an hour', hourCell(now) + dayNotes('now', hourWords, hourWords(now)), dec ? hourCell(dec) + dayNotes('dec', hourWords, hourWords(dec)) : notKnown)
         // The station is named in the note under the table ("Times are when trains leave Aylesbury"), so the

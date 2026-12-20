@@ -727,7 +727,7 @@ describe('the words on screen', () => {
         const view = stationView([row('10:06', 'OXF', '', '', 'GER1028 OXF1112')], [row('10:08', 'OXF')], 'GER', 'dep');
         const html = renderStation(view, { stations: STATIONS, dir: 'dep', showTrains: false });
         assert.match(html, /tr-verdict--unknown/);
-        assert.match(html, /<th scope="row">Daytime, leaves at<\/th>/);
+        assert.match(html, /<th scope="row" role="rowheader">Daytime, leaves at<\/th>/);
         assert.match(html, /<span class="sr-only">not known yet<\/span>/);
         assert.doesNotMatch(html, /sr-only">none</, 'an unknown December figure is not "none"');
         assert.doesNotMatch(html, /tr-route|tr-sub/, 'no train list, and no "trains that end here" label, where nothing ends');
@@ -754,7 +754,7 @@ describe('the words on screen', () => {
             assert.doesNotMatch(real, /not known yet|tr-sub|cannot be compared/, `${dir} ${crs}`);
         }
         const back = renderStation(stationView(TIMETABLES.now.SX.arr, TIMETABLES.dec.SX.arr, 'AYS', 'arr'), { stations: STATIONS, dir: 'arr', showTrains: true });
-        assert.match(back, /<th scope="row">Daytime, leaves at<\/th>/);
+        assert.match(back, /<th scope="row" role="rowheader">Daytime, leaves at<\/th>/);
         assert.match(back, /Times are when trains leave Aylesbury; the small time under each is when it gets into Marylebone\./);
         assert.match(back, /<details class="tr-route" open>/);
     });
@@ -1021,7 +1021,7 @@ describe('the station card\'s own cells (v24.83)', () => {
     test('the December column is December\'s figures, never today\'s', () => {
         const view = stationView(TIMETABLES.now.SX.dep, TIMETABLES.dec.SX.dep, 'AYS', 'dep');
         const html = renderStation(view, { stations: STATIONS, dir: 'dep', showTrains: false });
-        const cells = (/** @type {string} */ label) => [...(html.match(new RegExp(`<th scope="row">${label}</th><td>([^<]*)</td><td>([^<]*)</td>`)) ?? [])].slice(1);
+        const cells = (/** @type {string} */ label) => [...(html.match(new RegExp(`<th scope="row" role="rowheader">${label}</th><td role="cell">([^<]*)</td><td role="cell">([^<]*)</td>`)) ?? [])].slice(1);
         assert.deepEqual(cells('First train'), [view.now.first, /** @type {any} */ (view.dec).first]);
         assert.deepEqual(cells('Last train'), [view.now.last, /** @type {any} */ (view.dec).last]);
         assert.notEqual(view.now.first, /** @type {any} */ (view.dec).first, 'a station whose first train moves, so a swapped cell would show');
@@ -1702,18 +1702,18 @@ describe('the days a figure is true of, and the rest of what changed (external r
     test('a station card: another day\'s figure is small print beside the real day\'s, and read in brackets', () => {
         const prr = renderStation(view('dep', 'PRR'), { stations: STATIONS, dir: 'dep', showTrains: false });
         assert.match(prr, /<p class="tr-verdict tr-verdict--less">Tuesday to Thursday, 1 fewer train a day: 46, was 47\. <span class="tr-verdict-also">Mondays and Fridays, the same number of trains a day: 46\.<\/span><\/p>/);
-        assert.match(prr, /<tr><th scope="row">Trains a day<\/th><td>47<span class="sr-only"> \(<\/span><span class="tr-days">Mon and Fri: 46<\/span><span class="sr-only">\)<\/span><\/td><td>46<\/td><\/tr>/,
+        assert.match(prr, /<tr role="row"><th scope="row" role="rowheader">Trains a day<\/th><td role="cell">47<span class="sr-only"> \(<\/span><span class="tr-days">Mon and Fri: 46<\/span><span class="sr-only">\)<\/span><\/td><td role="cell">46<\/td><\/tr>/,
             'December\'s 46 is every weekday\'s, so it has none');
-        const figures = prr.match(/<table class="tr-st-table">[^]*?<\/table>/)?.[0] ?? '';
+        const figures = prr.match(/<table class="tr-st-table" role="table">[^]*?<\/table>/)?.[0] ?? '';
         assert.equal((figures.match(/class="tr-days"/g) ?? []).length, 1, 'only the figure that differs');
         // A figure other than the count: Beaconsfield coming back, whose Monday and Friday fastest journey is 22 minutes today.
         const bcf = renderStation(view('arr', 'BCF'), { stations: STATIONS, dir: 'arr', showTrains: false });
-        assert.match(bcf, /<tr><th scope="row">Fastest journey<\/th><td>25 min<span class="sr-only"> \(<\/span><span class="tr-days">Mon and Fri: 22 min<\/span><span class="sr-only">\)<\/span><\/td><td>24 min<\/td><\/tr>/);
+        assert.match(bcf, /<tr role="row"><th scope="row" role="rowheader">Fastest journey<\/th><td role="cell">25 min<span class="sr-only"> \(<\/span><span class="tr-days">Mon and Fri: 22 min<\/span><span class="sr-only">\)<\/span><\/td><td role="cell">24 min<\/td><\/tr>/);
         // The daytime hour: a Mondays-and-Fridays train in the 12:00 hour gives those days a busier hour.
         const nowRows = [...hourly(6, 'OXF', ['OXF']), row('12:40', 'OXF', '', 'MFO', 'OXF1250')];
         const hour = renderStation(stationView(nowRows, hourly(6, 'OXF', ['OXF']), 'OXF', 'dep'), { stations: STATIONS, dir: 'dep', showTrains: false });
         const mon = summarise(onWeekday(nowRows, 'Mon'), 'OXF', 'dep');
-        assert.match(hour, new RegExp(`<tr><th scope="row">Daytime, trains an hour</th><td>1<span class="sr-only"> \\(</span><span class="tr-days">Mon and Fri: ${hourWords(mon).replace(/[()]/g, '\\$&')}</span>`));
+        assert.match(hour, new RegExp(`<tr role="row"><th scope="row" role="rowheader">Daytime, trains an hour</th><td role="cell">1<span class="sr-only"> \\(</span><span class="tr-days">Mon and Fri: ${hourWords(mon).replace(/[()]/g, '\\$&')}</span>`));
         // The rest of what changed is a line each inside the answer's box, escaped as the answer is.
         const ays = renderStation(view('dep', 'AYS'), { stations: STATIONS, dir: 'dep', showTrains: false });
         assert.match(ays, /<p class="tr-verdict tr-verdict--more">6 more trains a day: 47, was 41\. <span class="tr-verdict-also">First train earlier: 06:01, was 06:35\.<\/span> <span class="tr-verdict-also">Fastest journey 2 min longer: 53 min, was 51\.<\/span><\/p>/);
