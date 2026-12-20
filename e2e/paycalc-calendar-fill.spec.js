@@ -259,8 +259,10 @@ test('paycalc: Clear all entries — a box the clear emptied is never counted', 
     expect((await unsavedRows(page)).length, 'premise: figures shown, not saved').toBeGreaterThan(0);
     // The clock STOPS here: the page needed it flowing to load, but a flowing clock lets real time run into the
     // three-second confirm window, and on a slow runner the second tap landed after it had disarmed and re-armed it
-    // (20 Dec 2026, WebKit CI: both attempts, "8" still in the box). Only `runFor` moves it from here.
-    await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 10);
+    // (20 Dec 2026, WebKit CI: both attempts, "8" still in the box). Only `runFor` moves it from here. A second ahead,
+    // not 10ms: the clock still flows between reading it and pausing it, and on a busy runner it passed +10ms first
+    // ("Cannot fast-forward to the past", both Chromium projects). Nothing is armed yet, so the jump changes nothing.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000);
     await page.locator('#clearBtn').click();
     await expect(page.locator('#clearBtn')).toHaveText(/Select again to confirm/);
     await page.clock.runFor(1000);   // a second tap, not the arming tap's own gesture
